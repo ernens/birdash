@@ -2,6 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.58.0] — 2026-12-19
+
+### Changed — summary cards that do what they show
+
+- **Today:** every card above the species list is now a filter. Click *Rare* to see only rare species, *To review*, *Strong signal* or *New species* likewise; the whole card takes its colour while active. Click it again, or *Species*, to see the full list. A card at 0 is greyed out.
+- *To review* now counts each species once, and the number always matches the filtered list.
+- Links can open Today already filtered, for example `today.html?filter=rare`. On Overview, the *Rare species today* card now leads there instead of opening a small pop-up.
+- Cards that lead to another page show a small arrow (Overview, Dashboard, Liveboard, and the first and last detection dates on a species page). Cards that only show a number no longer lift when the mouse passes over them.
+- *Rarities*: the cards filter the rare-species table the same way.
+- Calendar and season comparison use the same cards as the rest of the station.
+- Dashboard: the review card says *all dates*, to tell it apart from today's *To review*.
+
+### Changed — bird photos show instantly
+
+- The station downloads a species' photo in the background right after its first detection, so no page waits for iNaturalist or Wikipedia.
+- Photos already on the station appear at once, without the loading dots and fade-in.
+- After the update, the station deletes once the unused photo files left by an April 2026 version (names of a single word, such as `Cuculus.jpg`). Some were very large; on the reference station this freed 137 MB.
+
 ## [1.57.0] — 2026-12-19
 
 ### Added — release notes one click away
