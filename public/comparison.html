@@ -73,35 +73,35 @@
 
       <!-- KPIs -->
       <div class="ssn-kpis">
-        <div class="ssn-kpi">
-          <div class="ssn-kpi-val" style="color:var(--accent);">{{data.kpis.species}}</div>
-          <div class="ssn-kpi-label">{{t('species')}}</div>
+        <div class="kpi-card">
+          <div class="kpi-value" style="color:var(--accent);">{{data.kpis.species}}</div>
+          <div class="kpi-label">{{t('species')}}</div>
           <div class="ssn-kpi-delta" :class="data.kpis.species > data.kpis.prevSpecies ? 'up' : data.kpis.species < data.kpis.prevSpecies ? 'down' : ''">
             <template v-if="data.kpis.prevSpecies">vs {{data.kpis.prevSpecies}} ({{data.prevYear}})</template>
           </div>
         </div>
-        <div class="ssn-kpi">
-          <div class="ssn-kpi-val">{{data.kpis.detections.toLocaleString()}}</div>
-          <div class="ssn-kpi-label">{{t('detections')}}</div>
+        <div class="kpi-card">
+          <div class="kpi-value">{{data.kpis.detections.toLocaleString()}}</div>
+          <div class="kpi-label">{{t('detections')}}</div>
           <div class="ssn-kpi-delta" :class="data.kpis.detections > data.kpis.prevDetections ? 'up' : data.kpis.detections < data.kpis.prevDetections ? 'down' : ''">
             <template v-if="data.kpis.prevDetections">vs {{data.kpis.prevDetections.toLocaleString()}} ({{data.prevYear}})</template>
           </div>
         </div>
-        <div class="ssn-kpi">
-          <div class="ssn-kpi-val" style="color:#f59e0b;">{{data.kpis.arrivals}}</div>
-          <div class="ssn-kpi-label">{{t('ssn_arrivals')}}</div>
+        <div class="kpi-card">
+          <div class="kpi-value" style="color:#f59e0b;">{{data.kpis.arrivals}}</div>
+          <div class="kpi-label">{{t('ssn_arrivals')}}</div>
         </div>
-        <div class="ssn-kpi">
-          <div class="ssn-kpi-val" style="color:var(--danger);">{{data.kpis.departures}}</div>
-          <div class="ssn-kpi-label">{{t('ssn_departures')}}</div>
+        <div class="kpi-card">
+          <div class="kpi-value" style="color:var(--danger);">{{data.kpis.departures}}</div>
+          <div class="kpi-label">{{t('ssn_departures')}}</div>
         </div>
-        <div class="ssn-kpi">
-          <div class="ssn-kpi-val blue">{{data.kpis.exclusiveSpecies}}</div>
-          <div class="ssn-kpi-label">{{t('ssn_exclusive')}}</div>
+        <div class="kpi-card">
+          <div class="kpi-value blue">{{data.kpis.exclusiveSpecies}}</div>
+          <div class="kpi-label">{{t('ssn_exclusive')}}</div>
         </div>
-        <div class="ssn-kpi" v-if="data.kpis.bestDay">
-          <div class="ssn-kpi-val" style="color:var(--accent);">{{data.kpis.bestDay.species}}</div>
-          <div class="ssn-kpi-label">{{t('ssn_best_day')}}</div>
+        <div class="kpi-card" v-if="data.kpis.bestDay">
+          <div class="kpi-value" style="color:var(--accent);">{{data.kpis.bestDay.species}}</div>
+          <div class="kpi-label">{{t('ssn_best_day')}}</div>
           <div class="ssn-kpi-delta">{{fmtDate(data.kpis.bestDay.Date)}}</div>
         </div>
       </div>

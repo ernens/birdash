@@ -1630,7 +1630,7 @@
   "dash_no_detection": "No recent detection",
   "dash_kpi_detections": "Detections today",
   "dash_kpi_species": "Unique species",
-  "dash_kpi_review": "Review queue",
+  "dash_kpi_review": "Review queue (all dates)",
   "dash_kpi_health": "System health",
   "dash_activity": "Live activity",
   "dash_waiting": "Waiting for logs…",

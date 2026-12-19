@@ -1630,7 +1630,7 @@
   "dash_no_detection": "Geen recente detectie",
   "dash_kpi_detections": "Detecties vandaag",
   "dash_kpi_species": "Unieke soorten",
-  "dash_kpi_review": "Te controleren",
+  "dash_kpi_review": "Te controleren (alle dagen)",
   "dash_kpi_health": "Systeemstatus",
   "dash_activity": "Live activiteit",
   "dash_waiting": "Wachten op logs…",

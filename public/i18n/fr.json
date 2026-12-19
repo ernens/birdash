@@ -1637,7 +1637,7 @@
   "dash_no_detection": "Aucune détection récente",
   "dash_kpi_detections": "Détections aujourd'hui",
   "dash_kpi_species": "Espèces uniques",
-  "dash_kpi_review": "À valider",
+  "dash_kpi_review": "À valider (toutes dates)",
   "dash_kpi_health": "Santé système",
   "dash_activity": "Activité en direct",
   "dash_waiting": "En attente de logs…",

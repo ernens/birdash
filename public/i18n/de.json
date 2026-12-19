@@ -1630,7 +1630,7 @@
   "dash_no_detection": "Keine aktuelle Erkennung",
   "dash_kpi_detections": "Erkennungen heute",
   "dash_kpi_species": "Einzigartige Arten",
-  "dash_kpi_review": "Zur Überprüfung",
+  "dash_kpi_review": "Zur Überprüfung (alle Tage)",
   "dash_kpi_health": "Systemzustand",
   "dash_activity": "Live-Aktivität",
   "dash_waiting": "Warte auf Logs…",

@@ -995,11 +995,6 @@
     @media(max-width:860px){ .rar-layout{grid-template-columns:minmax(0,1fr);} }
     .rar-kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; margin-bottom:1rem; }
     @media(max-width:600px){ .rar-kpi-grid{grid-template-columns:repeat(2,1fr);} }
-    .rar-kpi { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:.9rem 1rem; text-align:center; cursor:pointer; transition:border-color .15s, transform .15s, box-shadow .15s; text-decoration:none; color:inherit; display:block; }
-    .rar-kpi:hover { border-color:var(--accent-dim); transform:translateY(-1px); box-shadow:0 2px 8px rgba(0,0,0,.08); }
-    .rar-kpi.active { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-dim); }
-    .rar-kpi-val { font-size:1.5rem; font-weight:700; line-height:1.2; }
-    .rar-kpi-label { font-size:.72rem; color:var(--text-muted); margin-top:.15rem; }
     .rar-section-link { font-size:.75rem; color:var(--accent); cursor:pointer; border:none; background:none; padding:0; margin-left:auto; }
     .rar-section-link:hover { text-decoration:underline; }
     .filter-panel { position:sticky; top:1rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:.85rem; display:flex; flex-direction:column; gap:.85rem; }
@@ -1727,6 +1722,9 @@
     .sp-kpi .kpi-value { font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sp-kpi .kpi-value.muted { font-size: .95rem; }
     .sp-kpi .kpi-label { font-size: .65rem; }
+    /* Compact tiles: no room for the corner arrow, put it after the label. */
+    .sp-kpi.kpi-card--link::after { content: none; }
+    .sp-kpi.kpi-card--link .kpi-label::after { content: ' \2192'; }
 
     @media (max-width: 500px) { .sp-kpis { flex-wrap:wrap; } .sp-kpi { flex: 1 1 calc(50% - .4rem); } }
 
@@ -1901,7 +1899,7 @@
 
     /* ── Active/touch feedback (supplement hover) ──────────────────── */
     .sp-item:active, .ms-item:active, .det-item:active { background: var(--bg-hover); }
-    .kpi-card:active { transform: scale(0.98); }
+    a.kpi-card[href]:active, button.kpi-card:not(:disabled):active, .kpi-card--link:active, .kpi-card--filter:not(:disabled):active { transform: scale(0.98); }
     .fp-quick-btn:active, .quick-btn:active { transform: scale(0.95); }
 
     /* ── Sidebar widths — explicit constraints ─────────────────────── */
@@ -3196,9 +3194,6 @@
     .cal-badge-return-big  { background:rgba(74,144,217,.24); color:#1e4870; font-weight:700; }
     .cal-bar { height:4px; border-radius:2px; margin-top:auto; }
     .cal-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:.6rem; margin-bottom:1rem; }
-    .cal-kpi { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:.6rem .8rem; text-align:center; }
-    .cal-kpi-val { font-family:var(--font-display); font-size:1.6rem; font-weight:700; }
-    .cal-kpi-label { font-size:.72rem; color:var(--text-muted); }
     .cal-legend { display:flex; flex-wrap:wrap; gap:.8rem; justify-content:center; margin-top:.6rem; font-size:.7rem; color:var(--text-faint); align-items:center; }
     .cal-legend-swatch { width:12px; height:12px; border-radius:2px; }
     .cal-intensity-note { font-size:.7rem; color:var(--text-faint); text-align:center; margin:-.4rem 0 .6rem; font-style:italic; }
@@ -3491,9 +3486,6 @@
     .ssn-pill:hover { border-color:var(--accent); }
     .ssn-pill.active { background:var(--accent); color:#fff; border-color:var(--accent); }
     .ssn-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:.6rem; margin-bottom:1.2rem; }
-    .ssn-kpi { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:.7rem .8rem; text-align:center; }
-    .ssn-kpi-val { font-family:var(--font-display); font-size:1.5rem; font-weight:700; line-height:1.2; }
-    .ssn-kpi-label { font-size:.72rem; color:var(--text-muted); margin-top:.1rem; }
     .ssn-kpi-delta { font-size:.68rem; color:var(--text-faint); margin-top:.2rem; }
     .ssn-kpi-delta.up { color:var(--accent); }
     .ssn-kpi-delta.up::before { content:'▲ '; }

@@ -1604,7 +1604,7 @@
     0 4px 14px rgba(60,88,110,.08);
   transition: transform .2s ease, box-shadow .2s ease;
 }
-[data-theme="waddenzee"] .kpi-card:hover {
+[data-theme="waddenzee"] a.kpi-card[href]:hover, [data-theme="waddenzee"] button.kpi-card:not(:disabled):hover, [data-theme="waddenzee"] .kpi-card--link:hover, [data-theme="waddenzee"] .kpi-card--filter:not(:disabled):hover {
   transform: translateY(-1px);
   box-shadow:
     0 1px 0 rgba(255,255,255,.7) inset,
@@ -2594,7 +2594,8 @@ select, input[type="text"], input[type="number"], textarea {
   transition:    border-color .15s, transform .15s;
 }
 
-.kpi-card:hover {
+/* Hover lift only on cards that do something (link or filter). */
+a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:hover, .kpi-card--filter:not(:disabled):hover {
   border-color: var(--accent-dim);
   transform:    translateY(-1px);
 }
