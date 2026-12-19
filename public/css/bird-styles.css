@@ -3039,6 +3039,11 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
   position: relative;
   overflow: hidden;
   background: var(--bg-card);
+  /* Fill the box the page gives the photo (thumbnail, carousel...).
+     Without this the wrapper took the image's own height and a wide
+     photo left an empty band under it in square boxes. */
+  width: 100%;
+  height: 100%;
 }
 
 .img-wrap img {

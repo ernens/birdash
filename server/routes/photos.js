@@ -83,21 +83,42 @@ async function resolvePhotoUrl(sciName) {
 }
 
 // Cache a photo from external URL to disk, returns local path or null
+// Carousel photos (species page) are stored as <key>_<i>.jpg for every
+// index, 0 included: index 0 no longer borrows the small main photo used
+// for thumbnails, so the carousel always shows the image its credit line
+// refers to. Version bump of the URL (v=2) so browsers and the service
+// worker do not keep the old, low-resolution copies.
+const CAROUSEL_URL_V = 2;
+function carouselUrl(sciName, index) {
+  return `/birds/api/photo-idx?sci=${encodeURIComponent(sciName)}&idx=${index}&v=${CAROUSEL_URL_V}`;
+}
+function carouselPaths(sciName, index) {
+  const base = path.join(PHOTO_CACHE_DIR, `${photoCacheKey(sciName)}_${index}`);
+  return { jpg: base + '.jpg', meta: base + '.json' };
+}
+// iNaturalist serves the same photo in square/small/medium/large/original.
+// medium (500 px) looked blurry in the large carousel; large is 1024 px.
+function inatLarge(url) {
+  return url ? url.replace(/\/(square|small|medium)\.(jpe?g|png)/i, '/large.$2') : url;
+}
 async function cacheExternalPhoto(sciName, externalUrl, index) {
   if (!externalUrl) return null;
-  const key = photoCacheKey(sciName);
-  const suffix = index > 0 ? `_${index}` : '';
-  const jpgPath = path.join(PHOTO_CACHE_DIR, `${key}${suffix}.jpg`);
-  // Already cached?
-  try { await fsp.access(jpgPath); return `/birds/api/photo-idx?sci=${encodeURIComponent(sciName)}&idx=${index}`; } catch {}
-  // Download and cache
+  const { jpg: jpgPath, meta: metaPath } = carouselPaths(sciName, index);
+  // Already cached with this exact source? (a different source, e.g. the
+  // old medium-size URL, is downloaded again)
+  try {
+    await fsp.access(jpgPath);
+    const meta = JSON.parse(await fsp.readFile(metaPath, 'utf8'));
+    if (meta.original === externalUrl) return carouselUrl(sciName, index);
+  } catch {}
   try {
     const buf = await fetchBuffer(externalUrl);
     if (buf && buf.length >= 512) {
-      await fsp.writeFile(jpgPath, buf);
-      const metaPath = path.join(PHOTO_CACHE_DIR, `${key}${suffix}.json`);
+      const tmp = jpgPath + '.tmp';
+      await fsp.writeFile(tmp, buf);
+      await fsp.rename(tmp, jpgPath);
       await fsp.writeFile(metaPath, JSON.stringify({ src: externalUrl.includes('inaturalist') ? 'iNaturalist' : 'Wikipedia', original: externalUrl }));
-      return `/birds/api/photo-idx?sci=${encodeURIComponent(sciName)}&idx=${index}`;
+      return carouselUrl(sciName, index);
     }
   } catch(e) { console.error(`[photo-cache] Failed to cache ${sciName}#${index}:`, e.message); }
   return null;
@@ -270,8 +291,7 @@ function handle(req, res, pathname, ctx) {
     }
     (async () => {
       const key = photoCacheKey(sciName);
-      const suffix = idx > 0 ? `_${idx}` : '';
-      const jpgPath = path.join(PHOTO_CACHE_DIR, `${key}${suffix}.jpg`);
+      const jpgPath = carouselPaths(sciName, idx).jpg;
       try {
         await fsp.access(jpgPath);
         res.writeHead(200, {
@@ -405,7 +425,8 @@ function handle(req, res, pathname, ctx) {
     (async () => {
       try {
         // Check cache first — use sciName only (photos/taxonomy are lang-independent)
-        const infoCacheKey = `${sciName}|${infoLang}`;
+        // v2: carousel photos moved to large size + own file for index 0
+        const infoCacheKey = `v2|${sciName}|${infoLang}`;
         const infoCached = _speciesInfoCache.get(infoCacheKey);
         if (infoCached && (Date.now() - infoCached.ts) < SPECIES_INFO_TTL) {
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' });
@@ -459,7 +480,7 @@ function handle(req, res, pathname, ctx) {
         if (taxon) {
           const dp = taxon.default_photo;
           if (dp) {
-            const medUrl = dp.medium_url || dp.url;
+            const medUrl = inatLarge(dp.medium_url || dp.url);
             if (medUrl) result.photos.push({ url: medUrl, attr: dp.attribution || '', src: 'iNaturalist' });
           }
           if (taxon.iconic_taxon_name) result.order = taxon.iconic_taxon_name;
@@ -478,7 +499,7 @@ function handle(req, res, pathname, ctx) {
               if (result.photos.length >= 10) break;
               for (const p of (obs.photos || [])) {
                 if (result.photos.length >= 10) break;
-                const url = p.url?.replace(/square/, 'medium');
+                const url = inatLarge(p.url);
                 if (url && !result.photos.some(x => x.url === url)) {
                   result.photos.push({ url, attr: p.attribution || '', src: 'iNaturalist' });
                 }
@@ -556,13 +577,13 @@ function handle(req, res, pathname, ctx) {
         // Download photos in background (don't block the response)
         const photosToCache = result.photos.map((p, i) => ({ ...p, idx: i }));
         result.photos = result.photos.map((p, i) => {
-          const key = photoCacheKey(sciName);
-          const suffix = i > 0 ? `_${i}` : '';
-          const jpgPath = path.join(PHOTO_CACHE_DIR, `${key}${suffix}.jpg`);
-          // If already cached on disk, use local URL
-          if (fs.existsSync(jpgPath)) {
-            return { url: `/birds/api/photo-idx?sci=${encodeURIComponent(sciName)}&idx=${i}`, attr: p.attr, src: p.src };
-          }
+          const { jpg: jpgPath, meta: metaPath } = carouselPaths(sciName, i);
+          // If already cached on disk from this same source, use local URL
+          try {
+            if (fs.existsSync(jpgPath) && JSON.parse(fs.readFileSync(metaPath, 'utf8')).original === p.url) {
+              return { url: carouselUrl(sciName, i), attr: p.attr, src: p.src };
+            }
+          } catch {}
           // Not yet cached — use external URL now, cache in background
           return { url: p.url, attr: p.attr, src: p.src };
         });
@@ -577,7 +598,7 @@ function handle(req, res, pathname, ctx) {
           .then(() => {
             // Update cache with local URLs once all photos are downloaded
             const updated = photosToCache.map((p, i) => ({
-              url: `/birds/api/photo-idx?sci=${encodeURIComponent(sciName)}&idx=${i}`,
+              url: carouselUrl(sciName, i),
               attr: p.attr, src: p.src
             }));
             const updatedResult = JSON.parse(jsonStr);

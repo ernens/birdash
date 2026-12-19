@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.58.1] — 2026-12-19
+
+### Fixed — bird photos
+
+- **Species page:** the photo carousel was blurry. It now uses 1024-pixel images instead of 500-pixel ones, and shows the whole bird instead of cropping it (the head could be cut off).
+- **Species page:** the first photo of the carousel could show a different picture from the one its credit line names. Each photo now matches its credit.
+- **Overview and other small photo boxes:** a wide photo in a square box no longer leaves an empty band under it.
+- Photos already saved are replaced by the sharper version the next time their species page is opened.
+
 ## [1.58.0] — 2026-12-19
 
 ### Changed — summary cards that do what they show
