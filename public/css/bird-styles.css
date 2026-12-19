@@ -4762,3 +4762,48 @@ select, input[type="text"], input[type="number"], textarea {
 .bird-icon.icon-md { width: 18px; height: 18px; }
 .bird-icon.icon-lg { width: 22px; height: 22px; }
 .bird-icon.icon-xl { width: 32px; height: 32px; }
+
+/* ── KPI cards: three explicit behaviours ─────────────────────────────────
+   .kpi-card                  information only
+   .kpi-card--link            leads elsewhere (corner arrow; --down = in-page)
+   .kpi-card--filter          filters the current page; .is-active tints the
+                              WHOLE card with its tone, :disabled when empty
+   Tone per card: .kpi-tone--amber | --danger | --accent | --review | --blue */
+.kpi-card--filter,
+.kpi-card--link       { --kpi-tone: var(--accent); }
+.kpi-tone--amber      { --kpi-tone: var(--amber); }
+.kpi-tone--danger     { --kpi-tone: var(--danger); }
+.kpi-tone--accent     { --kpi-tone: var(--accent); }
+.kpi-tone--blue       { --kpi-tone: var(--blue); }
+.kpi-tone--review     { --kpi-tone: #f59e0b; }
+
+button.kpi-card {
+  font: inherit; color: inherit; width: 100%;
+  cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.kpi-card--filter {
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s, transform .15s;
+}
+.kpi-card--filter:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--kpi-tone) 55%, var(--border));
+}
+.kpi-card.kpi-card--filter.is-active {
+  background: color-mix(in srgb, var(--kpi-tone) 16%, var(--bg-card));
+  border-color: var(--kpi-tone);
+}
+.kpi-card.kpi-card--filter.is-active .kpi-label { color: var(--text-main); }
+.kpi-card.kpi-card--filter:disabled {
+  opacity: .5; cursor: default; transform: none;
+}
+.kpi-card--filter:focus-visible,
+.kpi-card--link:focus-visible {
+  outline: 2px solid var(--kpi-tone); outline-offset: 2px;
+}
+.kpi-card--link { cursor: pointer; text-decoration: none; color: inherit; }
+.kpi-card--link::after {
+  content: '\2192'; position: absolute; top: .4rem; right: .6rem;
+  font-size: .8rem; line-height: 1; color: var(--text-muted); opacity: .7;
+}
+.kpi-card--link.kpi-card--down::after { content: '\2193'; }
+.kpi-card--link:hover::after { color: var(--kpi-tone); opacity: 1; }

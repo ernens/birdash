@@ -53,6 +53,9 @@
     }
     .td-pill--active:hover { background: var(--accent); color: #fff; }
     .td-pill-n { opacity: .8; font-weight: 500; }
+    /* Desktop: the KPI cards above are the filters. Pills stay on narrow
+       screens, where the cards scroll out of view. */
+    @media (min-width: 861px) { .td-pills { display: none; } }
 
     /* Per-row badges — small inline tags next to the species name. Show
        selectively for rare / review / new — never all KPI states (would
@@ -218,31 +221,37 @@
          pas de "Détections" / "Dernière heure" / "Confiance moyenne" qui
          existaient avant — ils répétaient overview/dashboard sans servir
          le poste de travail. -->
-    <div class="kpi-strip">
-      <button type="button" class="kpi-card kpi-card--btn" @click="newSpOnly = false; sortMode = 'count'"
-              :style="{ borderColor: !newSpOnly ? 'var(--accent)' : 'transparent', borderWidth: '2px', borderStyle: 'solid' }"
-              :title="t('today_kpi_species_tooltip')">
+    <div class="kpi-strip" role="group" :aria-label="t('species')">
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--amber"
+              :class="{'is-active': filterMode==='all'}" :aria-pressed="filterMode==='all'"
+              @click="setFilterMode('all')" :title="t('today_kpi_species_tooltip')">
         <div class="kpi-value amber">{{kpis.sp}}</div>
         <div class="kpi-label">{{t('species')}}</div>
       </button>
-      <button type="button" class="kpi-card kpi-card--btn" @click="toggleNewOnly"
-              :style="{ borderColor: newSpOnly ? 'var(--danger)' : 'transparent', borderWidth: '2px', borderStyle: 'solid' }"
-              :title="t('today_kpi_new_tooltip')">
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--danger"
+              :class="{'is-active': filterMode==='new'}" :aria-pressed="filterMode==='new'"
+              :disabled="!newSpeciesSet.size" @click="toggleFilter('new')" :title="t('today_kpi_new_tooltip')">
         <div class="kpi-value" style="color:var(--danger);">{{kpis.newSp}}</div>
         <div class="kpi-label">{{t('new_species')}}</div>
       </button>
-      <div class="kpi-card" :title="t('today_kpi_rare_tooltip')">
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent"
+              :class="{'is-active': filterMode==='rare'}" :aria-pressed="filterMode==='rare'"
+              :disabled="!rareCount" @click="toggleFilter('rare')" :title="t('today_kpi_rare_tooltip')">
         <div class="kpi-value" style="color:var(--accent);">{{rareCount}}</div>
         <div class="kpi-label">{{t('today_kpi_rare')}}</div>
-      </div>
-      <div class="kpi-card" :title="toReviewTooltip">
+      </button>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--review"
+              :class="{'is-active': filterMode==='review'}" :aria-pressed="filterMode==='review'"
+              :disabled="!toReviewCount" @click="toggleFilter('review')" :title="toReviewTooltip">
         <div class="kpi-value" style="color:#f59e0b;">{{toReviewCount}}</div>
         <div class="kpi-label">{{t('today_kpi_to_review')}}</div>
-      </div>
-      <div class="kpi-card" :title="t('today_kpi_strong_tooltip')">
+      </button>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--blue"
+              :class="{'is-active': filterMode==='strong'}" :aria-pressed="filterMode==='strong'"
+              :disabled="!strongCount" @click="toggleFilter('strong')" :title="t('today_kpi_strong_tooltip')">
         <div class="kpi-value blue">{{strongCount}}</div>
         <div class="kpi-label">{{t('today_kpi_strong')}}</div>
-      </div>
+      </button>
     </div>
 
     <!-- ── Layout principal ─────────────────────────────────────── -->
@@ -318,7 +327,7 @@
                   <span class="sp-name">{{spName(s.Com_Name, s.sci)}}</span>
                   <span v-if="newSpeciesSet.has(s.Com_Name)" class="sp-tag sp-tag--new" :title="t('td_filter_new')"><bird-icon name="sparkles" :size="10"></bird-icon></span>
                   <span v-if="rareTodaySet.has(s.Com_Name)" class="sp-tag sp-tag--rare" :title="t('td_filter_rare')"><bird-icon name="gem" :size="10"></bird-icon></span>
-                  <span v-if="needsReviewSet.has(s.Com_Name)" class="sp-tag sp-tag--review" :title="t('td_filter_review')"><bird-icon name="alert-triangle" :size="10"></bird-icon></span>
+                  <span v-if="reviewSet.has(s.Com_Name)" class="sp-tag sp-tag--review" :title="t('td_filter_review')"><bird-icon name="alert-triangle" :size="10"></bird-icon></span>
                   <span class="sp-count" :class="s.n >= 50 ? 'sp-count--high' : s.n >= 5 ? 'sp-count--mid' : 'sp-count--low'"
                         :title="t('td_list_count_tip', {n: s.n})">{{s.n}}×</span>
                 </div>
@@ -650,7 +659,6 @@ const app = createApp({
     const isToday = today === localDateStr();
     const minConf = ref(BIRD_CONFIG.defaultConfidence);
     const searchQ = ref('');
-    const newSpOnly = ref(false);
     const newSpeciesSet = ref(new Set());
 
     const kpis     = ref({ sp:'—', newSp:'—' });
@@ -666,7 +674,7 @@ const app = createApp({
     // Side-loaded sources for work KPIs (populated by loadRareToday +
     // loadDoubtfulToday in loadKpis flow).
     const rareTodaySet  = ref(new Set());
-    const doubtfulCount = ref(0);
+    const doubtfulSciSet = ref(new Set());
 
     // Phase 1 work-oriented KPIs — computed from species list + side queries.
     // Locked sémantique:
@@ -685,11 +693,20 @@ const app = createApp({
           .map(s => s.Com_Name)
       )
     );
-    const toReviewCount = computed(() =>
-      doubtfulCount.value + needsReviewSet.value.size
+    // Species of today's list that are flagged doubtful by a human.
+    const doubtfulSet = computed(() =>
+      new Set(
+        speciesList.value
+          .filter(s => s.sci && doubtfulSciSet.value.has(s.sci))
+          .map(s => s.Com_Name)
+      )
     );
+    // À revoir = union (no double count) of human doubtful + heuristic, so
+    // the KPI number always equals the length of the filtered list.
+    const reviewSet = computed(() => new Set([...doubtfulSet.value, ...needsReviewSet.value]));
+    const toReviewCount = computed(() => reviewSet.value.size);
     const toReviewTooltip = computed(() => {
-      const d = doubtfulCount.value;
+      const d = doubtfulSet.value.size;
       const a = needsReviewSet.value.size;
       const auto = t('today_kpi_to_review_auto', { count: a });
       const human = t('today_kpi_to_review_human', { count: d });
@@ -707,7 +724,6 @@ const app = createApp({
       const sum = interpretiveSummary?.value;
       return sum ? t('td_sum_' + sum.key) : null;
     });
-    function toggleNewOnly() { newSpOnly.value = !newSpOnly.value; }
     const freqOverlayOn = ref(localStorage.getItem('birdash_freq_overlay') !== '0');
     function toggleFreqOverlay() {
       freqOverlayOn.value = !freqOverlayOn.value;
@@ -832,31 +848,34 @@ const app = createApp({
       return BIRDASH_UTILS.SPECIES_FREQ_RANGES[sci] || null;
     });
 
-    // Phase 2 filter pills — `filterMode` is one of:
-    //   'all'    no filter (default)
-    //   'new'    species in newSpeciesSet
-    //   'rare'   species in rareTodaySet
-    //   'review' species in needsReviewSet OR in doubtful list
-    //   'strong' ≥5 detections AND avg conf > 0.85
-    // Mutually exclusive — clicking a pill replaces the active mode.
-    // The legacy `newSpOnly` ref stays for backwards-compat with other
-    // refs/watchers; toggleNewOnly now syncs both.
-    const filterMode = ref('all');
+    // Single source of truth for the species-list filter, shared by the
+    // KPI cards and the (mobile) pills. Values: all | new | rare | review |
+    // strong. Mutually exclusive. Initialised from ?filter= so other pages
+    // can link straight to a filtered view, and mirrored back into the URL.
+    const _FILTERS = ['all', 'new', 'rare', 'review', 'strong'];
+    const _urlFilter = new URLSearchParams(window.location.search).get('filter');
+    const filterMode = ref(_FILTERS.includes(_urlFilter) ? _urlFilter : 'all');
     function setFilterMode(m) {
-      filterMode.value = m;
-      newSpOnly.value = (m === 'new');
+      filterMode.value = _FILTERS.includes(m) ? m : 'all';
+      try {
+        const u = new URL(window.location.href);
+        if (filterMode.value === 'all') u.searchParams.delete('filter');
+        else u.searchParams.set('filter', filterMode.value);
+        history.replaceState(null, '', u);
+      } catch (e) { /* non-blocking */ }
     }
+    // Clicking the active card again returns to the full list.
+    function toggleFilter(m) { setFilterMode(filterMode.value === m ? 'all' : m); }
+    const newSpOnly = computed(() => filterMode.value === 'new');
+    function toggleNewOnly() { toggleFilter('new'); }
 
     const filteredSpecies = computed(() => {
       let list = speciesList.value.slice();
       // Apply filter pills
       if (filterMode.value === 'new')    list = list.filter(s => newSpeciesSet.value.has(s.Com_Name));
       else if (filterMode.value === 'rare')   list = list.filter(s => rareTodaySet.value.has(s.Com_Name));
-      else if (filterMode.value === 'review') list = list.filter(s => needsReviewSet.value.has(s.Com_Name));
+      else if (filterMode.value === 'review') list = list.filter(s => reviewSet.value.has(s.Com_Name));
       else if (filterMode.value === 'strong') list = list.filter(s => s.n >= 5 && s.avg_conf > 0.85);
-      // Backwards-compat: if newSpOnly toggled directly (legacy KPI click),
-      // honour it as a "new" filter even if filterMode wasn't updated.
-      else if (newSpOnly.value) list = list.filter(s => newSpeciesSet.value.has(s.Com_Name));
 
       const q = searchQ.value.toLowerCase().trim();
       if (q) list = list.filter(s => s.Com_Name.toLowerCase().includes(q) || (s.sci||'').toLowerCase().includes(q));
@@ -874,7 +893,7 @@ const app = createApp({
     function rowBadges(s) {
       const tags = [];
       if (rareTodaySet.value.has(s.Com_Name)) tags.push('rare');
-      if (needsReviewSet.value.has(s.Com_Name)) tags.push('review');
+      if (reviewSet.value.has(s.Com_Name)) tags.push('review');
       return tags;
     }
 
@@ -936,11 +955,11 @@ const app = createApp({
     async function loadDoubtfulToday() {
       try {
         const rows = await birdQuery(
-          `SELECT COUNT(DISTINCT sci_name) AS n FROM vdb.validations
+          `SELECT DISTINCT sci_name FROM vdb.validations
            WHERE date=? AND status='doubtful'`, [today]
         );
-        doubtfulCount.value = rows[0]?.n || 0;
-      } catch(e) { doubtfulCount.value = 0; }
+        doubtfulSciSet.value = new Set((rows || []).map(r => r.sci_name).filter(Boolean));
+      } catch(e) { doubtfulSciSet.value = new Set(); }
     }
 
     async function loadSpecies() {
@@ -1200,8 +1219,8 @@ const app = createApp({
       rareCount, toReviewCount, toReviewTooltip, strongCount, speciesTagLabel,
       toggleNewOnly,
       // Phase 2 filter pills + per-row badges
-      filterMode, setFilterMode, rowBadges,
-      rareTodaySet, needsReviewSet,
+      filterMode, setFilterMode, toggleFilter, rowBadges,
+      rareTodaySet, needsReviewSet, reviewSet,
       loadingList, speciesList, filteredSpecies, sortMode,
       freqOverlayOn, toggleFreqOverlay,
       selected, selectedDets, currentDet, currentDetIdx, nextAudioIdx, selectedHourly,

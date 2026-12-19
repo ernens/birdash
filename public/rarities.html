@@ -68,22 +68,30 @@
             <div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div>
           </template>
           <template v-else>
-            <a class="rar-kpi" :class="{active: activeKpi==='total'}" @click="scrollToSection('total')">
-              <div class="rar-kpi-val">{{kpis.total}}</div>
-              <div class="rar-kpi-label">{{t('species')}}</div>
-            </a>
-            <a class="rar-kpi" :class="{active: activeKpi==='rare'}" @click="scrollToSection('rare')">
-              <div class="rar-kpi-val amber">{{kpis.rare}}</div>
-              <div class="rar-kpi-label">{{t('rare_species')}} (&le;{{fMaxDet}})</div>
-            </a>
-            <a class="rar-kpi" :class="{active: activeKpi==='once'}" @click="tableFilter='once'; scrollToSection('once')">
-              <div class="rar-kpi-val blue">{{kpis.once}}</div>
-              <div class="rar-kpi-label">{{t('rarity_seen_once').replace('\uD83D\uDC8E ','')}}</div>
-            </a>
-            <a class="rar-kpi" :class="{active: activeKpi==='new'}" @click="tableFilter='new'; scrollToSection('new')">
-              <div class="rar-kpi-val">{{kpis.newThisYear}}</div>
-              <div class="rar-kpi-label">{{t('first_seen')}} {{thisYear}}</div>
-            </a>
+            <!-- Information only: the page lists rare species, not all of them. -->
+            <div class="kpi-card">
+              <div class="kpi-value">{{kpis.total}}</div>
+              <div class="kpi-label">{{t('species')}}</div>
+            </div>
+            <!-- The table below = all rare species; this card clears sub-filters. -->
+            <button type="button" class="kpi-card kpi-card--filter kpi-tone--amber"
+                    :class="{'is-active': !tableFilter}" :aria-pressed="!tableFilter"
+                    @click="setTableFilter(null)">
+              <div class="kpi-value amber">{{kpis.rare}}</div>
+              <div class="kpi-label">{{t('rare_species')}} (&le;{{fMaxDet}})</div>
+            </button>
+            <button type="button" class="kpi-card kpi-card--filter kpi-tone--blue"
+                    :class="{'is-active': tableFilter==='once'}" :aria-pressed="tableFilter==='once'"
+                    :disabled="!kpis.once" @click="setTableFilter('once')">
+              <div class="kpi-value blue">{{kpis.once}}</div>
+              <div class="kpi-label">{{t('rarity_seen_once').replace('\uD83D\uDC8E ','')}}</div>
+            </button>
+            <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent"
+                    :class="{'is-active': tableFilter==='new'}" :aria-pressed="tableFilter==='new'"
+                    :disabled="!kpis.newThisYear" @click="setTableFilter('new')">
+              <div class="kpi-value">{{kpis.newThisYear}}</div>
+              <div class="kpi-label">{{t('first_seen')}} {{thisYear}}</div>
+            </button>
           </template>
         </div>
 
@@ -222,6 +230,12 @@ const app = createApp({
     // L'argument est le nom du KPI cliqué (total/rare/once/new) pour piloter
     // le highlight 1500ms via :class="{active: activeKpi===…}". Tous les KPIs
     // ciblent désormais la table : la consultation passe par les filtres.
+    // KPI filter cards: same card = toggle off; "Espèces" = no filter.
+    function setTableFilter(f) {
+      const next = (f && tableFilter.value === f) ? null : f;
+      tableFilter.value = next;
+      scrollToSection(next || 'rare');
+    }
     function scrollToSection(kpi) {
       activeKpi.value = kpi;
       nextTick(() => {
@@ -353,7 +367,7 @@ const app = createApp({
       fp,fc,fMaxDet,
       resetFilters,thisYear,
       kpis,recent,table,
-      tableFilter,activeKpi,filteredTable,
+      tableFilter,activeKpi,filteredTable,setTableFilter,
       tableSection,scrollToSection,
       buildAudioUrl,
       fmtDate,fmtConf,navigateTo,spName,load,
