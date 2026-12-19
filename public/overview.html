@@ -281,31 +281,22 @@
     <!-- KPI strip — primary tier: "what should I understand right now". -->
     <!-- "first_detection" and "total detections" demoted below, in the secondary line. -->
     <div class="kpi-strip">
-      <a href="today.html" class="kpi-card" style="text-decoration:none;color:inherit;cursor:pointer;">
+      <a href="today.html" class="kpi-card kpi-card--link">
         <div class="kpi-value amber">{{kpis.sp || '—'}}</div>
         <div class="kpi-label">{{t('species')}}</div>
       </a>
-      <button type="button" class="kpi-card kpi-card--btn" style="position:relative;"
-              @click="toggleRarePanel" :title="t('rare_tooltip')"
-              :aria-expanded="rarePanelOpen" aria-haspopup="true">
+      <!-- Rare today: leads to today.html filtered on rare species (same
+           /api/rare-today definition). Information-only card when 0. -->
+      <a v-if="rareSpeciesToday.length" href="today.html?filter=rare"
+         class="kpi-card kpi-card--link kpi-tone--danger" :title="t('rare_tooltip')">
         <div class="kpi-value" style="color:var(--danger);">{{rareSpeciesToday.length}}</div>
         <div class="kpi-label">{{t('rare_today')}}</div>
-        <div v-if="rarePanelOpen && rareSpeciesToday.length" class="new-sp-panel" @click.stop>
-          <div class="new-sp-title">{{t('rare_today')}} ({{rareSpeciesToday.length}})</div>
-          <div v-for="r in rareSpeciesToday" :key="r.Com_Name" class="new-sp-item"
-               @click.stop="navigateTo('species.html',{species:r.Com_Name})">
-            <bird-img v-if="r.photoUrl" :src="r.photoUrl" :alt="r.Com_Name"
-                 style="width:32px;height:32px;border-radius:6px;object-fit:cover;flex-shrink:0;"></bird-img>
-            <div v-else style="width:32px;height:32px;border-radius:6px;background:var(--bg-card2);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;"><bird-icon name="gem" :size="16" ></bird-icon></div>
-            <div style="flex:1;min-width:0;text-align:left;">
-              <div style="font-size:.82rem;font-weight:600;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{spName(r.Com_Name, r.Sci_Name)}}</div>
-              <div style="font-size:.68rem;color:var(--text-muted);font-style:italic;">{{r.Sci_Name}}</div>
-            </div>
-            <span class="rare-badge" style="flex-shrink:0;"><bird-icon name="gem" :size="14" ></bird-icon> {{r.n}}×</span>
-          </div>
-        </div>
-      </button>
-      <a href="today.html" class="kpi-card" style="text-decoration:none;color:inherit;cursor:pointer;">
+      </a>
+      <div v-else class="kpi-card" :title="t('rare_tooltip')">
+        <div class="kpi-value" style="color:var(--danger);">0</div>
+        <div class="kpi-label">{{t('rare_today')}}</div>
+      </div>
+      <a href="today.html" class="kpi-card kpi-card--link">
         <div class="kpi-value" style="color:var(--accent);">{{kpis.lastHour || '—'}}</div>
         <div class="kpi-label">{{t('last_hour')}}</div>
       </a>
@@ -671,18 +662,6 @@ const app = createApp({
     // used to live here but were never read in the template (rare count is
     // computed from rareSpeciesToday.length directly).
     const kpis    = ref({ det:'', sp:'', conf:'', lastHour:'' });
-    const rarePanelOpen = ref(false);
-    function toggleRarePanel(e) {
-      if (!rareSpeciesToday.value.length) return;
-      rarePanelOpen.value = !rarePanelOpen.value;
-      e.stopPropagation();
-    }
-    // Click-outside closes the rare panel. Capture the handler so we can
-    // remove it on unmount — without that, every page mount stacked another
-    // listener on document and they fired forever on every click.
-    function _closeRareOnClick() { rarePanelOpen.value = false; }
-    onMounted(() => document.addEventListener('click', _closeRareOnClick));
-    onUnmounted(() => document.removeEventListener('click', _closeRareOnClick));
     const lastDet = ref({ loading:true, row:null, photoUrl:null });
     const bestDet = ref({ loading:true, row:null, photoUrl:null });
     const featuredTab = ref('latest'); // 'latest' | 'best'
@@ -1294,7 +1273,7 @@ const app = createApp({
     return {
       lang, t, spName, photoUrl, daysAgo, weatherToday,
       today, kpis, synthesis, safeHtml, primaryThumbSci, secondaryCards, lastDet, bestDet, currentFeatured, featuredTab, selectFeaturedTab,
-      rareSpeciesToday, rarePanelOpen, toggleRarePanel, isMultiModel, loadProgress,
+      rareSpeciesToday, isMultiModel, loadProgress,
       whatsNew, wnIcon, wnMoonIcon,
       playingFile, toggleAudio,
       richPlaying, richProgress, richDuration, toggleRichPlay, seekRich,

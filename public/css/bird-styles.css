@@ -4800,7 +4800,7 @@ button.kpi-card {
 .kpi-card--link:focus-visible {
   outline: 2px solid var(--kpi-tone); outline-offset: 2px;
 }
-.kpi-card--link { cursor: pointer; text-decoration: none; color: inherit; }
+.kpi-card--link { position: relative; cursor: pointer; text-decoration: none; color: inherit; }
 .kpi-card--link::after {
   content: '\2192'; position: absolute; top: .4rem; right: .6rem;
   font-size: .8rem; line-height: 1; color: var(--text-muted); opacity: .7;
