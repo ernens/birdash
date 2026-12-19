@@ -13,7 +13,35 @@
  * Species already on disk, or marked "no photo" in the last 7 days, are
  * skipped without any network call.
  */
-const { ensurePhotoCached } = require('../routes/photos');
+const fs = require('fs');
+const path = require('path');
+const { ensurePhotoCached, PHOTO_CACHE_DIR } = require('../routes/photos');
+
+// One-time cleanup of photo-cache orphans left by an April 2026 version
+// that keyed photos by a single word ("Cuculus.jpg", "livia.jpg").
+// Current keys are always "Genus_species[_n]", so a file whose name is
+// one word with no underscore is never served. Some were multi-MB
+// originals. Runs once per station (marker file), deletes only that
+// exact pattern; a species still requested would simply be re-fetched.
+const ORPHAN_RE = /^[A-Za-z]+\.(jpg|json|notfound)$/;
+const ORPHAN_MARKER = path.join(PHOTO_CACHE_DIR, '_orphans-cleaned-v1');
+function cleanupOrphansOnce() {
+  try {
+    if (fs.existsSync(ORPHAN_MARKER)) return 0;
+    let n = 0, bytes = 0;
+    for (const f of fs.readdirSync(PHOTO_CACHE_DIR)) {
+      if (!ORPHAN_RE.test(f)) continue;
+      const fp = path.join(PHOTO_CACHE_DIR, f);
+      try { bytes += fs.statSync(fp).size; fs.unlinkSync(fp); n++; } catch { /* skip */ }
+    }
+    fs.writeFileSync(ORPHAN_MARKER, new Date().toISOString() + ' removed ' + n + '\n');
+    if (n) console.log(`[photo-prefetch] removed ${n} orphan photo-cache files (${Math.round(bytes / 1048576)} MB)`);
+    return n;
+  } catch (e) {
+    console.error('[photo-prefetch] orphan cleanup:', e.message);
+    return 0;
+  }
+}
 
 const FIRST_RUN_DELAY_MS = 60 * 1000;
 const TICK_MS = 5 * 60 * 1000;
@@ -65,7 +93,7 @@ async function run(full = false) {
 function start(db) {
   if (_timer) return;
   _db = db;
-  _firstTimer = setTimeout(() => run(true), FIRST_RUN_DELAY_MS);
+  _firstTimer = setTimeout(() => { cleanupOrphansOnce(); run(true); }, FIRST_RUN_DELAY_MS);
   _timer = setInterval(() => run(false), TICK_MS);
 }
 
@@ -74,4 +102,4 @@ function stop() {
   if (_timer) { clearInterval(_timer); _timer = null; }
 }
 
-module.exports = { start, stop, run };
+module.exports = { start, stop, run, cleanupOrphansOnce, ORPHAN_RE };
