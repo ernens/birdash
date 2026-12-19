@@ -169,28 +169,35 @@ async function reviewOutcomes(db, birdashDb, days) {
 // guard (minVolume) still applies — species with < minVolume Perch hits
 // never appear, period.
 //
-// Bin size is 5s, not 3s: Perch's chunk stride is 4.5s (chunk_duration=5,
-// overlap=0.5), so a 3s grouping forced a near-perfect alignment that the
-// engine can't produce — depressing the agreement rate by ~50% relative.
-// 5s matches the natural Perch cadence; widening further yields diminishing
-// returns (measured: 1s=4.8% → 3s=10.5% → 5s=15.5% → 10s=19.9% BirdNET-
-// paired ratio over 7 days).
+// Matching unit = the recording. Both models analyse the same 45 s
+// recording, and its start time is part of every clip name
+// ("…-2026-12-19-birdnet-16:58:33.mp3"). Since 1.56 each model merges a
+// song bout into one detection timed at its best window, so the two
+// models' detections of the same song can be several seconds apart: the
+// former fixed 5-second bins split such pairs and missed about half of the
+// real agreements (measured on 30 days: 259 vs 503 shared detections).
+// Rows whose clip name has no recording time fall back to 5 s bins.
 const AGREEMENT_BIN_SECONDS = 5;
+const RECORDING_RE = /-(\d{4}-\d{2}-\d{2})-[a-z]+-(\d{2}:\d{2}:\d{2})\./;
+function agreementKey(r) {
+  const m = RECORDING_RE.exec(r.File_Name || '');
+  if (m) return `${r.Sci_Name}|rec|${m[1]}|${m[2]}`;
+  const t = r.Time || '00:00:00';
+  const seconds = (parseInt(t.slice(0, 2)) || 0) * 3600
+                + (parseInt(t.slice(3, 5)) || 0) * 60
+                + (parseInt(t.slice(6, 8)) || 0);
+  return `${r.Sci_Name}|bin|${r.Date}|${Math.floor(seconds / AGREEMENT_BIN_SECONDS)}`;
+}
 async function modelAgreement(db, days, minVolume) {
   const fromDate = isoDateOffset(-days);
   const rows = db.prepare(`
-    SELECT Date, Sci_Name, Com_Name, Time, Model
+    SELECT Date, Sci_Name, Com_Name, Time, Model, File_Name
     FROM detections WHERE Date >= ?
   `).all(fromDate);
 
-  const bins = new Map();   // date|sci|bin → { com, birdnet, perch }
+  const bins = new Map();   // sci|recording → { com, birdnet, perch }
   for (const r of rows) {
-    const t = r.Time || '00:00:00';
-    const seconds = (parseInt(t.slice(0, 2)) || 0) * 3600
-                  + (parseInt(t.slice(3, 5)) || 0) * 60
-                  + (parseInt(t.slice(6, 8)) || 0);
-    const bin = Math.floor(seconds / AGREEMENT_BIN_SECONDS);
-    const key = `${r.Date}|${r.Sci_Name}|${bin}`;
+    const key = agreementKey(r);
     if (!bins.has(key)) bins.set(key, { com: r.Com_Name, birdnet: false, perch: false });
     const e = bins.get(key);
     if (String(r.Model || '').toLowerCase().startsWith('perch')) e.perch = true;
@@ -200,7 +207,7 @@ async function modelAgreement(db, days, minVolume) {
   const sp = new Map();   // sci → { com, perch, agreed }
   for (const [key, v] of bins) {
     if (!v.perch) continue;
-    const sci = key.split('|')[1];
+    const sci = key.split('|')[0];
     if (!sp.has(sci)) sp.set(sci, { com: v.com, perch: 0, agreed: 0 });
     const s = sp.get(sci);
     s.perch++;
