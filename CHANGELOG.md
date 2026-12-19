@@ -2,6 +2,30 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.60.0] — 2026-12-19
+
+### Changed — a clearer menu
+
+- **Live:** Live Board and Bird Pulse become one **Wall screen**, with a *List / Mosaic* switch on the screen. Bird Flow is renamed **Live processing** and moves to the Station menu.
+- **Indicators** go from 8 entries to 6: **Trends** (Statistics, Biodiversity and Seasons as tabs), Phenology, Weather, **Compare two species**, **Group analysis**, and **Quality & models** (Quality and Models as tabs).
+- **Log live** moves out of the menu into a Supervision tab.
+- Old addresses keep working, including screens already set up in kiosk mode.
+
+### Added
+
+- **Life list** (Species menu): every species the station has ever detected, with first and last detection, totals, search, sorting and CSV export.
+- **Built-in help:** a small "i" next to technical terms (dual AI, consensus, model agreement, pre-analysis filters, acoustic quality, confidence threshold) explains them in a sentence.
+
+### Fixed
+
+- **Day counts agree across pages.** Weather counted every detection whatever its confidence, and the Day log's default setting was 48 % instead of the documented 70 %. Detection counts now show the threshold they use ("≥ 70 %"); Supervision's count, which deliberately includes everything, says so.
+- **Quality:** BirdNET/Perch agreement is now measured per recording. The former 5-second slots missed about half of the real matches (median 2 % → 4 % on the reference station). The low rate itself is real: on that station BirdNET detects far fewer songs than Perch.
+- **Live processing:** database queries no longer appear among the key events.
+- **Settings:** the save bar was transparent and appeared to overlap the form.
+- **Statistics:** no more empty "average confidence" card when two models run; the confidence ranking says it needs 10 detections per species.
+- **Phenology** opens on the most detected species instead of an empty page; **Purge** lists detections only once you choose a filter.
+- Test and demo pages are no longer published.
+
 ## [1.59.0] — 2026-12-19
 
 ### Fixed — sharp bird photos everywhere
