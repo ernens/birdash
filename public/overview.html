@@ -328,7 +328,7 @@
     <!-- Secondary KPIs — kept for users who want raw volume/timing context,
          demoted here so they don't compete with the primary tier. -->
     <div class="overview-kpi-secondary">
-      <span><strong>{{kpis.det || '—'}}</strong> {{t('detections').toLowerCase()}}</span>
+      <span><strong>{{kpis.det || '—'}}</strong> {{t('detections').toLowerCase()}}<span class="conf-note">{{confNote}}</span></span>
       <span class="overview-kpi-sep">·</span>
       <span>{{t('overview_first_at')}} <strong>{{kpis.firstDet || '—'}}</strong></span>
     </div>
@@ -1271,6 +1271,7 @@ const app = createApp({
     onUnmounted(() => { if (_wnTimer) clearInterval(_wnTimer); });
 
     return {
+      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
       lang, t, spName, photoUrl, daysAgo, weatherToday,
       today, kpis, synthesis, safeHtml, primaryThumbSci, secondaryCards, lastDet, bestDet, currentFeatured, featuredTab, selectFeaturedTab,
       rareSpeciesToday, isMultiModel, loadProgress,

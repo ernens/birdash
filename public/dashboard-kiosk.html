@@ -282,7 +282,7 @@
       </a>
       <a href="today.html" class="k-kpi">
         <div class="k-kpi-value">{{kpis.detections}}</div>
-        <div class="k-kpi-label">{{t('detections')}}</div>
+        <div class="k-kpi-label">{{t('detections')}}<span class="conf-note">{{confNote}}</span></div>
       </a>
       <a href="today.html" class="k-kpi">
         <div class="k-kpi-value" style="color:var(--accent);">{{kpis.lastHour}}</div>
@@ -553,6 +553,7 @@ const app = createApp({
     }
 
     return {
+      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
       t, spName, lang, brandName, siteName, appVersion,
       clock, dateStr,
       riverW, riverH, riverDots, riverCount, densityPath, nowX, ripple, rippleKey,

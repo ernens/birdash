@@ -362,7 +362,10 @@ function handle(req, res, pathname, ctx) {
             : '';
           // Categorize
           let cat = 'system';
-          if (/GET |POST |DELETE /i.test(msg)) cat = 'api';
+          // SQL traces ("SELECT … FROM …") are internal API activity, not
+          // detections: without this they showed up in the dashboard's
+          // key events because they contain words like "Confidence".
+          if (/GET |POST |DELETE /i.test(msg) || /\b(SELECT|PRAGMA|WITH)\b[\s\S]*\bFROM\b/i.test(msg)) cat = 'api';
           else if (/BirdWeather|uploaded/i.test(msg)) cat = 'birdweather';
           else if (/detection|detect|inference|\d+\.\d+s$/i.test(msg)) cat = 'detection';
           else if (/error|fail|exception|traceback/i.test(msg)) cat = 'error';

@@ -124,7 +124,7 @@
 
     <!-- ════ KPIs ═══════════════════════════════════════════════ -->
     <div class="bf-kpis">
-      <a href="today.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="bird" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :class="{bump:kpiBump.total}">{{tweenedTotal}}</div><div class="bf-kpi-label">{{t('dash_kpi_detections')}}</div></div></a>
+      <a href="today.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="bird" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :class="{bump:kpiBump.total}">{{tweenedTotal}}</div><div class="bf-kpi-label">{{t('dash_kpi_detections')}}<span class="conf-note">{{confNote}}</span></div></div></a>
       <a href="today.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="bird" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :class="{bump:kpiBump.species}">{{tweenedSpecies}}</div><div class="bf-kpi-label">{{t('dash_kpi_species')}}</div></div></a>
       <a href="review.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon" :style="kpi.review>0?'background:rgba(255,152,0,.12)':''"><bird-icon name="check-circle" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :style="kpi.review>0?'color:#ff9800':''">{{kpi.review}}</div><div class="bf-kpi-label">{{t('dash_kpi_review')}}</div></div></a>
       <a href="system.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="activity" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :style="kpi.healthStyle">{{kpi.healthLabel}}</div><div class="bf-kpi-label">{{t('dash_kpi_health')}}</div><div class="bf-kpi-sub" v-if="kpi.healthDetail">{{kpi.healthDetail}}</div></div></a>
@@ -370,6 +370,7 @@ BIRDASH.ready.then(() => {
             } 
             if(d.cat==="api"||d.cat==="cleanup"||d.cat==="system")return;
             if(/GET |POST |DELETE |api\//i.test(d.msg))return;
+            if(/\b(SELECT|PRAGMA|WITH)\b[\s\S]*\bFROM\b/i.test(d.msg))return; // SQL traces are not events
             if(EVT_CLASS[d.cat]){
               tickId++;
               const evId = tickId;
@@ -494,6 +495,7 @@ BIRDASH.ready.then(() => {
       onUnmounted(()=>{_destroyed=true;clearTimeout(micTimeout);clearTimeout(logTimeout);if(micSource)micSource.close();if(logSource)logSource.close();clearInterval(sIv);clearInterval(kIv);clearInterval(dIv);clearInterval(spIv);});
 
       return {
+      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
         t,spName,micDb,micActive,micBars,
         conn1Active,conn1Fire,conn2Active,conn2Fire,
         status,enginePulse,detPulse,detEnter,bnLive,p2Live,

@@ -1228,7 +1228,7 @@
   "sys_conf_range": "Confidence avg / min / max",
   "sys_last_det": "Last detection",
   "sys_date_time": "Date / Time",
-  "sys_det_today": "Detections today",
+  "sys_det_today": "Detections today (any confidence)",
   "sys_det_yesterday": "Detections yesterday",
   "sys_no_gap": "✓ No gaps detected",
   "sys_no_gap_full": "✓ No gaps — continuous data",

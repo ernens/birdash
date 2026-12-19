@@ -1228,7 +1228,7 @@
   "sys_conf_range": "Konfidenz Ø / Min. / Max.",
   "sys_last_det": "Letzte Erkennung",
   "sys_date_time": "Datum / Uhrzeit",
-  "sys_det_today": "Erkennungen heute",
+  "sys_det_today": "Erkennungen heute (alle Konfidenzen)",
   "sys_det_yesterday": "Erkennungen gestern",
   "sys_no_gap": "✓ Keine Lücken erkannt",
   "sys_no_gap_full": "✓ Keine Lücken — durchgehende Daten",

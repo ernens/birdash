@@ -3097,6 +3097,9 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
   30%           { transform: translateY(-10px); opacity: 1; }
 }
 
+/* Confidence threshold behind a count ("≥ 70 %"), discreet. */
+.conf-note { font-size: .78em; opacity: .65; font-weight: 400; margin-left: .25em; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+
 /* Photo credit: small, translucent, bottom-right (large photos only). */
 .img-credit {
   position: absolute; right: .35rem; bottom: .3rem;

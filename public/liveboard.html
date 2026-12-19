@@ -141,7 +141,7 @@
           </a>
           <a href="today.html" class="d-kpi kpi-card--link" style="text-decoration:none;color:inherit;">
             <div class="d-kpi-value">{{kpis.detections}}</div>
-            <div class="d-kpi-label">{{t('detections')}}</div>
+            <div class="d-kpi-label">{{t('detections')}}<span class="conf-note">{{confNote}}</span></div>
           </a>
           <a href="today.html" class="d-kpi kpi-card--link" style="text-decoration:none;color:inherit;">
             <div class="d-kpi-value" style="color:var(--accent);">{{kpis.lastHour}}</div>
@@ -322,6 +322,7 @@ const app = createApp({
     }
 
     return {
+      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
       t, spName, lang, brandName, siteName, appVersion,
       clock, dateStr, kpis, lastDet, flash, recentSpecies, weather,
       toggleFullscreen,

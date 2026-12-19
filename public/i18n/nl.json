@@ -1228,7 +1228,7 @@
   "sys_conf_range": "Betrouwbaarheid gem. / min / max",
   "sys_last_det": "Laatste detectie",
   "sys_date_time": "Datum / Tijd",
-  "sys_det_today": "Detecties vandaag",
+  "sys_det_today": "Detecties vandaag (alle betrouwbaarheden)",
   "sys_det_yesterday": "Detecties gisteren",
   "sys_no_gap": "✓ Geen gaten gedetecteerd",
   "sys_no_gap_full": "✓ Geen gaten — continue gegevens",

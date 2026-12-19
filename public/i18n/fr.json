@@ -1235,7 +1235,7 @@
   "sys_conf_range": "Confiance moy. / min / max",
   "sys_last_det": "Dernière détection",
   "sys_date_time": "Date / Heure",
-  "sys_det_today": "Détections aujourd'hui",
+  "sys_det_today": "Détections aujourd'hui (toutes confiances)",
   "sys_det_yesterday": "Détections hier",
   "sys_no_gap": "✓ Aucun gap détecté",
   "sys_no_gap_full": "✓ Aucun gap — données continues",

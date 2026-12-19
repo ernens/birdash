@@ -1007,7 +1007,7 @@ const app = createApp({
           // Try pre-aggregated hourly_stats first, fallback to raw scan
           Q.withFallback(birdQuery,
             ['SELECT hour as h, count_07 as n FROM hourly_stats WHERE date=? AND com_name=?', [today, sp.Com_Name]],
-            ['SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Date=? AND Com_Name=? AND Confidence>=0.7 GROUP BY h', [today, sp.Com_Name]]
+            ['SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Date=? AND Com_Name=? AND Confidence>=? GROUP BY h', [today, sp.Com_Name, minConf.value]]
           ).catch(() => []),
         ]);
         if (epoch !== _loadEpoch) return; // user switched while we awaited
