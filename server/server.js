@@ -13,7 +13,7 @@ const { BIRDNET_CONF, BIRDNET_DIR, ALLOWED_SERVICES, SETTINGS_VALIDATORS,
         parseBirdnetConf, writeBirdnetConf, execCmd } = require('./lib/config');
 const { db, dbWrite, birdashDb, taxonomyDb, SONGS_DIR,
         EBIRD_API_KEY, EBIRD_REGION, BW_STATION_ID,
-        aggregates, refreshTaxonomy, closeAll: closeAllDbs } = require('./lib/db');
+        aggregates, refreshRejected, refreshTaxonomy, closeAll: closeAllDbs } = require('./lib/db');
 const _alerts        = require('./lib/alerts');
 const _backupRoutes  = require('./routes/backup');
 const _timelineRoutes = require('./routes/timeline');
@@ -79,6 +79,9 @@ const FORBIDDEN_CHARS = /;/;
 function validateQuery(sql) {
   if (!sql || typeof sql !== 'string') return false;
   if (sql.length > 4000)               return false;
+  // Runs on the main thread and cannot be interrupted: one recursive query is
+  // enough to freeze the whole dashboard. No page uses them.
+  if (/\bRECURSIVE\b|\b(zeroblob|randomblob)\s*\(/i.test(sql)) return false;
   if (!ALLOWED_START.test(sql))        return false;
   const stripped = sql.replace(/'[^']*'/g, '').replace(/"[^"]*"/g, '');
   if (FORBIDDEN.test(stripped))        return false;
@@ -103,7 +106,8 @@ function getCorsOrigin(req) {
 // ── Rate limiter ─────────────────────────────────────────────────────────────
 const _rateBuckets = new Map();
 const RATE_WINDOW  = 60 * 1000;
-const RATE_MAX     = 300;
+const RATE_MAX     = 1200; // the Settings page alone makes ~70 calls
+const RATE_MAX_WRITE = 300;
 const _rateBucketCleanup = setInterval(() => {
   const now = Date.now();
   for (const [ip, b] of _rateBuckets) {
@@ -116,16 +120,18 @@ function rateLimit(req) {
   const now = Date.now();
   let bucket = _rateBuckets.get(ip);
   if (!bucket || now - bucket.ts > RATE_WINDOW) {
-    bucket = { count: 0, ts: now };
+    bucket = { count: 0, writes: 0, ts: now };
     _rateBuckets.set(ip, bucket);
   }
   bucket.count++;
-  return bucket.count > RATE_MAX;
+  const isWrite = req.method !== 'GET' && !req.url.startsWith('/api/query');
+  if (isWrite) bucket.writes++;
+  return bucket.count > RATE_MAX || bucket.writes > RATE_MAX_WRITE;
 }
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 function requireAuth(req, res) {
-  if (!API_TOKEN) return true;
+  if (!API_TOKEN || req.user) return true; // req.user: signed in, set by the gate
   const auth = req.headers['authorization'] || '';
   if (auth === `Bearer ${API_TOKEN}`) return true;
   res.writeHead(401, { 'Content-Type': 'application/json' });
@@ -149,6 +155,8 @@ function writeJsonFileAtomic(p, data) {
 
 // ── Start subsystems ─────────────────────────────────────────────────────────
 _alerts.startAlerts({ db, execCmd, parseBirdnetConf, ALLOWED_SERVICES });
+// Rows can be purged or restored behind a validation; cheap, so just redo it.
+setInterval(refreshRejected, 10 * 60 * 1000);
 setTimeout(() => refreshTaxonomy().catch(e => console.error('[BIRDASH] Taxonomy refresh error:', e.message)), 3000);
 // eBird regional frequency — determines "is this species rare?" from actual
 // ornithological data instead of the naive "≤3 local observations" heuristic
@@ -210,9 +218,9 @@ setTimeout(() => {
       aggregates.rebuildAll(dbWrite);
       try { fs.unlinkSync(sentinelPath); } catch {}
     } else {
-      // Just refresh today — fast (~200ms), no event-loop block
-      aggregates.refreshToday(dbWrite);
-      console.log('[BIRDASH] Aggregates: refreshToday only (full rebuild skipped, ' + aggCount + ' rows already present)');
+      // Just refresh the last days — fast, no event-loop block
+      aggregates.refreshRecent(dbWrite);
+      console.log('[BIRDASH] Aggregates: recent days only (full rebuild skipped, ' + aggCount + ' rows already present)');
     }
   } catch(e) { console.error('[BIRDASH] Aggregate error:', e.message); }
   aggregates.startPeriodicRefresh(dbWrite);
@@ -220,7 +228,7 @@ setTimeout(() => {
 // Telemetry: opt-in daily reports to Supabase
 _telemetry.startDailyCron(db, parseBirdnetConf);
 // Notification watcher: polls detections, sends via Apprise
-_notifWatcher.start(db, birdashDb, parseBirdnetConf, ebirdFreq);
+_notifWatcher.start(db, parseBirdnetConf, ebirdFreq);
 // Weather watcher: hourly Open-Meteo snapshots so detections can show
 // the weather context they were recorded in. `db` (detections) is passed
 // so the archive backfill knows how far back to go.
@@ -295,6 +303,11 @@ const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+  if (_auth.isCrossSiteWrite(req, allowedOrigin)) {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Cross-site request refused', code: 'CROSS_SITE' }));
+    return;
+  }
   if (rateLimit(req)) {
     res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '60' });
     res.end(JSON.stringify({ error: 'Too many requests' }));

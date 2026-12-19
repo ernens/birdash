@@ -137,7 +137,7 @@ function recommendModels(piTag, ramGb) {
   if (piTag === 'pi4' && ramGb >= 4) {
     return {
       primary: 'BirdNET_GLOBAL_6K_V2.4_Model_FP16',
-      secondary: 'perch_v2_int8',
+      secondary: 'perch_v2_dynint8',
       dual: true,
       reason: 'pi4_int8',
     };
@@ -267,12 +267,13 @@ async function applyChoices(choices, ctx) {
     } catch (e) { results.model = 'error: ' + e.message; }
   }
 
-  // 4. Pre-filters → birdnet.conf YAMNET_PRIVACY_FILTER + YAMNET_DOG_FILTER
+  // 4. Pre-filters → birdnet.conf PRIVACY_FILTER_ENABLED + DOG_FILTER_ENABLED
+  // (the names the engine and the Settings page read)
   if (choices.filters) {
     try {
       const updates = {};
-      if ('privacy' in choices.filters) updates.YAMNET_PRIVACY_FILTER = choices.filters.privacy ? '1' : '0';
-      if ('dog' in choices.filters)     updates.YAMNET_DOG_FILTER     = choices.filters.dog ? '1' : '0';
+      if ('privacy' in choices.filters) updates.PRIVACY_FILTER_ENABLED = choices.filters.privacy ? '1' : '0';
+      if ('dog' in choices.filters)     updates.DOG_FILTER_ENABLED     = choices.filters.dog ? '1' : '0';
       if (Object.keys(updates).length) await writeBirdnetConf(updates);
       results.filters = 'ok';
     } catch (e) { results.filters = 'error: ' + e.message; }
@@ -300,7 +301,8 @@ async function applyChoices(choices, ctx) {
     const flag = {
       completed_at: new Date().toISOString(),
       version: 1,
-      choices: { ...choices },
+      // Apprise addresses carry tokens; they live in apprise.txt only.
+      choices: { ...choices, integrations: undefined },
       results,
     };
     const tmp = SETUP_FLAG + '.tmp';

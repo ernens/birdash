@@ -23,6 +23,15 @@ function deferredSelfAction(action, res) {
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 
+// Starting the web terminal opens a shell: it takes a signed-in session even
+// when AUTH_MODE is off. Stopping it does not.
+function requireTerminalSession(req, res) {
+  if (req.user) return true;
+  res.writeHead(403, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'Sign in to start the terminal', code: 'SIGN_IN_REQUIRED' }));
+  return false;
+}
+
 function handle(req, res, pathname, ctx) {
   const { requireAuth, execCmd, readJsonFile, writeJsonFileAtomic, JSON_CT, parseBirdnetConf, ALLOWED_SERVICES, BIRDNET_DIR, db } = ctx;
 
@@ -93,6 +102,7 @@ function handle(req, res, pathname, ctx) {
             res.end(JSON.stringify({ error: `Service not allowed: ${service}` }));
             return;
           }
+          if (service === 'ttyd' && !requireTerminalSession(req, res)) return;
           if (service === 'birdash') {
             console.log(`[services] self-restart (deferred, legacy route)`);
             deferredSelfAction('restart', res);
@@ -369,6 +379,7 @@ function handle(req, res, pathname, ctx) {
       res.end(JSON.stringify({ error: `Service not allowed: ${svcName}` }));
       return;
     }
+    if (svcName === 'ttyd' && action !== 'stop' && !requireTerminalSession(req, res)) return true;
     if (svcName === 'birdash' && (action === 'restart' || action === 'stop')) {
       console.log(`[services] self-${action} (deferred)`);
       deferredSelfAction(action, res);
@@ -396,7 +407,7 @@ function handle(req, res, pathname, ctx) {
         const conf = await parseBirdnetConf();
 
         // Backlog: count WAV files in BirdEngine incoming dir
-        const incomingDir = path.join(process.env.HOME, 'birdengine', 'audio', 'incoming');
+        const incomingDir = path.join(BIRDNET_DIR, 'audio', 'incoming');
         let backlog = 0, lagSecs = 0;
         try {
           const files = (await fsp.readdir(incomingDir)).filter(f => f.endsWith('.wav')).sort();
@@ -440,7 +451,8 @@ function handle(req, res, pathname, ctx) {
           secondaryModel,
           sfThresh: parseFloat(conf.SF_THRESH || '0.03'),
           sensitivity: parseFloat(conf.SENSITIVITY || '1.0'),
-          confidence: parseFloat(conf.CONFIDENCE || '0.7'),
+          // BIRDNET_CONFIDENCE is the one the engine applies; CONFIDENCE is the older key.
+          confidence: parseFloat(conf.BIRDNET_CONFIDENCE || conf.CONFIDENCE || '0.65'),
           backlog,
           lagSecs, lag: lagSecs,
           inferenceTime,

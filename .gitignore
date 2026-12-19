@@ -54,3 +54,15 @@ config/deadman.log
 config/audio-watchdog.json
 config/audio-watchdog.state.json
 config/audio-watchdog.log
+
+# User's copies of the shipped settings files (server/lib/local-config.js)
+config/local/
+# Installed-state files
+config/setup-completed.json
+config/apprise.txt
+config/ebird-frequency.json
+config/alerts.log
+config/digest.json
+config/sound_level.json
+config/update.log
+config/update-progress.json

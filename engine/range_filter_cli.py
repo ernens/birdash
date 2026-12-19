@@ -43,7 +43,7 @@ def parse_args():
     p = argparse.ArgumentParser(description="BirdNET range filter preview")
     p.add_argument("--lat", type=float, required=True)
     p.add_argument("--lon", type=float, required=True)
-    p.add_argument("--week", type=int, required=True, help="ISO week 1-48 (BirdNET MData uses 48-week year)")
+    p.add_argument("--week", type=int, required=True, help="BirdNET week 1-48 (four per month), not the ISO week")
     p.add_argument("--threshold", type=float, default=0.03)
     p.add_argument("--models-dir", required=True)
     p.add_argument("--mdata-version", type=int, default=2, choices=[1, 2])

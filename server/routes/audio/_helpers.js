@@ -18,7 +18,6 @@ const PROJECT_ROOT = path.join(__dirname, '..', '..', '..');
 const AUDIO_RATE = 48000;
 
 const AUDIO_CONFIG_PATH    = path.join(PROJECT_ROOT, 'config', 'audio_config.json');
-const AUDIO_PROFILES_PATH  = path.join(PROJECT_ROOT, 'config', 'audio_profiles.json');
 const AG_CONFIG_PATH       = path.join(PROJECT_ROOT, 'config', 'adaptive_gain.json');
 const AUDIO_CFG_EXAMPLE    = path.join(PROJECT_ROOT, 'config', 'audio_config.example.json');
 
@@ -154,7 +153,7 @@ function readBoost() {
 
 module.exports = {
   PROJECT_ROOT, AUDIO_RATE,
-  AUDIO_CONFIG_PATH, AUDIO_PROFILES_PATH, AG_CONFIG_PATH, AUDIO_CFG_EXAMPLE,
+  AUDIO_CONFIG_PATH, AG_CONFIG_PATH, AUDIO_CFG_EXAMPLE,
   AUDIO_KEYS, AG_KEYS,
   jsonConfigGet, jsonConfigPost, getRecentMp3s, readBoost,
   BOOST_MIN_DB, BOOST_MAX_DB,

@@ -7,11 +7,10 @@ We use it to drop bird-detection chunks that contain:
   • dog barks / howls (false-positive killer)
 
 The model takes a single 0.975 s window (15 600 samples @ 16 kHz) and
-returns 521 class scores. For our 3 s detection chunks we run YAMNet on
-3 non-overlapping windows and take the MAX score per class — one second
-of speech anywhere in the window is enough to flag the whole chunk.
-
-Both filters share one model load (~30 ms inference per window on Pi 5).
+returns 521 class scores. We tile the whole recording with windows and
+take the MAX score per class — one second of speech anywhere is enough to
+flag the file. (Until 2026-12 only the first three windows were analysed,
+i.e. 2.9 s of a 45 s recording.)
 """
 
 import csv
@@ -94,17 +93,18 @@ class YAMNetFilter:
         return self.interpreter.get_tensor(self._output_idx)[0]
 
     def classify_chunk(self, samples, sr):
-        """Run YAMNet over a multi-second chunk via 3 non-overlapping windows.
+        """Run YAMNet over the whole signal, window by window.
         Returns a 521-vector of MAX scores (= worst-case per class)."""
         x = self._resample_to_16k(samples, sr)
         if len(x) <= YAMNET_WINDOW:
             return self._classify_window(x)
-        # Three windows tiled across the chunk
-        n_windows = max(1, len(x) // YAMNET_WINDOW)
-        n_windows = min(n_windows, 3)
+        # Back-to-back windows, plus a last one aligned on the end so the
+        # tail of the recording is covered too.
+        starts = list(range(0, len(x) - YAMNET_WINDOW + 1, YAMNET_WINDOW))
+        if starts[-1] + YAMNET_WINDOW < len(x):
+            starts.append(len(x) - YAMNET_WINDOW)
         scores = np.zeros(521, dtype=np.float32)
-        for i in range(n_windows):
-            start = i * YAMNET_WINDOW
+        for start in starts:
             window = x[start : start + YAMNET_WINDOW]
             np.maximum(scores, self._classify_window(window), out=scores)
         return scores

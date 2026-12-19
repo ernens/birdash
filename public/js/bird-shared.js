@@ -461,7 +461,7 @@
 
   async function quickPlaySpecies(comName) {
     const rows = await birdQuery(
-      "SELECT File_Name, Sci_Name, Com_Name, Date, Time, Confidence FROM detections WHERE Com_Name=? AND File_Name IS NOT NULL ORDER BY Confidence DESC LIMIT 1",
+      "SELECT File_Name, Sci_Name, Com_Name, Date, Time, Confidence FROM active_detections WHERE Com_Name=? AND File_Name IS NOT NULL ORDER BY Confidence DESC LIMIT 1",
       [comName]
     );
     if (!rows.length || !rows[0].File_Name) return null;

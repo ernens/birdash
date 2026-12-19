@@ -32,11 +32,31 @@ from db import resolve_db_path
 DB_PATH = resolve_db_path()
 CLIPS_ROOT = Path.home() / "BirdSongs" / "Extracted" / "By_Date"
 
-# Engine config file — same logic as engine.py: sibling to this module. Bird
-# legacy installs that keep a separate /home/{user}/birdengine/config.toml
-# need to keep this file in sync (or symlink) — that's a one-time legacy
-# concern; fresh installs always read this canonical path.
-_CONFIG_TOML = Path(__file__).parent / "config.toml"
+# Engine directories. Fresh installs run from the repo (sibling of this
+# module); legacy installs keep config.toml and models/ in ~/birdengine while
+# running the repo's code. Reading only the sibling made the worker look for a
+# model that was never there and restart every 30 s for months.
+_ENGINE_DIRS = [Path(__file__).resolve().parent, Path.home() / "birdengine"]
+
+
+def _read_section(engine_dir):
+    """[stability_check] of engine_dir/config.toml, or None when absent."""
+    try:
+        import toml
+        with open(engine_dir / "config.toml") as f:
+            return toml.load(f).get("stability_check")
+    except FileNotFoundError:
+        return None
+    except Exception as e:
+        log.warning("[stability] could not read %s: %s", engine_dir / "config.toml", e)
+        return None
+
+
+def _find_model(model_name, override=None):
+    """Directory holding {model_name}.tflite, or None."""
+    dirs = [Path(override)] if override else []
+    dirs += [d / "models" for d in _ENGINE_DIRS]
+    return next((d for d in dirs if (d / f"{model_name}.tflite").exists()), None)
 
 ALGORITHM_VERSION = "stability_v1"
 
@@ -68,17 +88,13 @@ def _producer_settings():
     global _producer_cache
     if _producer_cache is not None:
         return _producer_cache
-    cfg_path = str(_CONFIG_TOML)
     enabled = False
     threshold = DEFAULT_CONFIDENCE_THRESHOLD
     try:
-        import toml
-        with open(cfg_path) as f:
-            cfg = toml.load(f)
-        sc = cfg.get("stability_check", {})
+        sc = _load_config()
         enabled = bool(sc.get("enabled", False))
         threshold = float(sc.get("confidence_threshold", DEFAULT_CONFIDENCE_THRESHOLD))
-    except Exception:
+    except (TypeError, ValueError):
         pass
     _producer_cache = (enabled, threshold)
     return _producer_cache
@@ -364,27 +380,25 @@ def worker_loop(perch, *, poll_interval_s=DEFAULT_POLL_INTERVAL_S,
 # ── Entry point ───────────────────────────────────────────────────────────
 
 def _load_config():
-    """Read [stability_check] section from engine config.toml. Returns dict
-    of overrides (empty if section missing)."""
-    cfg_path = str(_CONFIG_TOML)
-    try:
-        import toml
-        with open(cfg_path) as f:
-            cfg = toml.load(f)
-        return cfg.get("stability_check", {})
-    except Exception as e:
-        log.warning("[stability] could not read %s: %s — using defaults", cfg_path, e)
-        return {}
+    """First [stability_check] section found in the engine directories
+    (empty dict if none)."""
+    for engine_dir in _ENGINE_DIRS:
+        section = _read_section(engine_dir)
+        if section is not None:
+            return section
+    return {}
 
 
 def _load_perch():
     """Load Perch v2 from the engine's models dir. Heavy — call once."""
     from models import get_model
     cfg = _load_config()
-    # Models live in the engine runtime dir alongside config.toml — same path
-    # the main engine derives from its own base_dir. Override via config.
-    models_dir = cfg.get("models_dir", str(Path(__file__).parent / "models"))
     model_name = cfg.get("model", "perch_v2_fp16")
+    models_dir = _find_model(model_name, cfg.get("models_dir"))
+    if models_dir is None:
+        raise FileNotFoundError(f"{model_name}.tflite not found in "
+                                + ", ".join(str(d / "models") for d in _ENGINE_DIRS))
+    models_dir = str(models_dir)
     sensitivity = cfg.get("sensitivity", 1.3)
     log.info("[stability] loading %s from %s …", model_name, models_dir)
     perch = get_model(model_name, models_dir, sensitivity=sensitivity)
@@ -403,7 +417,13 @@ def main():
                     help="Run a single check on this file and print the result (no DB write).")
     args = ap.parse_args()
 
-    perch = _load_perch()
+    try:
+        perch = _load_perch()
+    except FileNotFoundError as e:
+        # Configuration problem: retrying cannot help (see the unit's
+        # RestartPreventExitStatus).
+        log.error("[stability] %s", e)
+        return 78
 
     if args.once:
         conn = _open_db()

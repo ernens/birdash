@@ -2146,6 +2146,9 @@ select, input[type="text"], input[type="number"], textarea {
 .app-shell {
   display: grid;
   grid-template-rows: auto auto 1fr;
+  /* minmax(0,…): an auto column grows with its widest row (tab bars, period
+   * buttons) and made every page wider than a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -3382,6 +3385,11 @@ select, input[type="text"], input[type="number"], textarea {
   .brand-sub, .brand-model { display: none; }
   .brand-logo { height: 40px; }
   .brand-name { font-size: 1.4rem; }
+  /* The buttons go to a second row when they do not fit next to the name;
+   * otherwise they push every page wider than the screen. */
+  .app-header   { flex-wrap: wrap; padding: .6rem .75rem; gap: .5rem; }
+  .header-brand { min-width: 0; }
+  .header-right { flex-wrap: wrap; gap: .4rem; margin-left: auto; justify-content: flex-end; }
   .nav-section-btn { font-size: .75rem; padding: .5rem .3rem; }
   .nav-section-btn .nav-section-icon { display: none; }
   .nav-chevron { display: none; }

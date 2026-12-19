@@ -237,7 +237,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/wrench.svg" width="16" align="top" alt=""> Full settings UI — models (one-click BirdNET download with license acceptance), analysis parameters, notifications, audio, backup
 - <img src="docs/icons/map-pin.svg" width="16" align="top" alt=""> **Interactive GPS map** — Leaflet/OpenStreetMap widget in station settings with click-to-set, drag marker, and geolocation button
 - <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> System health — CPU, RAM, disk, temperature, services
-- <img src="docs/icons/terminal.svg" width="16" align="top" alt=""> **Web terminal** — full bash in browser, supports Claude Code
+- <img src="docs/icons/terminal.svg" width="16" align="top" alt=""> **Web terminal** — full bash in browser, supports Claude Code (off by default, requires a signed-in session)
 - <img src="docs/icons/save.svg" width="16" align="top" alt=""> **Backup** — NFS/SMB/SFTP/S3/GDrive/WebDAV with scheduling
 - <img src="docs/icons/sparkles.svg" width="16" align="top" alt=""> **12 themes** — 7 dark (Forest, Night, Ocean, Dusk, Solar Dark, Nord, High Contrast AAA), 4 light (Paper, Sepia, Solar Light, Colonial), plus an **Auto** mode that follows the OS `prefers-color-scheme`. Mini page previews in the picker, smooth cross-fade between themes, fully token-driven (design system documented in [`docs/THEMES.md`](docs/THEMES.md))
 - <img src="docs/icons/image.svg" width="16" align="top" alt=""> **Photo management** — ban/replace photos, set preferred photo per species
@@ -359,7 +359,7 @@ chmod +x install.sh
 # or: ./install.sh --yes    # non-interactive
 
 # 2. Start all services
-sudo systemctl enable --now birdengine-recording birdengine birdash caddy ttyd
+sudo systemctl enable --now birdengine-recording birdengine birdash caddy
 
 # 3. Open the dashboard and configure
 #    → Settings → Station: set GPS coordinates via interactive map

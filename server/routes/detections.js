@@ -9,6 +9,8 @@ const { localDateStr, localDateOffset } = require('../lib/local-date');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const aggregates = require('../lib/aggregates');
+const { refreshRejected } = require('../lib/db');
+const { toEbird } = require('../lib/taxonomy-synonyms');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
 
@@ -205,7 +207,7 @@ function handle(req, res, pathname, ctx) {
         // Lookup taxonomy for each
         const lookup = taxonomyDb.prepare('SELECT * FROM species_taxonomy WHERE sci_name = ?');
         const result = detected.map(d => {
-          const tax = lookup.get(d.Sci_Name);
+          const tax = lookup.get(d.Sci_Name) || lookup.get(toEbird[d.Sci_Name] || '');
           const familyCom = tax ? (famTr[tax.family_sci] || tax.family_com) : null;
           return {
             sciName: d.Sci_Name,
@@ -306,8 +308,9 @@ function handle(req, res, pathname, ctx) {
               updated_at = excluded.updated_at`)
             .run(date, time, sciName, status || 'unreviewed', notes || '', now);
         }
-        // Validation changes what active_detections returns (the VIEW
-        // is dynamic), but cached query results still hold the old data.
+        // Validation changes what active_detections returns, and cached
+        // query results still hold the old data.
+        refreshRejected();
         clearQueryCache();
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true }));
@@ -669,11 +672,12 @@ function handle(req, res, pathname, ctx) {
           }
         });
         tx();
+        refreshRejected();
         clearQueryCache();
-        // If any rejection was added, refresh aggregates so counts
-        // reflect the exclusion immediately (not after 5-min timer).
-        if (status === 'rejected') {
-          try { aggregates.refreshToday(dbWrite); } catch {}
+        // Recompute the days concerned so the totals follow at once.
+        const days = [...new Set(detections.map(d => d.date))].slice(0, 31);
+        for (const day of days) {
+          try { aggregates.refreshToday(dbWrite, day); } catch (e) { console.warn('[bulk-validate] aggregates:', e.message); }
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, count: detections.length }));

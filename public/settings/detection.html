@@ -140,6 +140,9 @@
             <span class="set-range-val">{{conf.BIRDNET_CONFIDENCE || conf.CONFIDENCE || 0.65}}</span>
             <input v-model="conf.BIRDNET_CONFIDENCE" type="range" min="0.30" max="0.95" step="0.05" class="set-range" data-testid="settings-detection-birdnet-confidence">
           </div>
+          <p v-if="Number(conf.BIRDNET_CONFIDENCE) < displayConfidence" style="font-size:.72rem;color:var(--text-faint);margin:-.2rem 0 .6rem;">
+            {{t('set_display_threshold_note', { shown: displayConfidence.toFixed(2), kept: Number(conf.BIRDNET_CONFIDENCE).toFixed(2) })}}
+          </p>
           <div class="set-row">
             <span class="set-label">{{t('set_sensitivity')}} <button class="info-btn" @click="helpKey='sensitivity'">i</button></span>
             <span class="set-range-val">{{conf.SENSITIVITY}}</span>
@@ -294,6 +297,13 @@
             <bird-icon name="bird" :size="14"></bird-icon> {{t('set_throttle_title')}}
           </div>
           <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_throttle_desc')}}</p>
+
+          <div class="set-row">
+            <span class="set-label">{{t('set_merge_gap')}}</span>
+            <span class="set-range-val">{{ conf.DETECTION_MERGE_GAP_SECONDS < 0 ? t('set_merge_off') : conf.DETECTION_MERGE_GAP_SECONDS + ' s' }}</span>
+            <input v-model="conf.DETECTION_MERGE_GAP_SECONDS" type="range" min="-1" max="60" step="1" class="set-range" data-testid="settings-detection-merge-gap">
+          </div>
+          <p style="font-size:.7rem;color:var(--text-faint);margin:0 0 .8rem .2rem;">{{t('set_merge_gap_hint')}}</p>
 
           <div class="set-toggle-card" :class="{'is-active': conf.NOISY_THROTTLE_ENABLED == 1}" style="margin-bottom:0;">
             <label class="set-check" style="cursor:pointer;">

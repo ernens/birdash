@@ -54,7 +54,7 @@
         </div>
 
         <!-- Sub-tabs -->
-        <div style="display:flex;gap:.25rem;margin-bottom:1rem;">
+        <div style="display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:1rem;">
           <button v-for="st in audioSubTabs" :key="st.id"
                   class="set-tab-btn" :class="{active: audioSubTab === st.id}"
                   @click="audioSubTab = st.id"

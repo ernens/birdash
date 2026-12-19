@@ -138,12 +138,12 @@
 
     /** Latest detection (unfiltered) — overview */
     latestDetectionRaw() {
-      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM detections ORDER BY Date DESC, Time DESC LIMIT 1', []];
+      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM active_detections ORDER BY Date DESC, Time DESC LIMIT 1', []];
     },
 
     /** Best detection of a given day (highest confidence) — overview */
     bestOfDay(date) {
-      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM detections WHERE Date=? ORDER BY Confidence DESC, Time DESC LIMIT 1', [date]];
+      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM active_detections WHERE Date=? ORDER BY Confidence DESC, Time DESC LIMIT 1', [date]];
     },
 
     // ═══════════════════════════════════════════════════════════
@@ -290,7 +290,7 @@
      *  Raw table: full-table VIEW scan is 200× slower and the ~13
      *  rejected entries are 0.001% of 1M — invisible in a total count. */
     totalDetections(c) {
-      return ['SELECT COUNT(*) as n FROM detections WHERE Confidence>=?', [(c != null ? c : C())]];
+      return ['SELECT COUNT(*) as n FROM active_detections WHERE Confidence>=?', [(c != null ? c : C())]];
     },
 
     /** Detection count for a single date — overview */
@@ -309,14 +309,14 @@
     /** Confidence distribution histogram — stats */
     confidenceHistogram() {
       return [
-        "SELECT CAST(CAST(Confidence*10 AS INT) AS TEXT)||'0%' as bucket, CAST(CAST(Confidence*10 AS INT)*10 AS INTEGER) as pct, COUNT(*) as n FROM detections GROUP BY CAST(Confidence*10 AS INT) ORDER BY pct ASC",
+        "SELECT CAST(CAST(Confidence*10 AS INT) AS TEXT)||'0%' as bucket, CAST(CAST(Confidence*10 AS INT)*10 AS INTEGER) as pct, COUNT(*) as n FROM active_detections GROUP BY CAST(Confidence*10 AS INT) ORDER BY pct ASC",
         []
       ];
     },
 
     /** Record highest confidence ever — stats */
     recordConfidence() {
-      return ['SELECT Date, Com_Name, Sci_Name, ROUND(Confidence*100,1) as conf FROM detections ORDER BY Confidence DESC LIMIT 1', []];
+      return ['SELECT Date, Com_Name, Sci_Name, ROUND(Confidence*100,1) as conf FROM active_detections ORDER BY Confidence DESC LIMIT 1', []];
     },
 
     // ═══════════════════════════════════════════════════════════
@@ -604,7 +604,7 @@
     analysesSpeciesList(dateFrom, dateTo, resampleMode, c) {
       const expr = Q._resampleExpr(resampleMode);
       return [
-        'SELECT Com_Name, MIN(Sci_Name) as Sci_Name, ' + expr + ' FROM detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC',
+        'SELECT Com_Name, MIN(Sci_Name) as Sci_Name, ' + expr + ' FROM active_detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC',
         [dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -613,7 +613,7 @@
     analysesKpis(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT COUNT(*) as total, ROUND(AVG(Confidence)*100,1) as avg_conf, COUNT(DISTINCT Com_Name) as sp_count, COUNT(DISTINCT Date) as days FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=?',
+        'SELECT COUNT(*) as total, ROUND(AVG(Confidence)*100,1) as avg_conf, COUNT(DISTINCT Com_Name) as sp_count, COUNT(DISTINCT Date) as days FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=?',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -623,7 +623,7 @@
       const ph = Q._inPh(sciNames);
       const expr = Q._resampleExpr(resampleMode);
       return [
-        'SELECT ' + expr + ' FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=?',
+        'SELECT ' + expr + ' FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=?',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -632,7 +632,7 @@
     analysesBreakdown(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT Com_Name, Sci_Name, COUNT(*) as count, ROUND(AVG(Confidence)*100,0) as avg_conf FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY count DESC',
+        'SELECT Com_Name, Sci_Name, COUNT(*) as count, ROUND(AVG(Confidence)*100,0) as avg_conf FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY count DESC',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -641,7 +641,7 @@
     analysesHourly(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY h ORDER BY h ASC',
+        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY h ORDER BY h ASC',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -650,7 +650,7 @@
     analysesQuarterHourly(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, CAST(CAST(SUBSTR(Time,4,2) AS INTEGER)/15 AS INTEGER)*15 as m, COUNT(*) as n FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY h, m ORDER BY n DESC',
+        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, CAST(CAST(SUBSTR(Time,4,2) AS INTEGER)/15 AS INTEGER)*15 as m, COUNT(*) as n FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY h, m ORDER BY n DESC',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -658,7 +658,7 @@
     /** Quarter breakdown for a specific hour (polar detail click) */
     analysesHourQuarters(comName, dateFrom, dateTo, hour, c) {
       return [
-        'SELECT CAST(CAST(SUBSTR(Time,4,2) AS INTEGER)/15 AS INTEGER)*15 as m, COUNT(*) as n FROM detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? AND CAST(SUBSTR(Time,1,2) AS INTEGER)=? GROUP BY m ORDER BY m ASC',
+        'SELECT CAST(CAST(SUBSTR(Time,4,2) AS INTEGER)/15 AS INTEGER)*15 as m, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? AND CAST(SUBSTR(Time,1,2) AS INTEGER)=? GROUP BY m ORDER BY m ASC',
         [comName, dateFrom, dateTo, (c != null ? c : C()), hour]
       ];
     },
@@ -666,7 +666,7 @@
     /** Top detections for a specific hour (polar detail) */
     analysesHourTopDetections(comName, dateFrom, dateTo, hour, limit, c) {
       return [
-        'SELECT Time, Confidence, File_Name FROM detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? AND CAST(SUBSTR(Time,1,2) AS INTEGER)=? ORDER BY Confidence DESC LIMIT ?',
+        'SELECT Time, Confidence, File_Name FROM active_detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? AND CAST(SUBSTR(Time,1,2) AS INTEGER)=? ORDER BY Confidence DESC LIMIT ?',
         [comName, dateFrom, dateTo, (c != null ? c : C()), hour, limit || 5]
       ];
     },
@@ -675,7 +675,7 @@
     analysesDailyByGroup(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT Date, COUNT(*) as n FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Date ORDER BY Date ASC',
+        'SELECT Date, COUNT(*) as n FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Date ORDER BY Date ASC',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -684,7 +684,7 @@
     analysesMonthlyByGroup(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT SUBSTR(Date,1,7) as ym, COUNT(*) as n FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY ym ORDER BY ym ASC',
+        'SELECT SUBSTR(Date,1,7) as ym, COUNT(*) as n FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY ym ORDER BY ym ASC',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -692,7 +692,7 @@
     /** Daily counts for a single species (series chart) */
     analysesDailySingle(comName, dateFrom, dateTo, c) {
       return [
-        'SELECT Date, COUNT(*) as n FROM detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Date ORDER BY Date ASC',
+        'SELECT Date, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Date ORDER BY Date ASC',
         [comName, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -700,7 +700,7 @@
     /** Monthly counts for a single species (series chart) */
     analysesMonthlySingle(comName, dateFrom, dateTo, c) {
       return [
-        'SELECT SUBSTR(Date,1,7) as ym, COUNT(*) as n FROM detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? GROUP BY ym ORDER BY ym ASC',
+        'SELECT SUBSTR(Date,1,7) as ym, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date>=? AND Date<=? AND Confidence>=? GROUP BY ym ORDER BY ym ASC',
         [comName, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -708,7 +708,7 @@
     /** Hourly distribution for a single species (circadian chart) */
     analysesCircadian(comName, dateFrom, dateTo, c) {
       return [
-        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as hour, COUNT(*) as n FROM detections WHERE Com_Name=? AND Date BETWEEN ? AND ? AND Confidence>=? GROUP BY hour',
+        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as hour, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date BETWEEN ? AND ? AND Confidence>=? GROUP BY hour',
         [comName, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -717,7 +717,7 @@
     analysesHeatmapSlots(sciNames, dateFrom, dateTo, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT Date, CAST(SUBSTR(Time,1,2) AS INTEGER)*4+CAST(CAST(SUBSTR(Time,4,2) AS INTEGER)/15 AS INTEGER) as slot, COUNT(*) as n FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Date, slot ORDER BY Date ASC, slot ASC',
+        'SELECT Date, CAST(SUBSTR(Time,1,2) AS INTEGER)*4+CAST(CAST(SUBSTR(Time,4,2) AS INTEGER)/15 AS INTEGER) as slot, COUNT(*) as n FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? GROUP BY Date, slot ORDER BY Date ASC, slot ASC',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -726,7 +726,7 @@
     analysesExport(sciNames, dateFrom, dateTo, limit, c) {
       const ph = Q._inPh(sciNames);
       return [
-        'SELECT Date, Time, Com_Name, Sci_Name, ROUND(Confidence*100,1) as Confidence FROM detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? ORDER BY Date DESC, Time DESC LIMIT ?',
+        'SELECT Date, Time, Com_Name, Sci_Name, ROUND(Confidence*100,1) as Confidence FROM active_detections WHERE Sci_Name IN (' + ph + ') AND Date>=? AND Date<=? AND Confidence>=? ORDER BY Date DESC, Time DESC LIMIT ?',
         [...sciNames, dateFrom, dateTo, (c != null ? c : C()), limit || 10000]
       ];
     },
@@ -738,7 +738,7 @@
     /** Identity card for one species over a date range — compare page */
     compareIdentity(sciName, dateFrom, dateTo, c) {
       return [
-        'SELECT MAX(Com_Name) as com_name, COUNT(*) as total, MIN(Date) as first_date, MAX(Date) as last_date, COUNT(DISTINCT Date) as active_days, ROUND(AVG(Confidence),3) as avg_conf, ROUND(MIN(Confidence),3) as min_conf, ROUND(MAX(Confidence),3) as max_conf FROM detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=?',
+        'SELECT MAX(Com_Name) as com_name, COUNT(*) as total, MIN(Date) as first_date, MAX(Date) as last_date, COUNT(DISTINCT Date) as active_days, ROUND(AVG(Confidence),3) as avg_conf, ROUND(MIN(Confidence),3) as min_conf, ROUND(MAX(Confidence),3) as max_conf FROM active_detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=?',
         [sciName, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -746,7 +746,7 @@
     /** 24-hour distribution for a species over a date range — compare page */
     compareHourlyProfile(sciName, dateFrom, dateTo, c) {
       return [
-        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=? GROUP BY h ORDER BY h ASC',
+        'SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=? GROUP BY h ORDER BY h ASC',
         [sciName, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -754,7 +754,7 @@
     /** Weekly phenology for a species over a date range — compare page */
     compareWeeklyPhenology(sciName, dateFrom, dateTo, c) {
       return [
-        "SELECT MIN(CAST(strftime('%W', Date) AS INTEGER), 52) as week, COUNT(*) as n FROM detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=? GROUP BY week ORDER BY week ASC",
+        "SELECT MIN(CAST(strftime('%W', Date) AS INTEGER), 52) as week, COUNT(*) as n FROM active_detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=? GROUP BY week ORDER BY week ASC",
         [sciName, dateFrom, dateTo, (c != null ? c : C())]
       ];
     },
@@ -762,7 +762,7 @@
     /** Confidence histogram (18 bins of 0.05) for a species — compare page */
     compareConfidenceHist(sciName, dateFrom, dateTo, c) {
       return [
-        'SELECT CAST((Confidence - 0.10) / 0.05 AS INTEGER) as bin, COUNT(*) as n FROM detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=0.10 GROUP BY bin ORDER BY bin ASC',
+        'SELECT CAST((Confidence - 0.10) / 0.05 AS INTEGER) as bin, COUNT(*) as n FROM active_detections WHERE Sci_Name=? AND Date BETWEEN ? AND ? AND Confidence>=0.10 GROUP BY bin ORDER BY bin ASC',
         [sciName, dateFrom, dateTo]
       ];
     },

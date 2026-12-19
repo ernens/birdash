@@ -92,7 +92,7 @@ function handle(req, res, pathname, ctx) {
         const statsRow = db.prepare(`
           SELECT COUNT(*) as totalDetections,
                  COUNT(DISTINCT Com_Name) as totalSpecies
-          FROM detections WHERE Date = ? AND Confidence >= ?
+          FROM active_detections WHERE Date = ? AND Confidence >= ?
         `).get(dateStr, minConf);
 
         // ── Density (48 half-hour slots, confidence-filtered) ──
@@ -102,7 +102,7 @@ function handle(req, res, pathname, ctx) {
               + CASE WHEN CAST(SUBSTR(Time,4,2) AS INT) >= 30 THEN 1 ELSE 0 END
             AS INT) as slot,
             COUNT(*) as count
-          FROM detections WHERE Date = ? AND Confidence >= ?
+          FROM active_detections WHERE Date = ? AND Confidence >= ?
           GROUP BY slot ORDER BY slot
         `).all(dateStr, minConf);
 
@@ -118,7 +118,7 @@ function handle(req, res, pathname, ctx) {
           const noctRows = db.prepare(`
             SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
                    MIN(Time) as Time, File_Name
-            FROM detections
+            FROM active_detections
             WHERE Date = ?
               AND (CAST(SUBSTR(Time,1,2) AS INT) < 6 OR CAST(SUBSTR(Time,1,2) AS INT) >= 21)
               AND Confidence >= ?
@@ -156,7 +156,7 @@ function handle(req, res, pathname, ctx) {
           const oosRows = db.prepare(`
             SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
                    MIN(Time) as Time, File_Name
-            FROM detections
+            FROM active_detections
             WHERE Date = ? AND Sci_Name IN (${ph}) AND Confidence >= ?
             GROUP BY Com_Name ORDER BY Confidence DESC
           `).all(dateStr, ...oosSciNames, minConf);
@@ -183,7 +183,7 @@ function handle(req, res, pathname, ctx) {
         // days of data. On a fresh install, nothing is flagged as rare
         // (better than calling every Blackbird "rare" for the first month).
         const totalDays = db.prepare(
-          "SELECT COUNT(DISTINCT Date) as n FROM detections WHERE Date < ?"
+          "SELECT COUNT(DISTINCT Date) as n FROM active_detections WHERE Date < ?"
         ).get(dateStr)?.n || 0;
 
         // historical_count from daily_stats (50 k rows pre-aggregated)
@@ -200,7 +200,7 @@ function handle(req, res, pathname, ctx) {
           today AS (
             SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
                    MIN(Time) as Time, File_Name
-            FROM detections
+            FROM active_detections
             WHERE Date = ? AND Confidence >= ?
             GROUP BY Com_Name
           )
@@ -244,7 +244,7 @@ function handle(req, res, pathname, ctx) {
           WITH today AS (
             SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
                    MIN(Time) as Time, File_Name
-            FROM detections
+            FROM active_detections
             WHERE Date = ? AND Confidence >= ?
             GROUP BY Com_Name
           ),
@@ -279,7 +279,7 @@ function handle(req, res, pathname, ctx) {
         // 5. First diurnal detection of the day
         const firstDiurnal = db.prepare(`
           SELECT Com_Name, Sci_Name, Confidence, Time, File_Name
-          FROM detections
+          FROM active_detections
           WHERE Date = ? AND Time >= ? AND Confidence >= ?
           ORDER BY Time ASC LIMIT 1
         `).get(dateStr, sunriseTime, minConf);
@@ -302,7 +302,7 @@ function handle(req, res, pathname, ctx) {
         // 6. Best detection of the day
         const bestDet = db.prepare(`
           SELECT Com_Name, Sci_Name, Confidence, Time, File_Name
-          FROM detections
+          FROM active_detections
           WHERE Date = ? ORDER BY Confidence DESC LIMIT 1
         `).get(dateStr);
         if (bestDet && !events.some(e => e.sciName === bestDet.Sci_Name && e.time === bestDet.Time.substr(0, 5))) {
@@ -336,7 +336,7 @@ function handle(req, res, pathname, ctx) {
             today AS (
               SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
                      MIN(Time) as Time, File_Name
-              FROM detections
+              FROM active_detections
               WHERE Date = ? AND Confidence >= ?
               GROUP BY Com_Name
             )
@@ -375,7 +375,7 @@ function handle(req, res, pathname, ctx) {
             WITH today AS (
               SELECT Com_Name, Sci_Name, COUNT(*) as today_count,
                      MIN(Time) as Time, MAX(Confidence) as Confidence, File_Name
-              FROM detections
+              FROM active_detections
               WHERE Date = ? AND Confidence >= ?
               GROUP BY Com_Name
             ),
@@ -420,7 +420,7 @@ function handle(req, res, pathname, ctx) {
             const chorusRows = db.prepare(`
               SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
                      MIN(Time) as Time, File_Name
-              FROM detections
+              FROM active_detections
               WHERE Date = ? AND Time >= ? AND Time <= ? AND Confidence >= ?
               GROUP BY Com_Name
               ORDER BY MIN(Time) ASC
@@ -452,7 +452,7 @@ function handle(req, res, pathname, ctx) {
             const topRows = db.prepare(`
               SELECT Com_Name, Sci_Name, COUNT(*) as n, MIN(Time) as Time,
                      MAX(Confidence) as Confidence, File_Name
-              FROM detections
+              FROM active_detections
               WHERE Date = ? AND Confidence >= ?
               GROUP BY Com_Name
               ORDER BY COUNT(*) DESC
@@ -556,8 +556,8 @@ function handle(req, res, pathname, ctx) {
         const notableCount = allEvents.filter(e => !e.isAstro && e.type !== 'cluster' && e.priority <= 2).length;
 
         // ── Navigation ──
-        const prevRow = db.prepare(`SELECT MAX(Date) as prev_date FROM detections WHERE Date < ?`).get(dateStr);
-        const nextRow = db.prepare(`SELECT MIN(Date) as next_date FROM detections WHERE Date > ?`).get(dateStr);
+        const prevRow = db.prepare(`SELECT MAX(Date) as prev_date FROM active_detections WHERE Date < ?`).get(dateStr);
+        const nextRow = db.prepare(`SELECT MIN(Date) as next_date FROM active_detections WHERE Date > ?`).get(dateStr);
 
         // ── Moon phase name + emoji icon ──
         let moonPhaseName = '', moonIcon = '';

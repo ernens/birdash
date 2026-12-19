@@ -193,7 +193,7 @@
           // Derive redirect target from ?redirect=... (kept inside same origin)
           function safeRedirect() {
             const p = new URLSearchParams(location.search).get('redirect');
-            if (!p || !p.startsWith('/')) return 'overview.html';
+            if (!p || !/^\/(?![\/\\])/.test(p)) return 'overview.html';
             return p;
           }
 
@@ -203,7 +203,8 @@
               const d = await r.json();
               mode.value = d.mode;
               if (d.authenticated) location.href = safeRedirect();
-              if (d.mode === 'off') location.href = safeRedirect();
+              // Mode "off" still has one locked door, the terminal.
+              else if (d.mode === 'off' && !d.configured) location.href = safeRedirect();
             } catch {}
           }
 

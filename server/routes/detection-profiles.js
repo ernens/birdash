@@ -13,7 +13,8 @@ const fs = require('fs');
 const fsp = fs.promises;
 const safeConfig = require('../lib/safe-config');
 
-const PROFILES_FILE = path.join(__dirname, '..', '..', 'config', 'detection-profiles.json');
+const localConfig = require('../lib/local-config');
+const PROFILES = 'detection-profiles.json';
 
 // Sectioned profile schema (1.55.38+). Each section is applied only when
 // the current model topology matches:
@@ -80,7 +81,7 @@ function migrateFlat(flat) {
 
 async function readStore() {
   try {
-    const raw = await fsp.readFile(PROFILES_FILE, 'utf8');
+    const raw = await fsp.readFile(localConfig.readPath(PROFILES), 'utf8');
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || !data.profiles) {
       return { active: null, profiles: {} };
@@ -102,7 +103,7 @@ async function readStore() {
 }
 
 async function writeStore(data) {
-  await safeConfig.writeRaw(PROFILES_FILE, JSON.stringify(data, null, 2) + '\n', { label: 'detection-profiles' });
+  await safeConfig.writeRaw(localConfig.writePath(PROFILES), JSON.stringify(data, null, 2) + '\n', { label: 'detection-profiles' });
 }
 
 function handle(req, res, pathname, ctx) {

@@ -7,6 +7,8 @@ const fs = require('fs');
 const fsp = fs.promises;
 const safeConfig = require('../lib/safe-config');
 const _autoPurge = require('../lib/auto-purge');
+const secrets = require('../lib/secrets');
+const _auth = require('../lib/auth');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 
@@ -21,10 +23,9 @@ function handle(req, res, pathname, ctx) {
   if (req.method === 'GET' && pathname === '/api/settings') {
     (async () => {
       try {
-        const conf = await parseBirdnetConf();
-        delete conf.CADDY_PWD;
-        delete conf.ICE_PWD;
-        delete conf.FLICKR_API_KEY;
+        const stored = await parseBirdnetConf();
+        const visitor = _auth.getConfig().mode === 'public-read' && !req.user;
+        const conf = visitor ? secrets.publicSettings(stored) : secrets.redactSettings(stored);
         const etag = await safeConfig.etagOfFile(BIRDNET_CONF);
         res.writeHead(200, { 'Content-Type': 'application/json', 'ETag': etag });
         res.end(JSON.stringify(conf));
@@ -67,10 +68,13 @@ function handle(req, res, pathname, ctx) {
             }
           }
           const validated = {};
-          const errors = [];
-          for (const [key, val] of Object.entries(updates)) {
+          const { write, broken } = secrets.resolveMasked(updates, await parseBirdnetConf());
+          const errors = broken.map(k => `${k}: enter the hidden part again`);
+          for (const [key, val] of Object.entries(write)) {
             if (!SETTINGS_VALIDATORS[key]) { if (key !== '__v_skip' && !key.startsWith('_')) console.warn('[settings] Unknown key ignored:', key); continue; }
-            if (!SETTINGS_VALIDATORS[key](val)) {
+            // birdnet.conf is line-based: a newline would add a setting of its own.
+            // null passes every numeric check below (isNaN(null) is false).
+            if (val === null || typeof val === 'object' || /[\r\n\0]/.test(String(val)) || !SETTINGS_VALIDATORS[key](val)) {
               errors.push(`Invalid value for ${key}: ${val}`);
               continue;
             }
@@ -136,7 +140,7 @@ function handle(req, res, pathname, ctx) {
       try {
         const content = await fsp.readFile(appriseFile, 'utf8');
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ urls: content.trim() }));
+        res.end(JSON.stringify({ urls: secrets.redactApprise(content.trim(), _auth.getConfig().secret || 'birdash') }));
       } catch(e) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ urls: '' }));
@@ -156,7 +160,9 @@ function handle(req, res, pathname, ctx) {
         const { urls } = JSON.parse(body);
         if (typeof urls !== 'string') throw new Error('urls must be a string');
         const appriseFile = path.join(process.env.HOME, 'birdash', 'config', 'apprise.txt');
-        await safeConfig.writeRaw(appriseFile, urls.trim() + '\n', { label: 'POST /api/apprise' });
+        const stored = await fsp.readFile(appriseFile, 'utf8').catch(() => '');
+        const full = secrets.restoreApprise(urls.trim(), stored.trim(), _auth.getConfig().secret || 'birdash');
+        await safeConfig.writeRaw(appriseFile, full + '\n', { label: 'POST /api/apprise' });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true }));
       } catch(e) {

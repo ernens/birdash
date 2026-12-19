@@ -32,15 +32,9 @@ function _resolveModelsDir(BIRDNET_DIR) {
   return path.join(BIRDNET_DIR, 'models');
 }
 
-function _isoWeek1to48() {
-  // BirdNET MData uses a custom 48-week year (cosine-warped in engine.py).
-  // The engine passes ISO week (1-53) and the model handles the rest.
-  // ISO week computed without external deps.
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + 4 - (d.getDay() || 7));
-  const yearStart = new Date(d.getFullYear(), 0, 1);
-  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+/** BirdNET's calendar: 48 weeks, four per month (same as engine.py). */
+function birdnetWeek(d = new Date()) {
+  return d.getMonth() * 4 + Math.min(Math.floor((d.getDate() - 1) / 7), 3) + 1;
 }
 
 const _cache = new Map();   // key → {data, ts}
@@ -86,7 +80,7 @@ function handle(req, res, pathname, ctx) {
         const url = new URL(req.url, 'http://localhost');
         const lat = parseFloat(url.searchParams.get('lat') || conf.LATITUDE || '0');
         const lon = parseFloat(url.searchParams.get('lon') || conf.LONGITUDE || '0');
-        const week = parseInt(url.searchParams.get('week') || _isoWeek1to48(), 10);
+        const week = parseInt(url.searchParams.get('week') || birdnetWeek(), 10);
         const threshold = parseFloat(url.searchParams.get('threshold') || conf.SF_THRESH || '0.03');
         const lang = (url.searchParams.get('lang') || conf.DATABASE_LANG || 'en').slice(0, 2);
         const mdataVersion = parseInt(conf.MDATA_VERSION || '2', 10);
@@ -96,7 +90,7 @@ function handle(req, res, pathname, ctx) {
           res.end(JSON.stringify({ error: 'gps_not_set', message: 'Set LATITUDE / LONGITUDE in Settings → Station first.' }));
           return;
         }
-        if (!(week >= 1 && week <= 53) || !(threshold >= 0 && threshold <= 1)) {
+        if (!(week >= 1 && week <= 48) || !(threshold >= 0 && threshold <= 1)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'invalid_params' }));
           return;
@@ -147,4 +141,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle };
+module.exports = { handle, birdnetWeek };

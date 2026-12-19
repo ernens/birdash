@@ -545,9 +545,11 @@
             <span class="qa-vol-num">{{(data.prefilter.dog_cooldown_skipped || 0).toLocaleString()}}</span>
             <span></span><span></span>
           </div>
-          <p style="font-size:.72rem;color:var(--text-muted);margin:.6rem 0 0;line-height:1.5;">
-            <strong>{{t('quality_cross_confirm_gap_title')}}</strong> — {{ data.prefilter.cross_confirm_note_key ? t(data.prefilter.cross_confirm_note_key) : '' }}
-          </p>
+          <div class="qa-vol-row">
+            <span class="qa-vol-name">🤝 {{t('quality_cross_confirm_rejected')}}</span>
+            <span class="qa-vol-num">{{(data.prefilter.cross_confirm_rejected || 0).toLocaleString()}}</span>
+            <span></span><span></span>
+          </div>
           <div class="qa-reading">
             <details>
               <summary>{{t('quality_how_to_read')}}</summary>

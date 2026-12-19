@@ -6,7 +6,7 @@
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
-const { BIRDNET_CONF } = require('./config');
+const { BIRDNET_CONF, BIRDNET_DIR } = require('./config');
 const { localDateStr, localDateOffset } = require('./local-date');
 
 /**
@@ -251,7 +251,7 @@ async function checkSystemAlerts() {
     // ── Analysis backlog ──
     if (th.alert_backlog) {
       try {
-        const streamDir = path.join(process.env.HOME, 'BirdSongs', 'StreamData');
+        const streamDir = path.join(BIRDNET_DIR, 'audio', 'incoming');
         const files = (await fsp.readdir(streamDir)).filter(f => f.endsWith('.wav'));
         if (files.length >= th.backlog_warn) {
           await sendAlert('backlog', t.backlog_title, t.backlog_body(files.length, th.backlog_warn));

@@ -153,6 +153,13 @@ def upsert_quality_events(conn, date, hour, counters):
     """
     keys = ["cross_confirm_rejected", "privacy_dropped", "dog_dropped",
             "dog_cooldown_skipped", "throttle_dropped", "files_processed"]
+    # The engine names this counter after its outcome; the column kept the
+    # name of the original spec. Without the mapping the figure was lost.
+    counters = dict(counters)
+    if "perch_rejected_no_echo" in counters:
+        counters["cross_confirm_rejected"] = (
+            counters.get("cross_confirm_rejected", 0)
+            + counters["perch_rejected_no_echo"])
     values = {k: int(counters.get(k, 0)) for k in keys}
     cols = ", ".join(keys)
     placeholders = ", ".join("?" * len(keys))

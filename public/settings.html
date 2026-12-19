@@ -718,8 +718,12 @@ const app = createApp({
         Object.keys(conf).forEach(k => delete conf[k]);
         const defaults = {
           BIRDNET_CONFIDENCE: confData.CONFIDENCE || '0.65',
-          PERCH_CONFIDENCE: '0.15',
-          PERCH_MIN_MARGIN: '0.05',
+          SENSITIVITY: '1.25',
+          OVERLAP: '0.5',
+          SF_THRESH: '0.03',
+          PERCH_CONFIDENCE: '0.25',
+          PERCH_MIN_MARGIN: '0.10',
+          DETECTION_MERGE_GAP_SECONDS: '15',
           MQTT_ENABLED: '0',
           MQTT_BROKER: '',
           MQTT_PORT: '1883',
@@ -742,8 +746,8 @@ const app = createApp({
           DOG_FILTER_THRESHOLD: '0.5',
           DOG_FILTER_COOLDOWN_SEC: '15',
           NOISY_THROTTLE_ENABLED: '0',
-          THROTTLE_COOLDOWN_SECONDS: '120',
-          THROTTLE_BYPASS_CONFIDENCE: '0.95',
+          THROTTLE_COOLDOWN_SECONDS: '300',
+          THROTTLE_BYPASS_CONFIDENCE: '0.995',
         };
         Object.assign(conf, defaults, confData);
         // Mirror AUTH_USERNAME into the dedicated authUser ref so the form
@@ -953,9 +957,14 @@ const app = createApp({
       // The user must click Save to persist; the message reflects this
       // honestly instead of pretending the change is already on disk.
       conf.BIRDNET_CONFIDENCE = 0.65;
-      conf.PERCH_CONFIDENCE = 0.15;
-      conf.PERCH_MIN_MARGIN = 0.05;
-      conf.SENSITIVITY = 1.3;
+      // Same values as a fresh install and the "Balancé" profile.
+      conf.PERCH_CONFIDENCE = 0.25;
+      conf.PERCH_MIN_MARGIN = 0.10;
+      conf.SENSITIVITY = 1.25;
+      conf.NOISY_THROTTLE_ENABLED = '1';
+      conf.THROTTLE_COOLDOWN_SECONDS = 300;
+      conf.THROTTLE_BYPASS_CONFIDENCE = 0.995;
+      conf.DETECTION_MERGE_GAP_SECONDS = 15;
       conf.OVERLAP = 0.5;
       conf.SF_THRESH = 0.03;
       conf.CONFIDENCE = 0.65;
@@ -1066,12 +1075,10 @@ const app = createApp({
         },
         sensitivity: {
           title: 'Sensibilité',
-          body: `Contrôle la sensibilité du modèle aux sons faibles (0.5–1.5).<br><br>
-            <strong>BirdNET</strong> : applique un facteur sigmoid — une sensibilité plus haute amplifie les scores faibles.<br>
-            <strong>Perch V2</strong> : contrôle la température du softmax — une sensibilité plus haute rend la distribution plus piquée, augmentant les scores des espèces dominantes.<br><br>
-            <strong>Valeur basse</strong> (0.5) : moins sensible, ignore les sons faibles ou lointains.<br>
-            <strong>Valeur haute</strong> (1.5) : très sensible, détecte les oiseaux lointains mais risque plus de faux positifs.`,
-          rec: 'Recommandé : <strong>1.0–1.3</strong>. Valeur par défaut 1.25.'
+          body: `Règle l'étalement des scores (0.5–1.5). Son effet dépend du seuil de confiance, et il surprend.<br><br>
+            <strong>BirdNET</strong> : une valeur haute rapproche tous les scores de 0.50, une valeur basse les en éloigne. Avec un seuil <strong>au-dessus de 0.50</strong>, ce qui est le cas normal, <strong>baisser la sensibilité enregistre donc plus de détections</strong>, et l'augmenter en enregistre moins. C'est l'inverse sous 0.50.<br>
+            <strong>Perch V2</strong> : une valeur haute accentue l'écart entre la première espèce et les autres, et augmente donc son score.`,
+          rec: 'Pour avoir plus ou moins de détections, réglez le <strong>seuil de confiance</strong> et laissez la sensibilité à <strong>1.25</strong>.'
         },
         sf_thresh: {
           title: 'Seuil fréquence espèces',
@@ -1367,12 +1374,10 @@ const app = createApp({
         },
         sensitivity: {
           title: 'Sensitivity',
-          body: `Controls model sensitivity to faint sounds (0.5–1.5).<br><br>
-            <strong>BirdNET</strong>: applies a sigmoid factor — higher sensitivity boosts weak scores.<br>
-            <strong>Perch V2</strong>: controls softmax temperature — higher sensitivity makes the distribution sharper, boosting dominant species scores.<br><br>
-            <strong>Low</strong> (0.5): less sensitive, ignores faint or distant sounds.<br>
-            <strong>High</strong> (1.5): very sensitive, detects distant birds but more false positives.`,
-          rec: 'Recommended: <strong>1.0–1.3</strong>. Default 1.25.'
+          body: `Sets how far scores spread out (0.5–1.5). Its effect depends on the confidence threshold, and it is counter-intuitive.<br><br>
+            <strong>BirdNET</strong>: a high value pulls every score towards 0.50, a low value pushes them away from it. With a threshold <strong>above 0.50</strong>, the normal case, <strong>lowering the sensitivity therefore records more detections</strong>, and raising it records fewer. Below 0.50 it is the other way round.<br>
+            <strong>Perch V2</strong>: a high value widens the gap between the first species and the others, so its score goes up.`,
+          rec: 'To get more or fewer detections, change the <strong>confidence threshold</strong> and leave the sensitivity at <strong>1.25</strong>.'
         },
         sf_thresh: {
           title: 'Species frequency threshold',
@@ -1541,7 +1546,7 @@ const app = createApp({
         dual_confirm: { title:'Dual-Modell-Kreuzbestätigung', body:'Wenn aktiviert, wird eine Perch-Erkennung nur behalten, wenn <strong>entweder</strong>:<br>1. Der Perch-Score über dem Schwellenwert <em>Perch eigenständig</em> liegt (hohe Sicherheit → allein akzeptiert).<br>2. Oder BirdNET dieselbe Art auf einem überlappenden 3 s-Chunk mit Score ≥ <em>BirdNET-Echo</em> vorhersagte.<br><br>BirdNET-Erkennungen bleiben unberührt (Referenzmodell).<br><br><strong>Warum</strong>: Perch produziert Fehlalarme bei niederfrequentem Umgebungslärm (Wind, Fahrzeuge), die es mit Großvögeln verwechselt. Kreuzbestätigung eliminiert dies.', rec:'<strong>Aktiviert</strong> empfohlen bei Perch V2 als Sekundärmodell.' },
         perch_standalone: { title:'Perch eigenständige Konfidenz', body:'Schwellenwert, ab dem eine Perch-Erkennung <strong>ohne BirdNET-Bestätigung</strong> akzeptiert wird.<br><br><strong>0,70</strong>: permissiv.<br><strong>0,85</strong>: gute Balance (Standard).<br><strong>0,95</strong>: sehr streng.', rec:'Empfohlen: <strong>0,85</strong>.' },
         birdnet_echo: { title:'BirdNET-Echo-Minimum', body:'Mindest-BirdNET-Score zur Bestätigung einer Perch-Erkennung unterhalb des eigenständigen Schwellenwerts.<br><br>BirdNET-Sigmoid: selbst 0,15 bedeutet "BirdNET hat diese Art auch erkannt".<br><br><strong>0,05</strong>: sehr permissiv.<br><strong>0,15</strong>: gute Balance (Standard).<br><strong>0,30</strong>: streng.', rec:'Empfohlen: <strong>0,15</strong>.' },
-        sensitivity: { title:'Empfindlichkeit', body:'Steuert die Empfindlichkeit für leise Töne (0,5–1,5).<br><br><strong>BirdNET</strong>: Sigmoid-Skalierung.<br><strong>Perch V2</strong>: Softmax-Temperatur.<br><br>Höher = empfindlicher, mehr Erkennungen, mehr Fehlalarme.', rec:'Empfohlen: <strong>1,0–1,3</strong>.' },
+        sensitivity: { title:'Empfindlichkeit', body:'Legt fest, wie weit die Werte auseinanderliegen (0,5–1,5). Die Wirkung hängt von der Konfidenzschwelle ab.<br><br><strong>BirdNET</strong>: Ein hoher Wert zieht alle Werte in Richtung 0,50, ein niedriger schiebt sie davon weg. Bei einer Schwelle <strong>über 0,50</strong>, dem Normalfall, führt eine <strong>niedrigere Empfindlichkeit daher zu mehr Erkennungen</strong>, eine höhere zu weniger. Unter 0,50 ist es umgekehrt.<br><strong>Perch V2</strong>: Ein hoher Wert vergrößert den Abstand der ersten Art zu den anderen und erhöht damit ihren Wert.', rec:'Für mehr oder weniger Erkennungen die <strong>Konfidenzschwelle</strong> ändern und die Empfindlichkeit bei <strong>1,25</strong> lassen.' },
         sf_thresh: { title:'Artenhäufigkeitsschwelle', body:'Geographischer Filter (0,0–0,5). Nur für BirdNET + MData. Arten unter diesem Schwellwert werden ausgeschlossen. Von Perch V2 ignoriert.', rec:'Empfohlen: <strong>0,03</strong>.' },
         overlap: { title:'Überlappung (Sekunden)', body:'Überlappung zwischen Analysefenstern (0,0–2,9s). Mehr Überlappung = mehr Chunks = längere Analyse. Auf Pi 4 mit Perch niedrig halten.', rec:'Empfohlen: <strong>0,0–0,5</strong> für Perch, <strong>0,5–1,5</strong> für BirdNET.' },
         rec_length: { title:'Aufnahmedauer (Sekunden)', body:'Dauer jeder Audiodatei (6–120s). Längere Dateien = mehr potenzielle Gesänge, aber längere Analyse. ⚠️ Wenn die Analyse länger dauert als die Aufnahme, entsteht ein Rückstand.', rec:'Empfohlen: <strong>15–18s</strong> BirdNET, <strong>45s</strong> Perch auf Pi 4/5.' },
@@ -1596,7 +1601,7 @@ const app = createApp({
         dual_confirm: { title:'Dubbele-modelkruiscontrole', body:'Indien ingeschakeld wordt een Perch-detectie alleen behouden als <strong>één van beide</strong>:<br>1. De Perch-score boven de <em>Perch zelfstandige</em> drempel ligt (hoge zekerheid → alleen aanvaard).<br>2. BirdNET dezelfde soort heeft voorspeld op een overlappende 3 s-chunk met score ≥ <em>BirdNET-echo</em>.<br><br>BirdNET-detecties blijven onaangetast (referentiemodel).<br><br><strong>Waarom</strong>: Perch produceert valse positieven bij laagfrequent omgevingslawaai (wind, voertuigen) dat het verwart met grote vogels. Kruiscontrole elimineert dit.', rec:'<strong>Ingeschakeld</strong> aanbevolen bij Perch V2 als secundair model.' },
         perch_standalone: { title:'Perch zelfstandige betrouwbaarheid', body:'Drempel waarboven een Perch-detectie <strong>zonder BirdNET-bevestiging</strong> wordt aanvaard.<br><br><strong>0,70</strong>: permissief.<br><strong>0,85</strong>: goede balans (standaard).<br><strong>0,95</strong>: zeer streng.', rec:'Aanbevolen: <strong>0,85</strong>.' },
         birdnet_echo: { title:'BirdNET-echo-minimum', body:'Minimale BirdNET-score vereist om een Perch-detectie onder de zelfstandige drempel te bevestigen.<br><br>BirdNET-sigmoid: zelfs 0,15 betekent "BirdNET hoorde ook deze soort".<br><br><strong>0,05</strong>: zeer permissief.<br><strong>0,15</strong>: goede balans (standaard).<br><strong>0,30</strong>: streng.', rec:'Aanbevolen: <strong>0,15</strong>.' },
-        sensitivity: { title:'Gevoeligheid', body:'Regelt de gevoeligheid voor zachte geluiden (0,5–1,5).<br><br><strong>BirdNET</strong>: sigmoid-schaling.<br><strong>Perch V2</strong>: softmax-temperatuur.<br><br>Hoger = gevoeliger, meer detecties, meer valse positieven.', rec:'Aanbevolen: <strong>1,0–1,3</strong>.' },
+        sensitivity: { title:'Gevoeligheid', body:'Bepaalt hoe ver de scores uit elkaar liggen (0,5–1,5). Het effect hangt af van de betrouwbaarheidsdrempel.<br><br><strong>BirdNET</strong>: een hoge waarde trekt alle scores naar 0,50, een lage waarde duwt ze ervan weg. Met een drempel <strong>boven 0,50</strong>, het normale geval, geeft een <strong>lagere gevoeligheid dus meer detecties</strong> en een hogere minder. Onder 0,50 is het omgekeerd.<br><strong>Perch V2</strong>: een hoge waarde vergroot het verschil tussen de eerste soort en de andere en verhoogt dus haar score.', rec:'Wijzig de <strong>betrouwbaarheidsdrempel</strong> voor meer of minder detecties en laat de gevoeligheid op <strong>1,25</strong>.' },
         sf_thresh: { title:'Soortfrequentiedrempel', body:'Geografisch filter (0,0–0,5). Alleen voor BirdNET + MData. Soorten onder de drempel worden uitgesloten. Genegeerd door Perch V2.', rec:'Aanbevolen: <strong>0,03</strong>.' },
         overlap: { title:'Overlap (seconden)', body:'Overlap tussen analysevensters (0,0–2,9s). Meer overlap = meer chunks = langere analyse.', rec:'Aanbevolen: <strong>0,0–0,5</strong> voor Perch, <strong>0,5–1,5</strong> voor BirdNET.' },
         rec_length: { title:'Opnameduur (seconden)', body:'Duur van elk audiobestand (6–120s). Langer = meer potentiële zang maar langere analyse.', rec:'Aanbevolen: <strong>15–18s</strong> BirdNET, <strong>45s</strong> Perch op Pi 4/5.' },
@@ -2421,16 +2426,14 @@ const app = createApp({
     const detectionProfileDropdown = ref('');
     const detectionProfileMsg = ref('');
     const detectionProfileErr = ref(false);
-    let _profileLoadedSnapshot = null;
-
-    function _snapshotProfileValues() {
-      const snap = {};
-      for (const k of DETECTION_PROFILE_KEYS) snap[k] = String(conf[k]);
-      return JSON.stringify(snap);
-    }
+    // Compares the form with the profile itself, so a difference shows on
+    // opening the page too, not only after loading a profile in this session.
     const detectionProfileModified = computed(() => {
-      if (!activeDetectionProfileId.value || !_profileLoadedSnapshot) return false;
-      return _snapshotProfileValues() !== _profileLoadedSnapshot;
+      const p = detectionProfiles.value[activeDetectionProfileId.value];
+      if (!p || !p.values) return false;
+      return ['shared', detectModelMode()].some(section =>
+        Object.entries(p.values[section] || {}).some(([k, v]) =>
+          conf[k] !== undefined && Number(conf[k]) !== Number(v)));
     });
 
     async function loadDetectionProfiles() {
@@ -2472,7 +2475,6 @@ const app = createApp({
         }
       }
       activeDetectionProfileId.value = id;
-      _profileLoadedSnapshot = _snapshotProfileValues();
       // User feedback: how many keys landed in the form vs were silently
       // ignored because the profile defines them for a different topology.
       const modeLabel = t('set_profile_mode_' + mode) || mode;
@@ -2540,7 +2542,6 @@ const app = createApp({
         detectionProfiles.value = { ...detectionProfiles.value, [id]: d.profile };
         activeDetectionProfileId.value = id;
         detectionProfileDropdown.value = id;
-        _profileLoadedSnapshot = _snapshotProfileValues();
         detectionProfileMsg.value = t('set_profile_saved') || 'Profile saved';
         detectionProfileErr.value = false;
       } catch (e) {
@@ -2785,6 +2786,7 @@ const app = createApp({
       modelLabel, modelDescription, secondaryModelOptions,
       birdnetLicenseAccepted, birdnetDownloading, downloadBirdnet,
       appriseEnabled, toggleAllApprise, notifyMinConfPct, bwMinConfPct,
+      displayConfidence: BIRD_CONFIG.defaultConfidence,
       notifGlobalEnabled, toggleNotifGlobal, saveNotifSettings, notifSaveMsg, notifSaveErr, terminalKey,
       digestPreview, digestSendNow, digestMsg, digestErr, digestPreviewText,
       mqttMinConfPct, testingMqtt, mqttMsg, mqttErr, testMqtt,

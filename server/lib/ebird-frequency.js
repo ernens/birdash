@@ -20,6 +20,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const https = require('https');
+const { withBirdnetNames } = require('./taxonomy-synonyms');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const CACHE_PATH = path.join(PROJECT_ROOT, 'config', 'ebird-frequency.json');
@@ -97,7 +98,7 @@ async function loadFrequency(lat, lon, apiKey) {
       const raw = await fsp.readFile(CACHE_PATH, 'utf8');
       const cached = JSON.parse(raw);
       if (cached._ts && Date.now() - cached._ts < CACHE_TTL) {
-        _freqMap = cached;
+        _freqMap = withBirdnetNames(cached);
         _freqTs = cached._ts;
         console.log(`[ebird-frequency] loaded from cache: ${Object.keys(cached).length - 1} species`);
       }
@@ -109,7 +110,7 @@ async function loadFrequency(lat, lon, apiKey) {
     const fresh = await fetchRegionalFrequency(lat, lon, apiKey);
     if (fresh && Object.keys(fresh).length > 0) {
       fresh._ts = Date.now();
-      _freqMap = fresh;
+      _freqMap = withBirdnetNames(fresh);
       _freqTs = fresh._ts;
       await fsp.writeFile(CACHE_PATH, JSON.stringify(fresh, null, 2)).catch(() => {});
       console.log(`[ebird-frequency] refreshed: ${Object.keys(fresh).length - 1} species from eBird`);
@@ -165,7 +166,7 @@ async function refresh(lat, lon, apiKey) {
   const fresh = await fetchRegionalFrequency(lat, lon, apiKey);
   if (fresh && Object.keys(fresh).length > 0) {
     fresh._ts = Date.now();
-    _freqMap = fresh;
+    _freqMap = withBirdnetNames(fresh);
     _freqTs = fresh._ts;
     await fsp.writeFile(CACHE_PATH, JSON.stringify(fresh, null, 2)).catch(() => {});
     console.log(`[ebird-frequency] force-refreshed: ${Object.keys(fresh).length - 1} species from eBird`);

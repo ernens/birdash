@@ -654,7 +654,7 @@ const app = createApp({
 
         // Detection counts per day
         const detRows = await birdQuery(
-          `SELECT Date, COUNT(*) as n FROM detections WHERE Date >= ? GROUP BY Date`, [daysAgo(30)]);
+          `SELECT Date, COUNT(*) as n FROM active_detections WHERE Date >= ? GROUP BY Date`, [daysAgo(30)]);
         const detMap = {};
         detRows.forEach(r => { detMap[r.Date] = r.n; });
 

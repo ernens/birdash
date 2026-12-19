@@ -17,7 +17,7 @@
  */
 
 const os = require('os');
-const { localDateStr, localTimeStr } = require('./local-date');
+const { createReader } = require('./new-rows');
 
 const POLL_INTERVAL = 15 * 1000;  // 15s — half of notif-watcher; feels real-time enough
 const RECONNECT_BASE_MS = 2000;
@@ -28,8 +28,7 @@ let _client = null;          // active MqttClient
 let _db = null;
 let _parseBirdnetConf = null;
 let _pollTimer = null;
-let _lastPollTime = null;    // 'HH:MM:SS' string
-let _currentDay = null;      // 'YYYY-MM-DD'
+let _readNew = null;         // returns the rows inserted since the last poll
 let _currentConf = null;     // last seen MQTT_* settings (for change detection)
 let _retryAttempt = 0;
 let _stopped = false;
@@ -197,32 +196,21 @@ async function _poll() {
   if (_confChanged(_currentConf, conf)) {
     _currentConf = conf;
     _retryAttempt = 0;
-    if (!conf.enabled || !conf.broker) { _disconnect(); return; }
+    if (!conf.enabled || !conf.broker) { _readNew = null; _disconnect(); return; }
+    if (!_readNew) _readNew = createReader(_db);
     _connect(conf);
     return; // first message will be picked up next poll
   }
   if (!conf.enabled || !conf.broker) return;
   if (!_client || !_client.connected) return;
 
-  const today = localDateStr();
-  if (_currentDay !== today) {
-    _currentDay = today;
-    _lastPollTime = null;
-  }
-  // Time column is local wall-clock; toISOString() is UTC and would skip
-  // ~2 h of detections in summer. localTimeStr keeps the same frame.
-  const since = _lastPollTime || localTimeStr(new Date(Date.now() - POLL_INTERVAL));
-
   let rows;
   try {
-    rows = _db.prepare(
-      'SELECT Date, Time, Com_Name, Sci_Name, Confidence, Model, File_Name FROM detections WHERE Date = ? AND Time > ? ORDER BY Time ASC'
-    ).all(today, since);
+    rows = _readNew();
   } catch (e) {
     console.error('[mqtt-publisher] Query error:', e.message);
     return;
   }
-  if (rows.length) _lastPollTime = rows[rows.length - 1].Time;
 
   for (const det of rows) {
     if (conf.minConfidence > 0 && det.Confidence < conf.minConfidence) continue;

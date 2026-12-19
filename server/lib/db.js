@@ -246,44 +246,6 @@ _checkpointTimer.unref();
 // ── Birdash validation database ──────────────────────────────────────────────
 const BIRDASH_DB_PATH = path.join(process.env.HOME, 'birdash', 'birdash.db');
 
-// ATTACH birdash.db to both connections so SQL queries can exclude
-// rejected detections via the `active_detections` view. Only 24 rows
-// in the validations table currently, so the NOT EXISTS is fast.
-// Try to ATTACH birdash.db and create a VIEW that excludes rejected
-// detections. On test environments or fresh installs where birdash.db
-// doesn't exist yet, gracefully fall back to a pass-through VIEW
-// (= all detections, no exclusion) so the app still works.
-try {
-  if (fs.existsSync(BIRDASH_DB_PATH)) {
-    db.exec(`ATTACH '${BIRDASH_DB_PATH}' AS vdb`);
-    dbWrite.exec(`ATTACH '${BIRDASH_DB_PATH}' AS vdb`);
-    db.exec(`CREATE TEMP VIEW IF NOT EXISTS active_detections AS
-      SELECT d.* FROM detections d
-      WHERE NOT EXISTS (
-        SELECT 1 FROM vdb.validations v
-        WHERE v.date = d.Date AND v.time = d.Time
-          AND v.sci_name = d.Sci_Name AND v.status = 'rejected'
-      )`);
-    dbWrite.exec(`CREATE TEMP VIEW IF NOT EXISTS active_detections AS
-      SELECT d.* FROM detections d
-      WHERE NOT EXISTS (
-        SELECT 1 FROM vdb.validations v
-        WHERE v.date = d.Date AND v.time = d.Time
-          AND v.sci_name = d.Sci_Name AND v.status = 'rejected'
-      )`);
-    console.log('[BIRDASH] active_detections view created (excludes rejected)');
-  } else {
-    throw new Error('birdash.db not found — using pass-through view');
-  }
-} catch(e) {
-  // Fallback: active_detections = all detections (no exclusion).
-  // This ensures FROM active_detections works even without birdash.db.
-  try {
-    db.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
-    dbWrite.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
-  } catch {}
-  console.warn('[BIRDASH] active_detections fallback (no rejection filter):', e.message);
-}
 let birdashDb;
 try {
   // better-sqlite3 will create the file if missing, but NOT the parent
@@ -322,15 +284,41 @@ try {
   birdashDb = null;
 }
 
+// ATTACH birdash.db to both connections so SQL queries can exclude rejected
+// detections via the `active_detections` view. Falls back to a pass-through
+// view (= all detections) when birdash.db could not be opened.
+const activeView = require('./active-view');
+let _rejectedReady = false;
+try {
+  if (!birdashDb) throw new Error('birdash.db unavailable');
+  for (const conn of [db, dbWrite]) {
+    conn.exec(`ATTACH '${BIRDASH_DB_PATH}' AS vdb`);
+    activeView.create(conn);
+  }
+  _rejectedReady = true;
+  console.log('[BIRDASH] active_detections view created (excludes rejected)');
+} catch(e) {
+  try {
+    db.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
+    dbWrite.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
+  } catch {}
+  console.warn('[BIRDASH] active_detections fallback (no rejection filter):', e.message);
+}
+
+/** Call after any change to the validations, or to the rows they point at. */
+function refreshRejected() {
+  if (!_rejectedReady) return;
+  for (const conn of [db, dbWrite]) {
+    try { activeView.refresh(conn); } catch (e) { console.warn('[BIRDASH] rejected rows refresh:', e.message); }
+  }
+}
+
 // ── Taxonomy database ─────────────────────────────────────────────────────────
 const TAXONOMY_DB_PATH = path.join(process.env.HOME, 'birdash', 'config', 'taxonomy.db');
 const TAXONOMY_CSV_URL = 'https://api.ebird.org/v2/ref/taxonomy/ebird?fmt=csv&cat=species';
 const TAXONOMY_CACHE_PATH = path.join(process.env.HOME, 'birdash', 'config', 'ebird-taxonomy.csv');
-const TAXONOMY_SYNONYMS = {
-  'Charadrius dubius': 'Thinornis dubius',
-  'Corvus monedula': 'Coloeus monedula',
-  'Carduelis carduelis': 'Carduelis carduelis',
-};
+
+const { toEbird } = require('./taxonomy-synonyms');
 
 let taxonomyDb;
 try {
@@ -442,7 +430,7 @@ async function refreshTaxonomy() {
     'INSERT OR IGNORE INTO species_taxonomy (sci_name, order_name, family_sci, family_com, ebird_code, taxon_order) ' +
     'SELECT ?, order_name, family_sci, family_com, ebird_code, taxon_order FROM species_taxonomy WHERE sci_name = ?'
   );
-  for (const [birdnet, ebird] of Object.entries(TAXONOMY_SYNONYMS)) {
+  for (const [birdnet, ebird] of Object.entries(toEbird)) {
     synInsert.run(birdnet, ebird);
   }
 
@@ -453,7 +441,7 @@ async function refreshTaxonomy() {
 module.exports = {
   db, dbWrite, birdashDb, taxonomyDb, DB_PATH, SONGS_DIR,
   EBIRD_API_KEY, EBIRD_REGION, BW_STATION_ID,
-  aggregates,
+  aggregates, refreshRejected,
   refreshTaxonomy, closeAll() {
     aggregates.stopPeriodicRefresh();
     clearInterval(_checkpointTimer);

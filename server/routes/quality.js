@@ -292,8 +292,7 @@ function prefilterFromEvents(db, days) {
     dog_cooldown_skipped:   row.dog_cooldown_skipped || 0,
     throttle_dropped:       row.throttle_dropped || 0,
     files_processed:        row.files_processed || 0,
-    cross_confirm_rejected: null,
-    cross_confirm_note_key: 'quality_cross_confirm_note',
+    cross_confirm_rejected: row.cross_confirm_rejected || 0,
   };
 }
 

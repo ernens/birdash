@@ -177,7 +177,7 @@ function handle(req, res, pathname, ctx) {
 
       const lastTimeRows = db.prepare(
         `SELECT Com_Name, MAX(Time) as last_time
-         FROM detections WHERE Com_Name IN (${placeholders}) GROUP BY Com_Name`
+         FROM active_detections WHERE Com_Name IN (${placeholders}) GROUP BY Com_Name`
       ).all(...names);
       const lastTimeMap = {};
       for (const r of lastTimeRows) lastTimeMap[r.Com_Name] = r.last_time;

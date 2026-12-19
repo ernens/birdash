@@ -383,7 +383,7 @@ const app = createApp({
       }
       try {
         const ns = await birdQuery(
-          `SELECT Com_Name FROM detections GROUP BY Com_Name HAVING MIN(Date) >= ?`,
+          `SELECT Com_Name FROM active_detections GROUP BY Com_Name HAVING MIN(Date) >= ?`,
           [df]
         );
         const set = new Set(ns.map(r => r.Com_Name));
@@ -577,7 +577,7 @@ const app = createApp({
         if (uniqueMode.value) {
           const data = await birdQuery(
             `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name,Model
-             FROM detections WHERE ${where} ORDER BY Date DESC,Time DESC LIMIT 5000`,
+             FROM active_detections WHERE ${where} ORDER BY Date DESC,Time DESC LIMIT 5000`,
             params
           );
           if (epoch !== _loadEpoch) return;
@@ -586,12 +586,12 @@ const app = createApp({
           total.value = data.length;
           loadPhotos(data);
         } else {
-          const [cnt] = await birdQuery(`SELECT COUNT(*) as n FROM detections WHERE ${where}`, params);
+          const [cnt] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE ${where}`, params);
           if (epoch !== _loadEpoch) return;
           total.value = cnt ? cnt.n : 0;
           const data = await birdQuery(
             `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name,Model
-             FROM detections WHERE ${where} ORDER BY Date DESC,Time DESC LIMIT ? OFFSET ?`,
+             FROM active_detections WHERE ${where} ORDER BY Date DESC,Time DESC LIMIT ? OFFSET ?`,
             [...params, PS, (page.value-1)*PS]
           );
           if (epoch !== _loadEpoch) return;
@@ -617,7 +617,7 @@ const app = createApp({
       try {
         const { where, params } = buildWhere();
         const data = await birdQuery(
-          `SELECT Date, Time, Com_Name, Sci_Name, ROUND(Confidence*100,1) as Confidence FROM detections WHERE ${where} ORDER BY Date DESC, Time DESC LIMIT 10000`,
+          `SELECT Date, Time, Com_Name, Sci_Name, ROUND(Confidence*100,1) as Confidence FROM active_detections WHERE ${where} ORDER BY Date DESC, Time DESC LIMIT 10000`,
           params
         );
         if (!data.length) return;

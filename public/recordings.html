@@ -457,7 +457,7 @@ const app = createApp({
                   Date, Time, File_Name, Model,
                   MAX(Confidence) AS Confidence,
                   COUNT(*)        AS rec_count
-           FROM detections
+           FROM active_detections
            ${where}
            GROUP BY Com_Name
            ORDER BY Com_Name ASC`,

@@ -222,7 +222,7 @@ function buildDigest(db, lang = 'en', stationName = '') {
   // ── 3. Best moment (highest confidence) ──────────────────────────────
   const best = db.prepare(`
     SELECT Date, Time, Com_Name, Sci_Name, ROUND(Confidence*100) as conf
-    FROM detections WHERE Date BETWEEN ? AND ?
+    FROM active_detections WHERE Date BETWEEN ? AND ?
     ORDER BY Confidence DESC, Time DESC LIMIT 1
   `).get(fromStr, toStr);
   if (best) {

@@ -108,6 +108,79 @@ from watcher import WavHandler
 
 
 # ---------------------------------------------------------------------------
+# Pure helpers (unit-tested in test_audit_fixes.py)
+# ---------------------------------------------------------------------------
+
+DEFAULT_MERGE_GAP_S = 15.0
+DEFAULT_THROTTLE_COOLDOWN_S = 300
+DEFAULT_THROTTLE_BYPASS = 0.995
+
+
+def birdnet_week(date):
+    """Week number in BirdNET's own calendar: 48 weeks, four per month.
+
+    The MData model was trained on this calendar. Feeding it ISO weeks
+    (1-53) drifts by up to four weeks in autumn, letting the wrong
+    migrants in and keeping the right ones out.
+    """
+    return (date.month - 1) * 4 + min(4, (date.day - 1) // 7 + 1)
+
+
+def merge_consecutive(candidates, max_gap_s):
+    """Split detections into (kept, absorbed), one kept row per song bout.
+
+    Analysis windows are 3-5 s long, so one bird singing through a 45 s
+    recording used to produce up to 18 rows. Windows of the same species
+    separated by at most `max_gap_s` of silence belong to the same bout;
+    the most confident window represents it (its clip is the best one).
+    A negative gap disables merging.
+    """
+    if max_gap_s < 0:
+        return list(candidates), []
+    best_of_bout, bout_end = {}, {}
+    kept, absorbed = [], []
+    for det in sorted(candidates, key=lambda d: d["_start"]):
+        sci = det["sci_name"]
+        if sci in bout_end and det["_start"] - bout_end[sci] <= max_gap_s:
+            bout_end[sci] = max(bout_end[sci], det["_stop"])
+            current = best_of_bout[sci]
+            if det["confidence"] > current["confidence"]:
+                absorbed.append(current)
+                best_of_bout[sci] = det
+            else:
+                absorbed.append(det)
+            continue
+        if sci in best_of_bout:
+            kept.append(best_of_bout[sci])
+        best_of_bout[sci] = det
+        bout_end[sci] = det["_stop"]
+    kept.extend(best_of_bout.values())
+    kept.sort(key=lambda d: d["_start"])
+    return kept, absorbed
+
+
+def load_taxonomy_synonyms():
+    """BirdNET → eBird scientific-name map shared with the dashboard."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                        "config", "taxonomy-synonyms.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f).get("synonyms", {})
+    except (OSError, ValueError) as e:
+        log.warning("[taxonomy] synonyms unavailable: %s", e)
+        return {}
+
+
+def expand_with_synonyms(names, synonyms):
+    """Add the BirdNET spelling of every eBird name present in `names`."""
+    out = set(names)
+    for birdnet, ebird in synonyms.items():
+        if ebird in out:
+            out.add(birdnet)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Main processing
 # ---------------------------------------------------------------------------
 
@@ -128,6 +201,7 @@ class BirdEngine:
         # toml-value 1.3 but the DB labels each detection with conf-value 1.0.
         birdnet_settings = self._read_birdnet_conf()
         self._overlay_birdnet_conf(det, birdnet_settings)
+        self._overlay_station(birdnet_settings)
 
         sensitivity = det.get("sensitivity", 1.0)
         sf_thresh = det.get("sf_thresh", 0.03)
@@ -155,8 +229,14 @@ class BirdEngine:
         self._secondary_thread = None
         if secondary_name:
             log.info("Loading secondary model: %s", secondary_name)
-            self.secondary_model = get_model(secondary_name, self.models_dir,
-                                              sensitivity, sf_thresh, mdata_version)
+            try:
+                self.secondary_model = get_model(secondary_name, self.models_dir,
+                                                  sensitivity, sf_thresh, mdata_version)
+            except FileNotFoundError as e:
+                # The second model is optional: keep detecting with the first.
+                log.error("Secondary model %s is missing (%s) — running with the "
+                          "primary model only", secondary_name, e.filename or e)
+        if self.secondary_model:
             self._secondary_params = (secondary_name, sensitivity, sf_thresh, mdata_version)
             log.info("Secondary model loaded (sample_rate=%d, chunk=%ds)",
                      self.secondary_model.sample_rate, self.secondary_model.chunk_duration)
@@ -209,14 +289,17 @@ class BirdEngine:
         self._post_lock = threading.Lock()  # Guards _post_threads (primary + secondary workers both append)
 
         # ── Noisy-species throttle ────────────────────────────────────────
-        # In-memory dict mapping species (Com_Name) to last DB-insert time
-        # (epoch seconds). When NOISY_THROTTLE_ENABLED is on in birdnet.conf,
-        # detections of the same species within THROTTLE_COOLDOWN_SECONDS are
-        # dropped before insert — unless their confidence is at or above
+        # In-memory dict mapping (model, species) to the recording time of the
+        # last row written (epoch seconds). One cooldown per model: sharing it
+        # let whichever model ran first silence the other, which made the
+        # BirdNET/Perch agreement figure meaningless.
+        # When NOISY_THROTTLE_ENABLED is on in birdnet.conf, detections of the
+        # same species within THROTTLE_COOLDOWN_SECONDS are dropped before
+        # insert — unless their confidence is at or above
         # THROTTLE_BYPASS_CONFIDENCE (preserves "perfect" calls regardless).
         # Resets at process restart; that's fine, the cooldown re-anchors on
         # the first detection after restart.
-        self._throttle_last = {}        # {com_name: last_insert_epoch}
+        self._throttle_last = {}        # {(model, com_name): epoch}
         self._throttle_dropped = 0       # session counter (Prom-readable later)
 
         # ── User species inclusion / exclusion lists ──────────────────────
@@ -423,7 +506,11 @@ class BirdEngine:
         if not chunks:
             return []
 
-        species_list = model.get_species_list(lat, lon, week)
+        # `week` (ISO) is what we store; the geographic model wants its own
+        # 48-week calendar.
+        species_list = model.get_species_list(lat, lon, birdnet_week(file_date))
+        if not species_list and not isinstance(model, BirdNETv1Model):
+            self._warn_no_geo_filter(model)
         # Refresh the per-Perch eBird presence set if the cache file on
         # disk was rewritten by birdash since we last read it (cheap mtime
         # check, no IO if unchanged).
@@ -433,7 +520,8 @@ class BirdEngine:
         # by file mtime — saving the lists in Settings → Species takes
         # effect on the next WAV without restarting the engine.
         user_lists = self._get_user_species_lists()
-        detections = []
+        candidates = []   # rows we intend to write
+        echo_only = []    # in-memory echo material for Perch, never written
 
         # Model-specific thresholds
         is_perch = isinstance(model, PerchModel)
@@ -536,33 +624,71 @@ class BirdEngine:
                 if is_echo_only:
                     det["_echo_only"] = True
 
-                # Noisy-species throttle (opt-in, off by default). Echo-only
-                # rows skip throttle since they never reach the user.
-                if not is_echo_only and self._should_throttle(com_name, confidence):
-                    log.debug("  [%s] %s — %s (%.1f%%) THROTTLED (cooldown)",
-                              tag, com_name, sci_name, confidence * 100)
+                if is_echo_only:
+                    echo_only.append(det)
                     continue
 
                 # Dual-confirm: Perch candidates below standalone threshold
-                # need a matching BirdNET echo on this same WAV.
+                # need a matching BirdNET echo on this same WAV. Checked
+                # before the throttle, otherwise a rejected candidate would
+                # arm the cooldown and hide the next genuine detection.
                 if is_perch and primary_dets is not None:
                     outcome = self._dual_confirm_check(
                         det, primary_dets, dc_standalone, dc_echo_thresh)
                     if outcome == "rejected":
                         continue
 
-                if not is_echo_only:
-                    with self._db_lock:
-                        write_detection(self.db, det)
-                detections.append(det)
-                if not is_echo_only:
-                    log.info("  [%s] %s — %s (%.1f%%)", tag, com_name,
-                             sci_name, confidence * 100)
+                candidates.append(det)
 
             pred_start = pred_end - overlap
 
+        # One row per song bout, then the per-species cooldown.
+        events, absorbed = merge_consecutive(candidates, self._merge_gap())
+        if absorbed:
+            self._quality_inc("merged_windows", len(absorbed))
+        written = []
+        for det in events:
+            det_epoch = (file_date
+                         + datetime.timedelta(seconds=det["_start"])).timestamp()
+            if self._should_throttle(det["com_name"], det["confidence"],
+                                     now=det_epoch, model=model.name):
+                log.debug("  [%s] %s — %s (%.1f%%) THROTTLED (cooldown)", tag,
+                          det["com_name"], det["sci_name"], det["confidence"] * 100)
+                absorbed.append(det)
+                continue
+            with self._db_lock:
+                write_detection(self.db, det)
+            written.append(det)
+            log.info("  [%s] %s — %s (%.1f%%)", tag, det["com_name"],
+                     det["sci_name"], det["confidence"] * 100)
+
+        # Windows that were merged or throttled are not rows, but BirdNET did
+        # hear the bird: keep them as echoes so Perch can still be confirmed.
+        if echo_threshold is not None and not is_perch:
+            for det in absorbed:
+                det["_echo_only"] = True
+            echo_only.extend(absorbed)
+
         # Store detections for post-processing by process_file (after file move)
-        return detections
+        return written + echo_only
+
+    def _merge_gap(self):
+        """Max silence (s) inside one song bout. < 0 disables merging."""
+        try:
+            return float(self._read_birdnet_conf().get(
+                "DETECTION_MERGE_GAP_SECONDS", DEFAULT_MERGE_GAP_S))
+        except (TypeError, ValueError):
+            return DEFAULT_MERGE_GAP_S
+
+    def _warn_no_geo_filter(self, model):
+        """Say it once per model: without a species list nothing is filtered."""
+        warned = self.__dict__.setdefault("_geo_warned", set())
+        if model.name in warned:
+            return
+        warned.add(model.name)
+        log.warning("[range] %s: no geographic species list (MData model missing "
+                    "or threshold too high) — every species worldwide is accepted",
+                    model.name)
 
     def _dual_confirm_check(self, perch_det, primary_dets, standalone_thresh, echo_thresh):
         """Decide whether a Perch detection passes dual-confirm.
@@ -734,6 +860,11 @@ class BirdEngine:
                 if size == 0:
                     time.sleep(0.5)
                     if os.path.getsize(file_path) == 0:
+                        # Capture died before writing. Left in place it would
+                        # be retried every 5 min and counted as backlog.
+                        if time.time() - os.path.getmtime(file_path) > 120:
+                            log.warning("Empty recording set aside: %s", basename)
+                            self._move_to_dropped(file_path, source)
                         return
             except OSError:
                 return
@@ -751,7 +882,7 @@ class BirdEngine:
             file_date = datetime.datetime.strptime(
                 f"{date_match.group(1)}T{time_match.group(1)}", "%Y-%m-%dT%H:%M:%S"
             )
-            week = min(48, file_date.isocalendar()[1])  # BirdNET MData expects 1-48
+            week = file_date.isocalendar()[1]  # stored as-is; see birdnet_week()
 
             # Read raw audio once (shared between models)
             raw_sig, raw_sr = sf.read(file_path, dtype="float32", always_2d=False)
@@ -904,12 +1035,12 @@ class BirdEngine:
         except Exception as e:
             log.exception("Error processing %s: %s", file_path, e)
 
-    def _quality_inc(self, key):
+    def _quality_inc(self, key, n=1):
         """Increment a quality counter. Thread-safe; the helper acquires
         the lock briefly so the secondary worker + main thread can both
         emit without losing increments."""
         with self._quality_lock:
-            self._quality_acc[key] += 1
+            self._quality_acc[key] += n
 
     def _quality_flush(self):
         """Drain the in-memory accumulator into the quality_events table.
@@ -1111,7 +1242,11 @@ class BirdEngine:
             with open(path_used) as f:
                 data = json.load(f)
             # File is { sciName: 1, _ts: <epoch> }. Skip the _ts marker.
-            self.perch_ebird_set = {k for k in data.keys() if not k.startswith("_")}
+            # eBird and BirdNET name some common species differently (Nannus /
+            # Troglodytes troglodytes): accept both spellings.
+            self.perch_ebird_set = expand_with_synonyms(
+                (k for k in data if not k.startswith("_")),
+                load_taxonomy_synonyms())
             self._perch_ebird_path = path_used
             self._perch_ebird_mtime = mtime
             log.info("[range-perch] eBird filter: %d species loaded from %s",
@@ -1120,7 +1255,7 @@ class BirdEngine:
             log.warning("[range-perch] failed to load %s: %s", path_used, e)
             self.perch_ebird_set = set()
 
-    def _should_throttle(self, com_name, confidence, now=None):
+    def _should_throttle(self, com_name, confidence, now=None, model=None):
         """Return True if this detection should be dropped by the noisy-species
         throttle. Reads fresh config from birdnet.conf on each call — cheap
         (it's already cached in-process) and lets the user toggle the feature
@@ -1131,30 +1266,36 @@ class BirdEngine:
           2. Confidence ≥ THROTTLE_BYPASS_CONFIDENCE → always keep (clear call).
           3. Same species inserted within THROTTLE_COOLDOWN_SECONDS → drop.
           4. Otherwise → keep, update last-seen timestamp.
+
+        `now` is the time of the recording, not of the processing: catching
+        up on a backlog must not compress hours of song into one cooldown.
         """
         conf = self._read_birdnet_conf()
         if str(conf.get("NOISY_THROTTLE_ENABLED", "0")) != "1":
             return False
         try:
-            bypass = float(conf.get("THROTTLE_BYPASS_CONFIDENCE", "0.95"))
+            bypass = float(conf.get("THROTTLE_BYPASS_CONFIDENCE",
+                                    DEFAULT_THROTTLE_BYPASS))
         except ValueError:
-            bypass = 0.95
+            bypass = DEFAULT_THROTTLE_BYPASS
         if confidence >= bypass:
             return False
         try:
-            cooldown = int(conf.get("THROTTLE_COOLDOWN_SECONDS", "120"))
+            cooldown = int(conf.get("THROTTLE_COOLDOWN_SECONDS",
+                                    DEFAULT_THROTTLE_COOLDOWN_S))
         except ValueError:
-            cooldown = 120
+            cooldown = DEFAULT_THROTTLE_COOLDOWN_S
         if cooldown <= 0:
             return False
         if now is None:
             now = time.time()
-        last = self._throttle_last.get(com_name, 0)
-        if now - last < cooldown:
+        key = (model, com_name)
+        last = self._throttle_last.get(key)
+        if last is not None and abs(now - last) < cooldown:
             self._throttle_dropped += 1
             self._quality_inc("throttle_dropped")
             return True
-        self._throttle_last[com_name] = now
+        self._throttle_last[key] = now
         return False
 
     def _read_birdnet_conf(self):
@@ -1204,6 +1345,32 @@ class BirdEngine:
                 except (ValueError, TypeError):
                     pass
 
+    def _overlay_station(self, conf):
+        """Take the position and BirdWeather ID from birdnet.conf.
+
+        The installer and the Settings page write them there. config.toml
+        only holds the template values (0.0/0.0), which used to point the
+        geographic filter at the Gulf of Guinea on fresh installs.
+        """
+        station = self.config.setdefault("station", {})
+        try:
+            lat, lon = float(conf["LATITUDE"]), float(conf["LONGITUDE"])
+        except (KeyError, TypeError, ValueError):
+            lat = lon = None
+        if lat is not None and not (lat == 0 and lon == 0):
+            if (station.get("latitude"), station.get("longitude")) != (lat, lon):
+                log.info("Station position updated from birdnet.conf")
+            station["latitude"], station["longitude"] = lat, lon
+        bw_id = (conf.get("BIRDWEATHER_ID") or "").strip()
+        if bw_id:
+            bw = self.config.setdefault("birdweather", {})
+            bw["station_id"], bw["enabled"] = bw_id, True
+            self._bw_from_conf = True
+        elif getattr(self, "_bw_from_conf", False):
+            # Cleared in the dashboard: stop uploading right away.
+            self.config["birdweather"]["enabled"] = False
+            self._bw_from_conf = False
+
     def _check_model_change(self):
         """Hot-reload birdnet.conf each loop: threshold overlays, model swaps,
         and model rebuilds when sensitivity / sf_thresh change.
@@ -1217,6 +1384,7 @@ class BirdEngine:
             conf = self._read_birdnet_conf()
             det = self.config["detection"]
             self._overlay_birdnet_conf(det, conf)
+            self._overlay_station(conf)
 
             # Hot-reload species-name language if DATABASE_LANG changed
             new_lang = (conf.get("DATABASE_LANG") or "")[:2]
@@ -1362,6 +1530,40 @@ class BirdEngine:
                         pass
         if removed:
             log.info("Swept %d empty clip files (ffmpeg leftovers)", removed)
+
+    def _has_location(self):
+        st = self.config.get("station", {})
+        try:
+            return not (float(st.get("latitude", 0)) == 0
+                        and float(st.get("longitude", 0)) == 0)
+        except (TypeError, ValueError):
+            return False
+
+    def wait_for_location(self, poll_s=30):
+        """Hold analysis until the station has a position.
+
+        At 0/0 the geographic filter would accept African species and reject
+        local ones. We wait instead of exiting so that saving the position in
+        the dashboard is enough to start. Recordings older than 2 h are
+        discarded meanwhile, so a forgotten setup cannot fill the SD card.
+        Returns False when asked to shut down.
+        """
+        announced = False
+        while not self._has_location():
+            if not announced:
+                log.error("Station position is not set (0/0) — analysis on hold. "
+                          "Set it in Settings -> Station.")
+                announced = True
+            if self._shutdown_event.wait(timeout=poll_s):
+                return False
+            self._overlay_station(self._read_birdnet_conf())
+            for path in _find_orphans(self.config["audio"]["incoming_dir"],
+                                      None, max_age_seconds=7200):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+        return not self.shutdown
 
     def run(self):
         """Main loop: rsync + watch for new files."""
@@ -1540,7 +1742,8 @@ def main():
     signal.signal(signal.SIGINT, handle_signal)
     signal.signal(signal.SIGTERM, handle_signal)
 
-    engine.run()
+    if engine.wait_for_location():
+        engine.run()
 
 
 if __name__ == "__main__":

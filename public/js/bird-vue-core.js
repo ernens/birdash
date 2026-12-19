@@ -1209,7 +1209,7 @@
       const dbSpecies = ref([]);
 
       // Load species list from DB once
-      U.birdQuery('SELECT DISTINCT Com_Name, Sci_Name FROM detections ORDER BY Com_Name')
+      U.birdQuery('SELECT DISTINCT Com_Name, Sci_Name FROM active_detections ORDER BY Com_Name')
         .then(rows => { dbSpecies.value = rows; })
         .catch(() => {});
 

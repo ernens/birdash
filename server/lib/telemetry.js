@@ -264,24 +264,24 @@ async function sendDailyReport(db, parseBirdnetConf) {
     // Get yesterday's stats
     const stats = db.prepare(`
       SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp
-      FROM detections WHERE Date = ?
+      FROM active_detections WHERE Date = ?
     `).get(yStr);
 
     // Top 10 species yesterday
     const topSpecies = db.prepare(`
       SELECT Com_Name as name, Sci_Name as sci, COUNT(*) as count
-      FROM detections WHERE Date = ?
+      FROM active_detections WHERE Date = ?
       GROUP BY Com_Name ORDER BY count DESC LIMIT 10
     `).all(yStr);
 
     // Rare species (≤3 detections yesterday, if station has 30+ days of data)
     let rareSpecies = [];
     try {
-      const dayCount = db.prepare(`SELECT COUNT(DISTINCT Date) as n FROM detections`).get().n;
+      const dayCount = db.prepare(`SELECT COUNT(DISTINCT Date) as n FROM active_detections`).get().n;
       if (dayCount >= 30) {
         rareSpecies = db.prepare(`
           SELECT Com_Name as name, Sci_Name as sci, COUNT(*) as count
-          FROM detections WHERE Date = ? GROUP BY Com_Name HAVING count <= 3
+          FROM active_detections WHERE Date = ? GROUP BY Com_Name HAVING count <= 3
           ORDER BY count ASC LIMIT 5
         `).all(yStr);
       }
@@ -289,7 +289,7 @@ async function sendDailyReport(db, parseBirdnetConf) {
 
     // Total station stats
     const totals = db.prepare(`
-      SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp FROM detections
+      SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp FROM active_detections
     `).get();
 
     // Update station heartbeat (includes GPS refresh)

@@ -1222,7 +1222,7 @@ describe('GET /api/model-comparison — Edge cases', () => {
   it('daily breakdown dates are valid', async () => {
     const res = await request('/api/model-comparison?days=7');
     for (const d of res.json.daily) {
-      assert.match(d.date, /^\d{4}-\d{2}-\d{2}$/);
+      assert.match(d.Date, /^\d{4}-\d{2}-\d{2}$/);
     }
   });
 });

@@ -287,12 +287,12 @@ const app = createApp({
         // Same shape as before; the nested GROUP BY HAVING is unavoidable
         // when we can't use the count_07 pre-aggregate.
         const p1 = [conf]; const dw1 = buildDateWhere('', p1);
-        const [tot]  = await birdQuery(`SELECT COUNT(DISTINCT Com_Name) as n FROM detections WHERE Confidence>=?${dw1}`, p1);
+        const [tot]  = await birdQuery(`SELECT COUNT(DISTINCT Com_Name) as n FROM active_detections WHERE Confidence>=?${dw1}`, p1);
         const p2 = [conf]; const dw2 = buildDateWhere('', p2); p2.push(maxDet);
-        const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM detections WHERE Confidence>=?${dw2} GROUP BY Com_Name HAVING COUNT(*)<=?)`, p2);
+        const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM active_detections WHERE Confidence>=?${dw2} GROUP BY Com_Name HAVING COUNT(*)<=?)`, p2);
         const p3 = [conf]; const dw3 = buildDateWhere('', p3);
-        const [once] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM detections WHERE Confidence>=?${dw3} GROUP BY Com_Name HAVING COUNT(*)=1)`, p3);
-        const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM detections WHERE Confidence>=? AND SUBSTR(Date,1,4)=? GROUP BY Com_Name HAVING MIN(Date)>=?||'-01-01')`,[conf,thisYear,thisYear]);
+        const [once] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM active_detections WHERE Confidence>=?${dw3} GROUP BY Com_Name HAVING COUNT(*)=1)`, p3);
+        const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM active_detections WHERE Confidence>=? AND SUBSTR(Date,1,4)=? GROUP BY Com_Name HAVING MIN(Date)>=?||'-01-01')`,[conf,thisYear,thisYear]);
         if (epoch !== _loadEpoch) return;
         kpis.value = { loading:false, total:tot.n, rare:rare.n, once:once.n, newThisYear:nw.n };
       } catch(e) { if (epoch === _loadEpoch) kpis.value = {...kpis.value, loading:false}; }
@@ -310,8 +310,8 @@ const app = createApp({
         const dwOuter = buildDateWhere('d', params);
         const rows = await birdQuery(
           `SELECT d.Date,d.Time,d.Com_Name,d.Sci_Name,d.Confidence,d.File_Name
-           FROM detections d
-           INNER JOIN (SELECT Com_Name FROM detections WHERE Confidence>=?${dwInner} GROUP BY Com_Name HAVING COUNT(*)<=?) rare
+           FROM active_detections d
+           INNER JOIN (SELECT Com_Name FROM active_detections WHERE Confidence>=?${dwInner} GROUP BY Com_Name HAVING COUNT(*)<=?) rare
            ON d.Com_Name=rare.Com_Name WHERE d.Confidence>=?${dwOuter}
            ORDER BY d.Date DESC,d.Time DESC LIMIT 15`, params);
         if (epoch !== _loadEpoch) return;
@@ -333,7 +333,7 @@ const app = createApp({
           `SELECT Com_Name, MAX(Sci_Name) as sci, COUNT(*) as n,
                   MIN(Date) as first_date, MAX(Date) as last_date,
                   ROUND(MAX(Confidence)*100,1) as max_conf
-           FROM detections WHERE Confidence>=?${dw} GROUP BY Com_Name HAVING n<=?
+           FROM active_detections WHERE Confidence>=?${dw} GROUP BY Com_Name HAVING n<=?
            ORDER BY last_date DESC, n ASC`, params);
         if (epoch !== _loadEpoch) return;
         assignPhotos(rows, 'sci');

@@ -1333,9 +1333,9 @@ const app = createApp({
 
     async function loadFresh() {
       try {
-        const [last]  = await birdQuery(`SELECT Date,Time,Com_Name FROM detections WHERE Date >= DATE('now','localtime','-7 days') ORDER BY Date DESC,Time DESC LIMIT 1`);
-        const [today] = await birdQuery(`SELECT COUNT(*) as n FROM detections WHERE Date=?`, [localDateStr()]);
-        const [yest]  = await birdQuery(`SELECT COUNT(*) as n FROM detections WHERE Date=?`, [daysAgo(1)]);
+        const [last]  = await birdQuery(`SELECT Date,Time,Com_Name FROM active_detections WHERE Date >= DATE('now','localtime','-7 days') ORDER BY Date DESC,Time DESC LIMIT 1`);
+        const [today] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=?`, [localDateStr()]);
+        const [yest]  = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=?`, [daysAgo(1)]);
         const diffMin = last ? Math.floor((Date.now()-new Date(`${last.Date}T${last.Time}`).getTime())/60000) : null;
         const icon    = diffMin===null?'\u26AB':diffMin<30?'\u{1F7E2}':diffMin<120?'\u{1F7E1}':'\u{1F534}';
         fresh.value   = { loading:false, error:null, icon,
@@ -1357,12 +1357,12 @@ const app = createApp({
         const [s] = await birdQuery(
           `SELECT COUNT(*) as total, COUNT(DISTINCT Com_Name) as species,
                   COUNT(DISTINCT Date) as days, MIN(Date) as first, MAX(Date) as last
-           FROM detections`);
+           FROM active_detections`);
         const [c] = await birdQuery(
           `SELECT ROUND(AVG(Confidence)*100,1) as avg_conf,
                   ROUND(MIN(Confidence)*100,1) as min_conf,
                   ROUND(MAX(Confidence)*100,1) as max_conf
-           FROM detections`);
+           FROM active_detections`);
         db.value = { loading:false, error:null,
                      total:s.total, species:s.species, days:s.days,
                      first:s.first, last:s.last,
@@ -1386,7 +1386,7 @@ const app = createApp({
     async function loadActData() {
       try {
         const rows = await birdQuery(
-          `SELECT Date,COUNT(*) as n FROM detections WHERE Date>=? GROUP BY Date ORDER BY Date ASC`,
+          `SELECT Date,COUNT(*) as n FROM active_detections WHERE Date>=? GROUP BY Date ORDER BY Date ASC`,
           [daysAgo(29)]);
         const map = {};
         rows.forEach(r => { map[r.Date]=r.n; });
@@ -1405,7 +1405,7 @@ const app = createApp({
       try {
         const rows = await birdQuery(
           `SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n
-           FROM detections GROUP BY h ORDER BY h ASC`);
+           FROM active_detections GROUP BY h ORDER BY h ASC`);
         const vals = Array(24).fill(0);
         rows.forEach(r => { vals[r.h]=r.n; });
         hrlyData.value = { values:vals };
@@ -1503,12 +1503,12 @@ const app = createApp({
                   ROUND(AVG(Confidence)*100,1) as avg_conf,
                   MIN(Date) as first_date, MAX(Date) as last_date,
                   MIN(Time) as first_time, MAX(Time) as last_time
-           FROM detections WHERE Date >= ?`, [dateFrom]);
+           FROM active_detections WHERE Date >= ?`, [dateFrom]);
 
         // Hours active (for rate calc)
         const hourRows = await birdQuery(
           `SELECT Date, MIN(Time) as t0, MAX(Time) as t1
-           FROM detections WHERE Date >= ? GROUP BY Date`, [dateFrom]);
+           FROM active_detections WHERE Date >= ? GROUP BY Date`, [dateFrom]);
 
         let totalHours = 0;
         hourRows.forEach(r => {
@@ -1531,13 +1531,13 @@ const app = createApp({
               ELSE '95-100'
             END as bracket,
             COUNT(*) as n
-           FROM detections WHERE Date >= ?
+           FROM active_detections WHERE Date >= ?
            GROUP BY bracket ORDER BY bracket`, [dateFrom]);
 
         // Top species
         const spRows = await birdQuery(
           `SELECT Com_Name as name, COUNT(*) as count
-           FROM detections WHERE Date >= ?
+           FROM active_detections WHERE Date >= ?
            GROUP BY Sci_Name ORDER BY count DESC LIMIT 10`, [dateFrom]);
         const maxCount = spRows.length ? spRows[0].count : 1;
         const topSpecies = spRows.map(r => ({ ...r, pct: Math.round(r.count / maxCount * 100) }));
@@ -1545,7 +1545,7 @@ const app = createApp({
         // Daily trend (7 days)
         const trendRows = await birdQuery(
           `SELECT Date, COUNT(*) as det, COUNT(DISTINCT Sci_Name) as sp
-           FROM detections WHERE Date >= ? GROUP BY Date ORDER BY Date`, [daysAgo(6)]);
+           FROM active_detections WHERE Date >= ? GROUP BY Date ORDER BY Date`, [daysAgo(6)]);
 
         mod.value = {
           loading: false, error: null, modelLabel, totalDet: kpi.total,
@@ -1649,19 +1649,19 @@ const app = createApp({
         const [bKpi] = await birdQuery(
           `SELECT COUNT(*) as total, COUNT(DISTINCT Sci_Name) as species,
                   ROUND(AVG(Confidence)*100,1) as avg_conf
-           FROM detections WHERE Date >= ? AND Date < ?`, [beforeStart, afterStart]);
+           FROM active_detections WHERE Date >= ? AND Date < ?`, [beforeStart, afterStart]);
 
         // KPIs — after
         const [aKpi] = await birdQuery(
           `SELECT COUNT(*) as total, COUNT(DISTINCT Sci_Name) as species,
                   ROUND(AVG(Confidence)*100,1) as avg_conf
-           FROM detections WHERE Date >= ?`, [afterStart]);
+           FROM active_detections WHERE Date >= ?`, [afterStart]);
 
         // Days active
         const [bDays] = await birdQuery(
-          `SELECT COUNT(DISTINCT Date) as d FROM detections WHERE Date >= ? AND Date < ?`, [beforeStart, afterStart]);
+          `SELECT COUNT(DISTINCT Date) as d FROM active_detections WHERE Date >= ? AND Date < ?`, [beforeStart, afterStart]);
         const [aDays] = await birdQuery(
-          `SELECT COUNT(DISTINCT Date) as d FROM detections WHERE Date >= ?`, [afterStart]);
+          `SELECT COUNT(DISTINCT Date) as d FROM active_detections WHERE Date >= ?`, [afterStart]);
 
         const bDetDay = bDays.d > 0 ? Math.round(bKpi.total / bDays.d) : 0;
         const aDetDay = aDays.d > 0 ? Math.round(aKpi.total / aDays.d) : 0;
@@ -1674,13 +1674,13 @@ const app = createApp({
         const beforeSpecies = await birdQuery(
           `SELECT Com_Name as name, Sci_Name as sci, COUNT(*) as count,
                   ROUND(AVG(Confidence)*100,1) as conf
-           FROM detections WHERE Date >= ? AND Date < ?
+           FROM active_detections WHERE Date >= ? AND Date < ?
            GROUP BY Sci_Name ORDER BY count DESC`, [beforeStart, afterStart]);
 
         const afterSpecies = await birdQuery(
           `SELECT Com_Name as name, Sci_Name as sci, COUNT(*) as count,
                   ROUND(AVG(Confidence)*100,1) as conf
-           FROM detections WHERE Date >= ?
+           FROM active_detections WHERE Date >= ?
            GROUP BY Sci_Name ORDER BY count DESC`, [afterStart]);
 
         const beforeMap = {};
@@ -1718,7 +1718,7 @@ const app = createApp({
         const nocturnal = await birdQuery(
           `SELECT Date as date, Time as time, Com_Name as species,
                   ROUND(Confidence*100,1) as conf
-           FROM detections
+           FROM active_detections
            WHERE Date >= ?
              AND (CAST(substr(Time,1,2) AS INT) >= 22 OR CAST(substr(Time,1,2) AS INT) < 4)
            ORDER BY Date DESC, Time DESC LIMIT 20`, [afterStart]);
@@ -1753,7 +1753,7 @@ const app = createApp({
       try {
         const rows = await birdQuery(
           `SELECT Com_Name, MAX(Sci_Name) as sci, COUNT(*) as n, MAX(Date) as last_date
-           FROM detections WHERE Confidence>=? GROUP BY Com_Name HAVING n<=5
+           FROM active_detections WHERE Confidence>=? GROUP BY Com_Name HAVING n<=5
            ORDER BY last_date DESC LIMIT 10`,
           [BIRD_CONFIG.defaultConfidence]
         );

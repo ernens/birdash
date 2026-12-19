@@ -384,7 +384,7 @@ const app = createApp({
         if (s.familySci && !map[s.familySci] && (!fOrder.value || s.order === fOrder.value))
           map[s.familySci] = { sci: s.familySci, com: s.familyCom };
       }
-      return Object.values(map).sort((a, b) => a.com.localeCompare(b.com));
+      return Object.values(map).sort((a, b) => (a.com || '').localeCompare(b.com || ''));
     });
 
     // Guild options and helpers
@@ -445,7 +445,8 @@ const app = createApp({
       const families = new Set(), orders = new Set();
       for (const name of sel) {
         const tax = taxonomyData.value.find(t => t.comName === name);
-        if (tax) { families.add(tax.familySci); orders.add(tax.order); }
+        if (tax && tax.familySci) families.add(tax.familySci);
+        if (tax && tax.order) orders.add(tax.order);
       }
       if (families.size === 1) {
         const fam = taxonomyData.value.find(t => t.familySci === [...families][0]);

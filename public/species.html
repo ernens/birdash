@@ -888,7 +888,7 @@ const app = createApp({
                   MAX(Date) as last_date,
                   MAX(Sci_Name) as sci,
                   COUNT(DISTINCT Date) as days_detected
-           FROM detections WHERE Com_Name=?`,
+           FROM active_detections WHERE Com_Name=?`,
           [speciesName]);
         if (epoch !== _loadEpoch) return;
         if (!stats?.total) { mode.value='picker'; return; }
@@ -1022,7 +1022,7 @@ const app = createApp({
       try {
         const rows = await birdQuery(
           `SELECT SUBSTR(Date,1,4) as y, CAST(SUBSTR(Date,6,2) AS INTEGER) as m, COUNT(*) as n
-           FROM detections WHERE Com_Name=? GROUP BY y, m ORDER BY y, m`, [name]);
+           FROM active_detections WHERE Com_Name=? GROUP BY y, m ORDER BY y, m`, [name]);
         if (epoch !== _loadEpoch) return;
         const thisYear = new Date().getFullYear().toString();
         const lastYear = (new Date().getFullYear() - 1).toString();
@@ -1062,7 +1062,7 @@ const app = createApp({
               ELSE '90-100%'
             END as bucket,
             COUNT(*) as n
-           FROM detections WHERE Com_Name=?
+           FROM active_detections WHERE Com_Name=?
            GROUP BY bucket ORDER BY bucket ASC`, [name]);
         if (epoch !== _loadEpoch) return;
         confData.value = rows;
@@ -1075,7 +1075,7 @@ const app = createApp({
           `SELECT CAST(strftime('%m', Date) AS INTEGER) as mon,
                   CAST(SUBSTR(Time,1,2) AS INTEGER) as h,
                   COUNT(*) as n
-           FROM detections WHERE Com_Name=?
+           FROM active_detections WHERE Com_Name=?
            GROUP BY mon, h`, [name]);
         if (epoch !== _loadEpoch) return;
         dayHourData.value = rows;
@@ -1271,7 +1271,7 @@ const app = createApp({
         // No param → load the LAST detected species automatically
         try {
           const [last] = await birdQuery(
-            `SELECT Com_Name FROM detections ORDER BY Date DESC, Time DESC LIMIT 1`
+            `SELECT Com_Name FROM active_detections ORDER BY Date DESC, Time DESC LIMIT 1`
           );
           if (last?.Com_Name) {
             pickerVal.value = last.Com_Name;
@@ -1322,7 +1322,7 @@ const app = createApp({
     async function openManageDets() {
       try {
         const rows = await birdQuery(
-          `SELECT Date, Time, Confidence, File_Name, Model FROM detections WHERE Com_Name=? ORDER BY Date DESC, Time DESC`,
+          `SELECT Date, Time, Confidence, File_Name, Model FROM active_detections WHERE Com_Name=? ORDER BY Date DESC, Time DESC`,
           [sp.value.name]);
         manageDets.value = { open: true, items: rows, selected: new Set(), result: null };
       } catch(e) { console.error('openManageDets:', e); }
@@ -1379,7 +1379,7 @@ const app = createApp({
       // Species still exists — reload data and list
       await loadDetail(sp.value.name);
       const rows = await birdQuery(
-        `SELECT Date, Time, Confidence, File_Name, Model FROM detections WHERE Com_Name=? ORDER BY Date DESC, Time DESC`,
+        `SELECT Date, Time, Confidence, File_Name, Model FROM active_detections WHERE Com_Name=? ORDER BY Date DESC, Time DESC`,
         [sp.value.name]);
       manageDets.value.items = rows;
       manageDets.value.selected = new Set();

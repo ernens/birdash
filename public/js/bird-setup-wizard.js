@@ -122,11 +122,11 @@
         state.choices.model.secondary = conf.SECONDARY_MODEL || null;
       }
       // Pre-filters and BirdWeather are also in birdnet.conf
-      if ('YAMNET_PRIVACY_FILTER' in conf) {
-        state.choices.filters.privacy = String(conf.YAMNET_PRIVACY_FILTER) === '1';
+      if ('PRIVACY_FILTER_ENABLED' in conf) {
+        state.choices.filters.privacy = String(conf.PRIVACY_FILTER_ENABLED) === '1';
       }
-      if ('YAMNET_DOG_FILTER' in conf) {
-        state.choices.filters.dog = String(conf.YAMNET_DOG_FILTER) === '1';
+      if ('DOG_FILTER_ENABLED' in conf) {
+        state.choices.filters.dog = String(conf.DOG_FILTER_ENABLED) === '1';
       }
       if (conf.BIRDWEATHER_ID) {
         state.choices.integrations.birdweather_station_id = conf.BIRDWEATHER_ID;

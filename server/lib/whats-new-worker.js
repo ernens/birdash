@@ -36,13 +36,7 @@ require('./db-pragmas').applyReadPragmas(db);
 try {
   if (birdashDbPath && fs.existsSync(birdashDbPath)) {
     db.exec(`ATTACH '${birdashDbPath}' AS vdb`);
-    db.exec(`CREATE TEMP VIEW IF NOT EXISTS active_detections AS
-      SELECT d.* FROM detections d
-      WHERE NOT EXISTS (
-        SELECT 1 FROM vdb.validations v
-        WHERE v.date = d.Date AND v.time = d.Time
-          AND v.sci_name = d.Sci_Name AND v.status = 'rejected'
-      )`);
+    require('./active-view').create(db);
   } else {
     db.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
   }

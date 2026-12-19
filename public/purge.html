@@ -259,10 +259,10 @@
     <div v-else class="pg-list">
       <div v-for="r in rows" :key="r.rowid"
            class="pg-row-card" :class="{selected: !!selected[r.rowid]}">
-        <input type="checkbox" v-model="selected[r.rowid]">
+        <input type="checkbox" v-model="selected[r.rowid]" :aria-label="rowLabel(r)">
         <img v-if="!brokenSpectros[r.rowid]" class="pg-spectro"
              :class="{ 'audio-missing': filters.orphaned }"
-             :src="spectroUrl(r)"
+             :src="spectroUrl(r)" :alt="rowLabel(r)"
              @click="openModal(r)"
              @error="brokenSpectros[r.rowid] = true">
         <div v-else class="pg-spectro pg-spectro-missing">{{t('purge_no_spectro')}}</div>
@@ -288,10 +288,12 @@
                   data-testid="purge-row-spectro">
             <bird-icon name="maximize-2" :size="13"></bird-icon>
           </button>
-          <button v-if="view==='active'" class="pg-action-btn danger" @click="trashOne(r)">
+          <button v-if="view==='active'" class="pg-action-btn danger" @click="trashOne(r)"
+                  :title="t('purge_trash_one')" :aria-label="t('purge_trash_one') + ' : ' + rowLabel(r)">
             <bird-icon name="trash-2" :size="13"></bird-icon>
           </button>
-          <button v-if="view==='trash'" class="pg-action-btn" @click="restoreOne(r)">
+          <button v-if="view==='trash'" class="pg-action-btn" @click="restoreOne(r)"
+                  :title="t('purge_restore_one')" :aria-label="t('purge_restore_one') + ' : ' + rowLabel(r)">
             <bird-icon name="rotate-ccw" :size="13"></bird-icon>
           </button>
         </div>
@@ -474,6 +476,7 @@ const app = createApp({
 
     // Spectrogram URL — Caddy serves live audio at /birds/audio/files/<date>/<sp>/<file>
     // The trash view goes through birdash so we can serve from ~/BirdSongs/Trashed/.
+    function rowLabel(r) { return `${spName(r.Com_Name, r.Sci_Name)}, ${r.Date} ${r.Time}`; }
     function spectroUrl(r) {
       if (view.value === 'trash') {
         return `${API}/purge/file?id=${r.rowid}&type=png`;
@@ -671,7 +674,7 @@ const app = createApp({
       selected, selectedCount, allVisibleSelected, brokenSpectros,
       orphanScanError, progress,
       speciesInput, speciesSuggestions, onSpeciesInput,
-      setView, resetFilters, spName, spectroUrl, confColor, daysUntilPurge,
+      setView, resetFilters, spName, rowLabel, spectroUrl, confColor, daysUntilPurge,
       toggleAllVisible, trashSelected, trashOne, restoreSelected, restoreOne,
       emptyTrash, openModal,
     };

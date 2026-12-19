@@ -858,7 +858,7 @@ const app = createApp({
              MIN(first_time) as first_time
            FROM daily_stats WHERE date=? AND count_07>0`, [today]);
         const [mcRow] = await birdQuery(
-          `SELECT COUNT(DISTINCT Model) as mc FROM detections WHERE Date=? AND Confidence>=?`,
+          `SELECT COUNT(DISTINCT Model) as mc FROM active_detections WHERE Date=? AND Confidence>=?`,
           [today, CONF]);
         isMultiModel.value = (mcRow?.mc || 1) > 1;
         const now = new Date();

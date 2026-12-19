@@ -11,6 +11,7 @@ User=BIRDASH_USER
 WorkingDirectory=BIRDASH_HOME/birdash/engine
 ExecStart=BIRDASH_HOME/birdash/engine/venv/bin/python BIRDASH_HOME/birdash/engine/stability.py
 Restart=on-failure
+RestartPreventExitStatus=78
 RestartSec=30
 TimeoutStopSec=15
 UMask=0022

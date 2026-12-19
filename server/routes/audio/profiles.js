@@ -13,7 +13,10 @@
  */
 const safeConfig = require('../../lib/safe-config');
 const { readJsonFile } = require('../../lib/config');
-const { AUDIO_CONFIG_PATH, AUDIO_PROFILES_PATH } = require('./_helpers');
+const { AUDIO_CONFIG_PATH } = require('./_helpers');
+const localConfig = require('../../lib/local-config');
+
+const PROFILES = 'audio_profiles.json';
 
 // Whitelist of fields that can be stored in a profile + applied on activation.
 // Anything else from a POST body is silently dropped (protects against random
@@ -27,7 +30,7 @@ function handle(req, res, pathname, ctx) {
 
   // ── Route : GET /api/audio/profiles ─────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/audio/profiles') {
-    const profiles = readJsonFile(AUDIO_PROFILES_PATH) || {};
+    const profiles = readJsonFile(localConfig.readPath(PROFILES)) || {};
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ profiles }));
     return true;
@@ -45,7 +48,7 @@ function handle(req, res, pathname, ctx) {
         const profile = { profile_name: raw.profile_name };
         for (const k of PROFILE_KEYS) { if (k in raw) profile[k] = raw[k]; }
         await safeConfig.updateConfig(
-          AUDIO_PROFILES_PATH,
+          localConfig.writePath(PROFILES),
           (profiles) => {
             if (profiles[profile.profile_name]?.builtin) throw new Error('Cannot overwrite builtin profile');
             profiles[profile.profile_name] = { ...profile, builtin: false };
@@ -72,7 +75,7 @@ function handle(req, res, pathname, ctx) {
     const name = decodeURIComponent(pathname.match(/^\/api\/audio\/profiles\/(.+)\/activate$/)[1]);
     (async () => {
       try {
-        const profiles = readJsonFile(AUDIO_PROFILES_PATH) || {};
+        const profiles = readJsonFile(localConfig.readPath(PROFILES)) || {};
         if (!profiles[name]) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: `Profile '${name}' not found` }));
@@ -108,7 +111,7 @@ function handle(req, res, pathname, ctx) {
     (async () => {
       try {
         await safeConfig.updateConfig(
-          AUDIO_PROFILES_PATH,
+          localConfig.writePath(PROFILES),
           (profiles) => {
             if (profiles[name]?.builtin) throw new Error('Cannot delete builtin profile');
             delete profiles[name];

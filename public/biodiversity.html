@@ -161,7 +161,7 @@
 
         <!-- Familles détectées -->
         <div class="card">
-          <div class="card-title">{{t('bio_taxonomy_families')}} ({{taxFamilies.length}})</div>
+          <div class="card-title">{{t('bio_taxonomy_families')}} <template v-if="taxFamilies.length">({{taxFamilies.length}})</template></div>
           <div v-if="taxFamilies.length" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 1rem;max-height:400px;overflow-y:auto;">
             <div v-for="f in taxFamilies" :key="f.sci"
                  style="display:flex;align-items:center;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--border);cursor:pointer;"
@@ -245,7 +245,7 @@ const app = createApp({
       try {
         const from = fp.dateFrom.value || '2000-01-01';
         const rows = await birdQuery(
-          `SELECT Com_Name, COUNT(*) as n FROM detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC`,
+          `SELECT Com_Name, COUNT(*) as n FROM active_detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC`,
           [from, fp.dateTo.value || localDateStr(), fc.confidence.value]);
         if (epoch !== _loadEpoch) return;
         if (!rows.length) {
@@ -383,7 +383,7 @@ const app = createApp({
             topSp);
         } else {
           rows = await birdQuery(
-            `SELECT Com_Name, CAST(SUBSTR(Date,6,2) AS INTEGER) as m, COUNT(*) as n FROM detections WHERE Com_Name IN (${topSp.map(()=>'?').join(',')}) AND Confidence>=? GROUP BY Com_Name,m`,
+            `SELECT Com_Name, CAST(SUBSTR(Date,6,2) AS INTEGER) as m, COUNT(*) as n FROM active_detections WHERE Com_Name IN (${topSp.map(()=>'?').join(',')}) AND Confidence>=? GROUP BY Com_Name,m`,
             [...topSp, fc.confidence.value]);
         }
         if (epoch !== _loadEpoch) return;
@@ -524,7 +524,7 @@ const app = createApp({
     async function exportCsv() {
       try {
         const rows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as n, ROUND(AVG(Confidence)*100,1) as avg_conf, MIN(Date) as first_date, MAX(Date) as last_date, COUNT(DISTINCT Date) as days, COUNT(DISTINCT SUBSTR(Date,1,7)) as months FROM detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC`,
+          `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as n, ROUND(AVG(Confidence)*100,1) as avg_conf, MIN(Date) as first_date, MAX(Date) as last_date, COUNT(DISTINCT Date) as days, COUNT(DISTINCT SUBSTR(Date,1,7)) as months FROM active_detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC`,
           [fp.dateFrom.value || '2000-01-01', fp.dateTo.value || localDateStr(), fc.confidence.value]
         );
         if (!rows.length) return;

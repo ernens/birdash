@@ -67,7 +67,6 @@ const HOURLY_REBUILD_SQL = `
 
 let _lastRefreshDate = '';
 let _refreshTimer = null;
-let _rolloverTimer = null;
 
 /**
  * Create aggregate tables if they don't exist.
@@ -227,7 +226,24 @@ function refreshToday(dbWrite, dateStr) {
   // DELETE, so grab the write lock up front under busy_timeout rather than
   // racing the engine's inserts mid-transaction.
   tx.immediate();
-  _lastRefreshDate = dateStr;
+}
+
+/**
+ * Refresh every day since the last one refreshed, today included. Without it
+ * the detections between the last tick of a day and midnight would be missing
+ * from that day's totals for good.
+ */
+function refreshRecent(dbWrite) {
+  const today = localDateStr();
+  const from = _lastRefreshDate
+    || dbWrite.prepare('SELECT MAX(date) AS d FROM daily_stats WHERE date <= ?').get(today).d
+    || today;
+  const days = dbWrite.prepare(
+    'SELECT DISTINCT Date AS d FROM detections WHERE Date >= ? AND Date < ? ORDER BY Date'
+  ).all(from, today).map(r => r.d);
+  for (const day of days) refreshToday(dbWrite, day);
+  refreshToday(dbWrite, today);
+  _lastRefreshDate = today;
 }
 
 /**
@@ -236,25 +252,13 @@ function refreshToday(dbWrite, dateStr) {
 function startPeriodicRefresh(dbWrite, intervalMs = 5 * 60 * 1000) {
   if (_refreshTimer) clearInterval(_refreshTimer);
   _refreshTimer = setInterval(() => {
-    try { refreshToday(dbWrite); }
+    try { refreshRecent(dbWrite); }
     catch (e) { console.error('[BIRDASH] Aggregate refresh error:', e.message); }
   }, intervalMs);
-  // Also do a midnight full rebuild check (using local date). Stored in its
-  // own handle so stopPeriodicRefresh clears it too — otherwise re-init would
-  // leak a duplicate hourly timer and run concurrent rebuilds.
-  if (_rolloverTimer) clearInterval(_rolloverTimer);
-  _rolloverTimer = setInterval(() => {
-    const today = localDateStr();
-    if (_lastRefreshDate && _lastRefreshDate !== today) {
-      console.log('[BIRDASH] New day detected, full aggregate rebuild');
-      try { rebuildAll(dbWrite); } catch (e) { console.error('[BIRDASH] Rebuild error:', e.message); }
-    }
-  }, 60 * 60 * 1000); // Check every hour
 }
 
 function stopPeriodicRefresh() {
   if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
-  if (_rolloverTimer) { clearInterval(_rolloverTimer); _rolloverTimer = null; }
 }
 
-module.exports = { createTables, rebuildAll, refreshToday, startPeriodicRefresh, stopPeriodicRefresh };
+module.exports = { createTables, rebuildAll, refreshToday, refreshRecent, startPeriodicRefresh, stopPeriodicRefresh };

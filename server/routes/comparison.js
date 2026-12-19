@@ -71,7 +71,7 @@ function handle(req, res, pathname, ctx) {
                  COUNT(*) as total, ROUND(AVG(Confidence)*100,1) as avg_conf,
                  MIN(Date) as first_date, MAX(Date) as last_date,
                  COUNT(DISTINCT Date) as days_present
-          FROM detections
+          FROM active_detections
           WHERE Date BETWEEN ? AND ? AND Confidence >= ?
           GROUP BY Com_Name ORDER BY total DESC
         `).all(from, to, conf);
@@ -79,7 +79,7 @@ function handle(req, res, pathname, ctx) {
         const prevSpecies = db.prepare(`
           SELECT Com_Name, MAX(Sci_Name) as Sci_Name,
                  COUNT(*) as total, MIN(Date) as first_date, MAX(Date) as last_date
-          FROM detections
+          FROM active_detections
           WHERE Date BETWEEN ? AND ? AND Confidence >= ?
           GROUP BY Com_Name ORDER BY total DESC
         `).all(prevFrom, prevTo, conf);
@@ -93,7 +93,7 @@ function handle(req, res, pathname, ctx) {
         // Species whose FIRST EVER detection of the year falls in this season
         const firstOfYear = db.prepare(`
           SELECT Com_Name, MAX(Sci_Name) as Sci_Name, MIN(Date) as first_date
-          FROM detections
+          FROM active_detections
           WHERE SUBSTR(Date,1,4) = ? AND Confidence >= ?
           GROUP BY Com_Name
           HAVING first_date BETWEEN ? AND ?
@@ -103,7 +103,7 @@ function handle(req, res, pathname, ctx) {
         // Same for previous year (for arrival date comparison)
         const prevFirstOfYear = db.prepare(`
           SELECT Com_Name, MIN(Date) as first_date
-          FROM detections
+          FROM active_detections
           WHERE SUBSTR(Date,1,4) = ? AND Confidence >= ?
           GROUP BY Com_Name
           HAVING first_date BETWEEN ? AND ?
@@ -146,7 +146,7 @@ function handle(req, res, pathname, ctx) {
 
         // ── 4. Multi-year evolution ─────────────────────────────────────
         const allYears = db.prepare(
-          "SELECT DISTINCT SUBSTR(Date,1,4) as y FROM detections ORDER BY y"
+          "SELECT DISTINCT SUBSTR(Date,1,4) as y FROM active_detections ORDER BY y"
         ).all().map(r => parseInt(r.y));
 
         const evolution = [];
@@ -155,7 +155,7 @@ function handle(req, res, pathname, ctx) {
           if (!yFrom) continue;
           const row = db.prepare(`
             SELECT COUNT(DISTINCT Com_Name) as species, COUNT(*) as detections
-            FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?
+            FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?
           `).get(yFrom, yTo, conf);
           evolution.push({
             year: y,
@@ -171,11 +171,11 @@ function handle(req, res, pathname, ctx) {
 
         let adjSpecies = new Set();
         if (adjPrevFrom) {
-          const adj = db.prepare(`SELECT DISTINCT Com_Name FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?`).all(adjPrevFrom, adjPrevTo, conf);
+          const adj = db.prepare(`SELECT DISTINCT Com_Name FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?`).all(adjPrevFrom, adjPrevTo, conf);
           adj.forEach(r => adjSpecies.add(r.Com_Name));
         }
         if (adjNextFrom) {
-          const adj = db.prepare(`SELECT DISTINCT Com_Name FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?`).all(adjNextFrom, adjNextTo, conf);
+          const adj = db.prepare(`SELECT DISTINCT Com_Name FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?`).all(adjNextFrom, adjNextTo, conf);
           adj.forEach(r => adjSpecies.add(r.Com_Name));
         }
         const exclusiveCount = curSpecies.filter(s => !adjSpecies.has(s.Com_Name)).length;
@@ -183,7 +183,7 @@ function handle(req, res, pathname, ctx) {
         // ── 6. Best days ────────────────────────────────────────────────
         const bestDays = db.prepare(`
           SELECT Date, COUNT(DISTINCT Com_Name) as species, COUNT(*) as detections
-          FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?
+          FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?
           GROUP BY Date ORDER BY species DESC LIMIT 5
         `).all(from, to, conf);
 

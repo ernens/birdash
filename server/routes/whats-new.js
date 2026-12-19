@@ -36,7 +36,7 @@ function _runWorker() {
   parseBirdnetConf().then(conf => {
     const lat = parseFloat(conf.LATITUDE || conf.LAT || '0');
     const lon = parseFloat(conf.LONGITUDE || conf.LON || '0');
-    const minConf = parseFloat(conf.CONFIDENCE || conf.BIRDNET_CONFIDENCE || '0.7');
+    const minConf = parseFloat(conf.BIRDNET_CONFIDENCE || conf.CONFIDENCE || '0.65');
 
     const worker = new Worker(WORKER_PATH, {
       workerData: {

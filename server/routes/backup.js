@@ -485,7 +485,7 @@ function handle(req, res, pathname, ctx) {
       const conf = parseFloat(qp.get('conf') || '0');
 
       const rows = db.prepare(
-        'SELECT Com_Name, Sci_Name, Date, COUNT(*) as cnt FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Date, Com_Name ORDER BY Date, Com_Name'
+        'SELECT Com_Name, Sci_Name, Date, COUNT(*) as cnt FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Date, Com_Name ORDER BY Date, Com_Name'
       ).all(from, to, conf);
 
       const bConf = await parseBirdnetConf();

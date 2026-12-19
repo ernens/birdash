@@ -47,20 +47,25 @@ let _parseBirdnetConf = null;
 // Anything that exposes credentials, tokens, system internals or the
 // in-app terminal goes here. Audio playback, photos, detection lists,
 // timeline, weather etc. stay public — that's the whole point.
+// /api/settings is not listed: every page reads it, so its route answers
+// visitors with a short public subset instead (see lib/secrets.js).
 const SENSITIVE_GET = new Set([
-  '/api/settings',
   '/api/apprise',
   '/api/alert-thresholds',
   '/api/alert-status',
   '/api/logs',
   '/api/system/logs-export',
   '/api/backup',
+  '/api/backup-config',
+  '/api/backup-schedule',
   '/api/backup-progress',
   '/api/backup-history',
   '/api/backup-status',
   '/api/audio/devices',
   '/api/audio/profiles',
   '/api/security/https',
+  '/api/network-info',
+  '/api/update-log',
 ]);
 
 // Auth endpoints that bypass the gate (login is allowed for unauthenticated
@@ -70,6 +75,7 @@ const ALWAYS_PUBLIC = new Set([
   '/api/auth/logout',
   '/api/auth/status',
   '/api/auth/set-password', // gated explicitly inside the route handler
+  '/api/auth/terminal',     // answers Caddy's forward_auth, checks the session itself
 ]);
 
 // ── Cached config (refreshed on startup + after settings writes) ──────────
@@ -278,8 +284,10 @@ function gate(req, res, pathname) {
 
   const isWrite = req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS';
   const isSensitiveGet = !isWrite && SENSITIVE_GET.has(pathname);
+  // /api/query is a read sent as POST (validateQuery only lets SELECTs through).
+  const isRead = !isWrite || (req.method === 'POST' && pathname === '/api/query');
 
-  if (mode === 'public-read' && !isWrite && !isSensitiveGet) return true;
+  if (mode === 'public-read' && isRead && !isSensitiveGet) return true;
   if (req.user) return true;
 
   res.writeHead(401, { 'Content-Type': 'application/json' });
@@ -291,8 +299,26 @@ function gate(req, res, pathname) {
   return false;
 }
 
+/**
+ * True when a browser sent this write from another site. Such a request needs
+ * no CORS permission when it looks like a plain form, so without this check any
+ * page open on the network could change the station's settings.
+ * Scripts (curl, cron) send neither header and are unaffected.
+ */
+function isCrossSiteWrite(req, allowedOrigin) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || allowedOrigin) return false;
+  const origin = req.headers.origin;
+  if (origin === undefined) return req.headers['sec-fetch-site'] === 'cross-site';
+  let host;
+  try { host = new URL(origin).host; } catch { return true; } // includes "null"
+  const own = [req.headers.host, ...String(req.headers['x-forwarded-host'] || '').split(',')]
+    .filter(Boolean).map(h => h.trim().toLowerCase().replace(/:(80|443)$/, ''));
+  return !own.includes(host.toLowerCase());
+}
+
 module.exports = {
   init,
+  isCrossSiteWrite,
   refreshConfig,
   getConfig,
   ensureSecret,

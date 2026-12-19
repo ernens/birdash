@@ -624,7 +624,7 @@ const app = createApp({
         // playback starts on recent activity. 5000 most-recent covers
         // any realistic case (more than that is hours of audio behind us).
         const allRows = await birdQuery(
-          `SELECT File_Name, Com_Name, Sci_Name, Time FROM detections
+          `SELECT File_Name, Com_Name, Sci_Name, Time FROM active_detections
            WHERE Date = ? AND Confidence >= ? AND File_Name != ''
            ORDER BY Time DESC LIMIT 5000`,
           [today, BIRD_CONFIG.defaultConfidence]
@@ -657,7 +657,7 @@ const app = createApp({
           // chronologically through the most-recent window.
           const rows  = await birdQuery(
             `SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name
-             FROM detections
+             FROM active_detections
              WHERE Date = ? AND Confidence >= ? AND File_Name != ''
              ORDER BY Time DESC LIMIT 5000`,
             [today, BIRD_CONFIG.defaultConfidence]

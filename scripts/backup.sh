@@ -414,6 +414,7 @@ if should_backup "config"; then
 
   cp "$BIRDASH_DIR/public/js/birdash-local.js" "$BACKUP_BASE/config/" 2>/dev/null || true
   cp "$BIRDASH_DIR/config/backup.json" "$BACKUP_BASE/config/" 2>/dev/null || true
+  cp -r "$BIRDASH_DIR/config/local" "$BACKUP_BASE/config/" 2>/dev/null || true
 
   cp "$BIRDNET_DIR/scripts/include_species_list.txt" "$BACKUP_BASE/config/" 2>/dev/null || true
   cp "$BIRDNET_DIR/scripts/exclude_species_list.txt" "$BACKUP_BASE/config/" 2>/dev/null || true

@@ -317,14 +317,25 @@ else
     warn "GeoIP lookup failed (offline?) — defaulting to 0,0 / en"
 fi
 
+# An SD card fills up in weeks: keep a month of clips there, 90 days elsewhere.
+_ON_SD=0
+case "$(findmnt -no SOURCE / 2>/dev/null)" in /dev/mmcblk*) _ON_SD=1 ;; esac
+_RETENTION_DAYS=90
+[ "$_ON_SD" = "1" ] && _RETENTION_DAYS=30
+
 if [ ! -f /etc/birdnet/birdnet.conf ]; then
+    if [ "$_ON_SD" = "1" ] && [ ! -f "$BIRDASH_DIR/config/auto-purge.json" ]; then
+        echo '{ "enabled": true }' > "$BIRDASH_DIR/config/auto-purge.json"
+        ok "SD card: clips older than $_RETENTION_DAYS days will be deleted, detections are kept (Settings → Services)"
+    fi
     sudo tee /etc/birdnet/birdnet.conf > /dev/null <<EOF
 # Birdash detection configuration
 # This file is read by both BirdEngine and Birdash dashboard
 
 MODEL=$_PERCH_MODEL
-SENSITIVITY=1.3
-CONFIDENCE=0.7
+SENSITIVITY=1.25
+CONFIDENCE=0.65
+BIRDNET_CONFIDENCE=0.65
 OVERLAP=0.5
 SF_THRESH=0.03
 DATA_MODEL_VERSION=2
@@ -338,7 +349,24 @@ RECS_DIR=$SONGS_DIR
 PRIVACY_THRESHOLD=0
 FULL_DISK=purge
 PURGE_THRESHOLD=95
-AUDIO_RETENTION_DAYS=90
+AUDIO_RETENTION_DAYS=$_RETENTION_DAYS
+
+# Perch. These values suit Perch running alone; step 11 lowers the threshold
+# once BirdNET is there to confirm it.
+PERCH_CONFIDENCE=0.55
+PERCH_MIN_MARGIN=0.10
+DUAL_CONFIRM_ENABLED=1
+PERCH_STANDALONE_CONFIDENCE=0.85
+BIRDNET_ECHO_CONFIDENCE=0.15
+
+# One song = one detection: windows of the same species closer than this many
+# seconds are merged (-1 = off).
+DETECTION_MERGE_GAP_SECONDS=15
+# At most one detection per species and per model every 5 minutes, except
+# near-perfect ones.
+NOISY_THROTTLE_ENABLED=1
+THROTTLE_COOLDOWN_SECONDS=300
+THROTTLE_BYPASS_CONFIDENCE=0.995
 
 # Dual-model (enabled by install.sh step 12 once BirdNET is downloaded)
 DUAL_MODEL_ENABLED=0
@@ -565,7 +593,11 @@ sudo tee /etc/caddy/Caddyfile > /dev/null <<EOF
             }
         }
     }
+    # A shell on the Pi: only for someone signed in to the dashboard.
     handle /birds/terminal/* {
+        forward_auth localhost:7474 {
+            uri /api/auth/terminal
+        }
         reverse_proxy localhost:7681
     }
     handle /birds/audio/* {
@@ -631,6 +663,7 @@ elif [ -f "$MODELS_DIR/BirdNET_GLOBAL_6K_V2.4_Model_FP32.tflite" ] \
     sudo sed -i "s|^MODEL=.*|MODEL=BirdNET_GLOBAL_6K_V2.4_Model_FP32|" /etc/birdnet/birdnet.conf
     sudo sed -i "s|^DUAL_MODEL_ENABLED=.*|DUAL_MODEL_ENABLED=1|" /etc/birdnet/birdnet.conf
     sudo sed -i "s|^SECONDARY_MODEL=.*|SECONDARY_MODEL=$_PERCH_MODEL|" /etc/birdnet/birdnet.conf
+    sudo sed -i "s|^PERCH_CONFIDENCE=.*|PERCH_CONFIDENCE=0.25|" /etc/birdnet/birdnet.conf
     ok "Dual-model enabled (BirdNET + $_PERCH_MODEL)"
 else
     echo ""
@@ -644,6 +677,7 @@ else
         sudo sed -i "s|^MODEL=.*|MODEL=BirdNET_GLOBAL_6K_V2.4_Model_FP32|" /etc/birdnet/birdnet.conf
         sudo sed -i "s|^DUAL_MODEL_ENABLED=.*|DUAL_MODEL_ENABLED=1|" /etc/birdnet/birdnet.conf
         sudo sed -i "s|^SECONDARY_MODEL=.*|SECONDARY_MODEL=$_PERCH_MODEL|" /etc/birdnet/birdnet.conf
+        sudo sed -i "s|^PERCH_CONFIDENCE=.*|PERCH_CONFIDENCE=0.25|" /etc/birdnet/birdnet.conf
         # Sync the engine config.toml as well
         if [ -f "$BIRDASH_DIR/engine/config.toml" ]; then
             sed -i "s|^model\s*=.*|model = \"BirdNET_GLOBAL_6K_V2.4_Model_FP32\"|" "$BIRDASH_DIR/engine/config.toml"
@@ -666,7 +700,9 @@ sudo systemctl enable --now caddy >/dev/null 2>&1 && ok "caddy enabled & started
 sudo systemctl enable --now birdash >/dev/null 2>&1 && ok "birdash enabled & started" || warn "birdash failed to start"
 sudo systemctl enable --now birdengine >/dev/null 2>&1 && ok "birdengine enabled & started" || warn "birdengine failed to start"
 sudo systemctl enable --now birdengine-recording >/dev/null 2>&1 && ok "birdengine-recording enabled & started" || warn "birdengine-recording failed to start"
-sudo systemctl enable --now ttyd >/dev/null 2>&1 && ok "ttyd enabled & started" || warn "ttyd failed to start"
+# The web terminal stays off: it is a shell on the Pi. Set a password in
+# Settings → Station, sign in, then start it from Settings → Services.
+ok "Web terminal installed but not started (see Settings → Terminal)"
 
 # ══════════════════════════════════════════════════════════════════════════
 # Done!

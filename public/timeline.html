@@ -69,11 +69,11 @@
 
     <!-- Header with navigation -->
     <div class="tl-page-header">
-      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
-        <button class="tp-nav-btn" :disabled="!data?.navigation?.prevDate" @click="navigateDay(-1)">‹</button>
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-width:0;">
+        <button class="tp-nav-btn" :disabled="!data?.navigation?.prevDate" @click="navigateDay(-1)" :aria-label="t('previous_day')">‹</button>
         <h1>{{formatDate(selectedDate)}}</h1>
-        <button class="tp-nav-btn" :disabled="!data?.navigation?.nextDate" @click="navigateDay(1)">›</button>
-        <input type="date" v-model="selectedDate" @change="onDatePicked" :max="todayStr" class="tl-date-input" />
+        <button class="tp-nav-btn" :disabled="!data?.navigation?.nextDate" @click="navigateDay(1)" :aria-label="t('next_day')">›</button>
+        <input type="date" v-model="selectedDate" @change="onDatePicked" :max="todayStr" class="tl-date-input" :aria-label="t('choose_date')" />
         <button v-if="viewStart !== 0 || viewEnd !== 24" class="tp-nav-btn tl-reset-btn" @click="resetZoom()">↺ 24h</button>
         <span v-if="viewStart !== 0 || viewEnd !== 24" style="font-size:.8rem;color:var(--text-muted);">
           {{String(Math.floor(viewStart)).padStart(2,'0')}}:{{String(Math.round((viewStart%1)*60)).padStart(2,'0')}}
@@ -350,7 +350,7 @@ const app = createApp({
       try {
         const detRows = await birdQuery(
           `SELECT Com_Name, Sci_Name, Confidence, Time, File_Name
-           FROM detections WHERE Date=? AND Confidence >= ? ORDER BY Time ASC`,
+           FROM active_detections WHERE Date=? AND Confidence >= ? ORDER BY Time ASC`,
           [date, conf]
         );
         const mapped = detRows.map(r => {
@@ -993,7 +993,7 @@ const app = createApp({
             sel.style.color = scolor; sel.style.left = sx + 'px';
             sel.style.bottom = spY + 'px';
             const sPhotoContent = sp.photoUrl
-              ? `<img src="${sp.photoUrl}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><span style="display:none;align-items:center;justify-content:center;width:100%;height:100%">${sp.photoFallback||''}</span>`
+              ? `<img src="${sp.photoUrl}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><span style="display:none;align-items:center;justify-content:center;width:100%;height:100%">${sp.photoFallback||''}</span>`
               : sp.photoFallback || '';
             sel.innerHTML = `
               <div class="tl-marker-photo">${sPhotoContent}</div>
@@ -1045,7 +1045,7 @@ const app = createApp({
         // Larger photos when zoomed
         const photoSize = isDeepZoom ? 48 : 36;
         const photoContent = ev.photoUrl
-          ? `<img src="${ev.photoUrl}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><span style="display:none;align-items:center;justify-content:center;width:100%;height:100%">${ev.photoFallback||''}</span>`
+          ? `<img src="${ev.photoUrl}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><span style="display:none;align-items:center;justify-content:center;width:100%;height:100%">${ev.photoFallback||''}</span>`
           : ev.photoFallback || '';
 
         // Enriched label with confidence when deep zoomed

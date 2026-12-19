@@ -7,16 +7,17 @@
  * process, has full access to DB (detections, favorites, validations).
  *
  * Rules (same as engine Notifier, now unified):
- *   1. Rare species (total count ≤ threshold)
- *   2. First of season (absent ≥ N days)
- *   3. New species ever (first detection all-time)
- *   4. First of the day (noisy — warning in UI)
- *   5. Favorite species (first of the day)
+ *   1. New species ever (first detection all-time)
+ *   2. Rare species (absent from the eBird regional checklist)
+ *   3. First of season (absent ≥ N days)
+ *   4. Favorite species (first of the day)
+ *   5. First of the day (noisy — warning in UI)
  */
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-const { localDateStr, localDateOffset, localTimeStr } = require('./local-date');
+const { localDateStr, localDateOffset } = require('./local-date');
+const { createReader } = require('./new-rows');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const APPRISE_CONFIG = path.join(PROJECT_ROOT, 'config', 'apprise.txt');
@@ -68,12 +69,11 @@ const MESSAGES = {
 };
 
 let _db = null;
-let _birdashDb = null;
 let _parseBirdnetConf = null;
 let _ebirdFreq = null;
 let _pollTimer = null;
-let _lastPollTime = null;   // ISO time string of last poll
-let _speciesToday = new Set();
+let _readNew = null;        // returns the rows inserted since the last poll
+let _speciesToday = new Set(); // 'date|sci_name'
 let _currentDay = null;
 let _lastNotif = {};         // sci_name → timestamp
 let _speciesCounts = null;   // sci_name → total count (loaded once)
@@ -84,12 +84,13 @@ let _rarityRefreshedAt = 0;   // ms timestamp of last hist refresh
 const RARITY_CACHE_TTL = 3600 * 1000; // 1h
 
 // ── Cache loaders ─────────────────────────────────────────────────────────
-function _loadSpeciesCache() {
+// Only detections that could have been notified count as "already seen".
+function _loadSpeciesCache(minConfidence) {
   if (_speciesCounts) return;
   _speciesCounts = {};
   _speciesLastSeen = {};
   try {
-    const rows = _db.prepare('SELECT Sci_Name, COUNT(*) as n, MAX(Date) as last FROM detections GROUP BY Sci_Name').all();
+    const rows = _db.prepare('SELECT Sci_Name, COUNT(*) as n, MAX(Date) as last FROM detections WHERE Confidence >= ? GROUP BY Sci_Name').all(minConfidence);
     for (const r of rows) {
       _speciesCounts[r.Sci_Name] = r.n;
       _speciesLastSeen[r.Sci_Name] = r.last;
@@ -97,6 +98,16 @@ function _loadSpeciesCache() {
     console.log(`[notif-watcher] Species cache loaded: ${rows.length} species`);
   } catch (e) {
     console.error('[notif-watcher] Failed to load species cache:', e.message);
+  }
+}
+
+// After a restart, species already heard today are not "first of the day".
+function _seedSpeciesToday(today, minConfidence) {
+  try {
+    const rows = _db.prepare('SELECT DISTINCT Sci_Name FROM detections WHERE Date = ? AND Confidence >= ?').all(today, minConfidence);
+    for (const r of rows) _speciesToday.add(`${today}|${r.Sci_Name}`);
+  } catch (e) {
+    console.error('[notif-watcher] Failed to load today\'s species:', e.message);
   }
 }
 
@@ -128,10 +139,10 @@ function _loadRarityCache() {
 
 function _loadFavorites() {
   try {
-    if (!_birdashDb) return new Set();
-    const rows = _birdashDb.prepare('SELECT com_name FROM favorites').all();
+    const rows = _db.prepare('SELECT com_name FROM favorites').all();
     return new Set(rows.map(r => r.com_name));
-  } catch {
+  } catch (e) {
+    console.warn('[notif-watcher] favorites:', e.message);
     return new Set();
   }
 }
@@ -217,12 +228,29 @@ async function _getNotifConfig() {
   }
 }
 
+/**
+ * First rule that matches, most informative first. Each rule stands on its
+ * own: enabling one must never mute the next ones.
+ */
+function pickReason({ conf, msgs, isNewToday, totalCount, daysAbsent, isFavorite, rarity }) {
+  if (conf.newSpecies && totalCount === 1) return msgs.new_species;
+  if (rarity && rarity.isRare) return msgs.rare(rarity.source);
+  if (conf.firstSeason && isNewToday && daysAbsent !== null && daysAbsent >= conf.seasonDays) return msgs.season(daysAbsent);
+  if (conf.favorites && isNewToday && isFavorite) return msgs.favorite;
+  if (conf.newDaily && isNewToday) return msgs.daily;
+  return null;
+}
+
 // ── Poll and check ────────────────────────────────────────────────────────
 async function _poll() {
   const conf = await _getNotifConfig();
-  if (!conf.enabled) return;
+  if (!conf.enabled) {
+    // Start afresh when switched back on, rather than send the backlog.
+    _readNew = null; _speciesCounts = null; _currentDay = null;
+    return;
+  }
 
-  _loadSpeciesCache();
+  _loadSpeciesCache(conf.minConfidence);
   _loadRarityCache();
   const msgs = MESSAGES[conf.lang] || MESSAGES.en;
 
@@ -231,24 +259,17 @@ async function _poll() {
   if (_currentDay !== today) {
     _speciesToday.clear();
     _lastNotif = {};
+    if (_currentDay === null) _seedSpeciesToday(today, conf.minConfidence);
     _currentDay = today;
   }
 
-  // Get recent detections since last poll. Time column is stored in local
-  // wall-clock; toISOString() returns UTC and would skip ~2 h of detections
-  // in summer (CEST = UTC+2). localTimeStr keeps it in the same frame.
-  const since = _lastPollTime || localTimeStr(new Date(Date.now() - POLL_INTERVAL));
+  if (!_readNew) { _readNew = createReader(_db); return; }
   let rows;
   try {
-    rows = _db.prepare(
-      'SELECT Date, Time, Com_Name, Sci_Name, Confidence, Model FROM detections WHERE Date = ? AND Time > ? ORDER BY Time ASC'
-    ).all(today, since);
+    rows = _readNew();
   } catch (e) {
     console.error('[notif-watcher] Query error:', e.message);
     return;
-  }
-  if (rows.length) {
-    _lastPollTime = rows[rows.length - 1].Time;
   }
 
   const favorites = conf.favorites ? _loadFavorites() : new Set();
@@ -258,49 +279,24 @@ async function _poll() {
     if (conf.minConfidence > 0 && det.Confidence < conf.minConfidence) continue;
     const sci = det.Sci_Name;
     const com = det.Com_Name;
-    const isNewToday = !_speciesToday.has(sci);
-    _speciesToday.add(sci);
+    // A recording made just before midnight is analysed just after it.
+    const day = det.Date;
+    const isNewToday = !_speciesToday.has(`${day}|${sci}`);
+    _speciesToday.add(`${day}|${sci}`);
 
     // Update cache
     _speciesCounts[sci] = (_speciesCounts[sci] || 0) + 1;
 
-    // Determine matching rule
-    let reason = null;
-    const totalCount = _speciesCounts[sci] || 1;
     const lastSeen = _speciesLastSeen[sci];
-
-    // Rule 1: Rare species — based on ornithological categorization (eBird
-    // regional checklist, with ≤3 local observations as fallback after 30d),
-    // not on cumulative detection count.
-    if (conf.rareSpecies && _ebirdFreq) {
-      const histCount = (_speciesHistCount && _speciesHistCount[sci]) || 0;
-      const rarity = _ebirdFreq.checkRarity(sci, histCount, _totalDays);
-      if (rarity.isRare) reason = msgs.rare(rarity.source);
-    }
-    // Rule 2: First of season
-    else if (conf.firstSeason && isNewToday && lastSeen) {
-      try {
-        const lastDt = new Date(lastSeen + 'T00:00:00');
-        const todayDt = new Date(today + 'T00:00:00');
-        const daysAbsent = Math.floor((todayDt - lastDt) / 86400000);
-        if (daysAbsent >= conf.seasonDays) {
-          reason = msgs.season(daysAbsent);
-        }
-      } catch {}
-    }
-    // Rule 3: New species ever
-    else if (conf.newSpecies && totalCount === 1) {
-      reason = msgs.new_species;
-    }
-    // Rule 4: First of the day
-    else if (conf.newDaily && isNewToday) {
-      reason = msgs.daily;
-    }
-
-    // Rule 5: Favorite (if no other reason matched)
-    if (!reason && conf.favorites && isNewToday && favorites.has(com)) {
-      reason = msgs.favorite;
-    }
+    const histCount = (_speciesHistCount && _speciesHistCount[sci]) || 0;
+    const reason = pickReason({
+      conf, msgs, isNewToday,
+      totalCount: _speciesCounts[sci] || 1,
+      daysAbsent: lastSeen ? Math.round((Date.parse(day) - Date.parse(lastSeen)) / 86400000) : null,
+      isFavorite: favorites.has(com),
+      rarity: conf.rareSpecies && _ebirdFreq ? _ebirdFreq.checkRarity(sci, histCount, _totalDays) : null,
+    });
+    if (!lastSeen || day > lastSeen) _speciesLastSeen[sci] = day;
 
     if (!reason) continue;
 
@@ -308,9 +304,6 @@ async function _poll() {
     const now = Date.now();
     if (_lastNotif[sci] && (now - _lastNotif[sci]) < COOLDOWN_MS) continue;
     _lastNotif[sci] = now;
-
-    // Update last seen
-    _speciesLastSeen[sci] = today;
 
     const title = `[${conf.stationName}] ${com} — ${reason}`;
     const body = `${com} (${sci})\n${msgs.conf}: ${Math.round(det.Confidence * 100)}% — ${det.Model || ''}`;
@@ -323,9 +316,8 @@ async function _poll() {
 }
 
 // ── Public API ────────────────────────────────────────────────────────────
-function start(db, birdashDb, parseBirdnetConf, ebirdFreq) {
+function start(db, parseBirdnetConf, ebirdFreq) {
   _db = db;
-  _birdashDb = birdashDb;
   _parseBirdnetConf = parseBirdnetConf;
   _ebirdFreq = ebirdFreq || null;
   // First poll after 10s (let server finish booting)
@@ -338,4 +330,4 @@ function stop() {
   if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
 }
 
-module.exports = { start, stop };
+module.exports = { start, stop, pickReason, _poll };

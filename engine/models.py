@@ -3,6 +3,7 @@
 Extracted from engine.py during the refactor; behavior unchanged.
 """
 
+import errno
 import json
 import logging
 import math
@@ -63,6 +64,11 @@ def create_interpreter(model_path, num_threads=None):
         except ImportError:
             from tensorflow import lite as tflite
             Interpreter = tflite.Interpreter
+
+    # TFLite raises a bare ValueError for a missing file, which main() cannot
+    # tell from a transient failure — the service then restarted forever.
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(errno.ENOENT, "model file not found", model_path)
 
     kwargs = {"model_path": model_path}
     if num_threads:
@@ -158,13 +164,25 @@ class BirdNETv1Model:
 
 
 class BirdNETModel:
-    """BirdNET V2.4 FP16 model wrapper."""
+    """BirdNET V2.4 model wrapper (FP16 or FP32 weights)."""
 
     name = "BirdNET_GLOBAL_6K_V2.4_Model_FP16"
     sample_rate = 48000
     chunk_duration = 3
 
-    def __init__(self, models_dir, sensitivity, sf_thresh, mdata_version):
+    _FP16 = "BirdNET_GLOBAL_6K_V2.4_Model_FP16"
+
+    def __init__(self, models_dir, sensitivity, sf_thresh, mdata_version,
+                 model_name=None):
+        # Load the variant that was asked for. FP16 stays the fallback because
+        # it ships with the repo, whereas FP32 needs a separate download.
+        if model_name and model_name != self._FP16:
+            if ("MData" not in model_name and os.path.exists(
+                    os.path.join(models_dir, f"{model_name}.tflite"))):
+                self.name = model_name
+            else:
+                log.warning("BirdNET model %s not available, using %s",
+                            model_name, self._FP16)
         model_path = os.path.join(models_dir, f"{self.name}.tflite")
         self.interpreter = create_interpreter(model_path)
 
@@ -173,7 +191,11 @@ class BirdNETModel:
         self._input_idx = inp[0]["index"]
         self._output_idx = out[0]["index"]
 
-        self.labels = load_labels(self.name, models_dir)
+        # Both variants share one label list.
+        label_owner = self.name
+        if not os.path.exists(os.path.join(models_dir, f"{self.name}_Labels.txt")):
+            label_owner = self._FP16
+        self.labels = load_labels(label_owner, models_dir)
         self._sensitivity = max(0.5, min(1.0 - (sensitivity - 1.0), 1.5))
 
         # Load MData model for geographic filtering
@@ -183,6 +205,8 @@ class BirdNETModel:
         )
         mdata_path = os.path.join(models_dir, f"{mdata_name}.tflite")
         self.mdata = MDataModel(mdata_path, sf_thresh) if os.path.exists(mdata_path) else None
+        if self.mdata is None:
+            log.warning("[range] %s missing — geographic filter is off", mdata_path)
 
     def predict(self, chunk):
         self.interpreter.set_tensor(self._input_idx, chunk[np.newaxis, :].astype(np.float32))
@@ -207,6 +231,11 @@ class PerchModel:
     def __init__(self, models_dir, sensitivity, sf_thresh, mdata_version, model_name=None):
         if model_name:
             self.name = model_name
+        # "int8" was the name of the variant now published as "dynint8"; old
+        # configs and the setup wizard still refer to it.
+        if (self.name.lower() == "perch_v2_int8" and not os.path.exists(
+                os.path.join(models_dir, f"{self.name}.tflite"))):
+            self.name = "perch_v2_dynint8"
         model_path = os.path.join(models_dir, f"{self.name}.tflite")
         self.interpreter = create_interpreter(model_path, num_threads=2)
 
@@ -292,4 +321,5 @@ def get_model(model_name, models_dir, sensitivity=1.0, sf_thresh=0.03, mdata_ver
     elif model_name == "BirdNET_6K_GLOBAL_MODEL":
         return BirdNETv1Model(models_dir, sensitivity, sf_thresh, mdata_version)
     else:
-        return BirdNETModel(models_dir, sensitivity, sf_thresh, mdata_version)
+        return BirdNETModel(models_dir, sensitivity, sf_thresh, mdata_version,
+                            model_name=model_name)

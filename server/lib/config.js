@@ -48,6 +48,9 @@ async function parseBirdnetConf() {
 const CONFIG_TOML_PATH = path.join(__dirname, '..', '..', 'engine', 'config.toml');
 
 async function writeBirdnetConf(updates) {
+  for (const [key, val] of Object.entries(updates)) {
+    if (/[\r\n\0]/.test(String(val))) throw new Error(`Line break not allowed in ${key}`);
+  }
   return safeConfig.withLock(BIRDNET_CONF, () =>
     safeConfig.withLock(CONFIG_TOML_PATH, () =>
       _writeBirdnetConfImpl(updates)
@@ -198,6 +201,8 @@ const SETTINGS_VALIDATORS = {
   NOISY_THROTTLE_ENABLED:       v => v == 0 || v == 1,
   THROTTLE_COOLDOWN_SECONDS:    v => !isNaN(v) && v >= 10 && v <= 3600,
   THROTTLE_BYPASS_CONFIDENCE:   v => !isNaN(v) && v >= 0.5 && v <= 1.0,
+  // Same-species windows closer than this are one detection; -1 = off.
+  DETECTION_MERGE_GAP_SECONDS:  v => v !== '' && !isNaN(v) && v >= -1 && v <= 60,
   NOTIFY_RARE_SPECIES: v => v == 0 || v == 1,
   NOTIFY_RARE_THRESHOLD: v => !isNaN(v) && v >= 1 && v <= 1000,
   NOTIFY_FIRST_SEASON: v => v == 0 || v == 1,
@@ -254,8 +259,8 @@ const SETTINGS_VALIDATORS = {
   DATA_MODEL_VERSION: v => v == 1 || v == 2,
   AUTH_MODE:           v => ['off', 'protected', 'public-read'].includes(v),
   AUTH_USERNAME:       v => typeof v === 'string' && v.length >= 1 && v.length <= 64 && /^[A-Za-z0-9_.\-]+$/.test(v),
-  AUTH_PASSWORD_HASH:  v => typeof v === 'string' && v.length <= 200,
-  AUTH_SECRET:         v => typeof v === 'string' && /^[a-f0-9]{32,128}$/.test(v),
+  // AUTH_PASSWORD_HASH and AUTH_SECRET are deliberately absent: they change
+  // only through /api/auth/set-password, which asks for the current password.
   AUTH_SESSION_HOURS:  v => !isNaN(v) && v >= 1 && v <= 720,
   RANGE_FILTER_PERCH_EBIRD: v => v == 0 || v == 1,
   PRIVACY_FILTER_ENABLED:    v => v == 0 || v == 1,

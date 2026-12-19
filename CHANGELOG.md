@@ -2,6 +2,62 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.56.0] — 2026-12-19
+
+Fixes from a full audit of the station. **Two things will look different after
+the update**: daily counts drop, because one song now counts once, and the web
+terminal asks you to sign in.
+
+### Changed — one song is one detection
+
+* The engine wrote one row per 3-second window, so a bird singing for 45 s
+  counted 18 times. Successive windows of the same species are now merged into
+  one detection, the most confident one. The gap (15 s) is adjustable in
+  Settings → Detection, and −1 restores the old behaviour. Existing rows are
+  left alone: do not compare counts across the date of the update.
+* The per-species cooldown now follows the time of the recording, is separate
+  for each model, and only starts once a detection is really written. A Perch
+  candidate refused by the double check no longer hides the next genuine one.
+* The voice and dog filters analyse the whole recording. They only covered the
+  first 2.9 s of 45.
+* The geographic filter uses BirdNET's calendar (four weeks a month) instead
+  of ISO weeks, which were up to four weeks off in autumn.
+* Species that eBird and BirdNET name differently (wren, jackdaw, goshawk…)
+  pass the eBird filter and are no longer reported as rare.
+
+### Security
+
+* The web terminal requires a signed-in session, whatever `AUTH_MODE` says, and
+  is not started by new installs.
+* `GET /api/settings` and `GET /api/apprise` no longer return passwords, keys or
+  tokens. If your network is shared, renew them: earlier versions exposed them.
+* Writes sent by another website are refused, as are line breaks in settings
+  and recursive SQL.
+* `public-read` mode works: pages could not load their data.
+
+### Fixed
+
+* New installs: position and BirdWeather ID are read from the place where the
+  installer and the dashboard write them. Analysis waits for a position instead
+  of using 0°/0°.
+* The setup wizard saves the voice and dog filters under the right names, and
+  recommends a Perch model that exists. Choices made with it are carried over.
+* Notifications no longer go silent from midnight until the hour of the last
+  detection of the day before. Favourites work, and each rule works whatever
+  the others are set to.
+* Daily totals include the last minutes of each day.
+* Detections rejected by hand are left out of every page, and these queries are
+  much faster on large databases.
+* The backlog alert watches the right folder; empty recordings are set aside;
+  the stability worker stops when its model is missing.
+* User profiles live in `config/local/`, so they no longer block updates.
+* Every page fits a phone screen.
+
+### New installs
+
+* Merging and the cooldown are on (300 s, bypass 0.995), thresholds match the
+  "Balancé" profile, and SD cards keep 30 days of clips.
+
 ## [1.55.43] — 2026-05-17
 
 ### Added — counters and localized name preview on the Species page
