@@ -81,7 +81,11 @@
     const base = (window.BIRD_CONFIG && window.BIRD_CONFIG.baseUrl) || '/birds';
     const results = await Promise.all(
       _AVAILABLE_LANGS.map(lang =>
-        fetch(`${base}/i18n/${lang}.json`).then(r => r.json()).catch(e => {
+        // cache: 'no-cache' = always ask the server whether the file changed
+        // (a cheap 304 when it did not). Without it the browser kept the
+        // translations up to an hour after an update, while the new pages
+        // already used new keys: the menu showed raw keys like "nav_trends".
+        fetch(`${base}/i18n/${lang}.json`, { cache: 'no-cache' }).then(r => r.json()).catch(e => {
           console.warn(`[i18n] Failed to load ${lang}:`, e.message);
           return null;
         })

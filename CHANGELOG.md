@@ -2,6 +2,13 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.60.1] — 2026-12-19
+
+### Fixed
+
+- **Menu labels after an update.** The browser kept the translation files for up to an hour, while the updated pages already used new labels: the menu could show a raw key such as "nav_trends" instead of "Tendances". Translations are now checked for changes on every page load (a quick "unchanged" answer most of the time).
+- An automatic test now checks that every label of the interface exists in French, English, German and Dutch.
+
 ## [1.60.0] — 2026-12-19
 
 ### Changed — a clearer menu
