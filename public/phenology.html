@@ -318,12 +318,10 @@ BIRDASH.ready.then(() => {
           allSpecies.value = rows;
           // Top 8 for the empty-state suggestions (already sorted by count).
           topSpecies.value = rows.slice(0, 8).map(r => r.Com_Name);
-          if (initialSpecies) {
-            const match = rows.find(r => r.Com_Name === initialSpecies);
-            if (match) {
-              await selectSpecies(match.Com_Name, match.Sci_Name);
-            }
-          }
+          // Open on the requested species, else on the most detected one
+          // (an empty page asking to pick a species was a dead end).
+          const match = (initialSpecies && rows.find(r => r.Com_Name === initialSpecies)) || rows[0];
+          if (match) await selectSpecies(match.Com_Name, match.Sci_Name);
         } catch(e) { console.error('loadSpeciesList:', e); }
       }
 

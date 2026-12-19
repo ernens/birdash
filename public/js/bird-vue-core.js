@@ -532,6 +532,7 @@
     phenology:    'nav_phenology',
     comparison:   'nav_comparison',
     favorites:    'nav_favorites',
+    lifelist:     'nav_lifelist',
     weather:      'nav_weather',
     log:          'nav_log',
     purge:        'nav_purge',

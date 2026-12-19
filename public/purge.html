@@ -255,6 +255,7 @@
 
     <!-- Results list -->
     <div v-if="loading" class="pg-empty">{{t('purge_loading')}}</div>
+    <div v-else-if="!hasFilter" class="pg-empty">{{t('purge_pick_filter')}}</div>
     <div v-else-if="!rows.length" class="pg-empty">{{t('purge_no_results')}}</div>
     <div v-else class="pg-list">
       <div v-for="r in rows" :key="r.rowid"
@@ -385,8 +386,14 @@ const app = createApp({
     // 250 ms), Promise.all après trash/restore/empty (immédiat). Epoch monotone
     // pour qu'une réponse périmée ne pose ni rows ni selected={}.
     let _loadEpoch = 0;
+    // The active view starts empty: listing the whole database next to a
+    // delete button invited mistakes. Any filter (or the trash) shows rows.
+    const hasFilter = computed(() => view.value !== 'active' || !!(filters.species || filters.dateFrom || filters.dateTo
+      || filters.model || filters.orphaned || (filters.confMin !== '' && filters.confMin != null)
+      || (filters.confMax !== '' && filters.confMax != null)));
     async function load() {
       const epoch = ++_loadEpoch;
+      if (!hasFilter.value) { rows.value = []; total.value = 0; selected.value = {}; loading.value = false; return; }
       loading.value = true;
       orphanScanError.value = '';
       const params = new URLSearchParams({
@@ -670,6 +677,7 @@ const app = createApp({
     });
 
     return {
+      hasFilter,
       t, lang, view, filters, limit, page, loading, rows, total, stats,
       selected, selectedCount, allVisibleSelected, brokenSpectros,
       orphanScanError, progress,

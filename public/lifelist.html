@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation — Liste de vie</title>
+  <meta property="og:title" content="BirdStation — Life list">
+  <meta property="og:description" content="Bird detection dashboard — Heinsch, Belgium">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/birds/img/robin-logo.svg">
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-setup-wizard.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <birdash-shell page="lifelist" :title="t('nav_lifelist')">
+
+    <p class="page-intro">{{t('ll_intro')}} <span class="conf-note">{{confNote}}</span></p>
+
+    <div class="kpi-grid" style="margin-bottom:1rem;">
+      <div class="kpi-card">
+        <div class="kpi-value amber">{{rows.length || '—'}}</div>
+        <div class="kpi-label">{{t('ll_total')}}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value" style="color:var(--accent);">{{newThisYear}}</div>
+        <div class="kpi-label">{{t('ll_new_year', { year: thisYear })}}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value blue">{{seenRecently}}</div>
+        <div class="kpi-label">{{t('ll_recent')}}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value" style="font-size:1.35rem;line-height:1.5;">{{firstDate ? fmtDate(firstDate) : '—'}}</div>
+        <div class="kpi-label">{{t('ll_since')}}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="ll-toolbar">
+        <input type="text" v-model="q" class="bird-input" :placeholder="'🔍 ' + t('search_filter_ph')" style="flex:1;min-width:160px;">
+        <select v-model="sortKey" class="bird-input" :title="t('td_sort_by')">
+          <option value="first_desc">{{t('ll_sort_first_desc')}}</option>
+          <option value="first_asc">{{t('ll_sort_first_asc')}}</option>
+          <option value="last_desc">{{t('ll_sort_last_desc')}}</option>
+          <option value="n_desc">{{t('ll_sort_n_desc')}}</option>
+          <option value="name">{{t('ll_sort_name')}}</option>
+        </select>
+        <button class="btn btn-secondary" @click="exportCsv" :disabled="!rows.length" style="font-size:.78rem;">
+          <bird-icon name="download" :size="13"></bird-icon> CSV
+        </button>
+      </div>
+      <div v-if="loading" class="spinner" style="padding:2rem;"><div></div><div></div><div></div></div>
+      <div v-else-if="!shown.length" class="hint-empty"><div>{{t('no_data')}}</div></div>
+      <div v-else class="ll-table">
+        <div class="ll-row ll-head">
+          <span></span><span>{{t('species')}}</span>
+          <span>{{t('ll_first')}}</span><span>{{t('ll_last')}}</span>
+          <span class="ll-num">{{t('detections')}}</span><span class="ll-num">{{t('ll_days')}}</span>
+        </div>
+        <a v-for="(r, i) in shown" :key="r.Com_Name" class="ll-row"
+           :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">
+          <span class="ll-idx">{{ sortKey === 'first_asc' ? i + 1 : '' }}</span>
+          <span class="ll-sp">
+            <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name"></bird-img>
+            <span>
+              <span class="ll-name">{{spName(r.Com_Name, r.Sci_Name)}}</span>
+              <span v-if="r.first_date && r.first_date.startsWith(String(thisYear))" class="ll-new">{{thisYear}}</span>
+              <span class="ll-sci">{{r.Sci_Name}}</span>
+            </span>
+          </span>
+          <span>{{fmtDate(r.first_date)}}</span>
+          <span>{{fmtDate(r.last_date)}}</span>
+          <span class="ll-num">{{Number(r.n).toLocaleString()}}</span>
+          <span class="ll-num">{{r.days}}</span>
+        </a>
+      </div>
+    </div>
+
+  </birdash-shell>
+</div>
+
+<style>
+  .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
+  .ll-toolbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; padding: .7rem .8rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
+  .ll-row { display: grid; grid-template-columns: 2.2rem minmax(0, 2.4fr) 1fr 1fr .8fr .6fr; gap: .6rem; align-items: center;
+            padding: .45rem .8rem; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: .82rem; }
+  a.ll-row:hover { background: var(--bg-hover); }
+  .ll-head { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); background: var(--bg-card2); }
+  .ll-idx { color: var(--text-faint); font-size: .72rem; text-align: right; }
+  .ll-sp { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  .ll-photo { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
+  .ll-name { font-weight: 600; }
+  .ll-sci { display: block; font-style: italic; color: var(--text-muted); font-size: .72rem; }
+  .ll-new { font-size: .62rem; margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .ll-num { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 700px) {
+    .ll-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .ll-row > :nth-child(1), .ll-row > :nth-child(4), .ll-row > :nth-child(6) { display: none; }
+    .ll-row > :nth-child(3) { display: none; }
+  }
+</style>
+
+<script>
+const { ref, computed } = Vue;
+const { photoUrl, birdQuery, fmtDate } = BIRDASH;
+
+const app = Vue.createApp({
+  setup() {
+    const { t } = BIRDASH.useI18n();
+    BIRDASH.useTheme();
+    const { spName } = BIRDASH.useSpeciesNames();
+    const conf = BIRD_CONFIG.defaultConfidence || 0.7;
+    const confNote = '≥ ' + Math.round(conf * 100) + ' %';
+    const thisYear = new Date().getFullYear();
+
+    const loading = ref(true);
+    const rows = ref([]);
+    const q = ref('');
+    const sortKey = ref('first_desc');
+
+    // Every species ever detected at the station (same confidence
+    // threshold as the rest of the pages; rejected detections excluded
+    // by the active_detections view).
+    async function load() {
+      try {
+        rows.value = await birdQuery(
+          `SELECT Com_Name, MAX(Sci_Name) AS Sci_Name, COUNT(*) AS n,
+                  MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
+           FROM active_detections WHERE Confidence >= ? GROUP BY Com_Name`, [conf]);
+      } catch (e) { console.error('[lifelist]', e); rows.value = []; }
+      loading.value = false;
+    }
+    load();
+
+    const shown = computed(() => {
+      const needle = q.value.trim().toLowerCase();
+      let list = rows.value.filter(r => !needle
+        || r.Com_Name.toLowerCase().includes(needle)
+        || (r.Sci_Name || '').toLowerCase().includes(needle)
+        || spName(r.Com_Name, r.Sci_Name).toLowerCase().includes(needle));
+      const by = {
+        first_desc: (a, b) => (b.first_date || '').localeCompare(a.first_date || ''),
+        first_asc:  (a, b) => (a.first_date || '').localeCompare(b.first_date || ''),
+        last_desc:  (a, b) => (b.last_date || '').localeCompare(a.last_date || ''),
+        n_desc:     (a, b) => b.n - a.n,
+        name:       (a, b) => spName(a.Com_Name, a.Sci_Name).localeCompare(spName(b.Com_Name, b.Sci_Name)),
+      }[sortKey.value];
+      return list.slice().sort(by);
+    });
+    const newThisYear = computed(() => rows.value.filter(r => (r.first_date || '').startsWith(String(thisYear))).length);
+    const seenRecently = computed(() => {
+      const d = new Date(); d.setDate(d.getDate() - 30);
+      const lim = d.toISOString().slice(0, 10);
+      return rows.value.filter(r => (r.last_date || '') >= lim).length;
+    });
+    const firstDate = computed(() => rows.value.reduce((m, r) => (!m || r.first_date < m ? r.first_date : m), ''));
+
+    function exportCsv() {
+      const esc = v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+      const lines = [['species', 'scientific_name', 'first_date', 'last_date', 'detections', 'days'].join(',')]
+        .concat(shown.value.map(r => [spName(r.Com_Name, r.Sci_Name), r.Sci_Name, r.first_date, r.last_date, r.n, r.days].map(esc).join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+      a.download = `birdstation-life-list-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    return { t, spName, photoUrl, fmtDate, confNote, thisYear, loading, rows, q, sortKey, shown,
+             newThisYear, seenRecently, firstDate, exportCsv };
+  }
+});
+BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });
+</script>
+</body>
+</html>
