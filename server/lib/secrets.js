@@ -19,7 +19,7 @@ const MASKED_KEYS = ['MQTT_PASSWORD', 'EBIRD_API_KEY'];
 // label the pages. Coordinates are rounded to about a kilometre.
 const PUBLIC_KEYS = ['SITE_NAME', 'SITE_BRAND', 'ELEVATION', 'DATABASE_LANG', 'MODEL',
   'DUAL_MODEL_ENABLED', 'SECONDARY_MODEL', 'CONFIDENCE', 'BIRDNET_CONFIDENCE',
-  'PERCH_CONFIDENCE', 'IMAGE_PROVIDER'];
+  'PERCH_CONFIDENCE', 'IMAGE_PROVIDER', 'DISPLAY_CONFIDENCE'];
 
 /** rtsp://user:pass@host → rtsp://user:••••••••@host */
 function maskUrlPassword(v) {

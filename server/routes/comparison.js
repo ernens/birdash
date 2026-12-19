@@ -54,7 +54,7 @@ function handle(req, res, pathname, ctx) {
         const qs = new URL(req.url, 'http://x').searchParams;
         const season = qs.get('season') || _currentSeason();
         const year = parseInt(qs.get('year') || new Date().getFullYear());
-        const conf = parseFloat(qs.get('conf') || '0.7');
+        const conf = require('../lib/config').confParam(qs.get('conf'));
 
         if (!SEASONS[season]) {
           res.writeHead(400, JSON_CT);

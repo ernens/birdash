@@ -2226,5 +2226,10 @@
   "wall_mosaic": "Mosaik",
   "wall_layout": "Anordnung",
   "quality_tab_quality": "Qualität",
-  "nav_species_page": "Artenseite"
+  "nav_species_page": "Artenseite",
+  "set_display_title": "Anzeige der Erkennungen",
+  "set_display_conf": "Angezeigte Konfidenzschwelle",
+  "set_display_explain": "Diese Schwelle gilt für alle Seiten: Nur Erkennungen darüber werden angezeigt und gezählt. Sie ändert nichts an der Aufzeichnung, die von den Modellschwellen unten abhängt. Schwächere Erkennungen findest du über den Filter der Seite Erkennungen.",
+  "display_threshold_change": "ändern",
+  "help_display_threshold": "Einmal für die ganze Station eingestellt, unter Konfiguration → Erkennung. Die Seiten zeigen und zählen nur Erkennungen darüber. Schwächere bleiben gespeichert und sind über die Seite Erkennungen auffindbar."
 }

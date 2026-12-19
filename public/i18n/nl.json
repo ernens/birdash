@@ -2226,5 +2226,10 @@
   "wall_mosaic": "Mozaïek",
   "wall_layout": "Indeling",
   "quality_tab_quality": "Kwaliteit",
-  "nav_species_page": "Soortpagina"
+  "nav_species_page": "Soortpagina",
+  "set_display_title": "Weergave van detecties",
+  "set_display_conf": "Getoonde betrouwbaarheidsdrempel",
+  "set_display_explain": "Deze drempel geldt voor alle pagina's: alleen detecties erboven worden getoond en geteld. Hij verandert niets aan wat wordt opgeslagen; dat hangt af van de modeldrempels hieronder. Zwakkere detecties vind je via de filter op de pagina Detecties.",
+  "display_threshold_change": "wijzigen",
+  "help_display_threshold": "Eén keer ingesteld voor het hele station, in Configuratie → Detectie. De pagina's tonen en tellen alleen detecties erboven. Zwakkere detecties blijven bewaard en zijn te vinden op de pagina Detecties."
 }

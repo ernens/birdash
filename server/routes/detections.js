@@ -392,7 +392,7 @@ function handle(req, res, pathname, ctx) {
         const days = Math.min(parseInt(qs.get('days') || '7'), 90);
         const minDate = qs.get('dateFrom') || localDateOffset(-days);
         // Confidence filter — consistent with all other endpoints (default 0.7)
-        const minConf = parseFloat(qs.get('minConf') || '0.7');
+        const minConf = require('../lib/config').confParam(qs.get('minConf'));
 
         const cacheKey = `mc_${minDate}_${minConf}`;
         const hit = resultCache.get(cacheKey);

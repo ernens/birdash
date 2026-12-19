@@ -872,6 +872,9 @@ const app = createApp({
         // All saves succeeded — pull the canonical state back from the
         // server so the UI never lies about what's persisted.
         BIRDASH.updateSiteIdentity(conf.SITE_NAME, conf.SITE_BRAND);
+        // New display threshold: every page picks it up on its next load.
+        if (conf.DISPLAY_CONFIDENCE) BIRD_CONFIG.defaultConfidence = parseFloat(conf.DISPLAY_CONFIDENCE);
+        BIRDASH.forgetDisplayConf();
         await reload().catch(() => {});
         _snapshotSavedState();
         // Tell the shell header to refresh its model badge / site name.

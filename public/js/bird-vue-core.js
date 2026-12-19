@@ -96,6 +96,31 @@
     });
   })();
 
+  // ── Display threshold (Settings → Detection, DISPLAY_CONFIDENCE) ─────────
+  // One value for every page, set once in the settings. Loaded before the
+  // pages mount (part of BIRDASH.ready). Cached a minute in sessionStorage
+  // so navigating does not wait for it; the settings page clears the cache
+  // on save. Falls back to birdash-local.js (former per-station file).
+  const DISPLAY_CONF_KEY = 'shell:displayConf';
+  function _applyDisplayConf(v) {
+    const n = parseFloat(v);
+    if (Number.isFinite(n) && n >= 0.05 && n <= 0.99) BIRD_CONFIG.defaultConfidence = n;
+  }
+  const _displayConfLoaded = (async () => {
+    try {
+      const o = JSON.parse(sessionStorage.getItem(DISPLAY_CONF_KEY) || 'null');
+      if (o && Date.now() - o.ts < 60000) { _applyDisplayConf(o.v); return; }
+    } catch {}
+    try {
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/settings`, { cache: 'no-cache' });
+      if (!r.ok) return;
+      const c = await r.json();
+      _applyDisplayConf(c.DISPLAY_CONFIDENCE);
+      try { sessionStorage.setItem(DISPLAY_CONF_KEY, JSON.stringify({ v: c.DISPLAY_CONFIDENCE ?? '', ts: Date.now() })); } catch {}
+    } catch {}
+  })();
+  function forgetDisplayConf() { try { sessionStorage.removeItem(DISPLAY_CONF_KEY); } catch {} }
+
   // ── Singletons réactifs (partagés dans toute l'app) ───────────────────────
   // Un seul ref par page — Vue garantit que tous les composables qui y accèdent
   // voient le même changement et réagissent de façon coordonnée.
@@ -2765,6 +2790,9 @@
 
   const FilterConfidence = {
     props: {
+      // locked: show the station threshold (set in Settings) instead of a
+      // slider. Only tool pages (Detections, Review, Purge) keep a slider.
+      locked:      { type: Boolean, default: false },
       confidence:  { type: Number, default: 0.7 },
       confEditing: { type: Boolean, default: false },
       confEditVal: { type: Number, default: 70 },
@@ -2776,7 +2804,12 @@
       return { t, onSlider };
     },
     template: `
-<div class="bf-confidence" data-testid="filter-confidence">
+<div v-if="locked" class="bf-confidence bf-confidence--locked" data-testid="filter-confidence">
+  <span class="bf-conf-pct">≥ {{Math.round(confidence*100)}} %</span>
+  <bird-help term="display_threshold"></bird-help>
+  <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a>
+</div>
+<div v-else class="bf-confidence" data-testid="filter-confidence">
   <div class="bf-conf-row">
     <input type="range" class="bf-conf-slider" min="0" max="1" step="0.05"
            :value="confidence" @input="onSlider($event)"
@@ -2933,7 +2966,8 @@
     _spectroModal: _spectroModal,
     // Direct access to translations
     TRANSLATIONS: _TRANSLATIONS,
-    ready: _i18nLoaded,
+    ready: Promise.all([_i18nLoaded, _displayConfLoaded]),
+    forgetDisplayConf,
   };
 
 })(Vue, BIRD_CONFIG, window.BIRDASH_UTILS);

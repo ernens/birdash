@@ -60,7 +60,7 @@
           </div>
           <div>
             <span class="fp-label">{{t('conf_min')}}</span>
-            <filter-confidence
+            <filter-confidence locked
               :confidence="fc.confidence.value" :conf-editing="fc.confEditing.value" :conf-edit-val="fc.confEditVal.value"
               @update:confidence="v => { fc.confidence.value = v; }"
               @start-edit="fc.startEdit()" @commit-edit="fc.commitEdit()"

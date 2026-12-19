@@ -311,18 +311,12 @@ const app = createApp({
       if (s <= 90) return t('tl_density_4');
       return t('tl_density_5');
     });
+    // The slider sets how many moments are shown (density). The confidence
+    // threshold is the station's, set once in Settings → Detection, like
+    // on every other page.
+    // eslint-disable-next-line no-unused-vars
     function sliderToConf(s) {
-      // 0→0.95, 25→0.80, 50→0.70, 75→0.50, 90→0.20, 100→0 (piecewise
-      // linear). The former straight line gave 48 % at the default
-      // position, so the timeline counted far more than the other pages.
-      const P = [[0, .95], [25, .80], [50, .70], [75, .50], [90, .20], [100, 0]];
-      for (let i = 1; i < P.length; i++) {
-        if (s <= P[i][0]) {
-          const [x0, y0] = P[i - 1], [x1, y1] = P[i];
-          return Math.round((y0 + (y1 - y0) * (s - x0) / (x1 - x0)) * 100) / 100;
-        }
-      }
-      return 0;
+      return BIRD_CONFIG.defaultConfidence || 0.7;
     }
     function sliderToMax(s) {
       if (s <= 10) return 3;

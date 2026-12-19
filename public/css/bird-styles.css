@@ -3046,11 +3046,17 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
   height: 100%;
 }
 
+/* Pages size and frame a photo through the class they put on <bird-img>,
+   which lands on this wrapper: the image inherits its framing. Default:
+   fill the box (cover). Large photos use contain (see bird-pages.css) so
+   the bird is never cut; small round thumbnails keep cover. */
+.img-wrap { object-fit: cover; object-position: center; }
 .img-wrap img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: inherit;
+  object-position: inherit;
   opacity: 0;
   transition: opacity .4s ease;
 }
@@ -4849,6 +4855,11 @@ button.kpi-card {
 .wall-switch:hover, .wall-switch:focus-within { opacity: 1; }
 .wall-switch-btn { font-size: .72rem; padding: .2rem .6rem; border-radius: 6px; color: var(--text-muted); text-decoration: none; }
 .wall-switch-btn.active { background: var(--bg-card); color: var(--text-main); font-weight: 600; }
+
+/* Confidence filter shown read-only (station threshold). */
+.bf-confidence--locked { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; font-size: .82rem; }
+.bf-conf-link { font-size: .7rem; color: var(--text-muted); text-decoration: underline; text-underline-offset: 2px; }
+.bf-conf-link:hover { color: var(--accent); }
 
 /* One-line explanation under a card title. */
 .card-hint { font-size: .72rem; color: var(--text-muted); margin: -.35rem 0 .6rem; line-height: 1.4; }

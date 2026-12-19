@@ -39,7 +39,7 @@ function handle(req, res, pathname, ctx) {
         const todayStr = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
         const dateStr = params.get('date') || todayStr;
         const isToday = dateStr === todayStr;
-        const minConf = parseFloat(params.get('minConf') || '0.7');
+        const minConf = require('../lib/config').confParam(params.get('minConf'));
         const maxEvents = Math.min(999, parseInt(params.get('maxEvents') || '8'));
 
         // ── Cache check ──

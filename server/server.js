@@ -395,9 +395,9 @@ server.listen(PORT, '127.0.0.1', () => {
     const { localDateStr } = require('./lib/local-date');
     const today = localDateStr();
     const targets = [
-      `/api/timeline?date=${today}&minConf=0.7&maxEvents=8`,
+      `/api/timeline?date=${today}&minConf=${require('./lib/config').displayConfidence()}&maxEvents=8`,
       `/api/rare-today?date=${today}`,
-      `/api/calendar/month?from=${today.slice(0,8)}01&to=${today}&conf=0.7`,
+      `/api/calendar/month?from=${today.slice(0,8)}01&to=${today}&conf=${require('./lib/config').displayConfidence()}`,
     ];
     for (const path of targets) {
       const req = http.get({ hostname: '127.0.0.1', port: PORT, path }, (r) => { r.resume(); });

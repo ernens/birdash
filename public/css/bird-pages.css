@@ -29,7 +29,7 @@
     }
     .last-det-photo-wrap img {
       width: 100%; height: 100%;
-      object-fit: cover; object-position: center top;
+      object-fit: contain; object-position: center;
       display: block;
     }
     /* ── Player ───────────────────────────────────────────────────── */
@@ -790,7 +790,8 @@
       width: 100%; aspect-ratio: 4/3; overflow: hidden;
       background: var(--bg-deep); cursor: pointer; position: relative;
     }
-    .rec-photo-img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+    /* Whole bird, never cropped (the cover framing cut heads and tails). */
+    .rec-photo-img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
     .rec-photo-placeholder {
       width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
       font-size: 3rem; color: var(--text-faint);
@@ -2505,7 +2506,7 @@
     .bf-det-photo-wrap { position: relative; flex-shrink: 0; }
     .bf-det-photo {
       width: 220px; height: 220px; border-radius: 18px;
-      object-fit: cover; background: var(--bg-card2); display: block;
+      object-fit: contain; background: var(--bg-card2); display: block;
       transition: transform .5s cubic-bezier(.34,1.56,.64,1), box-shadow .4s;
       box-shadow: 0 2px 12px rgba(0,0,0,.08);
     }
@@ -2674,7 +2675,7 @@
 
 /* ── phenology.html ──────────────────────────────────────────────────────── */
     .ph-hero { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
-    .ph-photo { width: 180px; height: 180px; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.12); object-fit: cover; background: var(--bg-card2); flex-shrink: 0; }
+    .ph-photo { width: 180px; height: 180px; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.12); object-fit: contain; background: var(--bg-card2); flex-shrink: 0; }
     .ph-title { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
     .ph-sci { font-size: .85rem; color: var(--text-muted); font-style: italic; margin-top: .15rem; }
     .ph-meta { display: flex; gap: 1rem; margin-top: .5rem; font-size: .82rem; color: var(--text-muted); flex-wrap: wrap; }

@@ -109,7 +109,7 @@
         </filter-period>
 
         <span class="fp-label" style="margin-top:.6rem;">{{t('avg_confidence')||'Confiance'}}</span>
-        <filter-confidence
+        <filter-confidence locked
           :confidence="fc.confidence.value"
           :conf-editing="fc.confEditing.value"
           :conf-edit-val="fc.confEditVal.value"
@@ -469,7 +469,7 @@ const app = createApp({
           ...r,
           uid:         r.Date + '_' + r.Com_Name,
           conf:        parseFloat(r.Confidence) * 100,
-          imgUrl:      photoUrl(r.Sci_Name),
+          imgUrl:      photoUrl(r.Sci_Name, 'large'),
           durationStr: null,
           // Pre-compute external links once per row (Wikipedia/iNat/eBird)
           // — recomputing in the v-for ran the helper for every render of

@@ -26,9 +26,10 @@ function handle(req, res, pathname, ctx) {
     (async () => {
       try {
         const { localDateStr } = require('../lib/local-date');
-        const dateStr = new URL(req.url, 'http://x').searchParams.get('date')
-          || localDateStr();
-        const cacheKey = 'rare-today:' + dateStr;
+        const _qs = new URL(req.url, 'http://x').searchParams;
+        const dateStr = _qs.get('date') || localDateStr();
+        const conf = require('../lib/config').confParam(_qs.get('conf'));
+        const cacheKey = 'rare-today:' + dateStr + ':' + conf;
         const cached = resultCache.get(cacheKey);
         if (cached) {
           res.writeHead(200, JSON_CT);
@@ -47,20 +48,27 @@ function handle(req, res, pathname, ctx) {
         const todaySpecies = db.prepare(`
           SELECT Com_Name, Sci_Name, COUNT(*) as n
           FROM active_detections
-          WHERE Date = ? AND Confidence >= 0.7
+          WHERE Date = ? AND Confidence >= ?
           GROUP BY Com_Name
-        `).all(dateStr);
+        `).all(dateStr, conf);
 
         // Historical counts (past year) from daily_stats — count_07 already
         // filters at confidence >= 0.7 (the threshold this endpoint uses
         // for today), so the comparison stays consistent.
         const histMap = {};
-        const histRows = db.prepare(`
+        // count_07 is pre-aggregated at 0.7 only; any other threshold reads
+        // the detections themselves (slower, still well under a second).
+        const histRows = Math.abs(conf - 0.7) < 1e-9 ? db.prepare(`
           SELECT com_name as Com_Name, SUM(count_07) as cnt
           FROM daily_stats
           WHERE date < ? AND date >= DATE(?, '-365 days')
           GROUP BY com_name
-        `).all(dateStr, dateStr);
+        `).all(dateStr, dateStr) : db.prepare(`
+          SELECT Com_Name, COUNT(*) as cnt
+          FROM active_detections
+          WHERE Date < ? AND Date >= DATE(?, '-365 days') AND Confidence >= ?
+          GROUP BY Com_Name
+        `).all(dateStr, dateStr, conf);
         for (const h of histRows) histMap[h.Com_Name] = h.cnt;
 
         const rares = [];

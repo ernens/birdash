@@ -139,7 +139,7 @@
         <!-- Confiance -->
         <div>
           <span class="fp-label">{{t('analyses_conf_label')}}</span>
-          <filter-confidence
+          <filter-confidence locked
             :confidence="fc.confidence.value" :conf-editing="fc.confEditing.value" :conf-edit-val="fc.confEditVal.value"
             @update:confidence="v => { fc.confidence.value = v; }"
             @start-edit="fc.startEdit()" @commit-edit="fc.commitEdit()"
@@ -330,7 +330,7 @@ const app = createApp({
       buttons: ['1d','7d','30d','90d','6m','1y','all'],
       onChange: () => applyFilters()
     });
-    const fc = useFilterConfidence({ default: 0.70, onChange: () => applyFilters() });
+    const fc = useFilterConfidence({ onChange: () => applyFilters() });
 
     const resample    = ref('15min');
 

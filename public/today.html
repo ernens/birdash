@@ -206,12 +206,9 @@
           </template>
         </div>
         <div style="font-size:.78rem;color:var(--text-muted);display:flex;align-items:center;gap:.4rem;margin-top:.3rem;">
-          {{t('filter_confidence')}}<bird-help term="confidence"></bird-help> :
-          <input type="range" :min="0" :max="99" :value="Math.round(minConf*100)"
-                 @input="minConf = $event.target.value / 100"
-                 @change="loadAll"
-                 style="width:100px;accent-color:var(--accent);vertical-align:middle;">
-          <span style="min-width:2.2em;text-align:right;">{{Math.round(minConf*100)}}%</span>
+          {{t('filter_confidence')}} : <strong style="color:var(--text-main);">≥ {{Math.round(minConf*100)}} %</strong>
+          <bird-help term="display_threshold"></bird-help>
+          <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a>
         </div>
       </div>
     </div>

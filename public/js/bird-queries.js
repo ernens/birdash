@@ -237,6 +237,17 @@
     hourlyBaseline(days, today) {
       const fromDate = new Date(new Date(today).getTime() - days * 86400000)
         .toISOString().slice(0, 10);
+      if (Math.abs(C() - 0.7) > 0.001) {
+        // Station threshold other than 0.7: no pre-aggregate, read 30 days raw.
+        return [
+          `SELECT h, ROUND(AVG(n_day)) AS avg_n FROM (
+             SELECT Date, CAST(SUBSTR(Time,1,2) AS INTEGER) AS h, COUNT(*) AS n_day
+             FROM active_detections WHERE Date >= ? AND Date < ? AND Confidence >= ?
+             GROUP BY Date, h)
+           GROUP BY h ORDER BY h ASC`,
+          [fromDate, today, C()]
+        ];
+      }
       return [
         `WITH daily_per_hour AS (
            SELECT date, hour, SUM(count_07) AS n_day
@@ -475,6 +486,9 @@
      * Usage: const rows = await Q.withFallback(birdQuery, Q.hourlyDistribution(d), Q.hourlyDistributionRaw(d));
      */
     async withFallback(birdQuery, fast, slow) {
+      // count_07 aggregates only exist for the 0.7 threshold: with another
+      // station threshold (Settings → Detection) go straight to the raw query.
+      if (/count_07/.test(fast[0]) && Math.abs(C() - 0.7) > 0.001) return birdQuery(...slow);
       try {
         const rows = await birdQuery(...fast);
         if (rows && rows.length > 0) return rows;

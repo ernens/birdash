@@ -146,7 +146,7 @@ function _localDateStr() {
 async function _frameData(ctx) {
   const { db, parseBirdnetConf } = ctx;
   const today = _localDateStr();
-  const conf = 0.7;
+  const conf = require('../lib/config').displayConfidence();
   const out = { time: new Date().toISOString(), stationName: '', pulseRate: 0, river: [], nowFrac: 0, latestDet: null, topToday: [], sun: null, kpis: { species: 0, total: 0, lastHour: 0 } };
 
   let bn = null;

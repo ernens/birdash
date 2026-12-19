@@ -2,12 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
-## [1.60.1] — 2026-12-19
+## [1.61.0] — 2026-12-19
 
-### Fixed
+### Changed — one confidence threshold, set once
 
-- **Menu labels after an update.** The browser kept the translation files for up to an hour, while the updated pages already used new labels: the menu could show a raw key such as "nav_trends" instead of "Tendances". Translations are now checked for changes on every page load (a quick "unchanged" answer most of the time).
-- An automatic test now checks that every label of the interface exists in French, English, German and Dutch.
+- **Settings → Detection → Detection display** sets the confidence threshold for the whole station: every page shows and counts only detections above it. It is separate from the model thresholds, which decide what is recorded.
+- The confidence sliders are gone from Today, Statistics, Biodiversity, Rarities, Recordings and Group analysis: they show the station threshold, with a link to change it. **Detections**, **Review** and **Purge** keep a filter, as finding weaker detections is part of their job. The Day log slider now only sets how many moments are shown.
+- With a threshold other than 70 %, pages that used pre-computed totals read the detections directly: correct, slightly slower.
+- If you had changed the threshold in `birdash-local.js`, that value is used until you set one in the settings.
+
+### Fixed — bird photos no longer cut
+
+- Recordings cards, the wall screen (list and mosaic), Live processing and Phenology show the whole bird instead of cropping its head or tail. Small round thumbnails still fill their circle.
+- Recordings cards use the larger photo size.
+
+### Fixed — labels
+
+- **Menu labels after an update.** The browser kept the translation files for up to an hour, while the updated pages already used new labels: the menu could show a raw key such as "nav_trends" instead of "Tendances". Translations are now checked for changes on every page load.
+- An automatic test checks that every label of the interface exists in French, English, German and Dutch.
 
 ## [1.60.0] — 2026-12-19
 

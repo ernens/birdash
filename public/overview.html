@@ -829,13 +829,18 @@ const app = createApp({
         // Model count + lastHour still need raw detections (model is not
         // pre-aggregated; lastHour straddles midnight); both are narrow
         // date windows so idx_date_conf keeps them sub-100 ms.
-        const [td] = await birdQuery(
+        // count_07 is pre-aggregated at 0.7 only; another station threshold
+        // reads today's detections directly (one indexed day, ~10 ms).
+        const [td] = Math.abs(CONF - 0.7) < 0.001 ? await birdQuery(
           `SELECT
              COALESCE(SUM(count_07), 0) as det,
              COUNT(*) as sp,
              ROUND(COALESCE(SUM(avg_conf * count_07) / NULLIF(SUM(count_07), 0), 0) * 100, 1) as conf,
              MIN(first_time) as first_time
-           FROM daily_stats WHERE date=? AND count_07>0`, [today]);
+           FROM daily_stats WHERE date=? AND count_07>0`, [today]) : await birdQuery(
+          `SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp,
+                  ROUND(AVG(Confidence) * 100, 1) as conf, MIN(Time) as first_time
+           FROM active_detections WHERE Date=? AND Confidence>=?`, [today, CONF]);
         const [mcRow] = await birdQuery(
           `SELECT COUNT(DISTINCT Model) as mc FROM active_detections WHERE Date=? AND Confidence>=?`,
           [today, CONF]);

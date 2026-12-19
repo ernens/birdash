@@ -2226,5 +2226,10 @@
   "wall_mosaic": "Mosaïque",
   "wall_layout": "Disposition",
   "quality_tab_quality": "Qualité",
-  "nav_species_page": "Fiche espèce"
+  "nav_species_page": "Fiche espèce",
+  "set_display_title": "Affichage des détections",
+  "set_display_conf": "Seuil de confiance affiché",
+  "set_display_explain": "Ce seuil vaut pour toutes les pages : seules les détections au-dessus sont affichées et comptées. Il ne change rien à ce qui est enregistré, qui dépend des seuils des modèles ci-dessous. Pour retrouver une détection plus faible, utilisez le filtre de la page Détections.",
+  "display_threshold_change": "modifier",
+  "help_display_threshold": "Seuil réglé une fois pour toute la station, dans Configuration → Détection. Les pages n'affichent et ne comptent que les détections au-dessus. Les détections plus faibles restent enregistrées : la page Détections permet de les retrouver."
 }

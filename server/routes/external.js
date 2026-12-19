@@ -367,7 +367,7 @@ function handle(req, res, pathname, ctx) {
     if (serveFromCache(req, res, ctx, 'cond-summary')) return true;
     try {
       const params = new URL(req.url, 'http://localhost').searchParams;
-      const minConf = parseFloat(params.get('conf') || '0.7');
+      const minConf = require('../lib/config').confParam(params.get('conf'));
       const rows = db.prepare(`SELECT ${WMO_CASE} AS condition,
           COUNT(*) AS detections, COUNT(DISTINCT d.Sci_Name) AS species
         ${WEATHER_FROM_JOIN}
@@ -387,7 +387,7 @@ function handle(req, res, pathname, ctx) {
   // { wherePred: [...], args: [...] } ready to splice into a query.
   function parseWeatherFilters(params) {
     const wherePred = ['d.Confidence >= ?'];
-    const args = [parseFloat(params.get('conf') || '0.7')];
+    const args = [require('../lib/config').confParam(params.get('conf'))];
     const numFilter = (key, col, op) => {
       const v = params.get(key);
       if (v == null || v === '') return;
@@ -493,7 +493,7 @@ function handle(req, res, pathname, ctx) {
     if (serveFromCache(req, res, ctx, 'species-heatmap')) return true;
     try {
       const params = new URL(req.url, 'http://localhost').searchParams;
-      const minConf = parseFloat(params.get('conf') || '0.7');
+      const minConf = require('../lib/config').confParam(params.get('conf'));
       const top = Math.min(60, Math.max(5, parseInt(params.get('top') || '30')));
       const binSize = Math.min(10, Math.max(1, parseInt(params.get('bin_size') || '5')));
       const binMin = parseInt(params.get('bin_min') || '-15');
@@ -562,7 +562,7 @@ function handle(req, res, pathname, ctx) {
     try {
       const params = new URL(req.url, 'http://localhost').searchParams;
       const sciName = params.get('species') || '';
-      const minConf = parseFloat(params.get('conf') || '0.7');
+      const minConf = require('../lib/config').confParam(params.get('conf'));
       if (!sciName) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'bad_request', message: 'species param required' }));

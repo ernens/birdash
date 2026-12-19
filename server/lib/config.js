@@ -42,6 +42,29 @@ async function parseBirdnetConf() {
   return conf;
 }
 
+// Display threshold: what the pages show and count (DISPLAY_CONFIDENCE in
+// birdnet.conf, set in Settings → Detection). Distinct from the engine
+// thresholds (BIRDNET_CONFIDENCE, PERCH_CONFIDENCE), which decide what is
+// recorded. Synchronous getter for request handlers; refreshed from the
+// conf cache in the background. 0.7 when unset (historical default).
+const DISPLAY_CONF_DEFAULT = 0.7;
+let _displayConf = DISPLAY_CONF_DEFAULT;
+function _parseDisplayConf(conf) {
+  const n = parseFloat(conf && conf.DISPLAY_CONFIDENCE);
+  return Number.isFinite(n) && n >= 0.05 && n <= 0.99 ? n : DISPLAY_CONF_DEFAULT;
+}
+function refreshDisplayConfidence() {
+  return parseBirdnetConf().then(c => { _displayConf = _parseDisplayConf(c); return _displayConf; }).catch(() => _displayConf);
+}
+function displayConfidence() { return _displayConf; }
+// A request's ?conf= / ?minConf= if valid, else the station's setting.
+function confParam(raw) {
+  const n = parseFloat(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 1 ? n : _displayConf;
+}
+refreshDisplayConfidence();
+setInterval(refreshDisplayConfidence, BIRDNET_CONF_TTL).unref();
+
 // All writeBirdnetConf calls go through safe-config's per-path lock.
 // We grab locks for BOTH birdnet.conf AND engine/config.toml so a sync that
 // touches both files cannot interleave with another updater of either file.
@@ -51,11 +74,16 @@ async function writeBirdnetConf(updates) {
   for (const [key, val] of Object.entries(updates)) {
     if (/[\r\n\0]/.test(String(val))) throw new Error(`Line break not allowed in ${key}`);
   }
-  return safeConfig.withLock(BIRDNET_CONF, () =>
+  const res = await safeConfig.withLock(BIRDNET_CONF, () =>
     safeConfig.withLock(CONFIG_TOML_PATH, () =>
       _writeBirdnetConfImpl(updates)
     )
   );
+  if ('DISPLAY_CONFIDENCE' in updates) {
+    _birdnetConfCache = null;           // read the new value now, not in 60 s
+    await refreshDisplayConfidence();
+  }
+  return res;
 }
 
 async function _writeBirdnetConfImpl(updates) {
@@ -173,6 +201,7 @@ const SETTINGS_VALIDATORS = {
   SF_THRESH:       v => !isNaN(v) && v >= 0 && v <= 1,
   CONFIDENCE:      v => !isNaN(v) && v >= 0.01 && v <= 0.99,
   BIRDNET_CONFIDENCE: v => !isNaN(v) && v >= 0.01 && v <= 0.99,
+  DISPLAY_CONFIDENCE: v => !isNaN(v) && v >= 0.05 && v <= 0.99,
   PERCH_CONFIDENCE:   v => !isNaN(v) && v >= 0.01 && v <= 0.99,
   PERCH_MIN_MARGIN:   v => !isNaN(v) && v >= 0 && v <= 0.5,
   DUAL_CONFIRM_ENABLED: v => v == 0 || v == 1,
@@ -287,4 +316,5 @@ function readJsonFile(p) { try { return JSON.parse(fs.readFileSync(p, 'utf8')); 
 module.exports = {
   BIRDNET_CONF, BIRDNET_DIR, ALLOWED_SERVICES, SETTINGS_VALIDATORS, APPRISE_BIN,
   parseBirdnetConf, writeBirdnetConf, execCmd, readJsonFile,
+  displayConfidence, refreshDisplayConfidence, confParam, DISPLAY_CONF_DEFAULT,
 };

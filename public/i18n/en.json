@@ -2226,5 +2226,10 @@
   "wall_mosaic": "Mosaic",
   "wall_layout": "Layout",
   "quality_tab_quality": "Quality",
-  "nav_species_page": "Species page"
+  "nav_species_page": "Species page",
+  "set_display_title": "Detection display",
+  "set_display_conf": "Displayed confidence threshold",
+  "set_display_explain": "This threshold applies to every page: only detections above it are shown and counted. It does not change what is recorded, which depends on the model thresholds below. To find a weaker detection, use the filter on the Detections page.",
+  "display_threshold_change": "change",
+  "help_display_threshold": "Threshold set once for the whole station, in Settings → Detection. Pages only show and count detections above it. Weaker detections are still recorded: the Detections page lets you find them."
 }
