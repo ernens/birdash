@@ -3053,6 +3053,8 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
 .img-wrap img.loaded {
   opacity: 1;
 }
+/* Already in cache: no fade, the image is simply there. */
+.img-wrap img.instant { transition: none; }
 
 .img-loader {
   position: absolute;
@@ -3064,7 +3066,11 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
   background: var(--bg-card);
   transition: opacity .4s ease;
   pointer-events: none;
+  /* Only show the dots if the image takes more than a moment: a cached
+     image that decodes in a few ms never flashes a loader. */
+  animation: img-loader-in 0s linear .25s both;
 }
+@keyframes img-loader-in { from { visibility: hidden; } to { visibility: visible; } }
 
 .img-loader.hidden {
   opacity: 0;

@@ -104,6 +104,40 @@ async function cacheExternalPhoto(sciName, externalUrl, index) {
 }
 
 
+// Make sure the main photo of a species is on disk, without serving it.
+// Used by the background prefetch (lib/photo-prefetch.js) so a species is
+// photographed right after its first detection instead of on first view.
+// Same files as the /api/photo route: <key>.jpg + <key>.json, or a
+// <key>.notfound marker (honoured for 7 days). Atomic write (tmp+rename)
+// so a page never streams a half-written file.
+const PHOTO_NEG_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+async function ensurePhotoCached(sciName) {
+  if (!sciName || !/^[a-zA-Z ]+$/.test(sciName)) return 'invalid';
+  const key = photoCacheKey(sciName);
+  const jpgPath  = path.join(PHOTO_CACHE_DIR, key + '.jpg');
+  const metaPath = path.join(PHOTO_CACHE_DIR, key + '.json');
+  const missPath = path.join(PHOTO_CACHE_DIR, key + '.notfound');
+  try { await fsp.access(jpgPath); return 'cached'; } catch {}
+  try {
+    const st = await fsp.stat(missPath);
+    if (Date.now() - st.mtimeMs < PHOTO_NEG_TTL_MS) return 'notfound';
+  } catch {}
+  const resolved = await resolvePhotoUrl(sciName);
+  if (!resolved) {
+    await fsp.writeFile(missPath, String(Date.now())).catch(() => {});
+    return 'notfound';
+  }
+  const buf = await fetchBuffer(resolved.url);
+  if (!buf || buf.length < 512) return 'error';
+  const tmp = jpgPath + '.tmp';
+  await fsp.writeFile(tmp, buf);
+  await fsp.rename(tmp, jpgPath);
+  await fsp.writeFile(metaPath, JSON.stringify({ src: resolved.src, original: resolved.url }));
+  fsp.unlink(missPath).catch(() => {});
+  console.log(`[photo-prefetch] ${sciName} → ${resolved.src} (${buf.length} bytes)`);
+  return 'fetched';
+}
+
 // ── species-info result cache — persisted to disk, survives restarts ──────
 const _speciesInfoCache = new Map(); // key: "sciName|lang" → { json, ts }
 const SPECIES_INFO_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days (photos rarely change)
@@ -648,4 +682,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, photoCacheKey, PHOTO_CACHE_DIR };
+module.exports = { handle, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached };

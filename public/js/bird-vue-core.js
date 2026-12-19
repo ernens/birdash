@@ -2631,9 +2631,31 @@
       const errored = ref(false);
       const refreshing = ref(false);
       const imgSrc = ref(props.src);
+      // instant = image already decoded from the browser/SW cache when the
+      // component appears: show it at once, no loader, no fade-in. The
+      // loader and fade are kept for images that really come over the wire.
+      const instant = ref(false);
+      const imgEl = ref(null);
+      // Images served by the service worker or the disk cache arrive a few
+      // ms after mount (complete is still false): anything loaded within
+      // INSTANT_MS counts as cached too.
+      const INSTANT_MS = 200;
+      let _t0 = performance.now();
+      function _checkInstant() {
+        const el = imgEl.value;
+        if (el && el.complete && el.naturalWidth > 0) { instant.value = true; loaded.value = true; }
+      }
+      onMounted(_checkInstant);
       // Reset on src change
-      watch(() => props.src, (v) => { loaded.value = false; errored.value = false; imgSrc.value = v; });
-      function onLoad() { loaded.value = true; }
+      watch(() => props.src, (v) => {
+        loaded.value = false; errored.value = false; instant.value = false; imgSrc.value = v;
+        _t0 = performance.now();
+        nextTick(_checkInstant);
+      });
+      function onLoad() {
+        if (performance.now() - _t0 < INSTANT_MS) instant.value = true;
+        loaded.value = true;
+      }
       function onError() { loaded.value = true; errored.value = true; }
       async function refreshPhoto() {
         if (refreshing.value || !props.src) return;
@@ -2654,16 +2676,16 @@
         } catch(e) {}
         refreshing.value = false;
       }
-      return { loaded, errored, refreshing, imgSrc, onLoad, onError, refreshPhoto };
+      return { loaded, errored, refreshing, imgSrc, instant, imgEl, onLoad, onError, refreshPhoto };
     },
     template: `
       <div class="img-wrap">
-        <div class="img-loader" :class="{ hidden: loaded }">
+        <div v-if="!instant" class="img-loader" :class="{ hidden: loaded }">
           <span></span><span></span><span></span>
         </div>
-        <img v-if="imgSrc && !errored"
+        <img v-if="imgSrc && !errored" ref="imgEl"
              :src="imgSrc" :alt="alt"
-             :class="{ loaded: loaded }"
+             :class="{ loaded: loaded, instant: instant }"
              @load="onLoad" @error="onError"
              loading="lazy">
         <div v-if="errored" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:2rem;color:var(--text-faint);">🦜</div>

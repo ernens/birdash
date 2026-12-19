@@ -40,6 +40,7 @@ const _telemetry = require('./lib/telemetry');
 const _notifWatcher = require('./lib/notification-watcher');
 const _weatherWatcher = require('./lib/weather-watcher');
 const _weatherPrefetch = require('./lib/weather-prefetch');
+const _photoPrefetch   = require('./lib/photo-prefetch');
 const _weeklyDigest = require('./lib/weekly-digest');
 const _autoPurge = require('./lib/auto-purge');
 const _mqttPublisher = require('./lib/mqtt-publisher');
@@ -238,6 +239,10 @@ _weatherWatcher.start(birdashDb, parseBirdnetConf, db);
 // Keeps a 30-day window on disk so the route never blocks on the
 // external API at request time. Refresh tick: 30 min.
 _weatherPrefetch.start(parseBirdnetConf);
+// Photo prefetch: caches each species' photo right after its first
+// detection (5-min tick, backfill once at start), so pages never wait
+// on iNaturalist/Wikipedia.
+_photoPrefetch.start(db);
 // Weekly digest: every Monday 08:00 local (opt-in via NOTIFY_DIGEST_ENABLED)
 _weeklyDigest.startWeeklyDigestCron(db, parseBirdnetConf);
 // Auto-purge: every day at 03:00 local, deletes MP3s past AUDIO_RETENTION_DAYS
@@ -413,6 +418,7 @@ function gracefulShutdown() {
   _notifWatcher.stop();
   _weatherWatcher.stop();
   _weatherPrefetch.stop();
+  _photoPrefetch.stop();
   _mqttPublisher.stop();
   closeAllDbs();
   process.exit(0);
