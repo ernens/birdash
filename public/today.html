@@ -206,7 +206,7 @@
           </template>
         </div>
         <div style="font-size:.78rem;color:var(--text-muted);display:flex;align-items:center;gap:.4rem;margin-top:.3rem;">
-          {{t('filter_confidence')}} :
+          {{t('filter_confidence')}}<bird-help term="confidence"></bird-help> :
           <input type="range" :min="0" :max="99" :value="Math.round(minConf*100)"
                  @input="minConf = $event.target.value / 100"
                  @change="loadAll"

@@ -264,7 +264,7 @@
         <div class="qa-pilot">
           <div class="qa-pilot-label">
             <bird-icon name="check-circle" :size="13"></bird-icon>
-            {{t('quality_pilot_backlog')}}
+            {{t('quality_pilot_backlog')}}<bird-help term="review_doubtful"></bird-help>
           </div>
           <div class="qa-pilot-value">{{data.review.doubtful.toLocaleString()}}</div>
           <div class="qa-pilot-sub">
@@ -280,7 +280,7 @@
         <div class="qa-pilot">
           <div class="qa-pilot-label">
             <bird-icon name="git-compare" :size="13"></bird-icon>
-            {{t('quality_pilot_agreement')}}
+            {{t('quality_pilot_agreement')}}<bird-help term="model_agreement"></bird-help>
           </div>
           <div class="qa-pilot-value" v-if="data.agreement.median_pct !== null">
             {{data.agreement.median_pct}}%
@@ -296,7 +296,7 @@
         <div class="qa-pilot">
           <div class="qa-pilot-label">
             <bird-icon name="shield" :size="13"></bird-icon>
-            {{t('quality_pilot_prefilter')}}
+            {{t('quality_pilot_prefilter')}}<bird-help term="prefilter"></bird-help>
           </div>
           <template v-if="data.prefilter.source === 'measured'">
             <div class="qa-pilot-value">{{(data.prefilter.privacy_dropped + data.prefilter.dog_dropped).toLocaleString()}}</div>
@@ -319,7 +319,7 @@
         <div class="qa-pilot">
           <div class="qa-pilot-label">
             <bird-icon name="git-compare" :size="13"></bird-icon>
-            {{t('quality_pilot_balance')}}
+            {{t('quality_pilot_balance')}}<bird-help term="model_balance"></bird-help>
           </div>
           <div class="qa-pilot-value" v-if="data.balance.perch_share !== null">
             <span style="color:#5a9e3a;">{{100 - data.balance.perch_share}}%</span>

@@ -2694,6 +2694,34 @@
     `
   };
 
+  // ── BirdHelp ─────────────────────────────────────────────────────────────
+  // <bird-help term="consensus"></bird-help> → a small "i" next to a
+  // technical word; click shows t('help_<term>') in a popover. One shared
+  // glossary (i18n keys help_*) instead of ad-hoc tooltips per page.
+  const BirdHelp = {
+    props: { term: { type: String, required: true } },
+    setup(props) {
+      const { t } = useI18n();
+      const open = ref(false);
+      const root = ref(null);
+      function onDoc(e) { if (root.value && !root.value.contains(e.target)) open.value = false; }
+      function onKey(e) { if (e.key === 'Escape') open.value = false; }
+      watch(open, v => {
+        if (v) { document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey); }
+        else { document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onKey); }
+      });
+      onUnmounted(() => { document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onKey); });
+      return { t, open, root };
+    },
+    template: `
+      <span class="bird-help" ref="root">
+        <button type="button" class="bird-help-btn" :aria-expanded="open" :aria-label="t('help_aria')"
+                @click.stop.prevent="open = !open">i</button>
+        <span v-if="open" class="bird-help-pop" role="note">{{ t('help_' + term) }}</span>
+      </span>
+    `
+  };
+
   // ── SpectroModal — extracted to bird-spectro-modal.js ──────────────────
   // Loaded separately, registers as BIRDASH._SpectroModal
   // ── Filter UI components ──────────────────────────────────────────────────
@@ -2824,6 +2852,7 @@
     app.component('birdash-shell', PibirdShell);
     app.component('bird-icon', BirdIcon);
     app.component('bird-img', BirdImg);
+    app.component('bird-help', BirdHelp);
     if (window.BIRDASH && window.BIRDASH._SpectroModal) app.component('spectro-modal', window.BIRDASH._SpectroModal);
     app.component('filter-period', FilterPeriod);
     app.component('filter-confidence', FilterConfidence);

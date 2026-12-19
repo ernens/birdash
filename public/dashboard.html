@@ -44,7 +44,7 @@
 
       <!-- ── ZONE 2: ENGINE (pipeline + dual AI unified) ──────── -->
       <div class="bf-zone bf-zone-engine" :class="{pulse:enginePulse}">
-        <div class="bf-zone-hdr"><span class="bf-dot" :class="pipelineDotClass"></span>{{t('dash_pipeline')}}<template v-if="status.secondaryModel"> + {{t('dash_dual_ai')}}</template></div>
+        <div class="bf-zone-hdr"><span class="bf-dot" :class="pipelineDotClass"></span>{{t('dash_pipeline')}}<template v-if="status.secondaryModel"> + {{t('dash_dual_ai')}}<bird-help term="dual_ai"></bird-help></template></div>
 
         <!-- Pipeline stages
              Phase 1 — pipePulseClass triggers a discrete transit pulse
@@ -80,7 +80,7 @@
             </div>
             <div v-if="status.model" class="bf-fusion" :class="{consensus: status.secondaryModel && bnLive.species && p2Live.species && bnLive.species===p2Live.species, diverge: status.secondaryModel && bnLive.species && p2Live.species && bnLive.species!==p2Live.species}">
               <span class="bf-fusion-bar"></span>
-              {{!status.secondaryModel ? t('dash_single_model') : (bnLive.species && p2Live.species && bnLive.species===p2Live.species) ? t('dash_consensus_agree') : (bnLive.species && p2Live.species && bnLive.species!==p2Live.species) ? t('dash_consensus_disagree') : t('dash_dual_consensus')}}
+              {{!status.secondaryModel ? t('dash_single_model') : (bnLive.species && p2Live.species && bnLive.species===p2Live.species) ? t('dash_consensus_agree') : (bnLive.species && p2Live.species && bnLive.species!==p2Live.species) ? t('dash_consensus_disagree') : t('dash_dual_consensus')}}<bird-help v-if="status.secondaryModel" term="consensus"></bird-help>
               <span class="bf-fusion-bar"></span>
             </div>
 

@@ -2211,5 +2211,14 @@
   "rn_installed": "installée",
   "rn_choose": "Choisir une version",
   "rn_error": "Impossible de charger les notes de version. Vérifiez la connexion à la station, puis rouvrez cette fenêtre.",
-  "rn_on_github": "Voir sur GitHub"
+  "rn_on_github": "Voir sur GitHub",
+  "help_aria": "Explication",
+  "help_confidence": "Chaque détection a un score de confiance entre 0 et 100 %. Les pages ne comptent que les détections au-dessus du seuil de la station (70 % par défaut, réglable). Les détections plus faibles restent enregistrées et visibles en baissant le filtre.",
+  "help_dual_ai": "La station analyse chaque enregistrement avec deux modèles d'intelligence artificielle : BirdNET (Cornell) et Perch (Google). Ils ne sont pas entraînés de la même façon et ne repèrent pas toujours les mêmes oiseaux.",
+  "help_consensus": "Il y a consensus quand les deux modèles reconnaissent la même espèce dans le même enregistrement. Un oiseau reconnu par les deux est plus sûr qu'un oiseau reconnu par un seul.",
+  "help_model_agreement": "Part des enregistrements où Perch a reconnu l'espèce et où BirdNET l'a reconnue aussi. Un taux faible ne dit pas lequel se trompe : BirdNET peut manquer des chants, ou Perch en inventer. Seule une vérification à l'écoute peut trancher.",
+  "help_prefilter": "Avant l'analyse, la station écarte les enregistrements où elle entend une voix humaine ou un chien, pour la vie privée et pour éviter les fausses détections.",
+  "help_model_balance": "Répartition des détections entre BirdNET et Perch sur la période, comparée à la période précédente. Un changement brusque peut signaler un problème de micro ou de réglage.",
+  "help_review_doubtful": "Détections que vous avez marquées comme douteuses dans la page À valider. Elles restent en base, mais sont signalées en attendant votre décision.",
+  "help_acoustic_quality": "Estimation de la qualité d'écoute du jour, d'après la proportion de détections à confiance élevée. Le vent, la pluie ou un bruit de fond la font baisser."
 }

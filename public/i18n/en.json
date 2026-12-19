@@ -2211,5 +2211,14 @@
   "rn_installed": "installed",
   "rn_choose": "Choose a version",
   "rn_error": "Release notes could not be loaded. Check the connection to the station, then open this window again.",
-  "rn_on_github": "View on GitHub"
+  "rn_on_github": "View on GitHub",
+  "help_aria": "Explanation",
+  "help_confidence": "Each detection has a confidence score between 0 and 100%. Pages only count detections above the station's threshold (70% by default, adjustable). Weaker detections are still stored and visible if you lower the filter.",
+  "help_dual_ai": "The station analyses every recording with two AI models: BirdNET (Cornell) and Perch (Google). They are trained differently and do not always pick up the same birds.",
+  "help_consensus": "There is consensus when both models recognise the same species in the same recording. A bird recognised by both is more reliable than one recognised by a single model.",
+  "help_model_agreement": "Share of the recordings where Perch recognised the species and BirdNET did too. A low rate does not tell which one is wrong: BirdNET may miss songs, or Perch may invent them. Only listening can settle it.",
+  "help_prefilter": "Before analysis, the station discards recordings where it hears a human voice or a dog, for privacy and to avoid false detections.",
+  "help_model_balance": "How detections split between BirdNET and Perch over the period, compared with the previous period. A sudden change can point to a microphone or settings problem.",
+  "help_review_doubtful": "Detections you marked as doubtful on the Review page. They stay in the database but are flagged until you decide.",
+  "help_acoustic_quality": "An estimate of how well the station could hear today, based on the share of high-confidence detections. Wind, rain or background noise lower it."
 }

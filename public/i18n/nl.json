@@ -2211,5 +2211,14 @@
   "rn_installed": "geïnstalleerd",
   "rn_choose": "Versie kiezen",
   "rn_error": "De release-opmerkingen konden niet worden geladen. Controleer de verbinding met het station en open dit venster opnieuw.",
-  "rn_on_github": "Bekijken op GitHub"
+  "rn_on_github": "Bekijken op GitHub",
+  "help_aria": "Uitleg",
+  "help_confidence": "Elke detectie heeft een betrouwbaarheid tussen 0 en 100%. De pagina's tellen alleen detecties boven de drempel van het station (standaard 70%, instelbaar). Zwakkere detecties blijven bewaard en zijn zichtbaar als je de filter verlaagt.",
+  "help_dual_ai": "Het station analyseert elke opname met twee AI-modellen: BirdNET (Cornell) en Perch (Google). Ze zijn anders getraind en herkennen niet altijd dezelfde vogels.",
+  "help_consensus": "Er is consensus als beide modellen dezelfde soort in dezelfde opname herkennen. Een vogel die beide herkennen is betrouwbaarder dan een die maar één model herkent.",
+  "help_model_agreement": "Aandeel van de opnames waarin Perch de soort herkende en BirdNET ook. Een laag percentage zegt niet wie zich vergist: BirdNET kan zang missen of Perch zang verzinnen. Alleen luisteren geeft uitsluitsel.",
+  "help_prefilter": "Voor de analyse legt het station opnames met een menselijke stem of een hond opzij, voor de privacy en tegen valse detecties.",
+  "help_model_balance": "Verdeling van de detecties tussen BirdNET en Perch in de periode, vergeleken met de vorige. Een plotse verandering kan op een microfoon- of instellingsprobleem wijzen.",
+  "help_review_doubtful": "Detecties die je op de pagina Te controleren als twijfelachtig hebt gemarkeerd. Ze blijven bewaard, maar zijn gemarkeerd tot je beslist.",
+  "help_acoustic_quality": "Schatting van hoe goed het station vandaag kon luisteren, op basis van het aandeel zekere detecties. Wind, regen of achtergrondgeluid verlagen ze."
 }

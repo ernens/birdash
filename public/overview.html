@@ -546,7 +546,7 @@
             <div class="wn-ctx-card" v-if="whatsNew.context.acoustic_quality.data">
               <div class="wn-ctx-icon"><span class="wn-quality-dot" :class="'wn-quality-dot--'+whatsNew.context.acoustic_quality.data.qualityLevel" style="width:12px;height:12px;"></span></div>
               <div class="wn-ctx-body">
-                <div class="wn-ctx-label">{{t('wn_card_acoustic_quality')}}</div>
+                <div class="wn-ctx-label">{{t('wn_card_acoustic_quality')}}<bird-help term="acoustic_quality"></bird-help></div>
                 <div class="wn-ctx-hero">{{t('wn_quality_'+whatsNew.context.acoustic_quality.data.qualityLevel)}}<span class="wn-ctx-unit"> · {{Math.round(whatsNew.context.acoustic_quality.data.strongRate * 100)}}%</span></div>
               </div>
             </div>

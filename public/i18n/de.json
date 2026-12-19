@@ -2211,5 +2211,14 @@
   "rn_installed": "installiert",
   "rn_choose": "Version wählen",
   "rn_error": "Die Versionshinweise konnten nicht geladen werden. Prüfen Sie die Verbindung zur Station und öffnen Sie dieses Fenster erneut.",
-  "rn_on_github": "Auf GitHub ansehen"
+  "rn_on_github": "Auf GitHub ansehen",
+  "help_aria": "Erklärung",
+  "help_confidence": "Jede Erkennung hat eine Konfidenz zwischen 0 und 100 %. Die Seiten zählen nur Erkennungen über der Schwelle der Station (standardmäßig 70 %, einstellbar). Schwächere Erkennungen bleiben gespeichert und erscheinen, wenn du den Filter senkst.",
+  "help_dual_ai": "Die Station analysiert jede Aufnahme mit zwei KI-Modellen: BirdNET (Cornell) und Perch (Google). Sie sind unterschiedlich trainiert und erkennen nicht immer dieselben Vögel.",
+  "help_consensus": "Konsens besteht, wenn beide Modelle dieselbe Art in derselben Aufnahme erkennen. Ein von beiden erkannter Vogel ist sicherer als einer, den nur ein Modell erkennt.",
+  "help_model_agreement": "Anteil der Aufnahmen, in denen Perch die Art erkannt hat und BirdNET ebenfalls. Ein niedriger Wert sagt nicht, welches Modell sich irrt: BirdNET kann Gesänge verpassen oder Perch welche erfinden. Nur Anhören klärt das.",
+  "help_prefilter": "Vor der Analyse verwirft die Station Aufnahmen mit menschlicher Stimme oder Hund, zum Schutz der Privatsphäre und gegen Fehlerkennungen.",
+  "help_model_balance": "Verteilung der Erkennungen zwischen BirdNET und Perch im Zeitraum, verglichen mit dem vorherigen. Eine plötzliche Änderung kann auf ein Mikrofon- oder Einstellungsproblem hinweisen.",
+  "help_review_doubtful": "Erkennungen, die du auf der Prüfseite als zweifelhaft markiert hast. Sie bleiben gespeichert, sind aber bis zu deiner Entscheidung markiert.",
+  "help_acoustic_quality": "Schätzung, wie gut die Station heute hören konnte, nach dem Anteil sicherer Erkennungen. Wind, Regen oder Hintergrundlärm senken sie."
 }
