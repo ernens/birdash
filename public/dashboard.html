@@ -94,7 +94,7 @@
         <div class="bf-zone-hdr"><span class="bf-dot" :class="lastDet?'live':''"></span>{{t('dash_latest')}}</div>
         <div v-if="lastDet" class="bf-det-main" :class="{['bf-det-enter']:detEnter}">
           <div class="bf-det-photo-wrap">
-            <img class="bf-det-photo" :src="photoUrl(lastDet.sciName)" :alt="lastDet.comName" @error="e=>e.target.src='img/robin-logo.svg'">
+            <bird-img class="bf-det-photo" :src="photoUrl(lastDet.sciName)" :alt="lastDet.comName"></bird-img>
             <div class="bf-det-conf" :class="confClass(lastDet.confidence)">{{(lastDet.confidence*100).toFixed(0)}}</div>
           </div>
           <div class="bf-det-info">
@@ -115,7 +115,7 @@
              data-testid="species-card"
              :data-species="sp.sciName"
              :href="'species.html?species='+encodeURIComponent(sp.comName)">
-            <img class="bf-det-mini-img" :src="photoUrl(sp.sciName)" alt="" @error="e=>e.target.src='img/robin-logo.svg'">
+            <bird-img class="bf-det-mini-img" :src="photoUrl(sp.sciName)" alt=""></bird-img>
             <div class="bf-det-mini-name">{{spName(sp.comName,sp.sciName)}}</div>
           </a>
         </div>
@@ -144,7 +144,7 @@
       <div class="bf-card">
         <div class="bf-card-hdr"><span>{{t('dash_recent_species')}}</span><span style="font-size:.58rem">{{recentSpecies.length}}</span></div>
         <a v-for="sp in recentSpecies" :key="sp.sciName" class="bf-sp-item" data-testid="species-card" :data-species="sp.sciName" :href="'species.html?species='+encodeURIComponent(sp.comName)">
-          <img class="bf-sp-img" :src="photoUrl(sp.sciName)" alt="" @error="e=>e.target.src='img/robin-logo.svg'">
+          <bird-img class="bf-sp-img" :src="photoUrl(sp.sciName)" alt=""></bird-img>
           <span class="bf-sp-name">{{spName(sp.comName,sp.sciName)}}</span>
           <span class="bf-sp-badge">{{sp.count}}</span>
         </a>

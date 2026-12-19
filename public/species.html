@@ -83,8 +83,13 @@
             </div>
             <!-- Attribution -->
             <div v-if="photos.length" style="display:flex;gap:.3rem;justify-content:center;margin:.3rem 0 .2rem;">
-              <button @click.stop="setPreferredPhoto" :title="t('photo_set_preferred')" style="background:var(--bg-card);border:1px solid var(--border);cursor:pointer;font-size:.68rem;padding:.15rem .4rem;border-radius:4px;color:var(--accent);"><bird-icon name="star" :size="12"></bird-icon> {{t('photo_set_preferred')}}</button>
-              <button @click.stop="banCurrentPhoto" :title="t('photo_ban')" style="background:var(--bg-card);border:1px solid var(--border);cursor:pointer;font-size:.68rem;padding:.15rem .4rem;border-radius:4px;color:var(--danger);" v-if="photos.length>1"><bird-icon name="ban" :size="14" ></bird-icon> {{t('photo_ban')}}</button>
+              <!-- Photo management lives here, and only here: "use" makes this
+                   photo the species' photo on every page, "hide" removes it for good. -->
+              <template v-if="photos[photoIdx]?.orig">
+                <button class="sp-photo-btn" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="star" :size="12"></bird-icon> {{t('photo_set_preferred')}}</button>
+                <button class="sp-photo-btn sp-photo-btn--danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="12"></bird-icon> {{t('photo_ban')}}</button>
+              </template>
+              <span v-if="photoMsg" class="sp-photo-msg">{{photoMsg}}</span>
             </div>
             <div v-if="photos[photoIdx]?.attr" class="sp-photo-attr">
               {{photos[photoIdx].attr}}
@@ -1712,31 +1717,47 @@ const app = createApp({
       window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    async function banCurrentPhoto() {
-      if (!photos.value.length || !sp.value.sci) return;
-      const url = photos.value[photoIdx.value]?.url;
-      if (!url) return;
+    // Photo management (auth required server-side). photo_url = the photo's
+    // source URL (p.orig), so the choice survives cache refreshes.
+    const photoBusy = ref(false);
+    const photoMsg = ref('');
+    let _photoMsgTimer = null;
+    function _flashPhotoMsg(msg) {
+      photoMsg.value = msg;
+      clearTimeout(_photoMsgTimer);
+      _photoMsgTimer = setTimeout(() => { photoMsg.value = ''; }, 3500);
+    }
+    async function _photoPref(body) {
+      const res = await fetch(BIRD_CONFIG.apiUrl + '/photo-pref', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ sci_name: sp.value.sci, ...body }),
+      });
+      if (res.status === 401) throw new Error(t('photo_login_required'));
+      if (!res.ok) throw new Error(t('photo_action_failed'));
+      return res.json();
+    }
+    async function useCurrentPhoto() {
+      const p = photos.value[photoIdx.value];
+      if (!p?.orig || !sp.value.sci || photoBusy.value) return;
+      photoBusy.value = true;
       try {
-        await fetch(BIRD_CONFIG.apiUrl + '/photo-pref', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sci_name: sp.value.sci, action: 'ban', photo_url: url })
-        });
-        // Remove from local list
+        await _photoPref({ action: 'use', photo_url: p.orig, attr: p.attr || '' });
+        _flashPhotoMsg(t('photo_used'));
+      } catch(e) { _flashPhotoMsg(e.message); }
+      photoBusy.value = false;
+    }
+    async function banCurrentPhoto() {
+      const p = photos.value[photoIdx.value];
+      if (!p?.orig || !sp.value.sci || photoBusy.value) return;
+      photoBusy.value = true;
+      try {
+        await _photoPref({ action: 'ban', photo_url: p.orig });
         photos.value = photos.value.filter((_, i) => i !== photoIdx.value);
         if (photoIdx.value >= photos.value.length) photoIdx.value = Math.max(0, photos.value.length - 1);
-      } catch(e) { console.warn('[photo-ban]', e); }
-    }
-
-    async function setPreferredPhoto() {
-      if (!sp.value.sci) return;
-      try {
-        await fetch(BIRD_CONFIG.apiUrl + '/photo-pref', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sci_name: sp.value.sci, action: 'set_preferred', preferred_idx: photoIdx.value })
-        });
-      } catch(e) { console.warn('[photo-pref]', e); }
+        _flashPhotoMsg(t('photo_banned'));
+      } catch(e) { _flashPhotoMsg(e.message); }
+      photoBusy.value = false;
     }
 
 
@@ -1751,7 +1772,7 @@ const app = createApp({
       displayPhotoUrl, publicPhotoUrl,
       speciesNotes, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       noteSaving, noteError,
-      isFav, onToggleFav, banCurrentPhoto, setPreferredPhoto,
+      isFav, onToggleFav, banCurrentPhoto, useCurrentPhoto, photoBusy, photoMsg,
       photos, photoIdx, photosLoading, wikiSummary, conservation, conservationClass,
       prevPhoto, nextPhoto, photoErr,
       videos, videosLoading, videoModalOpen, fmtVideoDur, cleanVideoTitle,

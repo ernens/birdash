@@ -68,11 +68,14 @@ self.addEventListener('fetch', (event) => {
   // Ignorer les requêtes non-GET
   if (event.request.method !== 'GET') return;
 
-  // Photos d'oiseaux : cache-first (changent rarement, et l'endpoint /api/photo
-  // proxy déjà ses propres CDN — re-cacher au niveau SW évite les allers-retours).
+  // Photos d'oiseaux : stale-while-revalidate. The cached copy shows at
+  // once; in the background the browser asks the server "changed?" (ETag,
+  // usually a 304), so a photo chosen or upgraded on the station reaches
+  // every page on the next load instead of after 30 days.
+  // Exact paths only: /api/photo-meta and /api/photo-pref are not images.
   // Doit passer AVANT le early-return /birds/api/.
-  if (url.pathname.startsWith('/birds/api/photo')) {
-    event.respondWith(cacheFirst(event.request));
+  if (url.pathname === '/birds/api/photo' || url.pathname === '/birds/api/photo-idx') {
+    event.respondWith(staleWhileRevalidate(event.request));
     return;
   }
 

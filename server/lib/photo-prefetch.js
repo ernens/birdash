@@ -52,6 +52,7 @@ let _timer = null;
 let _firstTimer = null;
 let _running = false;
 let _db = null;
+let _upgradePending = true;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -66,21 +67,23 @@ function _speciesToCheck(full) {
 async function run(full = false) {
   if (_running || !_db) return { skipped: true };
   _running = true;
-  const stats = { checked: 0, fetched: 0, notfound: 0, errors: 0 };
+  const stats = { checked: 0, fetched: 0, upgraded: 0, notfound: 0, errors: 0 };
   try {
     const list = _speciesToCheck(full);
     for (const sci of list) {
-      if (stats.fetched + stats.notfound + stats.errors >= MAX_PER_RUN) break;
+      if (stats.fetched + stats.upgraded + stats.errors >= MAX_PER_RUN) break;
       stats.checked++;
       let r;
-      try { r = await ensurePhotoCached(sci); }
+      try { r = await ensurePhotoCached(sci, { db: _db }); }
       catch (e) { r = 'error'; console.error('[photo-prefetch]', sci, e.message); }
       if (r === 'fetched') stats.fetched++;
+      else if (r === 'upgraded') stats.upgraded++;
+      else if (r === 'notfound') stats.notfound++;
       else if (r === 'error') stats.errors++;
-      if (r === 'fetched' || r === 'error') await sleep(PAUSE_MS);
+      if (r !== 'cached') await sleep(PAUSE_MS);
     }
-    if (stats.fetched || stats.errors) {
-      console.log(`[photo-prefetch] ${full ? 'backfill' : 'tick'}: ${stats.fetched} fetched, ${stats.errors} errors, ${stats.checked} checked`);
+    if (stats.fetched || stats.upgraded || stats.errors) {
+      console.log(`[photo-prefetch] ${full ? 'backfill' : 'tick'}: ${stats.fetched} fetched, ${stats.upgraded} upgraded, ${stats.errors} errors, ${stats.checked} checked`);
     }
   } catch (e) {
     console.error('[photo-prefetch]', e.message);
@@ -94,7 +97,13 @@ function start(db) {
   if (_timer) return;
   _db = db;
   _firstTimer = setTimeout(() => { cleanupOrphansOnce(); run(true); }, FIRST_RUN_DELAY_MS);
-  _timer = setInterval(() => run(false), TICK_MS);
+  // Full scan each tick while the one-time upgrade of old 330 px photos is
+  // still running (ensurePhotoCached returns 'cached' immediately for
+  // up-to-date species, so a full scan without work costs no network).
+  _timer = setInterval(async () => {
+    const s = await run(_upgradePending);
+    if (_upgradePending && s && !s.skipped && !s.upgraded && !s.fetched && !s.errors) _upgradePending = false;
+  }, TICK_MS);
 }
 
 function stop() {

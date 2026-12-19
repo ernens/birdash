@@ -2,14 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
-## [1.58.1] — 2026-12-19
+## [1.59.0] — 2026-12-19
 
-### Fixed — bird photos
+### Fixed — sharp bird photos everywhere
 
-- **Species page:** the photo carousel was blurry. It now uses 1024-pixel images instead of 500-pixel ones, and shows the whole bird instead of cropping it (the head could be cut off).
-- **Species page:** the first photo of the carousel could show a different picture from the one its credit line names. Each photo now matches its credit.
-- **Overview and other small photo boxes:** a wide photo in a square box no longer leaves an empty band under it.
-- Photos already saved are replaced by the sharper version the next time their species page is opened.
+- **The station almost never used iNaturalist photos.** Its iNaturalist search was malformed, so nearly every species ended up with a small 330-pixel Wikipedia thumbnail (169 of 173 species on the reference station). The search is fixed, and each species now has two sizes: about 500 pixels for lists and cards, about 1,000 pixels for the large photos of the kiosk and liveboard screens.
+- **Existing photos are replaced automatically** after the update, in the background, a few species every five minutes. A photo you chose yourself is never replaced.
+- **Species page:** the carousel uses 1,000-pixel images, shows the whole bird instead of cropping it, and each photo now matches its credit line (the first one could show a different picture).
+- **Small photo boxes** (Overview and others): a wide photo no longer leaves an empty band under it.
+- A missing photo now looks the same on every page.
+
+### Changed — one place to manage photos
+
+- On a species page, under the carousel: **Use everywhere** makes the photo shown the species' photo on every page; **Hide** removes it for good, and if it was the species' photo another one is picked. Both need you to be signed in when sign-in is enabled.
+- The refresh button that appeared on photos is gone: it downloaded the same image again.
+- A photo you change now reaches every page on the next load, instead of staying in the browser's cache for up to 30 days.
+- **Credits:** the large photos (kiosk, liveboard, species carousel) show the photographer's credit, small and translucent in the bottom-right corner. Wikipedia photos are credited "Wikipedia / Wikimedia Commons", as the author is not available from Wikipedia's summary.
 
 ## [1.58.0] — 2026-12-19
 

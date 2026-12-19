@@ -95,6 +95,7 @@
     .k-last.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow-card); }
     .k-last-photo { flex: 1; min-height: 0; background: var(--bg-card2); border-radius: var(--radius); overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: .8rem; }
     .k-last-photo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .k-last-photo .img-wrap { background: transparent; }
     .k-last-name { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.15; }
     .k-last-sci { font-size: .85rem; color: var(--text-muted); font-style: italic; }
     .k-last-meta { display: flex; gap: .8rem; align-items: center; margin-top: .4rem; font-size: .82rem; color: var(--text-muted); }
@@ -237,7 +238,7 @@
     <div class="k-main">
       <div class="k-last" :class="{flash: flash}">
         <div class="k-last-photo">
-          <img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName">
+          <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName"></bird-img>
           <bird-icon v-else name="bird" :size="90" style="opacity:.2;"></bird-icon>
         </div>
         <div class="k-last-name">{{spName(lastDet.comName, lastDet.sciName)}}</div>
@@ -254,7 +255,7 @@
         <div class="k-wall-title">{{t('kiosk_last_ten')}}</div>
         <TransitionGroup name="flip" tag="div" class="k-wall-grid">
           <div v-for="tile in tiles" :key="tile.id" class="k-tile">
-            <img v-if="tile.photoUrl" :src="tile.photoUrl" :alt="tile.comName" onerror="this.style.display='none'">
+            <bird-img v-if="tile.photoUrl" :src="tile.photoUrl" :alt="tile.comName"></bird-img>
             <bird-icon v-else name="bird" :size="40" style="opacity:.25;margin:auto;display:block;"></bird-icon>
             <div v-if="tile.isNew" class="k-tile-new">NEW</div>
             <div class="k-tile-label">
@@ -453,7 +454,7 @@ const app = createApp({
         lastDet.conf = Math.round(row.Confidence * 100);
         lastDet.time = row.Time ? row.Time.substring(0, 5) : '';
         lastDet.model = row.Model || '';
-        lastDet.photoUrl = row.Sci_Name ? photoUrl(row.Sci_Name) : null;
+        lastDet.photoUrl = row.Sci_Name ? photoUrl(row.Sci_Name, 'large') : null;
         const now = new Date();
         const detT = row.Time ? row.Time.split(':') : [];
         if (detT.length >= 2) {

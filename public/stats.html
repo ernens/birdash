@@ -235,7 +235,7 @@
               </div>
               <div v-for="s in mData.unique[m]" :key="s.Sci_Name" class="cmp-row cmp-row--3col">
                 <a class="cmp-species" :href="'species.html?species='+encodeURIComponent(s.Com_Name)">
-                  <img :src="'api/photo?sci='+encodeURIComponent(s.Sci_Name)" loading="lazy" onerror="this.src='img/robin-logo.svg';this.onerror=null;" :alt="s.Com_Name">
+                  <bird-img class="cmp-species-img" :src="'api/photo?sci='+encodeURIComponent(s.Sci_Name)" :alt="s.Com_Name"></bird-img>
                   <div class="cmp-species-text">
                     <div class="cmp-species-name">{{ spName(s.Com_Name, s.Sci_Name) }}</div>
                     <div class="cmp-species-sci">{{ s.Sci_Name }}</div>
@@ -262,7 +262,7 @@
             </div>
             <div v-for="s in mData.overlap" :key="s.Sci_Name" class="cmp-row cmp-row--4col">
               <a class="cmp-species" :href="'species.html?species='+encodeURIComponent(s.Com_Name)">
-                <img :src="'api/photo?sci='+encodeURIComponent(s.Sci_Name)" loading="lazy" onerror="this.src='img/robin-logo.svg';this.onerror=null;" :alt="s.Com_Name">
+                <bird-img class="cmp-species-img" :src="'api/photo?sci='+encodeURIComponent(s.Sci_Name)" :alt="s.Com_Name"></bird-img>
                 <div class="cmp-species-text">
                   <div class="cmp-species-name">{{ spName(s.Com_Name, s.Sci_Name) }}</div>
                   <div class="cmp-species-sci">{{ s.Sci_Name }}</div>

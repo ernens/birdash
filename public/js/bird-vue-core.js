@@ -2620,17 +2620,35 @@
   // Image avec animation de chargement (3 dots wave).
   // Usage : <bird-img :src="url" :alt="text" class="my-class" />
   //         :src should be "/birds/api/photo?sci=Pica+pica" (server handles caching)
+  //         credit-sci="Pica pica" → shows the photo's credit, small and
+  //         translucent in the bottom-right corner (large photos only).
+  // Photos are managed in one place, the species page (use / hide).
+  const _creditCache = new Map(); // sci → Promise<string>
+  function photoCredit(sci) {
+    if (!_creditCache.has(sci)) {
+      _creditCache.set(sci, fetch(BIRD_CONFIG.apiUrl + '/photo-meta?sci=' + encodeURIComponent(sci))
+        .then(r => r.ok ? r.json() : {}).then(j => j.attr || '').catch(() => ''));
+    }
+    return _creditCache.get(sci);
+  }
   const BirdImg = {
     props: {
       src:   { type: String, default: '' },
       alt:   { type: String, default: '' },
+      creditSci: { type: String, default: '' },
     },
-    emits: ['refreshed'],
-    setup(props, { emit }) {
+    setup(props) {
       const loaded = ref(false);
       const errored = ref(false);
-      const refreshing = ref(false);
       const imgSrc = ref(props.src);
+      const credit = ref('');
+      function _loadCredit() {
+        credit.value = '';
+        const sci = props.creditSci;
+        if (sci) photoCredit(sci).then(a => { if (props.creditSci === sci) credit.value = a; });
+      }
+      _loadCredit();
+      watch(() => props.creditSci, _loadCredit);
       // instant = image already decoded from the browser/SW cache when the
       // component appears: show it at once, no loader, no fade-in. The
       // loader and fade are kept for images that really come over the wire.
@@ -2657,26 +2675,7 @@
         loaded.value = true;
       }
       function onError() { loaded.value = true; errored.value = true; }
-      async function refreshPhoto() {
-        if (refreshing.value || !props.src) return;
-        // Extract sci name from URL (/api/photo?sci=X)
-        const m = props.src.match(/[?&]sci=([^&]+)/);
-        if (!m) return;
-        const sci = decodeURIComponent(m[1]);
-        refreshing.value = true;
-        try {
-          await fetch(BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sci), {
-            method: 'DELETE', headers: U.authHeaders(),
-          });
-          // Force reload with cache-bust
-          loaded.value = false;
-          errored.value = false;
-          imgSrc.value = props.src + (props.src.includes('?') ? '&' : '?') + '_t=' + Date.now();
-          emit('refreshed');
-        } catch(e) {}
-        refreshing.value = false;
-      }
-      return { loaded, errored, refreshing, imgSrc, instant, imgEl, onLoad, onError, refreshPhoto };
+      return { loaded, errored, imgSrc, instant, imgEl, credit, onLoad, onError };
     },
     template: `
       <div class="img-wrap">
@@ -2688,10 +2687,8 @@
              :class="{ loaded: loaded, instant: instant }"
              @load="onLoad" @error="onError"
              loading="lazy">
-        <div v-if="errored" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:2rem;color:var(--text-faint);">🦜</div>
-        <button v-if="loaded && !errored && imgSrc"
-                class="img-refresh-btn" @click.stop="refreshPhoto"
-                :disabled="refreshing" title="Refresh photo" aria-label="Refresh photo"><bird-icon name="refresh-cw" :size="14"></bird-icon></button>
+        <div v-if="errored" class="img-fallback"><bird-icon name="bird" :size="20"></bird-icon></div>
+        <div v-if="credit && loaded && !errored" class="img-credit" :title="credit">{{ credit }}</div>
       </div>
     `
   };

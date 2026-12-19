@@ -296,9 +296,10 @@
   // Single source of truth: server /api/photo handles caching + resolution.
   // No more client-side iNaturalist/Wikipedia fallbacks or localStorage cache.
 
-  function photoUrl(sciName) {
+  // size 'large' (about 1000 px) for big displays: kiosk, liveboard.
+  function photoUrl(sciName, size) {
     if (!sciName) return null;
-    return BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
+    return BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName) + (size === 'large' ? '&size=large' : '');
   }
 
 

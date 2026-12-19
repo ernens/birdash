@@ -57,29 +57,114 @@ function fetchJson(url, extraHeaders = {}) {
   });
 }
 
-// Résoudre l'URL de photo pour un nom scientifique (iNat → Wikipedia)
-async function resolvePhotoUrl(sciName) {
-  // 1. iNaturalist
-  const tn   = encodeURIComponent(sciName);
-  const data = await fetchJson(
-    `https://api.inaturalist.org/v1/taxa?taxon_name=${tn}&rank=species&per_page=3`
-  );
-  if (data?.results) {
-    const taxon = data.results.find(t => t.name.toLowerCase() === sciName.toLowerCase());
-    const url   = taxon?.default_photo?.medium_url
-               || taxon?.default_photo?.square_url
-               || taxon?.default_photo?.url;
-    if (url) return { url, src: 'iNaturalist' };
-  }
-  // 2. Wikipedia
-  const title = sciName.replace(/ /g, '_');
-  const wiki  = await fetchJson(
-    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`
-  );
-  const wUrl  = wiki?.thumbnail?.source || wiki?.originalimage?.source;
-  if (wUrl) return { url: wUrl, src: 'Wikipedia' };
+// ── Photo sources ───────────────────────────────────────────────────────────
+// A species photo exists in two sizes on disk:
+//   <key>.jpg    small (about 500 px)  — lists, thumbnails, cards
+//   <key>_L.jpg  large (about 1000 px) — kiosk, liveboard, big displays
+// <key>.json holds { v, src, original, large, attr, chosen }.
+// iNaturalist serves square/small/medium/large/original variants of the
+// same photo; Wikimedia only serves standard thumbnail widths (500, 960…).
+const PHOTO_META_VERSION = 2;
 
-  return null;
+function inatSize(url, size) {
+  return url ? url.replace(/\/(square|small|medium|large|original)\.(jpe?g|png)/i, `/${size}.$2`) : url;
+}
+function inatLarge(url) { return inatSize(url, 'large'); }
+function wikiSized(url, width) {
+  if (!url) return null;
+  const clean = url.replace(/\?.*$/, '');
+  return /\/\d+px-/.test(clean) ? clean.replace(/\/\d+px-/, `/${width}px-`) : clean;
+}
+function photoSmallOf(url) {
+  if (!url) return url;
+  if (/inaturalist/.test(url)) return inatSize(url, 'medium');
+  if (/wikimedia\.org/.test(url)) return wikiSized(url, 500);
+  return url;
+}
+// Stable identity of a photo whatever its size variant, used to compare
+// a banned photo with the current main photo or a carousel entry.
+function photoId(url) {
+  if (!url) return '';
+  const inat = url.match(/inaturalist[^/]*\/photos\/(\d+)\//);
+  if (inat) return 'inat:' + inat[1];
+  const wiki = url.replace(/\?.*$/, '').match(/\/(?:\d+px-)?([^/]+)$/);
+  if (/wikimedia\.org/.test(url) && wiki) return 'wiki:' + decodeURIComponent(wiki[1]);
+  return url;
+}
+
+// Candidate main photos, best first: iNaturalist default photo, then the
+// Wikipedia page image. (The iNaturalist query used `taxon_name`, which
+// the API ignores: it never matched and every species fell back to a
+// 330 px Wikipedia thumbnail. `q` is the right parameter.)
+async function photoCandidates(sciName) {
+  const out = [];
+  const tn = encodeURIComponent(sciName);
+  const data = await fetchJson(`https://api.inaturalist.org/v1/taxa?q=${tn}&rank=species&per_page=10`);
+  const taxon = data?.results?.find(t => t.name && t.name.toLowerCase() === sciName.toLowerCase());
+  const dp = taxon?.default_photo;
+  const base = dp && (dp.medium_url || dp.url);
+  if (base) {
+    out.push({ src: 'iNaturalist', small: inatSize(base, 'medium'), large: inatSize(base, 'large'),
+               attr: dp.attribution || 'iNaturalist' });
+  }
+  const wiki = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(sciName.replace(/ /g, '_'))}`);
+  const th = wiki?.thumbnail?.source;
+  if (th) {
+    out.push({ src: 'Wikipedia', small: wikiSized(th, 500), large: wikiSized(th, 960),
+               fallback: th.replace(/\?.*$/, ''), attr: 'Wikipedia / Wikimedia Commons' });
+  }
+  return out;
+}
+
+// Kept for callers that only need one URL (first candidate, small size).
+async function resolvePhotoUrl(sciName) {
+  const c = (await photoCandidates(sciName))[0];
+  return c ? { url: c.small, src: c.src } : null;
+}
+
+async function writeAtomic(file, buf) {
+  const tmp = file + '.tmp';
+  await fsp.writeFile(tmp, buf);
+  await fsp.rename(tmp, file);
+}
+function mainPaths(sciName) {
+  const key = photoCacheKey(sciName);
+  return {
+    jpg:   path.join(PHOTO_CACHE_DIR, key + '.jpg'),
+    large: path.join(PHOTO_CACHE_DIR, key + '_L.jpg'),
+    meta:  path.join(PHOTO_CACHE_DIR, key + '.json'),
+    miss:  path.join(PHOTO_CACHE_DIR, key + '.notfound'),
+  };
+}
+async function readMeta(sciName) {
+  try { return JSON.parse(await fsp.readFile(mainPaths(sciName).meta, 'utf8')); } catch { return null; }
+}
+// Download one candidate as the main photo (small + large). Returns true
+// on success; on failure nothing on disk is touched.
+async function installMainPhoto(sciName, c, extra = {}) {
+  const P = mainPaths(sciName);
+  let small = await fetchBuffer(c.small);
+  if ((!small || small.length < 512) && c.fallback) small = await fetchBuffer(c.fallback);
+  if (!small || small.length < 512) return false;
+  let large = c.large ? await fetchBuffer(c.large) : null;
+  if (!large || large.length < 512) large = small;
+  await writeAtomic(P.large, large);
+  await writeAtomic(P.jpg, small);
+  await fsp.writeFile(P.meta, JSON.stringify({
+    v: PHOTO_META_VERSION, src: c.src, original: c.small, large: c.large || c.small,
+    attr: c.attr || c.src || '', chosen: !!extra.chosen, ts: Date.now(),
+  }));
+  fsp.unlink(P.miss).catch(() => {});
+  return true;
+}
+
+// Banned photos (hidden by the user on the species page), as photo ids.
+function getBanned(db, sciName) {
+  if (!db) return [];
+  try {
+    const row = db.prepare('SELECT banned_urls FROM photo_preferences WHERE sci_name=?').get(sciName);
+    return JSON.parse(row?.banned_urls || '[]').map(photoId);
+  } catch { return []; }
 }
 
 // Cache a photo from external URL to disk, returns local path or null
@@ -95,11 +180,6 @@ function carouselUrl(sciName, index) {
 function carouselPaths(sciName, index) {
   const base = path.join(PHOTO_CACHE_DIR, `${photoCacheKey(sciName)}_${index}`);
   return { jpg: base + '.jpg', meta: base + '.json' };
-}
-// iNaturalist serves the same photo in square/small/medium/large/original.
-// medium (500 px) looked blurry in the large carousel; large is 1024 px.
-function inatLarge(url) {
-  return url ? url.replace(/\/(square|small|medium)\.(jpe?g|png)/i, '/large.$2') : url;
 }
 async function cacheExternalPhoto(sciName, externalUrl, index) {
   if (!externalUrl) return null;
@@ -125,38 +205,67 @@ async function cacheExternalPhoto(sciName, externalUrl, index) {
 }
 
 
-// Make sure the main photo of a species is on disk, without serving it.
-// Used by the background prefetch (lib/photo-prefetch.js) so a species is
-// photographed right after its first detection instead of on first view.
-// Same files as the /api/photo route: <key>.jpg + <key>.json, or a
-// <key>.notfound marker (honoured for 7 days). Atomic write (tmp+rename)
-// so a page never streams a half-written file.
+// Make sure the main photo of a species is on disk (both sizes), without
+// serving it. Used by the /api/photo route, the background prefetch
+// (lib/photo-prefetch.js) and the "hide" action.
+//  - a photo chosen by the user is never replaced automatically;
+//  - an old-format photo (before v2: a single 330 px Wikipedia thumbnail)
+//    is upgraded once; if that fails it is kept and retried after 7 days;
+//  - "no photo" is remembered 7 days (<key>.notfound).
 const PHOTO_NEG_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-async function ensurePhotoCached(sciName) {
-  if (!sciName || !/^[a-zA-Z ]+$/.test(sciName)) return 'invalid';
-  const key = photoCacheKey(sciName);
-  const jpgPath  = path.join(PHOTO_CACHE_DIR, key + '.jpg');
-  const metaPath = path.join(PHOTO_CACHE_DIR, key + '.json');
-  const missPath = path.join(PHOTO_CACHE_DIR, key + '.notfound');
-  try { await fsp.access(jpgPath); return 'cached'; } catch {}
-  try {
-    const st = await fsp.stat(missPath);
-    if (Date.now() - st.mtimeMs < PHOTO_NEG_TTL_MS) return 'notfound';
-  } catch {}
-  const resolved = await resolvePhotoUrl(sciName);
-  if (!resolved) {
-    await fsp.writeFile(missPath, String(Date.now())).catch(() => {});
-    return 'notfound';
+const _ensureInFlight = new Map();
+function ensurePhotoCached(sciName, opts = {}) {
+  if (!sciName || !/^[a-zA-Z ]+$/.test(sciName)) return Promise.resolve('invalid');
+  const k = sciName + (opts.force ? '|force' : '');
+  if (_ensureInFlight.has(k)) return _ensureInFlight.get(k);
+  const pr = _ensurePhotoCached(sciName, opts).finally(() => _ensureInFlight.delete(k));
+  _ensureInFlight.set(k, pr);
+  return pr;
+}
+async function _ensurePhotoCached(sciName, { force = false, db = null } = {}) {
+  const P = mainPaths(sciName);
+  const meta = await readMeta(sciName);
+  let exists = false;
+  try { await fsp.access(P.jpg); exists = true; } catch {}
+  if (exists && !force) {
+    if (meta?.chosen || (meta?.v || 0) >= PHOTO_META_VERSION) return 'cached';
+    if (meta?.upgradeTried && Date.now() - meta.upgradeTried < PHOTO_NEG_TTL_MS) return 'cached';
   }
-  const buf = await fetchBuffer(resolved.url);
-  if (!buf || buf.length < 512) return 'error';
-  const tmp = jpgPath + '.tmp';
-  await fsp.writeFile(tmp, buf);
-  await fsp.rename(tmp, jpgPath);
-  await fsp.writeFile(metaPath, JSON.stringify({ src: resolved.src, original: resolved.url }));
-  fsp.unlink(missPath).catch(() => {});
-  console.log(`[photo-prefetch] ${sciName} → ${resolved.src} (${buf.length} bytes)`);
-  return 'fetched';
+  if (!exists && !force) {
+    try {
+      const st = await fsp.stat(P.miss);
+      if (Date.now() - st.mtimeMs < PHOTO_NEG_TTL_MS) return 'notfound';
+    } catch {}
+  }
+  const banned = getBanned(db || _ctxDb, sciName);
+  const candidates = (await photoCandidates(sciName))
+    .filter(c => !banned.includes(photoId(c.large)) && !banned.includes(photoId(c.small)));
+  for (const c of candidates) {
+    if (await installMainPhoto(sciName, c)) {
+      console.log(`[photo] ${sciName} → ${c.src}${exists ? ' (replaced)' : ''}`);
+      return exists ? 'upgraded' : 'fetched';
+    }
+  }
+  if (exists) {
+    // Keep the old photo; remember the attempt so we do not retry every tick.
+    try { await fsp.writeFile(P.meta, JSON.stringify({ ...(meta || {}), upgradeTried: Date.now() })); } catch {}
+    return candidates.length ? 'error' : 'cached';
+  }
+  await fsp.writeFile(P.miss, String(Date.now())).catch(() => {});
+  return candidates.length ? 'error' : 'notfound';
+}
+let _ctxDb = null;
+
+// Serve a file with a validator: the browser (and the service worker)
+// keep their copy and ask "changed?" on the next load; an unchanged photo
+// costs a 304, a changed one (new choice, upgrade) shows up everywhere.
+async function serveJpeg(req, res, file, extraHeaders = {}) {
+  const st = await fsp.stat(file);
+  const etag = `"${Math.round(st.mtimeMs).toString(36)}-${st.size.toString(36)}"`;
+  const headers = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-cache', 'ETag': etag, ...extraHeaders };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+  res.writeHead(200, { ...headers, 'Content-Length': st.size });
+  fs.createReadStream(file).pipe(res);
 }
 
 // ── species-info result cache — persisted to disk, survives restarts ──────
@@ -187,96 +296,131 @@ let _detectedSpeciesCacheTs = 0;
 function handle(req, res, pathname, ctx) {
   const { requireAuth, db, taxonomyDb, JSON_CT, BIRDNET_DIR, parseBirdnetConf, readJsonFile } = ctx;
 
-  // ── Route : GET /api/photo?sci=Pica+pica ────────────────────────────────────
-  // Cache disque → iNaturalist → Wikipedia
-  if (req.method === 'GET' && pathname === '/api/photo') {
-    const sciName = new URL(req.url, 'http://localhost').searchParams.get('sci');
+  if (!_ctxDb && ctx.db) _ctxDb = ctx.db;
 
+  // ── Route : GET /api/photo?sci=Pica+pica[&size=large] ─────────────────────
+  // Disk cache → (first time) iNaturalist → Wikipedia
+  if (req.method === 'GET' && pathname === '/api/photo') {
+    const qs = new URL(req.url, 'http://localhost').searchParams;
+    const sciName = qs.get('sci');
+    const wantLarge = qs.get('size') === 'large';
     if (!sciName || !/^[a-zA-Z ]+$/.test(sciName)) {
       res.writeHead(400); res.end('sci param required'); return true;
     }
-
-    const key      = photoCacheKey(sciName);
-    const jpgPath  = path.join(PHOTO_CACHE_DIR, key + '.jpg');
-    const metaPath = path.join(PHOTO_CACHE_DIR, key + '.json');
-    // Negative-cache marker. Without this, every visit to a page that
-    // shows an un-photographable species re-triggered the iNaturalist +
-    // Wikipedia cascade (2–5 s of HTTPS round-trips each time).
-    const missPath = path.join(PHOTO_CACHE_DIR, key + '.notfound');
-    const NEG_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-
-    // Route photo entièrement async
     (async () => {
       try {
-        // ── Cas 1 : image en cache disque ────────────────────────────────
-        try {
-          await fsp.access(jpgPath);
-          // Le fichier existe
-          let meta = { src: 'cache' };
-          try { meta = JSON.parse(await fsp.readFile(metaPath, 'utf8')); } catch(e) {}
-          res.writeHead(200, {
-            'Content-Type':  'image/jpeg',
-            'Cache-Control': 'public, max-age=2592000',
-            'X-Photo-Source': meta.src || 'cache',
-          });
-          fs.createReadStream(jpgPath).pipe(res);
-          return;
-        } catch(e) { /* pas en cache, on résout */ }
-
-        // ── Cas 1b : negative cache (no photo found within last 7 days) ──
-        try {
-          const st = await fsp.stat(missPath);
-          if (Date.now() - st.mtimeMs < NEG_TTL_MS) {
-            res.writeHead(404, {
-              'Cache-Control': 'public, max-age=86400',
-              'X-Photo-Source': 'cache-miss',
-            });
+        const P = mainPaths(sciName);
+        let have = false;
+        try { await fsp.access(P.jpg); have = true; } catch {}
+        if (!have) {
+          const r = await ensurePhotoCached(sciName, { db });
+          if (r !== 'fetched') {
+            res.writeHead(404, { 'Cache-Control': 'public, max-age=3600', 'X-Photo-Source': 'cache-miss' });
             res.end('no photo found');
             return;
           }
-          // Marker is stale — fall through to re-resolve (maybe the
-          // species got photographed since).
-        } catch(e) { /* no marker, resolve normally */ }
-
-        // ── Cas 2 : résoudre + télécharger + mettre en cache ─────────────
-        const resolved = await resolvePhotoUrl(sciName);
-        if (!resolved) {
-          // Write the negative-cache marker so subsequent requests skip
-          // the cascade. fire-and-forget; failure isn't worth crashing the
-          // request over.
-          fsp.writeFile(missPath, String(Date.now())).catch(() => {});
-          res.writeHead(404, {
-            'Cache-Control': 'public, max-age=86400',
-            'X-Photo-Source': 'cache-miss-new',
-          });
-          res.end('no photo found');
-          return;
+        } else {
+          // Old-format photo: upgrade in the background, serve what we have now.
+          ensurePhotoCached(sciName, { db }).catch(() => {});
         }
-
-        const imgBuf = await fetchBuffer(resolved.url);
-        if (!imgBuf || imgBuf.length < 512) {
-          res.writeHead(502); res.end('image fetch failed'); return true;
-        }
-
-        // Sauvegarder sur disque (async)
-        await fsp.writeFile(jpgPath, imgBuf);
-        await fsp.writeFile(metaPath, JSON.stringify({ src: resolved.src, original: resolved.url }));
-        // Clear any stale negative-cache marker now that we have a photo.
-        fsp.unlink(missPath).catch(() => {});
-        console.log(`[photo-cache] ${sciName} → ${resolved.src} (${imgBuf.length} bytes)`);
-
-        res.writeHead(200, {
-          'Content-Type':   'image/jpeg',
-          'Content-Length': imgBuf.length,
-          'Cache-Control':  'public, max-age=2592000',
-          'X-Photo-Source': resolved.src,
-        });
-        res.end(imgBuf);
+        let file = P.jpg;
+        if (wantLarge) { try { await fsp.access(P.large); file = P.large; } catch {} }
+        const meta = await readMeta(sciName);
+        await serveJpeg(req, res, file, { 'X-Photo-Source': meta?.src || 'cache' });
       } catch(e) {
         console.error('[photo]', e.message);
         if (!res.headersSent) { res.writeHead(500); res.end(); }
       }
     })();
+    return true;
+  }
+
+  // ── Route : GET /api/photo-meta?sci=Pica+pica ─────────────────────────────
+  // Credit line of the main photo, for the large displays.
+  if (req.method === 'GET' && pathname === '/api/photo-meta') {
+    const sciName = new URL(req.url, 'http://localhost').searchParams.get('sci');
+    if (!sciName || !/^[a-zA-Z ]+$/.test(sciName)) {
+      res.writeHead(400, JSON_CT); res.end('{"error":"sci required"}'); return true;
+    }
+    (async () => {
+      const meta = await readMeta(sciName);
+      res.writeHead(200, { ...JSON_CT, 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ attr: meta?.attr || (meta?.src === 'Wikipedia' ? 'Wikipedia / Wikimedia Commons' : meta?.src || ''),
+                               src: meta?.src || '', chosen: !!meta?.chosen }));
+    })();
+    return true;
+  }
+
+  // ── Route : GET /api/photo-pref?sci=Pica+pica ─────────────────────────────
+  if (req.method === 'GET' && pathname === '/api/photo-pref') {
+    const sci = new URL(req.url, 'http://localhost').searchParams.get('sci');
+    if (!sci) { res.writeHead(400, JSON_CT); res.end('{"error":"sci required"}'); return true; }
+    (async () => {
+      let banned = [];
+      try { banned = JSON.parse(db.prepare('SELECT banned_urls FROM photo_preferences WHERE sci_name=?').get(sci)?.banned_urls || '[]'); } catch {}
+      const meta = await readMeta(sci);
+      res.writeHead(200, JSON_CT);
+      res.end(JSON.stringify({ banned, chosen: meta?.chosen ? meta.large : null, main: meta?.large || null }));
+    })();
+    return true;
+  }
+
+  // ── Route : POST /api/photo-pref ──────────────────────────────────────────
+  // The single place where the user manages photos (species page):
+  //   { sci_name, action: 'use',   photo_url, attr } → becomes the main photo on every page
+  //   { sci_name, action: 'ban',   photo_url }       → hidden for good; main photo replaced if it was this one
+  //   { sci_name, action: 'reset' }                  → no hidden photo, automatic choice again
+  // photo_url is the photo's source URL (iNaturalist / Wikimedia).
+  if (req.method === 'POST' && pathname === '/api/photo-pref') {
+    if (!requireAuth(req, res)) return true;
+    let body = '';
+    req.on('data', chunk => { body += chunk; if (body.length > 1e5) req.destroy(); });
+    req.on('end', async () => {
+      try {
+        const { sci_name, action, photo_url, attr } = JSON.parse(body || '{}');
+        if (!sci_name || !/^[a-zA-Z ]+$/.test(sci_name)) { res.writeHead(400, JSON_CT); res.end('{"error":"sci_name required"}'); return; }
+        if (photo_url && !/^https:\/\/([a-z0-9-]+\.)*(inaturalist\.org|amazonaws\.com|wikimedia\.org)\//.test(photo_url)) {
+          res.writeHead(400, JSON_CT); res.end('{"error":"unsupported photo_url"}'); return;
+        }
+        let banned = [];
+        try { banned = JSON.parse(db.prepare('SELECT banned_urls FROM photo_preferences WHERE sci_name=?').get(sci_name)?.banned_urls || '[]'); } catch {}
+        const save = () => ctx.dbWrite.prepare(`INSERT OR REPLACE INTO photo_preferences (sci_name, preferred_idx, banned_urls, updated_at)
+          VALUES (?, 0, ?, datetime('now'))`).run(sci_name, JSON.stringify(banned));
+        let mainChanged = false;
+
+        if (action === 'use' && photo_url) {
+          banned = banned.filter(u => photoId(u) !== photoId(photo_url));
+          save();
+          mainChanged = await installMainPhoto(sci_name, {
+            src: /inaturalist/.test(photo_url) ? 'iNaturalist' : 'Wikipedia',
+            small: photoSmallOf(photo_url), large: photo_url, fallback: photo_url,
+            attr: attr || '',
+          }, { chosen: true });
+          if (!mainChanged) { res.writeHead(502, JSON_CT); res.end('{"error":"download failed"}'); return; }
+        } else if (action === 'ban' && photo_url) {
+          if (!banned.some(u => photoId(u) === photoId(photo_url))) banned.push(photo_url);
+          save();
+          const meta = await readMeta(sci_name);
+          if (meta && [meta.original, meta.large].some(u => photoId(u) === photoId(photo_url))) {
+            const r = await ensurePhotoCached(sci_name, { force: true, db });
+            mainChanged = r === 'fetched' || r === 'upgraded';
+          }
+        } else if (action === 'reset') {
+          banned = [];
+          save();
+          const r = await ensurePhotoCached(sci_name, { force: true, db });
+          mainChanged = r === 'fetched' || r === 'upgraded';
+        } else {
+          res.writeHead(400, JSON_CT); res.end('{"error":"unknown action"}'); return;
+        }
+        // Drop the cached species-info so the carousel reflects the change.
+        for (const k of [..._speciesInfoCache.keys()]) if (k.includes(`|${sci_name}|`)) _speciesInfoCache.delete(k);
+        res.writeHead(200, JSON_CT);
+        res.end(JSON.stringify({ ok: true, banned, mainChanged }));
+      } catch(e) {
+        if (!res.headersSent) { res.writeHead(500, JSON_CT); res.end(JSON.stringify({ error: e.message })); }
+      }
+    });
     return true;
   }
 
@@ -294,19 +438,14 @@ function handle(req, res, pathname, ctx) {
       const jpgPath = carouselPaths(sciName, idx).jpg;
       try {
         await fsp.access(jpgPath);
-        res.writeHead(200, {
-          'Content-Type': 'image/jpeg',
-          'Cache-Control': 'public, max-age=2592000',
-        });
-        fs.createReadStream(jpgPath).pipe(res);
+        await serveJpeg(req, res, jpgPath);
       } catch {
         const fallback = path.join(PHOTO_CACHE_DIR, `${key}.jpg`);
         try {
           await fsp.access(fallback);
-          res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=2592000' });
-          fs.createReadStream(fallback).pipe(res);
+          await serveJpeg(req, res, fallback);
         } catch {
-          res.writeHead(404); res.end('photo not found');
+          if (!res.headersSent) { res.writeHead(404); res.end('photo not found'); }
         }
       }
     })();
@@ -329,6 +468,7 @@ function handle(req, res, pathname, ctx) {
         let deleted = false;
         try { await fsp.unlink(jpgPath); deleted = true; } catch(e) {}
         try { await fsp.unlink(metaPath); } catch(e) {}
+        try { await fsp.unlink(path.join(PHOTO_CACHE_DIR, key + '_L.jpg')); } catch(e) {}
         console.log(`[photo-cache] Deleted: ${sciName} (${deleted ? 'found' : 'not cached'})`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, deleted }));
@@ -425,17 +565,25 @@ function handle(req, res, pathname, ctx) {
     (async () => {
       try {
         // Check cache first — use sciName only (photos/taxonomy are lang-independent)
-        // v2: carousel photos moved to large size + own file for index 0
-        const infoCacheKey = `v2|${sciName}|${infoLang}`;
+        // v3: carousel photos large + own file for index 0 + source URL (orig)
+        const infoCacheKey = `v3|${sciName}|${infoLang}`;
+        const _banned = getBanned(db, sciName);
+        const sendInfo = (jsonStr) => {
+          let out = jsonStr;
+          if (_banned.length) {
+            try { const o = JSON.parse(jsonStr); o.photos = (o.photos || []).filter(p => !_banned.includes(photoId(p.orig))); out = JSON.stringify(o); } catch {}
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+          res.end(out);
+        };
         const infoCached = _speciesInfoCache.get(infoCacheKey);
         if (infoCached && (Date.now() - infoCached.ts) < SPECIES_INFO_TTL) {
-          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' });
-          res.end(infoCached.json);
+          sendInfo(infoCached.json);
           return;
         }
         // Also check other lang variant — reuse photos/taxonomy, just fetch missing summary
         const altLang = infoLang === 'en' ? 'fr' : 'en';
-        const altCached = _speciesInfoCache.get(`${sciName}|${altLang}`);
+        const altCached = _speciesInfoCache.get(`v3|${sciName}|${altLang}`);
 
         const result = { photos: [], summary: '', summaryFr: '', habitat: '', range: '', conservation: '', family: '', order: '', wingspan: '', size: '', diet: '' };
         const tn = encodeURIComponent(sciName);
@@ -464,8 +612,7 @@ function handle(req, res, pathname, ctx) {
             }
             const jsonStr = JSON.stringify(result);
             _speciesInfoCache.set(infoCacheKey, { json: jsonStr, ts: Date.now() });
-            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' });
-            res.end(jsonStr);
+            sendInfo(jsonStr);
             return;
           } catch(e) { /* fallthrough to full fetch */ }
         }
@@ -521,8 +668,9 @@ function handle(req, res, pathname, ctx) {
         );
         if (wiki) {
           result.summary = wiki.extract || '';
-          if (wiki.originalimage?.source && result.photos.length < 10) {
-            result.photos.push({ url: wiki.originalimage.source, attr: 'Wikipedia', src: 'Wikipedia' });
+          // 960 px Wikimedia thumbnail (the "original" can be a multi-MB file)
+          if (wiki.thumbnail?.source && result.photos.length < 10) {
+            result.photos.push({ url: wikiSized(wiki.thumbnail.source, 960), attr: 'Wikipedia / Wikimedia Commons', src: 'Wikipedia' });
           }
         }
 
@@ -581,11 +729,11 @@ function handle(req, res, pathname, ctx) {
           // If already cached on disk from this same source, use local URL
           try {
             if (fs.existsSync(jpgPath) && JSON.parse(fs.readFileSync(metaPath, 'utf8')).original === p.url) {
-              return { url: carouselUrl(sciName, i), attr: p.attr, src: p.src };
+              return { url: carouselUrl(sciName, i), attr: p.attr, src: p.src, orig: p.url };
             }
           } catch {}
           // Not yet cached — use external URL now, cache in background
-          return { url: p.url, attr: p.attr, src: p.src };
+          return { url: p.url, attr: p.attr, src: p.src, orig: p.url };
         });
         const jsonStr = JSON.stringify(result);
         // Only cache if we got meaningful data (at least 1 photo or a summary)
@@ -599,17 +747,13 @@ function handle(req, res, pathname, ctx) {
             // Update cache with local URLs once all photos are downloaded
             const updated = photosToCache.map((p, i) => ({
               url: carouselUrl(sciName, i),
-              attr: p.attr, src: p.src
+              attr: p.attr, src: p.src, orig: p.url
             }));
             const updatedResult = JSON.parse(jsonStr);
             updatedResult.photos = updated;
             _speciesInfoCache.set(infoCacheKey, { json: JSON.stringify(updatedResult), ts: Date.now() });
           }).catch(() => {});
-        res.writeHead(200, {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'public, max-age=86400',
-        });
-        res.end(jsonStr);
+        sendInfo(jsonStr);
       } catch(e) {
         console.error('[species-info]', e.message);
         if (!res.headersSent) {
@@ -703,4 +847,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached };
+module.exports = { handle, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached, photoId, inatSize, wikiSized, photoSmallOf };
