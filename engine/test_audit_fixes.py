@@ -165,6 +165,16 @@ class DashboardKeys(unittest.TestCase):
         e._overlay_station({"BIRDWEATHER_ID": ""})
         self.assertFalse(e.config["birdweather"]["enabled"])
 
+    def test_birdweather_token_is_not_replaced_by_the_public_number(self):
+        e = make_engine()
+        e.config["birdweather"] = {"station_id": "tok3n", "enabled": True}
+        for value in ("1234", "other", ""):
+            e._overlay_station({"BIRDWEATHER_ID": value})
+            self.assertEqual(e.config["birdweather"], {"station_id": "tok3n", "enabled": True})
+        e.config["birdweather"] = {}
+        e._overlay_station({"BIRDWEATHER_ID": "1234"})
+        self.assertFalse(e.config["birdweather"]["enabled"])
+
     def test_zero_position_never_overrides_a_real_one(self):
         e = make_engine()
         e._overlay_station({"LATITUDE": "0.0000", "LONGITUDE": "0.0000"})

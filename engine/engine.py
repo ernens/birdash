@@ -1361,15 +1361,21 @@ class BirdEngine:
             if (station.get("latitude"), station.get("longitude")) != (lat, lon):
                 log.info("Station position updated from birdnet.conf")
             station["latitude"], station["longitude"] = lat, lon
+        # Uploading takes the station's token. The dashboard field often holds
+        # the public number instead (it also builds the link to the station
+        # page), so a token already set in config.toml always wins.
+        bw = self.config.setdefault("birdweather", {})
+        if bw.get("station_id") and not getattr(self, "_bw_from_conf", False):
+            return
         bw_id = (conf.get("BIRDWEATHER_ID") or "").strip()
-        if bw_id:
-            bw = self.config.setdefault("birdweather", {})
-            bw["station_id"], bw["enabled"] = bw_id, True
-            self._bw_from_conf = True
-        elif getattr(self, "_bw_from_conf", False):
-            # Cleared in the dashboard: stop uploading right away.
-            self.config["birdweather"]["enabled"] = False
-            self._bw_from_conf = False
+        if bw_id.isdigit():
+            if not getattr(self, "_bw_number_warned", False):
+                self._bw_number_warned = True
+                log.warning("BirdWeather: %s is a station number; uploading "
+                            "needs the station token", bw_id)
+            bw_id = ""
+        bw["station_id"], bw["enabled"] = bw_id, bool(bw_id)
+        self._bw_from_conf = bool(bw_id)
 
     def _check_model_change(self):
         """Hot-reload birdnet.conf each loop: threshold overlays, model swaps,

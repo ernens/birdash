@@ -19,7 +19,7 @@ log = logging.getLogger("birdengine")
 def upload_to_birdweather(wav_path, detections, config):
     """Upload soundscape + detections to BirdWeather API."""
     bw = config.get("birdweather", {})
-    # Filled from birdnet.conf (BIRDWEATHER_ID) by BirdEngine._overlay_station.
+    # From config.toml, else BIRDWEATHER_ID (see BirdEngine._overlay_station).
     station_id = bw.get("station_id", "")
     if not station_id or not bw.get("enabled", False) or not detections:
         return

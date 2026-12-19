@@ -5,8 +5,10 @@ All notable changes to BirdStation are documented here.
 ## [1.56.0] — 2026-12-19
 
 Fixes from a full audit of the station. **Two things will look different after
-the update**: daily counts drop, because one song now counts once, and the web
-terminal asks you to sign in.
+the update**: daily counts change, and the web terminal asks you to sign in.
+Counts drop a lot on stations that had no per-species cooldown, because one
+song now counts once. With two models and the cooldown already on, they can
+rise: Perch detections that a refused candidate used to hide are now kept.
 
 ### Changed — one song is one detection
 
