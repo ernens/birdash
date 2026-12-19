@@ -3029,7 +3029,7 @@
     .badge-recommended { background:rgba(90,158,58,.15); color:var(--accent); }
     .badge-advanced { background:rgba(200,168,75,.15); color:#c8a84b; }
     .badge-experimental { background:rgba(168,92,58,.15); color:#a85c3a; }
-    .save-bar { position:sticky; bottom:0; background:var(--bg-body); padding:1rem 0; border-top:1px solid var(--border); display:flex; gap:1rem; align-items:center; flex-wrap:wrap; z-index:10; }
+    .save-bar { position:sticky; bottom:0; background:var(--bg-page); /* --bg-body never existed: the bar was transparent over the settings */ padding:1rem 0; border-top:1px solid var(--border); display:flex; gap:1rem; align-items:center; flex-wrap:wrap; z-index:10; }
     .btn-save { background:var(--accent); color:var(--on-accent); border:none; border-radius:8px; padding:.7rem 2rem; font-size:1rem; font-weight:600; cursor:pointer; transition:opacity .2s; }
     .btn-save:hover { opacity:.9; }
     .btn-save:disabled { opacity:.5; cursor:not-allowed; }

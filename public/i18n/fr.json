@@ -1916,6 +1916,8 @@
   "activity_tooltip": "Nombre total de détections (fenêtres d'analyse de 3 secondes avec un score de confiance au-dessus du seuil). Mesure le volume acoustique, pas la diversité.",
   "top_species_tooltip": "Classées par nombre total de détections (volume acoustique, pas fiabilité). Les espèces très vocales ou détectées dans de nombreuses fenêtres d'analyse apparaissent en tête.",
   "avg_confidence_multimodel": "Non affiché en mode multi-modèle (BirdNET et Perch utilisent des échelles de confiance incomparables). Voir l'onglet Modèles pour les détails par modèle.",
+  "top_by_confidence_hint": "Espèces avec au moins 10 détections sur la période.",
+  "avg_confidence_multimodel_short": "BirdNET et Perch notent sur des échelles différentes : comparez plutôt dans l'onglet Modèles.",
   "first": "Premier",
   "last": "Dernier",
   "update_cat_feat": "Nouvelles fonctionnalités",

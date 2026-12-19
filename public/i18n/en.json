@@ -1914,6 +1914,8 @@
   "activity_tooltip": "Total number of detections (3-second analysis windows scoring above the confidence threshold). Measures acoustic volume, not diversity.",
   "top_species_tooltip": "Ranked by total detection count (acoustic volume, not reliability). Highly vocal species or those detected in many analysis windows rank highest.",
   "avg_confidence_multimodel": "Not shown in multi-model mode (BirdNET and Perch use incomparable confidence scales). See the Models tab for per-model details.",
+  "top_by_confidence_hint": "Species with at least 10 detections in the period.",
+  "avg_confidence_multimodel_short": "BirdNET and Perch score on different scales: compare them in the Models tab instead.",
   "first": "First",
   "last": "Last",
   "update_cat_feat": "New features",

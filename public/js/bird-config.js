@@ -83,7 +83,6 @@ const BIRD_CONFIG = {
     { section: 'nav_sec_system', icon: 'settings', items: [
       { id: 'settings',     icon: 'settings', file: 'settings.html'    },
       { id: 'system',       icon: 'monitor', file: 'system.html'      },
-      { id: 'log',          icon: 'scroll-text', file: 'log.html'     },
       { id: 'purge',        icon: 'trash-2', file: 'purge.html'       },
     ]},
   ],

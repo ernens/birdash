@@ -71,7 +71,6 @@
               <div class="kpi-card"><div class="kpi-value">{{kpis.total}}</div><div class="kpi-label">{{t('all_time')}} ({{t('detections')}})</div></div>
               <div class="kpi-card"><div class="kpi-value amber">{{kpis.sp}}</div><div class="kpi-label">{{t('sys_species_distinct')}}</div></div>
               <div v-if="!isMultiModel" class="kpi-card"><div class="kpi-value blue">{{kpis.avgConf}}%</div><div class="kpi-label">{{t('avg_confidence')}}</div></div>
-              <div v-else class="kpi-card" :title="t('avg_confidence_multimodel')"><div class="kpi-value blue" style="opacity:.4;">—</div><div class="kpi-label" style="opacity:.6;">{{t('avg_confidence')}}</div></div>
               <div class="kpi-card"><div class="kpi-value">{{kpis.perDay}}</div><div class="kpi-label">{{t('detections')}} {{t('per_day_avg')}}</div></div>
               <div class="kpi-card"><div class="kpi-value">{{kpis.days}}</div><div class="kpi-label">{{t('sys_days_recorded')}}</div></div>
               <div class="kpi-card"><div class="kpi-value amber">{{kpis.maxConf}}%</div><div class="kpi-label">{{t('max_confidence')}}</div></div>
@@ -114,6 +113,7 @@
 
             <div class="card">
               <div class="card-title">{{t('top_by_confidence')}}</div>
+              <div class="card-hint">{{t('top_by_confidence_hint')}}<template v-if="isMultiModel"><br>{{t('avg_confidence_multimodel_short')}}</template></div>
               <div v-if="topConf.loading" class="spinner"><div></div><div></div><div></div></div>
               <div v-else>
                 <div v-for="(r,i) in topConf.rows" :key="r.Com_Name"

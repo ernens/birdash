@@ -1914,6 +1914,8 @@
   "activity_tooltip": "Gesamtzahl der Erkennungen (3-Sekunden-Analysefenster über dem Konfidenzschwellenwert). Misst das akustische Volumen, nicht die Vielfalt.",
   "top_species_tooltip": "Sortiert nach Gesamtzahl der Erkennungen (akustisches Volumen, nicht Zuverlässigkeit). Sehr lautstarke Arten stehen oben.",
   "avg_confidence_multimodel": "Im Multi-Modell-Modus nicht angezeigt (BirdNET und Perch verwenden inkompatible Konfidenzskalen). Siehe Modelle-Tab für Details pro Modell.",
+  "top_by_confidence_hint": "Arten mit mindestens 10 Erkennungen im Zeitraum.",
+  "avg_confidence_multimodel_short": "BirdNET und Perch bewerten auf unterschiedlichen Skalen: Vergleiche besser im Tab Modelle.",
   "first": "Erste",
   "last": "Letzte",
   "update_cat_feat": "Neue Funktionen",

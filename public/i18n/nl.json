@@ -1914,6 +1914,8 @@
   "activity_tooltip": "Totaal aantal detecties (3-seconden analysevensters boven de betrouwbaarheidsdrempel). Meet akoestisch volume, niet diversiteit.",
   "top_species_tooltip": "Gerangschikt op totaal aantal detecties (akoestisch volume, niet betrouwbaarheid). Zeer vocale soorten staan bovenaan.",
   "avg_confidence_multimodel": "Niet weergegeven in multi-model modus (BirdNET en Perch gebruiken onvergelijkbare betrouwbaarheidsschalen). Zie Modellen-tab voor details per model.",
+  "top_by_confidence_hint": "Soorten met minstens 10 detecties in de periode.",
+  "avg_confidence_multimodel_short": "BirdNET en Perch scoren op verschillende schalen: vergelijk liever in het tabblad Modellen.",
   "first": "Eerste",
   "last": "Laatste",
   "update_cat_feat": "Nieuwe functies",

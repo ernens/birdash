@@ -4826,3 +4826,6 @@ button.kpi-card {
 }
 .kpi-card--link.kpi-card--down::after { content: '\2193'; }
 .kpi-card--link:hover::after { color: var(--kpi-tone); opacity: 1; }
+
+/* One-line explanation under a card title. */
+.card-hint { font-size: .72rem; color: var(--text-muted); margin: -.35rem 0 .6rem; line-height: 1.4; }
