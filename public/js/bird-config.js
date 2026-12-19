@@ -52,10 +52,9 @@ const BIRD_CONFIG = {
       { id: 'overview',     icon: 'layout-dashboard', file: 'overview.html'     },
       { id: 'today',        icon: 'calendar-days', file: 'today.html'        },
     ]},
+    // One wall screen (list or mosaic layout, switch on the screen itself)
     { section: 'nav_sec_realtime', icon: 'circle-dot', items: [
-      { id: 'dashboard',       icon: 'zap', file: 'dashboard.html'   },
       { id: 'liveboard',       icon: 'monitor', file: 'liveboard.html'  },
-      { id: 'dashboard_kiosk', icon: 'activity', file: 'dashboard-kiosk.html' },
       { id: 'spectrogram',     icon: 'radio', file: 'spectrogram.html'  },
     ]},
     { section: 'nav_sec_history', icon: 'history', items: [
@@ -71,19 +70,21 @@ const BIRD_CONFIG = {
       { id: 'recordings',   icon: 'music', file: 'recordings.html'   },
       { id: 'favorites',    icon: 'star', file: 'favorites.html'    },
     ]},
+    // Trends = Statistics + Biodiversity + Seasons (tabs on those pages);
+    // Quality & models = quality.html + the Models tab of stats.html.
     { section: 'nav_sec_indicators', icon: 'trending-up', items: [
-      { id: 'quality',      icon: 'shield-check', file: 'quality.html'   },
-      { id: 'weather',      icon: 'cloud-sun', file: 'weather.html'     },
       { id: 'stats',        icon: 'trending-up', file: 'stats.html'        },
-      { id: 'analyses',     icon: 'microscope', file: 'analyses.html'     },
-      { id: 'models',       icon: 'cpu', file: 'stats.html?tab=models' },
-      { id: 'comparison',   icon: 'git-compare', file: 'comparison.html'  },
-      { id: 'compare',      icon: 'split', file: 'compare.html'      },
       { id: 'phenology',    icon: 'calendar-days', file: 'phenology.html'    },
+      { id: 'weather',      icon: 'cloud-sun', file: 'weather.html'     },
+      { id: 'compare',      icon: 'split', file: 'compare.html'      },
+      { id: 'analyses',     icon: 'microscope', file: 'analyses.html'     },
+      { id: 'quality',      icon: 'shield-check', file: 'quality.html'   },
     ]},
+    // Live processing (ex-Bird Flow) sits with the other station tools.
     { section: 'nav_sec_system', icon: 'settings', items: [
       { id: 'settings',     icon: 'settings', file: 'settings.html'    },
       { id: 'system',       icon: 'monitor', file: 'system.html'      },
+      { id: 'dashboard',    icon: 'zap', file: 'dashboard.html'   },
       { id: 'purge',        icon: 'trash-2', file: 'purge.html'       },
     ]},
   ],

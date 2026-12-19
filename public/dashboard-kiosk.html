@@ -191,6 +191,10 @@
           <div class="k-brand-sub">{{siteName}}</div>
         </div>
       </div>
+      <div class="wall-switch" role="group" :aria-label="t('wall_layout')">
+        <a href="liveboard.html" class="wall-switch-btn">{{t('wall_list')}}</a>
+        <a href="dashboard-kiosk.html" class="wall-switch-btn active">{{t('wall_mosaic')}}</a>
+      </div>
       <div class="k-clock">
         <div class="k-time">{{clock}}</div>
         <div class="k-date">{{dateStr}}</div>

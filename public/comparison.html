@@ -21,7 +21,12 @@
 </head>
 <body>
 <div id="app" v-cloak>
-  <birdash-shell page="comparison" :title="t('nav_seasons')">
+  <birdash-shell page="stats" :title="t('nav_seasons')">
+    <div class="gallery-tabs">
+      <a href="stats.html" class="gallery-tab"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
+      <a href="biodiversity.html" class="gallery-tab"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
+      <a href="comparison.html" class="gallery-tab active"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
+    </div>
 
     <!-- Season selector -->
     <div class="ssn-nav">

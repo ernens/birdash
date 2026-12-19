@@ -29,11 +29,20 @@
   <birdash-shell page="stats" :title="tab==='stats' ? t('nav_stats') : t('nav_models')">
 
     <!-- Tab switcher -->
+    <!-- Trends tabs, or Quality & models tabs when showing the models view -->
+    <template v-if="tab==='models'">
     <div class="gallery-tabs">
-      <button class="gallery-tab" :class="{active: tab==='stats'}" @click="switchTab('stats')"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</button>
-      <button class="gallery-tab" :class="{active: tab==='models'}" @click="switchTab('models')"><bird-icon name="cpu" :size="14"></bird-icon> {{t('nav_models')}}</button>
-      <a href="biodiversity.html" class="gallery-tab"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
+      <a href="quality.html" class="gallery-tab"><bird-icon name="shield-check" :size="14"></bird-icon> {{t('quality_tab_quality')}}</a>
+      <a href="stats.html?tab=models" class="gallery-tab active"><bird-icon name="cpu" :size="14"></bird-icon> {{t('nav_models')}}</a>
     </div>
+    </template>
+    <template v-else>
+    <div class="gallery-tabs">
+      <a href="stats.html" class="gallery-tab active"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
+      <a href="biodiversity.html" class="gallery-tab"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
+      <a href="comparison.html" class="gallery-tab"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
+    </div>
+    </template>
 
     <!-- ═══════════════════════════════════════════════════════════
          TAB 1: STATISTIQUES

@@ -517,10 +517,11 @@
     timeline:     'tl_title',
     recent:       'nav_recent',
     detections:   'nav_detections',
-    species:      'nav_species',
+    species:      'nav_species_page',
     biodiversity: 'nav_biodiversity',
     rarities:     'nav_rarities',
-    stats:        'nav_stats',
+    stats:        'nav_trends',
+    compare:      'nav_compare',
     analyses:     'nav_analyses',
     models:       'nav_models',
     review:       'nav_review',
@@ -2466,7 +2467,7 @@
     <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>
     <a href="today.html" class="mob-nav-item" :class="{active: currentPage==='today'}" data-testid="mobile-nav-today"><span class="mob-nav-icon"><bird-icon name="calendar-days" :size="20" ></bird-icon></span>{{t('nav_today')}}</a>
     <a href="species.html" class="mob-nav-item" :class="{active: currentPage==='species'}" data-testid="mobile-nav-species"><span class="mob-nav-icon"><bird-icon name="bird" :size="20" ></bird-icon></span>{{t('nav_species')}}</a>
-    <a href="stats.html" class="mob-nav-item" :class="{active: currentPage==='stats'}" data-testid="mobile-nav-stats"><span class="mob-nav-icon"><bird-icon name="trending-up" :size="20"></bird-icon></span>{{t('nav_stats')}}</a>
+    <a href="stats.html" class="mob-nav-item" :class="{active: currentPage==='stats'}" data-testid="mobile-nav-stats"><span class="mob-nav-icon"><bird-icon name="trending-up" :size="20"></bird-icon></span>{{t('nav_trends')}}</a>
     <button class="mob-nav-item" :class="{active: drawerOpen}" @click="toggleDrawer" data-testid="mobile-nav-more"><span class="mob-nav-icon"><bird-icon name="menu" :size="20" ></bird-icon></span>{{t('nav_more')}}</button>
   </nav>
   <transition name="drawer">

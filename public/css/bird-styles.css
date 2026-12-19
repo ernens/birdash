@@ -4842,5 +4842,13 @@ button.kpi-card {
   font: 400 .78rem/1.45 var(--font-body); white-space: normal; text-align: left;
 }
 
+/* Wall screen layout switch (liveboard ⇄ kiosk). Discreet: these are
+   display screens, the switch is for whoever sets them up. */
+.wall-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--bg-card2);
+  border: 1px solid var(--border); margin-left: auto; margin-right: 1rem; align-self: center; opacity: .55; transition: opacity .2s; }
+.wall-switch:hover, .wall-switch:focus-within { opacity: 1; }
+.wall-switch-btn { font-size: .72rem; padding: .2rem .6rem; border-radius: 6px; color: var(--text-muted); text-decoration: none; }
+.wall-switch-btn.active { background: var(--bg-card); color: var(--text-main); font-weight: 600; }
+
 /* One-line explanation under a card title. */
 .card-hint { font-size: .72rem; color: var(--text-muted); margin: -.35rem 0 .6rem; line-height: 1.4; }

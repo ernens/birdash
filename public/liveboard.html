@@ -108,6 +108,10 @@
           <div class="d-brand-sub">{{siteName}}</div>
         </div>
       </div>
+      <div class="wall-switch" role="group" :aria-label="t('wall_layout')">
+        <a href="liveboard.html" class="wall-switch-btn active">{{t('wall_list')}}</a>
+        <a href="dashboard-kiosk.html" class="wall-switch-btn">{{t('wall_mosaic')}}</a>
+      </div>
       <div class="d-clock">
         <div class="d-time">{{clock}}</div>
         <div class="d-date">{{dateStr}}</div>
