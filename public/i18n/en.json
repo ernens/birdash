@@ -2183,5 +2183,11 @@
   "next_day": "Next day",
   "choose_date": "Choose a date",
   "purge_trash_one": "Move to trash",
-  "purge_restore_one": "Restore"
+  "purge_restore_one": "Restore",
+  "rn_title": "Versions and release notes",
+  "rn_open": "see versions and release notes",
+  "rn_installed": "installed",
+  "rn_choose": "Choose a version",
+  "rn_error": "Release notes could not be loaded. Check the connection to the station, then open this window again.",
+  "rn_on_github": "View on GitHub"
 }

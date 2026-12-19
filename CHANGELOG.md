@@ -2,63 +2,65 @@
 
 All notable changes to BirdStation are documented here.
 
-## [1.56.0] — 2026-12-19
+## [1.57.0] — 2026-12-19
 
-Fixes from a full audit of the station. **Two things will look different after
-the update**: daily counts change, and the web terminal asks you to sign in.
-Counts drop a lot on stations that had no per-species cooldown, because one
-song now counts once. With two models and the cooldown already on, they can
-rise: Perch detections that a refused candidate used to hide are now kept.
+### Added — release notes one click away
 
-### Changed — one song is one detection
-
-* The engine wrote one row per 3-second window, so a bird singing for 45 s
-  counted 18 times. Successive windows of the same species are now merged into
-  one detection, the most confident one. The gap (15 s) is adjustable in
-  Settings → Detection, and −1 restores the old behaviour. Existing rows are
-  left alone: do not compare counts across the date of the update.
-* The per-species cooldown now follows the time of the recording, is separate
-  for each model, and only starts once a detection is really written. A Perch
-  candidate refused by the double check no longer hides the next genuine one.
-* The voice and dog filters analyse the whole recording. They only covered the
-  first 2.9 s of 45.
-* The geographic filter uses BirdNET's calendar (four weeks a month) instead
-  of ISO weeks, which were up to four weeks off in autumn.
-* Species that eBird and BirdNET name differently (wren, jackdaw, goshawk…)
-  pass the eBird filter and are no longer reported as rare.
-
-### Security
-
-* The web terminal requires a signed-in session, whatever `AUTH_MODE` says, and
-  is not started by new installs.
-* `GET /api/settings` and `GET /api/apprise` no longer return passwords, keys or
-  tokens. If your network is shared, renew them: earlier versions exposed them.
-* Writes sent by another website are refused, as are line breaks in settings
-  and recursive SQL.
-* `public-read` mode works: pages could not load their data.
+- Click the version number in the header to see every version and what changed in it. On a phone, it is in the menu, next to the station name.
+- The notes ship with the code, so they also open without Internet access.
 
 ### Fixed
 
-* New installs: position and BirdWeather ID are read from the place where the
-  installer and the dashboard write them. Analysis waits for a position instead
-  of using 0°/0°.
-* The setup wizard saves the voice and dog filters under the right names, and
-  recommends a Perch model that exists. Choices made with it are carried over.
-* Notifications no longer go silent from midnight until the hour of the last
-  detection of the day before. Favourites work, and each rule works whatever
-  the others are set to.
-* Daily totals include the last minutes of each day.
-* Detections rejected by hand are left out of every page, and these queries are
-  much faster on large databases.
-* The backlog alert watches the right folder; empty recordings are set aside;
-  the stability worker stops when its model is missing.
-* User profiles live in `config/local/`, so they no longer block updates.
-* Every page fits a phone screen.
+- The automatic checks on GitHub run again. Four old lint errors stopped them before the tests, on every push since June at least.
 
-### New installs
+## [1.56.0] — 2026-12-19
 
-* Merging and the cooldown are on (300 s, bypass 0.995), thresholds match the
-  "Balancé" profile, and SD cards keep 30 days of clips.
+This release follows a full audit of the station. It fixes inflated detection counts, closes several security holes, and repairs settings that had no effect. **We recommend updating every station.**
+
+### Before you update
+
+- **Your counts will change.** One song now counts once. Expect a large drop if you did not use the per-species limit. Stations running BirdNET and Perch with the limit on may see a small rise. Past detections are not rewritten, so don't compare figures across the update.
+- **The web terminal now requires signing in.** Set a username and password in Settings → Station first.
+- **The voice filter now covers the whole recording.** If you use it, more recordings will be discarded. They are deleted for good unless you turn that option off.
+- **If you saved your own audio or detection profiles**, the update may be refused. Don't force it, as that erases them. Run this on the Pi, then update again:
+
+  ```bash
+  cd ~/birdash && mkdir -p config/local
+  cp config/audio_profiles.json config/detection-profiles.json config/local/
+  git checkout -- config/audio_profiles.json config/detection-profiles.json
+  ```
+
+### Security
+
+Earlier versions gave anyone on the local network access to the web terminal, and returned saved passwords and keys through the settings API. Both are fixed. **If other people use your network, renew your eBird key, MQTT password and notification tokens after updating.**
+
+Requests sent by other websites are now refused, and `public-read` mode works again.
+
+### Detection — one song, one detection
+
+- Successive windows of the same species are merged into one detection, keeping the best score. Adjust this in Settings → Detection.
+- The per-species limit is kept separately for each model, and no longer hides valid Perch detections.
+- The dog filter also covers the whole recording, instead of the first 3 seconds.
+- The geographic filter uses BirdNET's own calendar. It could be several weeks off in autumn.
+- Wrens, jackdaws and other species that eBird names differently are no longer filtered out or reported as rare.
+
+### Also fixed
+
+- Notifications no longer go silent after midnight, and favourite-species alerts work.
+- Daily totals include the last minutes of the day.
+- Detections you rejected are left out of statistics on every page.
+- New installs use the station's real position, and the setup wizard's voice and dog filters take effect.
+- Pages fit on a phone screen.
+
+### Details
+
+- The cooldown follows the time of the recording, and only starts once a detection is written.
+- Merging uses a 15 s gap; −1 in `DETECTION_MERGE_GAP_SECONDS` restores one row per window.
+- Line breaks in settings and recursive SQL are refused.
+- The analysis waits for a position instead of using 0°/0°.
+- The backlog alert watches the right folder, empty recordings are set aside, and the stability worker stops when its model is missing.
+- User profiles live in `config/local/`, so they no longer block updates.
+- New installs: merging and the cooldown are on (300 s, bypass 0.995), thresholds match the "Balancé" profile, SD cards keep 30 days of clips, and the web terminal is not started.
 
 ## [1.55.43] — 2026-05-17
 

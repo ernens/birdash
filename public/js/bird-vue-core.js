@@ -1183,6 +1183,61 @@
         }).catch(() => {});
       });
 
+      // ── Release notes (window behind the version number) ──────────────
+      const notes = reactive({ open: false, versions: [], current: '', selected: '', date: '', html: '', loading: false, error: false });
+      let _notesOpener = null;
+      const _notesHtml = new Map();
+      async function _notesGet(query) {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/changelog${query}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }
+      async function openNotes() {
+        _notesOpener = document.activeElement;
+        drawerOpen.value = false;
+        notes.open = true;
+        document.addEventListener('keydown', _notesKey);
+        nextTick(() => document.querySelector('.rn-modal .update-modal-close')?.focus());
+        try {
+          // Asked again each time: an update may have landed since.
+          const d = await _notesGet('');
+          notes.versions = d.versions;
+          notes.current = d.current;
+          const known = v => d.versions.some(x => x.version === v);
+          await selectNotes(known(d.current) ? d.current : (d.versions[0] || {}).version);
+        } catch { notes.error = true; }
+      }
+      function closeNotes() {
+        notes.open = false;
+        document.removeEventListener('keydown', _notesKey);
+        if (_notesOpener && _notesOpener.isConnected) _notesOpener.focus();
+      }
+      function _notesKey(e) {
+        if (e.key === 'Escape') { closeNotes(); return; }
+        if (e.key !== 'Tab') return;
+        // Keep the focus inside the window.
+        const f = [...document.querySelectorAll('.rn-modal button, .rn-modal a, .rn-modal select')].filter(x => x.offsetParent);
+        const edge = e.shiftKey ? f[0] : f[f.length - 1];
+        if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+      }
+      async function selectNotes(version) {
+        if (!version) return;
+        notes.selected = version;
+        notes.error = false;
+        const meta = notes.versions.find(v => v.version === version) || {};
+        notes.date = meta.date ? new Date(meta.date + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        try {
+          if (!_notesHtml.has(version)) {
+            notes.loading = true;
+            _notesHtml.set(version, (await _notesGet('?version=' + encodeURIComponent(version))).html);
+          }
+          // A slower answer must not replace a version picked since.
+          if (notes.selected === version) notes.html = _notesHtml.get(version);
+        } catch { if (notes.selected === version) notes.error = true; }
+        if (notes.selected === version) notes.loading = false;
+        nextTick(() => document.querySelector('.rn-body')?.scrollTo(0, 0));
+      }
+
       const modelName = ref('');
       function refreshModelBadge() {
         fetch(`${BIRD_CONFIG.apiUrl}/settings`).then(r => r.json()).then(conf => {
@@ -1983,7 +2038,7 @@
       // Expose openPower so child pages (e.g. the Settings → Station
       // 'Manage power' button) can trigger the shell-level modal.
       if (window.BIRDASH) window.BIRDASH.openPower = () => power.open();
-      return { lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2002,7 +2057,7 @@
       <img src="img/robin-logo.svg" class="brand-logo" :alt="brandName">
       <div class="brand-text">
         <span class="brand-name">{{brandName}}</span>
-        <span class="brand-sub">{{t('header_subtitle')}} · {{siteName}}<span v-if="siteCoords"> · {{siteCoords}}</span><span v-if="siteElev != null"> · {{t('header_alt')}} {{siteElev}} m</span><span v-if="appVersion" class="brand-version"> · v{{appVersion}}</span></span>
+        <span class="brand-sub">{{t('header_subtitle')}} · {{siteName}}<span v-if="siteCoords"> · {{siteCoords}}</span><span v-if="siteElev != null"> · {{t('header_alt')}} {{siteElev}} m</span><button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :title="t('rn_open')" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="header-version">v{{appVersion}}</button></span>
       </div>
     </div>
     <div class="header-right">
@@ -2286,6 +2341,38 @@
       </div>
     </div>
   </div>
+  <!-- Release notes. notes.html is built by server/lib/markdown.js, which escapes everything. -->
+  <div v-if="notes.open" class="update-modal-backdrop" @click.self="closeNotes" data-testid="notes-modal">
+    <div class="update-modal rn-modal" role="dialog" aria-modal="true" aria-labelledby="rn-title">
+      <div class="update-modal-hdr">
+        <div id="rn-title" class="rn-title"><bird-icon name="file-text" :size="16"></bird-icon> {{t('rn_title')}}</div>
+        <button class="update-modal-close" @click="closeNotes" :aria-label="t('close')" data-testid="notes-close"><bird-icon name="x" :size="16"></bird-icon></button>
+      </div>
+      <select class="rn-select" :value="notes.selected" @change="selectNotes($event.target.value)" :aria-label="t('rn_choose')" data-testid="notes-select">
+        <option v-for="v in notes.versions" :key="v.version" :value="v.version">{{v.version}}{{v.version === notes.current ? ' · ' + t('rn_installed') : ''}}{{v.date ? ' · ' + v.date : ''}}</option>
+      </select>
+      <div class="rn-cols">
+        <nav class="rn-list" :aria-label="t('rn_choose')">
+          <button v-for="v in notes.versions" :key="v.version" type="button" class="rn-item" :class="{active: v.version === notes.selected}"
+                  :aria-current="v.version === notes.selected ? 'true' : null" @click="selectNotes(v.version)" data-testid="notes-version">
+            <span class="rn-item-top"><strong>{{v.version}}</strong><span v-if="v.version === notes.current" class="rn-badge">{{t('rn_installed')}}</span><span class="rn-date">{{v.date}}</span></span>
+            <span class="rn-sum" lang="en">{{v.summary}}</span>
+          </button>
+        </nav>
+        <div class="update-modal-body rn-body" tabindex="-1">
+          <p v-if="notes.error" role="alert">{{t('rn_error')}}</p>
+          <p v-else-if="notes.loading && !notes.html">{{t('loading')}}</p>
+          <article v-else>
+            <h2>{{notes.selected}}<span v-if="notes.date" class="rn-date"> {{notes.date}}</span></h2>
+            <div lang="en" v-html="notes.html"></div>
+          </article>
+        </div>
+      </div>
+      <div class="update-modal-footer">
+        <a class="update-btn-secondary" href="https://github.com/ernens/birdash/releases" target="_blank" rel="noopener" data-testid="notes-github"><bird-icon name="external-link" :size="14"></bird-icon> {{t('rn_on_github')}}</a>
+      </div>
+    </div>
+  </div>
   <!-- Sudo bootstrap modal -->
   <div v-if="sudoModalOpen" class="update-modal-backdrop" @click.self="closeSudoModal" data-testid="sudo-modal">
     <div class="update-modal" style="max-width:480px;">
@@ -2385,7 +2472,7 @@
     <div v-if="drawerOpen" class="mob-drawer-overlay" @click.self="drawerOpen=false">
       <nav class="mob-drawer" aria-label="Full navigation">
         <div class="mob-drawer-header">
-          <span class="mob-drawer-brand">{{brandName}}</span>
+          <span class="mob-drawer-brand">{{brandName}}<button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="drawer-version">v{{appVersion}}</button></span>
           <button class="mob-drawer-close" @click="drawerOpen=false" aria-label="Close">✕</button>
         </div>
         <div v-for="(sec, si) in navSections" :key="si" class="mob-drawer-section">

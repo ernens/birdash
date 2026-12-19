@@ -68,6 +68,7 @@ function get(reqPath) {
 const ENDPOINTS = [
   // Core / global
   '/api/health',
+  '/api/changelog',
   '/api/settings',
   '/api/auth/status',
   '/api/hardware',

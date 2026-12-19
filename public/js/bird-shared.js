@@ -46,10 +46,10 @@
       FCP: v.FCP, LCP: v.LCP, CLS: v.CLS, TBT: v.TBT,
     }));
   }
-  addEventListener('visibilitychange', () => {
+  window.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flush();
   });
-  addEventListener('pagehide', flush);
+  window.addEventListener('pagehide', flush);
 })();
 
 ;(function (BIRD_CONFIG) {
@@ -682,7 +682,7 @@
 
   async function toggleFavorite(comName, sciName) {
     const isNowFav = !isFavorite(comName);
-    let serverErr = null;
+    let serverErr;
     try {
       const res = await fetch(BIRD_CONFIG.apiUrl + '/favorites', {
         method: 'POST',

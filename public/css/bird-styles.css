@@ -2217,12 +2217,21 @@ select, input[type="text"], input[type="number"], textarea {
   line-height:1;
 }
 .brand-version {
-  font-size: .68rem;
-  opacity: .55;
-  font-weight: 400;
+  font: inherit;
+  font-size: .72rem;
   letter-spacing: .02em;
-  margin-left: .25em;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  margin-left: .35em;
+  padding: .2em .4em;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
 }
+.brand-version:hover { color: var(--accent); }
+.brand-version:focus-visible { outline: 2px solid var(--accent); }
 
 .brand-model {
   font-size:      .7rem;
@@ -4415,6 +4424,7 @@ select, input[type="text"], input[type="number"], textarea {
   flex-wrap: wrap;
 }
 .update-btn-primary, .update-btn-secondary {
+  gap: .35rem;
   padding: .5rem 1rem;
   border-radius: 8px;
   font-size: .8rem;
@@ -4435,6 +4445,41 @@ select, input[type="text"], input[type="number"], textarea {
 }
 .update-btn-primary:hover { opacity: .9; transform: translateY(-1px); }
 .update-btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Release notes window ─────────────────────────────────────────────── */
+.rn-modal { max-width: 940px; height: 85vh; }
+.rn-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+.rn-cols { display: grid; grid-template-columns: 280px minmax(0, 1fr); flex: 1; min-height: 0; }
+.rn-list { overflow-y: auto; border-right: 1px solid var(--border); padding: .5rem; }
+.rn-item {
+  display: block; width: 100%; text-align: left; font: inherit; color: var(--text-main);
+  background: none; border: 0; border-radius: 8px; padding: .5rem .6rem; cursor: pointer;
+}
+.rn-item:hover { background: var(--bg-card2); }
+.rn-item.active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.rn-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rn-item-top { display: flex; align-items: center; gap: .4rem; font-size: .85rem; }
+.rn-item-top .rn-date { margin-left: auto; }
+.rn-date { font-size: .72rem; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rn-badge { font-size: .65rem; color: var(--accent); border: 1px solid currentColor; border-radius: 10px; padding: 0 .4rem; }
+.rn-sum { display: block; font-size: .74rem; line-height: 1.35; color: var(--text-muted); margin-top: .15rem; }
+.rn-body { max-height: none; font-size: .88rem; line-height: 1.6; overflow-wrap: anywhere; }
+.rn-body h2 { margin-top: 0; font-size: 1.15rem; }
+.rn-body h2 .rn-date { font-size: .8rem; margin-left: .4rem; }
+.rn-body h3 { font-size: .95rem; margin-top: 1.2rem; }
+.rn-body li { margin: .35rem 0; }
+.rn-body ol { margin: .3rem 0 .6rem 1.2rem; padding: 0; }
+.rn-body pre { background: var(--bg-card2); border-radius: 8px; padding: .7rem .8rem; overflow-x: auto; overflow-wrap: normal; }
+.rn-body pre code { background: none; padding: 0; }
+.rn-body table { display: block; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; }
+.rn-body th, .rn-body td { border: 1px solid var(--border); padding: .3rem .5rem; text-align: left; }
+.rn-body a { color: var(--accent); text-decoration: underline; }
+.rn-select { display: none; margin: .75rem 1rem 0; padding: .5rem; font-size: 1rem; color: var(--text-main); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 8px; }
+@media (max-width: 700px) {
+  .rn-cols { grid-template-columns: minmax(0, 1fr); }
+  .rn-list { display: none; }
+  .rn-select { display: block; }
+}
 
 /* ── Update available banner — discreet but attention-grabbing ───────── */
 .update-banner {

@@ -2183,5 +2183,11 @@
   "next_day": "Nächster Tag",
   "choose_date": "Datum wählen",
   "purge_trash_one": "In den Papierkorb",
-  "purge_restore_one": "Wiederherstellen"
+  "purge_restore_one": "Wiederherstellen",
+  "rn_title": "Versionen und Neuerungen",
+  "rn_open": "Versionen und Neuerungen ansehen",
+  "rn_installed": "installiert",
+  "rn_choose": "Version wählen",
+  "rn_error": "Die Versionshinweise konnten nicht geladen werden. Prüfen Sie die Verbindung zur Station und öffnen Sie dieses Fenster erneut.",
+  "rn_on_github": "Auf GitHub ansehen"
 }

@@ -481,7 +481,8 @@ describe('GET /api/timeline', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/bird
 // ══════════════════════════════════════════════════════════════════════════
 
 describe('GET /api/species-names — i18n', () => {
-  it('returns species names for default lang (fr)', async () => {
+  // Without local labels the route downloads them: not something to depend on in CI.
+  it('returns species names for default lang (fr)', { skip: !HAS_BIRDNET_LABELS && 'no ~/birdengine/models/l18n' }, async () => {
     const res = await request('/api/species-names');
     assert.equal(res.status, 200);
     assert.equal(typeof res.json, 'object');

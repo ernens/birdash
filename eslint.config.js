@@ -36,7 +36,7 @@ const BROWSER_GLOBALS = {
   HTMLElement: 'readonly', HTMLImageElement: 'readonly', HTMLCanvasElement: 'readonly',
   Element: 'readonly', Node: 'readonly', NodeList: 'readonly',
   DOMParser: 'readonly', XMLSerializer: 'readonly',
-  performance: 'readonly', crypto: 'readonly',
+  performance: 'readonly', PerformanceObserver: 'readonly', crypto: 'readonly',
   // Project + vendored libraries.
   // BIRD_CONFIG is declared in public/js/bird-config.js (covered by the
   // hybrid block below where 'no-redeclare' is disabled) and consumed

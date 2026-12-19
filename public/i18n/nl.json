@@ -2183,5 +2183,11 @@
   "next_day": "Volgende dag",
   "choose_date": "Datum kiezen",
   "purge_trash_one": "Naar de prullenbak",
-  "purge_restore_one": "Herstellen"
+  "purge_restore_one": "Herstellen",
+  "rn_title": "Versies en release-opmerkingen",
+  "rn_open": "versies en release-opmerkingen bekijken",
+  "rn_installed": "geïnstalleerd",
+  "rn_choose": "Versie kiezen",
+  "rn_error": "De release-opmerkingen konden niet worden geladen. Controleer de verbinding met het station en open dit venster opnieuw.",
+  "rn_on_github": "Bekijken op GitHub"
 }

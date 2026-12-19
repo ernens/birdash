@@ -2183,5 +2183,11 @@
   "next_day": "Jour suivant",
   "choose_date": "Choisir une date",
   "purge_trash_one": "Mettre à la corbeille",
-  "purge_restore_one": "Restaurer"
+  "purge_restore_one": "Restaurer",
+  "rn_title": "Versions et nouveautés",
+  "rn_open": "voir les versions et les nouveautés",
+  "rn_installed": "installée",
+  "rn_choose": "Choisir une version",
+  "rn_error": "Impossible de charger les notes de version. Vérifiez la connexion à la station, puis rouvrez cette fenêtre.",
+  "rn_on_github": "Voir sur GitHub"
 }
