@@ -193,6 +193,7 @@ module.exports = [
       'public/js/vue.global.prod.min.js',
       'public/js/chart.umd.min.js',
       'public/js/echarts.min.js',
+      'public/vendor/**',            // third-party libraries
       'node_modules/**',
       'data/**',
       'public-next/**',
