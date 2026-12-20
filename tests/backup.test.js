@@ -56,6 +56,8 @@ test('settings of older versions are read, and their passwords encrypted', () =>
   assert.deepEqual([c.content, c.keep, c.audioUntil, c.sftp.port], [['db', 'config', 'audio', 'images'], 12, '05:00', 2222]);
   assert.equal(c.nfs.remotePath, 'birdash-backup');
   assert.equal('lastRun' in c, false);
+  assert.equal(cfg.normalize({ retention: 30 }).keep, 7, 'the former default, which did nothing');
+  assert.equal(cfg.normalize({ version: 2, keep: 30 }).keep, 30, 'a choice made since');
   assert.deepEqual(cfg.normalize({ content: ['audio'] }).content, ['audio', 'images']);
   const enc = cfg.encryptLegacy(old);
   assert.ok(!JSON.stringify(enc).includes('clear'));
@@ -76,7 +78,7 @@ test('wrong or dangerous values are refused', () => {
   }
   no('local', { path: 'x/y' }, 'invalid_field');
   no('local', { path: '/media/a/../../etc' }, 'invalid_field');
-  for (const f of [{ scheduleTime: 'abc' }, { keep: 0 }, { content: [] }, { content: ['evil'] }, { destination: '__proto__' }]) {
+  for (const f of [{ scheduleTime: 'abc' }, { keep: 0 }, { monthly: 'x' }, { content: [] }, { content: ['evil'] }, { destination: '__proto__' }]) {
     assert.throws(() => cfg.applyForm(f, cfg.defaults()), code('invalid_field'), JSON.stringify(f));
   }
 });
@@ -105,6 +107,7 @@ test('retention keeps recent copies and one per month, and only touches its own 
   assert.equal(left.length, 40);                       // 30 recent, then the 10 months before them
   assert.deepEqual(left.slice(0, 30), days.slice(0, 30));
   assert.ok(others.every(o => !gone.includes(o)));
+  assert.equal(days.length - sch.toPrune(days.map(d => name(d)), 'bird-db', 7, false).length, 7);
 });
 
 test('messages of the tools become readable errors', () => {

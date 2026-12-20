@@ -47,7 +47,7 @@ class BackupError extends Error {
 }
 
 function defaults() {
-  const c = { version: 2, destination: 'local', content: ['db', 'config'], schedule: 'manual', scheduleTime: '02:00', weekday: 0, keep: 30, audioUntil: '06:00' };
+  const c = { version: 2, destination: 'local', content: ['db', 'config'], schedule: 'manual', scheduleTime: '02:00', weekday: 0, keep: 7, monthly: true, audioUntil: '06:00' };
   for (const [k, d] of Object.entries(DESTS)) c[k] = { ...d.fields };
   return c;
 }
@@ -111,8 +111,10 @@ function normalize(raw) {
   if (isTime(r.audioUntil ?? r.windowEnd)) c.audioUntil = r.audioUntil ?? r.windowEnd;
   else if (r.audioUntil === '') c.audioUntil = '';
   if (Number.isInteger(r.weekday) && r.weekday >= 0 && r.weekday <= 6) c.weekday = r.weekday;
-  const keep = parseInt(r.keep ?? r.retention, 10);
+  // The older "retention" had no effect. Its default, 30, was nobody's choice.
+  const keep = parseInt(r.keep ?? (r.retention === 30 ? undefined : r.retention), 10);
   if (keep >= 1 && keep <= 365) c.keep = keep;
+  if (typeof r.monthly === 'boolean') c.monthly = r.monthly;
   for (const [k, d] of Object.entries(DESTS)) {
     for (const [f, def] of Object.entries(d.fields)) {
       const v = r[k] && r[k][f];
@@ -215,6 +217,7 @@ function applyForm(form, stored) {
   if (form.scheduleTime !== undefined && !isTime(form.scheduleTime)) bad('scheduleTime');
   if (form.audioUntil && !isTime(form.audioUntil)) bad('audioUntil');
   if (form.keep !== undefined && !(Number.isInteger(form.keep) && form.keep >= 1 && form.keep <= 365)) bad('keep');
+  if (form.monthly !== undefined && typeof form.monthly !== 'boolean') bad('monthly');
   const next = normalize({ ...stored, ...form, version: 2 });
   for (const [k, spec] of Object.entries(DESTS)) {
     const isChosen = k === next.destination;

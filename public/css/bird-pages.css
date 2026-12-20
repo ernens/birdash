@@ -3121,7 +3121,10 @@
     .bkp-check-text { flex:1; min-width:0; }
     .bkp-size { flex:none; font-size:.9rem; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .bkp-check .bkp-size-note { color:var(--text-secondary); }
-    .bkp-total { display:flex; justify-content:space-between; gap:1rem; margin-top:.5rem; padding-top:.7rem; border-top:1px solid var(--border); font-weight:600; }
+    .bkp-total { margin-top:.5rem; padding-top:.5rem; border-top:1px solid var(--border); }
+    .bkp-total > div { display:flex; justify-content:space-between; gap:1rem; padding:.3rem 0; font-weight:600; }
+    .bkp-total small { display:block; font-size:.78rem; font-weight:400; color:var(--text-muted); }
+    .bkp-summary { margin:.4rem 0 0; padding:.6rem .8rem; border-radius:8px; background:var(--bg-deep); font-size:.85rem; }
     .bkp-check small { display:block; font-size:.78rem; color:var(--text-muted); }
     .bkp-test { margin-top:.8rem; padding:.7rem .9rem; border-radius:8px; border:1px solid var(--border); font-size:.88rem; }
     .bkp-test.is-ok { border-color:var(--accent); }

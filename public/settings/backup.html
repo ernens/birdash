@@ -80,7 +80,8 @@
               <span class="bkp-size" :data-testid="'backup-size-' + c">{{bkpSizeText(c)}}</span>
             </label>
             <div v-if="bkpTotal !== null && bkp.content.length" class="bkp-total" data-testid="backup-total">
-              <span>{{t('bkp_total')}}</span><span class="bkp-size">{{t('bkp_about', {size: fmtSize(bkpTotal)})}}</span>
+              <div><span>{{t('bkp_next_size')}}<small v-if="bkpNewFilesToo">{{t('bkp_next_new')}}</small></span><span class="bkp-size">{{t('bkp_about', {size: fmtSize(bkpNextBytes)})}}</span></div>
+              <div v-if="bkpCopyBytes && bkpCopies > 1"><span>{{t('bkp_max_size')}}<small>{{t('bkp_max_note', {n: bkpCopies, size: fmtSize(bkpCopyBytes)}) + (bkpHasMedia ? ' ' + t('bkp_max_media') : '')}}</small></span><span class="bkp-size">{{t('bkp_about', {size: fmtSize(bkpTotal)})}}</span></div>
             </div>
             <p v-if="bkpFree !== null && bkp.content.length" :class="bkpMissing > 0 ? 'bkp-err' : 'bkp-hint'" data-testid="backup-free">{{bkpMissing > 0 ? t('bkp_too_big', {size: fmtSize(bkpFree), missing: fmtSize(bkpMissing)}) : t('bkp_fits', {size: fmtSize(bkpFree)})}}</p>
             <p v-if="!bkp.content.length" class="bkp-err">{{t('bkp_content_empty')}}</p>
@@ -107,11 +108,19 @@
               <div><input id="bkp-until" v-model="bkp.audioUntil" type="time" class="set-input" data-testid="settings-backup-audiountil">
                 <div class="bkp-hint">{{t('bkp_until_hint')}}</div></div>
             </div>
-            <div class="bkp-field">
-              <label for="bkp-keep">{{t('bkp_keep')}}</label>
-              <div><input id="bkp-keep" v-model.number="bkp.keep" type="number" min="1" max="365" class="set-input" data-testid="settings-backup-keep">
-                <div class="bkp-hint">{{t('bkp_keep_hint')}}</div></div>
-            </div>
+            <template v-if="bkp.content.includes('db') || bkp.content.includes('config')">
+              <div class="section-title" style="margin-top:1.4rem;">{{t('bkp_back')}}</div>
+              <p class="bkp-hint">{{t('bkp_back_why')}}</p>
+              <div class="bkp-field">
+                <label for="bkp-keep">{{t('bkp_keep')}}</label>
+                <input id="bkp-keep" v-model.number="bkp.keep" type="number" min="1" max="365" class="set-input" data-testid="settings-backup-keep">
+              </div>
+              <label class="bkp-check">
+                <input type="checkbox" v-model="bkp.monthly" data-testid="settings-backup-monthly">
+                <span class="bkp-check-text">{{t('bkp_monthly')}}<small>{{t('bkp_monthly_sub')}}</small></span>
+              </label>
+              <p class="bkp-summary" data-testid="backup-back-summary">{{bkpBackText}}</p>
+            </template>
           </div>
         </div>
 

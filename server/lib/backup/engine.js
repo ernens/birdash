@@ -268,7 +268,7 @@ async function backup({ scheduled = false } = {}) {
           steps.push({ id: part, ok: true, bytes: a.bytes });
           log(`${part}: ${a.name}, ${a.bytes} bytes`);
           // Only now that a new copy is in place.
-          for (const old of toPrune(await target.list(part), `${station()}-${part}`, cfg.keep)) {
+          for (const old of toPrune(await target.list(part), `${station()}-${part}`, cfg.keep, cfg.monthly)) {
             await target.remove(`${part}/${old}`); log(`Removed old copy ${old}`);
           }
         } else {

@@ -40,15 +40,15 @@ function audioDeadline(cfg, start = new Date()) {
 }
 
 /**
- * Which copies to delete: keeps the `keep` most recent, plus the newest of each
- * of the last 12 months. Only looks at names this station wrote.
+ * Which copies to delete: keeps the `keep` most recent and, if `monthly`, the
+ * newest of each of the last 12 months. Only looks at names this station wrote.
  */
-function toPrune(names, prefix, keep) {
+function toPrune(names, prefix, keep, monthly = true) {
   const re = new RegExp('^' + prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-(\\d{6})\\d{2}-\\d{6}\\.tar\\.gz$');
   const mine = names.filter(n => re.test(n)).sort().reverse();
   const kept = new Set(mine.slice(0, keep));
   const months = new Set();
-  for (const n of mine) {
+  if (monthly) for (const n of mine) {
     const month = n.match(re)[1];
     if (months.has(month) || months.size >= 12) continue;
     months.add(month); kept.add(n);
