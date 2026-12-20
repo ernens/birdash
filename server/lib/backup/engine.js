@@ -234,7 +234,7 @@ async function backup({ scheduled = false } = {}) {
       try { report({ step: 'connect' }); await target.reach(); await target.open(); break; }
       catch (e0) {
         const e = asBackupError(e0);
-        const transient = ['host_unreachable', 'refused', 'host_not_found', 'mount_failed', 'not_mounted'].includes(e.code);
+        const transient = ['host_unreachable', 'refused', 'nfs_refused', 'host_not_found', 'mount_failed', 'not_mounted'].includes(e.code);
         if (!scheduled || !transient || attempt >= 3) throw e;
         log(`Attempt ${attempt}: ${e.code} ${e.detail}. Trying again in 3 minutes`);
         await sleep(+process.env.BIRDASH_BACKUP_RETRY_MS || 180000);

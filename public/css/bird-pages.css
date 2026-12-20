@@ -3092,6 +3092,8 @@
     .bkp .settings-grid > .card { margin-top:0; }
     .bkp .settings-grid { margin-top:1rem; align-items:start; }
     .bkp-state { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+    /* Keeps the Save button at hand while filling in the form. */
+    .bkp-state.is-dirty { position:sticky; top:.5rem; z-index:10; box-shadow:0 4px 16px rgba(0,0,0,.35); }
     .bkp-state-main { display:flex; align-items:flex-start; gap:.75rem; flex:1 1 320px; min-width:0; }
     .bkp-state-title { font-weight:600; }
     .bkp-state .btn-save { padding:.6rem 1.2rem; font-size:.9rem; }

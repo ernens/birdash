@@ -60,12 +60,12 @@
 
 
       <!-- ═══ Save bar ═══ -->
-      <div class="save-bar" data-testid="settings-save-bar">
+      <div v-if="activeTab !== 'backup'" class="save-bar" data-testid="settings-save-bar">
         <button class="btn-save" @click="saveAll" :disabled="saving || !isDirty" :class="{'has-changes': isDirty}" data-testid="settings-save">
           <span v-if="saving">…</span>
           <span v-else>{{t('set_save')}}<span v-if="isDirty" style="margin-left:.4em;color:var(--accent, #4a9eff);font-size:1.15em;line-height:1;">●</span></span>
         </button>
-        <button v-if="activeTab !== 'backup'" class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('set_defaults')}}</button>
+        <button class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('set_defaults')}}</button>
         <span v-if="saveMsg" class="save-msg" :class="saveErr ? 'save-err' : 'save-ok'" data-testid="settings-save-msg">{{saveMsg}}</span>
       </div>
 
@@ -550,12 +550,14 @@ const app = createApp({
     async function loadBackupState() {
       try {
         const [p, h, s] = await Promise.all(['/backup-progress', '/backup-history', '/backup-schedule'].map(u => fetch(API + u).then(r => r.json())));
-        const was = bkpProgress.value.state;
         bkpProgress.value = p; bkpHistory.value = [...(Array.isArray(h) ? h : [])].reverse(); bkpNext.value = s.nextRun || null;
-        if (p.state !== 'running' || was !== 'running') _bkpPoll(p.state === 'running' ? 2000 : 30000);
+        _bkpPoll(p.state === 'running' ? 2000 : 30000);
       } catch(e) { /* the server is restarting: the next poll will tell */ }
     }
+    let _bkpPollMs = 0;
     function _bkpPoll(ms) {
+      if (ms === _bkpPollMs) return;
+      _bkpPollMs = ms;
       clearInterval(_bkpPollTimer);
       _bkpPollTimer = setInterval(() => { if (activeTab.value === 'backup' && !document.hidden) loadBackupState(); }, ms);
     }
@@ -571,6 +573,13 @@ const app = createApp({
       }
     }
 
+    const bkpSaving = ref(false), bkpSaved = ref(false);
+    async function saveBackupClick() {
+      bkpSaving.value = true; bkpSaved.value = false;
+      try { await saveBackupConfig(); bkpSaved.value = true; } catch(e) { /* shown through bkpError */ }
+      bkpSaving.value = false;
+    }
+
     async function testBackup(acceptNewKey) {
       bkpTesting.value = true; bkpTest.value = null; bkpError.value = null;
       try {
@@ -583,9 +592,8 @@ const app = createApp({
     watch(() => [bkp.destination, JSON.stringify(bkp[bkp.destination])], () => { bkpTest.value = null; bkpError.value = null; });
 
     async function runBackup() {
-      bkpStarting.value = true;
+      bkpStarting.value = true; bkpSaved.value = false; bkpError.value = null;
       try {
-        if (bkpDirty.value) await saveBackupConfig();
         await _bkpPost('/backup-run');
         bkpProgress.value = { state: 'running', percent: 0, step: 'init' };
         setTimeout(loadBackupState, 1200);
@@ -2742,7 +2750,7 @@ const app = createApp({
       helpKey, helpTitle, helpBody,
       bkp, bkpLoaded, bkpDirty, bkpError, bkpTest, bkpTesting, bkpTestFailure, bkpProgress, bkpRunning,
       bkpHistory, bkpLast, bkpNext, bkpHasMedia, bkpDayName, bkpDestName, bkpParts, bkpErrText,
-      backupGroups, backupFields, backupContent, toggleBackupContent, testBackup, runBackup, stopBackup,
+      backupGroups, backupFields, backupContent, toggleBackupContent, testBackup, saveBackupClick, bkpSaving, bkpSaved, runBackup, stopBackup,
       fmtDateTimeFull,
       tabComponents,
       telemetryStatus, telemetryLoading, telemetryName, telemetryJoining, enableTelemetry, disableTelemetry,

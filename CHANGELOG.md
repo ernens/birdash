@@ -6,7 +6,7 @@ All notable changes to BirdStation are documented here.
 
 ### Changed — backup rebuilt
 
-- **The backup page is simpler**: where, what, when, and the result of the last backup at the top. The *Save* button of the settings now covers it; it stayed grey whatever you changed on that page.
+- **The backup page is simpler**: where, what, when, and the result of the last backup at the top. A single button at the top saves your changes, then starts a backup. The *Save* bar of the settings ignored this page and stayed grey.
 - **Test the connection** writes a small file at the destination, reads it back and deletes it, with the same tools as the backup. Each failure is explained: wrong password, unknown share, no right to write, server asleep, no disk plugged in.
 - **Passwords and secret keys are encrypted** on the station (AES-256-GCM) and never sent back to the browser. Those already saved are encrypted at the first start. The key is not part of the backups.
 - **Dated copies.** Each backup keeps its own archive of the detections and of the settings: the most recent ones (30 by default), plus one per month for a year. There used to be a single copy, replaced every night, and the *retention* setting did nothing.
@@ -22,7 +22,7 @@ All notable changes to BirdStation are documented here.
 - Without its USB disk, the backup silently filled the station's own card. It now refuses to start.
 - An NFS backup could write to another server mounted at the same place.
 - Passwords were visible in the list of running programs, and copied in clear into the backup.
-- **Settings:** when saving failed, the *Save* button stayed disabled until the page was reloaded. The *Default* button no longer shows on the backup tab, as it resets the detection settings.
+- **Settings:** when saving failed, the *Save* button stayed disabled until the page was reloaded. The *Save* and *Default* bar no longer shows on the backup tab: *Default* resets the detection settings.
 
 ## [1.61.0] — 2026-12-19
 

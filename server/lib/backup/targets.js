@@ -154,7 +154,10 @@ class NfsTarget extends PathTarget {
     super('', `nfs://${d.host}${d.exportPath}/${d.remotePath.replace(/^\/+/, '')}`);
     this.d = d;
   }
-  reach() { return tcpCheck(this.d.host, 2049); }
+  async reach() {
+    try { await tcpCheck(this.d.host, 2049); }
+    catch (e) { throw e.code === 'refused' ? new BackupError('nfs_refused', e.detail) : e; }
+  }
   async open() {
     const { d } = this;
     // Its own mount point: an older version trusted whatever happened to be

@@ -2,7 +2,7 @@
       <div v-else class="bkp">
 
         <!-- State: what happened last, what happens next -->
-        <div class="card bkp-state" data-testid="backup-state">
+        <div class="card bkp-state" :class="{'is-dirty': bkpDirty}" data-testid="backup-state">
           <div class="bkp-state-main">
             <span class="bkp-dot" :class="'is-' + (bkpRunning ? 'running' : bkpLast ? bkpLast.status : 'none')"></span>
             <div v-if="bkpRunning" style="flex:1;min-width:0;">
@@ -20,7 +20,10 @@
             </div>
           </div>
           <button v-if="bkpRunning && bkpProgress.pid" class="btn-outline" @click="stopBackup" data-testid="backup-stop">{{t('bkp_stop')}}</button>
-          <button v-if="!bkpRunning" class="btn-save bkp-run" @click="runBackup" data-testid="backup-run">{{bkpDirty ? t('bkp_save_run') : t('bkp_run_now')}}</button>
+          <!-- One button: it saves while something has changed, then backs up. -->
+          <span v-if="bkpSaved && !bkpDirty" class="save-msg save-ok" role="status" data-testid="backup-saved">{{t('set_saved')}}</span>
+          <button v-if="bkpDirty" class="btn-save has-changes" @click="saveBackupClick" :disabled="bkpSaving" data-testid="backup-save">{{t('set_save')}}</button>
+          <button v-else-if="!bkpRunning" class="btn-save" @click="runBackup" data-testid="backup-run">{{t('bkp_run_now')}}</button>
         </div>
 
         <p v-if="bkpError" class="bkp-alert" role="alert" data-testid="backup-error">{{bkpErrText(bkpError)}}</p>
@@ -49,7 +52,7 @@
                 <div v-if="type === 'password'" class="bkp-hint">🔒 {{t('bkp_secret_note')}}</div>
               </div>
             </div>
-            <p v-if="['local','sftp','gdrive','s3'].includes(bkp.destination)" class="bkp-hint">{{t('bkp_hint_' + bkp.destination)}}</p>
+            <p v-if="['local','nfs','sftp','gdrive','s3'].includes(bkp.destination)" class="bkp-hint">{{t('bkp_hint_' + bkp.destination)}}</p>
 
             <button class="btn-outline" style="margin-top:.6rem;" @click="testBackup()" :disabled="bkpTesting || bkpRunning" data-testid="backup-test">{{bkpTesting ? t('bkp_testing') : t('bkp_test')}}</button>
 
@@ -118,7 +121,7 @@
               <span v-for="s in bkpParts(h)" :key="s.id" class="bkp-part" :class="{'is-ko': !s.ok}">{{s.ok ? (s.paused ? '◐' : '✓') : '✗'}} {{t('bkp_step_' + s.id)}}</span>
               <span v-if="h.status === 'failed'" class="bkp-err">{{bkpErrText(h)}}</span>
             </span>
-            <span class="bkp-muted">{{h.bytes ? fmtSize(h.bytes) : (h.size || '')}}</span>
+            <span class="bkp-muted">{{h.bytes ? fmtSize(h.bytes) : (h.size || '').replace('?', '')}}</span>
           </div>
         </div>
       </div>
