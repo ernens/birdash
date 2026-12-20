@@ -10,7 +10,8 @@ const safeConfig = require('../lib/safe-config');
 const cfgLib = require('../lib/backup/config');
 const { nextSlot, lastSlot, dueSlot } = require('../lib/backup/schedule');
 const { runningPid, readHistory } = require('../lib/backup/engine');
-const { run } = require('../lib/backup/targets');
+const { run, makeTarget } = require('../lib/backup/targets');
+const sizes = require('../lib/backup/sizes');
 
 const { CONFIG_PATH, STATUS_PATH, STATE_DIR, PROJECT_ROOT, BackupError } = cfgLib;
 const RUNNER = path.join(PROJECT_ROOT, 'scripts', 'backup-run.js');
@@ -161,7 +162,9 @@ function handle(req, res, pathname, ctx) {
       try {
         const r = await run(process.execPath, [RUNNER, '--test'], { input: JSON.stringify({ type: destination, dest, acceptNewKey: acceptNewKey === true }), timeout: TEST_TIMEOUT_MS });
         if (r.killed) throw new BackupError('host_unreachable');
-        json(res, 200, JSON.parse(r.out));
+        const result = JSON.parse(r.out);
+        if (result.ok) sizes.rememberFree(result.label, result.free);
+        json(res, 200, result);
       } finally { _testing = false; }
     })().catch(e => fail(res, e));
     return true;
@@ -189,6 +192,16 @@ function handle(req, res, pathname, ctx) {
   if (req.method === 'GET' && pathname === '/api/backup-progress') { json(res, 200, readStatus()); return true; }
 
   if (req.method === 'GET' && pathname === '/api/backup-history') { json(res, 200, readHistory()); return true; }
+
+  if (req.method === 'GET' && pathname === '/api/backup-sizes') {
+    try {
+      const cfg = cfgLib.read();
+      const { DB_PATH } = require('../lib/db');
+      let dbBytes = 0; try { dbBytes = fs.statSync(DB_PATH).size; } catch { /* new station */ }
+      json(res, 200, sizes.summary(readHistory(), makeTarget(cfg.destination, cfg[cfg.destination]).label, dbBytes));
+    } catch (e) { fail(res, e); }
+    return true;
+  }
 
   if (req.method === 'GET' && pathname === '/api/backup-schedule') {
     try { const n = nextSlot(cfgLib.read()); json(res, 200, { nextRun: n ? n.toISOString() : null }); } catch (e) { fail(res, e); }

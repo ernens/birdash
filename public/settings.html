@@ -510,6 +510,60 @@ const app = createApp({
     function toggleBackupContent(id) {
       bkp.content = backupContent.filter(c => c === id ? !bkp.content.includes(c) : bkp.content.includes(c));
     }
+
+    // ── Sizes shown next to each choice ──
+    // Recordings are one copy that grows; detections and settings are saved
+    // whole each time, so they count once per copy kept.
+    const bkpSizes = ref(null);
+    async function loadBackupSizes() {
+      try {
+        const r = await fetch(API + '/backup-sizes');
+        if (!r.ok) return;
+        bkpSizes.value = await r.json();
+        if (bkpSizes.value.scanning && activeTab.value === 'backup') setTimeout(loadBackupSizes, 4000);
+      } catch(e) { /* sizes are a help, the page works without them */ }
+    }
+    const bkpIsCopy = id => id === 'db' || id === 'config';
+    // Most copies there can ever be: the recent ones, plus one for each of the
+    // last 12 months they do not cover.
+    const bkpCopies = computed(() => {
+      const keep = Number(bkp.keep) || 1, perMonth = bkp.schedule === 'weekly' ? 4.4 : 30.5;
+      return keep + Math.max(0, 12 - Math.max(1, Math.floor(keep / perMonth)));
+    });
+    function bkpBytes(id) {
+      const s = bkpSizes.value && bkpSizes.value[id];
+      return s ? s.bytes * (bkpIsCopy(id) ? bkpCopies.value : 1) : null;
+    }
+    function bkpSizeText(id) {
+      const z = bkpSizes.value, s = z && z[id];
+      if (!s) return z && z.scanning ? t('bkp_counting') : '';
+      const size = fmt.fmtSize(s.bytes);
+      return bkpIsCopy(id) ? t('bkp_per_copy', { size: s.estimated ? t('bkp_about', { size }) : size }) : size;
+    }
+    function bkpSizeNote(id) {
+      const s = bkpSizes.value && bkpSizes.value[id];
+      if (!s) return '';
+      if (bkpIsCopy(id)) return t('bkp_copies_note', { size: fmt.fmtSize(bkpBytes(id)), n: bkpCopies.value });
+      return s.files ? t('bkp_files_note', { n: fmt.fmtNumber(s.files), size: fmt.fmtSize(s.recent) }) : '';
+    }
+    const bkpTotal = computed(() => {
+      const all = bkp.content.map(bkpBytes);
+      return all.includes(null) ? null : all.reduce((a, b) => a + b, 0);
+    });
+    // Free space of the destination on screen: from the test just run, or as
+    // last seen when the saved destination has not been touched.
+    const bkpFree = computed(() => {
+      if (bkpTest.value && bkpTest.value.ok) return bkpTest.value.free ?? null;
+      const saved = bkpSnapshot.value ? JSON.parse(bkpSnapshot.value) : null, d = bkp.destination;
+      const same = saved && saved.destination === d && JSON.stringify(saved[d]) === JSON.stringify(bkp[d]);
+      return same && bkpSizes.value ? bkpSizes.value.free ?? null : null;
+    });
+    const bkpMissing = computed(() => {
+      if (bkpTotal.value === null || bkpFree.value === null) return 0;
+      const sent = (bkpSizes.value && bkpSizes.value.sent) || [];
+      return bkp.content.filter(id => !sent.includes(id)).reduce((n, id) => n + bkpBytes(id), 0) - bkpFree.value;
+    });
+
     const bkpHasMedia = computed(() => bkp.content.includes('audio') || bkp.content.includes('images'));
     const bkpDayName = d => new Intl.DateTimeFormat(lang.value, { weekday: 'long' }).format(new Date(2024, 0, 7 + d));
     const bkpRunning = computed(() => bkpStarting.value || bkpProgress.value.state === 'running');
@@ -706,6 +760,7 @@ const app = createApp({
       loadServices();
       loadBackupConfig();
       loadBackupState();
+      loadBackupSizes();
     }
 
     // reload(), restartService (via setTimeout) et les hot-spots de la nav
@@ -2750,7 +2805,7 @@ const app = createApp({
       helpKey, helpTitle, helpBody,
       bkp, bkpLoaded, bkpDirty, bkpError, bkpTest, bkpTesting, bkpTestFailure, bkpProgress, bkpRunning,
       bkpHistory, bkpLast, bkpNext, bkpHasMedia, bkpDayName, bkpDestName, bkpParts, bkpErrText,
-      backupGroups, backupFields, backupContent, toggleBackupContent, testBackup, saveBackupClick, bkpSaving, bkpSaved, runBackup, stopBackup,
+      backupGroups, backupFields, backupContent, toggleBackupContent, bkpSizeText, bkpSizeNote, bkpTotal, bkpFree, bkpMissing, testBackup, saveBackupClick, bkpSaving, bkpSaved, runBackup, stopBackup,
       fmtDateTimeFull,
       tabComponents,
       telemetryStatus, telemetryLoading, telemetryName, telemetryJoining, enableTelemetry, disableTelemetry,

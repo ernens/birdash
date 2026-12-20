@@ -142,6 +142,32 @@ test('folder: copying recordings adds files and deletes none', { skip: spawnSync
   assert.ok(fs.existsSync(path.join(dest, 'Someone else')));
 });
 
+test('sizes: recordings and images counted apart, working files left out', async () => {
+  const { scan } = require('../server/lib/backup/sizes');
+  const d = path.join(tmp, 'sized');
+  fs.mkdirSync(path.join(d, 'By Date', 'StreamData'), { recursive: true });
+  const put = (f, n, days = 0) => { const p = path.join(d, f); fs.writeFileSync(p, 'x'.repeat(n)); const t = Date.now() / 1000 - days * 86400; fs.utimesSync(p, t, t); };
+  put('By Date/a b.mp3', 100); put('By Date/old.mp3', 1000, 60); put('By Date/a b.mp3.png', 7); put('By Date/StreamData/live.wav', 5000); put('x.tmp', 5000);
+  const s = await scan(d);
+  assert.deepEqual(s.audio, { files: 2, bytes: 1100, recent: 100 });
+  assert.deepEqual(s.images, { files: 1, bytes: 7, recent: 7 });
+  assert.equal((await scan(path.join(tmp, 'none'))).audio.files, 0);
+});
+
+test('sizes: last backup, else an estimate; what is already sent', () => {
+  const { summary, rememberFree } = require('../server/lib/backup/sizes');
+  assert.deepEqual(summary([], 'A', 800).db, { bytes: 100, estimated: true });
+  const h = [
+    { label: 'A', steps: [{ id: 'db', ok: true, bytes: 40 }, { id: 'audio', ok: true }, { id: 'images', ok: true, paused: true }] },
+    { label: 'B', steps: [{ id: 'db', ok: false }] },
+    { label: 'script', steps: 'db,app' },
+  ];
+  rememberFree('A', 123);
+  const a = summary(h, 'A', 800);
+  assert.deepEqual([a.db, a.sent, a.free], [{ bytes: 40, estimated: false }, ['audio'], 123]);
+  assert.deepEqual([summary(h, 'B', 800).sent, summary(h, 'B', 800).free], [[], null]);
+});
+
 test('every backup error and choice has a label in the four languages', () => {
   const used = new Set();
   for (const f of ['config', 'engine', 'targets'].map(n => `../server/lib/backup/${n}.js`).concat('../server/routes/backup.js')) {

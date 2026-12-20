@@ -105,6 +105,7 @@ const ENDPOINTS = [
   '/api/backup-history',
   '/api/backup-config',
   '/api/backup-schedule',
+  '/api/backup-sizes',
   // Update / system
   '/api/update-status',
   '/api/bug-report/status',

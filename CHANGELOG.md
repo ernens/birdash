@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.63.0] — 2026-12-20
+
+### Added — room needed by a backup
+
+- **Settings → Backup** shows the real size of each choice: per copy for the detections and the settings, in total for the recordings and the spectrogram images, with the number of files and the growth over 30 days.
+- The total follows what you tick and how many copies you keep. Once the destination has been tested, it is compared with the space left there.
+- Recordings are counted in the background, at most once a day, when the page is opened.
+
 ## [1.62.0] — 2026-12-20
 
 ### Changed — backup rebuilt

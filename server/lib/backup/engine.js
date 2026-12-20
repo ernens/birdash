@@ -17,6 +17,7 @@ const path = require('path');
 const cfgLib = require('./config');
 const { makeTarget, asBackupError, run, killChildren } = require('./targets');
 const { audioDeadline, toPrune } = require('./schedule');
+const { rememberFree } = require('./sizes');
 const { BackupError, PROJECT_ROOT, STATE_DIR, STATUS_PATH, HISTORY_PATH } = cfgLib;
 
 const HOME = os.homedir();
@@ -298,6 +299,8 @@ async function backup({ scheduled = false } = {}) {
     const readme = path.join(work, 'README.txt');
     fs.writeFileSync(readme, README);
     await target.put(readme, 'README.txt').catch(e => log(`README: ${e.message}`));
+
+    rememberFree(target.label, await target.free().catch(() => null));
 
     const failed = steps.filter(x => !x.ok);
     if (failed.length) finish('failed', { code: failed[0].code, detail: failed[0].detail });

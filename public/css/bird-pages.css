@@ -3118,6 +3118,10 @@
     .bkp-field .bkp-bad { border-color:var(--danger); }
     .bkp-check { display:flex; gap:.6rem; padding:.4rem 0; cursor:pointer; }
     .bkp-check input { flex:none; width:18px; height:18px; margin-top:.1rem; accent-color:var(--accent); }
+    .bkp-check-text { flex:1; min-width:0; }
+    .bkp-size { flex:none; font-size:.9rem; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .bkp-check .bkp-size-note { color:var(--text-secondary); }
+    .bkp-total { display:flex; justify-content:space-between; gap:1rem; margin-top:.5rem; padding-top:.7rem; border-top:1px solid var(--border); font-weight:600; }
     .bkp-check small { display:block; font-size:.78rem; color:var(--text-muted); }
     .bkp-test { margin-top:.8rem; padding:.7rem .9rem; border-radius:8px; border:1px solid var(--border); font-size:.88rem; }
     .bkp-test.is-ok { border-color:var(--accent); }

@@ -58,6 +58,7 @@ const SENSITIVE_GET = new Set([
   '/api/backup',
   '/api/backup-config',
   '/api/backup-schedule',
+  '/api/backup-sizes',
   '/api/backup-progress',
   '/api/backup-history',
   '/api/backup-status',
