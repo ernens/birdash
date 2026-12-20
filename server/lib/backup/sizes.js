@@ -66,24 +66,30 @@ function rememberFree(label, free) {
  * @param {number} dbBytes size of the live databases, to estimate before the first backup
  */
 function summary(history, label, dbBytes) {
-  const media = readJson(FILE);
-  if (!media || Date.now() - new Date(media.at) > MAX_AGE_MS) refresh();
+  const here = media();
   const past = [...history].reverse().filter(h => Array.isArray(h.steps));
   const lastSize = id => { for (const h of past) { const s = h.steps.find(x => x.id === id && x.ok && x.bytes); if (s) return s.bytes; } return 0; };
   const copy = (id, guess) => { const b = lastSize(id); return { bytes: b || guess, estimated: !b }; };
   const free = readJson(FREE_FILE);
   return {
-    scanning: !!_scan,
-    at: media && media.at,
+    scanning: here.scanning,
+    at: here.at,
     // A detection database shrinks to about a ninth once compressed.
     db: copy('db', Math.round(dbBytes / 8)),
     config: copy('config', 500000),
-    audio: media && media.audio,
-    images: media && media.images,
+    audio: here.audio,
+    images: here.images,
     free: free && free.label === label ? free.free : null,
     // Already there: the next copy only adds the new files.
     sent: ['audio', 'images'].filter(id => past.some(h => h.label === label && h.steps.some(x => x.id === id && x.ok && !x.paused))),
   };
 }
 
-module.exports = { summary, scan, rememberFree };
+/** Sounds and spectrograms on this station; counted again once a day. */
+function media() {
+  const m = readJson(FILE);
+  if (!m || Date.now() - new Date(m.at) > MAX_AGE_MS) refresh();
+  return { scanning: !!_scan, at: m && m.at, audio: m && m.audio, images: m && m.images };
+}
+
+module.exports = { summary, media, scan, rememberFree };

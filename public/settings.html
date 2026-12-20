@@ -92,6 +92,7 @@ const app = createApp({
     const models = ref([]);
     const languages = ref([]);
     const services = ref([]);
+    const svcFailed = ref(false);
     const loading = ref(true);
 
     // ── Tab navigation ──────────────────────────────────────────
@@ -146,7 +147,6 @@ const app = createApp({
       }
       birdnetDownloading.value = false;
     }
-    const svcLoading = ref(true);
     const saveMsg = ref('');
     const saveErr = ref(false);
     const includeList = ref('');
@@ -594,6 +594,7 @@ const app = createApp({
           BIRDASH_ALERT_ON_TEMP: '1', BIRDASH_ALERT_TEMP_WARN: '70', BIRDASH_ALERT_ON_DISK: '1', BIRDASH_ALERT_DISK_WARN: '85',
           BIRDASH_ALERT_ON_RAM: '1', BIRDASH_ALERT_RAM_WARN: '90', BIRDASH_ALERT_ON_SVC_DOWN: '1', BIRDASH_ALERT_ON_NO_DET: '1',
           BIRDASH_ALERT_NO_DET_H: '12', BIRDASH_ALERT_ON_SOUND: '1', BIRDASH_ALERT_SOUND_LOW_DBFS: '-90',
+          AUDIO_CLEANUP: 'keep', AUDIO_RETENTION_DAYS: '90', PURGE_THRESHOLD: '95',
           AUTH_MODE: 'off',
           AUTH_USERNAME: '',
           AUTH_SESSION_HOURS: '168',
@@ -635,20 +636,19 @@ const app = createApp({
       loadBackupSizes();
     }
 
-    // reload(), restartService (via setTimeout) et les hot-spots de la nav
+    // reload(), restartService et les hot-spots de la nav
     // peuvent déclencher loadServices en parallèle. Epoch monotone pour
     // empêcher une réponse périmée d'écraser un état plus frais (ex. une
     // réponse pré-restart qui revient après le restart effectif).
     let _svcLoadEpoch = 0;
     async function loadServices() {
       const epoch = ++_svcLoadEpoch;
-      svcLoading.value = true;
       try {
         const data = await fetch(API + '/services').then(r => r.json());
         if (epoch !== _svcLoadEpoch) return;
-        services.value = (data.services || []).map(s => ({ ...s, restarting: false }));
-      } catch(e) { console.error(e); }
-      if (epoch === _svcLoadEpoch) svcLoading.value = false;
+        services.value = data.services || [];
+        svcFailed.value = !data.services;
+      } catch(e) { if (epoch === _svcLoadEpoch) svcFailed.value = true; }
     }
 
 
@@ -713,6 +713,7 @@ const app = createApp({
       saveMsg.value = '';
       saveErr.value = false;
       try {
+        if (!await cleanupAccepted()) { saving.value = false; return; }
         // One entry per file or endpoint, and only the ones that changed:
         // renaming the station must not rewrite the audio settings.
         const all = {
@@ -722,7 +723,6 @@ const app = createApp({
           apprise: async () => { await _postJson(API + '/apprise', { urls: appriseUrls.value }); await loadApprise(); },
           include: () => _postJson(API + '/species-lists', { list: 'include', species: includeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
           exclude: () => _postJson(API + '/species-lists', { list: 'exclude', species: excludeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
-          purge:   () => _postJson(API + '/settings/auto-purge', { enabled: !!autoPurge.config.enabled }),
           tft:     () => _postJson(API + '/tft-display/config', tftStatus.config),
           backup:  () => saveBackupConfig(),
         };
@@ -772,14 +772,13 @@ const app = createApp({
       apprise: [() => appriseUrls.value, v => { appriseUrls.value = v; }],
       include: [() => includeList.value, v => { includeList.value = v; }],
       exclude: [() => excludeList.value, v => { excludeList.value = v; }],
-      purge: [() => !!autoPurge.config.enabled, v => { autoPurge.config.enabled = v; }],
       tft: [() => tftStatus.config, v => { tftStatus.config = v; }],
     };
-    const _tabOf = { audio: 'audio', mic: 'audio', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
+    const _tabOf = { audio: 'audio', mic: 'audio', apprise: 'notif', include: 'species', exclude: 'species', tft: 'external-display', backup: 'backup' };
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
       : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_)/.test(k) ? 'station'
-      : /^(AUDIO_RETENTION_DAYS|FULL_DISK|MAX_FILES_SPECIES|PRIVACY_THRESHOLD|PURGE_THRESHOLD)$/.test(k) ? 'services' : 'detection';
+      : /^(AUDIO_CLEANUP|AUDIO_RETENTION_DAYS|PURGE_THRESHOLD)$/.test(k) ? 'services' : 'detection';
     const _saved = reactive({});
     const _copy = v => JSON.parse(JSON.stringify(v ?? null));
     const _read = n => _parts[n][0]();
@@ -832,19 +831,103 @@ const app = createApp({
       if (!_changed('conf')) window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('set_defaults_already') }));
     }
 
-    async function restartService(name) {
-      const svc = services.value.find(s => s.name === name);
-      if (svc) svc.restarting = true;
+    // ── Services ─────────────────────────────────────────────────
+    const SERVICES = { 'birdengine-recording': 'recorder', birdengine: 'analysis', birdash: 'pages', caddy: 'web', ttyd: 'terminal', 'birdash-tft': 'screen' };
+    const svcUi = reactive({});            // by service: busy, msg, err, logs
+    const stationServices = computed(() => Object.keys(SERVICES)
+      .map(name => services.value.find(s => s.name === name)).filter(Boolean)
+      .map(s => ({ ...s, key: SERVICES[s.name], ...svcUi[s.name] })));
+    const _wait = ms => new Promise(r => setTimeout(r, ms));
+    async function restartService(s) {
+      const ui = svcUi[s.name] = { busy: true, msg: '', err: false, logs: '' };
       try {
-        await fetch(API + '/services/restart', {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ service: name }),
-        });
-      } catch(e) { console.error(e); }
-      setTimeout(loadServices, 1500);
+        try { await _postJson(`${API}/services/${s.name}/${s.state === 'active' ? 'restart' : 'start'}`, {}); }
+        catch (e) { if (e.data || !['birdash', 'caddy'].includes(s.name)) throw e; }   // these two carry this very request
+        // Done once it runs with another process number.
+        let up = false;
+        for (let i = 0; i < 45 && !up; i++) {
+          await _wait(1000);
+          const r = await fetch(API + '/services').then(x => x.ok ? x.json() : null).catch(() => null);
+          const now = r && r.services.find(x => x.name === s.name);
+          up = !!now && now.state === 'active' && now.pid !== s.pid;
+        }
+        await loadServices();
+        Object.assign(ui, { msg: t(up ? 'srv_done' : 'srv_not_back'), err: !up });
+      } catch (e) { Object.assign(ui, { msg: t('srv_error', { error: e.message }), err: true }); }
+      svcUi[s.name] = { ...ui, busy: false };
+    }
+    async function toggleServiceLog(s) {
+      const ui = { ...svcUi[s.name] };
+      if (ui.logs) ui.logs = '';
+      else {
+        const d = await fetch(`${API}/services/${s.name}/status`).then(r => r.json()).catch(() => null);
+        ui.logs = (d && d.logs && d.logs.join('\n')) || t('srv_log_none');
+      }
+      svcUi[s.name] = ui;
     }
 
+    // ── Compressed memory ────────────────────────────────────────
+    const zram = reactive({ loaded: false, active: false, device: null, tuned: false, recommendation: null });
+    async function loadZramStatus() {
+      try { const r = await fetch(API + '/zram/status'); if (r.ok) Object.assign(zram, await r.json(), { loaded: true }); } catch (e) { /* no line then */ }
+    }
+    const zramState = computed(() => {
+      const r = zram.recommendation;
+      if (!r || r.skip) return zram.active ? 'on' : 'useless';
+      return zram.active && zram.tuned ? 'on' : 'advised';
+    });
+    const configureZram = () => tryOut('zram', async () => { await _postJson(API + '/zram/configure', {}); await loadZramStatus(); return t('srv_memory_done'); });
+
+    // ── Room for the recordings ──────────────────────────────────
+    const storage = reactive({ loaded: false, disk: null, media: null, backedUp: true, running: false, last: null, preview: null, busy: false, msg: '', err: false });
+    const _cleanupKeys = ['AUDIO_CLEANUP', 'AUDIO_RETENTION_DAYS', 'PURGE_THRESHOLD'];
+    const _cleanupConf = () => Object.fromEntries(_cleanupKeys.map(k => [k, conf[k]]));
+    const cleanupChanged = () => _changed('conf') && _changedKeys('conf').some(k => _cleanupKeys.includes(k));
+    async function loadStorage() {
+      try {
+        const r = await fetch(API + '/storage');
+        if (r.ok) Object.assign(storage, await r.json(), { loaded: true });
+      } catch (e) { /* the choices still work without the sizes */ }
+      if (activeTab.value === 'services' && (storage.running || (storage.media && storage.media.scanning))) setTimeout(loadStorage, 4000);
+    }
+    let _previewTurn = 0;
+    async function previewCleanup() {
+      const turn = ++_previewTurn;
+      storage.busy = true;
+      try {
+        const d = await _postJson(API + '/storage/preview', _cleanupConf());
+        if (turn === _previewTurn) storage.preview = d;
+        return d;
+      } catch (e) { if (turn === _previewTurn) storage.preview = { error: e.message }; throw e; }
+      finally { if (turn === _previewTurn) storage.busy = false; }
+    }
+    const _round = n => { const u = 10 ** Math.max(0, String(n).length - 3); return Math.round(n / u) * u; };
+    const _cleanupSays = (key, d) => t(key, { n: num(d.estimated ? _round(d.count) : d.count), species: num(d.species), size: fmt.fmtSize(d.bytes) });
+    const cleanupText = computed(() => {
+      const d = storage.preview;
+      if (storage.busy || !d) return t('sto_preview_wait');
+      if (d.error) return t('sto_preview_error', { error: d.error });
+      return d.count ? _cleanupSays(d.estimated ? 'sto_preview_about' : 'sto_preview', d) + (d.short ? ' ' + t('sto_short') : '') : t('sto_preview_none');
+    });
+    const cleanupReady = computed(() => !storage.busy && !!storage.preview && storage.preview.count > 0 && !cleanupChanged());
+    const _cleanupQuestion = (key, d) => [_cleanupSays(key, d), ...(d.backedUp ? [] : [t('sto_confirm_lost')]), t('sto_confirm_end')].join('\n\n');
+    /** Before saving settings that delete something. False: the user says no. */
+    async function cleanupAccepted() {
+      if (!cleanupChanged() || conf.AUDIO_CLEANUP === 'keep') return true;
+      const d = await previewCleanup();
+      return !d.count || confirm(_cleanupQuestion('sto_confirm', d));
+    }
+    async function cleanNow() {
+      Object.assign(storage, { msg: '', err: false });
+      try {
+        const d = await previewCleanup();
+        if (!d.count || !confirm(_cleanupQuestion('sto_confirm_now', d))) return;
+        await _postJson(API + '/storage/clean', { confirm: true });
+        storage.running = true;
+        while (storage.running) { await _wait(3000); await loadStorage(); }
+        await previewCleanup();
+      } catch (e) { Object.assign(storage, { msg: t('srv_error', { error: e.message }), err: true }); }
+    }
 
     // ── Help system ──────────────────────────────────────────────────────
     const helpKey = ref(null);
@@ -939,35 +1022,6 @@ const app = createApp({
             Obtiens ta clé gratuite sur <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a> (30 secondes, connexion Cornell Lab).<br><br>
             <strong>Vide</strong> = fallback sur l'heuristique locale (≤3 observations en 1 an), activée après 30 jours de données.`,
           rec: 'Fortement recommandé pour une détection pertinente des raretés, surtout hors Europe.'
-        },
-        full_disk: {
-          title: 'Disque plein',
-          body: `Action à effectuer quand le disque est plein.<br><br>
-            <strong>Purge</strong> : supprime automatiquement les enregistrements les plus anciens pour libérer de l'espace.<br>
-            <strong>Keep</strong> : conserve tout et arrête l'enregistrement. Vous devrez nettoyer manuellement.`,
-          rec: 'Recommandé : <strong>Purge</strong> pour un fonctionnement continu sans intervention.'
-        },
-        purge_threshold: {
-          title: 'Seuil de purge (%)',
-          body: `Pourcentage d'utilisation du disque au-delà duquel la purge automatique se déclenche (50–99%).<br><br>
-            Quand le disque dépasse ce seuil, les enregistrements les plus anciens sont supprimés jusqu'à repasser en dessous.`,
-          rec: 'Recommandé : <strong>90–95%</strong>. Plus bas si votre carte SD est petite.'
-        },
-        max_files: {
-          title: 'Max fichiers par espèce',
-          body: `Nombre maximum de fichiers audio conservés par espèce (0 = illimité).<br><br>
-            Limite l'espace disque utilisé par les espèces très communes (ex : Moineau domestique) qui peuvent générer des milliers de détections.<br><br>
-            Les fichiers les plus anciens sont supprimés en premier.`,
-          rec: 'Recommandé : <strong>0</strong> (illimité) si vous avez assez d\'espace, ou <strong>100–500</strong> sur carte SD limitée.'
-        },
-        privacy: {
-          title: 'Filtre voix humaine',
-          body: `Niveau de sensibilité au filtrage des voix humaines (0–3).<br><br>
-            <strong>0</strong> : désactivé — aucun filtrage.<br>
-            <strong>1</strong> : léger — supprime les segments où une voix humaine est fortement détectée.<br>
-            <strong>2-3</strong> : agressif — supprime même les détections faibles de voix humaine.<br><br>
-            Quand une voix est détectée, tout le segment audio est ignoré (pas d'extraction, pas d'enregistrement en base).`,
-          rec: 'Recommandé : <strong>0</strong> en zone rurale, <strong>1</strong> en zone urbaine/résidentielle.'
         },
         yamnet_privacy: { title:'Voix humaines', body:'Avant toute recherche d\'oiseaux, un petit modèle (YAMNet) écoute l\'enregistrement entier. S\'il y reconnaît une voix, rien n\'est analysé ni noté.<br><br><strong>30 %</strong> : très prudent, réagit aux conversations lointaines, mais écarte aussi des enregistrements sans voix.<br><strong>50 %</strong> : valeur fournie.<br><strong>70 %</strong> : ne réagit qu\'aux voix nettes.<br><br>Ce filtre réduit le risque, il ne le supprime pas : une voix faible peut passer.', rec:'Près d\'un lieu de passage, activez-le avec l\'effacement de l\'enregistrement.' },
         yamnet_dog: { title:'Aboiements', body:'Le même petit modèle (YAMNet) reconnaît les aboiements, hurlements et grognements. L\'enregistrement où il en entend est écarté en entier.<br><br>Les chiens aboient souvent en série : les secondes qui suivent, au début de l\'enregistrement suivant, peuvent être ignorées aussi. Le reste de cet enregistrement est analysé normalement.', rec:'Valeurs fournies : <strong>50 %</strong> et <strong>15 s</strong>.' },
@@ -1094,26 +1148,6 @@ const app = createApp({
             <strong>Empty</strong> = falls back to the local heuristic (≤3 observations in past year), active after 30 days of data.`,
           rec: 'Strongly recommended for accurate rarity detection, especially outside Europe.'
         },
-        full_disk: {
-          title: 'Full disk policy',
-          body: '<strong>Purge</strong>: auto-delete oldest recordings. <strong>Keep</strong>: stop recording, manual cleanup needed.',
-          rec: 'Recommended: <strong>Purge</strong>.'
-        },
-        purge_threshold: {
-          title: 'Purge threshold (%)',
-          body: 'Disk usage percentage that triggers automatic purge (50–99%).',
-          rec: 'Recommended: <strong>90–95%</strong>.'
-        },
-        max_files: {
-          title: 'Max files per species',
-          body: 'Maximum audio files kept per species (0 = unlimited). Oldest files deleted first.',
-          rec: 'Recommended: <strong>0</strong> (unlimited) or <strong>100–500</strong> on small SD cards.'
-        },
-        privacy: {
-          title: 'Human voice filter',
-          body: '<strong>0</strong>: disabled. <strong>1</strong>: light filtering. <strong>2-3</strong>: aggressive. When a voice is detected, the entire segment is discarded.',
-          rec: 'Recommended: <strong>0</strong> rural, <strong>1</strong> urban.'
-        },
         yamnet_privacy: { title:'Human voices', body:'Before looking for birds, a small model (YAMNet) listens to the whole recording. If it recognises a voice, nothing is analysed or noted.<br><br><strong>30%</strong>: very careful, reacts to distant conversations, but also drops recordings without a voice.<br><strong>50%</strong>: supplied value.<br><strong>70%</strong>: only reacts to clear voices.<br><br>This filter lowers the risk, it does not remove it: a faint voice can get through.', rec:'Near a place where people pass, turn it on together with deleting the recording.' },
         yamnet_dog: { title:'Barking', body:'The same small model (YAMNet) recognises barks, howls and growls. The recording where it hears one is dropped entirely.<br><br>Dogs often bark in series: the seconds that follow, at the start of the next recording, can be ignored too. The rest of that recording is analysed normally.', rec:'Supplied values: <strong>50%</strong> and <strong>15 s</strong>.' },
         noisy_throttle: { title:'Very vocal species', body:'A sparrow living next to the microphone can fill the database with hundreds of detections a day. With this limit, a species already recorded is not noted again for the chosen time. BirdNET and Perch are counted separately.<br><br>Near-perfect detections still go through, from the “Except from” level.<br><br>The number of detections then tells about presence, not about the number of songs.', rec:'Supplied values: <strong>300 s</strong> and <strong>99.5%</strong>.' },
@@ -1156,10 +1190,6 @@ const app = createApp({
         birdweather: { title:'BirdWeather', body:'Teilt Ihre Erkennungen auf <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Das Feld nimmt zwei Arten von Werten an:<br><br><strong>Die Nummer</strong> (z. B. 1234, in der Adresse Ihrer Station sichtbar) zeigt den Link und die Statistik der Station, erlaubt aber kein Hochladen.<br><br><strong>Das Token</strong> Ihrer Station erlaubt das Hochladen Ihrer Erkennungen. Halten Sie es geheim: Es lädt in Ihrem Namen hoch.<br><br>Steht bereits ein Token in der Datei der Engine (config.toml), wird dieses zum Hochladen verwendet: Hier genügt die Nummer.<br><br><strong>Leer</strong>: Es wird nichts angezeigt.', rec:'Optional.' },
         birdweather_min_conf: { title:'BirdWeather Konfidenzschwelle', body:'Schwelle nur für den BirdWeather-Upload — die lokale Datenbank ist nicht betroffen. Erkennungen unterhalb dieses Wertes werden gespeichert, aber nicht hochgeladen. Leer oder 0 = deaktiviert.', rec:'0.50 ist ein guter Ausgangspunkt.' },
         ebird: { title:'eBird API-Schlüssel', body:'Persönlicher Schlüssel zur Abfrage der eBird-Regionalliste (~25 km Radius, letzte 30 Tage). Wird für Seltenheitserkennung verwendet. Schlüssel holen: <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a>. Leer = lokale Heuristik nach 30 Tagen Daten.', rec:'Empfohlen für genaue Seltenheitserkennung, besonders außerhalb Europas.' },
-        full_disk: { title:'Festplatte voll', body:'<strong>Purge</strong>: älteste Aufnahmen automatisch löschen. <strong>Keep</strong>: Aufnahme stoppen.', rec:'Empfohlen: <strong>Purge</strong>.' },
-        purge_threshold: { title:'Bereinigungsschwelle (%)', body:'Festplattennutzung, ab der automatisch bereinigt wird (50–99%).', rec:'Empfohlen: <strong>90–95%</strong>.' },
-        max_files: { title:'Max. Dateien pro Art', body:'Maximale Audiodateien pro Art (0 = unbegrenzt).', rec:'Empfohlen: <strong>0</strong> oder <strong>100–500</strong>.' },
-        privacy: { title:'Sprachfilter', body:'<strong>0</strong>: aus. <strong>1</strong>: leicht. <strong>2-3</strong>: aggressiv. Bei Spracherkennung wird das Segment verworfen.', rec:'Empfohlen: <strong>0</strong> ländlich, <strong>1</strong> städtisch.' },
         yamnet_privacy: { title:'Menschliche Stimmen', body:'Vor der Vogelsuche hört ein kleines Modell (YAMNet) die ganze Aufnahme. Erkennt es eine Stimme, wird nichts analysiert oder notiert.<br><br><strong>30 %</strong>: sehr vorsichtig, reagiert auf ferne Gespräche, verwirft aber auch Aufnahmen ohne Stimme.<br><strong>50 %</strong>: mitgelieferter Wert.<br><strong>70 %</strong>: reagiert nur auf deutliche Stimmen.<br><br>Dieser Filter senkt das Risiko, er beseitigt es nicht: Eine leise Stimme kann durchkommen.', rec:'An belebten Orten einschalten, zusammen mit dem Löschen der Aufnahme.' },
         yamnet_dog: { title:'Gebell', body:'Dasselbe kleine Modell (YAMNet) erkennt Bellen, Heulen und Knurren. Die Aufnahme, in der es das hört, wird ganz verworfen.<br><br>Hunde bellen oft in Serien: Auch die folgenden Sekunden, am Anfang der nächsten Aufnahme, können ignoriert werden. Der Rest dieser Aufnahme wird normal analysiert.', rec:'Mitgelieferte Werte: <strong>50 %</strong> und <strong>15 s</strong>.' },
         site_brand: { title:'Hauptname', body:'Großer Titel oben auf jeder Seite. Standard: BirdStation.', rec:'Der Name Ihres Projekts oder Ihrer Station.' },
@@ -1201,10 +1231,6 @@ const app = createApp({
         birdweather: { title:'BirdWeather', body:'Deelt uw detecties op <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Dit veld aanvaardt twee soorten waarden:<br><br><strong>Het nummer</strong> (bijvoorbeeld 1234, zichtbaar in het adres van uw station) toont de link en de statistieken van het station, maar kan niets verzenden.<br><br><strong>Het token</strong> van uw station maakt het verzenden van uw detecties mogelijk. Houd het geheim: het verzendt in uw naam.<br><br>Staat er al een token in het bestand van de engine (config.toml), dan wordt dat gebruikt om te verzenden: hier volstaat het nummer.<br><br><strong>Leeg</strong>: er wordt niets getoond.', rec:'Optioneel.' },
         birdweather_min_conf: { title:'BirdWeather betrouwbaarheidsdrempel', body:'Drempel uitsluitend voor de BirdWeather upload — beïnvloedt de lokale database niet. Detecties onder deze waarde worden bewaard maar niet verzonden. Leeg of 0 = uitgeschakeld.', rec:'0.50 is een goed startpunt.' },
         ebird: { title:'eBird API-sleutel', body:'Persoonlijke sleutel om de eBird regionale checklist op te vragen (~25 km straal, laatste 30 dagen). Gebruikt voor zeldzaamheidsdetectie. Sleutel ophalen: <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a>. Leeg = lokale fallback na 30 dagen data.', rec:'Aanbevolen voor nauwkeurige zeldzaamheidsdetectie, vooral buiten Europa.' },
-        full_disk: { title:'Schijf vol', body:'<strong>Purge</strong>: oudste opnames verwijderen. <strong>Keep</strong>: opname stoppen.', rec:'Aanbevolen: <strong>Purge</strong>.' },
-        purge_threshold: { title:'Opruimdrempel (%)', body:'Schijfgebruik waarbij automatisch opgeruimd wordt (50–99%).', rec:'Aanbevolen: <strong>90–95%</strong>.' },
-        max_files: { title:'Max bestanden per soort', body:'Maximum audiobestanden per soort (0 = onbeperkt).', rec:'Aanbevolen: <strong>0</strong> of <strong>100–500</strong>.' },
-        privacy: { title:'Stemfilter', body:'<strong>0</strong>: uit. <strong>1</strong>: licht. <strong>2-3</strong>: agressief.', rec:'Aanbevolen: <strong>0</strong> landelijk, <strong>1</strong> stedelijk.' },
         yamnet_privacy: { title:'Menselijke stemmen', body:'Voor het zoeken naar vogels beluistert een klein model (YAMNet) de hele opname. Herkent het een stem, dan wordt niets geanalyseerd of genoteerd.<br><br><strong>30%</strong>: heel voorzichtig, reageert op verre gesprekken, maar negeert ook opnames zonder stem.<br><strong>50%</strong>: meegeleverde waarde.<br><strong>70%</strong>: reageert alleen op duidelijke stemmen.<br><br>Dit filter verkleint het risico, het neemt het niet weg: een zwakke stem kan erdoor glippen.', rec:'Zet het aan op plekken waar mensen passeren, samen met het wissen van de opname.' },
         yamnet_dog: { title:'Geblaf', body:'Hetzelfde kleine model (YAMNet) herkent blaffen, huilen en grommen. De opname waarin het dat hoort, wordt helemaal genegeerd.<br><br>Honden blaffen vaak in reeksen: ook de volgende seconden, aan het begin van de volgende opname, kunnen worden genegeerd. De rest van die opname wordt normaal geanalyseerd.', rec:'Meegeleverde waarden: <strong>50%</strong> en <strong>15 s</strong>.' },
         site_brand: { title:'Hoofdnaam', body:'Grote titel bovenaan elke pagina. Standaard: BirdStation.', rec:'De naam van uw project of station.' },
@@ -1849,7 +1875,7 @@ const app = createApp({
     });
 
     onMounted(() => {
-      reload(); dbLoadTables(); loadDetectionProfiles(); loadEngineStatus(); loadAutoPurge();
+      reload(); dbLoadTables(); loadDetectionProfiles(); loadEngineStatus();
       for (const [n, load] of Object.entries({ apprise: loadApprise, audio: loadAudioConfig, mic: loadMicrophone })) {
         Promise.resolve(load()).finally(() => _baseline(n));
       }
@@ -1862,6 +1888,16 @@ const app = createApp({
       if (activeTab.value === 'species') loadSpeciesNames();
       watch([activeTab, lang], () => { if (activeTab.value === 'species') loadSpeciesNames(); });
       if (activeTab.value === 'station') setTimeout(initStationMap, 500);
+      const openServices = () => { if (activeTab.value === 'services') { loadServices(); loadStorage(); loadZramStatus(); } };
+      openServices();
+      watch(activeTab, openServices);
+      let typing;
+      watch(() => activeTab.value === 'services' && !loading.value && conf.AUDIO_CLEANUP !== 'keep' && JSON.stringify(_cleanupConf()), on => {
+        clearTimeout(typing);
+        _previewTurn++;
+        storage.preview = null; storage.busy = !!on;
+        if (on) typing = setTimeout(() => previewCleanup().catch(() => {}), 700);
+      }, { immediate: true });
     });
 
 
@@ -1959,12 +1995,14 @@ const app = createApp({
 
     // ── Provide context to lazy-loaded tab components ──────────────
     const settingsCtx = {
-      t, lang, safeHtml, conf, models, languages, services,
+      t, lang, safeHtml, conf, models, languages,
+      stationServices, svcFailed, toggleServiceLog, zram, zramState, configureZram, fmtSize: fmt.fmtSize,
+      storage, cleanupText, cleanupReady, cleanNow,
       tabs, activeTab, switchTab,
       audioConf, soundPreview, soundPreviewOld, runSoundPreview,
       microphones, micLoaded, micConf, micVolume, micMissing, micChanged, loadMicrophones,
       soundLevel, soundState, liveLevel, toggleLiveLevel,
-      loading, saving, svcLoading, saveMsg, saveErr,
+      loading, saving, saveMsg, saveErr,
       includeList, excludeList,
       speciesDetected, speciesQuery, speciesFocus, speciesCursor, speciesRows, speciesMatches, speciesOnly, speciesDropped,
       addSpecies, removeSpecies, setSpeciesOnly, onSpeciesKey, fmtNumber: fmt.fmtNumber,
@@ -2118,110 +2156,10 @@ const app = createApp({
     function switchTabWithMap(id) {
       _origSwitch(id);
       if (id === 'station') setTimeout(initStationMap, 200);
-      if (id === 'services') loadZramStatus();
     }
     // Replace switchTab
     settingsCtx.switchTab = switchTabWithMap;
     Object.assign(settingsCtx, { geolocateMe, languageOptions, bwUploads, bwState, powerHint, mapOffline, canGeolocate, geoBusy, geoError });
-
-    // ── ZRAM status / configure ─────────────────────────────────────────
-    const zram = reactive({
-      loaded: false, loading: false, active: false,
-      device: null, backend: null, config: null, host: null,
-      recommendation: null, configuring: false, force: false,
-      msg: '', err: false,
-    });
-    function fmtMb(bytes) {
-      if (!bytes) return '0 MB';
-      const mb = bytes / 1024 / 1024;
-      return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : Math.round(mb) + ' MB';
-    }
-    async function loadZramStatus() {
-      zram.loading = true;
-      try {
-        const r = await fetch(API + '/zram/status');
-        const d = await r.json();
-        Object.assign(zram, d);
-        zram.loaded = true;
-      } catch(e) { zram.msg = e.message; zram.err = true; }
-      zram.loading = false;
-    }
-    async function configureZram(force = null) {
-      zram.configuring = true; zram.msg = ''; zram.err = false;
-      try {
-        const r = await fetch(API + '/zram/configure', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ force: force === null ? zram.force : force }),
-        });
-        const d = await r.json();
-        if (!r.ok || !d.ok) { zram.msg = d.error || 'HTTP ' + r.status; zram.err = true; }
-        else { zram.msg = t('set_zram_done'); zram.err = false; await loadZramStatus(); }
-      } catch(e) { zram.msg = e.message; zram.err = true; }
-      zram.configuring = false;
-    }
-    settingsCtx.zram = zram;
-    settingsCtx.fmtMb = fmtMb;
-    settingsCtx.loadZramStatus = loadZramStatus;
-    settingsCtx.configureZram = configureZram;
-
-    // ── Auto-purge: toggle + last-run status + manual trigger ────────────
-    // Backend in server/lib/auto-purge.js. Daily cron at 03:00 local;
-    // here we just surface the on/off switch and the last-run summary.
-    const autoPurge = reactive({
-      loaded: false, loading: false,
-      config: { retention: 90, threshold: 95, enabled: false },
-      status: {},
-      running: false, msg: '', err: false,
-    });
-    async function loadAutoPurge() {
-      autoPurge.loading = true;
-      try {
-        const r = await fetch(API + '/settings/auto-purge');
-        const d = await r.json();
-        autoPurge.config = d.config || autoPurge.config;
-        autoPurge.status = d.status || {};
-        autoPurge.loaded = true;
-        _baseline('purge');
-      } catch(e) { autoPurge.msg = e.message; autoPurge.err = true; }
-      autoPurge.loading = false;
-    }
-    async function toggleAutoPurge(enabled) {
-      autoPurge.err = false; autoPurge.msg = '';
-      try {
-        await fetch(API + '/settings/auto-purge', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ enabled: !!enabled }),
-        });
-        autoPurge.config.enabled = !!enabled;
-      } catch(e) { autoPurge.msg = e.message; autoPurge.err = true; }
-    }
-    async function runAutoPurgeNow(dryRun = false) {
-      autoPurge.running = true; autoPurge.msg = ''; autoPurge.err = false;
-      try {
-        const q = dryRun ? '?dryRun=1' : '';
-        const r = await fetch(API + '/settings/auto-purge/run-now' + q, {
-          method: 'POST', headers: authHeaders(),
-        });
-        const d = await r.json();
-        if (!r.ok) { autoPurge.msg = d.error || 'HTTP ' + r.status; autoPurge.err = true; }
-        else if (dryRun) {
-          autoPurge.msg = t('auto_purge_dryrun_result')
-            .replace('{purged}', d.purged || 0)
-            .replace('{skipped}', d.skipped || 0);
-        } else {
-          autoPurge.msg = t('auto_purge_triggered');
-          // Status reflects last_run_started_at immediately; poll for completion.
-          setTimeout(loadAutoPurge, 3000);
-        }
-      } catch(e) { autoPurge.msg = e.message; autoPurge.err = true; }
-      autoPurge.running = false;
-    }
-    settingsCtx.autoPurge = autoPurge;
-    settingsCtx.loadAutoPurge = loadAutoPurge;
-    settingsCtx.toggleAutoPurge = toggleAutoPurge;
-    settingsCtx.runAutoPurgeNow = runAutoPurgeNow;
 
     provide('settingsCtx', settingsCtx);
 

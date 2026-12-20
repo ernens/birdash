@@ -2,6 +2,31 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.69.0] — 2026-12-20
+
+### Added — Settings → Services
+
+- The services are there at last, with their state, a restart button and their log. Alerts and messages were already sending people to this tab, which did not show any.
+- The room taken on the disk by the sounds and by their pictures, and a note when the sounds are not part of the automatic backup.
+
+### Changed — old recordings
+
+- One choice instead of six settings: keep everything, delete only when the disk is almost full, or delete after some time. A station where the automatic purge was on keeps deleting after the same time; every other one keeps everything.
+- When the disk is almost full, the oldest recordings go, just enough to come back under the limit. The time to keep used to be halved instead, whatever the room needed.
+- The page says what the settings would delete before they are saved, and asks for a confirmation. *Delete now* asks too; it used to start at once.
+- Never deleted: favourite species, as before, and now recordings confirmed, marked doubtful or with a note, and those of the last 7 days. Nothing is deleted when the settings, the validations or the recordings folder cannot be read.
+- Compressed memory is one line, with a button only where it is useful.
+
+### Removed
+
+- *Disk full*, *Max files per species* and *Human voice filter* in this tab: nothing read them. The voice filter that works is in Detection.
+- The old purge script, which recent installations still ran every night at 3.
+
+### Fixed
+
+- Memory state stayed empty when the page was opened on this tab, and *Configuration applied* was shown when nothing had been done.
+- The purge log no longer gets six lines a night to say that the purge is off.
+
 ## [1.68.0] — 2026-12-20
 
 ### Changed — station problems

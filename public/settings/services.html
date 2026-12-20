@@ -1,144 +1,77 @@
-      <div class="settings-grid">
+      <div class="st dt">
+        <div class="settings-grid">
 
-        <!-- ═══ ZRAM Compressed Swap ═══ -->
-        <div class="card">
-          <div class="section-title">
-            <bird-icon name="cpu" :size="14"></bird-icon>
-            {{t('set_zram_title')}}
-            <button class="btn-outline" @click="loadZramStatus" :disabled="zram.loading"
-                    style="margin-left:auto;font-size:.7rem;padding:.2rem .5rem;">↻</button>
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_zram_desc')}}</p>
+          <!-- ═══ Services ═══ -->
+          <div class="card" data-testid="settings-services-list">
+            <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('srv_title')}}</div>
+            <p class="bkp-hint">{{t('srv_title_d')}}</p>
 
-          <div v-if="!zram.loaded" style="font-size:.78rem;color:var(--text-faint);font-style:italic;">…</div>
-          <div v-else>
-            <!-- Status grid -->
-            <div style="display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem;font-size:.78rem;margin-bottom:.6rem;">
-              <span style="color:var(--text-muted);">{{t('set_zram_host')}}</span>
-              <span style="font-family:monospace;">{{ zram.host?.model || '?' }} ({{ zram.host?.ramMb || '?' }} MB RAM)</span>
-
-              <span style="color:var(--text-muted);">{{t('set_zram_state')}}</span>
-              <span>
-                <span :style="{padding:'.1rem .4rem',borderRadius:'3px',fontSize:'.72rem',
-                               background: zram.active ? 'rgba(52,211,153,.15)' : 'rgba(148,163,184,.15)',
-                               color: zram.active ? '#34d399' : 'var(--text-muted)'}">
-                  {{ zram.active ? t('set_zram_active') : t('set_zram_inactive') }}
-                </span>
-              </span>
-
-              <span style="color:var(--text-muted);">{{t('set_zram_backend')}}</span>
-              <span style="font-family:monospace;">{{ zram.backend || t('set_zram_backend_none') }}</span>
-
-              <template v-if="zram.device">
-                <span style="color:var(--text-muted);">{{t('set_zram_device')}}</span>
-                <span style="font-family:monospace;">
-                  {{ zram.device.name }} · {{ zram.device.algorithm }} ·
-                  {{ fmtMb(zram.device.diskSizeBytes) }}
-                </span>
-
-                <span style="color:var(--text-muted);">{{t('set_zram_usage')}}</span>
-                <span style="font-family:monospace;">
-                  {{ fmtMb(zram.device.dataBytes) }} → {{ fmtMb(zram.device.comprBytes) }}
-                  <span v-if="zram.device.ratio" style="color:var(--accent);">({{ zram.device.ratio }}× ratio)</span>
-                </span>
-
-                <span style="color:var(--text-muted);">{{t('set_zram_priority')}}</span>
-                <span style="font-family:monospace;">{{ zram.device.priority ?? '?' }}</span>
-              </template>
-
-              <span style="color:var(--text-muted);">{{t('set_zram_recommendation')}}</span>
-              <span :style="{color: zram.recommendation?.skip ? 'var(--text-muted)' : 'var(--accent)'}">
-                <span v-if="zram.recommendation?.skip">{{t('set_zram_skip')}}</span>
-                <span v-else-if="zram.recommendation">zram = {{ zram.recommendation.percent }}% RAM</span>
-              </span>
+            <p v-if="svcFailed" class="bkp-alert st-open" role="alert">{{t('srv_unknown')}}</p>
+            <div v-for="s in stationServices" :key="s.name" class="srv-row" :data-testid="'settings-services-' + s.name">
+              <span class="bkp-dot" :class="s.busy ? 'is-running' : {active:'is-success', failed:'is-failed'}[s.state] || 'is-stopped'"></span>
+              <div>
+                <strong>{{t('srv_' + s.key)}}</strong>
+                <p class="bkp-hint">{{t('srv_' + s.key + '_d')}}</p>
+                <p class="srv-state" role="status">{{s.busy ? t('srv_restarting') : s.state === 'active' ? t('srv_on', {date: fmtDateTimeFull(new Date(Date.now() - s.uptime * 1000))}) : t(s.state === 'failed' ? 'srv_failed' : 'srv_off')}}</p>
+                <p v-if="s.msg" :class="s.err ? 'bkp-err' : 'nt-ok'" role="status">{{s.msg}}</p>
+                <button type="button" class="dt-link" :aria-expanded="!!s.logs" @click="toggleServiceLog(s)" :data-testid="'settings-services-log-' + s.name">{{t(s.logs ? 'srv_log_hide' : 'srv_log')}}</button>
+                <pre v-if="s.logs" class="srv-log" tabindex="0">{{s.logs}}</pre>
+              </div>
+              <button v-if="s.name !== 'ttyd'" type="button" class="btn-outline" :disabled="s.busy" @click="restartService(s)" :aria-label="t(s.state === 'active' ? 'srv_restart' : 'srv_start') + ' : ' + t('srv_' + s.key)" :data-testid="'settings-services-restart-' + s.name">{{t(s.state === 'active' ? 'srv_restart' : 'srv_start')}}</button>
+              <button v-else type="button" class="dt-link" @click="switchTab('terminal')">{{t('srv_terminal_open')}}</button>
             </div>
 
-            <!-- Config preview -->
-            <details v-if="zram.config" style="margin-bottom:.6rem;">
-              <summary style="font-size:.74rem;color:var(--text-muted);cursor:pointer;">{{t('set_zram_show_config')}}</summary>
-              <pre style="font-size:.7rem;background:var(--bg-deep);padding:.4rem .5rem;border-radius:4px;margin-top:.3rem;overflow-x:auto;">{{ zram.config }}</pre>
-            </details>
+            <div v-if="zram.loaded" class="srv-memory" data-testid="settings-services-memory">
+              <p><strong>{{t('srv_memory')}}</strong> {{t('srv_memory_' + zramState)}}</p>
+              <p v-if="zramState === 'advised'" class="bkp-hint">{{t('srv_memory_d')}}</p>
+              <div v-if="zramState === 'advised'" class="nt-actions">
+                <button type="button" class="btn-outline" :disabled="trial.busy === 'zram'" @click="configureZram" data-testid="settings-services-memory-apply">{{t(trial.busy === 'zram' ? 'srv_memory_wait' : 'srv_memory_apply')}}</button>
+              </div>
+              <span v-if="trial.of === 'zram' && trial.msg" :class="trial.err ? 'bkp-err' : 'nt-ok'" role="status">{{trial.msg}}</span>
+              <details v-if="zram.device" class="nt-examples">
+                <summary>{{t('srv_detail')}}</summary>
+                <p class="bkp-hint">{{t('srv_memory_use', {size: fmtSize(zram.device.diskSizeBytes), used: fmtSize((zram.device.usedKb || 0) * 1024), real: fmtSize(zram.device.totalBytes)})}}</p>
+              </details>
+            </div>
+          </div>
 
-            <!-- Actions -->
-            <div style="display:flex;gap:.4rem;align-items:center;flex-wrap:wrap;">
-              <button class="btn-outline" @click="configureZram(false)" :disabled="zram.configuring" style="font-size:.75rem;">
-                {{ zram.configuring ? '…' : t('set_zram_apply_recommended') }}
-              </button>
-              <label class="set-check" style="font-size:.74rem;cursor:pointer;">
-                <input type="checkbox" v-model="zram.force" data-testid="settings-services-force"> {{t('set_zram_force')}}
+          <!-- ═══ Storage ═══ -->
+          <div class="card" data-testid="settings-storage">
+            <div class="section-title"><bird-icon name="save" :size="14"></bird-icon> {{t('sto_title')}}</div>
+
+            <p v-if="storage.loaded && !storage.disk" class="bkp-alert st-open" role="alert">{{t('sto_missing')}}</p>
+            <template v-if="storage.disk">
+              <p class="srv-disk" data-testid="settings-storage-disk">{{t('sto_disk', {used: fmtSize(storage.disk.used), total: fmtSize(storage.disk.total), percent: storage.disk.percent})}}</p>
+              <div class="bkp-bar" aria-hidden="true"><div :style="{width: storage.disk.percent + '%'}"></div></div>
+            </template>
+            <dl v-if="storage.media && storage.media.audio" class="srv-sizes">
+              <div><dt>{{t('sto_sounds')}}</dt><dd>{{fmtSize(storage.media.audio.bytes)}}</dd></div>
+              <div><dt>{{t('sto_images')}}</dt><dd>{{fmtSize(storage.media.images.bytes)}}</dd></div>
+            </dl>
+            <p v-else-if="storage.media" class="bkp-hint">{{t('sto_counting')}}</p>
+            <p v-if="storage.loaded && !storage.backedUp" class="bkp-hint st-note" data-testid="settings-storage-no-backup">{{t('sto_no_backup')}} <button type="button" class="dt-link" @click="switchTab('backup')">{{t('sto_backup_open')}}</button></p>
+
+            <h3 class="st-sub">{{t('sto_old')}}</h3>
+            <div role="radiogroup" :aria-label="t('sto_old')">
+              <label v-for="m in ['keep', 'full', 'age']" :key="m" class="set-toggle-card st-mode" :class="{'is-active': conf.AUDIO_CLEANUP === m}">
+                <input type="radio" name="cleanup" :value="m" v-model="conf.AUDIO_CLEANUP" :data-testid="'settings-storage-' + m">
+                <span><strong>{{t('sto_' + m)}}</strong><small>{{t('sto_' + m + '_d')}}</small></span>
               </label>
-              <span v-if="zram.msg" :style="{fontSize:'.74rem',color: zram.err ? 'var(--danger)' : 'var(--accent)'}">{{ zram.msg }}</span>
             </div>
-            <p style="font-size:.7rem;color:var(--text-faint);margin:.5rem 0 0;">
-              {{t('set_zram_disable_hint')}}
-            </p>
+
+            <template v-if="conf.AUDIO_CLEANUP !== 'keep'">
+              <set-slider v-if="conf.AUDIO_CLEANUP === 'age'" v-model="conf.AUDIO_RETENTION_DAYS" :label="t('sto_days')" min="7" max="365" step="1" :text="t('sto_days_n', {n: conf.AUDIO_RETENTION_DAYS})" testid="settings-storage-days"></set-slider>
+              <set-slider v-model="conf.PURGE_THRESHOLD" :label="t('sto_limit')" min="50" max="99" step="1" :text="conf.PURGE_THRESHOLD + ' %'" testid="settings-storage-limit"></set-slider>
+              <p class="bkp-hint">{{t('sto_rules')}}</p>
+              <p class="bkp-hint st-note" role="status" data-testid="settings-storage-preview">{{cleanupText}}</p>
+              <div v-if="cleanupReady" class="nt-actions">
+                <button type="button" class="btn-outline" @click="cleanNow" :disabled="storage.running" data-testid="settings-storage-clean">{{t(storage.running ? 'sto_running' : 'sto_now')}}</button>
+              </div>
+            </template>
+            <p v-if="storage.msg" :class="storage.err ? 'bkp-err' : 'nt-ok'" role="status">{{storage.msg}}</p>
+            <p v-if="storage.last && storage.last.count" class="bkp-hint" data-testid="settings-storage-last">{{t('sto_last', {date: fmtDateTimeFull(storage.last.at), n: num(storage.last.count), size: fmtSize(storage.last.bytes)})}}</p>
+            <p v-if="storage.last && storage.last.short && conf.AUDIO_CLEANUP !== 'keep'" class="bkp-hint st-note">{{t('sto_short')}}</p>
           </div>
+
         </div>
-
-        <!-- ═══ Disk Management ═══ -->
-        <div class="card">
-          <div class="section-title"><bird-icon name="save" :size="14" ></bird-icon> {{t('set_disk_mgmt')}}</div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_full_disk')}} <button class="info-btn" @click="helpKey='full_disk'">i</button></span>
-            <select v-model="conf.FULL_DISK" class="set-select" style="width:120px;" data-testid="settings-services-full-disk">
-              <option value="purge">Purge</option>
-              <option value="keep">Keep</option>
-            </select>
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_purge_threshold')}} <button class="info-btn" @click="helpKey='purge_threshold'">i</button></span>
-            <span class="set-range-val">{{conf.PURGE_THRESHOLD}}%</span>
-            <input v-model="conf.PURGE_THRESHOLD" type="range" min="50" max="99" step="1" class="set-range" :aria-label="t('set_purge_threshold')" data-testid="settings-services-purge-threshold">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('retention_days')}}</span>
-            <span class="set-range-val">{{conf.AUDIO_RETENTION_DAYS}} j</span>
-            <input v-model="conf.AUDIO_RETENTION_DAYS" type="range" min="7" max="365" step="1" class="set-range" data-testid="settings-services-audio-retention-days">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_max_files')}} <button class="info-btn" @click="helpKey='max_files'">i</button></span>
-            <input v-model="conf.MAX_FILES_SPECIES" type="number" min="0" class="set-input" style="width:80px;" data-testid="settings-services-max-files-species">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_privacy_threshold')}} <button class="info-btn" @click="helpKey='privacy'">i</button></span>
-            <select v-model="conf.PRIVACY_THRESHOLD" class="set-select" style="width:80px;" data-testid="settings-services-privacy-threshold">
-              <option value="0">0 (off)</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-            </select>
-          </div>
-
-          <!-- ─── Auto-purge (Phase 2 UI; backend in server/lib/auto-purge.js) ─── -->
-          <hr style="border:none;border-top:1px solid var(--border, #2a2a2a);margin:.75rem 0;">
-          <div class="set-row">
-            <span class="set-label">{{t('auto_purge_enable')}}</span>
-            <input type="checkbox" v-model="autoPurge.config.enabled" style="cursor:pointer;" data-testid="settings-autopurge-enable">
-          </div>
-          <div class="set-row" style="font-size:.9em;color:var(--text-secondary, #888);">
-            <span class="set-label">{{t('auto_purge_last_run')}}</span>
-            <span v-if="!autoPurge.status.last_run_at">{{t('auto_purge_never_run')}}</span>
-            <span v-else>
-              {{fmtDateTimeFull(autoPurge.status.last_run_at)}}
-              — {{t('auto_purge_clips_count').replace('{n}', autoPurge.status.last_run_count || 0)}}
-              <template v-if="autoPurge.status.last_run_mode === 'panic'">
-                — <strong style="color:var(--danger, #e87474);">{{t('auto_purge_mode_panic')}}</strong>
-              </template>
-            </span>
-          </div>
-          <div class="set-row" style="gap:.5rem;flex-wrap:wrap;">
-            <button class="btn-secondary" @click="runAutoPurgeNow(true)" :disabled="autoPurge.running" style="padding:.4em .8em;">
-              {{t('auto_purge_dryrun')}}
-            </button>
-            <button class="btn-secondary" @click="runAutoPurgeNow(false)" :disabled="autoPurge.running || !autoPurge.config.enabled" style="padding:.4em .8em;">
-              {{t('auto_purge_run_now')}}
-            </button>
-          </div>
-          <div v-if="autoPurge.msg"
-               :style="{marginTop:'.5rem',fontSize:'.9em',color:'var(--danger, #e87474)',fontWeight:'500'}">
-            {{autoPurge.msg}}
-          </div>
-        </div>
-
-      </div><!-- /settings-grid (system) -->
-
+      </div>

@@ -129,13 +129,14 @@ test('MQTT: changing the settings reconnects once', async t => {
   // Enough of a broker to accept connections.
   let connections = 0;
   const received = [];
-  const server = net.createServer(s => { connections++; s.on('data', d => { if (d[0] === 0x10) s.write(Buffer.from([0x20, 2, 0, 0])); if (d[0] === 0x32) { received.push(d.toString('latin1')); const n = 2 + d.readUInt16BE(d[1] > 127 ? 3 : 2) + (d[1] > 127 ? 3 : 2); s.write(Buffer.from([0x40, 2, d[n], d[n + 1]])); } }); s.on('error', () => {}); });
+  const sockets = [];
+  const server = net.createServer(s => { connections++; sockets.push(s); s.on('data', d => { if (d[0] === 0x10) s.write(Buffer.from([0x20, 2, 0, 0])); if (d[0] === 0x32) { received.push(d.toString('latin1')); const n = 2 + d.readUInt16BE(d[1] > 127 ? 3 : 2) + (d[1] > 127 ? 3 : 2); s.write(Buffer.from([0x40, 2, d[n], d[n + 1]])); } }); s.on('error', () => {}); });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const { setInterval: every, setTimeout: later } = global;
   global.setInterval = (f, ms, ...a) => every(f, ms === 15000 ? 100 : ms, ...a);
   global.setTimeout = (f, ms, ...a) => later(f, ms === 12000 ? 10 : ms === 2000 ? 50 : ms, ...a);
   const mqtt = require('../server/lib/mqtt-publisher');
-  t.after(() => { mqtt.stop(); server.close(); global.setInterval = every; global.setTimeout = later; });
+  t.after(() => { mqtt.stop(); sockets.forEach(s => s.destroy()); server.close(); global.setInterval = every; global.setTimeout = later; });
   const conf = { MQTT_ENABLED: '1', MQTT_BROKER: '127.0.0.1', MQTT_PORT: String(server.address().port), SITE_NAME: 'Nest' };
   mqtt.start(station([]), async () => ({ ...conf }));
   await new Promise(r => later(r, 500));

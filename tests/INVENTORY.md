@@ -275,7 +275,7 @@ suivantes :
 /api/quality?days=               /api/range-filter/preview?threshold=
 /api/rare-today?date=            /api/seasons/report?season=&year=
 /api/services                    /api/settings
-/api/settings/auto-purge         /api/setup/status
+/api/storage                     /api/setup/status
 /api/species-info?sci=&lang=     /api/species-lists
 /api/species-names?lang=         /api/species-videos?sci=
 /api/system-health               /api/taxonomy?lang=

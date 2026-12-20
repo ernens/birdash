@@ -404,7 +404,6 @@ engine/
 ├── config.toml                # Local configuration (not in git)
 ├── config.toml.example        # Template for new installations
 ├── record.sh                  # Audio capture via arecord
-├── purge_audio.sh             # Disk space management (cron daily)
 ├── quantize_perch_mac.py      # Quantization script (run on Mac/x86)
 ├── birdengine.service         # systemd service
 ├── birdengine-recording.service

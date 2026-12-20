@@ -906,6 +906,8 @@ function handle(req, res, pathname, ctx) {
         } catch (_) { out.backend = null; }
       }
 
+      out.tuned = /Managed by birdash/.test(out.config || '');
+
       // Recommended config based on RAM
       if (out.host?.ramMb != null) {
         if (out.host.ramMb >= 5500) out.recommendation = { skip: true, reason: '≥6 GB RAM — modern RPi OS defaults are sufficient' };
@@ -923,28 +925,12 @@ function handle(req, res, pathname, ctx) {
   }
 
   // ── Route : POST /api/zram/configure ─────────────────────────────────────
-  // Runs scripts/configure_zram.sh. Body: { force?: bool }.
-  // Auth required — this changes system config + restarts zramswap.
+  // Applies what the status route recommends (scripts/configure_zram.sh).
   if (req.method === 'POST' && pathname === '/api/zram/configure') {
     if (!requireAuth(req, res)) return true;
-    let body = '';
-    req.on('data', d => body += d);
-    req.on('end', async () => {
-      let force = false;
-      try { const j = JSON.parse(body || '{}'); force = !!j.force; } catch (_) {}
-      const path = require('path');
-      const script = path.join(process.env.HOME, 'birdash', 'scripts', 'configure_zram.sh');
-      try {
-        const args = ['bash', script];
-        if (force) args.push('--force');
-        const out = await execCmd(args[0], args.slice(1));
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, output: out }));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: false, error: e.message }));
-      }
-    });
+    execCmd('bash', [path.join(PROJECT_ROOT, 'scripts', 'configure_zram.sh')]).then(
+      output => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, output })); },
+      e => { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: false, error: e.message })); });
     return true;
   }
 

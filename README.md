@@ -557,7 +557,6 @@ birdash/
 │   ├── yamnet_filter.py           # Privacy + dog YAMNet pre-filter (opt-in)
 │   ├── config.toml                # Engine configuration
 │   ├── record.sh                  # Audio capture (arecord)
-│   ├── purge_audio.sh             # Disk space management
 │   ├── convert_from_saved_model.py # Perch V2 optimization script
 │   ├── birdengine.service         # systemd: detection engine
 │   ├── birdengine-recording.service # systemd: audio capture

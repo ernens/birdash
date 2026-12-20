@@ -214,10 +214,8 @@ const SETTINGS_VALIDATORS = {
   BIRDWEATHER_ID:  v => typeof v === 'string' && v.length <= 64,
   BIRDWEATHER_MIN_CONFIDENCE: v => v === '' || (!isNaN(v) && v >= 0 && v <= 1),
   EBIRD_API_KEY:   v => typeof v === 'string' && v.length <= 64,
-  FULL_DISK:       v => ['purge','keep'].includes(v),
+  AUDIO_CLEANUP:   v => ['keep','full','age'].includes(v),
   PURGE_THRESHOLD: v => !isNaN(v) && v >= 50 && v <= 99,
-  MAX_FILES_SPECIES: v => !isNaN(v) && v >= 0,
-  PRIVACY_THRESHOLD: v => !isNaN(v) && v >= 0 && v <= 3,
   DUAL_MODEL_ENABLED: v => v == 0 || v == 1,
   SECONDARY_MODEL: v => typeof v === 'string' && v.length <= 100,
   // Noisy-species throttle: skip same-species inserts inside a cooldown

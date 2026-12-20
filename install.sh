@@ -42,7 +42,7 @@ ok()   { echo -e "  ${GREEN}✓${NC} $1"; }
 warn() { echo -e "  ${YELLOW}⚠${NC} $1"; }
 fail() { echo -e "  ${RED}✗${NC} $1"; exit 1; }
 
-TOTAL_STEPS=12
+TOTAL_STEPS=11
 
 echo ""
 echo -e "${GREEN}══════════════════════════════════════════════════════════${NC}"
@@ -317,15 +317,16 @@ else
     warn "GeoIP lookup failed (offline?) — defaulting to 0,0 / en"
 fi
 
-# An SD card fills up in weeks: keep a month of clips there, 90 days elsewhere.
+# An SD card fills up in weeks: keep a month of clips there. Nothing is
+# deleted elsewhere, unless it is asked for in the page.
 _ON_SD=0
 case "$(findmnt -no SOURCE / 2>/dev/null)" in /dev/mmcblk*) _ON_SD=1 ;; esac
 _RETENTION_DAYS=90
-[ "$_ON_SD" = "1" ] && _RETENTION_DAYS=30
+_CLEANUP=keep
+[ "$_ON_SD" = "1" ] && _RETENTION_DAYS=30 && _CLEANUP=age
 
 if [ ! -f /etc/birdnet/birdnet.conf ]; then
-    if [ "$_ON_SD" = "1" ] && [ ! -f "$BIRDASH_DIR/config/auto-purge.json" ]; then
-        echo '{ "enabled": true }' > "$BIRDASH_DIR/config/auto-purge.json"
+    if [ "$_ON_SD" = "1" ]; then
         ok "SD card: clips older than $_RETENTION_DAYS days will be deleted, detections are kept (Settings → Services)"
     fi
     sudo tee /etc/birdnet/birdnet.conf > /dev/null <<EOF
@@ -344,12 +345,11 @@ DATABASE_LANG=$_GEO_LANG
 LATITUDE=$_GEO_LAT
 LONGITUDE=$_GEO_LON
 RECS_DIR=$SONGS_DIR
-PRIVACY_THRESHOLD=0
-FULL_DISK=purge
+AUDIO_CLEANUP=$_CLEANUP
 PURGE_THRESHOLD=95
 AUDIO_RETENTION_DAYS=$_RETENTION_DAYS
 
-# Perch. These values suit Perch running alone; step 11 lowers the threshold
+# Perch. These values suit Perch running alone; step 10 lowers the threshold
 # once BirdNET is there to confirm it.
 PERCH_CONFIDENCE=0.55
 PERCH_MIN_MARGIN=0.10
@@ -366,7 +366,7 @@ NOISY_THROTTLE_ENABLED=1
 THROTTLE_COOLDOWN_SECONDS=300
 THROTTLE_BYPASS_CONFIDENCE=0.995
 
-# Dual-model (enabled by install.sh step 12 once BirdNET is downloaded)
+# Dual-model (enabled by install.sh step 11 once BirdNET is downloaded)
 DUAL_MODEL_ENABLED=0
 SECONDARY_MODEL=
 
@@ -547,9 +547,9 @@ if [ -f "$MODELS_DIR/bird_indices.json" ] && [ ! -e "$MODELS_DIR/Perch_v2_bird_i
     ln -sf bird_indices.json "$MODELS_DIR/Perch_v2_bird_indices.json"
 fi
 
-# BirdNET V2.4 + l18n translated labels are handled by step 11
+# BirdNET V2.4 + l18n translated labels are handled by step 10
 # (download_birdnet.sh). Pre-step-11 warnings used to live here, but they
-# fired even on installs where step 11 was about to install everything,
+# fired even on installs where step 10 was about to install everything,
 # which was misleading. Step 11 has its own clearer messaging.
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -616,7 +616,7 @@ EOF
 chmod 711 "$BIRDASH_HOME"
 
 # Apply the new Caddyfile if caddy is already running.
-# (systemctl enable --now in step 12 would NOT re-read config on an
+# (systemctl enable --now in step 11 would NOT re-read config on an
 # already-active service.) We use `restart` not `reload` because Caddy
 # 2.6.2's reload path panics on PKI updates (known upstream bug); restart
 # is safe here since this is a non-interactive install and the brief
@@ -628,22 +628,9 @@ else
 fi
 
 # ══════════════════════════════════════════════════════════════════════════
-# Step 10: Set up cron jobs
+# Step 10: Download BirdNET V2.4 (optional — CC-BY-NC-SA 4.0 license)
 # ══════════════════════════════════════════════════════════════════════════
-step 10 "Setting up scheduled tasks..."
-
-# Audio purge cron (daily at 3am)
-if ! crontab -l 2>/dev/null | grep -q "purge_audio"; then
-    (crontab -l 2>/dev/null; echo "0 3 * * * $BIRDASH_DIR/engine/purge_audio.sh >> /tmp/purge_audio.log 2>&1") | crontab -
-    ok "Audio purge cron installed (daily 3am)"
-else
-    ok "Audio purge cron already exists"
-fi
-
-# ══════════════════════════════════════════════════════════════════════════
-# Step 11: Download BirdNET V2.4 (optional — CC-BY-NC-SA 4.0 license)
-# ══════════════════════════════════════════════════════════════════════════
-step 11 "Downloading BirdNET V2.4..."
+step 10 "Downloading BirdNET V2.4..."
 
 MODELS_DIR="$BIRDASH_DIR/engine/models"
 
@@ -685,9 +672,9 @@ else
 fi
 
 # ══════════════════════════════════════════════════════════════════════════
-# Step 12: Enable and start services
+# Step 11: Enable and start services
 # ══════════════════════════════════════════════════════════════════════════
-step 12 "Enabling and starting services..."
+step 11 "Enabling and starting services..."
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now caddy >/dev/null 2>&1 && ok "caddy enabled & started" || warn "caddy failed to start"
