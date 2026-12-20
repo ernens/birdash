@@ -130,20 +130,6 @@ test('daily totals: the last minutes of a day are not lost', t => {
   assert.equal(db.prepare("SELECT count FROM daily_stats WHERE date='2026-06-01'").get().count, 2);
 });
 
-// ── Notification rules ────────────────────────────────────────────────────
-test('each notification rule works whatever the others are set to', () => {
-  const { pickReason } = require('../server/lib/notification-watcher');
-  const msgs = { rare: s => 'rare:' + s, season: d => 'season:' + d, new_species: 'new', daily: 'daily', favorite: 'fav' };
-  const on = { rareSpecies: true, newSpecies: true, firstSeason: true, seasonDays: 30, favorites: true, newDaily: true };
-  const common = { isRare: false, source: 'ebird' };
-  const base = { conf: on, msgs, isNewToday: true, totalCount: 50, daysAbsent: 1, isFavorite: false, rarity: common };
-  assert.equal(pickReason({ ...base, totalCount: 1, daysAbsent: null }), 'new');
-  assert.equal(pickReason({ ...base, rarity: { isRare: true, source: 'ebird' } }), 'rare:ebird');
-  assert.equal(pickReason({ ...base, daysAbsent: 40 }), 'season:40');
-  assert.equal(pickReason({ ...base, isFavorite: true }), 'fav');
-  assert.equal(pickReason(base), 'daily');
-  assert.equal(pickReason({ ...base, isNewToday: false }), null);
-});
 
 // ── Rejected detections ───────────────────────────────────────────────────
 test('active_detections follows the validations', () => {

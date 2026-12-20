@@ -261,28 +261,23 @@ current algorithm rejects (algorithm-version migration in place).
 
 ---
 
-### Push Notifications (notification-watcher.js)
+### Notifications
 
-File: `server/lib/notification-watcher.js`
+Every message goes through `server/lib/notify.js`, which calls **Apprise** (ntfy, Telegram, Discord, e-mail and 100+ services) with the addresses of `config/apprise.txt`, and keeps the list of messages in `config/alerts.log`. `NOTIFY_ENABLED=0` pauses everything, including station problems, failed backups and `scripts/audio-watchdog.sh`.
 
-Polls the detections DB every 30 seconds and sends push notifications via **Apprise** (100+ services: ntfy, Telegram, Discord, Slack, email, etc.) with species photo attached.
+**Birds** — `server/lib/notification-watcher.js` reads new detections every 30 s. At most one message per species and per day, with the species photo. First rule that matches:
 
-**5 configurable rules** (same toggles in Settings → Notifications):
+| Rule | Trigger |
+|------|---------|
+| New species | First detection ever; detections rejected by hand do not count |
+| Rare species | Missing from the recent eBird sightings of the region, and at most `NOTIFY_RARE_THRESHOLD` detections here in a year. Without eBird data: at most 3 in a year |
+| Back after an absence | Absent for `NOTIFY_SEASON_DAYS` days **of listening**: days the station was off do not count |
+| Favourite | First time of the day |
+| Every species of the day | First time of the day |
 
-| Rule | Trigger | Priority |
-|------|---------|----------|
-| Rare species | Total count ≤ threshold | High |
-| First of season | Absent ≥ N days | High |
-| New species ever | First all-time detection | Urgent |
-| First of the day | Each new species today | Low |
-| Favorite species | Favorite detected (first of day) | Normal |
+**Station problems** — `server/lib/alerts.js` looks every minute at the temperature, disks, memory, services, waiting recordings, sound level and time since the last detection. One message when a problem is confirmed (or gets worse), a reminder every 24 h, and one when it is over. Problems in progress are kept in `config/alert-state.json`, so a restart sends nothing again. A check that fails says so in the journal.
 
-- 5-minute cooldown per species
-- Species count + last-seen cache loaded from DB at startup
-- Favorites loaded from birdash.db
-- Species photo downloaded from `/api/photo` and attached via `--attach`
-- Station name prefix in title: `[Heinsch] Merle noir — Première du jour` (from SITE_NAME, falls back to hostname)
-- Reads config from birdnet.conf (same toggles as UI)
+**Weekly summary** — `server/lib/weekly-digest.js`, on Mondays from 08:00, once. Sending it by hand does not count.
 
 ---
 
@@ -317,7 +312,7 @@ Opt-in publisher (`MQTT_ENABLED=1` in `birdnet.conf`) that pushes each new detec
 
 **Connection management**:
 - Reconnect with exponential backoff (2s → 60s, capped)
-- Transport-affecting setting changes (`broker`, `port`, `username`, `password`, `tls`) trigger a clean disconnect + reconnect on the next poll tick
+- Changes to the server, the topic prefix, the station name or Home Assistant discovery trigger a clean disconnect + reconnect on the next poll tick
 - LWT publishes `offline` to `status` if the TCP connection drops without a clean disconnect
 - Graceful shutdown publishes `offline` explicitly
 
@@ -547,6 +542,7 @@ Directory: `server/routes/`
 | File | Purpose | Key Endpoints |
 |------|---------|--------------|
 | `audio.js` (+ `audio/` subdir) | Dispatcher for `audio/streaming`, `audio/sound` (microphone, volume, cleaning, preview) and `audio/monitor` (live level) | `/api/audio/devices`, `/api/audio/microphone`, `/api/audio/boost`, `/api/audio/config`, `/api/audio/filter-preview`, `/api/audio/monitor`, `/api/audio-stream`, `/api/live-stream`, `/api/live-pcm` |
+| `notifications.js` | Addresses, trial messages, latest messages, weekly summary, MQTT test | `/api/apprise`, `/api/apprise/test`, `/api/notifications/history`, `/api/digest/*`, `/api/mqtt/test` |
 | `setup.js` | Setup wizard backend (status detection, hardware profile, batch-apply). Does not restart services — caller decides when | `/api/setup/status`, `/api/setup/hardware-profile`, `/api/setup/complete` |
 | `backup.js` | Backup settings, connection test, schedule, eBird export | `/api/backup-config`, `/api/backup-test`, `/api/backup-run`, `/api/backup-history` |
 | `bug-report.js` | In-app bug reporting via GitHub Issues API | `/api/bug-report` |
@@ -555,7 +551,7 @@ Directory: `server/routes/`
 | `detections.js` | Detections CRUD, validations, auto-flagging, CSV/eBird export | `/api/detections`, `/api/validate`, `/api/flag`, `/api/export` |
 | `external.js` | BirdWeather, eBird, weather API proxies | `/api/birdweather/*`, `/api/ebird/*`, `/api/weather` |
 | `photos.js` | Photo resolution/caching (iNaturalist, Wikipedia), species name translation | `/api/photo`, `/api/species-names` |
-| `settings.js` | Settings CRUD, Apprise notifications, MQTT test, alerts config, log streaming (SSE) | `/api/settings`, `/api/apprise`, `/api/mqtt/test`, `/api/alerts`, `/api/logs` |
+| `settings.js` | Settings CRUD, auto-purge, log streaming (SSE) | `/api/settings`, `/api/settings/auto-purge`, `/api/logs` |
 | `metrics.js` | Prometheus scrape endpoint (text exposition format) | `/metrics`, `/api/metrics` |
 | `auth.js` | Login / logout / status / set-password (single-user cookie sessions) | `/api/auth/login`, `/api/auth/logout`, `/api/auth/status`, `/api/auth/set-password` |
 | `system.js` | Service management, health metrics, hardware info, model management | `/api/services`, `/api/health`, `/api/models` |
@@ -570,14 +566,15 @@ Directory: `server/lib/`
 | File | Purpose |
 |------|---------|
 | `aggregates.js` | Pre-aggregated statistics tables (daily, monthly, species, hourly). Full rebuild on startup, incremental refresh every 5 min. |
-| `alerts.js` | Background alert monitoring (temperature, disk, service health). 60s check interval, 10-min cooldown per alert type. |
-| `alert-i18n.js` | Alert message translations (4 languages). Extracted from alerts.js for separation of concerns. |
+| `alerts.js` | Station problems: one message when confirmed, a daily reminder, one when it is over. State in `config/alert-state.json`. |
+| `alert-i18n.js` | Messages about station problems (4 languages). |
+| `notify.js` | Single way out for every message: Apprise, pause, list of messages sent. |
 | `config.js` | `birdnet.conf` parser/writer, settings validators, `execCmd` helper, `readJsonFile`, `APPRISE_BIN`, `ALLOWED_SERVICES`. |
 | `microphone.js` | Lists the microphones, tells which one is in use, switches to another (writes `~/.asoundrc`, restarts the recorder) and sets its volume. Shared by Settings → Audio and the setup wizard. |
 | `db.js` | Database bootstrap: opens `birds.db` (read + write connections), `birdash.db`, `taxonomy.db`. Creates tables, indexes, views. Exports all DB handles. |
 | `ebird-frequency.js` | eBird regional frequency data for rarity determination. Replaces naive "3 local observations" heuristic. |
 | `local-date.js` | Locale-aware date string helper (`localDateStr()`). Used by aggregates for timezone-correct "today". |
-| `notification-watcher.js` | Polls detections DB every 30s, applies 5 notification rules, sends via Apprise with species photo. Replaces engine-side ntfy.sh. |
+| `notification-watcher.js` | Bird notifications: polls the detections every 30 s and applies the 5 rules. |
 | `weather-watcher.js` | Hourly Open-Meteo poll into `weather_hourly` table + one-shot archive backfill on startup (covers full detection history). Powers per-detection weather chips and the analytics endpoints. See *Weather subsystem* in §2. |
 | `result-cache.js` | In-memory TTL cache for expensive GET endpoints. `get(key)`, `set(key, data, ttl)`, `clearAll()` on any mutation. |
 | `safe-config.js` | Mutex-protected read-modify-write for config files. Per-file Promise-chain locking, deep clone before mutation, validation, atomic write (tmp + rename). ETag support for optimistic concurrency (409 Conflict). |
@@ -1404,5 +1401,6 @@ Loaded both server-side (by `db.js` via `require()`) and client-side (as global 
 | `config/backup.json` | Backup destination and schedule. Credentials are encrypted (AES-256-GCM) with a key kept in `~/.local/share/birdash/backup.key` |
 | `config/stations.json` | Multi-station comparison configuration |
 | `config/ebird-frequency.json` | Cached eBird regional frequency data |
-| `config/digest.json` | Weekly digest idempotency state (lastSentAt) |
+| `config/digest.json` | Day of the last automatic weekly summary |
+| `config/alert-state.json` | Station problems in progress |
 | `engine/config.toml` | Engine-specific TOML configuration |

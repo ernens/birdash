@@ -2,6 +2,41 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.68.0] — 2026-12-20
+
+### Changed — station problems
+
+- One message when a problem appears, one reminder a day while it lasts, and one when it is solved. The same problem used to send a message every ten minutes.
+- The main switch now pauses everything, including station problems and failed backups, and the page says so. Station problems used to be sent anyway. If notifications were off on your station and an address is set, they are switched on with the bird rules off, so that you keep receiving what you were receiving.
+- The fullest disk counts, system or recordings. One switch for the temperature instead of two, and one for recording, analysis and waiting recordings.
+
+### Changed — bird notifications
+
+- *Rare species* also has to be hardly heard by your station: at most 10 detections in a year by default. With a short eBird list, it called common birds rare: replayed over 30 days on one station, 727 messages become 5.
+- At most one message per species and per day.
+- *First of season* is now *Back after an absence*: days when the station was off no longer count as an absence.
+- Detections you rejected no longer prevent a species from being announced as new.
+
+### Changed — Settings → Notifications
+
+- Reworked in plain words. The latest messages replace the technical history, and home automation is folded at the bottom.
+- The trial buttons use what is on screen, without saving it.
+
+### Removed
+
+- Message title, message text and minimum delay: nothing read them.
+- The tag of the weekly summary, which could prevent it from being sent, and three bird alerts that no page showed.
+
+### Fixed
+
+- **"No detection for X hours" never worked**: its query failed every minute, without a word. The default goes from 4 to 12 hours, so that a quiet night does not trigger it.
+- Switching notifications off and on again cleared the choices.
+- Distorted sound is judged on the peaks of the recordings. The average level it used is almost impossible to reach.
+- Sending the weekly summary by hand could cancel the next one. If the station is off on Monday at 8, the summary leaves later that day.
+- With several addresses, editing them joined them into one.
+- Running the setup wizard again replaced the notification addresses with their masked version.
+- MQTT: after a change of settings, the station reconnected every two seconds without end. A new topic prefix applies at once. The test message really reaches the server; the page used to say so even when it was lost.
+
 ## [1.67.0] — 2026-12-20
 
 ### Removed — audio settings that did nothing, or did not help

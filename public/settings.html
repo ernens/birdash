@@ -306,12 +306,24 @@ const app = createApp({
       authSaving.value = false;
     }
 
-    // ── Apprise notification URLs ──────────────────────────────
-    const appriseUrls    = ref('');
-    const savingApprise  = ref(false);
-    const testingApprise = ref(false);
-    const appriseMsg     = ref('');
-    const appriseErr     = ref(false);
+    // ── Notifications: where messages go ────────────────────────
+    const appriseUrls = ref('');
+    const trial = reactive({ busy: '', of: '', msg: '', err: false });   // of: 'channels', 'digest' or 'mqtt'
+    /** Runs one of the trial buttons and keeps its answer next to it. */
+    async function tryOut(of, run) {
+      Object.assign(trial, { busy: of, of, msg: '', err: false });
+      try { trial.msg = await run() || ''; } catch (e) {
+        trial.err = true;
+        trial.msg = { no_channel: t('nt_no_address'), no_broker: t('nt_mqtt_no_broker'), empty: t('nt_digest_empty') }[e.message] || t('nt_failed', { error: e.message });
+      }
+      trial.busy = '';
+    }
+    const testChannels = () => tryOut('channels', async () => { await _postJson(API + '/apprise/test', { urls: appriseUrls.value }); return t('nt_test_sent'); });
+    const testMqtt = () => tryOut('mqtt', async () => {
+      const typed = Object.fromEntries(Object.entries(conf).filter(([k]) => k.startsWith('MQTT_')));
+      await _postJson(API + '/mqtt/test', { settings: typed });
+      return t('nt_mqtt_sent');
+    });
 
     async function loadApprise() {
       try {
@@ -319,118 +331,6 @@ const app = createApp({
         const data = await res.json();
         appriseUrls.value = data.urls || '';
       } catch(e) {}
-    }
-
-    async function saveApprise() {
-      savingApprise.value = true;
-      appriseMsg.value = '';
-      let _thrown = null;
-      try {
-        const res = await fetch(API + '/apprise', {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ urls: appriseUrls.value }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) {
-          throw new Error(data.error || ('apprise: HTTP ' + res.status));
-        }
-        appriseMsg.value = '✓'; appriseErr.value = false;
-        // Refresh just the apprise snapshot so toggle-driven saves (e.g.
-        // toggleAllApprise → saveApprise) don't leave isDirty stuck "true"
-        // after a clean persist.
-        _baseline('apprise');
-      } catch(e) {
-        appriseMsg.value = e.message; appriseErr.value = true;
-        _thrown = e;
-      }
-      savingApprise.value = false;
-      if (_thrown) throw _thrown;
-    }
-
-    // ── Alert thresholds ─────────────────────────────────────
-    const { data: alertThresholds, loadOk: alertsLoadOk, load: loadAlertThresholds } = useJsonConfig(
-      '/alert-thresholds',
-      { temp_warn:70, temp_crit:80, disk_warn:85, disk_crit:95, ram_warn:90, backlog_warn:50, no_detection_hours:4, service_down:1,
-        alert_temp:1, alert_temp_crit:1, alert_disk:1, alert_ram:1, alert_backlog:1, alert_no_det:1,
-        alert_influx:0, alert_missing:0, alert_rare_visitor:0 }
-    );
-    const savingAlerts = ref(false);
-    const alertSaveMsg = ref('');
-    const alertSaveErr = ref(false);
-
-    async function saveAlertThresholds() {
-      if (!alertsLoadOk.value) {
-        throw new Error('alert-thresholds: initial load failed, refusing to save stale state');
-      }
-      savingAlerts.value = true;
-      alertSaveMsg.value = '';
-      let _thrown = null;
-      try {
-        // Save bird notification event toggles + system alert thresholds
-        const updates = {
-          APPRISE_NOTIFY_EACH_DETECTION: String(conf.APPRISE_NOTIFY_EACH_DETECTION || 0),
-          APPRISE_NOTIFY_NEW_SPECIES: String(conf.APPRISE_NOTIFY_NEW_SPECIES || 0),
-          NOTIFY_FAVORITES: String(conf.NOTIFY_FAVORITES || 0),
-          APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: String(conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY || 0),
-          APPRISE_NOTIFICATION_TITLE: conf.APPRISE_NOTIFICATION_TITLE || '',
-          APPRISE_NOTIFICATION_BODY: conf.APPRISE_NOTIFICATION_BODY || '',
-          APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES: String(conf.APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES || 0),
-          BIRDASH_ALERT_TEMP_WARN: String(alertThresholds.temp_warn),
-          BIRDASH_ALERT_TEMP_CRIT: String(alertThresholds.temp_crit),
-          BIRDASH_ALERT_DISK_WARN: String(alertThresholds.disk_warn),
-          BIRDASH_ALERT_DISK_CRIT: String(alertThresholds.disk_crit),
-          BIRDASH_ALERT_RAM_WARN: String(alertThresholds.ram_warn),
-          BIRDASH_ALERT_BACKLOG: String(alertThresholds.backlog_warn),
-          BIRDASH_ALERT_NO_DET_H: String(alertThresholds.no_detection_hours),
-          BIRDASH_ALERT_ON_TEMP: String(alertThresholds.alert_temp || 0),
-          BIRDASH_ALERT_ON_TEMP_CRIT: String(alertThresholds.alert_temp_crit || 0),
-          BIRDASH_ALERT_ON_DISK: String(alertThresholds.alert_disk || 0),
-          BIRDASH_ALERT_ON_RAM: String(alertThresholds.alert_ram || 0),
-          BIRDASH_ALERT_ON_BACKLOG: String(alertThresholds.alert_backlog || 0),
-          BIRDASH_ALERT_ON_NO_DET: String(alertThresholds.alert_no_det || 0),
-          BIRDASH_ALERT_ON_INFLUX: String(alertThresholds.alert_influx || 0),
-          BIRDASH_ALERT_ON_MISSING: String(alertThresholds.alert_missing || 0),
-          BIRDASH_ALERT_ON_RARE_VISITOR: String(alertThresholds.alert_rare_visitor || 0),
-          BIRDASH_ALERT_ON_SVC_DOWN: String(alertThresholds.service_down || 0),
-          BIRDASH_ALERT_ON_SOUND: String(alertThresholds.alert_sound || 0),
-          BIRDASH_ALERT_SOUND_LOW_DBFS: String(alertThresholds.sound_low_dbfs),
-          BIRDASH_ALERT_SOUND_HIGH_DBFS: String(alertThresholds.sound_high_dbfs),
-          BIRDASH_ALERT_SOUND_SUSTAINED_MIN: String(alertThresholds.sound_sustained_min),
-        };
-        const res = await fetch(API + '/settings', {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ updates }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) {
-          throw new Error(data.error || ('alert-thresholds: HTTP ' + res.status));
-        }
-        alertSaveMsg.value = '✓'; alertSaveErr.value = false;
-        // Same drift fix as saveApprise — toggle-driven saves (e.g.
-        // saveNotifSettings calling us inline) must not leave isDirty stuck.
-        _baseline('alerts');
-      } catch(e) {
-        alertSaveMsg.value = e.message; alertSaveErr.value = true;
-        _thrown = e;
-      }
-      savingAlerts.value = false;
-      if (_thrown) throw _thrown;
-    }
-
-    async function testApprise() {
-      testingApprise.value = true;
-      appriseMsg.value = '';
-      // Save first to ensure apprise.txt is up to date
-      await saveApprise();
-      try {
-        const res = await fetch(API + '/apprise/test', { method: 'POST', headers: authHeaders() });
-        const data = await res.json();
-        if (data.ok) { appriseMsg.value = t('set_notif_test_ok'); appriseErr.value = false; }
-        else { appriseMsg.value = t('set_notif_test_fail', { error: data.error || 'unknown' }); appriseErr.value = true; }
-      } catch(e) { appriseMsg.value = t('set_notif_test_fail', { error: e.message }); appriseErr.value = true; }
-      testingApprise.value = false;
     }
 
     // ── Backup ────────────────────────────────────────────────────
@@ -688,6 +588,12 @@ const app = createApp({
           MQTT_TLS: '0',
           MQTT_MIN_CONFIDENCE: '',
           MQTT_HASS_DISCOVERY: '0',
+          NOTIFY_ENABLED: '1', NOTIFY_RARE_SPECIES: '0', NOTIFY_RARE_THRESHOLD: '10', NOTIFY_FIRST_SEASON: '0', NOTIFY_SEASON_DAYS: '30',
+          NOTIFY_FAVORITES: '0', APPRISE_NOTIFY_NEW_SPECIES: '0', APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: '0', NOTIFY_DIGEST_ENABLED: '0', MQTT_ENABLED: '0',
+          // Same defaults as server/lib/alerts.js
+          BIRDASH_ALERT_ON_TEMP: '1', BIRDASH_ALERT_TEMP_WARN: '70', BIRDASH_ALERT_ON_DISK: '1', BIRDASH_ALERT_DISK_WARN: '85',
+          BIRDASH_ALERT_ON_RAM: '1', BIRDASH_ALERT_RAM_WARN: '90', BIRDASH_ALERT_ON_SVC_DOWN: '1', BIRDASH_ALERT_ON_NO_DET: '1',
+          BIRDASH_ALERT_NO_DET_H: '12', BIRDASH_ALERT_ON_SOUND: '1', BIRDASH_ALERT_SOUND_LOW_DBFS: '-90',
           AUTH_MODE: 'off',
           AUTH_USERNAME: '',
           AUTH_SESSION_HOURS: '168',
@@ -776,7 +682,9 @@ const app = createApp({
     // The server writes what is valid and names what it refused. A refused value
     // is an error only if it was changed here: the whole form is sent each time.
     const _confLabels = { LATITUDE: 'set_latitude', LONGITUDE: 'set_longitude', ELEVATION: 'set_elevation', SITE_NAME: 'set_site_name', SITE_BRAND: 'set_site_brand',
-      BIRDWEATHER_ID: 'set_birdweather', BIRDWEATHER_MIN_CONFIDENCE: 'set_birdweather_min_conf', EBIRD_API_KEY: 'set_ebird_key', AUTH_MODE: 'set_security_mode' };
+      BIRDWEATHER_ID: 'set_birdweather', BIRDWEATHER_MIN_CONFIDENCE: 'set_birdweather_min_conf', EBIRD_API_KEY: 'set_ebird_key', AUTH_MODE: 'set_security_mode',
+      NOTIFY_RARE_THRESHOLD: 'nt_rare_max', NOTIFY_SEASON_DAYS: 'nt_back_days', BIRDASH_ALERT_NO_DET_H: 'nt_silence', BIRDASH_ALERT_SOUND_LOW_DBFS: 'nt_sound',
+      BIRDASH_ALERT_TEMP_WARN: 'nt_temp', BIRDASH_ALERT_DISK_WARN: 'nt_disk', BIRDASH_ALERT_RAM_WARN: 'nt_ram', MQTT_PORT: 'nt_mqtt_port', MQTT_TOPIC_PREFIX: 'nt_mqtt_topic' };
     async function saveConf() {
       const changed = _changedKeys('conf');
       const refused = list => new Error(t('set_refused', { list: list.map(k => (_confLabels[k] ? t(_confLabels[k]) : k) + (conf[k] === '' ? '' : ` (${conf[k]})`)).join(', ') }));
@@ -811,24 +719,20 @@ const app = createApp({
           conf:    () => saveConf(),
           audio:   () => saveAudioConf(),
           mic:     () => saveMic(),
-          apprise: () => _postJson(API + '/apprise', { urls: appriseUrls.value }),
+          apprise: async () => { await _postJson(API + '/apprise', { urls: appriseUrls.value }); await loadApprise(); },
           include: () => _postJson(API + '/species-lists', { list: 'include', species: includeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
           exclude: () => _postJson(API + '/species-lists', { list: 'exclude', species: excludeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
-          alerts:  () => saveAlertThresholds(),
           purge:   () => _postJson(API + '/settings/auto-purge', { enabled: !!autoPurge.config.enabled }),
           tft:     () => _postJson(API + '/tft-display/config', tftStatus.config),
           backup:  () => saveBackupConfig(),
         };
         const names = Object.keys(all).filter(n => n === 'backup' ? bkpDirty.value : _changed(n));
-        // Alerts and settings end up in the same file: one after the other.
-        const results = await Promise.allSettled(names.filter(n => n !== 'alerts').map(n => all[n]()));
-        const order = names.filter(n => n !== 'alerts');
-        if (names.includes('alerts')) { order.push('alerts'); results.push(...await Promise.allSettled([all.alerts()])); }
+        const results = await Promise.allSettled(names.map(n => all[n]()));
 
         const failures = [];
         results.forEach((r, i) => {
-          if (r.status === 'fulfilled') { if (order[i] !== 'backup') _baseline(order[i]); return; }
-          const tab = order[i] === 'conf' ? '' : t(tabs.find(x => x.id === _tabOf[order[i]]).labelKey) + ' : ';
+          if (r.status === 'fulfilled') { if (names[i] !== 'backup') _baseline(names[i]); return; }
+          const tab = names[i] === 'conf' ? '' : t(tabs.find(x => x.id === _tabOf[names[i]]).labelKey) + ' : ';
           failures.push(tab + (r.reason && r.reason.message ? r.reason.message : r.reason));
         });
 
@@ -864,14 +768,14 @@ const app = createApp({
     // ── What has changed since the last save ─────────────────────
     // Each part is saved to its own file, so each has its own saved copy.
     const _parts = {   // [read, write]; write is for the parts that are not plain objects
-      conf: [() => conf], audio: [() => audioConf], mic: [() => micConf], alerts: [() => alertThresholds],
+      conf: [() => conf], audio: [() => audioConf], mic: [() => micConf],
       apprise: [() => appriseUrls.value, v => { appriseUrls.value = v; }],
       include: [() => includeList.value, v => { includeList.value = v; }],
       exclude: [() => excludeList.value, v => { excludeList.value = v; }],
       purge: [() => !!autoPurge.config.enabled, v => { autoPurge.config.enabled = v; }],
       tft: [() => tftStatus.config, v => { tftStatus.config = v; }],
     };
-    const _tabOf = { audio: 'audio', mic: 'audio', alerts: 'notif', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
+    const _tabOf = { audio: 'audio', mic: 'audio', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
       : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_)/.test(k) ? 'station'
@@ -1561,26 +1465,10 @@ const app = createApp({
       soundPreview.busy = false;
     }
 
-    // Notif min-confidence: stored as float 0-1 in birdnet.conf, edited as % in UI.
-    // When unset, the slider reflects the BirdNET detection threshold (which is
-    // also the runtime default applied by the notification watcher).
-    const notifyMinConfPct = computed({
-      get() {
-        const explicit = parseFloat(conf.NOTIFY_MIN_CONFIDENCE);
-        if (!isNaN(explicit)) return Math.round(explicit * 100);
-        const birdnet = parseFloat(conf.BIRDNET_CONFIDENCE);
-        return isNaN(birdnet) ? 70 : Math.round(birdnet * 100);
-      },
-      set(val) {
-        const n = parseInt(val, 10);
-        conf.NOTIFY_MIN_CONFIDENCE = isNaN(n) ? '' : (Math.max(0, Math.min(100, n)) / 100).toFixed(2);
-      },
-    });
-
     // BirdWeather upload min-confidence — independent floor that filters
     // *only* the BirdWeather POST, not the local DB. Empty/0 = disabled.
     // The form shows percent (0–100) but birdnet.conf stores 0–1 — same
-    // convention as notifyMinConfPct / mqttMinConfPct.
+    // convention as the other confidence sliders.
     const bwMinConfPct = computed({
       get() {
         const v = parseFloat(conf.BIRDWEATHER_MIN_CONFIDENCE);
@@ -1593,138 +1481,29 @@ const app = createApp({
       },
     });
 
-    // MQTT min-confidence: same shape as notif. Empty falls back to BirdNET threshold.
-    const mqttMinConfPct = computed({
-      get() {
-        const explicit = parseFloat(conf.MQTT_MIN_CONFIDENCE);
-        if (!isNaN(explicit)) return Math.round(explicit * 100);
-        const birdnet = parseFloat(conf.BIRDNET_CONFIDENCE);
-        return isNaN(birdnet) ? 70 : Math.round(birdnet * 100);
-      },
-      set(val) {
-        const n = parseInt(val, 10);
-        conf.MQTT_MIN_CONFIDENCE = isNaN(n) ? '' : (Math.max(0, Math.min(100, n)) / 100).toFixed(2);
-      },
+    // ── Notifications: weekly summary and latest messages ───────
+    const digestText = ref('');
+    const digestPreview = () => tryOut('digest', async () => {
+      if (digestText.value) { digestText.value = ''; return ''; }      // second click: close it
+      const d = await _postJson(API + '/digest/preview', {});
+      digestText.value = d.title + '\n\n' + d.body;
     });
-
-    // MQTT test — saves first (so the publisher reads fresh values), then publishes
-    // a test message and reports whether the broker accepted it.
-    const testingMqtt = ref(false);
-    const mqttMsg = ref('');
-    const mqttErr = ref(false);
-    async function testMqtt() {
-      testingMqtt.value = true;
-      mqttMsg.value = '';
-      try {
-        // Save current settings so the broker host/port/credentials on disk
-        // match what the user just typed.
-        await fetch(API + '/settings', {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ updates: {
-            MQTT_ENABLED: String(conf.MQTT_ENABLED || 0),
-            MQTT_BROKER: String(conf.MQTT_BROKER || ''),
-            MQTT_PORT: String(conf.MQTT_PORT || 1883),
-            MQTT_USERNAME: String(conf.MQTT_USERNAME || ''),
-            MQTT_PASSWORD: String(conf.MQTT_PASSWORD || ''),
-            MQTT_TOPIC_PREFIX: String(conf.MQTT_TOPIC_PREFIX || 'birdash'),
-            MQTT_QOS: String(conf.MQTT_QOS || 0),
-            MQTT_RETAIN: String(conf.MQTT_RETAIN || 0),
-            MQTT_TLS: String(conf.MQTT_TLS || 0),
-            MQTT_MIN_CONFIDENCE: String(conf.MQTT_MIN_CONFIDENCE || ''),
-            MQTT_HASS_DISCOVERY: String(conf.MQTT_HASS_DISCOVERY || 0),
-          }}),
-        });
-        const res = await fetch(API + '/mqtt/test', { method: 'POST', headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (data.ok) { mqttMsg.value = t('notif_mqtt_test_ok'); mqttErr.value = false; }
-        else { mqttMsg.value = t('notif_mqtt_test_fail', { error: data.error || 'unknown' }); mqttErr.value = true; }
-      } catch(e) {
-        mqttMsg.value = t('notif_mqtt_test_fail', { error: e.message }); mqttErr.value = true;
-      }
-      testingMqtt.value = false;
-    }
-
-    const appriseEnabled = computed(() => {
-      return conf.APPRISE_NOTIFY_EACH_DETECTION == 1 ||
-             conf.APPRISE_NOTIFY_NEW_SPECIES == 1 ||
-             conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY == 1 ||
-             conf.NOTIFY_DIGEST_ENABLED == 1;
+    const digestSendNow = () => tryOut('digest', async () => {
+      const d = await _postJson(API + '/digest/send-now', {});
+      if (!d.sent) throw new Error(d.error || d.reason);
+      loadMessages();
+      return t('nt_digest_sent');
     });
-    function toggleAllApprise(on) {
-      const v = on ? '1' : '0';
-      conf.APPRISE_NOTIFY_EACH_DETECTION = '0';
-      conf.APPRISE_NOTIFY_NEW_SPECIES = v;
-      conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY = v;
-      conf.NOTIFY_DIGEST_ENABLED = v;
-    }
-
-    const notifGlobalEnabled = computed(() => conf.NOTIFY_ENABLED == 1);
-    const notifSaveMsg = ref('');
-    const notifSaveErr = ref(false);
-
-    // Weekly digest preview / send-now
-    const digestMsg = ref('');
-    const digestErr = ref(false);
-    const digestPreviewText = ref('');
-    async function digestPreview() {
-      digestMsg.value = ''; digestErr.value = false; digestPreviewText.value = '';
+    const messages = reactive({ list: [], active: [], limit: 10, loaded: false });
+    async function loadMessages(limit) {
+      if (limit) messages.limit = limit;
       try {
-        const r = await fetch(API + '/digest/preview', { method: 'POST' });
-        const d = await r.json();
-        if (!d.ok) throw new Error(d.error || 'unknown');
-        digestPreviewText.value = (d.title || '') + '\n\n' + (d.body || '');
-      } catch(e) { digestMsg.value = e.message; digestErr.value = true; }
+        const d = await fetch(API + '/notifications/history?limit=' + messages.limit).then(r => r.json());
+        messages.list = d.events || []; messages.active = d.active || [];
+      } catch {}
+      messages.loaded = true;
     }
-    async function digestSendNow() {
-      digestMsg.value = ''; digestErr.value = false;
-      try {
-        const r = await fetch(API + '/digest/send-now', { method: 'POST' });
-        const d = await r.json();
-        if (d.sent) { digestMsg.value = t('notif_digest_sent_ok'); }
-        else { digestMsg.value = t('notif_digest_sent_fail', { reason: d.reason || d.error || '?' }); digestErr.value = true; }
-      } catch(e) { digestMsg.value = e.message; digestErr.value = true; }
-    }
-
-    function toggleNotifGlobal(on) {
-      conf.NOTIFY_ENABLED = on ? '1' : '0';
-      if (!on) {
-        conf.NOTIFY_RARE_SPECIES = '0';
-        conf.NOTIFY_FIRST_SEASON = '0';
-        conf.APPRISE_NOTIFY_EACH_DETECTION = '0';
-        conf.APPRISE_NOTIFY_NEW_SPECIES = '0';
-        conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY = '0';
-        conf.NOTIFY_DIGEST_ENABLED = '0';
-      }
-    }
-    async function saveNotifSettings() {
-      notifSaveMsg.value = ''; notifSaveErr.value = false;
-      try {
-        // Save birdnet.conf settings
-        await fetch(API + '/settings', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ updates: {
-            NOTIFY_ENABLED: String(conf.NOTIFY_ENABLED || 0),
-            NOTIFY_MIN_CONFIDENCE: String(conf.NOTIFY_MIN_CONFIDENCE ?? ''),
-            NOTIFY_RARE_SPECIES: String(conf.NOTIFY_RARE_SPECIES || 0),
-            NOTIFY_RARE_THRESHOLD: String(conf.NOTIFY_RARE_THRESHOLD || 10),
-            NOTIFY_FIRST_SEASON: String(conf.NOTIFY_FIRST_SEASON || 0),
-            NOTIFY_SEASON_DAYS: String(conf.NOTIFY_SEASON_DAYS || 30),
-            APPRISE_NOTIFY_EACH_DETECTION: String(conf.APPRISE_NOTIFY_EACH_DETECTION || 0),
-            APPRISE_NOTIFY_NEW_SPECIES: String(conf.APPRISE_NOTIFY_NEW_SPECIES || 0),
-            APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: String(conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY || 0),
-            NOTIFY_DIGEST_ENABLED: String(conf.NOTIFY_DIGEST_ENABLED || 0),
-            NOTIFY_DIGEST_TAG: String(conf.NOTIFY_DIGEST_TAG || ''),
-          }})
-        });
-        // Save alert thresholds
-        await saveAlertThresholds();
-        notifSaveMsg.value = 'Sauvegardé';
-        setTimeout(() => notifSaveMsg.value = '', 3000);
-      } catch(e) {
-        notifSaveMsg.value = e.message; notifSaveErr.value = true;
-      }
-    }
+    const messageTime = ts => new Date(ts).toLocaleString(lang.value, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
     // ── Which models listen ────────────────────────────────────────
     // The engine knows a primary and a second model. What people choose is
@@ -2071,7 +1850,7 @@ const app = createApp({
 
     onMounted(() => {
       reload(); dbLoadTables(); loadDetectionProfiles(); loadEngineStatus(); loadAutoPurge();
-      for (const [n, load] of Object.entries({ apprise: loadApprise, alerts: loadAlertThresholds, audio: loadAudioConfig, mic: loadMicrophone })) {
+      for (const [n, load] of Object.entries({ apprise: loadApprise, audio: loadAudioConfig, mic: loadMicrophone })) {
         Promise.resolve(load()).finally(() => _baseline(n));
       }
       // Guard against losing unsaved edits: the global Save bar is the single
@@ -2173,6 +1952,7 @@ const app = createApp({
       }
     });
     watch(activeTab, v => {
+      if (v === 'notif') loadMessages();
       if (v === 'audio') startSoundLevelPoll();
       else { stopSoundLevelPoll(); stopLiveLevel(); }
     }, { immediate: true });
@@ -2188,16 +1968,13 @@ const app = createApp({
       includeList, excludeList,
       speciesDetected, speciesQuery, speciesFocus, speciesCursor, speciesRows, speciesMatches, speciesOnly, speciesDropped,
       addSpecies, removeSpecies, setSpeciesOnly, onSpeciesKey, fmtNumber: fmt.fmtNumber,
-      appriseUrls, savingApprise, testingApprise, appriseMsg, appriseErr, saveApprise, testApprise,
-      alertThresholds, savingAlerts, alertSaveMsg, alertSaveErr, saveAlertThresholds,
+      appriseUrls, trial, testChannels, testMqtt, digestText, digestPreview, digestSendNow, messages, loadMessages, messageTime,
       modelLabel, modelDescription, analysisMode, analysisModes, birdnetModels, perchModels, birdnetModel, perchModel,
       engineView, filterProblem, workload, pct, num, hiddenRange,
       birdnetLicenseAccepted, birdnetDownloading, downloadBirdnet,
-      appriseEnabled, toggleAllApprise, notifyMinConfPct, bwMinConfPct,
+      bwMinConfPct,
       displayConfidence: BIRD_CONFIG.defaultConfidence,
-      notifGlobalEnabled, toggleNotifGlobal, saveNotifSettings, notifSaveMsg, notifSaveErr, terminalKey,
-      digestPreview, digestSendNow, digestMsg, digestErr, digestPreviewText,
-      mqttMinConfPct, testingMqtt, mqttMsg, mqttErr, testMqtt,
+      terminalKey,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview,
       dbTables, dbSelectedTable, dbSchema, dbSql, dbSqlWarning, dbColumns, dbRows, dbLoading, dbError, dbExecTime,
@@ -2341,36 +2118,11 @@ const app = createApp({
     function switchTabWithMap(id) {
       _origSwitch(id);
       if (id === 'station') setTimeout(initStationMap, 200);
-      if (id === 'notif') loadAlertHistory();
       if (id === 'services') loadZramStatus();
     }
     // Replace switchTab
     settingsCtx.switchTab = switchTabWithMap;
     Object.assign(settingsCtx, { geolocateMe, languageOptions, bwUploads, bwState, powerHint, mapOffline, canGeolocate, geoBusy, geoError });
-
-    // ── Alert history ────────────────────────────────────────────────────
-    const alertHistory = reactive({
-      events: [], types: [], actions: [], total: 0,
-      filterType: '', filterAction: '', limit: 100,
-      loading: false, error: '',
-    });
-    async function loadAlertHistory() {
-      alertHistory.loading = true; alertHistory.error = '';
-      try {
-        const params = new URLSearchParams({ limit: String(alertHistory.limit) });
-        if (alertHistory.filterType)   params.set('type', alertHistory.filterType);
-        if (alertHistory.filterAction) params.set('action', alertHistory.filterAction);
-        const r = await fetch(API + '/alerts/history?' + params.toString());
-        const d = await r.json();
-        alertHistory.events  = d.events || [];
-        alertHistory.types   = d.types  || [];
-        alertHistory.actions = d.actions || [];
-        alertHistory.total   = d.total  || 0;
-      } catch(e) { alertHistory.error = e.message; }
-      alertHistory.loading = false;
-    }
-    settingsCtx.alertHistory = alertHistory;
-    settingsCtx.loadAlertHistory = loadAlertHistory;
 
     // ── ZRAM status / configure ─────────────────────────────────────────
     const zram = reactive({

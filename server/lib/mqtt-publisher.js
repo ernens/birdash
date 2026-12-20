@@ -31,10 +31,10 @@ let _pollTimer = null;
 let _readNew = null;         // returns the rows inserted since the last poll
 let _currentConf = null;     // last seen MQTT_* settings (for change detection)
 let _retryAttempt = 0;
+let _retryTimer = null;
 let _stopped = false;
 let _stationSlug = '';
 let _topicBase = '';
-let _hassDiscoverySent = false;
 
 function _slug(s) {
   return String(s || '').toLowerCase()
@@ -42,15 +42,15 @@ function _slug(s) {
     .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'station';
 }
 
-async function _readConf() {
+async function _readConf(unsaved) {
   try {
-    const conf = await _parseBirdnetConf();
+    const conf = { ...(await _parseBirdnetConf()), ...unsaved };
     const minConfRaw = parseFloat(conf.MQTT_MIN_CONFIDENCE);
     const birdnetMin = parseFloat(conf.BIRDNET_CONFIDENCE);
     return {
       enabled:       conf.MQTT_ENABLED === '1',
       broker:        (conf.MQTT_BROKER || '').trim(),
-      port:          parseInt(conf.MQTT_PORT || '1883', 10),
+      port:          parseInt(conf.MQTT_PORT, 10) || (conf.MQTT_TLS === '1' ? 8883 : 1883),
       username:      conf.MQTT_USERNAME || '',
       password:      conf.MQTT_PASSWORD || '',
       topicPrefix:   (conf.MQTT_TOPIC_PREFIX || 'birdash').trim().replace(/\/+$/, ''),
@@ -69,15 +69,17 @@ async function _readConf() {
 
 function _confChanged(a, b) {
   if (!a || !b) return true;
-  return ['enabled','broker','port','username','password','tls'].some(k => a[k] !== b[k]);
+  // The topics and the Home Assistant entities are set up when connecting.
+  return ['enabled','broker','port','username','password','tls','topicPrefix','stationName','hassDiscovery'].some(k => a[k] !== b[k]);
 }
 
 function _disconnect() {
-  if (_client) {
-    try { _client.end(true); } catch {}
-    _client = null;
-    _hassDiscoverySent = false;
-  }
+  clearTimeout(_retryTimer);
+  const old = _client;
+  _client = null;             // first: its "close" event must not reconnect
+  if (!old) return;
+  try { if (old.connected) old.publish(`${_topicBase}/status`, 'offline', { qos: 1, retain: true }); } catch {}
+  try { old.end(); } catch {}
 }
 
 function _connect(conf) {
@@ -94,7 +96,7 @@ function _connect(conf) {
   _topicBase = `${conf.topicPrefix}/${_stationSlug}`;
 
   const protocol = conf.tls ? 'mqtts' : 'mqtt';
-  const url = `${protocol}://${conf.broker}:${conf.port || (conf.tls ? 8883 : 1883)}`;
+  const url = `${protocol}://${conf.broker}:${conf.port}`;
   const opts = {
     clientId: `birdash_${_stationSlug}_${process.pid}`,
     reconnectPeriod: 0,    // we manage reconnect ourselves with backoff
@@ -117,16 +119,13 @@ function _connect(conf) {
     _retryAttempt = 0;
     console.log(`[mqtt-publisher] Connected to ${conf.broker}, base topic: ${_topicBase}`);
     client.publish(`${_topicBase}/status`, 'online', { qos: 1, retain: true });
-    if (conf.hassDiscovery && !_hassDiscoverySent) {
-      _publishHassDiscovery(client, conf);
-      _hassDiscoverySent = true;
-    }
+    if (conf.hassDiscovery) _publishHassDiscovery(client, conf);
   });
   client.on('error', (err) => {
     console.warn('[mqtt-publisher] Error:', err.message);
   });
   client.on('close', () => {
-    if (_stopped) return;
+    if (_stopped || client !== _client) return;
     console.warn('[mqtt-publisher] Connection closed, will retry');
     _scheduleReconnect();
   });
@@ -138,7 +137,8 @@ function _scheduleReconnect() {
   if (_stopped) return;
   _retryAttempt += 1;
   const delay = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * Math.pow(2, _retryAttempt - 1));
-  setTimeout(async () => {
+  clearTimeout(_retryTimer);
+  _retryTimer = setTimeout(async () => {
     if (_stopped) return;
     const conf = await _readConf();
     if (conf.enabled && conf.broker) _connect(conf);
@@ -236,12 +236,13 @@ async function _poll() {
 }
 
 // ── Test publish (used by /api/mqtt/test) ─────────────────────────────────
-async function publishTest() {
-  const conf = await _readConf();
-  if (!conf.broker) throw new Error('MQTT_BROKER is empty — set it in Settings → Notifications');
+/** `unsaved`: MQTT_* settings typed on the page but not saved yet. */
+async function publishTest(unsaved = {}) {
+  const conf = await _readConf(unsaved);
+  if (!conf.broker) throw new Error('no_broker');
   const lib = _mqtt || (_mqtt = require('mqtt'));
   const protocol = conf.tls ? 'mqtts' : 'mqtt';
-  const url = `${protocol}://${conf.broker}:${conf.port || (conf.tls ? 8883 : 1883)}`;
+  const url = `${protocol}://${conf.broker}:${conf.port}`;
   const opts = {
     clientId: `birdash_test_${process.pid}_${Date.now()}`,
     reconnectPeriod: 0,
@@ -267,7 +268,8 @@ async function publishTest() {
         confidence: 1.0,
         test: true,
       });
-      client.publish(`${topicBase}/test`, payload, { qos: 0, retain: false }, (err) => {
+      // QoS 1: answered by the server, so it did arrive.
+      client.publish(`${topicBase}/test`, payload, { qos: 1, retain: false }, (err) => {
         finish(err, { topic: `${topicBase}/test`, payload });
       });
     });
@@ -288,9 +290,6 @@ function start(db, parseBirdnetConf) {
 function stop() {
   _stopped = true;
   if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
-  if (_client && _client.connected) {
-    try { _client.publish(`${_topicBase}/status`, 'offline', { qos: 1, retain: true }); } catch {}
-  }
   _disconnect();
 }
 

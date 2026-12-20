@@ -153,7 +153,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> **Adaptive noise normalization** — automatic software gain based on ambient noise, with clip guard, activity hold, and observer mode
 - <img src="docs/icons/volume-x.svg" width="16" align="top" alt=""> **Audio filters** — configurable highpass + lowpass (bandpass), spectral noise reduction (stationary gating), RMS normalization
 - <img src="docs/icons/radio.svg" width="16" align="top" alt=""> **BirdWeather** — automatic upload of soundscapes + detections
-- <img src="docs/icons/bell.svg" width="16" align="top" alt=""> **Smart push notifications** — via Apprise (ntfy, Telegram, Discord, Slack, email, 100+ services) with species photo attached, station name prefix (`[Heinsch] Merle noir`). 5 configurable rules: rare species, first-of-season, new species, first-of-day, favorites
+- <img src="docs/icons/bell.svg" width="16" align="top" alt=""> **Smart push notifications** — via Apprise (ntfy, Telegram, Discord, Slack, email, 100+ services) with the species photo. Birds: new, rare, back after an absence, favourites, every species of the day, at most once a day each. Station problems: one message, a daily reminder, and one when it is over
 - <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **MQTT publisher** — opt-in, publishes each detection to any MQTT broker (Mosquitto, EMQX, HiveMQ…) on `<prefix>/<station>/detection`, with a retained `last_species` topic and LWT online/offline status. Optional **Home Assistant auto-discovery** creates `Last species` + `Last confidence` sensor entities automatically. Configurable QoS, retain, TLS, username/password, minimum confidence — one-click Test from Settings
 - <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> **Prometheus `/metrics` endpoint** — scrape `http://your-pi.local/birds/metrics` from Prometheus / Grafana / VictoriaMetrics. Custom gauges (detections total/today/last-hour, distinct species, last-detection age, DB size), system gauges (CPU temp, usage, RAM, disk, fan RPM, uptime), feature toggles, and standard Node.js process metrics. Refreshed lazily on each scrape
 - <img src="docs/icons/mic.svg" width="16" align="top" alt=""> **Live sound-level monitor (Leq / peak)** — RMS and peak in dBFS computed per recording, exposed on `/metrics` (`birdash_sound_leq_dbfs`, `_peak_dbfs`, `_leq_1h_avg_dbfs`) and displayed as a live card in Settings → Audio with a 60-point sparkline. Useful for spotting wind, traffic, a dead mic, or silent overnight hours. Uncalibrated (trend-tracking, not SPL). Optional Apprise alerts when the average Leq drops below `-90 dBFS` for 15 min (silent mic) or stays above `-5 dBFS` (clipping)
@@ -475,7 +475,8 @@ birdash/
 │   │   ├── config.js              # BirdNET config, settings validators, exec helper
 │   │   ├── db.js                  # Database bootstrap, tables, taxonomy
 │   │   ├── microphone.js          # Microphones plugged in, switching, volume
-│   │   ├── notification-watcher.js # Push notifications (polls DB, sends via Apprise)
+│   │   ├── notification-watcher.js # Bird notifications
+│   │   ├── notify.js              # Sends every message (Apprise) and keeps the list
 │   │   ├── result-cache.js        # Proactive result cache for heavy queries
 │   │   ├── safe-config.js         # Atomic JSON config read/write with mutex
 │   │   ├── weather-watcher.js     # Hourly Open-Meteo poll + archive backfill

@@ -21,6 +21,9 @@ const path = require('path');
 const https = require('https');
 const { execFile } = require('child_process');
 
+const auth = require('../lib/auth');
+const safeConfig = require('../lib/safe-config');
+const secrets = require('../lib/secrets');
 const { usedCard, useMicrophone } = require('../lib/microphone');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
@@ -286,7 +289,10 @@ async function applyChoices(choices, ctx) {
       // Apprise URLs go to config/apprise.txt (one URL per line)
       if (Array.isArray(choices.integrations.apprise_urls) && choices.integrations.apprise_urls.length) {
         const apprisePath = path.join(PROJECT_ROOT, 'config', 'apprise.txt');
-        await fsp.writeFile(apprisePath, choices.integrations.apprise_urls.join('\n') + '\n');
+        // The wizard shows saved addresses masked: put the real ones back.
+        const saved = (await fsp.readFile(apprisePath, 'utf8').catch(() => '')).trim();
+        const urls = secrets.restoreApprise(choices.integrations.apprise_urls.join('\n'), saved, auth.getConfig().secret || 'birdash');
+        await safeConfig.writeRaw(apprisePath, urls + '\n', { label: 'setup (apprise)' });
       }
       results.integrations = 'ok';
     } catch (e) { results.integrations = 'error: ' + e.message; }

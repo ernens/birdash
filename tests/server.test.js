@@ -1016,21 +1016,35 @@ describe('DELETE /api/detections/species — Validation', () => {
 // EXPANDED TESTS — Notifications config
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('Apprise notifications', () => {
-  it('GET /api/apprise returns urls', async () => {
-    const res = await request('/api/apprise');
-    assert.ok([200, 429].includes(res.status));
+describe('Notifications', () => {
+  const post = (url, body) => request(url, { method: 'POST', body });
+  const file = () => fs.readFileSync(path.join(station.repo, 'config', 'apprise.txt'), 'utf8');
+
+  it('saves addresses, shows them masked and keeps the hidden part', async () => {
+    assert.equal((await post('/api/apprise', { urls: ' tgram://secret/1 \n\nntfy://topic' })).status, 200);
+    assert.equal(file(), 'tgram://secret/1\nntfy://topic\n');
+    const { json } = await request('/api/apprise');
+    assert.doesNotMatch(json.urls, /secret|topic/);
+    assert.equal((await post('/api/apprise', { urls: json.urls.split('\n')[0] + '\nntfy://other' })).status, 200);
+    assert.equal(file(), 'tgram://secret/1\nntfy://other\n');
   });
 
-  it('GET /api/alert-thresholds returns thresholds', async () => {
-    const res = await request('/api/alert-thresholds');
-    assert.ok([200, 429].includes(res.status));
-    if (res.status === 200) { assert.equal(typeof res.json.temp_warn, 'number'); assert.equal(typeof res.json.disk_warn, 'number'); }
+  it('tries the addresses on screen without saving them', async () => {
+    const res = await post('/api/apprise/test', { urls: '' });
+    assert.deepEqual([res.status, res.json.error], [400, 'no_channel']);
+    assert.equal(file(), 'tgram://secret/1\nntfy://other\n');
   });
 
-  it('GET /api/alert-status returns status', async () => {
-    const res = await request('/api/alert-status');
-    assert.ok([200, 429].includes(res.status));
+  it('lists messages and problems in progress', async () => {
+    const { json } = await request('/api/notifications/history');
+    assert.ok(Array.isArray(json.events));
+    assert.ok(Array.isArray(json.active));
+  });
+
+  it('says when there is nothing to summarise or no MQTT server', async () => {
+    assert.equal((await post('/api/digest/preview', {})).json.hasContent, false);
+    assert.equal((await post('/api/digest/send-now', {})).json.reason, 'empty');
+    assert.equal((await post('/api/mqtt/test', { settings: { MQTT_BROKER: '' } })).json.error, 'no_broker');
   });
 });
 

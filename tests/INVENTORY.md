@@ -256,7 +256,7 @@ suivantes :
 ### 5.4 Endpoints `/api/*` rencontrés (catalogue consolidé)
 
 ```
-/api/alert-thresholds            /api/analysis-status
+/api/notifications/history       /api/analysis-status
 /api/apprise
 /api/audio/boost                 /api/audio/config
 /api/audio/devices               /api/audio/monitor (SSE)
@@ -593,7 +593,7 @@ suivantes :
 - **Critical missing testids** :
   - Boutons info (`info-btn` × N « i ») → `settings-info` `:data-key`
   - Indicateur « save dirty » → `settings-save-msg` (existant côté JS mais pas relevé ici car non visible au boot)
-- **API au boot** : énorme — `GET /api/{alert-thresholds, apprise, audio/{boost, config, devices}, backup-{config,history,progress,schedule}, detection-profiles, languages, models, range-filter/preview?threshold=, services, settings, settings/auto-purge, species-lists}`, plus shell standard.
+- **API au boot** : énorme — `GET /api/{notifications/history, apprise, audio/{boost, config, devices}, backup-{config,history,progress,schedule}, detection-profiles, languages, models, range-filter/preview?threshold=, services, settings, settings/auto-purge, species-lists}`, plus shell standard.
 
 ### 6.24 `system.html` — Supervision
 

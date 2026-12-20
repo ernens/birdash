@@ -12,19 +12,17 @@
  *   5. Top 3 species — by count
  *
  * Opt-in via birdnet.conf: NOTIFY_DIGEST_ENABLED=1
- * Optional tag routing:    NOTIFY_DIGEST_TAG=digest
  *
- * Schedule: every Monday 08:00 local. Idempotent across restarts via
- * config/digest.json (lastSentAt).
+ * Schedule: every Monday from 08:00 local, once. config/digest.json remembers
+ * the day of the last automatic one; sending it by hand does not count.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
 const { localDateStr } = require('./local-date');
+const notify = require('./notify');
 
 const PROJECT_ROOT  = path.join(__dirname, '..', '..');
-const APPRISE_CONFIG = path.join(PROJECT_ROOT, 'config', 'apprise.txt');
 const DIGEST_STATE   = path.join(PROJECT_ROOT, 'config', 'digest.json');
 
 const CONF = 0.7;
@@ -33,15 +31,15 @@ let _cronTimer = null;
 // ─── i18n ────────────────────────────────────────────────────────────────
 const MSG = {
   fr: {
-    title:        '🐦 Digest hebdomadaire — semaine du {from} au {to}',
-    summary:      '📊 {dets} détections · {sp} espèces · {delta} vs semaine précédente',
+    title:        '🐦 Résumé de la semaine, du {from} au {to}',
+    summary:      '📊 {dets} détections · {sp} espèces · {delta} par rapport à la semaine précédente',
     summary_no_prev: '📊 {dets} détections · {sp} espèces',
     delta_up:     '+{n}',
     delta_down:   '{n}',
     delta_zero:   '=',
-    hl_rare:      '🌟 Marquant : {name} — espèce rare ({n} détection(s) au total)',
-    hl_first:     '🌟 Marquant : {name} — première de l\'année',
-    hl_notable:   '🌟 Marquant : {name} — {n} détections cette semaine ({conf}% max)',
+    hl_rare:      '🌟 Marquant : {name}, espèce rare ({n} détection(s) au total)',
+    hl_first:     '🌟 Marquant : {name}, pour la première fois de l’année',
+    hl_notable:   '🌟 Marquant : {name}, {n} détections cette semaine ({conf}% max)',
     best:         '🎯 Meilleur moment : {name}, {time} le {date}, confiance {conf}%',
     phenology:    '📅 Phénologie : {name} arrivé {n} jour(s) {dir} qu\'en {prevYear}',
     earlier:      'plus tôt',
@@ -50,7 +48,7 @@ const MSG = {
     empty:        'Aucune donnée significative cette semaine.',
   },
   en: {
-    title:        '🐦 Weekly digest — week of {from} to {to}',
+    title:        '🐦 Weekly summary, {from} to {to}',
     summary:      '📊 {dets} detections · {sp} species · {delta} vs last week',
     summary_no_prev: '📊 {dets} detections · {sp} species',
     delta_up:     '+{n}',
@@ -67,7 +65,7 @@ const MSG = {
     empty:        'No significant data this week.',
   },
   nl: {
-    title:        '🐦 Weekoverzicht — week van {from} tot {to}',
+    title:        '🐦 Weekoverzicht, {from} tot {to}',
     summary:      '📊 {dets} detecties · {sp} soorten · {delta} t.o.v. vorige week',
     summary_no_prev: '📊 {dets} detecties · {sp} soorten',
     delta_up:     '+{n}', delta_down: '{n}', delta_zero: '=',
@@ -82,7 +80,7 @@ const MSG = {
     empty:        'Geen significante gegevens deze week.',
   },
   de: {
-    title:        '🐦 Wochenübersicht — Woche vom {from} bis {to}',
+    title:        '🐦 Wochenübersicht, {from} bis {to}',
     summary:      '📊 {dets} Erkennungen · {sp} Arten · {delta} vs. Vorwoche',
     summary_no_prev: '📊 {dets} Erkennungen · {sp} Arten',
     delta_up:     '+{n}', delta_down: '{n}', delta_zero: '=',
@@ -128,7 +126,7 @@ function _prevWeekRange(weekFrom) {
 }
 
 // ─── Build digest data ───────────────────────────────────────────────────
-function buildDigest(db, lang = 'en', stationName = '') {
+function buildDigest(db, lang = 'en') {
   const lines = [];
   const [weekFrom, weekTo] = _lastWeekRange();
   const [prevFrom, prevTo] = _prevWeekRange(weekFrom);
@@ -160,8 +158,8 @@ function buildDigest(db, lang = 'en', stationName = '') {
                 : delta < 0 ? _t(lang, 'delta_down', { n: delta })
                 : _t(lang, 'delta_zero');
   lines.push(prev.dets > 0
-    ? _t(lang, 'summary',         { dets: cur.dets.toLocaleString(), sp: cur.sp, delta: deltaStr })
-    : _t(lang, 'summary_no_prev', { dets: cur.dets.toLocaleString(), sp: cur.sp }));
+    ? _t(lang, 'summary',         { dets: cur.dets.toLocaleString(lang), sp: cur.sp, delta: deltaStr })
+    : _t(lang, 'summary_no_prev', { dets: cur.dets.toLocaleString(lang), sp: cur.sp }));
 
   // ── 2. Highlight (priority: rare > first-of-year > notable) ───────────
   const speciesWeek = db.prepare(`
@@ -287,51 +285,15 @@ function _spDisplay(comName, sciName) {
   return comName;
 }
 
-// ─── Apprise sender ──────────────────────────────────────────────────────
-function _sendApprise(title, body, tag) {
-  return new Promise((resolve, reject) => {
-    try {
-      const content = fs.readFileSync(APPRISE_CONFIG, 'utf8');
-      if (!content.trim()) return reject(new Error('apprise.txt is empty'));
-    } catch (e) {
-      return reject(new Error('apprise.txt not found'));
-    }
-
-    const { APPRISE_BIN } = require('./config');
-    const args = ['-t', title, '-b', body, '--config=' + APPRISE_CONFIG];
-    if (tag && tag.trim()) args.push('--tag=' + tag.trim());
-
-    execFile(APPRISE_BIN, args, { timeout: 30000 }, (err, stdout, stderr) => {
-      if (err) reject(new Error(stderr || err.message));
-      else resolve(stdout);
-    });
-  });
-}
-
 // ─── Public: send the digest now ─────────────────────────────────────────
-async function sendWeeklyDigest(db, parseBirdnetConf) {
-  const conf = await parseBirdnetConf().catch(() => ({}));
-  if (conf.NOTIFY_DIGEST_ENABLED !== '1') {
-    console.log('[digest] Disabled (NOTIFY_DIGEST_ENABLED != 1)');
-    return { sent: false, reason: 'disabled' };
-  }
-  const lang = (conf.DATABASE_LANG || 'en').slice(0, 2);
-  const tag = conf.NOTIFY_DIGEST_TAG || '';
-
-  const digest = buildDigest(db, lang, conf.SITE_NAME || '');
-  if (!digest.hasContent) {
-    console.log('[digest] No content to send for past week');
-    return { sent: false, reason: 'empty' };
-  }
-
+async function sendWeeklyDigest(db, conf, { manual } = {}) {
+  const digest = buildDigest(db, notify.language(conf));
+  if (!digest.hasContent) return { sent: false, reason: 'empty' };
   try {
-    await _sendApprise(digest.title, digest.body, tag);
-    _saveState({ lastSentAt: new Date().toISOString() });
-    console.log('[digest] Sent:', digest.title);
-    return { sent: true, title: digest.title };
+    const result = await notify.send('summary', `${digest.title} · ${notify.stationName(conf)}`, digest.body, { manual });
+    return result === 'sent' ? { sent: true, title: digest.title } : { sent: false, reason: result };
   } catch (e) {
-    console.error('[digest] Apprise error:', e.message);
-    return { sent: false, reason: 'apprise_error', error: e.message };
+    return { sent: false, reason: 'failed', error: e.message };
   }
 }
 
@@ -345,27 +307,28 @@ function _saveState(state) {
   catch (e) { console.warn('[digest] Failed to save state:', e.message); }
 }
 
-// ─── Cron: every Monday 08:00 local ──────────────────────────────────────
+// ─── Every Monday from 08:00 local ───────────────────────────────────────
+/** Is it time? Any hour of Monday after 8 will do, if the station was off. */
+function isDue(now, lastSentAt) {
+  return now.getDay() === 1 && now.getHours() >= 8 && !(lastSentAt && localDateStr(new Date(lastSentAt)) === localDateStr(now));
+}
+
 function startWeeklyDigestCron(db, parseBirdnetConf) {
   if (_cronTimer) return;
-  // Check every 10 minutes whether it's Monday 8:00-8:09 local AND we
-  // haven't sent in the past 6 days
   const tick = async () => {
-    const now = new Date();
-    if (now.getDay() !== 1) return;        // Monday only
-    if (now.getHours() !== 8) return;       // 08:00-08:59
-    const last = _loadState().lastSentAt;
-    if (last && (Date.now() - new Date(last).getTime()) < 6 * 24 * 3600 * 1000) return;
-    await sendWeeklyDigest(db, parseBirdnetConf).catch(e => console.error('[digest] tick:', e.message));
+    try {
+      const conf = await parseBirdnetConf();
+      if (String(conf.NOTIFY_DIGEST_ENABLED) !== '1' || !isDue(new Date(), _loadState().lastSentAt)) return;
+      if ((await sendWeeklyDigest(db, conf)).sent) _saveState({ lastSentAt: new Date().toISOString() });
+    } catch (e) { console.error('[digest]', e.message); }
   };
   _cronTimer = setInterval(tick, 10 * 60 * 1000);
-  // Run an initial check at startup in case we missed Monday's window
   setTimeout(tick, 30 * 1000);
-  console.log('[digest] Weekly cron started (Mondays 08:00 local)');
+  console.log('[digest] Weekly summary: Mondays from 08:00 local');
 }
 
 function stopWeeklyDigestCron() {
   if (_cronTimer) { clearInterval(_cronTimer); _cronTimer = null; }
 }
 
-module.exports = { buildDigest, sendWeeklyDigest, startWeeklyDigestCron, stopWeeklyDigestCron };
+module.exports = { buildDigest, isDue, sendWeeklyDigest, startWeeklyDigestCron, stopWeeklyDigestCron };

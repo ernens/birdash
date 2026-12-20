@@ -51,8 +51,7 @@ let _parseBirdnetConf = null;
 // visitors with a short public subset instead (see lib/secrets.js).
 const SENSITIVE_GET = new Set([
   '/api/apprise',
-  '/api/alert-thresholds',
-  '/api/alert-status',
+  '/api/notifications/history',
   '/api/logs',
   '/api/system/logs-export',
   '/api/backup',

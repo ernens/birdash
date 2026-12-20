@@ -146,6 +146,8 @@ notify() {
   [ "$NOTIFY" = "true" ] || return 0
   local title="$1" body="$2" conf="$BIRDASH_DIR/config/apprise.txt" bin=""
   [ -s "$conf" ] || return 0
+  # Notifications paused in Settings → Notifications.
+  grep -qE '^NOTIFY_ENABLED="?0"?[[:space:]]*$' "${BIRDNET_CONF:-/etc/birdnet/birdnet.conf}" 2>/dev/null && return 0
   for cand in "$BIRDASH_DIR/engine/venv/bin/apprise" "$HOME/birdengine/venv/bin/apprise" \
               /usr/local/bin/apprise /usr/bin/apprise; do
     [ -x "$cand" ] && { bin="$cand"; break; }

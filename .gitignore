@@ -61,6 +61,7 @@ config/setup-completed.json
 config/apprise.txt
 config/ebird-frequency.json
 config/alerts.log
+config/alert-state.json
 config/digest.json
 config/sound_level.json
 config/update.log

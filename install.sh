@@ -370,18 +370,14 @@ THROTTLE_BYPASS_CONFIDENCE=0.995
 DUAL_MODEL_ENABLED=0
 SECONDARY_MODEL=
 
-# Notifications (edit ntfy topic or leave empty)
-NOTIFY_ENABLED=0
+# Notifications: nothing is sent until an address is entered in Settings
+NOTIFY_ENABLED=1
+APPRISE_NOTIFY_NEW_SPECIES=1
 NOTIFY_RARE_SPECIES=1
 NOTIFY_RARE_THRESHOLD=10
-NOTIFY_FIRST_SEASON=1
+NOTIFY_FIRST_SEASON=0
 NOTIFY_SEASON_DAYS=30
-
-# Apprise (notification URLs, one per line)
-APPRISE_NOTIFY_EACH_DETECTION=0
-APPRISE_NOTIFY_NEW_SPECIES=0
 APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY=0
-APPRISE_WEEKLY_REPORT=0
 EOF
     ok "birdnet.conf created — edit /etc/birdnet/birdnet.conf with your coordinates"
 else

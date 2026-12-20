@@ -23,6 +23,7 @@ const _whatsNewRoutes = require('./routes/whats-new');
 const _dataRoutes    = require('./routes/data');
 const _detectionRoutes = require('./routes/detections');
 const _audioRoutes   = require('./routes/audio');
+const _notificationRoutes = require('./routes/notifications');
 const _photoRoutes   = require('./routes/photos');
 const _externalRoutes = require('./routes/external');
 const _purgeRoutes   = require('./routes/purge');
@@ -154,7 +155,7 @@ function writeJsonFileAtomic(p, data) {
 }
 
 // ── Start subsystems ─────────────────────────────────────────────────────────
-_alerts.startAlerts({ db, execCmd, parseBirdnetConf, ALLOWED_SERVICES });
+_alerts.startAlerts({ db, songsDir: SONGS_DIR });
 // Rows can be purged or restored behind a validation; cheap, so just redo it.
 setInterval(refreshRejected, 10 * 60 * 1000);
 setTimeout(() => refreshTaxonomy().catch(e => console.error('[BIRDASH] Taxonomy refresh error:', e.message)), 3000);
@@ -265,7 +266,7 @@ const _routeCtx = {
   db, dbWrite, birdashDb, taxonomyDb, parseBirdnetConf, SONGS_DIR,
   ALLOWED_SERVICES, BIRDNET_DIR, validateQuery,
   photoCacheKey: _photoRoutes.photoCacheKey, PHOTO_CACHE_DIR: _photoRoutes.PHOTO_CACHE_DIR,
-  writeBirdnetConf, SETTINGS_VALIDATORS, BIRDNET_CONF, _alerts,
+  writeBirdnetConf, SETTINGS_VALIDATORS, BIRDNET_CONF,
   EBIRD_API_KEY, BW_STATION_ID,
 };
 
@@ -347,6 +348,7 @@ const server = http.createServer((req, res) => {
   if (_authRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_photoRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_audioRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_notificationRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_backupRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_timelineRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_calendarRoutes.handle(req, res, pathname, _routeCtx)) return;

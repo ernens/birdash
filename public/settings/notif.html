@@ -1,458 +1,160 @@
+      <div class="st dt">
 
-        <!-- ═══ Canal de notification ═══ -->
-        <div class="card">
-          <div class="section-title" style="display:flex;align-items:center;gap:.8rem;">
-            <bird-icon name="bell" :size="16"></bird-icon>
-            <span>{{t('notif_channel')}}</span>
-            <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;margin-left:auto;">
-              <input type="checkbox"
-                     :checked="notifGlobalEnabled"
-                     @change="toggleNotifGlobal($event.target.checked)">
-              <span :style="{color: notifGlobalEnabled ? 'var(--accent)' : 'var(--text-muted)'}">
-                {{ notifGlobalEnabled ? t('notif_on') : t('notif_off') }}
-              </span>
-            </label>
+        <!-- ═══ Where messages go ═══ -->
+        <div class="card" data-testid="settings-notif-channels">
+          <div class="section-title"><bird-icon name="bell" :size="14"></bird-icon> {{t('nt_send')}}</div>
+          <label class="set-check"><input type="checkbox" v-model="conf.NOTIFY_ENABLED" true-value="1" false-value="0" data-testid="settings-notif-enabled"> <strong>{{t('nt_on')}}</strong></label>
+          <p v-if="conf.NOTIFY_ENABLED == 0" class="bkp-hint st-note" data-testid="settings-notif-paused">{{t('nt_paused')}}</p>
+          <p v-else-if="!appriseUrls.trim()" class="bkp-hint st-note" data-testid="settings-notif-no-address">{{t('nt_no_address')}}</p>
+
+          <div class="nt-address">
+            <label for="nt-urls">{{t('nt_address')}}</label>
+            <textarea id="nt-urls" v-model="appriseUrls" class="set-textarea" :rows="Math.max(1, appriseUrls.split('\n').length)" spellcheck="false" autocomplete="off" data-testid="settings-notif-appriseurls"></textarea>
+            <p class="bkp-hint">{{t('nt_address_d')}}</p>
           </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-            {{t('notif_channel_desc')}}
-          </p>
-          <div style="display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem;">
-            <span style="font-size:.82em;white-space:nowrap;">Apprise URL :</span>
-            <input type="text" v-model="appriseUrls" style="flex:1;padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;font-family:monospace;" data-testid="settings-notif-appriseurls">
-            <button class="btn-outline" @click="testApprise" :disabled="testingApprise" style="font-size:.75em;">
-              {{ testingApprise ? '...' : t('notif_test') }}
-            </button>
+          <div class="nt-actions">
+            <button type="button" class="btn-outline" @click="testChannels" :disabled="!!trial.busy || !appriseUrls.trim()" data-testid="settings-notif-test">{{t(trial.busy === 'channels' ? 'nt_sending' : 'nt_test')}}</button>
+            <span v-if="trial.of === 'channels' && trial.msg" :class="trial.err ? 'bkp-err' : 'nt-ok'" role="status" data-testid="settings-notif-test-result">{{trial.msg}}</span>
           </div>
-          <div v-if="appriseMsg" style="font-size:.78em;margin-top:.3rem;" :style="{color: appriseErr ? 'var(--danger)' : 'var(--accent)'}">{{ appriseMsg }}</div>
-          <details style="margin-top:.5rem;">
-            <summary style="font-size:.75rem;color:var(--text-muted);cursor:pointer;">{{t('notif_examples')}}</summary>
-            <div style="font-size:.72rem;color:var(--text-faint);margin-top:.3rem;font-family:monospace;line-height:1.8;">
-              ntfy://ntfy.sh/mon-topic<br>
-              tgram://bottoken/chatid<br>
-              discord://webhook_id/webhook_token<br>
-              slack://token_a/token_b/token_c<br>
-              mailto://user:pass@gmail.com<br>
-              json://hostname/path
-            </div>
+          <details class="nt-examples">
+            <summary>{{t('nt_examples')}}</summary>
+            <dl>
+              <div v-for="x in [['Telegram','tgram://BOT_TOKEN/CHAT_ID'],['ntfy','ntfy://ntfy.sh/TOPIC'],['Discord','discord://WEBHOOK_ID/WEBHOOK_TOKEN'],['Slack','slack://TOKEN_A/TOKEN_B/TOKEN_C'],['E-mail','mailto://USER:PASSWORD@gmail.com']]" :key="x[0]"><dt>{{x[0]}}</dt><dd><code>{{x[1]}}</code></dd></div>
+            </dl>
+            <a class="st-link" href="https://github.com/caronc/apprise/wiki" target="_blank" rel="noopener">{{t('nt_examples_more')}} <bird-icon name="external-link" :size="12"></bird-icon></a>
           </details>
-
-          <hr style="border:none;border-top:1px solid var(--border);margin:.8rem 0;">
-
-          <!-- Notification title / body templates + per-species cooldown.
-               Moved here from the Services tab on 2026-05-11 — the Services
-               tab had a duplicate Apprise card that retained only these
-               three fields after the rest moved to this dedicated tab. -->
-          <div style="display:flex;flex-direction:column;gap:.4rem;">
-            <label style="font-size:.78rem;color:var(--text-muted);display:flex;flex-direction:column;gap:.2rem;">
-              {{t('set_notif_title')}}
-              <input type="text" v-model="conf.APPRISE_NOTIFICATION_TITLE"
-                     style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;" data-testid="settings-notif-apprise-notification-title">
-            </label>
-            <label style="font-size:.78rem;color:var(--text-muted);display:flex;flex-direction:column;gap:.2rem;">
-              {{t('set_notif_body')}}
-              <input type="text" v-model="conf.APPRISE_NOTIFICATION_BODY"
-                     placeholder="A $comname ($sciname) was detected with confidence $confidence"
-                     style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;" data-testid="settings-notif-apprise-notification-body">
-              <span style="font-size:.7rem;color:var(--text-faint);">{{t('set_notif_body_help')}}</span>
-            </label>
-            <label style="font-size:.78rem;color:var(--text-muted);display:flex;align-items:center;gap:.5rem;">
-              <span style="flex:1;">{{t('set_notif_cooldown')}}</span>
-              <input type="number" min="0" max="86400" step="1"
-                     v-model="conf.APPRISE_MINIMUM_SECONDS_BETWEEN_NOTIFICATIONS_PER_SPECIES"
-                     style="width:90px;padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;text-align:right;" data-testid="settings-notif-apprise-minimum-seconds-between-notifications-per-species">
-            </label>
-          </div>
         </div>
 
-        <!-- ═══ Notifications oiseaux ═══ -->
-        <div class="card" :style="{opacity: notifGlobalEnabled ? 1 : 0.5}">
-          <div class="section-title">
-            <bird-icon name="bird" :size="16"></bird-icon>
-            {{t('notif_bird_alerts')}}
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">
-            {{t('notif_bird_alerts_desc')}}
-          </p>
+        <div class="settings-grid" :class="{'nt-off': conf.NOTIFY_ENABLED == 0}">
 
-          <!-- Global: minimum confidence filter (slider, same style as rarities.html) -->
-          <div style="padding:.55rem .7rem;border-radius:6px;background:var(--bg-deep);border:1px solid var(--border);margin-bottom:.4rem;">
-            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem;">
-              <bird-icon name="gauge" :size="14"></bird-icon>
-              <span style="font-size:.82rem;">{{t('notif_min_confidence')}}</span>
-            </div>
-            <div class="bf-conf-row">
-              <input type="range" class="bf-conf-slider" min="0" max="100" step="5"
-                     v-model.number="notifyMinConfPct" :aria-label="t('notif_min_confidence')" data-testid="settings-notif-notifyminconfpct">
-              <span class="bf-conf-pct">{{notifyMinConfPct}}%</span>
-            </div>
-          </div>
-          <p style="font-size:.72rem;color:var(--text-faint);margin:0 0 .7rem .2rem;">{{t('notif_min_confidence_hint')}}</p>
+          <!-- ═══ Birds ═══ -->
+          <div class="card" data-testid="settings-notif-birds">
+            <div class="section-title"><bird-icon name="bird" :size="14"></bird-icon> {{t('nt_birds')}}</div>
+            <p class="bkp-hint">{{t('nt_birds_d')}}</p>
 
-          <!-- Rule 1: Rare species -->
-          <div class="set-toggle-card" :class="{'is-active': conf.NOTIFY_RARE_SPECIES == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.NOTIFY_RARE_SPECIES" true-value="1" false-value="0" data-testid="settings-notif-notify-rare-species">
-              <span><bird-icon name="gem" :size="14"></bird-icon> <strong>{{t('notif_rare')}}</strong></span>
-              <span v-if="conf.NOTIFY_RARE_SPECIES == 1 && conf.EBIRD_API_KEY"
-                    style="margin-left:auto;font-size:.68rem;padding:.1rem .45rem;border-radius:10px;background:rgba(52,211,153,.12);color:var(--accent);display:inline-flex;align-items:center;gap:.2rem;"
-                    :title="t('notif_rare_ebird_active_title')">
-                <bird-icon name="check-circle" :size="11"></bird-icon> eBird
-              </span>
-            </label>
-            <p style="font-size:.75rem;color:var(--text-muted);margin:.2rem 0 0 1.5rem;">{{t('notif_rare_long')}}</p>
-            <!-- Friendly reminder when eBird key is missing — makes the rule much more accurate -->
-            <div v-if="conf.NOTIFY_RARE_SPECIES == 1 && !conf.EBIRD_API_KEY"
-                 style="margin:.5rem 0 0 1.5rem;padding:.5rem .6rem;border-radius:6px;background:rgba(255,193,7,.08);border:1px dashed rgba(255,193,7,.4);display:flex;align-items:flex-start;gap:.45rem;">
-              <bird-icon name="lightbulb" :size="14" style="flex-shrink:0;margin-top:.1rem;color:#fbbf24;"></bird-icon>
-              <div style="font-size:.74rem;line-height:1.35;">
-                {{t('notif_rare_ebird_tip')}}
-                <a href="#/station" @click.prevent="switchTab('station')" style="color:var(--accent);text-decoration:none;font-weight:600;">
-                  {{t('notif_rare_ebird_cta')}} →
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Rule 2: First of season -->
-          <div class="set-toggle-card" :class="{'is-active': conf.NOTIFY_FIRST_SEASON == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.NOTIFY_FIRST_SEASON" true-value="1" false-value="0" data-testid="settings-notif-notify-first-season">
-              <span><bird-icon name="sprout" :size="14"></bird-icon> <strong>{{t('notif_season')}}</strong></span>
-            </label>
-            <p style="font-size:.75rem;color:var(--text-muted);margin:.2rem 0 0 1.5rem;">{{t('notif_season_long')}}</p>
-            <div v-if="conf.NOTIFY_FIRST_SEASON == 1" style="margin:.4rem 0 0 1.5rem;display:flex;align-items:center;gap:.5rem;">
-              <span style="font-size:.78em;">{{t('notif_season_days_label')}} :</span>
-              <input type="number" v-model.number="conf.NOTIFY_SEASON_DAYS" min="7" max="365" step="1"
-                     style="width:55px;font-size:.82em;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.2rem .4rem;text-align:right;" data-testid="settings-notif-notify-season-days">
-              <span style="font-size:.72em;color:var(--text-faint);">{{t('unit_days')}}</span>
-            </div>
-          </div>
-
-          <!-- Rule 3: New species ever -->
-          <div class="set-toggle-card" :class="{'is-active': conf.APPRISE_NOTIFY_NEW_SPECIES == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.APPRISE_NOTIFY_NEW_SPECIES" true-value="1" false-value="0" data-testid="settings-notif-apprise-notify-new-species">
-              <span><bird-icon name="sparkles" :size="14"></bird-icon> <strong>{{t('notif_new')}}</strong></span>
-            </label>
-            <p style="font-size:.75rem;color:var(--text-muted);margin:.2rem 0 0 1.5rem;">{{t('notif_new_long')}}</p>
-          </div>
-
-          <!-- Rule 4: First of the day -->
-          <div class="set-toggle-card" :class="{'is-active': conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY" true-value="1" false-value="0" data-testid="settings-notif-apprise-notify-new-species-each-day">
-              <span><bird-icon name="calendar-days" :size="14"></bird-icon> <strong>{{t('notif_daily')}}</strong></span>
-            </label>
-            <p style="font-size:.75rem;color:var(--text-muted);margin:.2rem 0 0 1.5rem;">{{t('notif_daily_long')}}</p>
-            <p v-if="conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY == 1" style="font-size:.72rem;color:var(--warning);margin:.2rem 0 0 1.5rem;">
-              {{t('notif_daily_warn')}}
-            </p>
-          </div>
-
-          <!-- Rule 5: Favorites -->
-          <div class="set-toggle-card" :class="{'is-active': conf.NOTIFY_FAVORITES == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.NOTIFY_FAVORITES" true-value="1" false-value="0" data-testid="settings-notif-notify-favorites">
-              <span><bird-icon name="star" :size="14"></bird-icon> <strong>{{t('notif_favorites')}}</strong></span>
-            </label>
-            <p style="font-size:.75rem;color:var(--text-muted);margin:.2rem 0 0 1.5rem;">{{t('notif_favorites_long')}}</p>
-          </div>
-        </div>
-
-        <!-- ═══ Alertes système ═══ -->
-        <div class="card" :style="{opacity: notifGlobalEnabled ? 1 : 0.5}">
-          <div class="section-title">
-            <bird-icon name="monitor" :size="16"></bird-icon>
-            {{t('notif_sys_alerts')}}
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">
-            {{t('notif_sys_alerts_desc')}}
-          </p>
-
-          <div class="set-row" style="gap:.4rem;">
-            <label class="set-check" style="flex:1;"><input type="checkbox" v-model="alertThresholds.alert_temp" true-value="1" false-value="0" data-testid="settings-notif-alert-temp">
-              <span><bird-icon name="thermometer" :size="14"></bird-icon> {{t('set_alert_temp_warn')}}</span></label>
-            <input type="number" v-model.number="alertThresholds.temp_warn" min="40" max="90" step="1"
-                   style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.2rem .4rem;text-align:right;" data-testid="settings-notif-temp-warn">
-            <span style="font-size:.72rem;color:var(--text-faint);">°C</span>
-          </div>
-          <div class="set-row" style="gap:.4rem;">
-            <label class="set-check" style="flex:1;"><input type="checkbox" v-model="alertThresholds.alert_temp_crit" true-value="1" false-value="0" data-testid="settings-notif-alert-temp-crit">
-              <span><bird-icon name="flame" :size="14"></bird-icon> {{t('set_alert_temp_crit')}}</span></label>
-            <input type="number" v-model.number="alertThresholds.temp_crit" min="50" max="100" step="1"
-                   style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.2rem .4rem;text-align:right;" data-testid="settings-notif-temp-crit">
-            <span style="font-size:.72rem;color:var(--text-faint);">°C</span>
-          </div>
-          <div class="set-row" style="gap:.4rem;">
-            <label class="set-check" style="flex:1;"><input type="checkbox" v-model="alertThresholds.alert_disk" true-value="1" false-value="0" data-testid="settings-notif-alert-disk">
-              <span><bird-icon name="save" :size="14"></bird-icon> {{t('set_alert_disk_warn')}}</span></label>
-            <input type="number" v-model.number="alertThresholds.disk_warn" min="50" max="99" step="1"
-                   style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.2rem .4rem;text-align:right;" data-testid="settings-notif-disk-warn">
-            <span style="font-size:.72rem;color:var(--text-faint);">%</span>
-          </div>
-          <div class="set-row" style="gap:.4rem;">
-            <label class="set-check" style="flex:1;"><input type="checkbox" v-model="alertThresholds.alert_ram" true-value="1" false-value="0" data-testid="settings-notif-alert-ram">
-              <span><bird-icon name="brain" :size="14"></bird-icon> {{t('set_alert_ram_warn')}}</span></label>
-            <input type="number" v-model.number="alertThresholds.ram_warn" min="50" max="99" step="1"
-                   style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.2rem .4rem;text-align:right;" data-testid="settings-notif-ram-warn">
-            <span style="font-size:.72rem;color:var(--text-faint);">%</span>
-          </div>
-          <div class="set-row" style="gap:.4rem;">
-            <label class="set-check" style="flex:1;"><input type="checkbox" v-model="alertThresholds.alert_no_det" true-value="1" false-value="0" data-testid="settings-notif-alert-no-det">
-              <span><bird-icon name="volume-x" :size="14"></bird-icon> {{t('set_alert_no_det')}}</span></label>
-            <input type="number" v-model.number="alertThresholds.no_detection_hours" min="1" max="48" step="1"
-                   style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.2rem .4rem;text-align:right;" data-testid="settings-notif-no-detection-hours">
-            <span style="font-size:.72rem;color:var(--text-faint);">h</span>
-          </div>
-          <div class="set-row"><label class="set-check">
-            <input type="checkbox" v-model="alertThresholds.service_down" true-value="1" false-value="0" data-testid="settings-notif-service-down">
-            <span><bird-icon name="alert-triangle" :size="14"></bird-icon> {{t('set_alert_svc_down')}}</span>
-          </label></div>
-
-          <!-- Sound-level alert (mic dead + clipping, one toggle drives both) -->
-          <div class="set-row" style="gap:.4rem;margin-top:.3rem;">
-            <label class="set-check" style="flex:1;">
-              <input type="checkbox" v-model="alertThresholds.alert_sound" true-value="1" false-value="0" data-testid="settings-notif-alert-sound">
-              <span><bird-icon name="mic" :size="14"></bird-icon> {{t('set_alert_sound')}}</span>
-            </label>
-          </div>
-          <div v-if="alertThresholds.alert_sound == 1"
-               style="margin:.1rem 0 .3rem 1.6rem;padding:.4rem .6rem;border-left:2px solid var(--border);display:flex;flex-wrap:wrap;gap:.4rem .8rem;font-size:.72rem;color:var(--text-muted);align-items:center;">
-            <label style="display:flex;align-items:center;gap:.3rem;">
-              {{t('set_alert_sound_low')}}
-              <input type="number" v-model.number="alertThresholds.sound_low_dbfs" min="-120" max="-20" step="1"
-                     style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.15rem .3rem;text-align:right;" data-testid="settings-notif-sound-low-dbfs">
-              <span style="color:var(--text-faint);">dBFS</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:.3rem;">
-              {{t('set_alert_sound_high')}}
-              <input type="number" v-model.number="alertThresholds.sound_high_dbfs" min="-30" max="0" step="1"
-                     style="width:55px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.15rem .3rem;text-align:right;" data-testid="settings-notif-sound-high-dbfs">
-              <span style="color:var(--text-faint);">dBFS</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:.3rem;">
-              {{t('set_alert_sound_minutes')}}
-              <input type="number" v-model.number="alertThresholds.sound_sustained_min" min="1" max="120" step="1"
-                     style="width:50px;font-size:.78rem;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.15rem .3rem;text-align:right;" data-testid="settings-notif-sound-sustained-min">
-              <span style="color:var(--text-faint);">min</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- ═══ Digest hebdomadaire (éditorialisé) ═══ -->
-        <div class="card" :style="{opacity: notifGlobalEnabled ? 1 : 0.5}">
-          <div class="section-title">
-            <bird-icon name="bird" :size="16"></bird-icon>
-            {{t('notif_digest')}}
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-            {{t('notif_digest_desc')}}
-          </p>
-          <label class="set-check" style="cursor:pointer;">
-            <input type="checkbox" v-model="conf.NOTIFY_DIGEST_ENABLED" true-value="1" false-value="0" data-testid="settings-notif-notify-digest-enabled">
-            <span>{{t('notif_digest_enable')}}</span>
-          </label>
-          <div style="margin-top:.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;">
-            <label style="font-size:.78rem;color:var(--text-muted);">
-              {{t('notif_digest_tag')}}:
-              <input type="text" v-model="conf.NOTIFY_DIGEST_TAG"
-                     :placeholder="t('notif_digest_tag_placeholder')"
-                     style="margin-left:.4rem;padding:.18rem .4rem;font-size:.78rem;
-                            border:1px solid var(--border);border-radius:4px;width:120px;" data-testid="settings-notif-notify-digest-tag">
-            </label>
-            <button class="btn btn-secondary" style="font-size:.72rem;padding:.25rem .55rem;"
-                    @click="digestPreview">{{t('notif_digest_preview')}}</button>
-            <button class="btn btn-secondary" style="font-size:.72rem;padding:.25rem .55rem;"
-                    @click="digestSendNow">{{t('notif_digest_send_now')}}</button>
-            <span v-if="digestMsg" :style="{color: digestErr ? 'var(--danger)' : 'var(--accent)', fontSize:'.72rem'}">{{digestMsg}}</span>
-          </div>
-          <pre v-if="digestPreviewText" style="margin-top:.6rem;padding:.5rem;background:var(--bg-card2);
-                                                border-radius:4px;font-size:.72rem;white-space:pre-wrap;">{{digestPreviewText}}</pre>
-        </div>
-
-        <!-- ═══ MQTT (domotique / Home Assistant) ═══ -->
-        <div class="card">
-          <div class="section-title" style="display:flex;align-items:center;gap:.8rem;">
-            <bird-icon name="zap" :size="16"></bird-icon>
-            <span>{{t('notif_mqtt')}}</span>
-            <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;margin-left:auto;">
-              <input type="checkbox" v-model="conf.MQTT_ENABLED" true-value="1" false-value="0" data-testid="settings-notif-mqtt-enabled">
-              <span :style="{color: conf.MQTT_ENABLED == 1 ? 'var(--accent)' : 'var(--text-muted)'}">
-                {{ conf.MQTT_ENABLED == 1 ? t('notif_on') : t('notif_off') }}
-              </span>
-            </label>
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">
-            {{t('notif_mqtt_desc')}}
-          </p>
-
-          <div :style="{opacity: conf.MQTT_ENABLED == 1 ? 1 : 0.5}">
-            <!-- Broker / port -->
-            <div style="display:grid;grid-template-columns:1fr 90px;gap:.5rem;margin-bottom:.4rem;">
-              <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--text-muted);">
-                {{t('notif_mqtt_broker')}}
-                <input type="text" v-model="conf.MQTT_BROKER" placeholder="mqtt.example.com"
-                       style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;font-family:monospace;" data-testid="settings-notif-mqtt-broker">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--text-muted);">
-                {{t('notif_mqtt_port')}}
-                <input type="number" v-model.number="conf.MQTT_PORT" min="1" max="65535"
-                       style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;text-align:right;" data-testid="settings-notif-mqtt-port">
-              </label>
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="conf.APPRISE_NOTIFY_NEW_SPECIES" true-value="1" false-value="0" data-testid="settings-notif-new"> <strong>{{t('nt_new')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_new_d')}}</p>
             </div>
 
-            <!-- Username / password -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.4rem;">
-              <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--text-muted);">
-                {{t('notif_mqtt_username')}}
-                <input type="text" v-model="conf.MQTT_USERNAME" autocomplete="off"
-                       style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;font-family:monospace;" data-testid="settings-notif-mqtt-username">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--text-muted);">
-                {{t('notif_mqtt_password')}}
-                <input type="password" v-model="conf.MQTT_PASSWORD" autocomplete="new-password"
-                       style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;font-family:monospace;" data-testid="settings-notif-mqtt-password">
-              </label>
-            </div>
-
-            <!-- Topic prefix + QoS + retain + TLS -->
-            <div style="display:grid;grid-template-columns:1fr 80px;gap:.5rem;margin-bottom:.4rem;">
-              <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--text-muted);">
-                {{t('notif_mqtt_topic_prefix')}}
-                <input type="text" v-model="conf.MQTT_TOPIC_PREFIX" placeholder="birdash"
-                       style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;font-family:monospace;" data-testid="settings-notif-mqtt-topic-prefix">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:.2rem;font-size:.78rem;color:var(--text-muted);">
-                {{t('notif_mqtt_qos')}}
-                <select v-model="conf.MQTT_QOS"
-                        style="padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.82em;" data-testid="settings-notif-mqtt-qos">
-                  <option value="0">0</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                </select>
-              </label>
-            </div>
-
-            <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:.5rem;">
-              <label class="set-check" style="cursor:pointer;">
-                <input type="checkbox" v-model="conf.MQTT_RETAIN" true-value="1" false-value="0" data-testid="settings-notif-mqtt-retain">
-                <span>{{t('notif_mqtt_retain')}}</span>
-              </label>
-              <label class="set-check" style="cursor:pointer;">
-                <input type="checkbox" v-model="conf.MQTT_TLS" true-value="1" false-value="0" data-testid="settings-notif-mqtt-tls">
-                <span>{{t('notif_mqtt_tls')}}</span>
-              </label>
-            </div>
-
-            <!-- Min confidence -->
-            <div style="padding:.55rem .7rem;border-radius:6px;background:var(--bg-deep);border:1px solid var(--border);margin-bottom:.5rem;">
-              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem;">
-                <bird-icon name="gauge" :size="14"></bird-icon>
-                <span style="font-size:.82rem;">{{t('notif_mqtt_min_conf')}}</span>
-              </div>
-              <div class="bf-conf-row">
-                <input type="range" class="bf-conf-slider" min="0" max="100" step="5"
-                       v-model.number="mqttMinConfPct" :aria-label="t('notif_mqtt_min_conf')" data-testid="settings-notif-mqttminconfpct">
-                <span class="bf-conf-pct">{{mqttMinConfPct}}%</span>
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="conf.NOTIFY_RARE_SPECIES" true-value="1" false-value="0" data-testid="settings-notif-rare"> <strong>{{t('nt_rare')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_rare_d')}}</p>
+              <div v-if="conf.NOTIFY_RARE_SPECIES == 1" class="dt-sub">
+                <div v-if="conf.EBIRD_API_KEY" class="nt-row">
+                  <label for="nt-rare">{{t('nt_rare_max')}}</label>
+                  <span class="nt-field"><input id="nt-rare" type="number" min="1" max="1000" v-model="conf.NOTIFY_RARE_THRESHOLD" class="set-input" data-testid="settings-notif-rare-max"></span>
+                </div>
+                <p v-else class="bkp-hint st-note">{{t('nt_rare_no_key')}} <a href="#station" @click.prevent="switchTab('station')">{{t('nt_rare_key')}}</a></p>
               </div>
             </div>
 
-            <!-- HA discovery -->
-            <div class="set-toggle-card" :class="{'is-active': conf.MQTT_HASS_DISCOVERY == 1}">
-              <label class="set-check" style="cursor:pointer;">
-                <input type="checkbox" v-model="conf.MQTT_HASS_DISCOVERY" true-value="1" false-value="0" data-testid="settings-notif-mqtt-hass-discovery">
-                <span><bird-icon name="zap" :size="14"></bird-icon> <strong>{{t('notif_mqtt_hass')}}</strong></span>
-              </label>
-              <p style="font-size:.75rem;color:var(--text-muted);margin:.2rem 0 0 1.5rem;">{{t('notif_mqtt_hass_hint')}}</p>
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="conf.NOTIFY_FIRST_SEASON" true-value="1" false-value="0" data-testid="settings-notif-season"> <strong>{{t('nt_back')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_back_d')}}</p>
+              <div v-if="conf.NOTIFY_FIRST_SEASON == 1" class="dt-sub nt-row">
+                <label for="nt-season">{{t('nt_back_days')}}</label>
+                <span class="nt-field"><input id="nt-season" type="number" min="7" max="365" v-model="conf.NOTIFY_SEASON_DAYS" class="set-input" data-testid="settings-notif-season-days"> <span>{{t('nt_unit_days')}}</span></span>
+              </div>
             </div>
 
-            <!-- Test button -->
-            <div style="display:flex;align-items:center;gap:.5rem;margin-top:.5rem;">
-              <button class="btn-outline" @click="testMqtt" :disabled="testingMqtt" style="font-size:.75em;">
-                {{ testingMqtt ? '...' : t('notif_test') }}
-              </button>
-              <span v-if="mqttMsg" style="font-size:.75em;" :style="{color: mqttErr ? 'var(--danger)' : 'var(--accent)'}">{{mqttMsg}}</span>
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="conf.NOTIFY_FAVORITES" true-value="1" false-value="0" data-testid="settings-notif-favorites"> <strong>{{t('nt_fav')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_fav_d')}}</p>
+            </div>
+
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="conf.APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY" true-value="1" false-value="0" data-testid="settings-notif-daily"> <strong>{{t('nt_daily')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_daily_d')}}</p>
+            </div>
+
+            <div class="dt-opt">
+              <set-slider :model-value="conf.NOTIFY_MIN_CONFIDENCE || conf.BIRDNET_CONFIDENCE" @update:model-value="conf.NOTIFY_MIN_CONFIDENCE = $event" :label="t('nt_conf')" min="0.30" max="0.95" step="0.05" :text="pct(conf.NOTIFY_MIN_CONFIDENCE || conf.BIRDNET_CONFIDENCE)" :hint="t('nt_conf_d')" testid="settings-notif-min-confidence"></set-slider>
+            </div>
+          </div>
+
+          <div class="dt-stack">
+            <!-- ═══ The station itself ═══ -->
+            <div class="card" data-testid="settings-notif-station">
+              <div class="section-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('nt_station')}}</div>
+              <p class="bkp-hint">{{t('nt_station_d')}}</p>
+
+              <div class="nt-row">
+                <label class="set-check"><input type="checkbox" v-model="conf.BIRDASH_ALERT_ON_NO_DET" true-value="1" false-value="0" data-testid="settings-notif-silence"> <span>{{t('nt_silence')}}</span></label>
+                <span class="nt-field"><input type="number" min="2" max="168" v-model="conf.BIRDASH_ALERT_NO_DET_H" :disabled="conf.BIRDASH_ALERT_ON_NO_DET != 1" class="set-input" :aria-label="t('nt_silence')" data-testid="settings-notif-silence-hours"> <span>h</span></span>
+              </div>
+              <p class="bkp-hint nt-under">{{t('nt_silence_d')}}</p>
+              <div class="nt-row">
+                <label class="set-check"><input type="checkbox" v-model="conf.BIRDASH_ALERT_ON_SVC_DOWN" true-value="1" false-value="0" data-testid="settings-notif-stopped"> <span>{{t('nt_stopped')}}</span></label>
+              </div>
+              <div class="nt-row">
+                <label class="set-check"><input type="checkbox" v-model="conf.BIRDASH_ALERT_ON_SOUND" true-value="1" false-value="0" data-testid="settings-notif-sound"> <span>{{t('nt_sound')}}</span></label>
+                <span class="nt-field"><input type="number" min="-120" max="-40" v-model="conf.BIRDASH_ALERT_SOUND_LOW_DBFS" :disabled="conf.BIRDASH_ALERT_ON_SOUND != 1" class="set-input" :aria-label="t('nt_sound')" data-testid="settings-notif-sound-low"> <span>dB</span></span>
+              </div>
+              <div v-for="x in [['TEMP','TEMP_WARN','nt_temp','°C',40,95],['DISK','DISK_WARN','nt_disk','%',50,98],['RAM','RAM_WARN','nt_ram','%',50,98]]" :key="x[0]" class="nt-row">
+                <label class="set-check"><input type="checkbox" v-model="conf['BIRDASH_ALERT_ON_' + x[0]]" true-value="1" false-value="0" :data-testid="'settings-notif-' + x[0].toLowerCase()"> <span>{{t(x[2])}}</span></label>
+                <span class="nt-field"><input type="number" :min="x[4]" :max="x[5]" v-model="conf['BIRDASH_ALERT_' + x[1]]" :disabled="conf['BIRDASH_ALERT_ON_' + x[0]] != 1" class="set-input" :aria-label="t(x[2])" :data-testid="'settings-notif-' + x[0].toLowerCase() + '-max'"> <span>{{x[3]}}</span></span>
+              </div>
+              <p class="bkp-hint">{{t('nt_station_backup')}}</p>
+            </div>
+
+            <!-- ═══ Weekly summary ═══ -->
+            <div class="card" data-testid="settings-notif-digest">
+              <div class="section-title"><bird-icon name="calendar-days" :size="14"></bird-icon> {{t('nt_digest')}}</div>
+              <label class="set-check"><input type="checkbox" v-model="conf.NOTIFY_DIGEST_ENABLED" true-value="1" false-value="0" data-testid="settings-notif-digest-enabled"> <strong>{{t('nt_digest_on')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_digest_d')}}</p>
+              <div class="nt-actions">
+                <button type="button" class="btn-outline" @click="digestPreview" :disabled="!!trial.busy" :aria-expanded="!!digestText" data-testid="settings-notif-digest-preview">{{t(digestText ? 'nt_digest_hide' : 'nt_digest_show')}}</button>
+                <button type="button" class="btn-outline" @click="digestSendNow" :disabled="!!trial.busy" data-testid="settings-notif-digest-send">{{t('nt_digest_send')}}</button>
+              </div>
+              <p v-if="trial.of === 'digest' && trial.msg" :class="trial.err ? 'bkp-err' : 'nt-ok'" role="status">{{trial.msg}}</p>
+              <pre v-if="digestText" class="nt-digest">{{digestText}}</pre>
             </div>
           </div>
         </div>
 
-        <!-- ═══ Alert history ═══ -->
-        <div class="card">
-          <div class="section-title">
-            <bird-icon name="scroll-text" :size="16"></bird-icon>
-            {{t('alert_history_title')}}
-            <button class="btn-outline" @click="loadAlertHistory" :disabled="alertHistory.loading"
-                    style="margin-left:auto;font-size:.7rem;padding:.2rem .5rem;">
-              {{ alertHistory.loading ? '…' : '↻' }}
-            </button>
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">
-            {{t('alert_history_desc')}}
-          </p>
-
-          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem;">
-            <select v-model="alertHistory.filterType" @change="loadAlertHistory"
-                    style="font-size:.78rem;padding:.2rem .4rem;background:var(--bg-input);border:1px solid var(--border);color:var(--text-main);border-radius:4px;" data-testid="settings-notif-filtertype">
-              <option value="">{{t('alert_history_all_types')}}</option>
-              <option v-for="t in alertHistory.types" :key="t" :value="t">{{t}}</option>
-            </select>
-            <select v-model="alertHistory.filterAction" @change="loadAlertHistory"
-                    style="font-size:.78rem;padding:.2rem .4rem;background:var(--bg-input);border:1px solid var(--border);color:var(--text-main);border-radius:4px;" data-testid="settings-notif-filteraction">
-              <option value="">{{t('alert_history_all_actions')}}</option>
-              <option v-for="a in alertHistory.actions" :key="a" :value="a">{{a}}</option>
-            </select>
-            <span style="font-size:.72rem;color:var(--text-faint);margin-left:auto;">
-              {{ alertHistory.events.length }} / {{ alertHistory.total }}
-            </span>
-          </div>
-
-          <div v-if="alertHistory.error" style="font-size:.78rem;color:var(--danger);">{{alertHistory.error}}</div>
-          <div v-else-if="!alertHistory.events.length" style="font-size:.78rem;color:var(--text-faint);font-style:italic;">
-            {{t('alert_history_empty')}}
-          </div>
-          <div v-else style="max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;">
-            <table style="width:100%;border-collapse:collapse;font-size:.74rem;">
-              <thead style="position:sticky;top:0;background:var(--bg-card);z-index:1;">
-                <tr style="text-align:left;border-bottom:1px solid var(--border);">
-                  <th style="padding:.4rem .5rem;font-weight:600;color:var(--text-muted);">{{t('alert_history_when')}}</th>
-                  <th style="padding:.4rem .5rem;font-weight:600;color:var(--text-muted);">{{t('alert_history_type')}}</th>
-                  <th style="padding:.4rem .5rem;font-weight:600;color:var(--text-muted);">{{t('alert_history_action')}}</th>
-                  <th style="padding:.4rem .5rem;font-weight:600;color:var(--text-muted);">{{t('alert_history_detail')}}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(ev, i) in alertHistory.events" :key="i" style="border-bottom:1px solid var(--border-subtle);">
-                  <td style="padding:.35rem .5rem;font-family:monospace;color:var(--text-faint);white-space:nowrap;">
-                    {{ ev.ts.replace('T', ' ').slice(0, 19) }}
-                  </td>
-                  <td style="padding:.35rem .5rem;font-family:monospace;">{{ ev.type }}</td>
-                  <td style="padding:.35rem .5rem;">
-                    <span :style="{
-                      padding:'.1rem .4rem',
-                      borderRadius:'3px',
-                      fontSize:'.7rem',
-                      background: ev.action === 'sent' ? 'rgba(239,68,68,.15)'
-                              : ev.action === 'cooldown_blocked' ? 'rgba(148,163,184,.15)'
-                              : ev.action === 'streak_reset' ? 'rgba(52,211,153,.15)'
-                              : ev.action === 'streak_inc' ? 'rgba(251,191,36,.15)'
-                              : ev.action === 'send_failed' ? 'rgba(239,68,68,.25)'
-                              : 'rgba(148,163,184,.1)',
-                      color: ev.action === 'sent' ? '#f87171'
-                          : ev.action === 'streak_reset' ? '#34d399'
-                          : ev.action === 'streak_inc' ? '#fbbf24'
-                          : ev.action === 'send_failed' ? '#dc2626'
-                          : 'var(--text-muted)'
-                    }">{{ ev.action }}</span>
-                  </td>
-                  <td style="padding:.35rem .5rem;color:var(--text-muted);">
-                    <span v-if="ev.title">{{ ev.title }}</span>
-                    <span v-else-if="ev.streak !== undefined">streak {{ ev.streak }}/{{ ev.threshold }} (state: {{ ev.state }})</span>
-                    <span v-else-if="ev.prev_streak !== undefined">recovered after {{ ev.prev_streak }} (state: {{ ev.state }})</span>
-                    <span v-else-if="ev.error">{{ ev.error }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <!-- ═══ Latest messages ═══ -->
+        <div class="card" data-testid="settings-notif-messages">
+          <div class="section-title"><bird-icon name="scroll-text" :size="14"></bird-icon> {{t('nt_last')}}</div>
+          <p v-for="a in messages.active" :key="a.id" class="bkp-hint st-note" data-testid="settings-notif-active">{{t('nt_active', { title: a.title, date: messageTime(a.since) })}}</p>
+          <p v-if="messages.loaded && !messages.list.length" class="bkp-hint">{{t('nt_last_none')}}</p>
+          <ul v-else class="nt-list">
+            <li v-for="m in messages.list" :key="m.ts + m.title" :class="{'is-failed': m.action === 'send_failed'}">
+              <time :datetime="m.ts">{{messageTime(m.ts)}}</time>
+              <div><strong>{{m.title}}</strong><span v-if="m.action === 'send_failed'" class="bkp-err">{{t('nt_not_sent', { error: m.error })}}</span><span v-else class="bkp-hint">{{m.body}}</span></div>
+            </li>
+          </ul>
+          <button v-if="messages.list.length === messages.limit && messages.limit < 100" type="button" class="dt-link" @click="loadMessages(100)" data-testid="settings-notif-messages-more">{{t('nt_last_more')}}</button>
         </div>
 
+        <!-- ═══ Home automation ═══ -->
+        <details class="card dt-adv" data-testid="settings-notif-mqtt">
+          <summary><span class="section-title"><bird-icon name="zap" :size="14"></bird-icon> {{t('nt_mqtt')}}</span><span class="bkp-hint">{{t(conf.MQTT_ENABLED == 1 ? 'nt_mqtt_is_on' : 'nt_mqtt_is_off')}}</span></summary>
+          <p class="bkp-hint">{{t('nt_mqtt_d')}}</p>
+          <label class="set-check"><input type="checkbox" v-model="conf.MQTT_ENABLED" true-value="1" false-value="0" data-testid="settings-notif-mqtt-enabled"> <strong>{{t('nt_mqtt_on')}}</strong></label>
+          <div v-if="conf.MQTT_ENABLED == 1" class="dt-adv-grid">
+            <section>
+              <h3 class="st-sub">{{t('nt_mqtt_server')}}</h3>
+              <div class="bkp-field"><label for="nt-broker">{{t('nt_mqtt_address')}}</label><input id="nt-broker" type="text" v-model="conf.MQTT_BROKER" class="set-input" placeholder="192.168.1.10" spellcheck="false" data-testid="settings-notif-mqtt-broker"></div>
+              <div class="bkp-field"><label for="nt-port">{{t('nt_mqtt_port')}}</label><input id="nt-port" type="number" min="1" max="65535" v-model="conf.MQTT_PORT" class="set-input" data-testid="settings-notif-mqtt-port"></div>
+              <div class="bkp-field"><label for="nt-user">{{t('nt_mqtt_user')}}</label><input id="nt-user" type="text" v-model="conf.MQTT_USERNAME" class="set-input" autocomplete="off" spellcheck="false" data-testid="settings-notif-mqtt-username"></div>
+              <div class="bkp-field"><label for="nt-pass">{{t('nt_mqtt_password')}}</label><input id="nt-pass" type="password" v-model="conf.MQTT_PASSWORD" class="set-input" autocomplete="new-password" data-testid="settings-notif-mqtt-password"></div>
+              <label class="set-check"><input type="checkbox" v-model="conf.MQTT_TLS" true-value="1" false-value="0" data-testid="settings-notif-mqtt-tls"> {{t('nt_mqtt_tls')}}</label>
+              <div class="nt-actions">
+                <button type="button" class="btn-outline" @click="testMqtt" :disabled="!!trial.busy || !conf.MQTT_BROKER" data-testid="settings-notif-mqtt-test">{{t(trial.busy === 'mqtt' ? 'nt_sending' : 'nt_mqtt_test')}}</button>
+                <span v-if="trial.of === 'mqtt' && trial.msg" :class="trial.err ? 'bkp-err' : 'nt-ok'" role="status">{{trial.msg}}</span>
+              </div>
+            </section>
+            <section>
+              <h3 class="st-sub">{{t('nt_mqtt_content')}}</h3>
+              <label class="set-check"><input type="checkbox" v-model="conf.MQTT_HASS_DISCOVERY" true-value="1" false-value="0" data-testid="settings-notif-mqtt-hass"> <strong>{{t('nt_mqtt_hass')}}</strong></label>
+              <p class="bkp-hint">{{t('nt_mqtt_hass_d')}}</p>
+              <set-slider :model-value="conf.MQTT_MIN_CONFIDENCE || conf.BIRDNET_CONFIDENCE" @update:model-value="conf.MQTT_MIN_CONFIDENCE = $event" :label="t('nt_conf')" min="0.30" max="0.95" step="0.05" :text="pct(conf.MQTT_MIN_CONFIDENCE || conf.BIRDNET_CONFIDENCE)" testid="settings-notif-mqtt-min-confidence"></set-slider>
+              <div class="bkp-field"><label for="nt-topic">{{t('nt_mqtt_topic')}}</label><input id="nt-topic" type="text" v-model="conf.MQTT_TOPIC_PREFIX" class="set-input" placeholder="birdash" spellcheck="false" data-testid="settings-notif-mqtt-topic-prefix"></div>
+              <div class="bkp-field"><label for="nt-qos">{{t('nt_mqtt_qos')}}</label><select id="nt-qos" v-model="conf.MQTT_QOS" class="set-select" data-testid="settings-notif-mqtt-qos"><option v-for="q in ['0','1','2']" :key="q" :value="q">{{t('nt_mqtt_qos' + q)}}</option></select></div>
+              <label class="set-check"><input type="checkbox" v-model="conf.MQTT_RETAIN" true-value="1" false-value="0" data-testid="settings-notif-mqtt-retain"> {{t('nt_mqtt_retain')}}</label>
+            </section>
+          </div>
+        </details>
+
+      </div>
