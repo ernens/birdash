@@ -1,140 +1,28 @@
+      <div class="sp-lists">
 
-      <div class="card">
-        <div class="section-title"><bird-icon name="list" :size="14" ></bird-icon> {{t('species_tab')}} <button class="info-btn" @click="helpKey='species_lists'">i</button></div>
-        <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem 0;">
-          {{t('species_desc')}}
-          {{t('species_include_desc')}}
-          {{t('species_exclude_desc')}}
-        </p>
-        <div style="margin-bottom:.8rem;">
-          <button class="btn-outline" @click="openSpeciesPicker" data-testid="settings-species-picker-open">
-            <bird-icon name="check-square" :size="14"></bird-icon>
-            {{t('species_picker_open') || 'Add from detected species…'}}
-          </button>
+        <!-- The usual need: silence a recurring false detection -->
+        <div class="card" data-testid="species-exclude">
+          <div class="section-title">{{t('sp_ignore')}} <button class="info-btn" @click="helpKey='species_lists'" :aria-label="t('help_aria')">i</button></div>
+          <p class="bkp-hint">{{t('sp_ignore_desc')}}</p>
+          <sp-editor id="exclude"></sp-editor>
         </div>
-        <div class="settings-grid">
-          <div>
-            <div style="font-weight:600;margin-bottom:.4rem;" data-testid="settings-species-include-label">
-              {{t('set_include_list')}} <span style="color:var(--text-muted);font-weight:400;">({{includeListParsed.length}})</span>
-            </div>
-            <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 .4rem 0;">
-              {{t('species_include_desc')}}
-            </p>
-            <textarea v-model="includeList" class="set-textarea" rows="12" :placeholder="'Pica pica\nTurdus merula\nPhylloscopus collybita\n...'" data-testid="settings-species-includelist"></textarea>
-            <!-- Resolved preview: shows com_name for each parsed sci_name.
-                 Source of truth stays the textarea (one sci_name per line);
-                 this is a read-only annotation so the user knows which
-                 species they're listing. -->
-            <div v-if="includeListParsed.length" class="species-preview" style="margin-top:.4rem;padding:.4rem .6rem;border:1px solid var(--border);border-radius:6px;background:var(--bg-deep);max-height:14rem;overflow-y:auto;" data-testid="settings-species-include-preview">
-              <div v-for="(item, i) in includeListParsed" :key="i" style="display:flex;align-items:baseline;gap:.4rem;padding:.15rem 0;border-bottom:1px solid color-mix(in srgb, var(--border) 50%, transparent);font-size:.78rem;">
-                <span v-if="item.com" style="font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{item.com}}</span>
-                <span v-else style="font-style:italic;color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{t('species_unknown_name') || '(unknown)'}}</span>
-                <span style="color:var(--text-muted);font-family:var(--font-mono,monospace);font-size:.72rem;flex-shrink:0;">{{item.sci}}</span>
-              </div>
-            </div>
-          </div>
-          <div>
-            <div style="font-weight:600;margin-bottom:.4rem;" data-testid="settings-species-exclude-label">
-              {{t('set_exclude_list')}} <span style="color:var(--text-muted);font-weight:400;">({{excludeListParsed.length}})</span>
-            </div>
-            <p style="font-size:.72rem;color:var(--text-muted);margin:0 0 .4rem 0;">
-              {{t('species_exclude_desc')}}
-            </p>
-            <textarea v-model="excludeList" class="set-textarea" rows="12" :placeholder="'Homo sapiens\nCanis lupus familiaris\n...'" data-testid="settings-species-excludelist"></textarea>
-            <div v-if="excludeListParsed.length" class="species-preview" style="margin-top:.4rem;padding:.4rem .6rem;border:1px solid var(--border);border-radius:6px;background:var(--bg-deep);max-height:14rem;overflow-y:auto;" data-testid="settings-species-exclude-preview">
-              <div v-for="(item, i) in excludeListParsed" :key="i" style="display:flex;align-items:baseline;gap:.4rem;padding:.15rem 0;border-bottom:1px solid color-mix(in srgb, var(--border) 50%, transparent);font-size:.78rem;">
-                <span v-if="item.com" style="font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{item.com}}</span>
-                <span v-else style="font-style:italic;color:var(--text-muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{t('species_unknown_name') || '(unknown)'}}</span>
-                <span style="color:var(--text-muted);font-family:var(--font-mono,monospace);font-size:.72rem;flex-shrink:0;">{{item.sci}}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Species picker modal -->
-      <div v-if="speciesPickerOpen" class="update-modal-backdrop" @click.self="closeSpeciesPicker" data-testid="species-picker-modal">
-        <div class="update-modal" style="max-width:680px;width:95vw;">
-          <div class="update-modal-hdr">
-            <div class="update-modal-title"><bird-icon name="check-square" :size="16"></bird-icon> {{t('species_picker_title') || 'Add detected species'}}</div>
-            <button class="update-modal-close" @click="closeSpeciesPicker" aria-label="Close" data-testid="species-picker-close"><bird-icon name="x" :size="16"></bird-icon></button>
-          </div>
-          <div class="update-modal-body" style="display:flex;flex-direction:column;gap:.6rem;">
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-              <input
-                type="search"
-                v-model="speciesPickerSearch"
-                :placeholder="t('species_picker_search') || 'Search…'"
-                data-testid="species-picker-search"
-                style="flex:1 1 200px;min-width:120px;padding:.45rem .65rem;background:var(--bg-input,var(--surface));border:1px solid var(--border);border-radius:6px;font-size:.9rem;color:var(--text);"
-              />
-              <select v-model="speciesPickerFilter" class="set-select" data-testid="species-picker-filter" style="min-width:160px;">
-                <option value="all">{{t('species_picker_filter_all') || 'All'}}</option>
-                <option value="unlisted">{{t('species_picker_filter_unlisted') || 'Not yet listed'}}</option>
-                <option value="in_include">{{t('species_picker_filter_in_include') || 'Already included'}}</option>
-                <option value="in_exclude">{{t('species_picker_filter_in_exclude') || 'Already excluded'}}</option>
-              </select>
-            </div>
-
-            <div v-if="speciesPickerError" style="color:var(--danger);font-size:.85rem;">
-              <bird-icon name="alert-circle" :size="14"></bird-icon> {{speciesPickerError}}
-            </div>
-            <div v-else-if="!speciesPickerLoaded" style="color:var(--text-muted);font-size:.85rem;padding:1rem 0;text-align:center;">
-              <bird-icon name="loader-circle" :size="14"></bird-icon> {{t('species_picker_loading') || 'Loading…'}}
-            </div>
-            <div v-else-if="!filteredPickerSpecies.length" style="color:var(--text-muted);font-size:.85rem;padding:1rem 0;text-align:center;">
-              {{t('species_picker_empty') || 'No species match the filter.'}}
-            </div>
-            <div v-else style="max-height:50vh;overflow-y:auto;border:1px solid var(--border);border-radius:6px;background:var(--bg-deep);">
-              <label
-                v-for="s in filteredPickerSpecies"
-                :key="s.sci_name"
-                style="display:flex;align-items:center;gap:.6rem;padding:.45rem .7rem;cursor:pointer;border-bottom:1px solid var(--border);"
-                :style="{ background: speciesPickerSelected.has(s.sci_name) ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : '' }"
-                data-testid="species-picker-row"
-              >
-                <input
-                  type="checkbox"
-                  :checked="speciesPickerSelected.has(s.sci_name)"
-                  @change="togglePickerSelection(s.sci_name)"
-                  style="margin:0;flex-shrink:0;"
-                />
-                <div style="flex:1;min-width:0;">
-                  <div style="font-weight:600;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{s.com_name}}</div>
-                  <div style="font-size:.72rem;color:var(--text-muted);font-family:var(--font-mono,monospace);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{s.sci_name}}</div>
-                </div>
-                <span v-if="speciesIncludeSet.has(s.sci_name)" class="species-pill species-pill--inc" style="font-size:.65rem;padding:.1rem .4rem;border-radius:10px;background:color-mix(in srgb, var(--accent) 20%, var(--bg-card));color:var(--accent);border:1px solid var(--accent);">
-                  {{t('species_picker_in_include') || 'incl.'}}
-                </span>
-                <span v-if="speciesExcludeSet.has(s.sci_name)" class="species-pill species-pill--exc" style="font-size:.65rem;padding:.1rem .4rem;border-radius:10px;background:color-mix(in srgb, var(--warning) 20%, var(--bg-card));color:var(--warning);border:1px solid var(--warning);">
-                  {{t('species_picker_in_exclude') || 'excl.'}}
-                </span>
-                <span style="font-size:.78rem;color:var(--text-muted);font-variant-numeric:tabular-nums;min-width:3.2rem;text-align:right;flex-shrink:0;">{{s.count}}</span>
-              </label>
-            </div>
-
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;font-size:.8rem;color:var(--text-muted);">
-              <span data-testid="species-picker-counter">{{speciesPickerSelected.size}} {{t('species_picker_selected') || 'selected'}}</span>
-              <span style="opacity:.6;">·</span>
-              <button class="btn-link" @click="selectAllVisibleSpecies" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:.8rem;padding:0;">
-                {{t('species_picker_select_visible') || 'Select visible'}}
-              </button>
-              <button class="btn-link" @click="clearPickerSelection" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:.8rem;padding:0;">
-                {{t('species_picker_clear') || 'Clear'}}
-              </button>
-              <span v-if="speciesPickerToast" style="margin-left:auto;color:var(--accent);" data-testid="species-picker-toast">
-                <bird-icon name="check-circle" :size="14"></bird-icon> {{speciesPickerToast}}
-              </span>
-            </div>
-          </div>
-          <div class="update-modal-footer" style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end;">
-            <button class="update-btn-secondary" @click="closeSpeciesPicker" data-testid="species-picker-cancel">{{t('species_picker_cancel') || 'Cancel'}}</button>
-            <button class="update-btn-primary" :disabled="!speciesPickerSelected.size" @click="addPickerSelectionToInclude" data-testid="species-picker-add-include">
-              → {{t('species_picker_add_to_include') || 'Include'}}
-            </button>
-            <button class="update-btn-primary" :disabled="!speciesPickerSelected.size" @click="addPickerSelectionToExclude" data-testid="species-picker-add-exclude" style="background:var(--warning);">
-              → {{t('species_picker_add_to_exclude') || 'Exclude'}}
-            </button>
-          </div>
+        <!-- The rare one, and the one that can silence a station -->
+        <div class="card" data-testid="species-include">
+          <div class="section-title">{{t('sp_detect')}}</div>
+          <label class="bkp-check">
+            <input type="radio" name="sp-mode" :checked="!speciesOnly" @change="setSpeciesOnly(false)" data-testid="species-mode-all">
+            <span class="bkp-check-text">{{t('sp_all')}}<small>{{t('sp_all_desc')}}</small></span>
+          </label>
+          <label class="bkp-check">
+            <input type="radio" name="sp-mode" :checked="speciesOnly" @change="setSpeciesOnly(true)" data-testid="species-mode-only">
+            <span class="bkp-check-text">{{t('sp_only')}}<small>{{t('sp_only_desc')}}</small></span>
+          </label>
+          <template v-if="speciesOnly">
+            <p class="sp-warn" :class="{'is-strong': speciesRows.include.length}" role="status" data-testid="species-only-warning">{{speciesRows.include.length
+              ? t('sp_only_warn', {n: speciesRows.include.length, dropped: speciesDropped, total: speciesDetected.length})
+              : t('sp_only_empty')}}</p>
+            <sp-editor id="include"></sp-editor>
+          </template>
         </div>
       </div>

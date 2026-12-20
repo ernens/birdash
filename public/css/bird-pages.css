@@ -3054,6 +3054,32 @@
       .save-bar.is-error .save-bar-text { flex-basis:100%; }
       .save-bar .btn-save, .save-bar .btn-outline { padding:.6rem .9rem; }
     }
+    /* Species lists */
+    .sp-lists { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap:1rem; align-items:start; }
+    .sp-lists > .card { margin:0; overflow:visible; }
+    .sp-editor { margin-top:.6rem; }
+    .sp-find { position:relative; }
+    .sp-find .set-input { width:100%; max-width:none; }
+    .sp-options { position:absolute; z-index:30; top:calc(100% + 4px); left:0; right:0; margin:0; padding:.3rem; list-style:none;
+      background:var(--bg-page); border:1px solid var(--border); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.28); }
+    .sp-options li, .sp-rows li { display:flex; align-items:center; gap:.8rem; padding:.5rem .6rem; border-radius:6px; }
+    .sp-options li { cursor:pointer; }
+    .sp-options li.is-on { background:color-mix(in srgb, var(--accent) 16%, transparent); }
+    .sp-options li.sp-none { cursor:default; color:var(--text-muted); font-size:.85rem; }
+    .sp-options span, .sp-rows span { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .sp-options strong, .sp-rows strong { font-weight:600; font-size:.9rem; }
+    .sp-options em, .sp-rows em { font-size:.78rem; color:var(--text-muted); }
+    .sp-options small, .sp-rows small { flex:none; font-size:.76rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+    .sp-rows { margin:.6rem 0 0; padding:0; list-style:none; border:1px solid var(--border); border-radius:8px; }
+    .sp-rows li { border-radius:0; }
+    .sp-rows li + li { border-top:1px solid var(--border); }
+    .sp-rows button { flex:none; width:2rem; height:2rem; border:none; border-radius:6px; background:transparent; color:var(--text-muted); font-size:1.2rem; line-height:1; cursor:pointer; }
+    .sp-rows button:hover { background:color-mix(in srgb, var(--danger) 15%, transparent); color:var(--danger); }
+    .sp-warn { margin:.6rem 0 0; padding:.6rem .8rem; border-radius:8px; border:1px solid var(--border); font-size:.85rem; }
+    .sp-warn.is-strong { border-color:var(--danger); background:color-mix(in srgb, var(--danger) 10%, transparent); }
+    .sp-text { margin-top:.7rem; font-size:.8rem; color:var(--text-muted); }
+    .sp-text summary { cursor:pointer; }
+    .sp-text textarea { margin-top:.4rem; width:100%; }
     .set-defaults { display:flex; justify-content:flex-end; margin-top:1rem; }
     .set-tab-dot { flex:none; width:.5rem; height:.5rem; border-radius:50%; background:var(--accent); }
     .btn-save { background:var(--accent); color:var(--on-accent); border:none; border-radius:8px; padding:.7rem 2rem; font-size:1rem; font-weight:600; cursor:pointer; transition:opacity .2s; }

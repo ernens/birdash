@@ -79,7 +79,7 @@
   </birdash-shell>
 </div>
 <script>
-const { createApp, ref, reactive, onMounted, computed, watch, defineAsyncComponent, provide, inject } = Vue;
+const { createApp, ref, reactive, onMounted, computed, watch, shallowRef, defineAsyncComponent, provide, inject } = Vue;
 const { useI18n, useFormat, registerComponents, safeHtml, authHeaders } = BIRDASH;
 
 const app = createApp({
@@ -153,130 +153,76 @@ const app = createApp({
     const includeList = ref('');
     const excludeList = ref('');
 
-    // ── Species picker (multi-select from already-detected) ─────────
-    const speciesPickerOpen = ref(false);
-    const speciesPickerList = ref([]);  // [{sci_name, com_name, count, last_date}]
-    const speciesPickerSelected = ref(new Set());
-    const speciesPickerSearch = ref('');
-    const speciesPickerFilter = ref('all');  // all | unlisted | in_include | in_exclude
-    const speciesPickerLoaded = ref(false);
-    const speciesPickerError = ref('');
-    const speciesPickerToast = ref('');
+    // ── Species to ignore, or to limit detection to ─────────────────
+    // The engine reads two files, one scientific name per line. An empty
+    // include list means every species.
+    const speciesDetected = ref([]);             // [{ sci_name, com_name, count }], most detected first
+    const speciesNames = shallowRef({});         // scientific → name in the language of the page, whole catalogue
+    const speciesQuery = reactive({ include: '', exclude: '' });
+    const speciesFocus = ref('');                // list whose search field has the focus
+    const speciesCursor = ref(0);
+    const speciesOnlyOpen = ref(false);          // "only some" chosen, nothing added yet
+    let _includeKept = '';                       // put back if "only some" is chosen again
+    const _speciesText = { include: includeList, exclude: excludeList };
 
-    async function loadSpeciesSummary() {
-      // Cached: load once per session. The picker AND the textarea
-      // preview-below-each-list (counter + com_name resolution) share
-      // this dataset.
-      if (speciesPickerLoaded.value) return;
+    let _speciesNamesLang = '';
+    async function loadSpeciesNames() {
       try {
-        const r = await fetch(API + '/species-detected-summary');
-        const d = await r.json();
-        if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
-        speciesPickerList.value = d.species || [];
-        speciesPickerLoaded.value = true;
-      } catch (e) {
-        speciesPickerError.value = e.message;
-      }
+        if (!speciesDetected.value.length) speciesDetected.value = (await fetch(API + '/species-detected-summary').then(r => r.json())).species || [];
+        if (_speciesNamesLang !== lang.value) {
+          const l = lang.value;
+          const names = await fetch(API + '/species-names?lang=' + l).then(r => r.json());
+          if (!names.error) { speciesNames.value = names; _speciesNamesLang = l; }
+        }
+      } catch(e) { /* names are a help: the lists still show the scientific ones */ }
     }
-    async function openSpeciesPicker() {
-      speciesPickerOpen.value = true;
-      speciesPickerError.value = '';
-      await loadSpeciesSummary();
-    }
-    // sci_name → com_name lookup table for the preview rendering below
-    // each textarea. Built once per session from the picker dataset.
-    const speciesSciToCom = computed(() => {
-      const m = Object.create(null);
-      for (const s of speciesPickerList.value) m[s.sci_name] = s.com_name;
+    const _speciesInfo = computed(() => {
+      const m = new Map();
+      for (const s of speciesDetected.value) m.set(s.sci_name, { sci: s.sci_name, name: speciesNames.value[s.sci_name] || s.com_name, count: s.count });
+      for (const [sci, name] of Object.entries(speciesNames.value)) if (!m.has(sci)) m.set(sci, { sci, name, count: 0 });
       return m;
     });
-    function _parseSpeciesLines(text) {
-      return (text || '').split('\n').map(s => s.trim()).filter(Boolean);
-    }
-    const includeListParsed = computed(() => {
-      const map = speciesSciToCom.value;
-      return _parseSpeciesLines(includeList.value).map(sci => ({ sci, com: map[sci] || null }));
+    const _fold = x => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'-]/g, ' ').toLowerCase();
+    const _speciesIndex = computed(() => [..._speciesInfo.value.values()].map(s => ({ ...s, key: _fold(s.name) + ' ' + s.sci.toLowerCase() })));
+    const speciesIds = id => [...new Set(_speciesText[id].value.split('\n').map(x => x.trim()).filter(Boolean))];
+    const speciesRows = computed(() => {
+      const rows = id => speciesIds(id).map(sci => _speciesInfo.value.get(sci) || { sci, name: '', count: 0 });
+      return { include: rows('include'), exclude: rows('exclude') };
     });
-    const excludeListParsed = computed(() => {
-      const map = speciesSciToCom.value;
-      return _parseSpeciesLines(excludeList.value).map(sci => ({ sci, com: map[sci] || null }));
+    const speciesOnly = computed(() => speciesOnlyOpen.value || speciesRows.value.include.length > 0);
+    // Species seen here that an include list would drop from now on.
+    const speciesDropped = computed(() => {
+      const keep = new Set(speciesIds('include'));
+      return speciesDetected.value.filter(s => !keep.has(s.sci_name)).length;
     });
-    function closeSpeciesPicker() {
-      speciesPickerOpen.value = false;
-      speciesPickerSelected.value = new Set();
-      speciesPickerSearch.value = '';
-      speciesPickerFilter.value = 'all';
-      speciesPickerToast.value = '';
-    }
-    function togglePickerSelection(sci) {
-      const s = new Set(speciesPickerSelected.value);
-      if (s.has(sci)) s.delete(sci); else s.add(sci);
-      speciesPickerSelected.value = s;
-    }
-    // Sets derived from the current textareas — read-only views the picker
-    // uses to show "déjà inclus / déjà exclus" badges and filter accordingly.
-    const speciesIncludeSet = computed(() => new Set(
-      includeList.value.split('\n').map(s => s.trim()).filter(Boolean)
-    ));
-    const speciesExcludeSet = computed(() => new Set(
-      excludeList.value.split('\n').map(s => s.trim()).filter(Boolean)
-    ));
-    const filteredPickerSpecies = computed(() => {
-      const q = speciesPickerSearch.value.trim().toLowerCase();
-      const inc = speciesIncludeSet.value;
-      const exc = speciesExcludeSet.value;
-      const filter = speciesPickerFilter.value;
-      return speciesPickerList.value.filter(s => {
-        if (q) {
-          const sci = (s.sci_name || '').toLowerCase();
-          const com = (s.com_name || '').toLowerCase();
-          if (!sci.includes(q) && !com.includes(q)) return false;
-        }
-        if (filter === 'unlisted' && (inc.has(s.sci_name) || exc.has(s.sci_name))) return false;
-        if (filter === 'in_include' && !inc.has(s.sci_name)) return false;
-        if (filter === 'in_exclude' && !exc.has(s.sci_name)) return false;
-        return true;
-      });
+    const speciesMatches = computed(() => {
+      const id = speciesFocus.value; if (!id) return [];
+      const words = _fold(speciesQuery[id]).split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const listed = new Set(speciesIds(id));
+      return _speciesIndex.value.filter(s => !listed.has(s.sci) && words.every(w => s.key.includes(w)))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 8);
     });
-    function selectAllVisibleSpecies() {
-      const s = new Set(speciesPickerSelected.value);
-      for (const sp of filteredPickerSpecies.value) s.add(sp.sci_name);
-      speciesPickerSelected.value = s;
+    watch(() => [speciesQuery.include, speciesQuery.exclude, speciesFocus.value], () => { speciesCursor.value = 0; });
+
+    function addSpecies(id, sci) {
+      _speciesText[id].value = [...speciesIds(id), sci].join('\n');
+      // The engine ignores an excluded species even if it is included.
+      const other = id === 'include' ? 'exclude' : 'include';
+      if (speciesIds(other).includes(sci)) removeSpecies(other, sci);
+      speciesQuery[id] = '';
     }
-    function clearPickerSelection() {
-      speciesPickerSelected.value = new Set();
+    function removeSpecies(id, sci) { _speciesText[id].value = speciesIds(id).filter(x => x !== sci).join('\n'); }
+    function setSpeciesOnly(on) {
+      if (on) { speciesOnlyOpen.value = true; if (!includeList.value) includeList.value = _includeKept; }
+      else { speciesOnlyOpen.value = false; _includeKept = includeList.value; includeList.value = ''; }
     }
-    function _appendSpeciesToList(targetRef, scis) {
-      const current = new Set(targetRef.value.split('\n').map(s => s.trim()).filter(Boolean));
-      let added = 0;
-      for (const sci of scis) {
-        if (!current.has(sci)) { current.add(sci); added++; }
-      }
-      // Preserve original order: existing entries first, new ones appended.
-      const ordered = Array.from(current);
-      targetRef.value = ordered.join('\n');
-      return added;
-    }
-    function _showPickerToast(template, n) {
-      const msg = (t(template) || '').replace('{n}', n) || `${n} added`;
-      speciesPickerToast.value = msg;
-      setTimeout(() => {
-        if (speciesPickerToast.value === msg) speciesPickerToast.value = '';
-      }, 2500);
-    }
-    function addPickerSelectionToInclude() {
-      const scis = Array.from(speciesPickerSelected.value);
-      if (!scis.length) return;
-      const added = _appendSpeciesToList(includeList, scis);
-      speciesPickerSelected.value = new Set();
-      _showPickerToast('species_picker_added_inc', added);
-    }
-    function addPickerSelectionToExclude() {
-      const scis = Array.from(speciesPickerSelected.value);
-      if (!scis.length) return;
-      const added = _appendSpeciesToList(excludeList, scis);
-      speciesPickerSelected.value = new Set();
-      _showPickerToast('species_picker_added_exc', added);
+    function onSpeciesKey(e, id) {
+      const m = speciesMatches.value;
+      if (e.key === 'Escape') { speciesQuery[id] = ''; return; }
+      if (!m.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); speciesCursor.value = (speciesCursor.value + (e.key === 'ArrowDown' ? 1 : m.length - 1)) % m.length; }
+      if (e.key === 'Enter') { e.preventDefault(); addSpecies(id, m[speciesCursor.value].sci); }
     }
 
     // ── Range Filter preview (Detection tab) ───────────────────
@@ -820,6 +766,12 @@ const app = createApp({
     }
 
     async function saveAll() {
+      // Going from "every species" to a short list silences all the others.
+      if (_changed('include') && !_saved.include.trim() && includeList.value.trim()) {
+        const names = speciesRows.value.include.map(x => x.name || x.sci);
+        const list = names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '');
+        if (!confirm(t('sp_only_confirm', { list }))) return;
+      }
       saving.value = true;
       saveMsg.value = '';
       saveErr.value = false;
@@ -953,6 +905,7 @@ const app = createApp({
         else { for (const k of Object.keys(o)) if (!(k in v)) delete o[k]; Object.assign(o, v); }
       }
       if (bkpDirty.value) _bkpFill(JSON.parse(bkpSnapshot.value));
+      speciesOnlyOpen.value = false;
       saveMsg.value = ''; saveErr.value = false;
     }
 
@@ -1276,11 +1229,11 @@ const app = createApp({
           rec: 'Recherchez votre localité sur <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a> ou utilisez l\'altitude affichée par Google Maps.'
         },
         species_lists: {
-          title: 'Listes d\'espèces',
-          body: `<strong>Liste d'inclusion</strong> : si elle n'est pas vide, SEULES les espèces listées seront détectées. Toutes les autres sont ignorées.<br><br>
-            <strong>Liste d'exclusion</strong> : les espèces listées ne seront JAMAIS détectées, même avec une haute confiance.<br><br>
-            Format : un nom scientifique par ligne (<code>Pica pica</code>, <code>Turdus merula</code>…).`,
-          rec: 'Utilisez l\'exclusion pour éliminer les faux positifs récurrents (ex : <code>Homo sapiens</code>).'
+          title: "Espèces à détecter",
+          body: `<strong>Espèces à ignorer</strong> : elles ne seront plus jamais enregistrées, même avec une confiance élevée. Si une espèce est aussi dans l'autre liste, elle reste ignorée.<br><br>
+            <strong>Seulement celles que je choisis</strong> : la station ignore toutes les autres espèces. À réserver à un suivi ciblé.<br><br>
+            Le changement vaut pour les prochaines détections. Celles déjà enregistrées restent.`,
+          rec: "Pour éliminer une fausse détection récurrente, ajoutez-la aux <strong>espèces à ignorer</strong>. Laissez la détection sur « Toutes les espèces »."
         },
         backup: {
           title: "Sauvegarde",
@@ -1516,9 +1469,11 @@ const app = createApp({
         longitude: { title:'Longitude', body:'GPS longitude (4 decimals). Used by the MData geographic filter.', rec:'Use Google Maps.' },
         elevation: { title:'Elevation', body:'Station elevation in meters. Shown in the header. Not used by the detection engine.', rec:'Look up your locality on <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a> or use the altitude Google Maps shows.' },
         species_lists: {
-          title: 'Species lists',
-          body: '<strong>Include list</strong>: only listed species detected. <strong>Exclude list</strong>: listed species never detected. One scientific name per line.',
-          rec: 'Use exclude to eliminate recurring false positives.'
+          title: "Species to detect",
+          body: `<strong>Species to ignore</strong>: they will never be recorded again, even with a high confidence. A species that is also in the other list stays ignored.<br><br>
+            <strong>Only the ones I choose</strong>: the station ignores every other species. Meant for a targeted survey.<br><br>
+            The change applies to the next detections. Those already recorded stay.`,
+          rec: "To get rid of a recurring false detection, add it to the <strong>species to ignore</strong>. Leave detection on “All species”."
         },
         backup: {
           title: "Backup",
@@ -1582,7 +1537,13 @@ const app = createApp({
         latitude: { title:'Breitengrad', body:'GPS-Breitengrad (4 Dezimalstellen). Für den MData-Geofilter.', rec:'Google Maps verwenden.' },
         longitude: { title:'Längengrad', body:'GPS-Längengrad (4 Dezimalstellen). Für den MData-Geofilter.', rec:'Google Maps verwenden.' },
         elevation: { title:'Höhe', body:'Stationshöhe in Metern. Im Header angezeigt. Nicht vom Erkennungsmodell genutzt.', rec:'Suchen Sie Ihren Ort auf <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a>.' },
-        species_lists: { title:'Artenlisten', body:'<strong>Einschlussliste</strong>: nur gelistete Arten. <strong>Ausschlussliste</strong>: gelistete Arten ignoriert. Ein wissenschaftlicher Name pro Zeile.', rec:'Ausschluss für wiederkehrende Fehlalarme nutzen.' },
+        species_lists: {
+          title: "Zu erkennende Arten",
+          body: `<strong>Zu ignorierende Arten</strong>: Sie werden nie mehr aufgezeichnet, auch nicht mit hoher Konfidenz. Steht eine Art auch in der anderen Liste, bleibt sie ignoriert.<br><br>
+            <strong>Nur die ausgewählten</strong>: Die Station ignoriert alle anderen Arten. Für gezielte Erfassungen gedacht.<br><br>
+            Die Änderung gilt für die nächsten Erkennungen. Bereits aufgezeichnete bleiben erhalten.`,
+          rec: "Um eine wiederkehrende Fehlerkennung loszuwerden, fügen Sie sie zu den <strong>zu ignorierenden Arten</strong> hinzu. Lassen Sie die Erkennung auf „Alle Arten“."
+        },
         backup: {
           title: "Sicherung",
           body: `Eine gute Sicherung liegt <strong>woanders</strong> als auf der Station, läuft <strong>automatisch</strong> und wurde <strong>ausprobiert</strong>.<br><br>
@@ -1645,7 +1606,13 @@ const app = createApp({
         latitude: { title:'Breedtegraad', body:'GPS-breedtegraad (4 decimalen). Voor het MData-geofilter.', rec:'Gebruik Google Maps.' },
         longitude: { title:'Lengtegraad', body:'GPS-lengtegraad (4 decimalen). Voor het MData-geofilter.', rec:'Gebruik Google Maps.' },
         elevation: { title:'Hoogte', body:'Stationshoogte in meter. Weergegeven in de header. Niet gebruikt door het detectiemodel.', rec:'Zoek je locatie op <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a>.' },
-        species_lists: { title:'Soortenlijsten', body:'<strong>Inclusielijst</strong>: alleen vermelde soorten. <strong>Exclusielijst</strong>: vermelde soorten genegeerd.', rec:'Exclusie gebruiken voor terugkerende valse positieven.' },
+        species_lists: {
+          title: "Te detecteren soorten",
+          body: `<strong>Te negeren soorten</strong>: ze worden nooit meer opgenomen, ook niet met een hoge betrouwbaarheid. Staat een soort ook in de andere lijst, dan blijft ze genegeerd.<br><br>
+            <strong>Alleen de gekozen soorten</strong>: het station negeert alle andere soorten. Bedoeld voor een gerichte telling.<br><br>
+            De wijziging geldt voor de volgende detecties. Wat al is opgenomen, blijft staan.`,
+          rec: "Om een terugkerende valse detectie kwijt te raken, voegt u ze toe aan de <strong>te negeren soorten</strong>. Laat de detectie op “Alle soorten”."
+        },
         backup: {
           title: "Back-up",
           body: `Een goede back-up staat <strong>ergens anders</strong> dan op het station, loopt <strong>automatisch</strong> en is <strong>uitgeprobeerd</strong>.<br><br>
@@ -2604,6 +2571,39 @@ const app = createApp({
         },
       });
     }
+    // One species list: what is in it, and a field to add to it.
+    app.component('sp-editor', {
+      props: { id: String },
+      setup() { return inject('settingsCtx'); },
+      template: `
+        <div class="sp-editor">
+          <div class="sp-find">
+            <input type="search" class="set-input" v-model="speciesQuery[id]" :placeholder="t('sp_add')" :aria-label="t('sp_add')" autocomplete="off" spellcheck="false"
+                   role="combobox" aria-autocomplete="list" :aria-expanded="speciesFocus === id && speciesMatches.length > 0" :aria-controls="'sp-opt-' + id"
+                   @focus="speciesFocus = id" @blur="speciesFocus = ''" @keydown="onSpeciesKey($event, id)" :data-testid="'species-search-' + id">
+            <ul v-if="speciesFocus === id && speciesQuery[id].trim()" class="sp-options" role="listbox" :id="'sp-opt-' + id">
+              <li v-for="(s, i) in speciesMatches" :key="s.sci" role="option" :aria-selected="i === speciesCursor" :class="{'is-on': i === speciesCursor}"
+                  @mousedown.prevent="addSpecies(id, s.sci)" @mousemove="speciesCursor = i" data-testid="species-option">
+                <span><strong>{{s.name}}</strong> <em>{{s.sci}}</em></span><small>{{s.count ? t('sp_seen', {n: fmtNumber(s.count)}) : t('sp_never')}}</small>
+              </li>
+              <li v-if="!speciesMatches.length" class="sp-none">{{t('sp_no_match')}}</li>
+            </ul>
+          </div>
+          <ul v-if="speciesRows[id].length" class="sp-rows" :data-testid="'species-rows-' + id">
+            <li v-for="s in speciesRows[id]" :key="s.sci">
+              <span><strong>{{s.name || s.sci}}</strong> <em v-if="s.name">{{s.sci}}</em></span>
+              <small>{{s.count ? t('sp_seen', {n: fmtNumber(s.count)}) : t('sp_never')}}</small>
+              <button type="button" @click="removeSpecies(id, s.sci)" :aria-label="t('sp_remove', {name: s.name || s.sci})" :title="t('sp_remove', {name: s.name || s.sci})">×</button>
+            </li>
+          </ul>
+          <p v-else-if="id === 'exclude'" class="bkp-hint">{{t('sp_none_ignored')}}</p>
+          <details class="sp-text">
+            <summary>{{t('sp_text')}}</summary>
+            <textarea v-if="id === 'include'" v-model="includeList" class="set-textarea" rows="6" :placeholder="'Pica pica\\nTurdus merula'" data-testid="settings-species-includelist"></textarea>
+            <textarea v-else v-model="excludeList" class="set-textarea" rows="6" :placeholder="'Homo sapiens\\nCanis lupus familiaris'" data-testid="settings-species-excludelist"></textarea>
+          </details>
+        </div>`,
+    });
     const tabComponents = {};
     ['detection','audio','notif','station','services','species','backup','database','terminal','external-display'].forEach(id => {
       tabComponents[id] = _makeTabComponent(id);
@@ -2620,10 +2620,8 @@ const app = createApp({
       window.addEventListener('beforeunload', (e) => {
         if (isDirty.value) { e.preventDefault(); e.returnValue = ''; }
       });
-      // Species summary feeds both the picker AND the textarea-preview
-      // counter + com_name resolution under each list — load eagerly so
-      // navigating to Settings → Species shows resolved names immediately.
-      loadSpeciesSummary();
+      if (activeTab.value === 'species') loadSpeciesNames();
+      watch([activeTab, lang], () => { if (activeTab.value === 'species') loadSpeciesNames(); });
       if (activeTab.value === 'station') setTimeout(initStationMap, 500);
     });
 
@@ -2784,13 +2782,8 @@ const app = createApp({
       startMonitor, stopMonitor, testAudio,
       loading, saving, svcLoading, saveMsg, saveErr,
       includeList, excludeList,
-      speciesPickerOpen, speciesPickerList, speciesPickerSelected, speciesPickerSearch,
-      speciesPickerFilter, speciesPickerLoaded, speciesPickerError, speciesPickerToast,
-      speciesIncludeSet, speciesExcludeSet, filteredPickerSpecies,
-      speciesSciToCom, includeListParsed, excludeListParsed, loadSpeciesSummary,
-      openSpeciesPicker, closeSpeciesPicker, togglePickerSelection,
-      selectAllVisibleSpecies, clearPickerSelection,
-      addPickerSelectionToInclude, addPickerSelectionToExclude,
+      speciesDetected, speciesQuery, speciesFocus, speciesCursor, speciesRows, speciesMatches, speciesOnly, speciesDropped,
+      addSpecies, removeSpecies, setSpeciesOnly, onSpeciesKey, fmtNumber: fmt.fmtNumber,
       appriseUrls, savingApprise, testingApprise, appriseMsg, appriseErr, saveApprise, testApprise,
       alertThresholds, savingAlerts, alertSaveMsg, alertSaveErr, saveAlertThresholds,
       modelLabel, modelDescription, secondaryModelOptions,

@@ -11,6 +11,12 @@ All notable changes to BirdStation are documented here.
 - *Default* moved to the detection tab, the only one it applies to, as *Restore default values*.
 - Saving only sends what changed: renaming the station no longer rewrites the audio, alert and species files.
 
+### Changed — choosing species
+
+- **Settings → Species** no longer opens a window. Type a name in your language and pick it from the suggestions, which cover every species and say how often each was heard here. A cross removes it.
+- *Species to ignore* comes first. Limiting detection to a few species is now an explicit choice, with the number of species that would be silenced, and a confirmation when saving.
+- A species added to one list leaves the other.
+
 ### Fixed
 
 - When part of the settings could not be saved, the other changes were marked as saved although they were not. What fails now stays on screen, marked as unsaved.
