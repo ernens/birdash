@@ -3030,7 +3030,32 @@
     .badge-recommended { background:rgba(90,158,58,.15); color:var(--accent); }
     .badge-advanced { background:rgba(200,168,75,.15); color:#c8a84b; }
     .badge-experimental { background:rgba(168,92,58,.15); color:#a85c3a; }
-    .save-bar { position:sticky; bottom:0; background:var(--bg-page); /* --bg-body never existed: the bar was transparent over the settings */ padding:1rem 0; border-top:1px solid var(--border); display:flex; gap:1rem; align-items:center; flex-wrap:wrap; z-index:10; }
+    /* Floats over the page, and only when something has changed. */
+    .save-bar {
+      position:sticky; bottom:1rem; z-index:20; margin-top:1rem; padding:.7rem .8rem .7rem 1.1rem;
+      display:flex; align-items:center; gap:.6rem;
+      background:var(--bg-page); border:1px solid var(--accent); border-radius:12px;
+      box-shadow:0 6px 24px rgba(0,0,0,.28);
+    }
+    .save-bar.is-error { border-color:var(--danger); }
+    .save-bar-text { flex:1; min-width:0; font-size:.9rem; color:var(--text-main); overflow-wrap:anywhere; }
+    .save-bar-text strong { font-weight:600; }
+    .save-bar.is-error .save-bar-text strong { color:var(--danger); }
+    .save-bar-text span { display:block; font-size:.8rem; color:var(--text-muted); }
+    .save-bar .btn-save { padding:.6rem 1.4rem; font-size:.9rem; }
+    .save-bar .btn-outline { padding:.6rem 1.1rem; }
+    .save-bar-enter-active, .save-bar-leave-active { transition:opacity .18s, transform .18s; }
+    .save-bar-enter-from, .save-bar-leave-to { opacity:0; transform:translateY(12px); }
+    @media (prefers-reduced-motion:reduce) { .save-bar-enter-active, .save-bar-leave-active { transition:none; } }
+    @media (max-width:768px) {
+      /* Above the navigation bar of the phone layout, which used to hide it. */
+      .save-bar { bottom:calc(64px + env(safe-area-inset-bottom, 0px)); padding:.6rem .7rem .6rem .9rem; }
+      .save-bar.is-error { flex-wrap:wrap; justify-content:flex-end; }
+      .save-bar.is-error .save-bar-text { flex-basis:100%; }
+      .save-bar .btn-save, .save-bar .btn-outline { padding:.6rem .9rem; }
+    }
+    .set-defaults { display:flex; justify-content:flex-end; margin-top:1rem; }
+    .set-tab-dot { flex:none; width:.5rem; height:.5rem; border-radius:50%; background:var(--accent); }
     .btn-save { background:var(--accent); color:var(--on-accent); border:none; border-radius:8px; padding:.7rem 2rem; font-size:1rem; font-weight:600; cursor:pointer; transition:opacity .2s; }
     .btn-save:hover { opacity:.9; }
     .btn-save:disabled { opacity:.5; cursor:not-allowed; }

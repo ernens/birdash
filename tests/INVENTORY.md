@@ -672,7 +672,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
   bulk `purge-bulk-trash`, par ligne `purge-row-{select|trash|restore|delete-forever}`.
 - [ ] **review.html** : valider que `review-bulk-bar` apparaît dans le DOM
   (même `display:none`) pour permettre l'assert sans condition.
-- [ ] **settings.html** : poser `settings-save-msg` (existant côté JS) sur l'élément visible après save ; sinon le test ne peut pas attendre la confirmation.
+- [ ] **settings.html** : `settings-save-bar` n'existe que s'il y a des modifications ; après un enregistrement réussi elle disparaît et un message bref s'affiche. `settings-save-msg` ne porte plus que les erreurs.
 
 ### P1 — utile pour des tests E2E sérieux
 

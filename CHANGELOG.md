@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.64.0] — 2026-12-20
+
+### Changed — saving the settings
+
+- The *Save* bar only shows when something has changed. It says in which tabs, and can undo the changes. It no longer takes room on tabs with nothing to save, such as the terminal. A dot marks the tabs with unsaved changes.
+- On a phone, the bar was hidden behind the navigation at the bottom. It now sits above it.
+- *Default* moved to the detection tab, the only one it applies to, as *Restore default values*.
+- Saving only sends what changed: renaming the station no longer rewrites the audio, alert and species files.
+
+### Fixed
+
+- When part of the settings could not be saved, the other changes were marked as saved although they were not. What fails now stays on screen, marked as unsaved.
+- **External display:** what you were typing was put back every 5 seconds, a failed save said nothing, and the tab showed no information when opened directly.
+
 ## [1.63.0] — 2026-12-20
 
 ### Added — room needed by a backup

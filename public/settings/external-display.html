@@ -128,12 +128,6 @@
       <input type="number" min="10" max="600" step="5" v-model.number="tftStatus.config.cycleSec"
              class="set-input" style="width:80px;" data-testid="settings-external-display-config-cyclesec"> s
     </div>
-    <div class="set-row" style="justify-content:flex-end;margin-top:.5rem;">
-      <button class="btn-outline" @click="saveTftConfig" :disabled="tftSaving" data-testid="settings-external-display-save">
-        {{tftSaving ? '…' : t('set_save')}}
-      </button>
-    </div>
-    <div v-if="tftSaving" style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem;">{{t('tft_saving')}}</div>
   </div>
 
   <!-- Status card -->

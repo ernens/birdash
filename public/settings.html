@@ -50,6 +50,7 @@
                 @click="switchTab(tab.id)">
           <span class="set-tab-icon"><bird-icon :name="tab.icon" :size="16" ></bird-icon></span>
           <span class="set-tab-label">{{tab.label || t(tab.labelKey)}}</span>
+          <span v-if="dirtyTabs.includes(tab.id)" class="set-tab-dot" role="img" :aria-label="t('set_unsaved')" :title="t('set_unsaved')"></span>
         </button>
       </div>
 
@@ -59,15 +60,20 @@
       </keep-alive>
 
 
-      <!-- ═══ Save bar ═══ -->
-      <div v-if="activeTab !== 'backup'" class="save-bar" data-testid="settings-save-bar">
-        <button class="btn-save" @click="saveAll" :disabled="saving || !isDirty" :class="{'has-changes': isDirty}" data-testid="settings-save">
-          <span v-if="saving">…</span>
-          <span v-else>{{t('set_save')}}<span v-if="isDirty" style="margin-left:.4em;color:var(--accent, #4a9eff);font-size:1.15em;line-height:1;">●</span></span>
-        </button>
-        <button class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('set_defaults')}}</button>
-        <span v-if="saveMsg" class="save-msg" :class="saveErr ? 'save-err' : 'save-ok'" data-testid="settings-save-msg">{{saveMsg}}</span>
-      </div>
+      <!-- ═══ Save bar: only there when there is something to save ═══
+           The backup tab has its own button, at the top. -->
+      <transition name="save-bar">
+        <div v-if="saving || saveErr || (isDirty && activeTab !== 'backup')" class="save-bar" :class="{'is-error': saveErr}" :role="saveErr ? 'alert' : 'status'" data-testid="settings-save-bar">
+          <div class="save-bar-text">
+            <strong v-if="saveErr" data-testid="settings-save-msg">{{saveMsg}}</strong>
+            <strong v-else-if="saving">{{saveMsg || t('set_saving')}}</strong>
+            <template v-else><strong>{{t('set_unsaved')}}</strong><span>{{dirtyTabLabels}}</span></template>
+          </div>
+          <button v-if="isDirty" class="btn-outline" @click="discardChanges" :disabled="saving" data-testid="settings-discard">{{t('cancel')}}</button>
+          <button v-else-if="saveErr" class="btn-outline" @click="saveErr = false" data-testid="settings-save-dismiss">{{t('close')}}</button>
+          <button v-if="isDirty || saving" class="btn-save" @click="saveAll" :disabled="saving" data-testid="settings-save">{{t('set_save')}}</button>
+        </div>
+      </transition>
 
     </template>
   </birdash-shell>
@@ -381,7 +387,7 @@ const app = createApp({
         // Refresh just the apprise snapshot so toggle-driven saves (e.g.
         // toggleAllApprise → saveApprise) don't leave isDirty stuck "true"
         // after a clean persist.
-        try { _savedAppriseSnapshot = appriseUrls.value; } catch {}
+        _baseline('apprise');
       } catch(e) {
         appriseMsg.value = e.message; appriseErr.value = true;
         _thrown = e;
@@ -452,7 +458,7 @@ const app = createApp({
         alertSaveMsg.value = '✓'; alertSaveErr.value = false;
         // Same drift fix as saveApprise — toggle-driven saves (e.g.
         // saveNotifSettings calling us inline) must not leave isDirty stuck.
-        try { _savedAlertsSnapshot = JSON.stringify(alertThresholds); } catch {}
+        _baseline('alerts');
       } catch(e) {
         alertSaveMsg.value = e.message; alertSaveErr.value = true;
         _thrown = e;
@@ -750,11 +756,11 @@ const app = createApp({
         loadAuthStatus();
         models.value = modelData.models || [];
         languages.value = langData.languages || [];
-        includeList.value = (listsData.include || []).join('\n');
-        excludeList.value = (listsData.exclude || []).join('\n');
-        // Capture the just-loaded state as the "saved" baseline. Anything
-        // the user types after this will mark the form as dirty.
-        _snapshotSavedState();
+        // A list that could not be saved keeps what was typed.
+        if (!_changed('include')) { includeList.value = (listsData.include || []).join('\n'); _baseline('include'); }
+        if (!_changed('exclude')) { excludeList.value = (listsData.exclude || []).join('\n'); _baseline('exclude'); }
+        // Anything typed after this marks the form as changed.
+        _baseline('conf');
       } catch(e) {
         saveMsg.value = e.message;
         saveErr.value = true;
@@ -786,8 +792,6 @@ const app = createApp({
       if (epoch === _svcLoadEpoch) svcLoading.value = false;
     }
 
-    // Track initial model to detect changes
-    let _savedModel = '', _savedSecondary = '', _savedDual = '';
 
     // saveAll fans out to ~7 endpoints in parallel. Each one can fail
     // independently, so we collect all the results, surface every error,
@@ -819,55 +823,43 @@ const app = createApp({
       saving.value = true;
       saveMsg.value = '';
       saveErr.value = false;
-      // The backup tab stands alone: saving it does not rewrite every other setting.
-      if (!mainDirty.value) {
-        try { await saveBackupConfig(); saveMsg.value = t('set_saved'); }
-        catch(e) { saveMsg.value = e.message; saveErr.value = true; }
-        saving.value = false;
-        return;
-      }
       try {
         // Detect model change before saving
-        const modelChanged = _savedModel && (
-          conf.MODEL !== _savedModel ||
-          conf.SECONDARY_MODEL !== _savedSecondary ||
-          String(conf.DUAL_MODEL_ENABLED) !== String(_savedDual)
-        );
+        const modelChanged = _changed('conf') && ['MODEL', 'SECONDARY_MODEL', 'DUAL_MODEL_ENABLED'].some(k => !_same(_saved.conf[k], conf[k]));
 
-        // Build the list of save operations. Each one is a labelled
-        // function so we can report which sub-save failed.
-        const ops = [
-          ['settings', () => _postJson(
-            API + '/settings',
-            { updates: { ...conf } },
-            _settingsEtag ? { 'If-Match': _settingsEtag } : {}
-          )],
-          ['audio',    () => saveAudioConf()],
-          ['adaptive-gain', () => saveAgConf()],
-          ['apprise',  () => _postJson(API + '/apprise', { urls: appriseUrls.value })],
-          ['species-include', () => _postJson(API + '/species-lists',
-              { list: 'include', species: includeList.value.split('\n').map(s => s.trim()).filter(Boolean) })],
-          ['species-exclude', () => _postJson(API + '/species-lists',
-              { list: 'exclude', species: excludeList.value.split('\n').map(s => s.trim()).filter(Boolean) })],
-          ['alerts',   () => saveAlertThresholds()],
-          ['auto-purge', () => _postJson(API + '/settings/auto-purge', { enabled: !!autoPurge.config.enabled })],
-          ...(bkpDirty.value ? [['backup', saveBackupConfig]] : []),
-        ];
+        // One entry per file or endpoint, and only the ones that changed:
+        // renaming the station must not rewrite the audio settings.
+        const all = {
+          conf:    () => _postJson(API + '/settings', { updates: { ...conf } }, _settingsEtag ? { 'If-Match': _settingsEtag } : {}),
+          audio:   () => saveAudioConf(),
+          gain:    () => saveAgConf(),
+          apprise: () => _postJson(API + '/apprise', { urls: appriseUrls.value }),
+          include: () => _postJson(API + '/species-lists', { list: 'include', species: includeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
+          exclude: () => _postJson(API + '/species-lists', { list: 'exclude', species: excludeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
+          alerts:  () => saveAlertThresholds(),
+          purge:   () => _postJson(API + '/settings/auto-purge', { enabled: !!autoPurge.config.enabled }),
+          tft:     () => _postJson(API + '/tft-display/config', tftStatus.config),
+          backup:  () => saveBackupConfig(),
+        };
+        const names = Object.keys(all).filter(n => n === 'backup' ? bkpDirty.value : _changed(n));
+        // Alerts and settings end up in the same file: one after the other.
+        const results = await Promise.allSettled(names.filter(n => n !== 'alerts').map(n => all[n]()));
+        const order = names.filter(n => n !== 'alerts');
+        if (names.includes('alerts')) { order.push('alerts'); results.push(...await Promise.allSettled([all.alerts()])); }
 
-        const results = await Promise.allSettled(ops.map(([, fn]) => fn()));
         const failures = [];
         results.forEach((r, i) => {
-          if (r.status === 'rejected') {
-            failures.push(`${ops[i][0]}: ${r.reason && r.reason.message ? r.reason.message : r.reason}`);
-          }
+          if (r.status === 'fulfilled') { if (order[i] !== 'backup') _baseline(order[i]); return; }
+          const tab = order[i] === 'conf' ? '' : t(tabs.find(x => x.id === _tabOf[order[i]]).labelKey) + ' : ';
+          failures.push(tab + (r.reason && r.reason.message ? r.reason.message : r.reason));
         });
 
         if (failures.length > 0) {
-          saveMsg.value = (t('set_save_partial') || 'Some settings failed to save') + ': ' + failures.join('; ');
+          // What failed stays on screen, marked as unsaved, to be tried again.
+          if (names.includes('conf') && !_changed('conf')) await reload().catch(() => {});
+          saveMsg.value = t('set_save_partial') + '. ' + failures.join(' ; ');
           saveErr.value = true;
-          // Reload from server to make the UI reflect what's actually persisted.
-          await reload().catch(() => {});
-          saving.value = false;   // or the bar would stay disabled until the page is reloaded
+          saving.value = false;
           return;
         }
 
@@ -878,7 +870,6 @@ const app = createApp({
         if (conf.DISPLAY_CONFIDENCE) BIRD_CONFIG.defaultConfidence = parseFloat(conf.DISPLAY_CONFIDENCE);
         BIRDASH.forgetDisplayConf();
         await reload().catch(() => {});
-        _snapshotSavedState();
         // Tell the shell header to refresh its model badge / site name.
         window.dispatchEvent(new Event('birdash:settings-changed'));
 
@@ -902,7 +893,8 @@ const app = createApp({
             saveErr.value = true;
           }
         } else {
-          saveMsg.value = t('set_saved');
+          saveMsg.value = '';
+          window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('set_saved') }));
         }
       } catch(e) {
         saveMsg.value = e.message;
@@ -911,51 +903,58 @@ const app = createApp({
       saving.value = false;
     }
 
-    // ── Dirty tracking — the Save button shows a • when conf has changed
-    // since the last successful save. Lets users see at a glance whether
-    // there's something to persist (and stops them from second-guessing
-    // whether the previous save took effect).
-    let _savedSnapshot = null;
-    let _savedAudioSnapshot = null;
-    let _savedAgSnapshot = null;
-    // Inputs that travel as their own files / endpoints rather than through
-    // POST /settings — these must be tracked separately, otherwise editing
-    // them would leave the global Save button grey, hiding the unsaved
-    // state. saveAll always re-POSTs them, but isDirty has to know they
-    // changed so the user sees there's something to save.
-    let _savedIncludeListSnapshot = null;
-    let _savedExcludeListSnapshot = null;
-    let _savedAppriseSnapshot = null;
-    let _savedAlertsSnapshot = null;
-    let _savedAutoPurgeEnabled = null;
-    function _snapshotSavedState() {
-      try { _savedSnapshot = JSON.stringify(conf); } catch { _savedSnapshot = null; }
-      try { _savedAudioSnapshot = JSON.stringify(audioConf); } catch { _savedAudioSnapshot = null; }
-      try { _savedAgSnapshot = JSON.stringify(agConf); } catch { _savedAgSnapshot = null; }
-      try { _savedIncludeListSnapshot = includeList.value; } catch { _savedIncludeListSnapshot = null; }
-      try { _savedExcludeListSnapshot = excludeList.value; } catch { _savedExcludeListSnapshot = null; }
-      try { _savedAppriseSnapshot = appriseUrls.value; } catch { _savedAppriseSnapshot = null; }
-      try { _savedAlertsSnapshot = JSON.stringify(alertThresholds); } catch { _savedAlertsSnapshot = null; }
-      try { _savedAutoPurgeEnabled = autoPurge.config.enabled; } catch { _savedAutoPurgeEnabled = null; }
-      _savedModel = conf.MODEL;
-      _savedSecondary = conf.SECONDARY_MODEL;
-      _savedDual = String(conf.DUAL_MODEL_ENABLED);
+    // ── What has changed since the last save ─────────────────────
+    // Each part is saved to its own file, so each has its own saved copy.
+    const _parts = {   // [read, write]; write is for the parts that are not plain objects
+      conf: [() => conf], audio: [() => audioConf], gain: [() => agConf], alerts: [() => alertThresholds],
+      apprise: [() => appriseUrls.value, v => { appriseUrls.value = v; }],
+      include: [() => includeList.value, v => { includeList.value = v; }],
+      exclude: [() => excludeList.value, v => { excludeList.value = v; }],
+      purge: [() => !!autoPurge.config.enabled, v => { autoPurge.config.enabled = v; }],
+      tft: [() => tftStatus.config, v => { tftStatus.config = v; }],
+    };
+    const _tabOf = { audio: 'audio', gain: 'audio', alerts: 'notif', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
+    // Keys of birdnet.conf by tab; the others belong to Detection.
+    const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
+      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|IMAGE_PROVIDER|BIRDWEATHER|EBIRD|RTSP|AUTH_)/.test(k) ? 'station'
+      : /^(AUDIO_RETENTION_DAYS|FULL_DISK|MAX_FILES_SPECIES|PRIVACY_THRESHOLD|PURGE_THRESHOLD)$/.test(k) ? 'services' : 'detection';
+    const _saved = reactive({});
+    const _copy = v => JSON.parse(JSON.stringify(v ?? null));
+    const _read = n => _parts[n][0]();
+    function _baseline(n) { _saved[n] = _copy(_read(n)); }
+    // Sliders turn "0.10" into 0.1: the same setting.
+    function _same(a, b) {
+      a = a ?? ''; b = b ?? '';
+      if (typeof a === 'object' || typeof b === 'object') return JSON.stringify(a) === JSON.stringify(b);
+      if (String(a) === String(b)) return true;
+      return (typeof a === 'number' || typeof b === 'number') && a !== '' && b !== '' && Number(a) === Number(b);
     }
-    const isDirty = computed(() => mainDirty.value || bkpDirty.value);
-    const mainDirty = computed(() => {
-      if (!_savedSnapshot) return false;
-      try {
-        if (JSON.stringify(conf) !== _savedSnapshot) return true;
-        if (_savedAudioSnapshot && JSON.stringify(audioConf) !== _savedAudioSnapshot) return true;
-        if (_savedAgSnapshot && JSON.stringify(agConf) !== _savedAgSnapshot) return true;
-        if (_savedIncludeListSnapshot !== null && includeList.value !== _savedIncludeListSnapshot) return true;
-        if (_savedExcludeListSnapshot !== null && excludeList.value !== _savedExcludeListSnapshot) return true;
-        if (_savedAppriseSnapshot !== null && appriseUrls.value !== _savedAppriseSnapshot) return true;
-        if (_savedAlertsSnapshot !== null && JSON.stringify(alertThresholds) !== _savedAlertsSnapshot) return true;
-        if (_savedAutoPurgeEnabled !== null && autoPurge.config.enabled !== _savedAutoPurgeEnabled) return true;
-        return false;
-      } catch { return false; }
+    const _changedKeys = n => { const a = _saved[n], b = _read(n); return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !_same(a[k], b[k])); };
+    function _changed(n) {
+      if (!(n in _saved)) return false;          // not loaded yet
+      const v = _read(n);
+      return v && typeof v === 'object' ? _changedKeys(n).length > 0 : !_same(_saved[n], v);
+    }
+    const dirtyTabs = computed(() => {
+      const on = new Set(Object.keys(_parts).filter(n => n !== 'conf' && _changed(n)).map(n => _tabOf[n]));
+      if ('conf' in _saved) _changedKeys('conf').forEach(k => on.add(_confTab(k)));
+      if (bkpDirty.value) on.add('backup');
+      return tabs.filter(x => on.has(x.id)).map(x => x.id);
     });
+    const isDirty = computed(() => dirtyTabs.value.length > 0);
+    const dirtyTabLabels = computed(() => tabs.filter(x => dirtyTabs.value.includes(x.id)).map(x => t(x.labelKey)).join(', '));
+
+    function discardChanges() {
+      for (const n of Object.keys(_parts)) {
+        if (!_changed(n)) continue;
+        const v = _copy(_saved[n]);
+        const o = _read(n), write = _parts[n][1];
+        if (write) write(v);
+        else { for (const k of Object.keys(o)) if (!(k in v)) delete o[k]; Object.assign(o, v); }
+      }
+      if (bkpDirty.value) _bkpFill(JSON.parse(bkpSnapshot.value));
+      saveMsg.value = ''; saveErr.value = false;
+    }
 
     function resetDefaults() {
       if (!confirm(t('set_defaults_confirm'))) return;
@@ -978,8 +977,8 @@ const app = createApp({
       conf.EXTRACTION_LENGTH = 6;
       conf.AUDIOFMT = 'mp3';
       conf.CHANNELS = 1;
-      saveMsg.value = t('set_defaults_applied_unsaved') || (t('set_defaults_applied') + ' — ' + (t('set_click_save_to_persist') || 'click Save to persist'));
-      saveErr.value = false;
+      // Already the default values: say so, since no save bar will show up.
+      if (!_changed('conf')) window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('set_defaults_already') }));
     }
 
     async function restartService(name) {
@@ -2305,6 +2304,7 @@ const app = createApp({
         const data = await r.json().catch(() => ({}));
         if (!r.ok || data.error) throw new Error(data.error || ('HTTP ' + r.status));
         if (data.config) Object.assign(audioConf, data.config);
+        _baseline('audio');   // already applied by the server
       } catch (e) {
         saveMsg.value = 'activate profile: ' + e.message;
         saveErr.value = true;
@@ -2361,6 +2361,7 @@ const app = createApp({
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         await loadAudioConfig();
+        _baseline('audio');
         calResult.value = null;
       } catch (e) {
         saveMsg.value = 'apply calibration: ' + e.message;
@@ -2609,7 +2610,10 @@ const app = createApp({
     });
 
     onMounted(() => {
-      reload(); loadApprise(); loadAlertThresholds(); loadAudioConfig(); loadAudioDevices(); loadAudioProfiles(); loadBoost(); dbLoadTables(); loadAgConf(); loadAgState(); loadDetectionProfiles(); loadAutoPurge();
+      reload(); loadAudioDevices(); loadAudioProfiles(); loadBoost(); dbLoadTables(); loadAgState(); loadDetectionProfiles(); loadAutoPurge();
+      for (const [n, load] of Object.entries({ apprise: loadApprise, alerts: loadAlertThresholds, audio: loadAudioConfig, gain: loadAgConf })) {
+        Promise.resolve(load()).finally(() => _baseline(n));
+      }
       // Guard against losing unsaved edits: the global Save bar is the single
       // persistence point for the detection / audio / notifications / station
       // forms, so warn if the user navigates away while isDirty.
@@ -2697,23 +2701,18 @@ const app = createApp({
     const tftInstallMsg = ref('');
     const tftInstallErr = ref('');
     const tftInstallCmds = ref([]);  // shown when sudo is not configured
-    const tftSaving = ref(false);
     const tftConfirmInstall = ref(false);
 
     async function loadTftStatus() {
       try {
         const r = await fetch(API + '/tft-display/status');
-        if (r.ok) Object.assign(tftStatus, await r.json());
+        if (!r.ok) return;
+        const d = await r.json();
+        // Called every 5 s: what is being edited must not be put back.
+        if (_changed('tft')) delete d.config;
+        Object.assign(tftStatus, d);
+        if (d.config) _baseline('tft');
       } catch {}
-    }
-    async function saveTftConfig() {
-      tftSaving.value = true;
-      try {
-        await fetch(API + '/tft-display/config', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify(tftStatus.config),
-        });
-      } catch {} finally { tftSaving.value = false; }
     }
     async function runTftInstall() {
       tftConfirmInstall.value = false;
@@ -2754,6 +2753,7 @@ const app = createApp({
     }
     // Auto-load when the tab opens (and refresh every 5s while on it)
     let _tftPollTimer = null;
+    if (activeTab.value === 'external-display') { loadTftStatus(); _tftPollTimer = setInterval(loadTftStatus, 5000); }
     watch(() => activeTab.value, (v) => {
       if (_tftPollTimer) { clearInterval(_tftPollTimer); _tftPollTimer = null; }
       if (v === 'external-display') {
@@ -2819,7 +2819,7 @@ const app = createApp({
       anonPingsEnabled, toggleAnonPings,
       openPower, openWizard,
       tftStatus, tftInstalling, tftInstallMsg, tftInstallErr, tftInstallCmds,
-      tftSaving, tftConfirmInstall, loadTftStatus, saveTftConfig, runTftInstall, tftServiceAction,
+      tftConfirmInstall, loadTftStatus, runTftInstall, tftServiceAction,
       // Region & units prefs — reactive refs, watchers persist to localStorage.
       // Note: these don't participate in isDirty/saveAll; they take effect
       // immediately on change (no server round-trip).
@@ -3000,10 +3000,7 @@ const app = createApp({
         autoPurge.config = d.config || autoPurge.config;
         autoPurge.status = d.status || {};
         autoPurge.loaded = true;
-        // Re-baseline the dirty snapshot after this async load so the global
-        // Save button isn't stuck "dirty" just because auto-purge loaded
-        // after reload()'s _snapshotSavedState() ran.
-        _savedAutoPurgeEnabled = autoPurge.config.enabled;
+        _baseline('purge');
       } catch(e) { autoPurge.msg = e.message; autoPurge.err = true; }
       autoPurge.loading = false;
     }
@@ -3057,7 +3054,7 @@ const app = createApp({
       tabComponents,
       saveAll, saving, isDirty,
       resetDefaults,
-      saveMsg, saveErr,
+      saveMsg, saveErr, dirtyTabs, dirtyTabLabels, discardChanges,
     };
   }
 });
