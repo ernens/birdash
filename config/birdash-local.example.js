@@ -16,17 +16,9 @@ const BIRDASH_LOCAL = {
     name: 'My Location',      // Affiché dans l'en-tête
     lat:   48.8566,            // Latitude (ex: 48.8566 pour Paris)
     lon:   2.3522,             // Longitude (ex: 2.3522 pour Paris)
-    country: 'FR',             // Code pays ISO 3166-1 alpha-2 (pour eBird)
-    region:  'FR',             // Code région eBird (ex: BE, BE-BRU, FR-75…)
   },
 
-  // ── Clés API externes ─────────────────────────────────────────────
-  // Préférer les variables d'environnement : EBIRD_API_KEY, BW_STATION_ID
-  // eBird API — clé gratuite sur https://ebird.org/api/keygen
-  ebirdApiKey: (typeof process !== 'undefined' && process.env && process.env.EBIRD_API_KEY) || 'YOUR_EBIRD_API_KEY',
-
-  // BirdWeather — ID de ta station (visible dans l'URL app.birdweather.com/stations/XXXX)
-  birdweatherStationId: (typeof process !== 'undefined' && process.env && process.env.BW_STATION_ID) || '',
+  // Clé eBird et station BirdWeather : Réglages → Station.
 
   // ── Paramètres analyse ────────────────────────────────────────────
   defaultConfidence: 0.7,   // Seuil de confiance par défaut (0–1)

@@ -12,21 +12,9 @@ try {
   process.exit(1);
 }
 
-// Charger la config locale (birdash-local.js) si disponible
-let _localConfig = {};
-try {
-  const localPath = path.join(__dirname, '..', 'public', 'js', 'birdash-local.js');
-  if (fs.existsSync(localPath)) {
-    _localConfig = require(localPath);
-    console.log('[BIRDASH] Config locale chargée : birdash-local.js');
-  }
-} catch(e) {
-  console.warn('[BIRDASH] birdash-local.js non chargé :', e.message);
-}
-
-const EBIRD_API_KEY  = process.env.EBIRD_API_KEY  || _localConfig.ebirdApiKey        || '';
-const EBIRD_REGION   = (_localConfig.location && _localConfig.location.region) || 'BE';
-const BW_STATION_ID  = process.env.BW_STATION_ID  || _localConfig.birdweatherStationId || '';
+// Fallbacks for the keys typed in Settings > Station (birdnet.conf).
+const EBIRD_API_KEY  = process.env.EBIRD_API_KEY  || '';
+const BW_STATION_ID  = process.env.BW_STATION_ID  || '';
 
 const DB_PATH = process.env.BIRDASH_DB || path.join(
   process.env.HOME, 'birdash', 'data', 'birds.db'
@@ -440,7 +428,7 @@ async function refreshTaxonomy() {
 
 module.exports = {
   db, dbWrite, birdashDb, taxonomyDb, DB_PATH, SONGS_DIR,
-  EBIRD_API_KEY, EBIRD_REGION, BW_STATION_ID,
+  EBIRD_API_KEY, BW_STATION_ID,
   aggregates, refreshRejected,
   refreshTaxonomy, closeAll() {
     aggregates.stopPeriodicRefresh();

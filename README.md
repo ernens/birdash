@@ -5,7 +5,7 @@
 [![Vue 3](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vue.js)](https://vuejs.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Modern bird detection dashboard and engine for Raspberry Pi 5. Standalone dual-model architecture with BirdNET V2.4 + Perch V2. Community network with live station map. Customizable station name and branding.
+Modern bird detection dashboard and engine for Raspberry Pi 5. Standalone dual-model architecture with BirdNET V2.4 + Perch V2. Customizable station name and branding.
 
 > [Francais](README.fr.md) | [Nederlands](README.nl.md) | [Deutsch](README.de.md) | [Contributing](CONTRIBUTING.md)
 
@@ -136,7 +136,6 @@ Raspberry Pi 5 + SSD
 │   ├── Live spectrogram (PCM + MP3 stream)
 │   ├── Push notifications via Apprise (100+ services)
 │   ├── Detection review + auto-flagging
-│   ├── Telemetry (opt-in Supabase)
 │   └── In-app bug reporting (GitHub Issues)
 │
 ├── Caddy (reverse proxy :80)
@@ -228,12 +227,8 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/scale.svg" width="16" align="top" alt=""> Inter-channel calibration wizard for dual EM272 microphones
 - <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> Real-time VU meters via SSE
 
-### Community Network
-- <img src="docs/icons/radio.svg" width="16" align="top" alt=""> **BirdStation Network** — opt-in community of stations sharing daily detection summaries via Supabase
-- <img src="docs/icons/map-pin.svg" width="16" align="top" alt=""> **[Live station map](https://ernens.github.io/birdash-network/)** — all registered stations on an interactive dark-themed map
-- <img src="docs/icons/bug.svg" width="16" align="top" alt=""> **In-app bug reporting** — submit issues directly to GitHub from the dashboard header, with optional log attachment (last hour of service logs included in the issue)
-
 ### Settings & System
+- <img src="docs/icons/bug.svg" width="16" align="top" alt=""> **In-app bug reporting** — submit issues directly to GitHub from the dashboard header, with optional log attachment (last hour of service logs included in the issue)
 - <img src="docs/icons/wrench.svg" width="16" align="top" alt=""> Full settings UI — models (one-click BirdNET download with license acceptance), analysis parameters, notifications, audio, backup
 - <img src="docs/icons/map-pin.svg" width="16" align="top" alt=""> **Interactive GPS map** — Leaflet/OpenStreetMap widget in station settings with click-to-set, drag marker, and geolocation button
 - <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> System health — CPU, RAM, disk, temperature, services
@@ -488,7 +483,6 @@ birdash/
 │   │   ├── notification-watcher.js # Push notifications (polls DB, sends via Apprise)
 │   │   ├── result-cache.js        # Proactive result cache for heavy queries
 │   │   ├── safe-config.js         # Atomic JSON config read/write with mutex
-│   │   ├── telemetry.js           # Telemetry: anonymous pings + community network
 │   │   ├── weather-watcher.js     # Hourly Open-Meteo poll + archive backfill
 │   │   └── whats-new-worker.js    # Worker thread for heavy computation
 │   └── routes/
@@ -512,7 +506,6 @@ birdash/
 │       ├── settings.js            # Settings, apprise, alerts, logs SSE
 │       ├── setup.js               # Setup wizard backend (status, hardware-profile, complete)
 │       ├── system.js              # Services, health, hardware, models
-│       ├── telemetry.js           # Telemetry routes (register, anonymous pings toggle)
 │       ├── timeline.js            # Timeline with SunCalc astronomy
 │       ├── updates.js             # Update system: status, apply, rollback, force, log
 │       └── whats-new.js           # Daily overview cards
@@ -607,8 +600,8 @@ birdash/
 |----------|---------|-------------|
 | `BIRDASH_PORT` | `7474` | API server port |
 | `BIRDASH_DB` | `~/birdash/data/birds.db` | SQLite database path |
-| `EBIRD_API_KEY` | — | eBird API key (optional) |
-| `BW_STATION_ID` | — | BirdWeather station ID (optional) |
+| `EBIRD_API_KEY` | — | eBird API key, used when none is set in Settings → Station |
+| `BW_STATION_ID` | — | BirdWeather station number, used when none is set in Settings → Station |
 
 ## Security
 
@@ -621,27 +614,12 @@ birdash/
 - Worker threads for heavy computation (event-loop non-blocking)
 - Auto-download of species translation labels when missing (BirdNET GitHub fallback)
 
-## Telemetry & Privacy
+## Privacy
 
-BirdStation has two independent telemetry layers:
-
-**Anonymous usage pings** (opt-out) — enabled by default, disableable in Settings → Station:
-- Sends a monthly ping with: `version`, `Pi model`, `OS`, `country`
-- **No** GPS, UUID, station name, IP, or any personal data
-- Install and update events also recorded (same anonymous data)
-- Helps us track adoption and which platforms to prioritize
-- Disable anytime in Settings → Station → "Anonymous usage statistics"
-
-**Community network** (opt-in) — disabled by default:
-- Registers your station on the [live map](https://ernens.github.io/birdash-network/) with GPS + station name
-- Sends daily detection summaries (top species, rare species)
-- Enable in Settings → Station → "Join the network"
-
-Both layers use Supabase with a public anon key (write-only RLS). No data is collected until the service starts, and anonymous pings can be fully disabled.
+BirdStation sends no usage statistics and has no account or server of its own: detections and recordings stay on your Pi. They are shared only by what you set up yourself, such as BirdWeather, notifications, MQTT or a backup. The position of the station is sent to Open-Meteo for the weather and, if you enter a key, to eBird for the regional species list.
 
 ## Community
 
-- **[Live Station Map](https://ernens.github.io/birdash-network/)** — see all registered BirdStation installations worldwide
 - **[Report a bug](https://github.com/ernens/birdash/issues)** — or use the in-app bug report button (red bug icon in header)
 - **[Discussions](https://github.com/ernens/birdash/discussions)** — questions, ideas, show your setup
 

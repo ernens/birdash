@@ -262,7 +262,9 @@ const app = createApp({
     const authSaving      = ref(false);
     const authMsg         = ref('');
     const authErr         = ref(false);
-    const authConfigured  = ref(false);
+    const authConfigured  = ref(null);     // null until the server has answered
+    const authEdit        = ref(false);
+    const savedAuthMode   = computed(() => (_saved.conf && _saved.conf.AUTH_MODE) || 'off');
     async function loadAuthStatus() {
       try {
         const r = await fetch(API + '/auth/status');
@@ -270,30 +272,38 @@ const app = createApp({
         authConfigured.value = !!d.configured;
       } catch {}
     }
+    function closeAuthEdit() {
+      authEdit.value = false; authMsg.value = ''; authErr.value = false;
+      authCurrentPw.value = ''; authNewPw.value = ''; authNewPw2.value = '';
+      authUser.value = conf.AUTH_USERNAME || '';
+    }
+    function openAuthEdit() { closeAuthEdit(); authEdit.value = true; }
+    const _authErrors = { current_password_required: 'set_security_password_wrong', too_many_attempts: 'set_security_too_many', invalid_username: 'set_security_user_bad' };
     async function saveAuthCreds() {
+      const fail = k => { authMsg.value = t(k); authErr.value = true; };
       authMsg.value = ''; authErr.value = false;
-      if (!authNewPw.value || authNewPw.value.length < 8) {
-        authMsg.value = t('set_security_password_too_short'); authErr.value = true; return;
-      }
-      if (authNewPw.value !== authNewPw2.value) {
-        authMsg.value = t('set_security_password_mismatch'); authErr.value = true; return;
-      }
+      if (!/^[A-Za-z0-9_.-]{1,64}$/.test(authUser.value)) return fail('set_security_user_bad');
+      if (authNewPw.value.length < 8) return fail('set_security_password_too_short');
+      if (authNewPw.value !== authNewPw2.value) return fail('set_security_password_mismatch');
       authSaving.value = true;
       try {
         const body = { username: authUser.value, newPassword: authNewPw.value };
         if (authConfigured.value) body.currentPassword = authCurrentPw.value;
         const r = await fetch(API + '/auth/set-password', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: authHeaders(),
           body: JSON.stringify(body),
         });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.message || d.error || 'HTTP ' + r.status);
-        authMsg.value = t('set_security_password_set');
-        authNewPw.value = ''; authNewPw2.value = ''; authCurrentPw.value = '';
-        authConfigured.value = true;
-        // Mirror the new username into the generic conf so that any later
-        // "Save all" doesn't roll the username back to its prior value.
+        if (!r.ok) throw new Error(_authErrors[d.error] ? t(_authErrors[d.error]) : d.message || d.error || 'HTTP ' + r.status);
+        // Already saved by the server: not a change waiting for the Save bar.
         conf.AUTH_USERNAME = authUser.value;
+        if (_saved.conf) _saved.conf.AUTH_USERNAME = authUser.value;
+        // Same file as the other settings. Follow its new version, unless
+        // another tab had changed it before: that conflict must still show.
+        if (d.before === _settingsEtag) _settingsEtag = d.etag;
+        authConfigured.value = true;
+        closeAuthEdit();
+        authMsg.value = t('set_security_password_set');
       } catch(e) {
         authMsg.value = e.message; authErr.value = true;
       }
@@ -648,7 +658,9 @@ const app = createApp({
     let _settingsEtag = null;
 
     async function reload() {
-      loading.value = true;
+      // Only the first time: the spinner replaces the whole page, and bringing
+      // the tab back after a save would lose the map and the scroll position.
+      loading.value = !('conf' in _saved);
       saveMsg.value = '';
       try {
         const settingsRes = await fetch(API + '/settings');
@@ -698,8 +710,9 @@ const app = createApp({
         // Mirror AUTH_USERNAME into the dedicated authUser ref so the form
         // has its own state and we don't accidentally save AUTH_PASSWORD_HASH
         // through the generic conf path.
-        authUser.value = conf.AUTH_USERNAME || '';
+        if (!authEdit.value && !authNewPw.value) authUser.value = conf.AUTH_USERNAME || '';
         loadAuthStatus();
+        loadBwUploads();
         models.value = modelData.models || [];
         languages.value = langData.languages || [];
         // A list that could not be saved keeps what was typed.
@@ -760,9 +773,31 @@ const app = createApp({
       if (!res.ok || data.error) {
         const err = new Error(data.error || `HTTP ${res.status}`);
         err.url = url;
+        err.data = data;
         throw err;
       }
       return data;
+    }
+
+    // The server writes what is valid and names what it refused. A refused value
+    // is an error only if it was changed here: the whole form is sent each time.
+    const _confLabels = { LATITUDE: 'set_latitude', LONGITUDE: 'set_longitude', ELEVATION: 'set_elevation', SITE_NAME: 'set_site_name', SITE_BRAND: 'set_site_brand',
+      BIRDWEATHER_ID: 'set_birdweather', BIRDWEATHER_MIN_CONFIDENCE: 'set_birdweather_min_conf', EBIRD_API_KEY: 'set_ebird_key', AUTH_MODE: 'set_security_mode' };
+    async function saveConf() {
+      const changed = _changedKeys('conf');
+      const refused = list => new Error(t('set_refused', { list: list.map(k => (_confLabels[k] ? t(_confLabels[k]) : k) + (conf[k] === '' ? '' : ` (${conf[k]})`)).join(', ') }));
+      let data;
+      try {
+        data = await _postJson(API + '/settings', { updates: { ...conf } }, _settingsEtag ? { 'If-Match': _settingsEtag } : {});
+      } catch (e) {
+        const list = ((e.data && e.data.rejected) || []).filter(k => changed.includes(k));
+        throw list.length ? refused(list) : e;
+      }
+      const list = (data.rejected || []).filter(k => changed.includes(k));
+      if (!list.length) return data;
+      _settingsEtag = data.etag;
+      for (const k of changed) if (!list.includes(k)) _saved.conf[k] = _copy(conf[k]);
+      throw refused(list);
     }
 
     async function saveAll() {
@@ -782,7 +817,7 @@ const app = createApp({
         // One entry per file or endpoint, and only the ones that changed:
         // renaming the station must not rewrite the audio settings.
         const all = {
-          conf:    () => _postJson(API + '/settings', { updates: { ...conf } }, _settingsEtag ? { 'If-Match': _settingsEtag } : {}),
+          conf:    () => saveConf(),
           audio:   () => saveAudioConf(),
           gain:    () => saveAgConf(),
           apprise: () => _postJson(API + '/apprise', { urls: appriseUrls.value }),
@@ -868,7 +903,7 @@ const app = createApp({
     const _tabOf = { audio: 'audio', gain: 'audio', alerts: 'notif', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
-      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|IMAGE_PROVIDER|BIRDWEATHER|EBIRD|RTSP|AUTH_)/.test(k) ? 'station'
+      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_)/.test(k) ? 'station'
       : /^(AUDIO_RETENTION_DAYS|FULL_DISK|MAX_FILES_SPECIES|PRIVACY_THRESHOLD|PURGE_THRESHOLD)$/.test(k) ? 'services' : 'detection';
     const _saved = reactive({});
     const _copy = v => JSON.parse(JSON.stringify(v ?? null));
@@ -1099,20 +1134,7 @@ const app = createApp({
             <em>Cette langue est indépendante de la langue de l'interface Birdash.</em>`,
           rec: 'Choisissez la langue que vous préférez pour identifier les espèces.'
         },
-        image_provider: {
-          title: 'Source des images',
-          body: `Source utilisée pour afficher les photos d'oiseaux sur les pages espèces et détections.<br><br>
-            <strong>Wikipedia</strong> : images libres de droits, pas de clé API nécessaire.<br>
-            <strong>Flickr</strong> : plus grande variété de photos, nécessite une clé API Flickr (gratuite).`,
-          rec: 'Recommandé : <strong>Flickr</strong> avec une clé API pour la meilleure qualité d\'images.'
-        },
-        birdweather: {
-          title: 'BirdWeather Station ID',
-          body: `Identifiant de votre station BirdWeather pour partager vos détections en temps réel sur <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>.<br><br>
-            Créez un compte gratuit sur BirdWeather et obtenez votre Station ID. Vos détections seront automatiquement téléversées et visibles sur la carte mondiale.<br><br>
-            <strong>Vide</strong> = désactivé.`,
-          rec: 'Optionnel mais recommandé pour contribuer à la communauté scientifique.'
-        },
+        birdweather: { title:'BirdWeather', body:'Partage vos détections sur <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Ce champ accepte deux valeurs :<br><br><strong>Le numéro</strong> (par exemple 1234, visible dans l\'adresse de votre station) affiche le lien et les statistiques de la station, mais ne permet pas l\'envoi.<br><br><strong>Le jeton</strong> (« token ») de votre station permet d\'envoyer vos détections. Gardez-le secret : il autorise l\'envoi en votre nom.<br><br>Si un jeton est déjà inscrit dans le fichier du moteur (config.toml), c\'est lui qui sert à l\'envoi : le numéro suffit ici.<br><br><strong>Vide</strong> : rien n\'est affiché.', rec:'Facultatif.' },
         birdweather_min_conf: {
           title: 'Seuil de confiance BirdWeather',
           body: `Seuil <strong>spécifique à l'upload BirdWeather</strong> — n'affecte pas le stockage local.<br><br>
@@ -1127,14 +1149,6 @@ const app = createApp({
             Obtiens ta clé gratuite sur <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a> (30 secondes, connexion Cornell Lab).<br><br>
             <strong>Vide</strong> = fallback sur l'heuristique locale (≤3 observations en 1 an), activée après 30 jours de données.`,
           rec: 'Fortement recommandé pour une détection pertinente des raretés, surtout hors Europe.'
-        },
-        rtsp: {
-          title: 'Flux RTSP',
-          body: `URL d'un flux audio RTSP externe à utiliser comme source au lieu du microphone USB.<br><br>
-            Utile pour utiliser une caméra IP avec microphone intégré ou un microphone déporté via le réseau.<br><br>
-            Format : <code>rtsp://user:pass@ip:port/stream</code><br>
-            <strong>Vide</strong> = utilise le microphone local (par défaut).`,
-          rec: 'Laissez vide sauf si vous utilisez un microphone réseau.'
         },
         full_disk: {
           title: 'Disque plein',
@@ -1207,12 +1221,8 @@ const app = createApp({
             ⚠️ Le compteur est en mémoire — il est réinitialisé au redémarrage du moteur. C'est voulu : la première détection après redémarrage refait démarrer le cooldown proprement.`,
           rec: 'Si ton Moineau/Pigeon/Corneille domine la base : activer, <strong>cooldown 120 s</strong>, <strong>bypass 0,95</strong>. Ajuste le cooldown à 300 s si tu vois encore trop de répétitions.'
         },
-        site_brand: { title:'Brand name', body:'Main name displayed in the header above the site name. Default: BirdStation.', rec:'Your project or station brand.' },
-        site_name: {
-          title: 'Nom du site',
-          body: 'Nom affiché dans le header de l\'interface et sur BirdWeather.',
-          rec: 'Votre localité ou le nom de votre jardin.'
-        },
+        site_brand: { title:'Nom principal', body:'Grand titre affiché en haut de chaque page. Par défaut : BirdStation.', rec:'Le nom de votre projet ou de votre station.' },
+        site_name: { title:'Nom du site', body:'Affiché sous le titre, en haut de chaque page.', rec:'Votre localité ou le nom de votre jardin.' },
         latitude: {
           title: 'Latitude',
           body: 'Latitude GPS de votre installation (4 décimales max). Utilisée par le filtre géographique MData pour déterminer quelles espèces sont probables dans votre zone.',
@@ -1372,16 +1382,7 @@ const app = createApp({
           body: 'Language for common species names in the BirdNET database. Independent of the Birdash interface language.',
           rec: 'Choose your preferred language for species identification.'
         },
-        image_provider: {
-          title: 'Image source',
-          body: '<strong>Wikipedia</strong>: free images, no API key. <strong>Flickr</strong>: more variety, requires free API key.',
-          rec: 'Recommended: <strong>Flickr</strong> with an API key.'
-        },
-        birdweather: {
-          title: 'BirdWeather Station ID',
-          body: 'Your BirdWeather station ID to share detections on <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Empty = disabled.',
-          rec: 'Optional but recommended to contribute to citizen science.'
-        },
+        birdweather: { title:'BirdWeather', body:'Shares your detections on <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. This field takes either of two values:<br><br><strong>The number</strong> (for example 1234, shown in your station\'s address) displays the link and the statistics of the station, but cannot upload.<br><br><strong>The token</strong> of your station allows your detections to be uploaded. Keep it secret: it uploads in your name.<br><br>If a token is already set in the engine\'s file (config.toml), that one is used to upload: the number is enough here.<br><br><strong>Empty</strong>: nothing is displayed.', rec:'Optional.' },
         birdweather_min_conf: {
           title: 'BirdWeather confidence threshold',
           body: `Threshold <strong>specific to the BirdWeather upload</strong> — does not affect local storage.<br><br>
@@ -1396,11 +1397,6 @@ const app = createApp({
             Get your free key at <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a> (30 seconds, Cornell Lab login).<br><br>
             <strong>Empty</strong> = falls back to the local heuristic (≤3 observations in past year), active after 30 days of data.`,
           rec: 'Strongly recommended for accurate rarity detection, especially outside Europe.'
-        },
-        rtsp: {
-          title: 'RTSP Stream',
-          body: 'External RTSP audio stream URL. Format: <code>rtsp://user:pass@ip:port/stream</code>. Empty = use local microphone.',
-          rec: 'Leave empty unless using a network microphone.'
         },
         full_disk: {
           title: 'Full disk policy',
@@ -1464,7 +1460,8 @@ const app = createApp({
             ⚠️ The counter is in memory — it resets on engine restart. That's intentional: the first detection after restart re-anchors the cooldown cleanly.`,
           rec: 'If a Sparrow/Pigeon/Crow dominates your DB: enable, <strong>cooldown 120 s</strong>, <strong>bypass 0.95</strong>. Push cooldown to 300 s if you still see too many repeats.'
         },
-        site_name: { title:'Site name', body:'Name shown in the header and on BirdWeather.', rec:'Your locality or garden name.' },
+        site_brand: { title:'Main name', body:'Large title shown at the top of every page. Default: BirdStation.', rec:'Your project or station name.' },
+        site_name: { title:'Site name', body:'Shown under the title, at the top of every page.', rec:'Your locality or garden name.' },
         latitude: { title:'Latitude', body:'GPS latitude (4 decimals). Used by the MData geographic filter.', rec:'Use Google Maps.' },
         longitude: { title:'Longitude', body:'GPS longitude (4 decimals). Used by the MData geographic filter.', rec:'Use Google Maps.' },
         elevation: { title:'Elevation', body:'Station elevation in meters. Shown in the header. Not used by the detection engine.', rec:'Look up your locality on <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a> or use the altitude Google Maps shows.' },
@@ -1502,11 +1499,9 @@ const app = createApp({
         audio_format: { title:'Audioformat', body:'<strong>MP3</strong>: gute Kompression. <strong>WAV</strong>: verlustfrei, 10× größer. <strong>FLAC</strong>: verlustfrei komprimiert.', rec:'Empfohlen: <strong>MP3</strong>.' },
         channels: { title:'Mikrofonkanäle', body:'Mono (1) oder Stereo (2). Das KI-Modell konvertiert immer zu Mono.', rec:'Empfohlen: <strong>Mono</strong>.' },
         database_lang: { title:'Artensprache', body:'Sprache für die Artnamen in der Datenbank. Unabhängig von der Oberflächensprache.', rec:'Wählen Sie Ihre bevorzugte Sprache.' },
-        image_provider: { title:'Bildquelle', body:'<strong>Wikipedia</strong>: kostenlos. <strong>Flickr</strong>: mehr Vielfalt, API-Schlüssel nötig.', rec:'Empfohlen: <strong>Flickr</strong>.' },
-        birdweather: { title:'BirdWeather Station ID', body:'Ihre BirdWeather-Stations-ID. Leer = deaktiviert.', rec:'Optional aber empfohlen.' },
+        birdweather: { title:'BirdWeather', body:'Teilt Ihre Erkennungen auf <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Das Feld nimmt zwei Arten von Werten an:<br><br><strong>Die Nummer</strong> (z. B. 1234, in der Adresse Ihrer Station sichtbar) zeigt den Link und die Statistik der Station, erlaubt aber kein Hochladen.<br><br><strong>Das Token</strong> Ihrer Station erlaubt das Hochladen Ihrer Erkennungen. Halten Sie es geheim: Es lädt in Ihrem Namen hoch.<br><br>Steht bereits ein Token in der Datei der Engine (config.toml), wird dieses zum Hochladen verwendet: Hier genügt die Nummer.<br><br><strong>Leer</strong>: Es wird nichts angezeigt.', rec:'Optional.' },
         birdweather_min_conf: { title:'BirdWeather Konfidenzschwelle', body:'Schwelle nur für den BirdWeather-Upload — die lokale Datenbank ist nicht betroffen. Erkennungen unterhalb dieses Wertes werden gespeichert, aber nicht hochgeladen. Leer oder 0 = deaktiviert.', rec:'0.50 ist ein guter Ausgangspunkt.' },
         ebird: { title:'eBird API-Schlüssel', body:'Persönlicher Schlüssel zur Abfrage der eBird-Regionalliste (~25 km Radius, letzte 30 Tage). Wird für Seltenheitserkennung verwendet. Schlüssel holen: <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a>. Leer = lokale Heuristik nach 30 Tagen Daten.', rec:'Empfohlen für genaue Seltenheitserkennung, besonders außerhalb Europas.' },
-        rtsp: { title:'RTSP-Stream', body:'Externe RTSP-Audio-URL. Leer = lokales Mikrofon.', rec:'Leer lassen, außer bei Netzwerkmikrofon.' },
         full_disk: { title:'Festplatte voll', body:'<strong>Purge</strong>: älteste Aufnahmen automatisch löschen. <strong>Keep</strong>: Aufnahme stoppen.', rec:'Empfohlen: <strong>Purge</strong>.' },
         purge_threshold: { title:'Bereinigungsschwelle (%)', body:'Festplattennutzung, ab der automatisch bereinigt wird (50–99%).', rec:'Empfohlen: <strong>90–95%</strong>.' },
         max_files: { title:'Max. Dateien pro Art', body:'Maximale Audiodateien pro Art (0 = unbegrenzt).', rec:'Empfohlen: <strong>0</strong> oder <strong>100–500</strong>.' },
@@ -1533,7 +1528,8 @@ const app = createApp({
             ⚠️ Zu kurz: Fehlalarme kommen durch. Zu lang: echte Gesänge zwischen zwei Bellen können verpasst werden.`,
           rec: 'Bei Hund oder lauten Nachbarn: aktivieren, Schwellenwert <strong>0,50</strong>, Cooldown <strong>15–30 s</strong>.'
         },
-        site_name: { title:'Standortname', body:'Name im Header und auf BirdWeather.', rec:'Ihr Ort oder Gartenname.' },
+        site_brand: { title:'Hauptname', body:'Großer Titel oben auf jeder Seite. Standard: BirdStation.', rec:'Der Name Ihres Projekts oder Ihrer Station.' },
+        site_name: { title:'Standortname', body:'Wird unter dem Titel oben auf jeder Seite angezeigt.', rec:'Ihr Ort oder Gartenname.' },
         latitude: { title:'Breitengrad', body:'GPS-Breitengrad (4 Dezimalstellen). Für den MData-Geofilter.', rec:'Google Maps verwenden.' },
         longitude: { title:'Längengrad', body:'GPS-Längengrad (4 Dezimalstellen). Für den MData-Geofilter.', rec:'Google Maps verwenden.' },
         elevation: { title:'Höhe', body:'Stationshöhe in Metern. Im Header angezeigt. Nicht vom Erkennungsmodell genutzt.', rec:'Suchen Sie Ihren Ort auf <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a>.' },
@@ -1571,11 +1567,9 @@ const app = createApp({
         audio_format: { title:'Audioformaat', body:'<strong>MP3</strong>: goede compressie. <strong>WAV</strong>: lossless, 10× groter. <strong>FLAC</strong>: lossless gecomprimeerd.', rec:'Aanbevolen: <strong>MP3</strong>.' },
         channels: { title:'Microfoonkanalen', body:'Mono (1) of Stereo (2). Het AI-model converteert altijd naar mono.', rec:'Aanbevolen: <strong>Mono</strong>.' },
         database_lang: { title:'Soortnaamtaal', body:'Taal voor soortnamen in de database. Onafhankelijk van de interfacetaal.', rec:'Kies uw voorkeurstaal.' },
-        image_provider: { title:'Afbeeldingsbron', body:'<strong>Wikipedia</strong>: gratis. <strong>Flickr</strong>: meer variatie, API-sleutel nodig.', rec:'Aanbevolen: <strong>Flickr</strong>.' },
-        birdweather: { title:'BirdWeather Station ID', body:'Uw BirdWeather station-ID. Leeg = uitgeschakeld.', rec:'Optioneel maar aanbevolen.' },
+        birdweather: { title:'BirdWeather', body:'Deelt uw detecties op <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Dit veld aanvaardt twee soorten waarden:<br><br><strong>Het nummer</strong> (bijvoorbeeld 1234, zichtbaar in het adres van uw station) toont de link en de statistieken van het station, maar kan niets verzenden.<br><br><strong>Het token</strong> van uw station maakt het verzenden van uw detecties mogelijk. Houd het geheim: het verzendt in uw naam.<br><br>Staat er al een token in het bestand van de engine (config.toml), dan wordt dat gebruikt om te verzenden: hier volstaat het nummer.<br><br><strong>Leeg</strong>: er wordt niets getoond.', rec:'Optioneel.' },
         birdweather_min_conf: { title:'BirdWeather betrouwbaarheidsdrempel', body:'Drempel uitsluitend voor de BirdWeather upload — beïnvloedt de lokale database niet. Detecties onder deze waarde worden bewaard maar niet verzonden. Leeg of 0 = uitgeschakeld.', rec:'0.50 is een goed startpunt.' },
         ebird: { title:'eBird API-sleutel', body:'Persoonlijke sleutel om de eBird regionale checklist op te vragen (~25 km straal, laatste 30 dagen). Gebruikt voor zeldzaamheidsdetectie. Sleutel ophalen: <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a>. Leeg = lokale fallback na 30 dagen data.', rec:'Aanbevolen voor nauwkeurige zeldzaamheidsdetectie, vooral buiten Europa.' },
-        rtsp: { title:'RTSP-stream', body:'Externe RTSP-audio-URL. Leeg = lokale microfoon.', rec:'Leeg laten tenzij netwerkmicrofoon.' },
         full_disk: { title:'Schijf vol', body:'<strong>Purge</strong>: oudste opnames verwijderen. <strong>Keep</strong>: opname stoppen.', rec:'Aanbevolen: <strong>Purge</strong>.' },
         purge_threshold: { title:'Opruimdrempel (%)', body:'Schijfgebruik waarbij automatisch opgeruimd wordt (50–99%).', rec:'Aanbevolen: <strong>90–95%</strong>.' },
         max_files: { title:'Max bestanden per soort', body:'Maximum audiobestanden per soort (0 = onbeperkt).', rec:'Aanbevolen: <strong>0</strong> of <strong>100–500</strong>.' },
@@ -1602,7 +1596,8 @@ const app = createApp({
             ⚠️ Te kort: valse positieven glippen door. Te lang: echte zangen tussen twee blaffen kunnen gemist worden.`,
           rec: 'Bij hond of luide buren: inschakelen, drempel <strong>0,50</strong>, cooldown <strong>15–30 s</strong>.'
         },
-        site_name: { title:'Locatienaam', body:'Naam in de header en op BirdWeather.', rec:'Uw locatie of tuinnaam.' },
+        site_brand: { title:'Hoofdnaam', body:'Grote titel bovenaan elke pagina. Standaard: BirdStation.', rec:'De naam van uw project of station.' },
+        site_name: { title:'Locatienaam', body:'Wordt onder de titel bovenaan elke pagina getoond.', rec:'Uw locatie of tuinnaam.' },
         latitude: { title:'Breedtegraad', body:'GPS-breedtegraad (4 decimalen). Voor het MData-geofilter.', rec:'Gebruik Google Maps.' },
         longitude: { title:'Lengtegraad', body:'GPS-lengtegraad (4 decimalen). Voor het MData-geofilter.', rec:'Gebruik Google Maps.' },
         elevation: { title:'Hoogte', body:'Stationshoogte in meter. Weergegeven in de header. Niet gebruikt door het detectiemodel.', rec:'Zoek je locatie op <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a>.' },
@@ -2626,53 +2621,6 @@ const app = createApp({
     });
 
 
-    // ── Telemetry opt-in ────────────────────────────────────────
-    const telemetryStatus = reactive({ enabled: false, stationId: null, stationName: '' });
-    const telemetryLoading = ref(true);
-    const telemetryName = ref('');
-    const telemetryJoining = ref(false);
-    fetch(`${API}/telemetry/status`).then(r => r.json()).then(d => {
-      Object.assign(telemetryStatus, d);
-      telemetryName.value = d.stationName || '';
-    }).catch(() => {}).finally(() => { telemetryLoading.value = false; });
-
-    async function enableTelemetry() {
-      telemetryJoining.value = true;
-      try {
-        const res = await fetch(`${API}/telemetry/register`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ stationName: telemetryName.value.trim() })
-        });
-        const d = await res.json();
-        if (d.ok) {
-          telemetryStatus.enabled = true;
-          telemetryStatus.stationId = d.stationId;
-          telemetryStatus.stationName = telemetryName.value.trim();
-        }
-      } catch(e) { console.error(e); }
-      telemetryJoining.value = false;
-    }
-    async function disableTelemetry() {
-      await fetch(`${API}/telemetry/disable`, { method: 'POST', headers: authHeaders() });
-      telemetryStatus.enabled = false;
-    }
-
-    // Anonymous usage pings (opt-out)
-    const anonPingsEnabled = ref(true);
-    fetch(`${API}/telemetry/anonymous-pings`).then(r => r.json()).then(d => {
-      anonPingsEnabled.value = d.enabled !== false;
-    }).catch(() => {});
-
-    async function toggleAnonPings(enabled) {
-      anonPingsEnabled.value = enabled;
-      try {
-        await fetch(`${API}/telemetry/anonymous-pings`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
-          body: JSON.stringify({ enabled })
-        });
-      } catch(e) { console.error(e); }
-    }
-
     // Trigger for the shell-level power modal (icon in header).
     // We keep a "Manage power…" button in Settings → Station as a
     // second discoverable entry point.
@@ -2793,7 +2741,7 @@ const app = createApp({
       notifGlobalEnabled, toggleNotifGlobal, saveNotifSettings, notifSaveMsg, notifSaveErr, terminalKey,
       digestPreview, digestSendNow, digestMsg, digestErr, digestPreviewText,
       mqttMinConfPct, testingMqtt, mqttMsg, mqttErr, testMqtt,
-      authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, saveAuthCreds,
+      authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview, onRangePreviewDebounced,
       agConf, agState, loadAgState,
       dbTables, dbSelectedTable, dbSchema, dbSql, dbSqlWarning, dbColumns, dbRows, dbLoading, dbError, dbExecTime,
@@ -2808,8 +2756,6 @@ const app = createApp({
       backupGroups, backupFields, backupContent, toggleBackupContent, bkpSizeText, bkpSizeNote, bkpTotal, bkpCopies, bkpCopyBytes, bkpNextBytes, bkpNewFilesToo, bkpBackText, bkpFree, bkpMissing, testBackup, saveBackupClick, bkpSaving, bkpSaved, runBackup, stopBackup,
       fmtDateTimeFull,
       tabComponents,
-      telemetryStatus, telemetryLoading, telemetryName, telemetryJoining, enableTelemetry, disableTelemetry,
-      anonPingsEnabled, toggleAnonPings,
       openPower, openWizard,
       tftStatus, tftInstalling, tftInstallMsg, tftInstallErr, tftInstallCmds,
       tftConfirmInstall, loadTftStatus, runTftInstall, tftServiceAction,
@@ -2822,21 +2768,22 @@ const app = createApp({
       effDateFormat: fmt.effDateFormat, effWeekStart: fmt.effWeekStart,
     };
     // ── Station map (Leaflet) ──────────────────────────────────────
-    let _stationMap = null, _stationMarker = null, _leafletLoaded = false;
+    let _stationMap = null, _stationMarker = null, _leaflet = null;
+    const mapOffline = ref(false);
 
     function _loadLeaflet() {
-      if (_leafletLoaded) return Promise.resolve();
-      return new Promise((resolve, reject) => {
+      return _leaflet || (_leaflet = new Promise((resolve, reject) => {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        document.head.appendChild(link);
+        link.href = 'vendor/leaflet/leaflet.css';
         const script = document.createElement('script');
-        script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-        script.onload = () => { _leafletLoaded = true; resolve(); };
-        script.onerror = (e) => reject(new Error('Leaflet script failed to load from unpkg.com (network blocked?)'));
-        document.head.appendChild(script);
-      });
+        script.src = 'vendor/leaflet/leaflet.js';
+        script.onload = resolve;
+        script.onerror = () => { _leaflet = null; reject(new Error('leaflet.js not loaded')); };
+        // Leaflet reads the path of its pictures from the style sheet.
+        link.onload = link.onerror = () => document.head.appendChild(script);
+        document.head.appendChild(link);
+      }));
     }
 
     function _waitForElement(id, timeoutMs = 15000) {
@@ -2852,51 +2799,87 @@ const app = createApp({
       });
     }
 
+    function _position() {
+      const lat = parseFloat(conf.LATITUDE), lon = parseFloat(conf.LONGITUDE);
+      return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
+    }
+
     async function initStationMap() {
-      try { await _loadLeaflet(); } catch (e) { console.warn('[station-map] Leaflet failed to load:', e); return; }
-      if (typeof L === 'undefined') { console.warn('[station-map] Leaflet global L not defined after load'); return; }
+      try { await _loadLeaflet(); } catch (e) { console.warn('[station-map]', e.message); mapOffline.value = true; return; }
       const el = await _waitForElement('station-map');
-      if (!el) { console.warn('[station-map] #station-map element never appeared after 15s'); return; }
-      if (_stationMap) return;
-      const lat = parseFloat(conf.LATITUDE) || 50.5;
-      const lon = parseFloat(conf.LONGITUDE) || 4.5;
-      _stationMap = L.map(el).setView([lat, lon], conf.LATITUDE ? 14 : 6);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      if (!el || _stationMap) return;
+      const pos = _position();
+      _stationMap = L.map(el).setView(pos || [48, 8], pos ? 14 : 4);
+      const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap', maxZoom: 19
-      }).addTo(_stationMap);
-      _stationMarker = L.marker([lat, lon], { draggable: true }).addTo(_stationMap);
+      });
+      let seen = false;
+      tiles.on('tileload', () => { seen = true; mapOffline.value = false; });
+      tiles.on('tileerror', () => { if (!seen) mapOffline.value = true; });
+      tiles.addTo(_stationMap);
+      // Only dragging the marker moves the station: a click on the map used to,
+      // and it took no more than that to change the position by accident.
+      _stationMarker = L.marker(pos || [48, 8], { draggable: true, alt: t('set_tab_station') }).addTo(_stationMap);
       _stationMarker.on('dragend', () => {
-        const p = _stationMarker.getLatLng();
+        const p = _stationMarker.getLatLng().wrap();
         conf.LATITUDE = p.lat.toFixed(4);
         conf.LONGITUDE = p.lng.toFixed(4);
       });
-      _stationMap.on('click', (e) => {
-        _stationMarker.setLatLng(e.latlng);
-        conf.LATITUDE = e.latlng.lat.toFixed(4);
-        conf.LONGITUDE = e.latlng.lng.toFixed(4);
-      });
       // Leaflet computes tile layout from the container's current size;
       // invalidate once the layout has settled so tiles render correctly.
-      setTimeout(() => _stationMap && _stationMap.invalidateSize(), 200);
+      setTimeout(() => _stationMap.invalidateSize(), 200);
     }
 
-    function updateMapFromInputs() {
-      if (!_stationMap || !_stationMarker) return;
-      const lat = parseFloat(conf.LATITUDE), lon = parseFloat(conf.LONGITUDE);
-      if (isFinite(lat) && isFinite(lon)) {
-        _stationMarker.setLatLng([lat, lon]);
-        _stationMap.setView([lat, lon], _stationMap.getZoom());
-      }
-    }
+    // The marker follows the fields, whatever changed them: typing, Cancel,
+    // "My location", a reload. Typing gets a moment to finish.
+    let _mapTimer = null;
+    watch(() => [conf.LATITUDE, conf.LONGITUDE], () => {
+      clearTimeout(_mapTimer);
+      _mapTimer = setTimeout(() => {
+        const pos = _position();
+        if (!_stationMap || !pos) return;
+        _stationMarker.setLatLng(pos);
+        if (!_stationMap.getBounds().contains(pos)) _stationMap.setView(pos, Math.max(_stationMap.getZoom(), 12));
+      }, 400);
+    });
 
+    const canGeolocate = window.isSecureContext && 'geolocation' in navigator;
+    const geoBusy = ref(false), geoError = ref('');
     function geolocateMe() {
-      if (!navigator.geolocation) return;
+      geoBusy.value = true; geoError.value = '';
       navigator.geolocation.getCurrentPosition((pos) => {
+        geoBusy.value = false;
         conf.LATITUDE = pos.coords.latitude.toFixed(4);
         conf.LONGITUDE = pos.coords.longitude.toFixed(4);
-        updateMapFromInputs();
-      });
+      }, (e) => {
+        geoBusy.value = false;
+        geoError.value = t(e.code === 1 ? 'set_geo_denied' : 'set_geo_failed');
+      }, { enableHighAccuracy: true, timeout: 15000 });
     }
+
+    // ── Station tab: small helpers ─────────────────────────────────
+    const languageOptions = computed(() => {
+      let names = null;
+      try { names = new Intl.DisplayNames([lang.value], { type: 'language' }); } catch {}
+      const codes = new Set([...languages.value, conf.DATABASE_LANG].filter(Boolean));
+      return [...codes].map(code => {
+        let name = code;
+        try { name = (names && names.of(code.replace('_', '-'))) || code; } catch {}
+        return { code, name: name.charAt(0).toUpperCase() + name.slice(1) };
+      }).sort((a, b) => a.name.localeCompare(b.name, lang.value));
+    });
+
+    const bwUploads = ref(false);          // what the engine does, from the server
+    async function loadBwUploads() {
+      try { bwUploads.value = !!(await fetch(API + '/birdweather/status').then(r => r.json())).uploads; } catch {}
+    }
+    const bwState = computed(() => {
+      if (!_saved.conf || !_same(_saved.conf.BIRDWEATHER_ID, conf.BIRDWEATHER_ID)) return '';   // being edited
+      return bwUploads.value ? 'sending' : conf.BIRDWEATHER_ID ? 'number' : '';
+    });
+
+    const powerHint = ref('');
+    fetch(API + '/power').then(r => r.json()).then(d => { powerHint.value = d.hint || ''; }).catch(() => {});
 
     // Init map when station tab is opened
     const _origSwitch = switchTab;
@@ -2908,8 +2891,7 @@ const app = createApp({
     }
     // Replace switchTab
     settingsCtx.switchTab = switchTabWithMap;
-    settingsCtx.updateMapFromInputs = updateMapFromInputs;
-    settingsCtx.geolocateMe = geolocateMe;
+    Object.assign(settingsCtx, { geolocateMe, languageOptions, bwUploads, bwState, powerHint, mapOffline, canGeolocate, geoBusy, geoError });
 
     // ── Alert history ────────────────────────────────────────────────────
     const alertHistory = reactive({

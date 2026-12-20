@@ -37,8 +37,7 @@ What's different from BirdNET-Pi (which it's compatible with):
 Stack: Node.js + better-sqlite3, Vue 3 Composition API, Chart.js + ECharts,
 Python inference engine, no build step.
 
-It's MIT, designed to install in under 30 minutes on a fresh Pi. There's a
-community map of live stations: https://ernens.github.io/birdash-network/
+It's MIT, designed to install in under 30 minutes on a fresh Pi.
 
 Repo: https://github.com/ernens/birdash
 ```
@@ -89,7 +88,6 @@ Setup is a single script — under 30 min on a fresh Pi.
 [Live spectrogram GIF] (image)
 
 Repo: https://github.com/ernens/birdash
-Live station map: https://ernens.github.io/birdash-network/
 
 Happy to answer questions!
 ```
@@ -112,7 +110,7 @@ just BirdNET-Pi's basic UI — something that could compare two models, show
 weather correlations, and feel like a real dashboard rather than a logger.
 
 **What it is:** BirdStation runs on a Raspberry Pi 3/4/5. Standalone — no
-cloud dependency. Optional opt-in network for a community map of stations.
+cloud dependency.
 
 **Highlights for self-hosters:**
 - Single Node.js process + Python worker, ~150MB RAM idle
@@ -120,17 +118,15 @@ cloud dependency. Optional opt-in network for a community map of stations.
 - Auto-update flow built in (in-app trigger, no SSH)
 - Backup support (rsync to NAS / USB / S3)
 - Service worker = full offline PWA
-- All data stays on your Pi unless you opt into the community network
+- All data stays on your Pi unless you set up a service that shares it
 - Health dashboard with services control, logs, restart from UI
 
-**Privacy:** anonymous pings (Pi model + country, no GPS/UUID) by default,
-fully disableable. Community map opt-in only.
+**Privacy:** no telemetry, no account.
 
 **Stack:** Node 18+, Vue 3 (vendored, edit-and-reload), Python inference,
 SQLite, Caddy.
 
 Repo: https://github.com/ernens/birdash
-Live map: https://ernens.github.io/birdash-network/
 
 MIT, contributions welcome.
 ```
@@ -173,7 +169,6 @@ if you already have that.
 [Screenshots]
 
 Repo: https://github.com/ernens/birdash
-Live map of registered stations: https://ernens.github.io/birdash-network/
 
 Curious what species you're picking up — drop a screenshot in the comments!
 ```
@@ -233,7 +228,7 @@ https://github.com/ernens/birdash
 **Line to add (alphabetical position)** :
 
 ```markdown
-- [BirdStation](https://github.com/ernens/birdash) - Real-time bird detection dashboard for Raspberry Pi with BirdNET + Perch V2 dual-model inference, weather correlation, live spectrogram, 4 languages. ([Demo Network](https://ernens.github.io/birdash-network/), [Source Code](https://github.com/ernens/birdash)) `MIT` `Nodejs/Vue/Python`
+- [BirdStation](https://github.com/ernens/birdash) - Real-time bird detection dashboard for Raspberry Pi with BirdNET + Perch V2 dual-model inference, weather correlation, live spectrogram, 4 languages. ([Source Code](https://github.com/ernens/birdash)) `MIT` `Nodejs/Vue/Python`
 ```
 
 **PR title** : `Add BirdStation`
@@ -251,7 +246,7 @@ to explore detections.
 ## Why selfhosted?
 
 - All data stays on the user's Pi (no cloud dependency)
-- Optional opt-in community network with anonymous data only
+- No telemetry, no account
 - Auto-update flow built-in (no SSH needed)
 - Backup support to NAS/USB/S3
 - ~150MB RAM idle, runs comfortably on Pi 3
@@ -266,7 +261,6 @@ to explore detections.
 
 - README: https://github.com/ernens/birdash/blob/main/README.md
 - Screenshots: 30+ in https://github.com/ernens/birdash/tree/main/screenshots
-- Live demo: https://ernens.github.io/birdash-network/
 
 Let me know if a different category fits better — I think "IoT / Smart Home"
 because it bridges sensor + dashboard, but "Science and Education" could

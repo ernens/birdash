@@ -26,7 +26,6 @@ Raspberry Pi 5 + SSD
 │   ├── Live-Spektrogramm (PCM + MP3-Stream)
 │   ├── Push-Benachrichtigungen via Apprise (100+ Dienste)
 │   ├── Worker-Thread für What's New (nicht-blockierend)
-│   ├── Community-Telemetrie (Supabase, Opt-in)
 │   └── Bug-Meldung (GitHub Issues)
 │
 ├── Caddy (Reverse-Proxy :80)
@@ -42,7 +41,6 @@ Raspberry Pi 5 + SSD
 | **Birdash** | Node.js + better-sqlite3 | REST-API, 18 Vue-3-Seiten, Cache, Aggregate |
 | **Caddy** | Go | Reverse-Proxy HTTPS, Gzip, statische Dateien |
 | **SQLite** | C | Erkennung, Validierung, Taxonomie |
-| **Supabase** | PostgreSQL | Community-Netzwerk (Opt-in-Telemetrie) |
 
 ### Audio-Pipeline
 

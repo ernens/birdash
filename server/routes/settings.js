@@ -70,19 +70,29 @@ function handle(req, res, pathname, ctx) {
           const validated = {};
           const { write, broken } = secrets.resolveMasked(updates, await parseBirdnetConf());
           const errors = broken.map(k => `${k}: enter the hidden part again`);
+          const rejected = [...broken];
           for (const [key, val] of Object.entries(write)) {
             if (!SETTINGS_VALIDATORS[key]) { if (key !== '__v_skip' && !key.startsWith('_')) console.warn('[settings] Unknown key ignored:', key); continue; }
             // birdnet.conf is line-based: a newline would add a setting of its own.
             // null passes every numeric check below (isNaN(null) is false).
             if (val === null || typeof val === 'object' || /[\r\n\0]/.test(String(val)) || !SETTINGS_VALIDATORS[key](val)) {
               errors.push(`Invalid value for ${key}: ${val}`);
+              rejected.push(key);
+              continue;
+            }
+            // Without credentials the server cannot ask for any: it would stay
+            // open to everyone while the page says "protected".
+            if (key === 'AUTH_MODE' && val !== 'off' && val !== _auth.getConfig().mode
+                && !(_auth.getConfig().username && _auth.getConfig().passwordHash)) {
+              errors.push('AUTH_MODE: set a username and password first');
+              rejected.push(key);
               continue;
             }
             validated[key] = val;
           }
           if (errors.length > 0 && Object.keys(validated).length === 0) {
             res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: errors.join('; ') }));
+            res.end(JSON.stringify({ error: errors.join('; '), rejected }));
             return;
           }
           // Snapshot the values that drive side-effect reloads BEFORE we
@@ -121,6 +131,7 @@ function handle(req, res, pathname, ctx) {
             updated: Object.keys(validated),
             etag: newEtag,
             warnings: errors.length ? errors : undefined,
+            rejected: rejected.length ? rejected : undefined,
           }));
         } catch(e) {
           console.error('[settings]', e.message);

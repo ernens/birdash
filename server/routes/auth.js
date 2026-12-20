@@ -8,6 +8,7 @@
  */
 
 const _auth = require('../lib/auth');
+const safeConfig = require('../lib/safe-config');
 
 function _readBody(req) {
   return new Promise((resolve, reject) => {
@@ -145,11 +146,19 @@ function handle(req, res, pathname, ctx) {
         // When changing an existing password, require either a valid
         // session or the current password.
         if (!req.user) {
+          // Same limit as the login page: this route checks the password too.
+          if (!_auth.checkLoginRate(req)) {
+            res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '60' });
+            res.end(JSON.stringify({ error: 'too_many_attempts', retryAfterSeconds: 60 }));
+            return;
+          }
           if (!currentPassword || !(await _auth.verifyPassword(currentPassword, conf.passwordHash))) {
-            res.writeHead(401, { 'Content-Type': 'application/json' });
+            // Not 401: pages answer that one by going to the login page.
+            res.writeHead(403, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'current_password_required' }));
             return;
           }
+          _auth.resetLoginRate(req);
         }
       }
       if (typeof username !== 'string' || !/^[A-Za-z0-9_.\-]+$/.test(username) || username.length < 1 || username.length > 64) {
@@ -164,11 +173,15 @@ function handle(req, res, pathname, ctx) {
         res.end(JSON.stringify({ error: 'invalid_password', message: e.message }));
         return;
       }
-      const { writeBirdnetConf } = ctx;
+      const { writeBirdnetConf, BIRDNET_CONF } = ctx;
+      // The settings page tracks the version of this file: tell it which version
+      // we replaced and which one we wrote, or its next save would be refused.
+      const before = await safeConfig.etagOfFile(BIRDNET_CONF).catch(() => null);
       await writeBirdnetConf({ AUTH_USERNAME: username, AUTH_PASSWORD_HASH: hash });
       await _auth.refreshConfig();
+      const etag = await safeConfig.etagOfFile(BIRDNET_CONF).catch(() => null);
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true }));
+      res.end(JSON.stringify({ ok: true, before, etag }));
     })();
     return true;
   }

@@ -12,7 +12,7 @@ const fs   = require('fs');
 const { BIRDNET_CONF, BIRDNET_DIR, ALLOWED_SERVICES, SETTINGS_VALIDATORS,
         parseBirdnetConf, writeBirdnetConf, execCmd } = require('./lib/config');
 const { db, dbWrite, birdashDb, taxonomyDb, SONGS_DIR,
-        EBIRD_API_KEY, EBIRD_REGION, BW_STATION_ID,
+        EBIRD_API_KEY, BW_STATION_ID,
         aggregates, refreshRejected, refreshTaxonomy, closeAll: closeAllDbs } = require('./lib/db');
 const _alerts        = require('./lib/alerts');
 const _backupRoutes  = require('./routes/backup');
@@ -33,10 +33,8 @@ const _comparisonRoutes = require('./routes/comparison');
 const _updateRoutes  = require('./routes/updates');
 const _changelogRoutes = require('./routes/changelog');
 const _bugReportRoutes = require('./routes/bug-report');
-const _telemetryRoutes = require('./routes/telemetry');
 const _powerRoutes   = require('./routes/power');
 const _tftDisplayRoutes = require('./routes/tft-display');
-const _telemetry = require('./lib/telemetry');
 const _notifWatcher = require('./lib/notification-watcher');
 const _weatherWatcher = require('./lib/weather-watcher');
 const _weatherPrefetch = require('./lib/weather-prefetch');
@@ -65,8 +63,8 @@ const PORT    = process.env.BIRDASH_PORT || 7474;
 const API_TOKEN = process.env.BIRDASH_API_TOKEN || '';
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
-  "style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com",
+  "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net",
   "img-src 'self' blob: data: https://upload.wikimedia.org https://live.staticflickr.com https://images.unsplash.com https://inaturalist-open-data.s3.amazonaws.com",
   "connect-src 'self'",
@@ -227,8 +225,6 @@ setTimeout(() => {
   } catch(e) { console.error('[BIRDASH] Aggregate error:', e.message); }
   aggregates.startPeriodicRefresh(dbWrite);
 }, 2000);
-// Telemetry: opt-in daily reports to Supabase
-_telemetry.startDailyCron(db, parseBirdnetConf);
 // Notification watcher: polls detections, sends via Apprise
 _notifWatcher.start(db, parseBirdnetConf, ebirdFreq);
 // Weather watcher: hourly Open-Meteo snapshots so detections can show
@@ -270,7 +266,7 @@ const _routeCtx = {
   ALLOWED_SERVICES, BIRDNET_DIR, validateQuery,
   photoCacheKey: _photoRoutes.photoCacheKey, PHOTO_CACHE_DIR: _photoRoutes.PHOTO_CACHE_DIR,
   writeBirdnetConf, SETTINGS_VALIDATORS, BIRDNET_CONF, _alerts,
-  EBIRD_API_KEY, EBIRD_REGION, BW_STATION_ID,
+  EBIRD_API_KEY, BW_STATION_ID,
 };
 
 // ── HTTP server ──────────────────────────────────────────────────────────────
@@ -367,7 +363,6 @@ const server = http.createServer((req, res) => {
   if (_updateRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_changelogRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_bugReportRoutes.handle(req, res, pathname, _routeCtx)) return;
-  if (_telemetryRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_powerRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_tftDisplayRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_metricsRoutes.handle(req, res, pathname, _routeCtx)) return;
@@ -415,7 +410,6 @@ function gracefulShutdown() {
   _backupRoutes.shutdown();
   _audioRoutes.shutdown();
   _whatsNewRoutes.shutdown();
-  _telemetry.stopDailyCron();
   _notifWatcher.stop();
   _weatherWatcher.stop();
   _weatherPrefetch.stop();

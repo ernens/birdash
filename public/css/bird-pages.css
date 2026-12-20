@@ -3196,6 +3196,38 @@
       .bkp-row { grid-template-columns:auto minmax(0,1fr) auto; }
       .bkp-row-what { grid-column:2 / -1; grid-row:2; }
     }
+    /* Station settings */
+    .st { display:flex; flex-direction:column; gap:1rem; }
+    .st .card { margin:0; }
+    .st-sub { display:flex; align-items:center; margin:1.1rem 0 .2rem; font-family:inherit; font-size:.92rem; font-weight:600; color:var(--text-main); letter-spacing:normal; }
+    .section-title + .st-sub { margin-top:0; }
+    .st p.bkp-hint { margin:.2rem 0 .5rem; }
+    .st .st-note { padding:.5rem .7rem; border-left:3px solid var(--warning,#c8a84b); border-radius:6px; background:var(--bg-deep); color:var(--text-main); }
+    .st-map-box { position:relative; margin-top:.6rem; }
+    /* Its own stacking context: Leaflet's layers must stay under the menus. */
+    .st-map { height:300px; isolation:isolate; border:1px solid var(--border); border-radius:8px; background:var(--bg-deep); }
+    .st-map-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; margin:0; padding:1.5rem; border-radius:8px; background:var(--bg-deep); color:var(--text-muted); font-size:.85rem; text-align:center; }
+    .st-coords { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; }
+    .st-prefs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.8rem; }
+    .st-coords label, .st-prefs label { display:block; margin-bottom:.25rem; font-size:.85rem; font-weight:500; color:var(--text-secondary); }
+    .st-coords .set-input, .st-prefs .set-select { width:100%; max-width:none; }
+    .st-geo { margin-top:.7rem; }
+    .st-unit { display:flex; align-items:center; gap:.4rem; color:var(--text-muted); font-size:.85rem; }
+    .st-link { display:inline-flex; align-items:center; gap:.35rem; margin-top:.4rem; font-size:.82rem; color:var(--accent); text-decoration:none; overflow-wrap:anywhere; }
+    .st-link:hover { text-decoration:underline; }
+    .st-action { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.5rem 0; font-size:.88rem; }
+    .st-action > :first-child { min-width:0; overflow-wrap:anywhere; }
+    .st-action > button { flex:none; }
+    .st-action + .st-action { margin-top:.4rem; padding-top:.9rem; border-top:1px solid var(--border); }
+    .st-action code { display:block; margin-top:.3rem; padding:.4rem .6rem; border-radius:6px; background:var(--bg-deep); font-size:.75rem; overflow-wrap:anywhere; }
+    .st-buttons { display:flex; justify-content:flex-end; gap:.6rem; margin-top:.6rem; }
+    .st-mode { display:flex; align-items:flex-start; gap:.6rem; }
+    .st-mode input { flex:none; width:18px; height:18px; margin:.1rem 0 0; accent-color:var(--accent); }
+    .st-mode strong { font-size:.88rem; }
+    .st-mode small { display:block; margin-top:.15rem; font-size:.78rem; color:var(--text-muted); }
+    .st-mode.is-off { opacity:.55; cursor:not-allowed; }
+    .st .st-open { margin:0 0 .8rem; font-size:.88rem; }
+    @media(max-width:600px) { .st-action { flex-wrap:wrap; } }
     /* Tab navigation (same as system.html) */
     .set-tabs{display:flex;gap:.25rem;padding:.25rem;background:var(--bg-card2);border-radius:.5rem;margin-bottom:1.25rem;overflow-x:auto;}
     .set-tab-btn{display:flex;align-items:center;gap:.35rem;padding:.5rem .9rem;border:none;background:transparent;color:var(--text-muted);font-size:.82rem;font-family:inherit;cursor:pointer;border-radius:.4rem;transition:all .2s;white-space:nowrap;}

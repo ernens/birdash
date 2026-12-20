@@ -5,7 +5,7 @@
 [![Vue 3](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vue.js)](https://vuejs.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-Modernes Vogelerkennungs-Dashboard und Engine für Raspberry Pi 5. Eigenständige Dual-Modell-Architektur mit BirdNET V2.4 + Perch V2. Community-Netzwerk mit Live-Stationskarte. Anpassbarer Stationsname und Branding.
+Modernes Vogelerkennungs-Dashboard und Engine für Raspberry Pi 5. Eigenständige Dual-Modell-Architektur mit BirdNET V2.4 + Perch V2. Anpassbarer Stationsname und Branding.
 
 > [English](README.md) | [Français](README.fr.md) | [Nederlands](README.nl.md) | [Contributing](CONTRIBUTING.md)
 
@@ -126,7 +126,6 @@ Raspberry Pi 5 + SSD
 │   ├── Live-Spektrogramm (PCM + MP3-Stream)
 │   ├── Push-Benachrichtigungen via Apprise (100+ Dienste)
 │   ├── Erkennungsprüfung + Auto-Flagging
-│   ├── Telemetrie (Opt-in Supabase)
 │   └── In-App-Bug-Reporting (GitHub Issues)
 │
 ├── Caddy (Reverse Proxy :80)
@@ -217,12 +216,8 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/scale.svg" width="16" align="top" alt=""> Inter-Kanal-Kalibrierungs-Wizard für duale EM272-Mikrofone
 - <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> Echtzeit-VU-Meter via SSE
 
-### Community-Netzwerk
-- <img src="docs/icons/radio.svg" width="16" align="top" alt=""> **BirdStation Network** — Opt-in-Community von Stationen, die tägliche Erkennungs-Zusammenfassungen über Supabase teilen
-- <img src="docs/icons/map-pin.svg" width="16" align="top" alt=""> **[Live-Stationskarte](https://ernens.github.io/birdash-network/)** — alle registrierten Stationen auf einer interaktiven dunklen Karte
-- <img src="docs/icons/bug.svg" width="16" align="top" alt=""> **In-App-Bug-Reporting** — sende Issues direkt vom Dashboard-Header an GitHub, mit optionalem Log-Anhang (letzte Stunde der Service-Logs in der Issue enthalten)
-
 ### Einstellungen & System
+- <img src="docs/icons/bug.svg" width="16" align="top" alt=""> **In-App-Bug-Reporting** — sende Issues direkt vom Dashboard-Header an GitHub, mit optionalem Log-Anhang (letzte Stunde der Service-Logs in der Issue enthalten)
 - <img src="docs/icons/wrench.svg" width="16" align="top" alt=""> Vollständige Einstellungs-UI — Modelle (Ein-Klick-BirdNET-Download mit Lizenzakzeptanz), Analyseparameter, Benachrichtigungen, Audio, Backup
 - <img src="docs/icons/map-pin.svg" width="16" align="top" alt=""> **Interaktive GPS-Karte** — Leaflet/OpenStreetMap-Widget in den Stationseinstellungen mit Klick-zum-Setzen, Drag-Marker und Geolokalisierungs-Button
 - <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> Systemzustand — CPU, RAM, Disk, Temperatur, Dienste
@@ -409,27 +404,12 @@ npm run smoke http://biloute.local  # gegen jede beliebige Pi-Station
 npm run screenshots
 ```
 
-## Telemetrie & Privatsphäre
+## Privatsphäre
 
-BirdStation hat zwei unabhängige Telemetrie-Schichten:
-
-**Anonyme Nutzungs-Pings** (Opt-out) — standardmäßig aktiviert, deaktivierbar in Einstellungen → Station:
-- Sendet einen monatlichen Ping mit: `Version`, `Pi-Modell`, `OS`, `Land`
-- **Kein** GPS, UUID, Stationsname, IP oder andere persönliche Daten
-- Install- und Update-Events werden auch erfasst (gleiche anonyme Daten)
-- Hilft uns Adoption zu verfolgen und zu wissen welche Plattformen wir priorisieren sollen
-- Jederzeit deaktivierbar in Einstellungen → Station → "Anonyme Nutzungsstatistik"
-
-**Community-Netzwerk** (Opt-in) — standardmäßig deaktiviert:
-- Registriert Ihre Station auf der [Live-Karte](https://ernens.github.io/birdash-network/) mit GPS + Stationsname
-- Sendet tägliche Erkennungs-Zusammenfassungen (Top-Arten, seltene Arten)
-- Aktivieren in Einstellungen → Station → "Netzwerk beitreten"
-
-Beide Schichten nutzen Supabase mit einem öffentlichen Anon-Key (Write-only RLS). Keine Daten werden gesammelt bevor der Dienst startet, und anonyme Pings können vollständig deaktiviert werden.
+BirdStation sendet keine Nutzungsstatistiken und hat weder Konto noch eigenen Server: Erkennungen und Aufnahmen bleiben auf Ihrem Pi. Geteilt werden sie nur durch das, was Sie selbst einrichten, etwa BirdWeather, Benachrichtigungen, MQTT oder eine Sicherung. Die Position der Station geht für das Wetter an Open-Meteo und, falls Sie einen Schlüssel eingeben, für die regionale Artenliste an eBird.
 
 ## Community
 
-- **[Live-Stationskarte](https://ernens.github.io/birdash-network/)** — alle registrierten BirdStation-Installationen weltweit
 - **[Bug melden](https://github.com/ernens/birdash/issues)** — oder den In-App-Bug-Report-Button (rotes Bug-Icon im Header) verwenden
 - **[Discussions](https://github.com/ernens/birdash/discussions)** — Fragen, Ideen, zeigen Sie Ihr Setup
 

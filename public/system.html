@@ -752,11 +752,7 @@
         <div v-if="!ebird.hasKey" style="font-size:.82rem;color:var(--text-muted);line-height:1.6;">
           {{t('ebird_enable_text')}}
           <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a>
-          {{t('ebird_then_configure')}}<br>
-          <code style="background:var(--bg-deep);padding:.2rem .5rem;border-radius:4px;font-size:.78rem;display:inline-block;margin-top:.4rem;">
-            sudo systemctl edit birdash-api --force
-          </code><br>
-          <span style="font-size:.75rem;color:var(--text-faint);">{{t('ebird_add_env')}} <code>Environment=EBIRD_API_KEY={{t('ebird_your_key')}}</code></span>
+          {{t('ebird_then_configure')}} <a href="settings.html#station" style="color:var(--accent);">{{t('set_open_station')}}</a>.
         </div>
 
         <!-- Loading -->
@@ -790,7 +786,7 @@
             </div>
           </div>
           <div style="text-align:right;margin-top:.5rem;">
-            <a href="https://ebird.org/region/BE/recent-notable" target="_blank" rel="noopener noreferrer"
+            <a :href="`https://ebird.org/region/${ebird.region}/recent-notable`" target="_blank" rel="noopener noreferrer"
                class="btn btn-secondary" style="font-size:.75rem;padding:.25rem .6rem;">
               {{t('ebird_see_on')}} &#8594;
             </a>
@@ -803,7 +799,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
           <div style="display:flex;align-items:center;gap:.6rem;">
             <img src="https://app.birdweather.com/favicon.ico" style="width:20px;height:20px;border-radius:4px;" alt="">
-            <div class="card-title" style="margin:0;">BirdWeather — Station #{{bw.stationId||'?'}}</div>
+            <div class="card-title" style="margin:0;">BirdWeather<template v-if="bw.stationId"> — Station #{{bw.stationId}}</template></div>
           </div>
           <div style="display:flex;align-items:center;gap:.5rem;">
             <div class="fp-quick-btns" v-if="bw.hasStation">
@@ -819,13 +815,7 @@
 
         <!-- Not configured -->
         <div v-if="!bw.hasStation" style="font-size:.82rem;color:var(--text-muted);line-height:1.6;">
-          {{t('bw_add_in')}} <code style="background:var(--bg-deep);padding:.1rem .35rem;border-radius:3px;">birdash-local.js</code> :
-          <code style="display:block;background:var(--bg-deep);padding:.4rem .65rem;border-radius:5px;margin-top:.4rem;font-size:.78rem;">
-            birdweatherStationId: 'YOUR_STATION_ID',
-          </code>
-          <div style="font-size:.72rem;color:var(--text-faint);margin-top:.3rem;">
-            {{t('bw_id_in_url')}} app.birdweather.com/stations/<strong>XXXX</strong>
-          </div>
+          {{t('bw_add_in')}} <a href="settings.html#station" style="color:var(--accent);">{{t('set_open_station')}}</a>.
         </div>
 
         <!-- Loading -->
@@ -1732,7 +1722,7 @@ const app = createApp({
 
     // ── External tab state ────────────────────────────────────────
     const rareLocal = ref({ loading:true, rows:[] });
-    const ebird = ref({ loading:false, error:null, hasKey:true, obs:[], fetchedAt:'' });
+    const ebird = ref({ loading:false, error:null, hasKey:true, obs:[], region:'', fetchedAt:'' });
     const bwPeriod  = ref('day');
     const bwPeriods = computed(() => [
       { label: t('bw_period_today'), val:'day'   },
@@ -1764,22 +1754,22 @@ const app = createApp({
           return;
         }
         if (data.error) {
-          ebird.value = { loading:false, error:data.message || data.error, hasKey:true, obs:[], fetchedAt:'' };
+          ebird.value = { loading:false, error:t('ebird_err_' + (data.error === 'no_position' ? 'position' : 'reach')), hasKey:true, obs:[], fetchedAt:'' };
           return;
         }
 
         // Cross-reference with local species
         const localSpecies = new Set(
-          (await birdQuery(`SELECT com_name AS Com_Name FROM species_stats ORDER BY com_name ASC`)).map(r => r.Com_Name)
+          (await birdQuery(`SELECT sci_name AS Sci_Name FROM species_stats`)).map(r => r.Sci_Name)
         );
 
         const obs = (data.obs || []).map(o => ({
           ...o,
-          localMatch: localSpecies.has(o.comName),
+          localMatch: localSpecies.has(o.sciName),   // names differ by language
         }));
 
         const ts = data.fetchedAt ? new Date(data.fetchedAt).toLocaleTimeString(lang.value, {hour:'2-digit',minute:'2-digit'}) : '';
-        ebird.value = { loading:false, error:null, hasKey:true, obs, fetchedAt: ts };
+        ebird.value = { loading:false, error:null, hasKey:true, obs, region:data.region, fetchedAt: ts };
       } catch(e) {
         ebird.value = { loading:false, error:t('network_error')+' : '+e.message, hasKey:true, obs:[], fetchedAt:'' };
       }
@@ -1795,11 +1785,11 @@ const app = createApp({
           return;
         }
         if (statsData.error) {
-          bw.value = { ...bw.value, loading:false, error:statsData.message || statsData.error };
+          bw.value = { ...bw.value, loading:false, hasStation:true, error:t('bw_err_reach') };
           return;
         }
 
-        const spRes  = await fetch(`${BIRD_CONFIG.apiUrl}/birdweather?endpoint=species&period=${bwPeriod.value}&limit=10&locale=fr`);
+        const spRes  = await fetch(`${BIRD_CONFIG.apiUrl}/birdweather?endpoint=species&period=${bwPeriod.value}&limit=10&locale=${lang.value}`);
         const spData = await spRes.json();
         const species = spData.species || [];
 

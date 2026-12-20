@@ -280,7 +280,6 @@ suivantes :
 /api/species-info?sci=&lang=     /api/species-lists
 /api/species-names?lang=         /api/species-videos?sci=
 /api/system-health               /api/taxonomy?lang=
-/api/telemetry/{anonymous-pings,status}
 /api/timeline?date=&minConf=&maxEvents=
 /api/update-status               /api/weather?days=
 /api/weather/match-summary       /api/weather/range?from=&to=
@@ -595,7 +594,7 @@ suivantes :
 - **Critical missing testids** :
   - Boutons info (`info-btn` × N « i ») → `settings-info` `:data-key`
   - Indicateur « save dirty » → `settings-save-msg` (existant côté JS mais pas relevé ici car non visible au boot)
-- **API au boot** : énorme — `GET /api/{alert-thresholds, apprise, audio/{adaptive-gain/{config,state}, boost, config, devices, noise-profile/status, profiles}, backup-{config,history,progress,schedule}, detection-profiles, languages, models, range-filter/preview?threshold=, services, settings, settings/auto-purge, species-lists, telemetry/{anonymous-pings,status}}`, plus shell standard.
+- **API au boot** : énorme — `GET /api/{alert-thresholds, apprise, audio/{adaptive-gain/{config,state}, boost, config, devices, noise-profile/status, profiles}, backup-{config,history,progress,schedule}, detection-profiles, languages, models, range-filter/preview?threshold=, services, settings, settings/auto-purge, species-lists}`, plus shell standard.
 
 ### 6.24 `system.html` — Supervision
 

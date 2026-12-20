@@ -109,7 +109,6 @@ const ENDPOINTS = [
   // Update / system
   '/api/update-status',
   '/api/bug-report/status',
-  '/api/telemetry/status',
   // Setup wizard
   '/api/setup/status',
   '/api/setup/hardware-profile',

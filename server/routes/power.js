@@ -9,7 +9,7 @@
  *
  * The actual commands need passwordless sudo. The expected sudoers drop-in
  * is `/etc/sudoers.d/birdash`:
- *   birdash ALL=(root) NOPASSWD: /sbin/shutdown, /bin/systemctl restart birdash
+ *   <service user> ALL=(root) NOPASSWD: /sbin/shutdown, /bin/systemctl restart birdash
  *
  * If sudo isn't configured, POST /api/power returns 501 with a hint so the
  * user knows exactly what to add instead of a silent failure.
@@ -22,6 +22,8 @@ const ACTIONS = {
   'reboot':          { cmd: '/sbin/shutdown', args: ['-r', 'now'],              delayMs: 800 },
   'shutdown':        { cmd: '/sbin/shutdown', args: ['-h', 'now'],              delayMs: 800 },
 };
+
+const SUDO_LINE = `${require('os').userInfo().username} ALL=(root) NOPASSWD: /sbin/shutdown, /bin/systemctl restart birdash`;
 
 // One-shot sudo capability probe — checks both binaries. Cached for the process
 // lifetime so we don't pay for it on every request.
@@ -42,7 +44,8 @@ function handle(req, res, pathname, ctx) {
   // GET /api/power — capability check so the UI can hide the Pi buttons when
   // sudo isn't wired up yet (restart-service works without sudo on dev).
   if (req.method === 'GET' && pathname === '/api/power') {
-    jsonOk(res, { sudoReady: _checkSudo(), actions: Object.keys(ACTIONS) });
+    const sudoReady = _checkSudo();
+    jsonOk(res, { sudoReady, actions: Object.keys(ACTIONS), hint: sudoReady ? undefined : SUDO_LINE });
     return true;
   }
 
@@ -64,7 +67,7 @@ function handle(req, res, pathname, ctx) {
         res.writeHead(501, JSON_CT);
         res.end(JSON.stringify({
           error: 'Passwordless sudo not configured',
-          hint: 'Add /etc/sudoers.d/birdash with: birdash ALL=(root) NOPASSWD: /sbin/shutdown, /bin/systemctl restart birdash',
+          hint: 'Add /etc/sudoers.d/birdash with: ' + SUDO_LINE,
         }));
         return;
       }

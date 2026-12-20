@@ -2,6 +2,8 @@
 /**
  * External API routes — BirdWeather, eBird notable, weather
  */
+const fs = require('fs');
+const path = require('path');
 const https = require('https');
 const resultCache = require('../lib/result-cache');
 const weatherPrefetch = require('../lib/weather-prefetch');
@@ -34,7 +36,7 @@ function serveFromCache(req, res, ctx, label) {
   return false;
 }
 
-let _bwCache = null, _bwCacheTs = 0;
+let _bwCache = null;
 const BW_TTL = 5 * 60 * 1000;
 let _ebirdCache = null, _ebirdCacheTs = 0;
 const EBIRD_TTL = 3600 * 1000;
@@ -60,8 +62,40 @@ function fetchJson(url, extraHeaders = {}) {
   });
 }
 
+// Does the engine send detections to BirdWeather? Same rule as _overlay_station
+// in engine.py: a token in config.toml wins, else the one typed in Settings. The
+// public station number alone cannot upload. Never returns the token itself.
+function bwUploads(id) {
+  try {
+    const toml = [path.join(process.env.HOME || '', 'birdengine', 'config.toml'),
+      path.join(__dirname, '..', '..', 'engine', 'config.toml')].find(f => fs.existsSync(f));
+    const section = (fs.readFileSync(toml, 'utf8').split(/^\[birdweather\]\s*$/m)[1] || '').split(/^\[/m)[0];
+    if (/^station_id\s*=\s*"[^"]+"/m.test(section)) return /^enabled\s*=\s*true/m.test(section);
+  } catch { /* no engine on this machine */ }
+  return !!id && !/^\d+$/.test(id);
+}
+
+// eBird region of the station: the one of the nearest known birding spot. A
+// country, or a state where a country-wide list would say nothing.
+const BY_STATE = new Set(['US', 'CA', 'AU', 'BR', 'CN', 'IN', 'RU', 'MX', 'AR']);
+let _ebirdRegion = { key: '', region: '' };
+async function ebirdRegion(lat, lon, apiKey) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) return '';
+  const key = `${lat},${lon}`;
+  if (_ebirdRegion.key === key) return _ebirdRegion.region;
+  const spots = await fetchJson(`https://api.ebird.org/v2/ref/hotspot/geo?lat=${lat}&lng=${lon}&dist=50&fmt=json`,
+    { 'X-eBirdApiToken': apiKey });
+  if (!Array.isArray(spots)) throw new Error('region lookup failed');
+  const scale = Math.cos(lat * Math.PI / 180);
+  const far = s => (s.lat - lat) ** 2 + ((s.lng - lon) * scale) ** 2;
+  const near = spots.reduce((a, b) => (!a || far(b) < far(a) ? b : a), null);
+  const region = near ? (BY_STATE.has(near.countryCode) && near.subnational1Code) || near.countryCode : '';
+  _ebirdRegion = { key, region };
+  return region;
+}
+
 function handle(req, res, pathname, ctx) {
-  const { parseBirdnetConf, readJsonFile, birdashDb, db, EBIRD_API_KEY, EBIRD_REGION, BW_STATION_ID } = ctx;
+  const { parseBirdnetConf, readJsonFile, birdashDb, db, EBIRD_API_KEY, BW_STATION_ID } = ctx;
 
   // ── Route : GET /api/birdweather/status ─────────────────────────────────────
   // Lightweight status check — used by the header to decide whether to show
@@ -71,9 +105,11 @@ function handle(req, res, pathname, ctx) {
   // always returned an empty stationId.)
   if (req.method === 'GET' && pathname === '/api/birdweather/status') {
     parseBirdnetConf().then((conf) => {
-      const stationId = String(conf.BIRDWEATHER_ID || '').trim();
+      const id = String(conf.BIRDWEATHER_ID || '').trim();
+      // A token is a secret and has no page of its own: only the number links.
+      const stationId = /^\d+$/.test(id) ? id : '';
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ stationId, enabled: stationId.length > 0 }));
+      res.end(JSON.stringify({ stationId, enabled: stationId.length > 0, uploads: bwUploads(id) }));
     }).catch(() => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ stationId: '', enabled: false }));
@@ -85,27 +121,28 @@ function handle(req, res, pathname, ctx) {
   // Proxy BirdWeather API — évite les CORS + cache 5 min
   // ?endpoint=stats|species|detections  ?period=day|week|month|all
   if (req.method === 'GET' && pathname === '/api/birdweather') {
-    if (!BW_STATION_ID) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'no_station', message: 'birdweatherStationId not configured in birdash-local.js' }));
-      return;
-    }
     const qp       = new URL(req.url, 'http://localhost').searchParams;
     const VALID_ENDPOINTS = ['stats', 'species', 'detections'];
     const VALID_PERIODS   = ['day', 'week', 'month', 'all'];
     const endpoint = VALID_ENDPOINTS.includes(qp.get('endpoint')) ? qp.get('endpoint') : 'stats';
     const period   = VALID_PERIODS.includes(qp.get('period'))     ? qp.get('period')   : 'day';
-    const locale   = /^[a-z]{2}$/.test(qp.get('locale') || '')   ? qp.get('locale')   : 'fr';
+    const locale   = /^[a-z]{2}$/.test(qp.get('locale') || '')   ? qp.get('locale')   : 'en';
     const limit    = Math.min(20, Math.max(1, parseInt(qp.get('limit') || '10') || 10));
-    const cacheKey = `${endpoint}_${period}`;
-    if (_bwCache && _bwCache[cacheKey] && _bwCache[cacheKey]._ts && (Date.now() - _bwCache[cacheKey]._ts) < BW_TTL) {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'X-Cache': 'HIT' });
-      res.end(JSON.stringify(_bwCache[cacheKey]));
-      return;
-    }
     (async () => {
+      const id = String((await parseBirdnetConf().catch(() => ({}))).BIRDWEATHER_ID || '').trim() || BW_STATION_ID;
+      if (!id) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'no_station' }));
+        return;
+      }
+      const cacheKey = [id, endpoint, period, limit, locale].join('_');
+      if (_bwCache && _bwCache[cacheKey] && _bwCache[cacheKey]._ts && (Date.now() - _bwCache[cacheKey]._ts) < BW_TTL) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'X-Cache': 'HIT' });
+        res.end(JSON.stringify(_bwCache[cacheKey]));
+        return;
+      }
       try {
-        const BASE = `https://app.birdweather.com/api/v1/stations/${BW_STATION_ID}`;
+        const BASE = `https://app.birdweather.com/api/v1/stations/${encodeURIComponent(id)}`;
         const url = endpoint === 'stats'
           ? `${BASE}/stats?period=${period}`
           : endpoint === 'species'
@@ -114,7 +151,7 @@ function handle(req, res, pathname, ctx) {
         const data = await fetchJson(url);
         if (!data) { res.writeHead(502); res.end(JSON.stringify({ error: 'birdweather_unreachable' })); return; }
         // Injecter l'ID de station dans la réponse stats pour que le client l'affiche
-        if (endpoint === 'stats') data.stationId = BW_STATION_ID;
+        if (endpoint === 'stats') data.stationId = /^\d+$/.test(id) ? id : '';
         if (!_bwCache) _bwCache = {};
         data._ts = Date.now();
         _bwCache[cacheKey] = data;
@@ -129,31 +166,39 @@ function handle(req, res, pathname, ctx) {
   }
 
   // ── Route : GET /api/ebird-notable ─────────────────────────────────────────
-  // Proxy l'API eBird notable observations pour la Belgique (BE)
-  // Paramètres optionnels: ?days=7&maxResults=20
-  // Nécessite EBIRD_API_KEY configuré dans l'environnement
+  // Notable eBird observations in the station's region.
+  // Optional: ?days=7&maxResults=20
   if (req.method === 'GET' && pathname === '/api/ebird-notable') {
-    if (!EBIRD_API_KEY) {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'no_key', message: 'EBIRD_API_KEY not configured. Get a free key at https://ebird.org/api/keygen' }));
-      return;
-    }
-
-    // Servir depuis le cache mémoire si TTL valide
-    if (_ebirdCache && (Date.now() - _ebirdCacheTs) < EBIRD_TTL) {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'X-Cache': 'HIT' });
-      res.end(JSON.stringify(_ebirdCache));
-      return;
-    }
-
     (async () => {
-      try {
-        const params = new URL(req.url, 'http://localhost').searchParams;
-        const days       = Math.min(30, parseInt(params.get('days') || '7'));
-        const maxResults = Math.min(50, parseInt(params.get('maxResults') || '20'));
-        const url = `https://api.ebird.org/v2/data/obs/${EBIRD_REGION}/recent/notable?detail=simple&back=${days}&maxResults=${maxResults}`;
+      const conf = await parseBirdnetConf().catch(() => ({}));
+      const apiKey = String(conf.EBIRD_API_KEY || '').trim() || EBIRD_API_KEY;
+      if (!apiKey) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'no_key' }));
+        return;
+      }
+      const lat = parseFloat(conf.LATITUDE), lon = parseFloat(conf.LONGITUDE);
+      const params = new URL(req.url, 'http://localhost').searchParams;
+      const days       = Math.min(30, Math.max(1, parseInt(params.get('days')) || 7));
+      const maxResults = Math.min(50, Math.max(1, parseInt(params.get('maxResults')) || 20));
+      const locale     = /^[a-z]{2}/.exec(conf.DATABASE_LANG || '')?.[0] || 'en';
+      const cacheKey   = [apiKey, lat, lon, days, maxResults, locale].join('_');
 
-        const data = await fetchJson(url, { 'X-eBirdApiToken': EBIRD_API_KEY });
+      if (_ebirdCache && _ebirdCache.key === cacheKey && (Date.now() - _ebirdCacheTs) < EBIRD_TTL) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'X-Cache': 'HIT' });
+        res.end(JSON.stringify(_ebirdCache.data));
+        return;
+      }
+      try {
+        const region = await ebirdRegion(lat, lon, apiKey);
+        if (!region) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'no_position' }));
+          return;
+        }
+        const url = `https://api.ebird.org/v2/data/obs/${region}/recent/notable?detail=simple&back=${days}&maxResults=${maxResults}&sppLocale=${locale}`;
+
+        const data = await fetchJson(url, { 'X-eBirdApiToken': apiKey });
         if (!data) {
           res.writeHead(502); res.end(JSON.stringify({ error: 'ebird_unreachable' }));
           return;
@@ -172,11 +217,11 @@ function handle(req, res, pathname, ctx) {
           obsUrl:    `https://ebird.org/checklist/${obs.subId}`,
         }));
 
-        _ebirdCache   = { obs: result, fetchedAt: new Date().toISOString() };
+        _ebirdCache   = { key: cacheKey, data: { obs: result, region, fetchedAt: new Date().toISOString() } };
         _ebirdCacheTs = Date.now();
 
         res.writeHead(200, { 'Content-Type': 'application/json', 'X-Cache': 'MISS' });
-        res.end(JSON.stringify(_ebirdCache));
+        res.end(JSON.stringify(_ebirdCache.data));
       } catch(e) {
         console.error('[eBird]', e.message);
         res.writeHead(500); res.end(JSON.stringify({ error: 'ebird_error' }));

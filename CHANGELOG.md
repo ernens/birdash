@@ -2,6 +2,33 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.65.0] — 2026-12-20
+
+### Removed — the BirdStation network
+
+- The community network, its map and the anonymous usage statistics are gone, along with the code that sent them. Their server no longer exists, while the page still said *connected*. BirdStation now sends no statistics of any kind.
+- **Settings → Station:** *Image source* and *RTSP stream* are gone too. Nothing read these two settings. If you had filled them in, they stay in `birdnet.conf`, where they still do nothing.
+
+### Changed — Settings → Station
+
+- The page is now in five parts: station, external services, display, security, maintenance.
+- Only dragging the marker moves the station. A click on the map used to change the position.
+- The map library is part of BirdStation instead of coming from another site, and the page says so when the map cannot load.
+- Species languages are listed by name instead of by code.
+- BirdWeather: the page says whether your detections are really being sent. The station number is enough for the link and the statistics, but sending them takes the station's token.
+- eBird: notable sightings are those of the region where the station is, instead of Belgium for everyone. The link to eBird follows.
+
+### Fixed
+
+- **Security:** *Protected* and *Public read-only* could be chosen without a password. The station then stayed open to everyone and nothing said so. They now require sign-in details first, and a station already in that state shows a warning.
+- **Security:** changing the password allowed unlimited guesses at the current one. It now has the same limit as the sign-in page. A wrong password shows an error instead of leaving the page.
+- After saving the sign-in details, the page reported unsaved changes and refused the next save until it was reloaded.
+- A value the station refuses, such as a latitude of 95, was dropped while the page said it was saved. The page now names it and keeps it as unsaved.
+- The map went blank after each save, and *Cancel* did not move the marker back. Saving also no longer scrolls the page to the top.
+- *My location* did nothing. Browsers only allow it on `https` pages: it is now shown only there, and says why when it fails.
+- **System → External:** the BirdWeather block ignored the station number, and the eBird block the key, entered in the settings. Species already heard here were not recognised when the species language was not English.
+- The line to add for restarting and shutting down the Pi is only shown when it is needed, with the right user name.
+
 ## [1.64.0] — 2026-12-20
 
 ### Changed — saving the settings

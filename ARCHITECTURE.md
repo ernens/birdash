@@ -570,7 +570,6 @@ Directory: `server/routes/`
 | `metrics.js` | Prometheus scrape endpoint (text exposition format) | `/metrics`, `/api/metrics` |
 | `auth.js` | Login / logout / status / set-password (single-user cookie sessions) | `/api/auth/login`, `/api/auth/logout`, `/api/auth/status`, `/api/auth/set-password` |
 | `system.js` | Service management, health metrics, hardware info, model management | `/api/services`, `/api/health`, `/api/models` |
-| `telemetry.js` | Telemetry: registration, anonymous pings toggle | `/api/telemetry/register`, `/api/telemetry/status`, `/api/telemetry/anonymous-pings` |
 | `timeline.js` | Timeline data with SunCalc astronomy (sunrise/sunset/moon) | `/api/timeline` |
 | `updates.js` | Update system: status, apply, rollback, force, log | `/api/update-status`, `/api/apply-update`, `/api/rollback-update`, `/api/update-snooze`, `/api/update-log` |
 | `whats-new.js` | Daily overview cards (delegates to worker thread) | `/api/whats-new` |
@@ -593,7 +592,6 @@ Directory: `server/lib/`
 | `weather-watcher.js` | Hourly Open-Meteo poll into `weather_hourly` table + one-shot archive backfill on startup (covers full detection history). Powers per-detection weather chips and the analytics endpoints. See *Weather subsystem* in §2. |
 | `result-cache.js` | In-memory TTL cache for expensive GET endpoints. `get(key)`, `set(key, data, ttl)`, `clearAll()` on any mutation. |
 | `safe-config.js` | Mutex-protected read-modify-write for config files. Per-file Promise-chain locking, deep clone before mutation, validation, atomic write (tmp + rename). ETag support for optimistic concurrency (409 Conflict). |
-| `telemetry.js` | Supabase telemetry: station registration (UUID, GPS, hardware), daily reports (top species, rare species), 6-hour heartbeat cycle. |
 | `weekly-digest.js` | Editorial weekly digest sent via Apprise every Monday 08:00 local. 5 curated lines (numbers, highlight by priority rare>first-of-year>notable, best moment, phenology shift, top 3). Idempotent via `config/digest.json` (lastSentAt). Replaces the legacy weekly-report data dump. |
 | `whats-new-worker.js` | Worker thread script: runs 10 heavy SQLite queries in isolation. Computes alerts (out-of-season, activity spikes, species return), phenology (first-of-year, streaks, seasonal peaks), context (dawn chorus, acoustic quality, species richness, moon phase). |
 | `mqtt-publisher.js` | Opt-in MQTT publisher (`MQTT_ENABLED=1`). Polls detections DB every 15s, publishes JSON per detection on `<prefix>/<station>/detection`, retained `last_species`, LWT `status`. Optional Home Assistant auto-discovery (`MQTT_HASS_DISCOVERY=1`) creates Last species + Last confidence sensor entities. Reconnect with exponential backoff (2s → 60s); disconnects + reconnects when broker/credentials change. |
@@ -644,9 +642,8 @@ The worker opens its own `better-sqlite3` connections (thread-safety requirement
 3. Refresh eBird taxonomy (if <1000 species cached)
 4. Load eBird regional frequency data
 5. Smart aggregate rebuild: full if empty/stale, `refreshToday()` otherwise
-6. Start telemetry daily cron (if opted in)
-7. Start weekly report hourly check
-8. Listen on `127.0.0.1:7474`
+6. Start weekly report hourly check
+7. Listen on `127.0.0.1:7474`
 
 ---
 
@@ -1244,60 +1241,7 @@ On Pi 3 (1 GB) and Pi 4 (2-4 GB), simultaneous BirdNET inference, Perch inferenc
 
 ---
 
-## 7. Community Network
-
-### Architecture
-
-```
-BirdStation A ──┐
-BirdStation B ──┼──► Supabase (PostgreSQL) ──► GitHub Pages (live map)
-BirdStation C ──┘         │
-                          ├── stations table (registration)
-                          └── daily_reports table (summaries)
-```
-
-### Telemetry — Two Independent Layers
-
-File: `server/lib/telemetry.js`
-
-#### 1. Anonymous Usage Pings (opt-out)
-
-Lightweight adoption tracking. Enabled by default, disableable in Settings → Station.
-
-**Data sent**: `{event, version, hardware, os, country}` — no UUID, no GPS, no station name.
-
-| Event | When | Source |
-|-------|------|--------|
-| `install` | Once, at bootstrap | `bootstrap.sh` (curl) |
-| `update` | After each successful update | `update.sh` (curl) |
-| `alive` | Monthly, at startup | `telemetry.js` (throttled to 30 days) |
-
-Stored in Supabase `pings` table (write-only RLS, anon key cannot read).
-Toggle: `config/telemetry.json` → `anonymousPings: false`.
-
-#### 2. Community Network (opt-in)
-
-Full station registration. Nothing sent until the user explicitly enables it from Settings.
-
-**Registration** (`/api/telemetry/register`):
-- Generates a UUID (`crypto.randomUUID()`)
-- Sends: station name, GPS, hardware model, OS, version, country (reverse geocoded via Nominatim)
-- Upserts into Supabase `stations` table
-
-**Daily Reports** (automatic, every 6 hours):
-- Yesterday's detection count and species count
-- Top 10 species
-- Rare species (<=3 detections, only after 30+ days of data)
-- Station heartbeat with version, hardware, total stats
-- Upserts into Supabase `daily_reports` table
-
-**Security**: uses Supabase public anon key with RLS (row-level security). Insert-only from client perspective.
-
-### Live Station Map
-
-Hosted on GitHub Pages at `https://ernens.github.io/birdash-network/`. Reads the Supabase `stations` table to display all registered stations on an interactive dark-themed map.
-
-### Bug Reporting
+## 7. Bug Reporting
 
 File: `server/routes/bug-report.js`
 
@@ -1472,29 +1416,6 @@ Auto-flagging rules for the Review page:
 - Out-of-season migrants (species-month mapping)
 - Low-confidence isolated detections
 - Non-European species (geographic filtering)
-
-### telemetry.json
-
-Path: `config/telemetry.json`
-
-Telemetry state (both layers):
-
-```json
-{
-  "enabled": false,
-  "stationId": null,
-  "stationName": "",
-  "optInDate": null,
-  "anonymousPings": true,
-  "lastAlivePing": "2026-04-15T12:00:00.000Z",
-  "country": "Belgium"
-}
-```
-
-- `enabled` / `stationId` / `stationName` / `optInDate` — community network (opt-in)
-- `anonymousPings` — anonymous usage pings (opt-out, default `true`)
-- `lastAlivePing` — timestamp of last monthly alive ping (throttle)
-- `country` — cached from GeoIP (used for anonymous pings)
 
 ### birdash-local.js
 

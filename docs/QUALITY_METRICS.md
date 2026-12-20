@@ -238,9 +238,7 @@ acceptable, the granularity is hourly, not per-detection.
 
 - A composite "trust score" rolling everything into a single 0-100
   number. The 5-card layout is the answer to "is my station healthy"
-  — a score adds noise without adding decisions. Revisit if the
-  community-network feature surfaces, where comparing stations
-  needs a one-shot ranking.
+  — a score adds noise without adding decisions.
 - Real-time SSE for these counters. They're hourly summaries, not
   live data; an HTTP poll on page open is fine.
 - Per-species pre-filter breakdown ("which species got dropped to
