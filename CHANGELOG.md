@@ -2,6 +2,37 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.66.0] — 2026-12-20
+
+### Removed — the eBird filter for Perch
+
+- This option let Perch report only the species seen on eBird within 25 km in the last 30 days. Where few people use eBird, that list misses common birds: on one station it held 33 species, and silenced Perch for 12 of the 30 species BirdNET was hearing reliably. The geographic filter of BirdNET already applies to Perch, contrary to what the page said.
+- *Extraction length*, *audio format* and *microphone channels* are gone from **Settings → Detection**: the engine never read them. Clips are MP3, and the channels are set in **Settings → Audio**.
+
+### Changed — Settings → Detection
+
+- Choose who listens: *BirdNET + Perch*, *BirdNET only* or *Perch only*, instead of a primary and a secondary model to combine.
+- What matters comes first: profile, confidence levels, voices and dogs, what pages show. The rest is folded under *Advanced settings*, in plain words.
+- The page shows what the engine is really running, as reported by the engine, and when your settings are applied.
+- A profile is one click away. The page recognises the profile your settings match, or says *Custom*.
+- An estimate tells whether the station can keep up with the overlap and recording length you choose.
+
+### Changed — detection engine
+
+- Settings apply within seconds, without a restart. This includes the **voice and dog filters**, which only changed when the engine restarted, without the page saying so.
+- A model that cannot be loaded no longer gets in the way: the current one carries on, and the page shows the error.
+
+### Fixed
+
+- The delay after a bark never had any effect. It now ignores the seconds that follow the bark, on the same microphone, and the rest of the recording is analysed.
+- Turning the second model off while recordings were waiting for it could stop it for good, until the engine was restarted.
+- The list of expected species kept showing the previous threshold after *Cancel* or after loading a profile.
+- Loading a profile marked it as active even when the change was cancelled. A new profile no longer replaces another one of a similar name without asking.
+- Choosing Perch first could select the old BirdNET V1 as second model.
+- Changing the model always reported success: the page checked the dashboard, not the engine.
+- On a phone, some sliders went off the screen. Nine icons were missing on several pages.
+- Several help texts were wrong or out of date, in all four languages.
+
 ## [1.65.0] — 2026-12-20
 
 ### Removed — the BirdStation network

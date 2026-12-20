@@ -210,9 +210,6 @@ const SETTINGS_VALIDATORS = {
   SENSITIVITY:     v => !isNaN(v) && v >= 0.5 && v <= 1.5,
   OVERLAP:         v => !isNaN(v) && v >= 0 && v <= 2.9,
   RECORDING_LENGTH: v => !isNaN(v) && v >= 6 && v <= 120,
-  EXTRACTION_LENGTH: v => v === '' || (!isNaN(v) && v >= 3 && v <= 30),
-  AUDIOFMT:        v => ['mp3','wav','flac','ogg'].includes(v),
-  CHANNELS:        v => v == 1 || v == 2,
   DATABASE_LANG:   v => /^[a-z]{2}(_[A-Z]{2})?$/.test(v),
   BIRDWEATHER_ID:  v => typeof v === 'string' && v.length <= 64,
   BIRDWEATHER_MIN_CONFIDENCE: v => v === '' || (!isNaN(v) && v >= 0 && v <= 1),
@@ -291,7 +288,6 @@ const SETTINGS_VALIDATORS = {
   // AUTH_PASSWORD_HASH and AUTH_SECRET are deliberately absent: they change
   // only through /api/auth/set-password, which asks for the current password.
   AUTH_SESSION_HOURS:  v => !isNaN(v) && v >= 1 && v <= 720,
-  RANGE_FILTER_PERCH_EBIRD: v => v == 0 || v == 1,
   PRIVACY_FILTER_ENABLED:    v => v == 0 || v == 1,
   PRIVACY_FILTER_THRESHOLD:  v => !isNaN(v) && v >= 0.05 && v <= 0.95,
   PRIVACY_FILTER_DELETE_AUDIO: v => v == 0 || v == 1,

@@ -1,397 +1,171 @@
+      <div class="st dt">
 
-      <!-- ═══ Model Selection ═══ -->
-      <div class="card">
-        <div class="section-title"><bird-icon name="cpu" :size="14" ></bird-icon> {{t('set_model')}} <button class="info-btn" @click="helpKey='model'">i</button></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.8rem;">
-          <div v-for="m in models" :key="m"
-               class="model-card" :class="{ active: conf.MODEL === m }"
-               data-testid="settings-detection-model-option"
-               :data-model="m"
-               @click="conf.MODEL = m">
-            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-              <span class="model-name">{{ modelLabel(m) }}</span>
-              <span v-if="m === 'BirdNET_GLOBAL_6K_V2.4_Model_FP16'" class="model-badge badge-recommended">6.5K · 25 MB</span>
-              <span v-else-if="m.includes('MData_Model_V2')" class="model-badge badge-recommended">6.5K + geo V2</span>
-              <span v-else-if="m.includes('MData_Model')" class="model-badge badge-recommended">6.5K + geo</span>
-              <span v-else-if="m === 'BirdNET_6K_GLOBAL_MODEL'" class="model-badge badge-experimental">legacy</span>
-              <span v-else-if="m === 'perch_v2_dynint8'" class="model-badge badge-advanced">15K · 105 MB</span>
-              <span v-else-if="m === 'perch_v2_fp16'" class="model-badge badge-recommended">15K · 205 MB</span>
-              <span v-else-if="m === 'perch_v2_original'" class="model-badge badge-advanced">15K · 409 MB</span>
-              <span v-else-if="m.includes('Perch') || m.includes('perch')" class="model-badge badge-advanced">15K</span>
-              <span v-else-if="m.includes('Go')" class="model-badge badge-experimental">exp.</span>
-              <span v-if="m === 'perch_v2_fp16'" class="model-badge badge-recommended" style="font-size:.65rem;">Pi 5</span>
-              <span v-if="m === 'perch_v2_dynint8'" class="model-badge badge-recommended" style="font-size:.65rem;">Pi 4</span>
+        <!-- ═══ Which models listen ═══ -->
+        <div class="card" data-testid="settings-detection-analysis">
+          <div class="section-title"><bird-icon name="cpu" :size="14"></bird-icon> {{t('det_analysis')}} <button type="button" class="info-btn" @click="helpKey='model'" :aria-label="t('help_aria')">i</button></div>
+
+          <div class="dt-modes" role="radiogroup" :aria-label="t('det_analysis')">
+            <label v-for="m in analysisModes" :key="m.id" class="set-toggle-card st-mode" :class="{'is-active': analysisMode === m.id, 'is-off': !m.possible}">
+              <input type="radio" name="analysis-mode" :value="m.id" v-model="analysisMode" :disabled="!m.possible" :data-testid="'settings-detection-mode-' + m.id">
+              <span><strong>{{t('det_mode_' + m.id)}}</strong><small>{{t('det_mode_' + m.id + '_d')}}</small></span>
+            </label>
+          </div>
+          <p v-if="analysisMode === 'other'" class="bkp-hint st-note">{{t('det_mode_other', { a: modelLabel(conf.MODEL), b: modelLabel(conf.SECONDARY_MODEL || '') })}}</p>
+
+          <div class="dt-cols">
+            <div v-if="analysisMode !== 'perch' && birdnetModels.length > 1" class="bkp-field">
+              <label for="dt-birdnet">{{t('det_birdnet_version')}}</label>
+              <select id="dt-birdnet" v-model="birdnetModel" class="set-select" data-testid="settings-detection-birdnet-model">
+                <option v-for="m in birdnetModels" :key="m" :value="m">{{modelLabel(m)}}{{m === 'BirdNET_6K_GLOBAL_MODEL' ? ' — ' + t('det_old_version') : ''}}</option>
+              </select>
             </div>
-            <div class="model-desc">{{ modelDescription(m) }}</div>
+            <div v-if="(analysisMode === 'both' || analysisMode === 'perch') && perchModels.length > 1" class="bkp-field">
+              <label for="dt-perch">{{t('det_perch_version')}}</label>
+              <div>
+                <select id="dt-perch" v-model="perchModel" class="set-select" data-testid="settings-detection-perch-model">
+                  <option v-for="m in perchModels" :key="m" :value="m">{{modelLabel(m)}}</option>
+                </select>
+                <p class="bkp-hint">{{modelDescription(perchModel)}}</p>
+              </div>
+            </div>
           </div>
+
+          <!-- BirdNET is not shipped: its licence has to be accepted first -->
+          <div v-if="!birdnetModels.length" class="bkp-hint st-note">
+            <strong>{{t('set_birdnet_missing')}}</strong> {{t('set_birdnet_license_notice')}}
+            <label class="set-check" style="margin:.5rem 0;"><input type="checkbox" v-model="birdnetLicenseAccepted" data-testid="settings-detection-birdnetlicenseaccepted"> {{t('set_birdnet_accept')}}</label>
+            <button type="button" class="btn-outline" :disabled="!birdnetLicenseAccepted || birdnetDownloading" @click="downloadBirdnet">{{t('det_birdnet_download')}}</button>
+          </div>
+
+          <!-- What the engine says, not what was asked for -->
+          <p v-if="engineView" class="dt-engine" :class="'is-' + engineView.state" role="status" data-testid="settings-detection-engine">
+            <span class="bkp-dot" :class="{ok:'is-success', wait:'is-running', warn:'is-failed'}[engineView.state]"></span>
+            <span>{{engineView.text}}</span>
+          </p>
         </div>
 
-        <!-- Download BirdNET models (if not present) -->
-        <div v-if="!models.some(m => m.includes('BirdNET'))" style="margin-top:.8rem;padding:.8rem 1rem;border-radius:8px;background:color-mix(in srgb, var(--warning) 8%, var(--bg-card2));border:1px solid var(--warning);">
-          <div style="font-weight:600;font-size:.85rem;margin-bottom:.4rem;"><bird-icon name="download" :size="14"></bird-icon> BirdNET V2.4 — {{t('set_birdnet_missing') || 'Not installed'}}</div>
-          <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:.5rem;">
-            {{t('set_birdnet_license_notice') || 'BirdNET models are licensed under CC-NC-SA 4.0 by the K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology. By downloading, you agree to use them for non-commercial purposes only.'}}
-          </div>
-          <div style="display:flex;align-items:center;gap:.5rem;">
-            <label style="font-size:.78rem;display:flex;align-items:center;gap:.3rem;cursor:pointer;">
-              <input type="checkbox" v-model="birdnetLicenseAccepted" data-testid="settings-detection-birdnetlicenseaccepted"> {{t('set_birdnet_accept') || 'I accept the CC-NC-SA 4.0 license'}}
-            </label>
-          </div>
-          <button class="btn btn-primary" style="margin-top:.5rem;font-size:.82rem;"
-                  :disabled="!birdnetLicenseAccepted || birdnetDownloading"
-                  @click="downloadBirdnet">
-            {{birdnetDownloading ? '⏳ Downloading...' : '⬇ Download BirdNET V2.4'}}
-          </button>
-        </div>
+        <div class="settings-grid">
 
-        <!-- Dual-model config -->
-        <div style="margin-top:.8rem;padding:.8rem 1rem;border-radius:8px;background:var(--bg-card2);border:1px solid var(--border);">
-          <div style="display:flex;align-items:center;gap:.8rem;margin-bottom:.5rem;">
-            <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-weight:600;">
-              <input type="checkbox"
-                     :checked="conf.DUAL_MODEL_ENABLED == 1"
-                     @change="conf.DUAL_MODEL_ENABLED = $event.target.checked ? 1 : 0">
-              {{t('dual_model')}}
-            </label>
-            <span style="font-size:1.1em;"><bird-icon name="zap" :size="16" ></bird-icon></span>
-            <span style="font-size:.82em;opacity:.6;">{{t('dual_desc')}}</span>
+          <div class="dt-stack">
+          <!-- ═══ What is recorded ═══ -->
+          <div class="card" data-testid="settings-detection-profiles">
+            <div class="section-title"><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('det_strictness')}}</div>
+            <p class="bkp-hint">{{t('det_strictness_d')}}</p>
+            <div class="dt-pills" role="group" :aria-label="t('det_strictness')">
+              <button v-for="(p, id) in detectionProfiles" :key="id" type="button" class="dt-pill" :class="{active: id === matchingProfile}"
+                      :aria-pressed="id === matchingProfile" @click="applyDetectionProfile(id)" :data-testid="'settings-detection-profile-' + id">{{profileLabel(id)}}</button>
+              <span v-if="!matchingProfile && Object.keys(detectionProfiles).length" class="dt-pill is-custom" data-testid="settings-detection-profile-custom">{{t('det_custom')}}</span>
+            </div>
+            <div class="dt-links">
+              <button v-if="!matchingProfile && !profileNaming" type="button" class="dt-link" @click="profileNaming = true" data-testid="settings-detection-profile-save-as">{{t('det_profile_save')}}</button>
+              <button v-if="matchingProfile && !detectionProfiles[matchingProfile].builtin" type="button" class="dt-link" @click="deleteDetectionProfile(matchingProfile)" data-testid="settings-detection-profile-delete">{{t('det_profile_delete', { name: profileLabel(matchingProfile) })}}</button>
+            </div>
+            <form v-if="profileNaming" class="dt-name" @submit.prevent="saveAsDetectionProfile">
+              <label for="dt-name">{{t('det_profile_name')}}</label>
+              <input id="dt-name" v-model="profileName" class="set-input" maxlength="60" data-testid="settings-detection-profile-name">
+              <button type="button" class="btn-outline" @click="profileNaming = false">{{t('cancel')}}</button>
+              <button type="submit" class="btn-outline" :disabled="!profileName.trim()" data-testid="settings-detection-profile-save">{{t('set_save')}}</button>
+            </form>
+            <p v-if="detectionProfileErr" class="bkp-err" role="alert">{{detectionProfileErr}}</p>
+
+            <set-slider v-if="analysisMode !== 'perch'" v-model="conf.BIRDNET_CONFIDENCE" :label="t('set_birdnet_conf')" help="birdnet_confidence" min="0.30" max="0.95" step="0.05" :text="pct(conf.BIRDNET_CONFIDENCE)" testid="settings-detection-birdnet-confidence"></set-slider>
+            <set-slider v-if="analysisMode !== 'birdnet'" v-model="conf.PERCH_CONFIDENCE" :label="t('set_perch_conf')" help="perch_confidence" min="0.05" max="0.90" step="0.01" :text="pct(conf.PERCH_CONFIDENCE)" testid="settings-detection-perch-confidence"></set-slider>
+            <p class="bkp-hint">{{t('det_strictness_hint')}}</p>
           </div>
 
-          <div v-if="conf.DUAL_MODEL_ENABLED == 1">
-            <div style="font-size:.85em;margin-bottom:.5rem;">{{t('secondary_model')}} :</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.6rem;">
-              <div v-for="m in secondaryModelOptions" :key="m"
-                   class="model-card" :class="{ active: conf.SECONDARY_MODEL === m }"
-                   @click="conf.SECONDARY_MODEL = m"
-                   style="padding:.6rem;">
-                <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;">
-                  <span class="model-name" style="font-size:.9rem;">{{ modelLabel(m) }}</span>
-                  <span v-if="m === 'perch_v2_dynint8'" class="model-badge badge-advanced" style="font-size:.65rem;">15K · 105 MB</span>
-                  <span v-else-if="m === 'perch_v2_fp16'" class="model-badge badge-recommended" style="font-size:.65rem;">15K · 205 MB</span>
-                  <span v-else-if="m === 'perch_v2_original'" class="model-badge badge-advanced" style="font-size:.65rem;">15K · 409 MB</span>
-                  <span v-else-if="m.includes('perch') || m.includes('Perch')" class="model-badge badge-advanced" style="font-size:.65rem;">15K</span>
-                  <span v-else-if="m === 'BirdNET_6K_GLOBAL_MODEL'" class="model-badge badge-experimental" style="font-size:.65rem;">legacy</span>
-                  <span v-else-if="m.includes('BirdNET')" class="model-badge badge-recommended" style="font-size:.65rem;">6.5K</span>
+          <!-- ═══ What pages show ═══ -->
+            <div class="card" data-testid="settings-display-threshold">
+              <div class="section-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('set_display_title')}}</div>
+              <set-slider :model-value="conf.DISPLAY_CONFIDENCE || displayConfidence" @update:model-value="conf.DISPLAY_CONFIDENCE = $event" :label="t('set_display_conf')" min="0.30" max="0.95" step="0.05" :text="pct(conf.DISPLAY_CONFIDENCE || displayConfidence)" :hint="t('set_display_explain')" testid="settings-display-confidence"></set-slider>
+              <p v-if="hiddenRange" class="bkp-hint" data-testid="settings-detection-hidden">{{t('det_hidden', hiddenRange)}}</p>
+            </div>
+          </div>
+
+          <!-- ═══ Voices and dogs ═══ -->
+          <div class="card">
+            <div class="section-title"><bird-icon name="shield" :size="14"></bird-icon> {{t('det_sounds')}}</div>
+            <p v-if="filterProblem" class="bkp-alert st-open" role="alert" data-testid="settings-detection-filter-off">{{t('det_filter_off', { error: filterProblem })}}</p>
+
+            <div class="dt-opt">
+              <div class="dt-line"><label class="set-check"><input type="checkbox" v-model="conf.PRIVACY_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-enabled"> <strong>{{t('det_voice')}}</strong></label><button type="button" class="info-btn" @click="helpKey='yamnet_privacy'" :aria-label="t('help_aria')">i</button></div>
+              <p class="bkp-hint">{{t('det_voice_d')}}</p>
+              <div v-if="conf.PRIVACY_FILTER_ENABLED == 1" class="dt-sub">
+                <set-slider v-model="conf.PRIVACY_FILTER_THRESHOLD" :label="t('det_sure')" min="0.05" max="0.95" step="0.05" :text="pct(conf.PRIVACY_FILTER_THRESHOLD)" :hint="t('det_sure_voice')" testid="settings-detection-privacy-filter-threshold"></set-slider>
+                <label class="set-check"><input type="checkbox" v-model="conf.PRIVACY_FILTER_DELETE_AUDIO" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-delete-audio"> {{t('det_voice_delete')}}</label>
+                <p class="bkp-hint">{{t('det_voice_delete_d')}}</p>
+              </div>
+            </div>
+
+            <div class="dt-opt">
+              <div class="dt-line"><label class="set-check"><input type="checkbox" v-model="conf.DOG_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dog-filter-enabled"> <strong>{{t('det_dog')}}</strong></label><button type="button" class="info-btn" @click="helpKey='yamnet_dog'" :aria-label="t('help_aria')">i</button></div>
+              <p class="bkp-hint">{{t('det_dog_d')}}</p>
+              <div v-if="conf.DOG_FILTER_ENABLED == 1" class="dt-sub">
+                <set-slider v-model="conf.DOG_FILTER_THRESHOLD" :label="t('det_sure')" min="0.05" max="0.95" step="0.05" :text="pct(conf.DOG_FILTER_THRESHOLD)" testid="settings-detection-dog-filter-threshold"></set-slider>
+                <div class="dt-num">
+                  <label for="dt-dog">{{t('det_dog_delay')}}</label>
+                  <span class="st-unit"><input id="dt-dog" type="number" min="0" max="600" step="5" v-model="conf.DOG_FILTER_COOLDOWN_SEC" class="set-input" data-testid="settings-detection-dog-filter-cooldown-sec"> s</span>
                 </div>
-                <div class="model-desc" style="font-size:.75rem;">{{ modelDescription(m) }}</div>
               </div>
             </div>
-
-            <!-- Live status -->
-            <div v-if="analysisStatus && analysisStatus.secondaryModel"
-                 style="margin-top:.6rem;font-size:.82em;color:var(--accent);display:flex;align-items:center;gap:.4rem;">
-              <span style="width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;"></span>
-              {{ modelLabel(analysisStatus.secondaryModel) }} {{t('dual_status_active')}}
-              — {{t('dual_status_primary')}} : ~{{ analysisStatus.inferenceTime?.toFixed(1) || '?' }}s
-              | {{t('dual_status_secondary')}} : ~{{ analysisStatus.secondaryInferenceTime?.toFixed(1) || '?' }}s
-            </div>
-            <div v-else-if="conf.DUAL_MODEL_ENABLED == 1"
-                 style="margin-top:.5rem;font-size:.82em;color:var(--text-muted);">
-              {{t('dual_wait')}}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══ Detection Profiles ═══ -->
-      <div class="card" data-testid="settings-detection-profiles">
-        <div class="section-title"><bird-icon name="bookmark" :size="14"></bird-icon> {{t('set_profile_title')}}</div>
-        <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">{{t('set_profile_desc')}}</p>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;">
-          <select v-model="detectionProfileDropdown" class="set-select" style="min-width:180px;" data-testid="settings-detection-profile-select">
-            <option value="">{{t('set_profile_choose')}}</option>
-            <option v-for="(p, id) in detectionProfiles" :key="id" :value="id">
-              {{ p.label }}{{ p.builtin ? '' : ' ✎' }}
-            </option>
-          </select>
-          <button class="btn btn-primary" data-testid="settings-detection-profile-load"
-                  :disabled="!detectionProfileDropdown"
-                  @click="applyDetectionProfile(detectionProfileDropdown)">
-            {{t('set_profile_load')}}
-          </button>
-          <button class="btn-outline" data-testid="settings-detection-profile-save-as" @click="saveAsDetectionProfile">
-            {{t('set_profile_save_as')}}
-          </button>
-          <button class="btn-outline" data-testid="settings-detection-profile-delete"
-                  v-if="detectionProfileDropdown && detectionProfiles[detectionProfileDropdown] && !detectionProfiles[detectionProfileDropdown].builtin"
-                  @click="deleteDetectionProfile(detectionProfileDropdown)">
-            {{t('set_profile_delete')}}
-          </button>
-          <span v-if="activeDetectionProfileId && detectionProfiles[activeDetectionProfileId]"
-                style="font-size:.78rem;color:var(--text-muted);">
-            <bird-icon name="check-circle" :size="12" style="vertical-align:-1px;color:var(--accent);"></bird-icon>
-            {{t('set_profile_active')}} :
-            <strong>{{ detectionProfiles[activeDetectionProfileId].label }}</strong>
-            <span v-if="detectionProfileModified" style="color:var(--warning);">({{t('set_profile_modified')}})</span>
-          </span>
-        </div>
-        <p v-if="detectionProfileMsg" :style="{margin:'.5rem 0 0',fontSize:'.78rem',color: detectionProfileErr ? 'var(--warning)' : 'var(--accent)'}">
-          {{detectionProfileMsg}}
-        </p>
-      </div>
-
-      <!-- ═══ Display threshold (what pages show and count) ═══ -->
-      <div class="card" style="margin-bottom:1rem;" data-testid="settings-display-threshold">
-        <div class="section-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('set_display_title')}}</div>
-        <div class="set-row">
-          <span class="set-label">{{t('set_display_conf')}} <bird-help term="display_threshold"></bird-help></span>
-          <span class="set-range-val">{{Math.round(Number(conf.DISPLAY_CONFIDENCE || displayConfidence) * 100)}} %</span>
-          <input :value="conf.DISPLAY_CONFIDENCE || displayConfidence" @input="conf.DISPLAY_CONFIDENCE = $event.target.value"
-                 type="range" min="0.30" max="0.95" step="0.05" class="set-range" data-testid="settings-display-confidence">
-        </div>
-        <p style="font-size:.74rem;color:var(--text-muted);margin:.2rem 0 0;line-height:1.45;">{{t('set_display_explain')}}</p>
-      </div>
-
-      <div class="settings-grid">
-
-        <!-- ═══ BirdNET Parameters ═══ -->
-        <div class="card">
-          <div class="section-title"><bird-icon name="bird" :size="14" ></bird-icon> BirdNET {{t('set_params')}}</div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_birdnet_conf')}} <button class="info-btn" @click="helpKey='birdnet_confidence'">i</button></span>
-            <span class="set-range-val">{{conf.BIRDNET_CONFIDENCE || conf.CONFIDENCE || 0.65}}</span>
-            <input v-model="conf.BIRDNET_CONFIDENCE" type="range" min="0.30" max="0.95" step="0.05" class="set-range" data-testid="settings-detection-birdnet-confidence">
-          </div>
-          <p v-if="Number(conf.BIRDNET_CONFIDENCE) < Number(conf.DISPLAY_CONFIDENCE || displayConfidence)" style="font-size:.72rem;color:var(--text-faint);margin:-.2rem 0 .6rem;">
-            {{t('set_display_threshold_note', { shown: Number(conf.DISPLAY_CONFIDENCE || displayConfidence).toFixed(2), kept: Number(conf.BIRDNET_CONFIDENCE).toFixed(2) })}}
-          </p>
-          <div class="set-row">
-            <span class="set-label">{{t('set_sensitivity')}} <button class="info-btn" @click="helpKey='sensitivity'">i</button></span>
-            <span class="set-range-val">{{conf.SENSITIVITY}}</span>
-            <input v-model="conf.SENSITIVITY" type="range" min="0.5" max="1.5" step="0.05" class="set-range" data-testid="settings-detection-sensitivity">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_overlap')}} <button class="info-btn" @click="helpKey='overlap'">i</button></span>
-            <span class="set-range-val">{{conf.OVERLAP}}</span>
-            <input v-model="conf.OVERLAP" type="range" min="0" max="2.9" step="0.1" class="set-range" data-testid="settings-detection-overlap">
           </div>
         </div>
 
-        <!-- ═══ Perch Parameters ═══ -->
-        <div class="card" v-if="conf.DUAL_MODEL_ENABLED == 1 || (conf.MODEL && conf.MODEL.includes('perch'))">
-          <div class="section-title"><bird-icon name="microscope" :size="14" ></bird-icon> Perch V2 {{t('set_params')}}</div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_perch_conf')}} <button class="info-btn" @click="helpKey='perch_confidence'">i</button></span>
-            <span class="set-range-val">{{conf.PERCH_CONFIDENCE || 0.50}}</span>
-            <input v-model="conf.PERCH_CONFIDENCE" type="range" min="0.05" max="0.90" step="0.01" class="set-range" data-testid="settings-detection-perch-confidence">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_perch_margin')}} <button class="info-btn" @click="helpKey='perch_margin'">i</button></span>
-            <span class="set-range-val">{{conf.PERCH_MIN_MARGIN || 0.10}}</span>
-            <input v-model="conf.PERCH_MIN_MARGIN" type="range" min="0" max="0.20" step="0.01" class="set-range" data-testid="settings-detection-perch-min-margin">
-          </div>
-        </div>
+        <!-- ═══ Advanced ═══ -->
+        <details class="card dt-adv" data-testid="settings-detection-advanced">
+          <summary><span class="section-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('det_advanced')}}</span><span class="bkp-hint">{{t('det_advanced_d')}}</span></summary>
 
-        <!-- ═══ Dual-model Cross-confirmation ═══ -->
-        <div class="card" v-if="conf.DUAL_MODEL_ENABLED == 1">
-          <div class="section-title"><bird-icon name="check-check" :size="14"></bird-icon> {{t('set_dual_confirm_title')}}</div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_dual_confirm_desc')}}</p>
-          <label class="set-check" style="cursor:pointer;">
-            <input type="checkbox" v-model="conf.DUAL_CONFIRM_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dual-confirm-enabled">
-            <span><bird-icon name="shield-check" :size="14"></bird-icon> <strong>{{t('set_dual_confirm_enable')}}</strong></span>
-            <button class="info-btn" @click.prevent="helpKey='dual_confirm'" style="margin-left:.3rem;">i</button>
-          </label>
-          <div v-if="conf.DUAL_CONFIRM_ENABLED == 1" style="margin:.6rem 0 0 1.5rem;">
-            <div class="set-row">
-              <span class="set-label">{{t('set_perch_standalone')}} <button class="info-btn" @click="helpKey='perch_standalone'">i</button></span>
-              <span class="set-range-val">{{Number(conf.PERCH_STANDALONE_CONFIDENCE || 0.85).toFixed(2)}}</span>
-              <input v-model.number="conf.PERCH_STANDALONE_CONFIDENCE" type="range" min="0.50" max="0.99" step="0.01" class="set-range" data-testid="settings-detection-perch-standalone-confidence">
-            </div>
-            <div class="set-row">
-              <span class="set-label">{{t('set_birdnet_echo')}} <button class="info-btn" @click="helpKey='birdnet_echo'">i</button></span>
-              <span class="set-range-val">{{Number(conf.BIRDNET_ECHO_CONFIDENCE || 0.15).toFixed(2)}}</span>
-              <input v-model.number="conf.BIRDNET_ECHO_CONFIDENCE" type="range" min="0.05" max="0.50" step="0.01" class="set-range" data-testid="settings-detection-birdnet-echo-confidence">
-            </div>
-            <p style="font-size:.72rem;color:var(--text-faint);margin:.3rem 0 0;">{{t('set_dual_confirm_hint')}}</p>
-          </div>
-        </div>
+          <div class="dt-adv-grid">
+            <section v-if="analysisMode === 'both'">
+              <h3 class="st-sub">{{t('det_check')}} <button type="button" class="info-btn" @click="helpKey='dual_confirm'" :aria-label="t('help_aria')">i</button></h3>
+              <label class="set-check"><input type="checkbox" v-model="conf.DUAL_CONFIRM_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dual-confirm-enabled"> {{t('det_check_on')}}</label>
+              <template v-if="conf.DUAL_CONFIRM_ENABLED == 1">
+                <set-slider v-model="conf.PERCH_STANDALONE_CONFIDENCE" :label="t('det_alone')" help="perch_standalone" min="0.50" max="0.99" step="0.01" :text="pct(conf.PERCH_STANDALONE_CONFIDENCE)" testid="settings-detection-perch-standalone-confidence"></set-slider>
+                <p v-if="Number(conf.PERCH_CONFIDENCE) >= Number(conf.PERCH_STANDALONE_CONFIDENCE)" class="bkp-hint st-note">{{t('det_alone_useless')}}</p>
+                <set-slider v-model="conf.BIRDNET_ECHO_CONFIDENCE" :label="t('det_echo')" help="birdnet_echo" min="0.05" max="0.50" step="0.01" :text="pct(conf.BIRDNET_ECHO_CONFIDENCE)" testid="settings-detection-birdnet-echo-confidence"></set-slider>
+              </template>
+            </section>
 
-        <!-- ═══ Range Filter (Shared Parameters) ═══ -->
-        <div class="card">
-          <div class="section-title"><bird-icon name="globe" :size="14" ></bird-icon> {{t('set_range_filter')}}</div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_range_filter_desc')}}</p>
-
-          <!-- Slider — same SF_THRESH as before, but now with live preview -->
-          <div class="set-row">
-            <span class="set-label">{{t('set_range_threshold')}} <button class="info-btn" @click="helpKey='sf_thresh'">i</button></span>
-            <span class="set-range-val">{{conf.SF_THRESH}}</span>
-            <input v-model="conf.SF_THRESH" @input="onRangePreviewDebounced" type="range" min="0" max="0.5" step="0.01" class="set-range" data-testid="settings-detection-sf-thresh">
-          </div>
-
-          <!-- Live preview: count + collapsible species list -->
-          <div style="margin-top:.7rem;padding:.6rem .7rem;border-radius:6px;background:var(--bg-deep);border:1px solid var(--border);">
-            <div v-if="rangePreview.loading" style="font-size:.78rem;color:var(--text-muted);">
-              <bird-icon name="loader-circle" :size="12"></bird-icon> {{t('set_range_loading')}}
-            </div>
-            <div v-else-if="rangePreview.error" style="font-size:.78rem;color:var(--warning);">
-              <bird-icon name="alert-triangle" :size="12"></bird-icon> {{rangePreview.error}}
-            </div>
-            <div v-else-if="rangePreview.data">
-              <div style="display:flex;align-items:center;gap:.5rem;font-size:.85rem;">
-                <bird-icon name="check-circle" :size="14" style="color:var(--accent);"></bird-icon>
-                <strong>{{rangePreview.data.species_count}}</strong>
-                <span style="color:var(--text-muted);">{{t('set_range_count_suffix', { week: rangePreview.data.week })}}</span>
-              </div>
-              <details style="margin-top:.5rem;">
-                <summary style="font-size:.74rem;color:var(--text-muted);cursor:pointer;">{{t('set_range_show_list')}}</summary>
-                <div style="max-height:240px;overflow-y:auto;margin-top:.4rem;padding:.3rem .4rem;background:var(--bg-card);border-radius:4px;font-size:.72rem;line-height:1.6;">
-                  <div v-for="sp in rangePreview.data.species" :key="sp.sci">
-                    {{sp.com}} <span style="color:var(--text-faint);font-style:italic;">({{sp.sci}})</span>
-                  </div>
+            <section>
+              <h3 class="st-sub">{{t('det_repeat')}}</h3>
+              <set-slider v-model="conf.DETECTION_MERGE_GAP_SECONDS" :label="t('set_merge_gap')" min="-1" max="60" step="1" :text="conf.DETECTION_MERGE_GAP_SECONDS < 0 ? t('set_merge_off') : conf.DETECTION_MERGE_GAP_SECONDS + ' s'" :hint="t('det_merge_d')" testid="settings-detection-merge-gap"></set-slider>
+              <div class="dt-line"><label class="set-check"><input type="checkbox" v-model="conf.NOISY_THROTTLE_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-noisy-throttle-enabled"> {{t('det_limit')}}</label><button type="button" class="info-btn" @click="helpKey='noisy_throttle'" :aria-label="t('help_aria')">i</button></div>
+              <template v-if="conf.NOISY_THROTTLE_ENABLED == 1">
+                <div class="dt-num">
+                  <label for="dt-limit">{{t('det_limit_delay')}}</label>
+                  <span class="st-unit"><input id="dt-limit" type="number" min="10" max="3600" step="10" v-model="conf.THROTTLE_COOLDOWN_SECONDS" class="set-input" data-testid="settings-detection-throttle-cooldown-seconds"> s</span>
                 </div>
-              </details>
-            </div>
-            <div v-else style="font-size:.78rem;color:var(--text-faint);">{{t('set_range_will_load')}}</div>
-          </div>
-        </div>
+                <set-slider v-model="conf.THROTTLE_BYPASS_CONFIDENCE" :label="t('det_limit_except')" min="0.50" max="1.00" step="0.005" :text="pct(conf.THROTTLE_BYPASS_CONFIDENCE, 1)" testid="settings-detection-throttle-bypass-confidence"></set-slider>
+              </template>
+            </section>
 
-        <!-- ═══ Pre-analysis filters (YAMNet: privacy + dog) ═══ -->
-        <div class="card">
-          <div class="section-title"><bird-icon name="shield" :size="14"></bird-icon> {{t('set_yamnet_title')}}</div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_yamnet_desc')}}</p>
-
-          <!-- Privacy filter -->
-          <div class="set-toggle-card" :class="{'is-active': conf.PRIVACY_FILTER_ENABLED == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.PRIVACY_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-enabled">
-              <span><bird-icon name="user-check" :size="14"></bird-icon> <strong>{{t('set_yamnet_privacy')}}</strong></span>
-              <button class="info-btn" @click.prevent="helpKey='yamnet_privacy'" style="margin-left:.3rem;">i</button>
-            </label>
-            <p style="font-size:.74rem;color:var(--text-muted);margin:.25rem 0 0 1.5rem;">{{t('set_yamnet_privacy_desc')}}</p>
-            <div v-if="conf.PRIVACY_FILTER_ENABLED == 1" style="margin:.5rem 0 0 1.5rem;">
-              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">
-                <span style="font-size:.78rem;color:var(--text-muted);min-width:90px;">{{t('set_yamnet_threshold')}}</span>
-                <input type="range" min="0.05" max="0.95" step="0.05" v-model.number="conf.PRIVACY_FILTER_THRESHOLD" class="set-range" style="flex:1;" data-testid="settings-detection-privacy-filter-threshold">
-                <span style="font-size:.78rem;font-family:monospace;min-width:36px;text-align:right;">{{Number(conf.PRIVACY_FILTER_THRESHOLD).toFixed(2)}}</span>
+            <section>
+              <h3 class="st-sub">{{t('det_region')}}</h3>
+              <p class="bkp-hint">{{t('det_region_d')}}</p>
+              <set-slider v-model="conf.SF_THRESH" :label="t('set_range_threshold')" help="sf_thresh" min="0" max="0.5" step="0.01" :text="pct(conf.SF_THRESH)" testid="settings-detection-sf-thresh"></set-slider>
+              <div class="dt-range" :aria-busy="rangePreview.loading" data-testid="settings-detection-range">
+                <span v-if="rangePreview.error" class="bkp-err">{{rangePreview.error}}</span>
+                <details v-else-if="rangePreview.data" :class="{'is-old': rangePreview.loading}">
+                  <summary>{{t('det_region_count', { n: rangePreview.data.species_count })}}</summary>
+                  <ul><li v-for="sp in rangePreview.data.species" :key="sp.sci">{{sp.com}} <em>{{sp.sci}}</em></li></ul>
+                </details>
+                <span v-else>{{t('set_range_loading')}}</span>
               </div>
-              <label class="set-check" style="cursor:pointer;font-size:.78rem;">
-                <input type="checkbox" v-model="conf.PRIVACY_FILTER_DELETE_AUDIO" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-delete-audio">
-                <span><bird-icon name="trash-2" :size="13"></bird-icon> {{t('set_yamnet_delete_audio')}}</span>
-              </label>
-              <p style="font-size:.7rem;color:var(--text-faint);margin:.2rem 0 0 1.5rem;">{{t('set_yamnet_delete_audio_hint')}}</p>
-            </div>
-          </div>
+            </section>
 
-          <!-- Dog bark filter -->
-          <div class="set-toggle-card" :class="{'is-active': conf.DOG_FILTER_ENABLED == 1}">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.DOG_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dog-filter-enabled">
-              <span><bird-icon name="filter" :size="14"></bird-icon> <strong>{{t('set_yamnet_dog')}}</strong></span>
-              <button class="info-btn" @click.prevent="helpKey='yamnet_dog'" style="margin-left:.3rem;">i</button>
-            </label>
-            <p style="font-size:.74rem;color:var(--text-muted);margin:.25rem 0 0 1.5rem;">{{t('set_yamnet_dog_desc')}}</p>
-            <div v-if="conf.DOG_FILTER_ENABLED == 1" style="margin:.5rem 0 0 1.5rem;">
-              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;">
-                <span style="font-size:.78rem;color:var(--text-muted);min-width:90px;">{{t('set_yamnet_threshold')}}</span>
-                <input type="range" min="0.05" max="0.95" step="0.05" v-model.number="conf.DOG_FILTER_THRESHOLD" class="set-range" style="flex:1;" data-testid="settings-detection-dog-filter-threshold">
-                <span style="font-size:.78rem;font-family:monospace;min-width:36px;text-align:right;">{{Number(conf.DOG_FILTER_THRESHOLD).toFixed(2)}}</span>
+            <section>
+              <h3 class="st-sub">{{t('det_fine')}}</h3>
+              <set-slider v-model="conf.SENSITIVITY" :label="t('set_sensitivity')" help="sensitivity" min="0.5" max="1.5" step="0.05" :text="num(conf.SENSITIVITY)" testid="settings-detection-sensitivity"></set-slider>
+              <set-slider v-if="analysisMode !== 'birdnet'" v-model="conf.PERCH_MIN_MARGIN" :label="t('det_margin')" help="perch_margin" min="0" max="0.20" step="0.01" :text="pct(conf.PERCH_MIN_MARGIN)" testid="settings-detection-perch-min-margin"></set-slider>
+              <set-slider v-model="conf.OVERLAP" :label="t('det_overlap')" help="overlap" min="0" max="2.9" step="0.05" :text="num(conf.OVERLAP) + ' s'" testid="settings-detection-overlap"></set-slider>
+              <div class="dt-num">
+                <label for="dt-rec">{{t('det_rec_length')}} <button type="button" class="info-btn" @click.prevent="helpKey='rec_length'" :aria-label="t('help_aria')">i</button></label>
+                <span class="st-unit"><input id="dt-rec" v-model="conf.RECORDING_LENGTH" type="number" min="6" max="120" class="set-input" data-testid="settings-detection-recording-length"> s</span>
               </div>
-              <div style="display:flex;align-items:center;gap:.5rem;">
-                <span style="font-size:.78rem;color:var(--text-muted);min-width:90px;">{{t('set_yamnet_dog_cooldown')}}</span>
-                <input type="number" min="0" max="600" step="5" v-model.number="conf.DOG_FILTER_COOLDOWN_SEC"
-                       style="width:70px;font-size:.82rem;background:var(--bg-input);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.25rem .4rem;text-align:right;" data-testid="settings-detection-dog-filter-cooldown-sec">
-                <span style="font-size:.72rem;color:var(--text-faint);">{{t('unit_seconds')}}</span>
-              </div>
-              <p style="font-size:.7rem;color:var(--text-faint);margin:.3rem 0 0 .2rem;">{{t('set_yamnet_dog_cooldown_hint')}}</p>
-            </div>
+              <p v-if="workload" class="bkp-hint" :class="{'st-note': workload.late}" data-testid="settings-detection-workload">{{t(workload.late ? 'det_load_late' : 'det_load', workload)}}</p>
+            </section>
           </div>
 
-          <p v-if="conf.PRIVACY_FILTER_ENABLED == 1 || conf.DOG_FILTER_ENABLED == 1"
-             style="font-size:.72rem;color:var(--text-faint);margin-top:.5rem;">
-            <bird-icon name="info" :size="12" style="vertical-align:-2px;"></bird-icon>
-            {{t('set_yamnet_perf_hint')}}
-          </p>
-        </div>
+          <div class="set-defaults"><button type="button" class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('det_defaults')}}</button></div>
+        </details>
 
-        <!-- ═══ Noisy-species throttle ═══ -->
-        <div class="card">
-          <div class="section-title">
-            <bird-icon name="bird" :size="14"></bird-icon> {{t('set_throttle_title')}}
-          </div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_throttle_desc')}}</p>
-
-          <div class="set-row">
-            <span class="set-label">{{t('set_merge_gap')}}</span>
-            <span class="set-range-val">{{ conf.DETECTION_MERGE_GAP_SECONDS < 0 ? t('set_merge_off') : conf.DETECTION_MERGE_GAP_SECONDS + ' s' }}</span>
-            <input v-model="conf.DETECTION_MERGE_GAP_SECONDS" type="range" min="-1" max="60" step="1" class="set-range" data-testid="settings-detection-merge-gap">
-          </div>
-          <p style="font-size:.7rem;color:var(--text-faint);margin:0 0 .8rem .2rem;">{{t('set_merge_gap_hint')}}</p>
-
-          <div class="set-toggle-card" :class="{'is-active': conf.NOISY_THROTTLE_ENABLED == 1}" style="margin-bottom:0;">
-            <label class="set-check" style="cursor:pointer;">
-              <input type="checkbox" v-model="conf.NOISY_THROTTLE_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-noisy-throttle-enabled">
-              <span><strong>{{t('set_throttle_enable')}}</strong></span>
-            </label>
-            <p style="font-size:.74rem;color:var(--text-muted);margin:.25rem 0 0 1.5rem;">{{t('set_throttle_enable_desc')}}</p>
-
-            <div v-if="conf.NOISY_THROTTLE_ENABLED == 1" style="margin:.6rem 0 0 1.5rem;">
-              <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;">
-                <span style="font-size:.78rem;color:var(--text-muted);min-width:150px;">{{t('set_throttle_cooldown')}}</span>
-                <input type="number" min="10" max="3600" step="10" v-model.number="conf.THROTTLE_COOLDOWN_SECONDS"
-                       style="width:80px;font-size:.82rem;background:var(--bg-input);border:1px solid var(--border);color:var(--text-main);border-radius:4px;padding:.25rem .4rem;text-align:right;" data-testid="settings-detection-throttle-cooldown-seconds">
-                <span style="font-size:.72rem;color:var(--text-faint);">{{t('unit_seconds')}}</span>
-              </div>
-              <p style="font-size:.7rem;color:var(--text-faint);margin:-.25rem 0 .5rem .2rem;">{{t('set_throttle_cooldown_hint')}}</p>
-
-              <div style="display:flex;align-items:center;gap:.5rem;">
-                <span style="font-size:.78rem;color:var(--text-muted);min-width:150px;">
-                  {{t('set_throttle_bypass')}}
-                  <button class="info-btn" @click.prevent="helpKey='noisy_throttle'">i</button>
-                </span>
-                <input type="range" min="0.50" max="1.00" step="0.005" v-model.number="conf.THROTTLE_BYPASS_CONFIDENCE" class="set-range" style="flex:1;" data-testid="settings-detection-throttle-bypass-confidence">
-                <span style="font-size:.78rem;font-family:monospace;min-width:48px;text-align:right;">{{Number(conf.THROTTLE_BYPASS_CONFIDENCE).toFixed(3)}}</span>
-              </div>
-              <p style="font-size:.7rem;color:var(--text-faint);margin:.25rem 0 0 .2rem;">{{t('set_throttle_bypass_hint')}}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- ═══ Range Filter — Perch / eBird (Part B) ═══ -->
-        <div class="card">
-          <div class="section-title"><bird-icon name="filter" :size="14"></bird-icon> {{t('set_range_perch_title')}}</div>
-          <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('set_range_perch_desc')}}</p>
-          <label class="set-check" style="cursor:pointer;">
-            <input type="checkbox" v-model="conf.RANGE_FILTER_PERCH_EBIRD" true-value="1" false-value="0" data-testid="settings-detection-range-filter-perch-ebird">
-            <span><bird-icon name="check-circle" :size="14"></bird-icon> <strong>{{t('set_range_perch_enable')}}</strong></span>
-          </label>
-          <p v-if="conf.RANGE_FILTER_PERCH_EBIRD == 1 && !conf.EBIRD_API_KEY"
-             style="margin:.5rem 0 0 1.5rem;padding:.5rem .6rem;border-radius:6px;background:rgba(255,193,7,.08);border:1px dashed rgba(255,193,7,.4);font-size:.74rem;line-height:1.4;">
-            <bird-icon name="lightbulb" :size="13" style="color:#fbbf24;vertical-align:-2px;"></bird-icon>
-            {{t('set_range_perch_no_ebird_warn')}}
-          </p>
-          <p style="margin:.5rem 0 0 1.5rem;font-size:.72rem;color:var(--text-faint);">{{t('set_range_perch_hint')}}</p>
-        </div>
-
-        <!-- ═══ Recording ═══ -->
-        <div class="card">
-          <div class="section-title"><bird-icon name="mic" :size="14" ></bird-icon> {{t('set_recording')}}</div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_rec_length')}} <button class="info-btn" @click="helpKey='rec_length'">i</button></span>
-            <input v-model="conf.RECORDING_LENGTH" type="number" min="6" max="120" class="set-input" data-testid="settings-detection-recording-length">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_extraction_length')}} <button class="info-btn" @click="helpKey='extraction_length'">i</button></span>
-            <input v-model="conf.EXTRACTION_LENGTH" type="number" min="3" max="30" class="set-input" placeholder="6" data-testid="settings-detection-extraction-length">
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_audio_format')}} <button class="info-btn" @click="helpKey='audio_format'">i</button></span>
-            <select v-model="conf.AUDIOFMT" class="set-select" data-testid="settings-detection-audiofmt">
-              <option value="mp3">MP3</option>
-              <option value="wav">WAV</option>
-              <option value="flac">FLAC</option>
-              <option value="ogg">OGG</option>
-            </select>
-          </div>
-          <div class="set-row">
-            <span class="set-label">{{t('set_channels')}} <button class="info-btn" @click="helpKey='channels'">i</button></span>
-            <select v-model="conf.CHANNELS" class="set-select" data-testid="settings-detection-channels">
-              <option value="1">Mono</option>
-              <option value="2">Stereo</option>
-            </select>
-          </div>
-        </div>
-
-      </div><!-- /settings-grid -->
-      <div class="set-defaults">
-        <button class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('set_defaults')}}</button>
       </div>

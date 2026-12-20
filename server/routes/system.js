@@ -8,6 +8,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const { spawn } = require('child_process');
 const safeConfig = require('../lib/safe-config');
+const engineStatus = require('../lib/engine-status');
 
 // Self-restart helper: if birdash systemctl-restarts itself, the parent
 // dies before the HTTP response can flush. Respond first, then spawn
@@ -400,6 +401,15 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
+  // ── Route : GET /api/engine-status ─────────────────────────────────────────
+  if (req.method === 'GET' && pathname === '/api/engine-status') {
+    engineStatus.read().then(s => {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(s));
+    });
+    return true;
+  }
+
   // ── Route : GET /api/analysis-status ──────────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/analysis-status') {
     (async () => {
@@ -427,23 +437,12 @@ function handle(req, res, pathname, ctx) {
           } catch(e2) {}
         }
 
-        // Parse inference times from birdengine logs
-        let inferenceTime = null;
-        let secondaryModel = conf.DUAL_MODEL_ENABLED === '1' ? (conf.SECONDARY_MODEL || null) : null;
-        let secondaryInferenceTime = null;
-        try {
-          const logOut = await execCmd('journalctl', ['-u', 'birdengine', '-n', '200', '--no-pager']);
-          // Primary model timing
-          const primaryMatch = logOut.match(/\[BirdNET[^\]]*\] Done: \d+ detections in ([\d.]+)s/g);
-          if (primaryMatch && primaryMatch.length > 0) {
-            inferenceTime = parseFloat(primaryMatch[primaryMatch.length - 1].match(/in ([\d.]+)s/)[1]);
-          }
-          // Secondary model timing (match any Perch variant)
-          const secMatch = logOut.match(/\[perch_v2[^\]]*\] .+\.wav: \d+ detections in ([\d.]+)s/gi);
-          if (secMatch && secMatch.length > 0) {
-            secondaryInferenceTime = parseFloat(secMatch[secMatch.length - 1].match(/in ([\d.]+)s/)[1]);
-          }
-        } catch(e) { console.warn('[system] model log parse:', e.message); }
+        // From the engine itself; the settings are only what was asked for.
+        const engine = await engineStatus.read();
+        const secondaryModel = engine.running ? (engine.secondary && engine.secondary.name) || null
+          : conf.DUAL_MODEL_ENABLED === '1' ? (conf.SECONDARY_MODEL || null) : null;
+        const inferenceTime = engine.running ? engine.primary.seconds : null;
+        const secondaryInferenceTime = engine.running && engine.secondary ? engine.secondary.seconds : null;
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({

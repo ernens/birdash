@@ -9,12 +9,15 @@ and the calendar / taxonomy conversions. Models are faked; no TFLite needed.
 """
 
 import datetime
+import json
 import os
 import sys
 import tempfile
 import threading
+import types
 import unittest
-from collections import defaultdict
+from unittest import mock
+from collections import defaultdict, deque
 
 import numpy as np
 
@@ -66,7 +69,14 @@ def make_engine(conf=None):
     e._quality_acc, e._quality_lock = defaultdict(int), threading.Lock()
     e._db_lock = threading.Lock()
     e._shutdown_event, e.shutdown = threading.Event(), False
-    e.perch_ebird_filter, e.names = False, {}
+    e.names = {}
+    e._dog_quiet, e._yamnet, e._filter_error = deque(maxlen=8), None, None
+    e._started, e._settings_error, e._conf_mtime = 0, None, 0
+    e._seconds, e._infer = {}, {}
+    e.base_dir = e.models_dir = tempfile.mkdtemp()
+    e.primary_model = FakeBirdNET([[(MERLE, .9)]])
+    e.secondary_model = e._secondary_params = None
+    e._secondary_queue = e._secondary_thread = None
     e._get_user_species_lists = lambda: {"include": set(), "exclude": set()}
     e.db = E.init_db(os.path.join(tempfile.mkdtemp(), "birds.db"))
     return e
@@ -188,12 +198,87 @@ class DashboardKeys(unittest.TestCase):
         self.assertTrue(e.wait_for_location(poll_s=.1))
 
 
-class Taxonomy(unittest.TestCase):
-    def test_wren_and_jackdaw_pass_the_ebird_filter(self):
-        got = E.expand_with_synonyms({"Nannus troglodytes", "Coloeus monedula"},
-                                     E.load_taxonomy_synonyms())
-        self.assertIn("Troglodytes troglodytes", got)
-        self.assertIn("Corvus monedula", got)
+class LiveSettings(unittest.TestCase):
+    """Saved settings apply without a restart, and the status tells the truth."""
+
+    def setUp(self):
+        self.status = os.path.join(tempfile.mkdtemp(), "status.json")
+        fake = types.ModuleType("yamnet_filter")
+        fake.YAMNetFilter = lambda *a: "yamnet"
+        fake.find_default_paths = lambda d: (d, None)
+        self.yamnet = fake
+        for p in (mock.patch.dict(os.environ, {"BIRDENGINE_STATUS": self.status}),
+                  mock.patch.dict(sys.modules, {"yamnet_filter": fake})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def engine(self, conf):
+        e = make_engine({"MODEL": "birdnet", "DUAL_MODEL_ENABLED": "0", **conf})
+        e._primary_params = ("birdnet", 1.0, .03, 2)
+        return e
+
+    def apply(self, e, **conf):
+        e.conf.update(conf)
+        e._check_model_change()
+        with open(self.status) as f:
+            return json.load(f)
+
+    def test_voice_filter_switches_on_and_off(self):
+        e = self.engine({})
+        self.assertFalse(self.apply(e)["privacy"])
+        st = self.apply(e, PRIVACY_FILTER_ENABLED="1", PRIVACY_FILTER_THRESHOLD="0.3")
+        self.assertTrue(st["privacy"])
+        self.assertFalse(st["dog"])
+        self.assertEqual(e.privacy_threshold, .3)
+        self.assertFalse(self.apply(e, PRIVACY_FILTER_ENABLED="0")["privacy"])
+
+    def test_voice_filter_is_never_reported_on_without_its_model(self):
+        def missing(*_):
+            raise FileNotFoundError("yamnet.tflite")
+        self.yamnet.YAMNetFilter = missing
+        st = self.apply(self.engine({}), PRIVACY_FILTER_ENABLED="1")
+        self.assertFalse(st["privacy"])
+        self.assertIn("yamnet.tflite", st["filter_error"])
+
+    def test_second_model_can_be_switched_off_and_on_again(self):
+        e = self.engine({})
+        with mock.patch.object(E, "get_model", lambda n, *a: FakePerch([[(PIE, .9)]])):
+            for _ in range(2):
+                st = self.apply(e, DUAL_MODEL_ENABLED="1", SECONDARY_MODEL="perch_v2_fp16")
+                self.assertEqual(st["secondary"]["name"], "perch_v2_fp16")
+                # Switched off with a file still waiting: the worker must survive.
+                e.conf["DUAL_MODEL_ENABLED"] = "0"
+                e._check_model_change()
+                e._secondary_queue.put((WAV, DAWN, 22, np.zeros(10, "float32"), 32000, None, []))
+                e._secondary_queue.join()
+                self.assertTrue(e._secondary_thread.is_alive())
+        self.assertIsNone(self.apply(e)["secondary"])
+
+    def test_a_model_that_does_not_load_leaves_the_other_settings_working(self):
+        def get_model(name, *_):
+            raise FileNotFoundError(name)
+        e = self.engine({})
+        with mock.patch.object(E, "get_model", get_model):
+            st = self.apply(e, MODEL="absent", PRIVACY_FILTER_ENABLED="1")
+        self.assertEqual(st["primary"]["name"], FakeBirdNET.name)
+        self.assertIn("absent", st["error"])
+        self.assertTrue(st["privacy"])
+
+
+class AfterABark(unittest.TestCase):
+    def test_only_the_delay_is_ignored_and_only_on_that_microphone(self):
+        e = make_engine()
+        t0 = DAWN.timestamp()
+        e._dog_quiet.append((None, t0, t0 + 15))
+        starts = lambda src: [d["_start"] for d in run(e, FakeBirdNET([[(MERLE, .9)]]), source=src)]
+        self.assertEqual(min(starts(None)), 15.0)
+        self.assertEqual(min(starts("garden")), 0.0)
+
+    def test_a_late_second_model_keeps_what_came_before_the_bark(self):
+        e = make_engine()
+        end = DAWN.timestamp() + 45
+        e._dog_quiet.append((None, end, end + 15))
+        self.assertEqual(run(e, FakePerch([[(MERLE, .9)]]))[0]["_start"], 0.0)
 
 
 class Models(unittest.TestCase):

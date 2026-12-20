@@ -179,8 +179,9 @@ Counts: files. Files skipped DURING the cooldown window from a
 
 ```
 Increment when:
-  - The engine skips a WAV because time.time() < self._dog_silence_until
-  - (i.e. we're inside the cooldown window opened by a previous bark)
+  - The start of a WAV is ignored because the previous one, from the same
+    microphone, was dropped for a bark less than DOG_FILTER_COOLDOWN_SEC
+    earlier. The rest of the file is analysed normally.
 
 Counts: files. Decoupled from dog_dropped so the UI can tell the user
   "1 bark + 4 cooldown skips" instead of conflating them.

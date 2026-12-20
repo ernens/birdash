@@ -90,7 +90,6 @@ const app = createApp({
 
     const conf = reactive({});
     const models = ref([]);
-    const analysisStatus = ref(null);
     const languages = ref([]);
     const services = ref([]);
     const loading = ref(true);
@@ -140,7 +139,7 @@ const app = createApp({
         const resp = await fetch(BIRD_CONFIG.apiUrl + '/download-birdnet', { method: 'POST', headers: BIRDASH.authHeaders() });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
-        window.dispatchEvent(new CustomEvent('birdash:success', { detail: data.message || 'BirdNET download started' }));
+        window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('det_birdnet_started') }));
         setTimeout(() => reload(), 30000);
       } catch(e) {
         window.dispatchEvent(new CustomEvent('birdash:error', { detail: 'BirdNET download: ' + e.message }));
@@ -227,31 +226,28 @@ const app = createApp({
 
     // ── Range Filter preview (Detection tab) ───────────────────
     const rangePreview = reactive({ loading: false, error: '', data: null });
-    let _rangePreviewTimer = null;
+    let _rangeTimer = null, _rangeAsked = 0;
     async function loadRangePreview() {
       const threshold = parseFloat(conf.SF_THRESH);
       if (isNaN(threshold)) return;
-      rangePreview.loading = true; rangePreview.error = '';
+      const asked = ++_rangeAsked;             // a slow answer must not replace a newer one
+      rangePreview.loading = true;
       try {
         const r = await fetch(`${API}/range-filter/preview?threshold=${threshold}`);
         const d = await r.json();
-        if (!r.ok || d.error) {
-          rangePreview.error = d.message || d.error || ('HTTP ' + r.status);
-        } else {
-          rangePreview.data = d;
-        }
+        if (asked !== _rangeAsked) return;
+        rangePreview.error = r.ok && !d.error ? '' : t(d.error === 'gps_not_set' ? 'det_region_no_gps' : 'det_region_failed');
+        if (!rangePreview.error) rangePreview.data = d;
       } catch (e) {
-        rangePreview.error = e.message;
+        if (asked !== _rangeAsked) return;
+        rangePreview.error = t('det_region_failed');
       }
       rangePreview.loading = false;
     }
-    function onRangePreviewDebounced() {
-      if (_rangePreviewTimer) clearTimeout(_rangePreviewTimer);
-      _rangePreviewTimer = setTimeout(loadRangePreview, 500);
-    }
-    // Trigger initial load when settings finish loading and we know SF_THRESH
-    watch(() => conf.SF_THRESH, (v, old) => {
-      if (old === undefined && v !== undefined) loadRangePreview();
+    // Whatever changed the threshold: slider, profile, Cancel, defaults.
+    watch(() => [conf.SF_THRESH, conf.DATABASE_LANG, conf.LATITUDE, conf.LONGITUDE].join(), () => {
+      clearTimeout(_rangeTimer);
+      _rangeTimer = setTimeout(loadRangePreview, 400);
     });
 
     // ── Auth (security card in Station tab) ────────────────────
@@ -695,7 +691,9 @@ const app = createApp({
           AUTH_MODE: 'off',
           AUTH_USERNAME: '',
           AUTH_SESSION_HOURS: '168',
-          RANGE_FILTER_PERCH_EBIRD: '0',
+          DUAL_MODEL_ENABLED: '1',            // what the engine does when the key is missing
+          DUAL_CONFIRM_ENABLED: '0', PERCH_STANDALONE_CONFIDENCE: '0.85', BIRDNET_ECHO_CONFIDENCE: '0.15',
+          RECORDING_LENGTH: '45',
           PRIVACY_FILTER_ENABLED: '0',
           PRIVACY_FILTER_THRESHOLD: '0.5',
           PRIVACY_FILTER_DELETE_AUDIO: '1',
@@ -724,10 +722,6 @@ const app = createApp({
         saveMsg.value = e.message;
         saveErr.value = true;
       }
-      // Load analysis status (dual-model info)
-      try {
-        analysisStatus.value = await fetch(API + '/analysis-status').then(r => r.json());
-      } catch(e) {}
       loading.value = false;
       loadServices();
       loadBackupConfig();
@@ -811,9 +805,6 @@ const app = createApp({
       saveMsg.value = '';
       saveErr.value = false;
       try {
-        // Detect model change before saving
-        const modelChanged = _changed('conf') && ['MODEL', 'SECONDARY_MODEL', 'DUAL_MODEL_ENABLED'].some(k => !_same(_saved.conf[k], conf[k]));
-
         // One entry per file or endpoint, and only the ones that changed:
         // renaming the station must not rewrite the audio settings.
         const all = {
@@ -860,29 +851,9 @@ const app = createApp({
         // Tell the shell header to refresh its model badge / site name.
         window.dispatchEvent(new Event('birdash:settings-changed'));
 
-        if (modelChanged) {
-          saveMsg.value = t('set_model_restarting') || 'Model changed — restarting engine...';
-          try {
-            await fetch(API + '/services/restart', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ service: 'birdengine' }) });
-            await new Promise(r => setTimeout(r, 3000));
-            const healthResp = await fetch(API + '/health');
-            const health = await healthResp.json();
-            if (health.status === 'ok') {
-              saveMsg.value = (t('set_model_changed') || 'Model changed successfully') +
-                ' — ' + conf.MODEL + (conf.DUAL_MODEL_ENABLED === '1' || conf.DUAL_MODEL_ENABLED === 1 ? ' + ' + conf.SECONDARY_MODEL : '');
-              window.dispatchEvent(new CustomEvent('birdash:success', { detail: saveMsg.value }));
-            } else {
-              saveMsg.value = t('set_model_restart_warning') || 'Model saved but engine may need manual restart';
-              saveErr.value = true;
-            }
-          } catch(e) {
-            saveMsg.value = (t('set_model_restart_error') || 'Model saved but engine restart failed') + ': ' + e.message;
-            saveErr.value = true;
-          }
-        } else {
-          saveMsg.value = '';
-          window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('set_saved') }));
-        }
+        loadEngineStatus();            // applied within seconds, shown on the Detection tab
+        saveMsg.value = '';
+        window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('set_saved') }));
       } catch(e) {
         saveMsg.value = e.message;
         saveErr.value = true;
@@ -946,25 +917,13 @@ const app = createApp({
 
     function resetDefaults() {
       if (!confirm(t('set_defaults_confirm'))) return;
-      // Detection defaults — applied to the in-memory form only.
-      // The user must click Save to persist; the message reflects this
-      // honestly instead of pretending the change is already on disk.
-      conf.BIRDNET_CONFIDENCE = 0.65;
-      // Same values as a fresh install and the "Balancé" profile.
-      conf.PERCH_CONFIDENCE = 0.25;
-      conf.PERCH_MIN_MARGIN = 0.10;
-      conf.SENSITIVITY = 1.25;
-      conf.NOISY_THROTTLE_ENABLED = '1';
-      conf.THROTTLE_COOLDOWN_SECONDS = 300;
-      conf.THROTTLE_BYPASS_CONFIDENCE = 0.995;
-      conf.DETECTION_MERGE_GAP_SECONDS = 15;
-      conf.OVERLAP = 0.5;
-      conf.SF_THRESH = 0.03;
-      conf.CONFIDENCE = 0.65;
-      conf.RECORDING_LENGTH = 45;
-      conf.EXTRACTION_LENGTH = 6;
-      conf.AUDIOFMT = 'mp3';
-      conf.CHANNELS = 1;
+      // In the form only, like any other change: the save bar does the rest.
+      // Left alone: the models, the voice and dog filters, what pages show.
+      if (detectionProfiles.value.balance) applyDetectionProfile('balance');
+      Object.assign(conf, {
+        OVERLAP: 0.5, DETECTION_MERGE_GAP_SECONDS: 15, RECORDING_LENGTH: 45,
+        NOISY_THROTTLE_ENABLED: '1', THROTTLE_COOLDOWN_SECONDS: 300, THROTTLE_BYPASS_CONFIDENCE: 0.995,
+      });
       // Already the default values: say so, since no save bar will show up.
       if (!_changed('conf')) window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('set_defaults_already') }));
     }
@@ -988,21 +947,7 @@ const app = createApp({
 
     const HELP = {
       fr: {
-        model: {
-          title: 'Modèle de détection',
-          body: `Le modèle IA utilisé pour identifier les espèces d'oiseaux à partir de l'audio.<br><br>
-            <strong>BirdNET V2.4</strong> — Cornell Lab, 6 500 espèces, 25 MB. Chunks de 3s à 48 kHz. Le plus rapide.<br>
-            <strong>BirdNET V2.4 + MData</strong> — Idem + filtre géographique par localisation et semaine.<br><br>
-            <strong>Perch V2 FP16</strong> — Google, 10 340 oiseaux, 205 MB. Chunks de 5s à 32 kHz. ~384 ms/chunk sur Pi 5. Qualité quasi identique à l'original Google (cosine 0.9999). <em>Recommandé pour Pi 5.</em><br>
-            <strong>Perch V2 INT8</strong> — Idem quantifié, 105 MB. ~299 ms/chunk sur Pi 5, ~700-900 ms sur Pi 4. Top-1 à 93% vs l'original. <em>Recommandé pour Pi 4 ou RAM limitée.</em><br>
-            <strong>Perch V2 FP32</strong> — Modèle de référence Google non modifié, 409 MB. Le plus précis mais le plus lourd.`,
-          rec: 'Recommandé : <strong>BirdNET V2.4</strong> en modèle primaire + <strong>Perch V2 FP16</strong> en secondaire (dual-model) pour le meilleur des deux mondes.'
-        },
-        confidence: {
-          title: 'Seuil de confiance (ancien)',
-          body: 'Paramètre de compatibilité. Utilisez les seuils par modèle ci-dessous.',
-          rec: ''
-        },
+        model: { title:'Écoute', body:'Deux modèles peuvent reconnaître les oiseaux.<br><br><strong>BirdNET</strong> (Cornell Lab) : rapide, environ 6 500 espèces.<br><strong>Perch</strong> (Google) : environ 10 300 oiseaux, plus lent, parfois trop sûr de lui sur des bruits graves comme le vent ou les moteurs.<br><br>Ensemble, BirdNET vérifie ce que Perch est seul à entendre.', rec:'Choisissez <strong>BirdNET + Perch</strong> sur un Pi 4 ou 5, <strong>BirdNET seul</strong> sur un Pi plus modeste.' },
         birdnet_confidence: {
           title: 'Confiance BirdNET (sigmoid)',
           body: `Seuil de confiance spécifique à BirdNET V2.4.<br><br>
@@ -1038,15 +983,7 @@ const app = createApp({
             <strong>0.20</strong> : strict, exige une identification dominante.`,
           rec: 'Recommandé : <strong>0.10</strong>. Filtre les cas où le modèle hésite entre deux espèces.'
         },
-        dual_confirm: {
-          title: 'Confirmation bi-modèle',
-          body: `Quand activée, une détection Perch n'est conservée que si <strong>l'une</strong> de ces conditions est vraie :<br>
-            1. Son score Perch est au-dessus du seuil <em>Confiance autonome Perch</em> (forte certitude → acceptée seule).<br>
-            2. Sinon, BirdNET a aussi prédit cette même espèce sur un chunk 3 s chevauchant, avec un score ≥ <em>Écho BirdNET minimum</em>.<br><br>
-            Les détections BirdNET ne sont jamais affectées (modèle de référence).<br><br>
-            <strong>Pourquoi</strong> : Perch excelle sur les espèces bien représentées mais produit des faux positifs sur les bruits ambiants basse-fréquence (vent, véhicules, rumble HVAC) qu'il confond avec des grands oiseaux (bernaches, hérons, corbeaux). La confirmation croisée élimine ces cas sans sacrifier les vraies détections Perch fortes.`,
-          rec: '<strong>Activé</strong> recommandé si vous utilisez Perch V2 en secondaire.'
-        },
+        dual_confirm: { title:'Vérification de Perch par BirdNET', body:'Une détection de Perch est gardée dans deux cas :<br>1. Perch en est très sûr (« Perch est cru seul à partir de »).<br>2. BirdNET a entendu la même espèce au même moment, même faiblement.<br><br>Les détections de BirdNET ne sont pas concernées. Cette vérification élimine surtout les grands oiseaux que Perch croit entendre dans le vent ou les moteurs.', rec:'Laissez-la activée.' },
         perch_standalone: {
           title: 'Confiance autonome Perch',
           body: `Seuil au-dessus duquel une détection Perch est acceptée <strong>sans confirmation BirdNET</strong>.<br><br>
@@ -1073,60 +1010,9 @@ const app = createApp({
             <strong>Perch V2</strong> : une valeur haute accentue l'écart entre la première espèce et les autres, et augmente donc son score.`,
           rec: 'Pour avoir plus ou moins de détections, réglez le <strong>seuil de confiance</strong> et laissez la sensibilité à <strong>1.25</strong>.'
         },
-        sf_thresh: {
-          title: 'Seuil fréquence espèces',
-          body: `Seuil du filtre géographique MData (0.0–0.5). Ne s'applique qu'avec les modèles <strong>BirdNET + MData</strong>.<br><br>
-            Le modèle MData prédit la probabilité de présence de chaque espèce selon votre latitude, longitude et la semaine de l'année. Les espèces en dessous de ce seuil sont exclues de l'analyse.<br><br>
-            <strong>0.0</strong> : aucun filtrage (toutes les espèces).<br>
-            <strong>0.03</strong> : filtrage léger (par défaut).<br>
-            <strong>0.10+</strong> : filtrage strict (peut exclure des migrateurs rares).<br><br>
-            <em>Ignoré par Perch V2 et BirdNET V1.</em>`,
-          rec: 'Recommandé : <strong>0.03</strong>. Monter à 0.05 en zone urbaine avec beaucoup de bruit.'
-        },
-        overlap: {
-          title: 'Chevauchement (secondes)',
-          body: `Chevauchement entre les fenêtres d'analyse successives (0.0–2.9 secondes).<br><br>
-            Un chevauchement plus grand signifie que chaque segment audio est analysé avec plus de décalages, ce qui augmente les chances de capturer un chant qui tombe entre deux fenêtres.<br><br>
-            <strong>BirdNET</strong> : chunks de 3s. Overlap 0.5 → fenêtres à 0s, 2.5s, 5s, 7.5s…<br>
-            <strong>Perch V2</strong> : chunks de 5s. Overlap 0.5 → fenêtres à 0s, 4.5s, 9s, 13.5s…<br><br>
-            ⚠️ Plus d'overlap = plus de chunks = analyse plus longue. Sur Pi 4 avec Perch, gardez une valeur basse.`,
-          rec: 'Recommandé : <strong>0.0–0.5</strong> pour Perch sur Pi 4/5, <strong>0.5–1.5</strong> pour BirdNET.'
-        },
-        rec_length: {
-          title: 'Durée d\'enregistrement (secondes)',
-          body: `Durée de chaque fichier audio capturé pour l'analyse (6–120 secondes).<br><br>
-            Un fichier plus long contient plus de chants potentiels, mais prend plus de temps à analyser.<br><br>
-            <strong>BirdNET V2.4</strong> (3s chunks) : ~2s d'analyse/fichier sur Pi 5, ~4s sur Pi 4.<br>
-            <strong>Perch V2</strong> (5s chunks) : ~12s/fichier sur Pi 5, ~35s sur Pi 4.<br><br>
-            ⚠️ Si la durée d'analyse dépasse la durée d'enregistrement, un backlog s'accumule.<br>
-            💡 En mode dual (BirdNET + Perch), le secondaire tourne en parallèle et peut accumuler du retard sans bloquer le primaire.`,
-          rec: 'Recommandé : <strong>45s</strong> sur Pi 5 (dual-model), <strong>15–18s</strong> sur Pi 4 (BirdNET seul).'
-        },
-        extraction_length: {
-          title: 'Durée d\'extraction (secondes)',
-          body: `Durée des clips audio extraits pour chaque détection (3–30 secondes).<br><br>
-            Quand un oiseau est détecté, un extrait audio est sauvegardé dans le dossier <code>Extracted/</code> pour réécoute ultérieure.<br><br>
-            <strong>Courte</strong> (3s) : juste le chant, fichiers légers.<br>
-            <strong>Longue</strong> (10-15s) : plus de contexte, utile pour vérifier les détections.`,
-          rec: 'Recommandé : <strong>6s</strong> (par défaut). Monter à 10s si vous vérifiez souvent les détections manuellement.'
-        },
-        audio_format: {
-          title: 'Format audio',
-          body: `Format des fichiers audio extraits pour les détections.<br><br>
-            <strong>MP3</strong> : bonne compression (~1/10 de la taille WAV), compatible partout. Recommandé.<br>
-            <strong>WAV</strong> : qualité maximale, aucune perte, mais fichiers 10× plus gros.<br>
-            <strong>FLAC</strong> : sans perte comme WAV mais compressé (~60% de la taille WAV).<br>
-            <strong>OGG</strong> : similaire à MP3, format libre.`,
-          rec: 'Recommandé : <strong>MP3</strong> pour économiser l\'espace disque.'
-        },
-        channels: {
-          title: 'Canaux microphone',
-          body: `Nombre de canaux d'enregistrement audio.<br><br>
-            <strong>Mono</strong> (1) : un seul canal. Suffisant pour la détection d'oiseaux.<br>
-            <strong>Stéréo</strong> (2) : deux canaux. Fichiers 2× plus gros mais peut améliorer la détection dans certains cas.<br><br>
-            Le modèle d'analyse convertit toujours en mono internement — le stéréo n'améliore pas la précision de l'IA.`,
-          rec: 'Recommandé : <strong>Mono</strong> pour économiser l\'espace disque et le CPU.'
-        },
+        sf_thresh: { title:'Espèces attendues ici', body:'À partir de la position de la station et de la semaine, BirdNET estime la probabilité de croiser chaque espèce. Celles qui sont sous ce seuil sont écartées, pour BirdNET V2.4 comme pour Perch.<br><br><strong>0 %</strong> : aucun filtre, toutes les espèces du monde sont acceptées.<br><strong>3 %</strong> : valeur fournie.<br><strong>10 % et plus</strong> : strict, des migrateurs rares seront manqués.', rec:'Gardez <strong>3 %</strong>, et regardez la liste des espèces si vous changez la valeur.' },
+        overlap: { title:'Recouvrement', body:'Les modèles analysent de courts extraits : 3 secondes pour BirdNET, 5 pour Perch. Un recouvrement évite de couper un chant entre deux extraits.<br><br>Il coûte cher : avec 0,5 s, BirdNET analyse 18 extraits par enregistrement de 45 s ; avec 2,9 s, il en analyse plus de 400. L\'estimation sous les réglages indique si la station suivra.', rec:'Gardez <strong>0,5 s</strong>. Jusqu\'à 1,5 s sur un Pi 5.' },
+        rec_length: { title:'Durée d\'un enregistrement', body:'La station enregistre en continu, par fichiers de cette durée. Chaque fichier doit être analysé avant l\'arrivée du suivant.<br><br>Une voix ou un aboiement fait écarter le fichier entier : plus il est long, plus on perd.', rec:'Gardez <strong>45 s</strong>. Changer cette valeur relance l\'enregistrement, avec une coupure de quelques secondes.' },
         database_lang: {
           title: 'Langue des espèces',
           body: `Langue utilisée pour les noms communs des espèces dans la base de données BirdNET.<br><br>
@@ -1179,48 +1065,9 @@ const app = createApp({
             Quand une voix est détectée, tout le segment audio est ignoré (pas d'extraction, pas d'enregistrement en base).`,
           rec: 'Recommandé : <strong>0</strong> en zone rurale, <strong>1</strong> en zone urbaine/résidentielle.'
         },
-        yamnet_privacy: {
-          title: 'Filtre vie privée (YAMNet)',
-          body: `Détection de voix humaine par YAMNet (Google, 521 classes audio) appliquée <strong>avant</strong> l'analyse BirdNET/Perch — aucune voix n'atteint le modèle ni la base.<br><br>
-            <strong>Seuil</strong> : probabilité minimale pour qu'un enregistrement soit considéré comme contenant une voix (0,05 – 0,95).<br>
-            &nbsp;&nbsp;• <strong>0,30</strong> : très prudent, capte même les conversations distantes. Peut jeter des extraits à faible voix.<br>
-            &nbsp;&nbsp;• <strong>0,50</strong> : équilibré (par défaut). Déclenche sur voix clairement présente.<br>
-            &nbsp;&nbsp;• <strong>0,70</strong> : strict. Ne déclenche qu'en cas de voix forte et isolée.<br><br>
-            <strong>Supprimer le WAV après filtrage (RGPD)</strong> : active par défaut — le fichier audio est effacé du disque sitôt qu'une voix est détectée. Sans cette option, le WAV survit dans <code>incoming/</code> jusqu'au purge automatique (environ 2 h) mais la détection reste bloquée.<br><br>
-            Analyse sur 3 fenêtres de 0,975 s non chevauchantes à 16 kHz ; agrégation par maximum de score. Fonctionne sur la totalité du chunk audio enregistré (durée paramétrable dans "Durée d'enregistrement" ci-dessus).`,
-          rec: 'En zone résidentielle : activer avec <strong>suppression WAV</strong> cochée et seuil <strong>0,50</strong>.'
-        },
-        yamnet_dog: {
-          title: 'Filtre aboiements chien (YAMNet)',
-          body: `Détection d'aboiements, hurlements, grognements, glapissements — les chiens aboient en salves qui s'étalent sur plusieurs enregistrements successifs et génèrent des cascades de faux positifs BirdNET/Perch.<br><br>
-            <strong>Seuil</strong> : probabilité minimale pour déclencher (0,05 – 0,95).<br>
-            &nbsp;&nbsp;• <strong>0,30</strong> : sensible, capte aussi les aboiements distants.<br>
-            &nbsp;&nbsp;• <strong>0,50</strong> : équilibré (par défaut).<br>
-            &nbsp;&nbsp;• <strong>0,70</strong> : n'agit qu'en cas d'aboiement franc et proche.<br><br>
-            <strong>Délai de récupération (cooldown)</strong> : durée (en secondes) pendant laquelle <em>aucune</em> détection n'est enregistrée après un aboiement, même si BirdNET/Perch y voit un oiseau. Par défaut 15 s — correspond à la durée moyenne d'une salve.<br><br>
-            ⚠️ Trop court : les faux positifs continuent. Trop long : tu peux rater un vrai chant entre deux aboiements.`,
-          rec: 'Si tu as un chien ou un voisin bruyant : activer, seuil <strong>0,50</strong>, cooldown <strong>15–30 s</strong>.'
-        },
-        noisy_throttle: {
-          title: 'Limiter les espèces bavardes',
-          body: `Certaines espèces (Moineau domestique, Pigeon, Corneille…) campent près du micro et génèrent des centaines voire des milliers de détections par jour, qui gonflent la base SQLite, saturent le post-traitement (MP3, spectrogrammes, uploads BirdWeather) et ralentissent les analytics.<br><br>
-            <strong>Mécanisme</strong> : pour chaque détection sortant du moteur, avant l'insertion en base :<br>
-            &nbsp;&nbsp;1. Si la confiance ≥ <em>bypass</em> → toujours garder (préserve les calls parfaits)<br>
-            &nbsp;&nbsp;2. Sinon, si la même espèce a déjà été insérée il y a &lt; <em>cooldown</em> secondes → ignorer<br>
-            &nbsp;&nbsp;3. Sinon → insérer normalement et mémoriser le timestamp<br><br>
-            <strong>Cooldown (secondes)</strong> : délai minimum entre deux détections enregistrées pour une même espèce (10 – 3600 s).<br>
-            &nbsp;&nbsp;• <strong>60 s</strong> : léger — divise par ~2 le flux des espèces bavardes.<br>
-            &nbsp;&nbsp;• <strong>120 s</strong> (défaut) : équilibré — conserve la granularité temporelle utile tout en réduisant le bruit.<br>
-            &nbsp;&nbsp;• <strong>300 s</strong> : agressif — 1 détection max toutes les 5 min par espèce (sauf bypass).<br><br>
-            <strong>Seuil de bypass (confiance)</strong> : au-dessus de ce score, la détection est <em>toujours</em> gardée, même en cooldown (0,50 – 1,00).<br>
-            &nbsp;&nbsp;• <strong>0,95</strong> (défaut) : n'ignore que les détections ordinaires. Un beau call à 0,97 passe même si la même espèce vient d'être loguée 3 s plus tôt.<br>
-            &nbsp;&nbsp;• <strong>0,99</strong> : quasi-aucune exception — maximum d'économies de DB.<br>
-            &nbsp;&nbsp;• <strong>0,80</strong> : plus permissif — garde beaucoup de "bons" calls.<br><br>
-            <strong>Ce qui reste intact</strong> : la confiance affichée, la distribution de qualité sur le temps, les analytics météo — tout fonctionne normalement sur les détections gardées. Ce qui change : les répétitions quasi-identiques d'une même espèce dans une courte fenêtre ne sont plus enregistrées (sauf si elles sont excellentes).<br><br>
-            <strong>Observabilité</strong> : un compteur interne (<code>_throttle_dropped</code>) suit le nombre de détections ignorées depuis le démarrage du moteur. Visible dans les logs en mode debug.<br><br>
-            ⚠️ Le compteur est en mémoire — il est réinitialisé au redémarrage du moteur. C'est voulu : la première détection après redémarrage refait démarrer le cooldown proprement.`,
-          rec: 'Si ton Moineau/Pigeon/Corneille domine la base : activer, <strong>cooldown 120 s</strong>, <strong>bypass 0,95</strong>. Ajuste le cooldown à 300 s si tu vois encore trop de répétitions.'
-        },
+        yamnet_privacy: { title:'Voix humaines', body:'Avant toute recherche d\'oiseaux, un petit modèle (YAMNet) écoute l\'enregistrement entier. S\'il y reconnaît une voix, rien n\'est analysé ni noté.<br><br><strong>30 %</strong> : très prudent, réagit aux conversations lointaines, mais écarte aussi des enregistrements sans voix.<br><strong>50 %</strong> : valeur fournie.<br><strong>70 %</strong> : ne réagit qu\'aux voix nettes.<br><br>Ce filtre réduit le risque, il ne le supprime pas : une voix faible peut passer.', rec:'Près d\'un lieu de passage, activez-le avec l\'effacement de l\'enregistrement.' },
+        yamnet_dog: { title:'Aboiements', body:'Le même petit modèle (YAMNet) reconnaît les aboiements, hurlements et grognements. L\'enregistrement où il en entend est écarté en entier.<br><br>Les chiens aboient souvent en série : les secondes qui suivent, au début de l\'enregistrement suivant, peuvent être ignorées aussi. Le reste de cet enregistrement est analysé normalement.', rec:'Valeurs fournies : <strong>50 %</strong> et <strong>15 s</strong>.' },
+        noisy_throttle: { title:'Espèces très bavardes', body:'Un moineau installé près du micro peut remplir la base de centaines de détections par jour. Avec cette limite, une espèce déjà enregistrée n\'est plus notée pendant le délai choisi. Le délai est compté séparément pour BirdNET et pour Perch.<br><br>Les détections presque parfaites passent quand même, à partir du seuil « Sauf à partir de ».<br><br>Le nombre de détections devient alors une indication de présence, pas un nombre de chants.', rec:'Valeurs fournies : <strong>300 s</strong> et <strong>99,5 %</strong>.' },
         site_brand: { title:'Nom principal', body:'Grand titre affiché en haut de chaque page. Par défaut : BirdStation.', rec:'Le nom de votre projet ou de votre station.' },
         site_name: { title:'Nom du site', body:'Affiché sous le titre, en haut de chaque page.', rec:'Votre localité ou le nom de votre jardin.' },
         latitude: {
@@ -1256,21 +1103,7 @@ const app = createApp({
         },
       },
       en: {
-        model: {
-          title: 'Detection model',
-          body: `The AI model used to identify bird species from audio.<br><br>
-            <strong>BirdNET V2.4</strong> — Cornell Lab, 6,500 species, 25 MB. 3s chunks at 48 kHz. Fastest option.<br>
-            <strong>BirdNET V2.4 + MData</strong> — Same model + geographic filter by location and week.<br><br>
-            <strong>Perch V2 FP16</strong> — Google, 10,340 birds, 205 MB. 5s chunks at 32 kHz. ~384 ms/chunk on Pi 5. Near-identical quality to the original Google model (cosine 0.9999). <em>Recommended for Pi 5.</em><br>
-            <strong>Perch V2 INT8</strong> — Same, quantized, 105 MB. ~299 ms/chunk on Pi 5, ~700-900 ms on Pi 4. Top-1 at 93% vs original. <em>Recommended for Pi 4 or low RAM.</em><br>
-            <strong>Perch V2 FP32</strong> — Unmodified Google reference model, 409 MB. Most accurate but heaviest.`,
-          rec: 'Recommended: <strong>BirdNET V2.4</strong> as primary + <strong>Perch V2 FP16</strong> as secondary (dual-model) for best of both worlds.'
-        },
-        confidence: {
-          title: 'Confidence threshold (legacy)',
-          body: 'Compatibility parameter. Use per-model thresholds below.',
-          rec: ''
-        },
+        model: { title:'Listening', body:'Two models can recognise birds.<br><br><strong>BirdNET</strong> (Cornell Lab): fast, about 6,500 species.<br><strong>Perch</strong> (Google): about 10,300 birds, slower, sometimes too sure of itself on low noises such as wind or engines.<br><br>Together, BirdNET checks what only Perch hears.', rec:'Choose <strong>BirdNET + Perch</strong> on a Pi 4 or 5, <strong>BirdNET only</strong> on a smaller Pi.' },
         birdnet_confidence: {
           title: 'BirdNET confidence (sigmoid)',
           body: `Confidence threshold specific to BirdNET V2.4.<br><br>
@@ -1306,15 +1139,7 @@ const app = createApp({
             <strong>0.20</strong>: strict, requires dominant identification.`,
           rec: 'Recommended: <strong>0.10</strong>. Filters cases where the model hesitates between two species.'
         },
-        dual_confirm: {
-          title: 'Dual-model cross-confirmation',
-          body: `When enabled, a Perch detection is only kept if <strong>either</strong>:<br>
-            1. Its Perch score is above the <em>Perch standalone</em> threshold (high certainty → accepted alone).<br>
-            2. Otherwise, BirdNET also predicted the same species on any overlapping 3 s chunk with a score ≥ <em>BirdNET echo minimum</em>.<br><br>
-            BirdNET detections are never affected (reference model).<br><br>
-            <strong>Why</strong>: Perch excels on well-represented species but produces false positives on low-frequency ambient noise (wind, vehicles, HVAC rumble) that it confuses with large birds (geese, herons, ravens). Cross-confirmation kills these without sacrificing strong Perch-only detections.`,
-          rec: '<strong>Enabled</strong> recommended when using Perch V2 as secondary.'
-        },
+        dual_confirm: { title:'BirdNET checks Perch', body:'A Perch detection is kept in two cases:<br>1. Perch is very sure (“Perch is trusted alone from”).<br>2. BirdNET heard the same species at the same moment, even faintly.<br><br>BirdNET\'s own detections are not affected. This check mostly removes the large birds Perch believes it hears in wind or engines.', rec:'Leave it on.' },
         perch_standalone: {
           title: 'Perch standalone confidence',
           body: `Score above which a Perch detection is accepted <strong>without BirdNET confirmation</strong>.<br><br>
@@ -1341,42 +1166,9 @@ const app = createApp({
             <strong>Perch V2</strong>: a high value widens the gap between the first species and the others, so its score goes up.`,
           rec: 'To get more or fewer detections, change the <strong>confidence threshold</strong> and leave the sensitivity at <strong>1.25</strong>.'
         },
-        sf_thresh: {
-          title: 'Species frequency threshold',
-          body: `Geographic filter threshold (0.0–0.5). Only applies with <strong>BirdNET + MData</strong> models.<br><br>
-            The MData model predicts presence probability for each species based on latitude, longitude and week. Species below this threshold are excluded.<br><br>
-            <em>Ignored by Perch V2 and BirdNET V1.</em>`,
-          rec: 'Recommended: <strong>0.03</strong>.'
-        },
-        overlap: {
-          title: 'Overlap (seconds)',
-          body: `Overlap between successive analysis windows (0.0–2.9 seconds).<br><br>
-            More overlap means each audio segment is analyzed with more offsets, increasing chances of capturing a song between windows.<br><br>
-            ⚠️ More overlap = more chunks = longer analysis. On Pi 4 with Perch, keep low.`,
-          rec: 'Recommended: <strong>0.0–0.5</strong> for Perch on Pi 4/5, <strong>0.5–1.5</strong> for BirdNET.'
-        },
-        rec_length: {
-          title: 'Recording length (seconds)',
-          body: `Duration of each audio file captured for analysis (6–120 seconds).<br><br>
-            Longer files contain more potential songs but take longer to analyze.<br><br>
-            ⚠️ If analysis time exceeds recording duration, a backlog accumulates.`,
-          rec: 'Recommended: <strong>15–18s</strong> for BirdNET, <strong>45s max</strong> for Perch on Pi 4/5.'
-        },
-        extraction_length: {
-          title: 'Extraction length (seconds)',
-          body: 'Duration of audio clips saved for each detection (3–30s). Saved in <code>Extracted/</code> for later review.',
-          rec: 'Recommended: <strong>6s</strong> (default).'
-        },
-        audio_format: {
-          title: 'Audio format',
-          body: '<strong>MP3</strong>: good compression. <strong>WAV</strong>: lossless, 10× bigger. <strong>FLAC</strong>: lossless compressed. <strong>OGG</strong>: similar to MP3, open format.',
-          rec: 'Recommended: <strong>MP3</strong>.'
-        },
-        channels: {
-          title: 'Microphone channels',
-          body: 'Mono (1) or Stereo (2). The AI model always converts to mono internally — stereo does not improve detection accuracy.',
-          rec: 'Recommended: <strong>Mono</strong>.'
-        },
+        sf_thresh: { title:'Species expected here', body:'From the station\'s position and the week, BirdNET estimates how likely each species is. Those below this level are dropped, for BirdNET V2.4 and for Perch.<br><br><strong>0%</strong>: no filter, every species in the world is accepted.<br><strong>3%</strong>: supplied value.<br><strong>10% and more</strong>: strict, rare migrants will be missed.', rec:'Keep <strong>3%</strong>, and look at the species list if you change the value.' },
+        overlap: { title:'Overlap', body:'The models analyse short excerpts: 3 seconds for BirdNET, 5 for Perch. An overlap avoids cutting a song between two excerpts.<br><br>It is costly: with 0.5 s, BirdNET analyses 18 excerpts per 45 s recording; with 2.9 s, more than 400. The estimate below the settings tells whether the station can keep up.', rec:'Keep <strong>0.5 s</strong>. Up to 1.5 s on a Pi 5.' },
+        rec_length: { title:'Length of a recording', body:'The station records all the time, in files of this length. Each file must be analysed before the next one arrives.<br><br>A voice or a bark drops the whole file: the longer it is, the more is lost.', rec:'Keep <strong>45 s</strong>. Changing this value restarts the recording, with a gap of a few seconds.' },
         database_lang: {
           title: 'Species language',
           body: 'Language for common species names in the BirdNET database. Independent of the Birdash interface language.',
@@ -1418,48 +1210,9 @@ const app = createApp({
           body: '<strong>0</strong>: disabled. <strong>1</strong>: light filtering. <strong>2-3</strong>: aggressive. When a voice is detected, the entire segment is discarded.',
           rec: 'Recommended: <strong>0</strong> rural, <strong>1</strong> urban.'
         },
-        yamnet_privacy: {
-          title: 'Privacy filter (YAMNet)',
-          body: `Human voice detection via YAMNet (Google, 521 audio classes), applied <strong>before</strong> BirdNET/Perch inference — no voice ever reaches the model or the database.<br><br>
-            <strong>Threshold</strong>: minimum probability to treat the recording as containing a voice (0.05 – 0.95).<br>
-            &nbsp;&nbsp;• <strong>0.30</strong>: very cautious, catches distant conversations. May drop clips with faint voices.<br>
-            &nbsp;&nbsp;• <strong>0.50</strong>: balanced (default). Triggers on clearly present voice.<br>
-            &nbsp;&nbsp;• <strong>0.70</strong>: strict. Only triggers on loud, isolated voices.<br><br>
-            <strong>Delete the WAV after filtering (GDPR)</strong>: on by default — the audio file is wiped from disk as soon as a voice is detected. Without it, the WAV survives in <code>incoming/</code> until the auto-purge (~2 h), but the detection is still blocked.<br><br>
-            Analyzed over 3 non-overlapping 0.975 s windows at 16 kHz; per-class max aggregation. Runs on the full recorded chunk (duration configurable in "Recording length" above).`,
-          rec: 'Residential areas: enable with <strong>delete WAV</strong> ticked and threshold <strong>0.50</strong>.'
-        },
-        yamnet_dog: {
-          title: 'Dog bark filter (YAMNet)',
-          body: `Detects barks, howls, growls, yips — dogs bark in bursts that span multiple recording windows and generate cascades of false BirdNET/Perch positives.<br><br>
-            <strong>Threshold</strong>: minimum probability to trigger (0.05 – 0.95).<br>
-            &nbsp;&nbsp;• <strong>0.30</strong>: sensitive, catches distant barks too.<br>
-            &nbsp;&nbsp;• <strong>0.50</strong>: balanced (default).<br>
-            &nbsp;&nbsp;• <strong>0.70</strong>: only acts on loud, nearby barks.<br><br>
-            <strong>Cooldown</strong>: duration (in seconds) during which <em>no</em> detections are recorded after a bark, even if BirdNET/Perch reports a bird. Default 15 s — matches the average burst length.<br><br>
-            ⚠️ Too short: false positives slip through. Too long: you may miss a real song between two barks.`,
-          rec: 'If you have a dog (or noisy neighbour): enable, threshold <strong>0.50</strong>, cooldown <strong>15–30 s</strong>.'
-        },
-        noisy_throttle: {
-          title: 'Throttle chatty species',
-          body: `Some species (House Sparrow, Pigeon, Crow…) camp next to the mic and generate hundreds to thousands of detections per day, bloating the SQLite DB, saturating post-processing (MP3, spectrograms, BirdWeather uploads) and slowing analytics.<br><br>
-            <strong>How it works</strong> — for every detection coming out of the model, before the DB insert:<br>
-            &nbsp;&nbsp;1. If confidence ≥ <em>bypass</em> → always keep (preserves clean calls)<br>
-            &nbsp;&nbsp;2. Otherwise, if the same species was inserted &lt; <em>cooldown</em> seconds ago → drop<br>
-            &nbsp;&nbsp;3. Otherwise → insert normally and remember the timestamp<br><br>
-            <strong>Cooldown (seconds)</strong>: minimum delay between two recorded detections of the same species (10 – 3600 s).<br>
-            &nbsp;&nbsp;• <strong>60 s</strong>: light — roughly halves the flow of chatty species.<br>
-            &nbsp;&nbsp;• <strong>120 s</strong> (default): balanced — keeps useful temporal granularity while cutting the noise.<br>
-            &nbsp;&nbsp;• <strong>300 s</strong>: aggressive — at most one detection every 5 min per species (bypass aside).<br><br>
-            <strong>Bypass confidence</strong>: above this score the detection is <em>always</em> kept, even during cooldown (0.50 – 1.00).<br>
-            &nbsp;&nbsp;• <strong>0.95</strong> (default): only drops ordinary detections. A clean call at 0.97 is kept even if the same species was logged 3 s earlier.<br>
-            &nbsp;&nbsp;• <strong>0.99</strong>: almost no exceptions — maximum DB savings.<br>
-            &nbsp;&nbsp;• <strong>0.80</strong>: more permissive — keeps many "decent" calls.<br><br>
-            <strong>What stays intact</strong>: shown confidence values, quality distribution over time, weather analytics — everything works normally on the kept detections. What changes: near-identical repeats of the same species in a short window are no longer recorded (unless excellent).<br><br>
-            <strong>Observability</strong>: an internal counter (<code>_throttle_dropped</code>) tracks the number of dropped detections since engine start. Visible in debug logs.<br><br>
-            ⚠️ The counter is in memory — it resets on engine restart. That's intentional: the first detection after restart re-anchors the cooldown cleanly.`,
-          rec: 'If a Sparrow/Pigeon/Crow dominates your DB: enable, <strong>cooldown 120 s</strong>, <strong>bypass 0.95</strong>. Push cooldown to 300 s if you still see too many repeats.'
-        },
+        yamnet_privacy: { title:'Human voices', body:'Before looking for birds, a small model (YAMNet) listens to the whole recording. If it recognises a voice, nothing is analysed or noted.<br><br><strong>30%</strong>: very careful, reacts to distant conversations, but also drops recordings without a voice.<br><strong>50%</strong>: supplied value.<br><strong>70%</strong>: only reacts to clear voices.<br><br>This filter lowers the risk, it does not remove it: a faint voice can get through.', rec:'Near a place where people pass, turn it on together with deleting the recording.' },
+        yamnet_dog: { title:'Barking', body:'The same small model (YAMNet) recognises barks, howls and growls. The recording where it hears one is dropped entirely.<br><br>Dogs often bark in series: the seconds that follow, at the start of the next recording, can be ignored too. The rest of that recording is analysed normally.', rec:'Supplied values: <strong>50%</strong> and <strong>15 s</strong>.' },
+        noisy_throttle: { title:'Very vocal species', body:'A sparrow living next to the microphone can fill the database with hundreds of detections a day. With this limit, a species already recorded is not noted again for the chosen time. BirdNET and Perch are counted separately.<br><br>Near-perfect detections still go through, from the “Except from” level.<br><br>The number of detections then tells about presence, not about the number of songs.', rec:'Supplied values: <strong>300 s</strong> and <strong>99.5%</strong>.' },
         site_brand: { title:'Main name', body:'Large title shown at the top of every page. Default: BirdStation.', rec:'Your project or station name.' },
         site_name: { title:'Site name', body:'Shown under the title, at the top of every page.', rec:'Your locality or garden name.' },
         latitude: { title:'Latitude', body:'GPS latitude (4 decimals). Used by the MData geographic filter.', rec:'Use Google Maps.' },
@@ -1483,21 +1236,18 @@ const app = createApp({
         },
       },
       de: {
-        model: { title:'Erkennungsmodell', body:'Das KI-Modell zur Vogelartenerkennung.<br><br><strong>BirdNET V2.4</strong> — Cornell Lab, 6.500 Arten, 25 MB. Schnellste Option.<br><strong>BirdNET V2.4 + MData</strong> — + Geofilter nach Standort und Woche.<br><br><strong>Perch V2 FP16</strong> — Google, 10.340 Vögel, 205 MB. ~384 ms/Chunk auf Pi 5. <em>Empfohlen für Pi 5.</em><br><strong>Perch V2 INT8</strong> — Quantisiert, 105 MB. ~299 ms auf Pi 5, ~700-900 ms auf Pi 4. <em>Empfohlen für Pi 4.</em><br><strong>Perch V2 FP32</strong> — Google-Referenz, 409 MB. Am genauesten, aber am größten.', rec:'Empfohlen: <strong>BirdNET V2.4</strong> primär + <strong>Perch V2 FP16</strong> sekundär (Dual-Modell).' },
-        confidence: { title:'Konfidenzschwelle (alt)', body:'Kompatibilitätsparameter. Verwenden Sie die modellspezifischen Schwellenwerte.', rec:'' },
+        noisy_throttle: { title:'Sehr ruffreudige Arten', body:'Ein Spatz neben dem Mikrofon kann die Datenbank mit Hunderten Erkennungen pro Tag füllen. Mit dieser Grenze wird eine schon gespeicherte Art in der gewählten Zeit nicht erneut notiert. BirdNET und Perch werden getrennt gezählt.<br><br>Fast perfekte Erkennungen kommen trotzdem durch, ab dem Wert „Außer ab“.<br><br>Die Zahl der Erkennungen zeigt dann die Anwesenheit, nicht die Zahl der Gesänge.', rec:'Mitgelieferte Werte: <strong>300 s</strong> und <strong>99,5 %</strong>.' },
+        model: { title:'Erkennung', body:'Zwei Modelle können Vögel erkennen.<br><br><strong>BirdNET</strong> (Cornell Lab): schnell, etwa 6.500 Arten.<br><strong>Perch</strong> (Google): etwa 10.300 Vögel, langsamer, bei tiefen Geräuschen wie Wind oder Motoren manchmal zu sicher.<br><br>Zusammen prüft BirdNET, was nur Perch hört.', rec:'Wählen Sie <strong>BirdNET + Perch</strong> auf einem Pi 4 oder 5, <strong>Nur BirdNET</strong> auf einem kleineren Pi.' },
         birdnet_confidence: { title:'BirdNET-Konfidenz (Sigmoid)', body:'Sigmoid-Score: jede Art erhält einen unabhängigen Score 0–1. 0,70 = 70% Sicherheit.<br>0,50: empfindlich. 0,80: streng.', rec:'Empfohlen: <strong>0,65</strong>.' },
         perch_confidence: { title:'Perch-Konfidenz (Softmax)', body:'Bird-only Softmax über 10.340 Arten. Scores summieren sich auf 100%.<br><br><em>Getestet mit 15 Aufnahmen (RPi 5, FP16):</em><br>Median Top-1: <strong>0,96</strong>, Minimum: 0,28. Gut erkannte Arten &gt; 0,70, Fehler &lt; 0,30.<br><br><strong>0,15</strong>: sehr permissiv.<br><strong>0,25</strong>: gute Balance.<br><strong>0,40</strong>: streng.', rec:'Empfohlen: <strong>0,25</strong>.' },
         perch_margin: { title:'Perch-Marge (Top1–Top2)', body:'Mindestabstand zwischen den beiden besten Arten.<br><br><em>Getestet mit 15 Aufnahmen:</em><br>Median Marge: <strong>0,95</strong>, Minimum: 0,12. Gute Erkennungen &gt; 0,50, mehrdeutige Fälle &lt; 0,15.<br><br><strong>0,05</strong>: sehr permissiv.<br><strong>0,10</strong>: gute Balance.<br><strong>0,20</strong>: streng.', rec:'Empfohlen: <strong>0,10</strong>.' },
-        dual_confirm: { title:'Dual-Modell-Kreuzbestätigung', body:'Wenn aktiviert, wird eine Perch-Erkennung nur behalten, wenn <strong>entweder</strong>:<br>1. Der Perch-Score über dem Schwellenwert <em>Perch eigenständig</em> liegt (hohe Sicherheit → allein akzeptiert).<br>2. Oder BirdNET dieselbe Art auf einem überlappenden 3 s-Chunk mit Score ≥ <em>BirdNET-Echo</em> vorhersagte.<br><br>BirdNET-Erkennungen bleiben unberührt (Referenzmodell).<br><br><strong>Warum</strong>: Perch produziert Fehlalarme bei niederfrequentem Umgebungslärm (Wind, Fahrzeuge), die es mit Großvögeln verwechselt. Kreuzbestätigung eliminiert dies.', rec:'<strong>Aktiviert</strong> empfohlen bei Perch V2 als Sekundärmodell.' },
+        dual_confirm: { title:'BirdNET prüft Perch', body:'Eine Perch-Erkennung wird in zwei Fällen behalten:<br>1. Perch ist sehr sicher („Perch wird allein geglaubt ab“).<br>2. BirdNET hat dieselbe Art im selben Moment gehört, auch schwach.<br><br>Die Erkennungen von BirdNET sind nicht betroffen. Diese Prüfung entfernt vor allem große Vögel, die Perch in Wind oder Motoren zu hören glaubt.', rec:'Eingeschaltet lassen.' },
         perch_standalone: { title:'Perch eigenständige Konfidenz', body:'Schwellenwert, ab dem eine Perch-Erkennung <strong>ohne BirdNET-Bestätigung</strong> akzeptiert wird.<br><br><strong>0,70</strong>: permissiv.<br><strong>0,85</strong>: gute Balance (Standard).<br><strong>0,95</strong>: sehr streng.', rec:'Empfohlen: <strong>0,85</strong>.' },
         birdnet_echo: { title:'BirdNET-Echo-Minimum', body:'Mindest-BirdNET-Score zur Bestätigung einer Perch-Erkennung unterhalb des eigenständigen Schwellenwerts.<br><br>BirdNET-Sigmoid: selbst 0,15 bedeutet "BirdNET hat diese Art auch erkannt".<br><br><strong>0,05</strong>: sehr permissiv.<br><strong>0,15</strong>: gute Balance (Standard).<br><strong>0,30</strong>: streng.', rec:'Empfohlen: <strong>0,15</strong>.' },
         sensitivity: { title:'Empfindlichkeit', body:'Legt fest, wie weit die Werte auseinanderliegen (0,5–1,5). Die Wirkung hängt von der Konfidenzschwelle ab.<br><br><strong>BirdNET</strong>: Ein hoher Wert zieht alle Werte in Richtung 0,50, ein niedriger schiebt sie davon weg. Bei einer Schwelle <strong>über 0,50</strong>, dem Normalfall, führt eine <strong>niedrigere Empfindlichkeit daher zu mehr Erkennungen</strong>, eine höhere zu weniger. Unter 0,50 ist es umgekehrt.<br><strong>Perch V2</strong>: Ein hoher Wert vergrößert den Abstand der ersten Art zu den anderen und erhöht damit ihren Wert.', rec:'Für mehr oder weniger Erkennungen die <strong>Konfidenzschwelle</strong> ändern und die Empfindlichkeit bei <strong>1,25</strong> lassen.' },
-        sf_thresh: { title:'Artenhäufigkeitsschwelle', body:'Geographischer Filter (0,0–0,5). Nur für BirdNET + MData. Arten unter diesem Schwellwert werden ausgeschlossen. Von Perch V2 ignoriert.', rec:'Empfohlen: <strong>0,03</strong>.' },
-        overlap: { title:'Überlappung (Sekunden)', body:'Überlappung zwischen Analysefenstern (0,0–2,9s). Mehr Überlappung = mehr Chunks = längere Analyse. Auf Pi 4 mit Perch niedrig halten.', rec:'Empfohlen: <strong>0,0–0,5</strong> für Perch, <strong>0,5–1,5</strong> für BirdNET.' },
-        rec_length: { title:'Aufnahmedauer (Sekunden)', body:'Dauer jeder Audiodatei (6–120s). Längere Dateien = mehr potenzielle Gesänge, aber längere Analyse. ⚠️ Wenn die Analyse länger dauert als die Aufnahme, entsteht ein Rückstand.', rec:'Empfohlen: <strong>15–18s</strong> BirdNET, <strong>45s</strong> Perch auf Pi 4/5.' },
-        extraction_length: { title:'Extraktionsdauer (Sekunden)', body:'Dauer der gespeicherten Audioclips pro Erkennung (3–30s).', rec:'Empfohlen: <strong>6s</strong>.' },
-        audio_format: { title:'Audioformat', body:'<strong>MP3</strong>: gute Kompression. <strong>WAV</strong>: verlustfrei, 10× größer. <strong>FLAC</strong>: verlustfrei komprimiert.', rec:'Empfohlen: <strong>MP3</strong>.' },
-        channels: { title:'Mikrofonkanäle', body:'Mono (1) oder Stereo (2). Das KI-Modell konvertiert immer zu Mono.', rec:'Empfohlen: <strong>Mono</strong>.' },
+        sf_thresh: { title:'Hier erwartete Arten', body:'Aus Position und Woche schätzt BirdNET, wie wahrscheinlich jede Art ist. Arten unter diesem Wert werden verworfen, bei BirdNET V2.4 wie bei Perch.<br><br><strong>0 %</strong>: kein Filter, alle Arten der Welt werden akzeptiert.<br><strong>3 %</strong>: mitgelieferter Wert.<br><strong>10 % und mehr</strong>: streng, seltene Zugvögel werden verpasst.', rec:'Behalten Sie <strong>3 %</strong> und sehen Sie sich die Artenliste an, wenn Sie den Wert ändern.' },
+        overlap: { title:'Überlappung', body:'Die Modelle analysieren kurze Ausschnitte: 3 Sekunden bei BirdNET, 5 bei Perch. Eine Überlappung verhindert, dass ein Gesang zwischen zwei Ausschnitten zerschnitten wird.<br><br>Sie ist teuer: Mit 0,5 s analysiert BirdNET 18 Ausschnitte pro 45-s-Aufnahme, mit 2,9 s über 400. Die Schätzung unter den Einstellungen zeigt, ob die Station mithält.', rec:'Behalten Sie <strong>0,5 s</strong>. Bis 1,5 s auf einem Pi 5.' },
+        rec_length: { title:'Dauer einer Aufnahme', body:'Die Station nimmt ständig auf, in Dateien dieser Länge. Jede Datei muss analysiert sein, bevor die nächste kommt.<br><br>Eine Stimme oder Gebell verwirft die ganze Datei: Je länger sie ist, desto mehr geht verloren.', rec:'Behalten Sie <strong>45 s</strong>. Eine Änderung startet die Aufnahme neu, mit einer Lücke von wenigen Sekunden.' },
         database_lang: { title:'Artensprache', body:'Sprache für die Artnamen in der Datenbank. Unabhängig von der Oberflächensprache.', rec:'Wählen Sie Ihre bevorzugte Sprache.' },
         birdweather: { title:'BirdWeather', body:'Teilt Ihre Erkennungen auf <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Das Feld nimmt zwei Arten von Werten an:<br><br><strong>Die Nummer</strong> (z. B. 1234, in der Adresse Ihrer Station sichtbar) zeigt den Link und die Statistik der Station, erlaubt aber kein Hochladen.<br><br><strong>Das Token</strong> Ihrer Station erlaubt das Hochladen Ihrer Erkennungen. Halten Sie es geheim: Es lädt in Ihrem Namen hoch.<br><br>Steht bereits ein Token in der Datei der Engine (config.toml), wird dieses zum Hochladen verwendet: Hier genügt die Nummer.<br><br><strong>Leer</strong>: Es wird nichts angezeigt.', rec:'Optional.' },
         birdweather_min_conf: { title:'BirdWeather Konfidenzschwelle', body:'Schwelle nur für den BirdWeather-Upload — die lokale Datenbank ist nicht betroffen. Erkennungen unterhalb dieses Wertes werden gespeichert, aber nicht hochgeladen. Leer oder 0 = deaktiviert.', rec:'0.50 ist ein guter Ausgangspunkt.' },
@@ -1506,28 +1256,8 @@ const app = createApp({
         purge_threshold: { title:'Bereinigungsschwelle (%)', body:'Festplattennutzung, ab der automatisch bereinigt wird (50–99%).', rec:'Empfohlen: <strong>90–95%</strong>.' },
         max_files: { title:'Max. Dateien pro Art', body:'Maximale Audiodateien pro Art (0 = unbegrenzt).', rec:'Empfohlen: <strong>0</strong> oder <strong>100–500</strong>.' },
         privacy: { title:'Sprachfilter', body:'<strong>0</strong>: aus. <strong>1</strong>: leicht. <strong>2-3</strong>: aggressiv. Bei Spracherkennung wird das Segment verworfen.', rec:'Empfohlen: <strong>0</strong> ländlich, <strong>1</strong> städtisch.' },
-        yamnet_privacy: {
-          title: 'Datenschutzfilter (YAMNet)',
-          body: `YAMNet-basierte Spracherkennung (Google, 521 Audio-Klassen), läuft <strong>vor</strong> der BirdNET/Perch-Inferenz — keine Stimme erreicht jemals das Modell oder die Datenbank.<br><br>
-            <strong>Schwellenwert</strong>: Mindestwahrscheinlichkeit, ab der die Aufnahme als sprachhaltig gilt (0,05 – 0,95).<br>
-            &nbsp;&nbsp;• <strong>0,30</strong>: sehr vorsichtig, erfasst auch entfernte Gespräche.<br>
-            &nbsp;&nbsp;• <strong>0,50</strong>: ausgewogen (Standard).<br>
-            &nbsp;&nbsp;• <strong>0,70</strong>: streng, nur laute isolierte Stimmen.<br><br>
-            <strong>WAV nach Filter löschen (DSGVO)</strong>: standardmäßig aktiv — die Audiodatei wird bei erkannter Stimme sofort von der Festplatte entfernt. Ohne diese Option bleibt die WAV bis zum Auto-Purge (~2 h) in <code>incoming/</code>, die Detektion wird aber weiterhin verworfen.<br><br>
-            Analyse über 3 nicht überlappende 0,975 s-Fenster bei 16 kHz; Maximum-Aggregation pro Klasse. Läuft auf dem kompletten aufgenommenen Chunk (Dauer einstellbar in "Aufnahmedauer" oben).`,
-          rec: 'Wohngebiete: aktivieren mit <strong>WAV löschen</strong> und Schwellenwert <strong>0,50</strong>.'
-        },
-        yamnet_dog: {
-          title: 'Hundebellen-Filter (YAMNet)',
-          body: `Erkennt Bellen, Heulen, Knurren, Jaulen — Hunde bellen in Serien, die sich über mehrere Aufnahmefenster erstrecken und Kaskaden von BirdNET/Perch-Fehlalarmen erzeugen.<br><br>
-            <strong>Schwellenwert</strong>: Mindestwahrscheinlichkeit zum Auslösen (0,05 – 0,95).<br>
-            &nbsp;&nbsp;• <strong>0,30</strong>: empfindlich, erfasst auch entferntes Bellen.<br>
-            &nbsp;&nbsp;• <strong>0,50</strong>: ausgewogen (Standard).<br>
-            &nbsp;&nbsp;• <strong>0,70</strong>: nur lautes, nahes Bellen.<br><br>
-            <strong>Cooldown</strong>: Dauer (in Sekunden), während der <em>keine</em> Detektion aufgezeichnet wird, selbst wenn BirdNET/Perch einen Vogel meldet. Standard 15 s — entspricht der durchschnittlichen Bell-Serie.<br><br>
-            ⚠️ Zu kurz: Fehlalarme kommen durch. Zu lang: echte Gesänge zwischen zwei Bellen können verpasst werden.`,
-          rec: 'Bei Hund oder lauten Nachbarn: aktivieren, Schwellenwert <strong>0,50</strong>, Cooldown <strong>15–30 s</strong>.'
-        },
+        yamnet_privacy: { title:'Menschliche Stimmen', body:'Vor der Vogelsuche hört ein kleines Modell (YAMNet) die ganze Aufnahme. Erkennt es eine Stimme, wird nichts analysiert oder notiert.<br><br><strong>30 %</strong>: sehr vorsichtig, reagiert auf ferne Gespräche, verwirft aber auch Aufnahmen ohne Stimme.<br><strong>50 %</strong>: mitgelieferter Wert.<br><strong>70 %</strong>: reagiert nur auf deutliche Stimmen.<br><br>Dieser Filter senkt das Risiko, er beseitigt es nicht: Eine leise Stimme kann durchkommen.', rec:'An belebten Orten einschalten, zusammen mit dem Löschen der Aufnahme.' },
+        yamnet_dog: { title:'Gebell', body:'Dasselbe kleine Modell (YAMNet) erkennt Bellen, Heulen und Knurren. Die Aufnahme, in der es das hört, wird ganz verworfen.<br><br>Hunde bellen oft in Serien: Auch die folgenden Sekunden, am Anfang der nächsten Aufnahme, können ignoriert werden. Der Rest dieser Aufnahme wird normal analysiert.', rec:'Mitgelieferte Werte: <strong>50 %</strong> und <strong>15 s</strong>.' },
         site_brand: { title:'Hauptname', body:'Großer Titel oben auf jeder Seite. Standard: BirdStation.', rec:'Der Name Ihres Projekts oder Ihrer Station.' },
         site_name: { title:'Standortname', body:'Wird unter dem Titel oben auf jeder Seite angezeigt.', rec:'Ihr Ort oder Gartenname.' },
         latitude: { title:'Breitengrad', body:'GPS-Breitengrad (4 Dezimalstellen). Für den MData-Geofilter.', rec:'Google Maps verwenden.' },
@@ -1551,21 +1281,18 @@ const app = createApp({
         },
       },
       nl: {
-        model: { title:'Detectiemodel', body:'Het AI-model voor vogelsoortherkenning.<br><br><strong>BirdNET V2.4</strong> — Cornell Lab, 6.500 soorten, 25 MB. Snelste optie.<br><strong>BirdNET V2.4 + MData</strong> — + geofilter op locatie en week.<br><br><strong>Perch V2 FP16</strong> — Google, 10.340 vogels, 205 MB. ~384 ms/chunk op Pi 5. <em>Aanbevolen voor Pi 5.</em><br><strong>Perch V2 INT8</strong> — Gekwantiseerd, 105 MB. ~299 ms op Pi 5, ~700-900 ms op Pi 4. <em>Aanbevolen voor Pi 4.</em><br><strong>Perch V2 FP32</strong> — Google-referentie, 409 MB. Meest nauwkeurig maar zwaarst.', rec:'Aanbevolen: <strong>BirdNET V2.4</strong> primair + <strong>Perch V2 FP16</strong> secundair (dual-model).' },
-        confidence: { title:'Betrouwbaarheidsdrempel (oud)', body:'Compatibiliteitsparameter. Gebruik de modelspecifieke drempels.', rec:'' },
+        noisy_throttle: { title:'Zeer luidruchtige soorten', body:'Een mus naast de microfoon kan de database met honderden detecties per dag vullen. Met deze limiet wordt een al opgeslagen soort gedurende de gekozen tijd niet opnieuw genoteerd. BirdNET en Perch worden apart geteld.<br><br>Bijna perfecte detecties komen er toch door, vanaf de drempel ‘Behalve vanaf’.<br><br>Het aantal detecties zegt dan iets over aanwezigheid, niet over het aantal zangen.', rec:'Meegeleverde waarden: <strong>300 s</strong> en <strong>99,5%</strong>.' },
+        model: { title:'Luisteren', body:'Twee modellen kunnen vogels herkennen.<br><br><strong>BirdNET</strong> (Cornell Lab): snel, ongeveer 6.500 soorten.<br><strong>Perch</strong> (Google): ongeveer 10.300 vogels, trager, soms te zeker van zichzelf bij lage geluiden zoals wind of motoren.<br><br>Samen controleert BirdNET wat alleen Perch hoort.', rec:'Kies <strong>BirdNET + Perch</strong> op een Pi 4 of 5, <strong>Alleen BirdNET</strong> op een kleinere Pi.' },
         birdnet_confidence: { title:'BirdNET-betrouwbaarheid (sigmoid)', body:'Sigmoid-score: elke soort krijgt een onafhankelijke score 0–1. 0,70 = 70% zekerheid.<br>0,50: gevoelig. 0,80: streng.', rec:'Aanbevolen: <strong>0,65</strong>.' },
         perch_confidence: { title:'Perch-betrouwbaarheid (softmax)', body:'Bird-only softmax over 10.340 soorten. Scores tellen op tot 100%.<br><br><em>Getest met 15 opnames (RPi 5, FP16):</em><br>Mediaan top-1: <strong>0,96</strong>, minimum: 0,28. Goed herkende soorten &gt; 0,70, fouten &lt; 0,30.<br><br><strong>0,15</strong>: zeer permissief.<br><strong>0,25</strong>: goede balans.<br><strong>0,40</strong>: streng.', rec:'Aanbevolen: <strong>0,25</strong>.' },
         perch_margin: { title:'Perch-marge (top1–top2)', body:'Minimumverschil tussen de twee beste soorten.<br><br><em>Getest met 15 opnames:</em><br>Mediaan marge: <strong>0,95</strong>, minimum: 0,12. Goede detecties &gt; 0,50, dubbelzinnige gevallen &lt; 0,15.<br><br><strong>0,05</strong>: zeer permissief.<br><strong>0,10</strong>: goede balans.<br><strong>0,20</strong>: streng.', rec:'Aanbevolen: <strong>0,10</strong>.' },
-        dual_confirm: { title:'Dubbele-modelkruiscontrole', body:'Indien ingeschakeld wordt een Perch-detectie alleen behouden als <strong>één van beide</strong>:<br>1. De Perch-score boven de <em>Perch zelfstandige</em> drempel ligt (hoge zekerheid → alleen aanvaard).<br>2. BirdNET dezelfde soort heeft voorspeld op een overlappende 3 s-chunk met score ≥ <em>BirdNET-echo</em>.<br><br>BirdNET-detecties blijven onaangetast (referentiemodel).<br><br><strong>Waarom</strong>: Perch produceert valse positieven bij laagfrequent omgevingslawaai (wind, voertuigen) dat het verwart met grote vogels. Kruiscontrole elimineert dit.', rec:'<strong>Ingeschakeld</strong> aanbevolen bij Perch V2 als secundair model.' },
+        dual_confirm: { title:'BirdNET controleert Perch', body:'Een Perch-detectie blijft in twee gevallen behouden:<br>1. Perch is heel zeker (‘Perch wordt alleen geloofd vanaf’).<br>2. BirdNET hoorde dezelfde soort op hetzelfde moment, ook al was het zwak.<br><br>De detecties van BirdNET zelf veranderen niet. Deze controle verwijdert vooral grote vogels die Perch in wind of motoren denkt te horen.', rec:'Laat dit aan staan.' },
         perch_standalone: { title:'Perch zelfstandige betrouwbaarheid', body:'Drempel waarboven een Perch-detectie <strong>zonder BirdNET-bevestiging</strong> wordt aanvaard.<br><br><strong>0,70</strong>: permissief.<br><strong>0,85</strong>: goede balans (standaard).<br><strong>0,95</strong>: zeer streng.', rec:'Aanbevolen: <strong>0,85</strong>.' },
         birdnet_echo: { title:'BirdNET-echo-minimum', body:'Minimale BirdNET-score vereist om een Perch-detectie onder de zelfstandige drempel te bevestigen.<br><br>BirdNET-sigmoid: zelfs 0,15 betekent "BirdNET hoorde ook deze soort".<br><br><strong>0,05</strong>: zeer permissief.<br><strong>0,15</strong>: goede balans (standaard).<br><strong>0,30</strong>: streng.', rec:'Aanbevolen: <strong>0,15</strong>.' },
         sensitivity: { title:'Gevoeligheid', body:'Bepaalt hoe ver de scores uit elkaar liggen (0,5–1,5). Het effect hangt af van de betrouwbaarheidsdrempel.<br><br><strong>BirdNET</strong>: een hoge waarde trekt alle scores naar 0,50, een lage waarde duwt ze ervan weg. Met een drempel <strong>boven 0,50</strong>, het normale geval, geeft een <strong>lagere gevoeligheid dus meer detecties</strong> en een hogere minder. Onder 0,50 is het omgekeerd.<br><strong>Perch V2</strong>: een hoge waarde vergroot het verschil tussen de eerste soort en de andere en verhoogt dus haar score.', rec:'Wijzig de <strong>betrouwbaarheidsdrempel</strong> voor meer of minder detecties en laat de gevoeligheid op <strong>1,25</strong>.' },
-        sf_thresh: { title:'Soortfrequentiedrempel', body:'Geografisch filter (0,0–0,5). Alleen voor BirdNET + MData. Soorten onder de drempel worden uitgesloten. Genegeerd door Perch V2.', rec:'Aanbevolen: <strong>0,03</strong>.' },
-        overlap: { title:'Overlap (seconden)', body:'Overlap tussen analysevensters (0,0–2,9s). Meer overlap = meer chunks = langere analyse.', rec:'Aanbevolen: <strong>0,0–0,5</strong> voor Perch, <strong>0,5–1,5</strong> voor BirdNET.' },
-        rec_length: { title:'Opnameduur (seconden)', body:'Duur van elk audiobestand (6–120s). Langer = meer potentiële zang maar langere analyse.', rec:'Aanbevolen: <strong>15–18s</strong> BirdNET, <strong>45s</strong> Perch op Pi 4/5.' },
-        extraction_length: { title:'Extractieduur (seconden)', body:'Duur van opgeslagen audioclips per detectie (3–30s).', rec:'Aanbevolen: <strong>6s</strong>.' },
-        audio_format: { title:'Audioformaat', body:'<strong>MP3</strong>: goede compressie. <strong>WAV</strong>: lossless, 10× groter. <strong>FLAC</strong>: lossless gecomprimeerd.', rec:'Aanbevolen: <strong>MP3</strong>.' },
-        channels: { title:'Microfoonkanalen', body:'Mono (1) of Stereo (2). Het AI-model converteert altijd naar mono.', rec:'Aanbevolen: <strong>Mono</strong>.' },
+        sf_thresh: { title:'Hier verwachte soorten', body:'Op basis van de positie en de week schat BirdNET hoe waarschijnlijk elke soort is. Soorten onder deze drempel worden genegeerd, voor BirdNET V2.4 en voor Perch.<br><br><strong>0%</strong>: geen filter, alle soorten ter wereld worden aanvaard.<br><strong>3%</strong>: meegeleverde waarde.<br><strong>10% en meer</strong>: streng, zeldzame trekvogels worden gemist.', rec:'Houd <strong>3%</strong> aan, en bekijk de soortenlijst als u de waarde wijzigt.' },
+        overlap: { title:'Overlap', body:'De modellen analyseren korte fragmenten: 3 seconden voor BirdNET, 5 voor Perch. Overlap voorkomt dat een zang tussen twee fragmenten wordt geknipt.<br><br>Het kost veel: met 0,5 s analyseert BirdNET 18 fragmenten per opname van 45 s, met 2,9 s meer dan 400. De schatting onder de instellingen zegt of het station kan volgen.', rec:'Houd <strong>0,5 s</strong> aan. Tot 1,5 s op een Pi 5.' },
+        rec_length: { title:'Duur van een opname', body:'Het station neemt voortdurend op, in bestanden van deze duur. Elk bestand moet geanalyseerd zijn voor het volgende komt.<br><br>Een stem of geblaf doet het hele bestand vervallen: hoe langer, hoe meer verlies.', rec:'Houd <strong>45 s</strong> aan. Een wijziging herstart de opname, met een onderbreking van enkele seconden.' },
         database_lang: { title:'Soortnaamtaal', body:'Taal voor soortnamen in de database. Onafhankelijk van de interfacetaal.', rec:'Kies uw voorkeurstaal.' },
         birdweather: { title:'BirdWeather', body:'Deelt uw detecties op <a href="https://app.birdweather.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">birdweather.com</a>. Dit veld aanvaardt twee soorten waarden:<br><br><strong>Het nummer</strong> (bijvoorbeeld 1234, zichtbaar in het adres van uw station) toont de link en de statistieken van het station, maar kan niets verzenden.<br><br><strong>Het token</strong> van uw station maakt het verzenden van uw detecties mogelijk. Houd het geheim: het verzendt in uw naam.<br><br>Staat er al een token in het bestand van de engine (config.toml), dan wordt dat gebruikt om te verzenden: hier volstaat het nummer.<br><br><strong>Leeg</strong>: er wordt niets getoond.', rec:'Optioneel.' },
         birdweather_min_conf: { title:'BirdWeather betrouwbaarheidsdrempel', body:'Drempel uitsluitend voor de BirdWeather upload — beïnvloedt de lokale database niet. Detecties onder deze waarde worden bewaard maar niet verzonden. Leeg of 0 = uitgeschakeld.', rec:'0.50 is een goed startpunt.' },
@@ -1574,28 +1301,8 @@ const app = createApp({
         purge_threshold: { title:'Opruimdrempel (%)', body:'Schijfgebruik waarbij automatisch opgeruimd wordt (50–99%).', rec:'Aanbevolen: <strong>90–95%</strong>.' },
         max_files: { title:'Max bestanden per soort', body:'Maximum audiobestanden per soort (0 = onbeperkt).', rec:'Aanbevolen: <strong>0</strong> of <strong>100–500</strong>.' },
         privacy: { title:'Stemfilter', body:'<strong>0</strong>: uit. <strong>1</strong>: licht. <strong>2-3</strong>: agressief.', rec:'Aanbevolen: <strong>0</strong> landelijk, <strong>1</strong> stedelijk.' },
-        yamnet_privacy: {
-          title: 'Privacyfilter (YAMNet)',
-          body: `YAMNet-gebaseerde stemdetectie (Google, 521 audioklassen), draait <strong>vóór</strong> de BirdNET/Perch-inferentie — geen enkele stem bereikt ooit het model of de database.<br><br>
-            <strong>Drempel</strong>: minimale waarschijnlijkheid dat de opname als stem wordt beschouwd (0,05 – 0,95).<br>
-            &nbsp;&nbsp;• <strong>0,30</strong>: zeer voorzichtig, vangt ook verre gesprekken op.<br>
-            &nbsp;&nbsp;• <strong>0,50</strong>: gebalanceerd (standaard).<br>
-            &nbsp;&nbsp;• <strong>0,70</strong>: streng, alleen luide geïsoleerde stemmen.<br><br>
-            <strong>WAV verwijderen na filter (AVG)</strong>: standaard aan — het audiobestand wordt onmiddellijk van de schijf gewist zodra er een stem wordt gedetecteerd. Zonder deze optie blijft de WAV tot de automatische opruiming (~2 u) in <code>incoming/</code>, maar de detectie blijft geblokkeerd.<br><br>
-            Analyse over 3 niet-overlappende vensters van 0,975 s bij 16 kHz; maximum-aggregatie per klasse. Werkt op de volledige opgenomen chunk (duur instelbaar in "Opnameduur" hierboven).`,
-          rec: 'Woongebieden: inschakelen met <strong>WAV verwijderen</strong> en drempel <strong>0,50</strong>.'
-        },
-        yamnet_dog: {
-          title: 'Hondengeblaf-filter (YAMNet)',
-          body: `Detecteert blaffen, huilen, grommen, janken — honden blaffen in series die zich over meerdere opnamevensters uitstrekken en cascades van valse BirdNET/Perch-positieven veroorzaken.<br><br>
-            <strong>Drempel</strong>: minimale waarschijnlijkheid om te activeren (0,05 – 0,95).<br>
-            &nbsp;&nbsp;• <strong>0,30</strong>: gevoelig, vangt ook ver geblaf op.<br>
-            &nbsp;&nbsp;• <strong>0,50</strong>: gebalanceerd (standaard).<br>
-            &nbsp;&nbsp;• <strong>0,70</strong>: alleen luid, dichtbij geblaf.<br><br>
-            <strong>Cooldown</strong>: duur (in seconden) waarin <em>geen</em> detecties worden geregistreerd na een blaf, zelfs als BirdNET/Perch een vogel meldt. Standaard 15 s — matcht de gemiddelde blafreeks.<br><br>
-            ⚠️ Te kort: valse positieven glippen door. Te lang: echte zangen tussen twee blaffen kunnen gemist worden.`,
-          rec: 'Bij hond of luide buren: inschakelen, drempel <strong>0,50</strong>, cooldown <strong>15–30 s</strong>.'
-        },
+        yamnet_privacy: { title:'Menselijke stemmen', body:'Voor het zoeken naar vogels beluistert een klein model (YAMNet) de hele opname. Herkent het een stem, dan wordt niets geanalyseerd of genoteerd.<br><br><strong>30%</strong>: heel voorzichtig, reageert op verre gesprekken, maar negeert ook opnames zonder stem.<br><strong>50%</strong>: meegeleverde waarde.<br><strong>70%</strong>: reageert alleen op duidelijke stemmen.<br><br>Dit filter verkleint het risico, het neemt het niet weg: een zwakke stem kan erdoor glippen.', rec:'Zet het aan op plekken waar mensen passeren, samen met het wissen van de opname.' },
+        yamnet_dog: { title:'Geblaf', body:'Hetzelfde kleine model (YAMNet) herkent blaffen, huilen en grommen. De opname waarin het dat hoort, wordt helemaal genegeerd.<br><br>Honden blaffen vaak in reeksen: ook de volgende seconden, aan het begin van de volgende opname, kunnen worden genegeerd. De rest van die opname wordt normaal geanalyseerd.', rec:'Meegeleverde waarden: <strong>50%</strong> en <strong>15 s</strong>.' },
         site_brand: { title:'Hoofdnaam', body:'Grote titel bovenaan elke pagina. Standaard: BirdStation.', rec:'De naam van uw project of station.' },
         site_name: { title:'Locatienaam', body:'Wordt onder de titel bovenaan elke pagina getoond.', rec:'Uw locatie of tuinnaam.' },
         latitude: { title:'Breedtegraad', body:'GPS-breedtegraad (4 decimalen). Voor het MData-geofilter.', rec:'Gebruik Google Maps.' },
@@ -1627,48 +1334,48 @@ const app = createApp({
     // summary the user reads first.
     const HELP_SCOPE = {
       fr: {
-        birdnet_confidence: 'BirdNET (primaire ou secondaire)',
-        perch_confidence: 'Perch (primaire ou secondaire)',
-        perch_margin: 'Perch (primaire ou secondaire)',
+        birdnet_confidence: 'BirdNET',
+        perch_confidence: 'Perch',
+        perch_margin: 'Perch',
         sensitivity: 'BirdNET (sigmoid) + Perch (température softmax)',
-        overlap: 'BirdNET uniquement — Perch utilise des chunks fixes de 5 s',
-        sf_thresh: 'Filtre BirdNET MData (ignoré par Perch V2 et BirdNET V1)',
-        dual_confirm: 'Mode dual uniquement (BirdNET + Perch)',
-        perch_standalone: 'Mode dual uniquement (BirdNET + Perch)',
-        birdnet_echo: 'Mode dual uniquement (BirdNET + Perch)',
+        overlap: 'BirdNET et Perch',
+        sf_thresh: 'BirdNET V2.4 et Perch',
+        dual_confirm: 'BirdNET + Perch',
+        perch_standalone: 'BirdNET + Perch',
+        birdnet_echo: 'BirdNET + Perch',
       },
       en: {
-        birdnet_confidence: 'BirdNET (primary or secondary)',
-        perch_confidence: 'Perch (primary or secondary)',
-        perch_margin: 'Perch (primary or secondary)',
+        birdnet_confidence: 'BirdNET',
+        perch_confidence: 'Perch',
+        perch_margin: 'Perch',
         sensitivity: 'BirdNET (sigmoid) + Perch (softmax temperature)',
-        overlap: 'BirdNET only — Perch uses fixed 5s chunks',
-        sf_thresh: 'BirdNET MData filter (ignored by Perch V2 and BirdNET V1)',
-        dual_confirm: 'Dual mode only (BirdNET + Perch)',
-        perch_standalone: 'Dual mode only (BirdNET + Perch)',
-        birdnet_echo: 'Dual mode only (BirdNET + Perch)',
+        overlap: 'BirdNET and Perch',
+        sf_thresh: 'BirdNET V2.4 and Perch',
+        dual_confirm: 'BirdNET + Perch',
+        perch_standalone: 'BirdNET + Perch',
+        birdnet_echo: 'BirdNET + Perch',
       },
       de: {
-        birdnet_confidence: 'BirdNET (primär oder sekundär)',
-        perch_confidence: 'Perch (primär oder sekundär)',
-        perch_margin: 'Perch (primär oder sekundär)',
+        birdnet_confidence: 'BirdNET',
+        perch_confidence: 'Perch',
+        perch_margin: 'Perch',
         sensitivity: 'BirdNET (sigmoid) + Perch (softmax-Temperatur)',
-        overlap: 'Nur BirdNET — Perch nutzt feste 5-s-Chunks',
-        sf_thresh: 'BirdNET-MData-Filter (von Perch V2 und BirdNET V1 ignoriert)',
-        dual_confirm: 'Nur Dual-Modus (BirdNET + Perch)',
-        perch_standalone: 'Nur Dual-Modus (BirdNET + Perch)',
-        birdnet_echo: 'Nur Dual-Modus (BirdNET + Perch)',
+        overlap: 'BirdNET und Perch',
+        sf_thresh: 'BirdNET V2.4 und Perch',
+        dual_confirm: 'BirdNET + Perch',
+        perch_standalone: 'BirdNET + Perch',
+        birdnet_echo: 'BirdNET + Perch',
       },
       nl: {
-        birdnet_confidence: 'BirdNET (primair of secundair)',
-        perch_confidence: 'Perch (primair of secundair)',
-        perch_margin: 'Perch (primair of secundair)',
+        birdnet_confidence: 'BirdNET',
+        perch_confidence: 'Perch',
+        perch_margin: 'Perch',
         sensitivity: 'BirdNET (sigmoid) + Perch (softmax-temperatuur)',
-        overlap: 'Alleen BirdNET — Perch gebruikt vaste chunks van 5 s',
-        sf_thresh: 'BirdNET-MData-filter (genegeerd door Perch V2 en BirdNET V1)',
-        dual_confirm: 'Alleen dual-modus (BirdNET + Perch)',
-        perch_standalone: 'Alleen dual-modus (BirdNET + Perch)',
-        birdnet_echo: 'Alleen dual-modus (BirdNET + Perch)',
+        overlap: 'BirdNET en Perch',
+        sf_thresh: 'BirdNET V2.4 en Perch',
+        dual_confirm: 'BirdNET + Perch',
+        perch_standalone: 'BirdNET + Perch',
+        birdnet_echo: 'BirdNET + Perch',
       },
     };
 
@@ -2144,24 +1851,88 @@ const app = createApp({
       }
     }
 
-    const secondaryModelOptions = computed(() => {
-      return (models.value || []).filter(m =>
-        !m.includes('MData') && m !== conf.MODEL
-      );
+    // ── Which models listen ────────────────────────────────────────
+    // The engine knows a primary and a second model. What people choose is
+    // BirdNET, Perch, or both; only "both" with BirdNET first lets BirdNET
+    // check Perch, so that is the only order offered.
+    const _isPerch = m => /perch/i.test(m || '');
+    const perchModels = computed(() => ['perch_v2_dynint8', 'perch_v2_fp16', 'perch_v2_original'].filter(m => models.value.includes(m))
+      .concat(models.value.filter(m => _isPerch(m) && !/^perch_v2_(dynint8|fp16|original)$/.test(m))));
+    const birdnetModels = computed(() => models.value.filter(m => !_isPerch(m) && !m.includes('MData'))
+      .sort((a, b) => b.includes('V2.4') - a.includes('V2.4')));
+    const _dual = () => String(conf.DUAL_MODEL_ENABLED) === '1' && !!conf.SECONDARY_MODEL;
+    // The one in the form, else the saved one, else the best one installed.
+    const _pick = (perch, list, best) => [conf.MODEL, conf.SECONDARY_MODEL, _saved.conf && _saved.conf.MODEL, _saved.conf && _saved.conf.SECONDARY_MODEL, best, list[0]]
+      .find(m => m && _isPerch(m) === perch && list.includes(m)) || '';
+    const analysisMode = computed({
+      get() {
+        if (_dual()) return !_isPerch(conf.MODEL) && _isPerch(conf.SECONDARY_MODEL) ? 'both' : 'other';
+        return _isPerch(conf.MODEL) ? 'perch' : 'birdnet';
+      },
+      set(mode) {
+        const birdnet = _pick(false, birdnetModels.value), perch = _pick(true, perchModels.value, 'perch_v2_fp16');
+        conf.MODEL = mode === 'perch' ? perch : birdnet;
+        if (mode === 'both') conf.SECONDARY_MODEL = perch;
+        conf.DUAL_MODEL_ENABLED = mode === 'both' ? '1' : '0';
+      },
+    });
+    const analysisModes = computed(() => {
+      const b = birdnetModels.value.length > 0, p = perchModels.value.length > 0;
+      return [{ id: 'both', possible: b && p }, { id: 'birdnet', possible: b }, { id: 'perch', possible: p }];
+    });
+    const birdnetModel = computed({ get: () => conf.MODEL, set: m => { conf.MODEL = m; } });
+    const perchModel = computed({
+      get: () => analysisMode.value === 'perch' ? conf.MODEL : conf.SECONDARY_MODEL,
+      set: m => { if (analysisMode.value === 'perch') conf.MODEL = m; else conf.SECONDARY_MODEL = m; },
     });
 
-    // Auto-clear the secondary model if the user picks the same model
-    // as primary. Otherwise the dropdown hides the value (since it's
-    // filtered out) but conf.SECONDARY_MODEL silently persists the
-    // duplicate, producing a "Perch V2 INT8 + Perch V2 INT8" badge.
-    watch(() => conf.MODEL, (newPrimary) => {
-      if (conf.SECONDARY_MODEL === newPrimary) {
-        // Pick the first available secondary, or clear.
-        const opts = (models.value || []).filter(m =>
-          !m.includes('MData') && m !== newPrimary
-        );
-        conf.SECONDARY_MODEL = opts[0] || '';
+    // ── The engine's own account of itself ─────────────────────────
+    const engine = ref(null);
+    let _engineTimer = null;
+    async function loadEngineStatus() {
+      clearTimeout(_engineTimer);
+      if (activeTab.value !== 'detection') return;
+      if (!document.hidden) {
+        try { engine.value = await fetch(API + '/engine-status').then(r => r.json()); } catch { engine.value = null; }
       }
+      _engineTimer = setTimeout(loadEngineStatus, engine.value && engine.value.running && !engine.value.applied ? 1500 : 10000);
+    }
+    watch(activeTab, loadEngineStatus);
+    const engineView = computed(() => {
+      const e = engine.value;
+      if (!e) return null;
+      if (!e.running) return { state: 'warn', text: t('det_engine_off') };
+      const names = [e.primary, e.secondary].filter(Boolean);
+      const what = names.map(m => modelLabel(m.name)).join(' + ');
+      if (e.error) return { state: 'warn', text: t('det_engine_error', { error: e.error, models: what }) };
+      if (!e.applied) return { state: 'wait', text: t('det_engine_wait') };
+      const times = names.map(m => m.seconds).filter(Boolean).map(s => fmt.fmtNumber(Math.round(s)) + ' s');
+      return { state: 'ok', text: t('det_engine_ok', { models: what }) + (times.length === names.length ? ' ' + t('det_engine_time', { times: times.join(' + ') }) : '') };
+    });
+    // Asked for, saved, and yet not running.
+    const filterProblem = computed(() => {
+      const e = engine.value, c = _saved.conf;
+      return e && e.running && e.applied && c && e.filter_error && (c.PRIVACY_FILTER_ENABLED == 1 || c.DOG_FILTER_ENABLED == 1) ? e.filter_error : '';
+    });
+    // Time one recording would take with the form's overlap and length, from
+    // the time measured per window. Each model runs on its own.
+    const workload = computed(() => {
+      const e = engine.value, rec = Number(conf.RECORDING_LENGTH), overlap = Number(conf.OVERLAP);
+      if (!e || !e.running || !(rec >= 6) || !(overlap >= 0)) return null;
+      const secs = [e.primary, analysisMode.value === 'both' && e.secondary].filter(m => m && m.windows && m.model_seconds).map(m => {
+        const windows = Math.ceil((rec - 1.5) / (m.window_seconds - overlap));
+        return m.seconds - m.model_seconds + m.model_seconds / m.windows * windows;
+      });
+      if (!secs.length) return null;
+      const secsMax = Math.max(...secs);
+      return { late: secsMax > rec * 0.8, secs: Math.max(1, Math.round(secsMax)), rec };
+    });
+    const pct = (v, digits = 0) => v === '' || v == null || isNaN(v) ? '—' : (Number(v) * 100).toLocaleString(lang.value, { maximumFractionDigits: digits }) + ' %';
+    const num = v => Number(v).toLocaleString(lang.value, { maximumFractionDigits: 2 });
+    const hiddenRange = computed(() => {
+      const shown = Number(conf.DISPLAY_CONFIDENCE || BIRD_CONFIG.defaultConfidence);
+      const kept = Math.min(...[analysisMode.value !== 'perch' && conf.BIRDNET_CONFIDENCE, analysisMode.value !== 'birdnet' && conf.PERCH_CONFIDENCE].filter(Boolean).map(Number));
+      return kept < shown ? { kept: pct(kept), shown: pct(shown) } : null;
     });
 
     const calExpired = computed(() => {
@@ -2365,17 +2136,9 @@ const app = createApp({
       perch:   ['PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN'],
       dual:    [
         'BIRDNET_CONFIDENCE', 'PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN',
-        'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE',
+        'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE', 'OVERLAP',
       ],
     };
-    // Flat list of every key any section covers — for the snapshot/modified-check.
-    const DETECTION_PROFILE_KEYS = Array.from(new Set([
-      ...DETECTION_PROFILE_SECTIONS.shared,
-      ...DETECTION_PROFILE_SECTIONS.birdnet,
-      ...DETECTION_PROFILE_SECTIONS.perch,
-      ...DETECTION_PROFILE_SECTIONS.dual,
-    ]));
-
     // Determine which section a profile should apply right now, from
     // the current form state. Same definition the engine uses for
     // _dual_confirm_active(): BirdNET-only, Perch-only, or dual.
@@ -2395,158 +2158,69 @@ const app = createApp({
       return 'birdnet';
     }
     const detectionProfiles = ref({});
-    const activeDetectionProfileId = ref(null);
-    const detectionProfileDropdown = ref('');
-    const detectionProfileMsg = ref('');
-    const detectionProfileErr = ref(false);
-    // Compares the form with the profile itself, so a difference shows on
-    // opening the page too, not only after loading a profile in this session.
-    const detectionProfileModified = computed(() => {
-      const p = detectionProfiles.value[activeDetectionProfileId.value];
-      if (!p || !p.values) return false;
-      return ['shared', detectModelMode()].some(section =>
-        Object.entries(p.values[section] || {}).some(([k, v]) =>
-          conf[k] !== undefined && Number(conf[k]) !== Number(v)));
-    });
+    const detectionProfileErr = ref('');
+    const profileNaming = ref(false), profileName = ref('');
+    const profileLabel = id => {
+      const p = detectionProfiles.value[id];
+      return p.builtin ? t('det_profile_' + id) : p.label;
+    };
+    const _profileValues = p => Object.entries({ ...(p.values || {}).shared, ...(p.values || {})[detectModelMode()] });
+    // No "active profile" to remember: it is the one the form matches.
+    const matchingProfile = computed(() => Object.keys(detectionProfiles.value).find(id => {
+      const values = _profileValues(detectionProfiles.value[id]);
+      return values.length && values.every(([k, v]) => conf[k] != null && Number(conf[k]) === Number(v));
+    }) || '');
 
     async function loadDetectionProfiles() {
       try {
-        const r = await fetch(API + '/detection-profiles');
-        const d = await r.json();
+        const d = await fetch(API + '/detection-profiles').then(r => r.json());
         detectionProfiles.value = d.profiles || {};
-        activeDetectionProfileId.value = d.active || null;
-        detectionProfileDropdown.value = d.active || '';
-      } catch (e) {
-        detectionProfileMsg.value = e.message;
-        detectionProfileErr.value = true;
-      }
+      } catch (e) { detectionProfileErr.value = e.message; }
     }
 
-    async function applyDetectionProfile(id) {
-      const p = detectionProfiles.value[id];
-      if (!p || !p.values) return;
-      const mode = detectModelMode();
-      // Sections that apply in this mode: `shared` always + the section
-      // matching the current topology. Sections that don't apply still
-      // exist in the profile (they'll kick in when the user switches
-      // mode and re-applies the profile) but their values are not
-      // written to the form right now.
-      const applicableSections = ['shared', mode];
-      const appliedKeys = [];
-      const skippedKeys = [];
-      for (const section of ['shared', 'birdnet', 'perch', 'dual']) {
-        const block = p.values[section];
-        if (!block || typeof block !== 'object') continue;
-        const keys = Object.keys(block);
-        if (applicableSections.includes(section)) {
-          for (const k of keys) {
-            conf[k] = block[k];
-            appliedKeys.push(k);
-          }
-        } else {
-          for (const k of keys) skippedKeys.push(k);
-        }
-      }
-      activeDetectionProfileId.value = id;
-      // User feedback: how many keys landed in the form vs were silently
-      // ignored because the profile defines them for a different topology.
-      const modeLabel = t('set_profile_mode_' + mode) || mode;
-      const parts = [
-        (t('set_profile_loaded') || 'Profile loaded'),
-        `${appliedKeys.length} ${t('set_profile_applied') || 'applied'} (${modeLabel})`,
-      ];
-      if (skippedKeys.length) {
-        parts.push(`${skippedKeys.length} ${t('set_profile_skipped') || 'skipped (other modes)'}`);
-      }
-      parts.push(t('set_click_save_to_persist') || 'click Save to persist');
-      detectionProfileMsg.value = parts.join(' — ');
-      detectionProfileErr.value = false;
-      // Persist "active" marker (informational; doesn't write birdnet.conf).
-      try {
-        await fetch(API + '/detection-profiles/apply', {
-          method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id }),
-        });
-      } catch (e) { /* non-fatal */ }
+    // Fills the form; the save bar does the rest.
+    function applyDetectionProfile(id) {
+      for (const [k, v] of _profileValues(detectionProfiles.value[id])) conf[k] = v;
+      profileNaming.value = false; detectionProfileErr.value = '';
     }
 
     async function saveAsDetectionProfile() {
-      const label = prompt(t('set_profile_save_prompt') || 'Profile name:');
-      if (!label) return;
-      const trimmed = label.trim();
-      if (!trimmed) return;
-      // Slug: lowercase, [a-z0-9_-], max 32. Server enforces same regex.
-      const id = trimmed.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
-      if (!id) {
-        detectionProfileMsg.value = t('set_profile_invalid_name') || 'Invalid name';
-        detectionProfileErr.value = true;
-        return;
-      }
-      // Start from the currently active profile's values (if any) so the
-      // sections we're not editing right now (e.g. saving from dual mode
-      // doesn't blow away the `birdnet`/`perch` blocks the user already
-      // tuned). Then overwrite `shared` + the current mode's section
-      // from the form.
+      const label = profileName.value.trim();
+      // "Été" → ete. Server enforces the same form.
+      const id = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32).replace(/-+$/, '');
+      const known = detectionProfiles.value[id];
+      detectionProfileErr.value = !id ? t('det_profile_bad') : known && known.builtin ? t('det_profile_taken') : '';
+      if (detectionProfileErr.value) return;
+      if (known && !confirm(t('det_profile_replace', { name: known.label }))) return;
+      // The values of the other modes come from the balanced profile, or from
+      // the profile being replaced.
       const mode = detectModelMode();
-      let values = { shared: {}, birdnet: {}, perch: {}, dual: {} };
-      const baseP = activeDetectionProfileId.value
-        && detectionProfiles.value[activeDetectionProfileId.value];
-      if (baseP && baseP.values && typeof baseP.values === 'object') {
-        for (const s of ['shared', 'birdnet', 'perch', 'dual']) {
-          if (baseP.values[s] && typeof baseP.values[s] === 'object') {
-            values[s] = { ...baseP.values[s] };
-          }
-        }
-      }
-      for (const k of DETECTION_PROFILE_SECTIONS.shared) {
-        if (conf[k] !== undefined && conf[k] !== '') values.shared[k] = conf[k];
-      }
-      for (const k of DETECTION_PROFILE_SECTIONS[mode]) {
-        if (conf[k] !== undefined && conf[k] !== '') values[mode][k] = conf[k];
+      const base = (known || detectionProfiles.value.balance || {}).values || {};
+      const values = {};
+      for (const s of Object.keys(DETECTION_PROFILE_SECTIONS)) {
+        values[s] = { ...base[s] };
+        if (s !== 'shared' && s !== mode) continue;
+        for (const k of DETECTION_PROFILE_SECTIONS[s]) if (conf[k] != null && conf[k] !== '') values[s][k] = Number(conf[k]);
       }
       try {
-        const r = await fetch(API + '/detection-profiles', {
-          method: 'POST',
-          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, label: trimmed, values }),
-        });
+        const r = await fetch(API + '/detection-profiles', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ id, label, values }) });
         const d = await r.json();
         if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
         detectionProfiles.value = { ...detectionProfiles.value, [id]: d.profile };
-        activeDetectionProfileId.value = id;
-        detectionProfileDropdown.value = id;
-        detectionProfileMsg.value = t('set_profile_saved') || 'Profile saved';
-        detectionProfileErr.value = false;
-      } catch (e) {
-        detectionProfileMsg.value = e.message;
-        detectionProfileErr.value = true;
-      }
+        profileNaming.value = false; profileName.value = '';
+      } catch (e) { detectionProfileErr.value = e.message; }
     }
 
     async function deleteDetectionProfile(id) {
       const p = detectionProfiles.value[id];
-      if (!p || p.builtin) return;
-      if (!confirm((t('set_profile_delete_confirm') || 'Delete profile') + ' "' + p.label + '" ?')) return;
+      if (!confirm(t('det_profile_delete_ok', { name: p.label }))) return;
       try {
-        const r = await fetch(API + '/detection-profiles/' + encodeURIComponent(id), {
-          method: 'DELETE', headers: authHeaders(),
-        });
+        const r = await fetch(API + '/detection-profiles/' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() });
         const d = await r.json();
         if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
-        const next = { ...detectionProfiles.value };
-        delete next[id];
-        detectionProfiles.value = next;
-        if (activeDetectionProfileId.value === id) {
-          activeDetectionProfileId.value = null;
-          detectionProfileDropdown.value = '';
-          _profileLoadedSnapshot = null;
-        }
-        detectionProfileMsg.value = t('set_profile_deleted') || 'Profile deleted';
-        detectionProfileErr.value = false;
-      } catch (e) {
-        detectionProfileMsg.value = e.message;
-        detectionProfileErr.value = true;
-      }
+        const { [id]: gone, ...rest } = detectionProfiles.value;
+        detectionProfiles.value = rest;
+      } catch (e) { detectionProfileErr.value = e.message; }
     }
 
     // ── Lazy-loaded tab components ──────────────────────────────────
@@ -2566,6 +2240,22 @@ const app = createApp({
         },
       });
     }
+    // A setting on a slider: name, value in plain words, slider, explanation.
+    app.component('set-slider', {
+      props: { modelValue: [String, Number], label: String, help: String, hint: String, text: String, min: String, max: String, step: String, testid: String },
+      emits: ['update:modelValue'],
+      setup(props) {
+        const ctx = inject('settingsCtx');
+        return { t, openHelp: () => { ctx.helpKey.value = props.help; } };
+      },
+      template: `
+        <div class="sl">
+          <label :for="testid">{{label}} <button v-if="help" type="button" class="info-btn" @click.prevent="openHelp" :aria-label="t('help_aria')">i</button></label>
+          <output :for="testid">{{text}}</output>
+          <input :id="testid" type="range" :min="min" :max="max" :step="step" :value="modelValue" :aria-valuetext="text" @input="$emit('update:modelValue', $event.target.value)" :data-testid="testid">
+          <p v-if="hint" class="bkp-hint">{{hint}}</p>
+        </div>`,
+    });
     // One species list: what is in it, and a field to add to it.
     app.component('sp-editor', {
       props: { id: String },
@@ -2605,7 +2295,7 @@ const app = createApp({
     });
 
     onMounted(() => {
-      reload(); loadAudioDevices(); loadAudioProfiles(); loadBoost(); dbLoadTables(); loadAgState(); loadDetectionProfiles(); loadAutoPurge();
+      reload(); loadAudioDevices(); loadAudioProfiles(); loadBoost(); dbLoadTables(); loadAgState(); loadDetectionProfiles(); loadEngineStatus(); loadAutoPurge();
       for (const [n, load] of Object.entries({ apprise: loadApprise, alerts: loadAlertThresholds, audio: loadAudioConfig, gain: loadAgConf })) {
         Promise.resolve(load()).finally(() => _baseline(n));
       }
@@ -2713,7 +2403,7 @@ const app = createApp({
 
     // ── Provide context to lazy-loaded tab components ──────────────
     const settingsCtx = {
-      t, lang, safeHtml, conf, models, analysisStatus, languages, services,
+      t, lang, safeHtml, conf, models, languages, services,
       tabs, activeTab, switchTab,
       audioConf, audioDevices, audioProfiles, audioSubTab, audioSubTabs,
       channelStrategies,
@@ -2734,7 +2424,8 @@ const app = createApp({
       addSpecies, removeSpecies, setSpeciesOnly, onSpeciesKey, fmtNumber: fmt.fmtNumber,
       appriseUrls, savingApprise, testingApprise, appriseMsg, appriseErr, saveApprise, testApprise,
       alertThresholds, savingAlerts, alertSaveMsg, alertSaveErr, saveAlertThresholds,
-      modelLabel, modelDescription, secondaryModelOptions,
+      modelLabel, modelDescription, analysisMode, analysisModes, birdnetModels, perchModels, birdnetModel, perchModel,
+      engineView, filterProblem, workload, pct, num, hiddenRange,
       birdnetLicenseAccepted, birdnetDownloading, downloadBirdnet,
       appriseEnabled, toggleAllApprise, notifyMinConfPct, bwMinConfPct,
       displayConfidence: BIRD_CONFIG.defaultConfidence,
@@ -2742,13 +2433,12 @@ const app = createApp({
       digestPreview, digestSendNow, digestMsg, digestErr, digestPreviewText,
       mqttMinConfPct, testingMqtt, mqttMsg, mqttErr, testMqtt,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
-      rangePreview, onRangePreviewDebounced,
+      rangePreview,
       agConf, agState, loadAgState,
       dbTables, dbSelectedTable, dbSchema, dbSql, dbSqlWarning, dbColumns, dbRows, dbLoading, dbError, dbExecTime,
       dbLoadTables, dbSelectTable, dbExec,
       saveAll, resetDefaults, restartService, isDirty,
-      detectionProfiles, activeDetectionProfileId, detectionProfileDropdown,
-      detectionProfileMsg, detectionProfileErr, detectionProfileModified,
+      detectionProfiles, detectionProfileErr, matchingProfile, profileLabel, profileNaming, profileName,
       applyDetectionProfile, saveAsDetectionProfile, deleteDetectionProfile,
       helpKey, helpTitle, helpBody,
       bkp, bkpLoaded, bkpDirty, bkpError, bkpTest, bkpTesting, bkpTestFailure, bkpProgress, bkpRunning,

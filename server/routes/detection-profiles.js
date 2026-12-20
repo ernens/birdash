@@ -1,6 +1,8 @@
 'use strict';
 /**
  * Detection profiles — named bundles of the 9 detection-tuning settings.
+ * There is no "active" profile to store: the page shows the one whose values
+ * are those of the form.
  *
  * Storage: config/detection-profiles.json. Seeded with 3 builtins
  * (permissif / balance / rigoureux). Custom profiles live in the same
@@ -34,7 +36,7 @@ const SECTION_KEYS = {
   perch:   ['PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN'],
   dual:    [
     'BIRDNET_CONFIDENCE', 'PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN',
-    'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE',
+    'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE', 'OVERLAP',
   ],
 };
 const SECTION_NAMES = Object.keys(SECTION_KEYS);
@@ -84,7 +86,7 @@ async function readStore() {
     const raw = await fsp.readFile(localConfig.readPath(PROFILES), 'utf8');
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || !data.profiles) {
-      return { active: null, profiles: {} };
+      return { profiles: {} };
     }
     // Migrate legacy flat-shape profiles in memory on every read so the
     // client always sees the sectioned shape. The migration only writes
@@ -97,7 +99,7 @@ async function readStore() {
     }
     return data;
   } catch (e) {
-    if (e.code === 'ENOENT') return { active: null, profiles: {} };
+    if (e.code === 'ENOENT') return { profiles: {} };
     throw e;
   }
 }
@@ -197,35 +199,6 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
-  // Mark a profile as active (informational only — the form must still
-  // be saved separately to write birdnet.conf). Body: { id }
-  if (req.method === 'POST' && pathname === '/api/detection-profiles/apply') {
-    if (!requireAuth(req, res)) return true;
-    let body = '';
-    req.on('data', c => { body += c; });
-    req.on('end', () => {
-      (async () => {
-        try {
-          const { id } = JSON.parse(body || '{}');
-          const store = await readStore();
-          if (!store.profiles[id]) {
-            res.writeHead(404, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'profile not found' }));
-            return;
-          }
-          store.active = id;
-          await writeStore(store);
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, active: id, values: store.profiles[id].values }));
-        } catch (e) {
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: e.message }));
-        }
-      })();
-    });
-    return true;
-  }
-
   // DELETE /api/detection-profiles/:id
   const m = pathname.match(/^\/api\/detection-profiles\/([a-z0-9_-]+)$/);
   if (req.method === 'DELETE' && m) {
@@ -246,7 +219,6 @@ function handle(req, res, pathname, ctx) {
           return;
         }
         delete store.profiles[id];
-        if (store.active === id) store.active = null;
         await writeStore(store);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, deleted: id }));

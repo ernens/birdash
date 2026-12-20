@@ -215,15 +215,17 @@ Audio is split into 3-second overlapping chunks for BirdNET and 5-second chunks 
 
 BirdNET detections are never filtered by this rule. The echo uses BirdNET's **raw per-chunk predictions** (top-20, pre-threshold) — so a weak 0.15 echo is enough to confirm a Perch hit between 0.50 and 0.85. All three thresholds are adjustable in the Settings → Detection UI.
 
-Also: opt-in **eBird range filter for Perch** (`RANGE_FILTER_PERCH_EBIRD=1`) drops species absent from `config/ebird-frequency.json` (Perch has no MData equivalent for geographic filtering).
+**Geographic filter.** BirdNET's metadata model gives the species expected at the station's position and week (`SF_THRESH`). It applies to BirdNET V2.4 and to Perch.
 
-**Noisy-species throttle.** Opt-in (`NOISY_THROTTLE_ENABLED=1`, off by default). Sits after dual-confirm and range filtering, before `write_detection`. For each detection passing those gates, `_should_throttle(com_name, confidence)` decides:
+**Noisy-species throttle.** `NOISY_THROTTLE_ENABLED=1` (on for new installs). Sits after dual-confirm and range filtering, before `write_detection`. For each detection passing those gates, `_should_throttle(com_name, confidence)` decides:
 
-- `confidence >= THROTTLE_BYPASS_CONFIDENCE` (default `0.95`) → **always pass**, never resets the cooldown
-- otherwise: drop if the same species was kept less than `THROTTLE_COOLDOWN_SECONDS` seconds ago (default `120`)
+- `confidence >= THROTTLE_BYPASS_CONFIDENCE` (default `0.995`) → **always pass**, never resets the cooldown
+- otherwise: drop if the same species was kept less than `THROTTLE_COOLDOWN_SECONDS` seconds ago (default `300`)
 - otherwise: keep, update `_throttle_last[com_name] = now`
 
-State is two in-memory dicts on the engine instance (`_throttle_last`, `_throttle_dropped`) — no DB writes for dropped rows, no extra disk I/O. Config is hot-reloaded from `birdnet.conf` on the engine's normal ~5 min config-cycle, no restart needed.
+State is two in-memory dicts on the engine instance (`_throttle_last`, `_throttle_dropped`) — no DB writes for dropped rows, no extra disk I/O. Config is read from `birdnet.conf`, no restart needed.
+
+**Settings and state.** The engine watches `birdnet.conf` and applies a change within seconds: thresholds, models, voice and dog filters (`_check_model_change`). A model that cannot be loaded leaves the current one running. It writes what is really in use to `/dev/shm/birdengine-status.json`, served by `GET /api/engine-status`; *Settings → Detection* shows that, not the saved settings.
 
 Companion script `scripts/cleanup_throttle.py` applies the same rule retroactively to historical rows. Backs up `birds.db` via the SQLite online `.backup` API, **moves** (not deletes) matching mp3 + .mp3.png to a quarantine directory on the same filesystem (instant rename, no extra space needed), then deletes the rows in batches. `--dry-run` by default; `--apply` prompts unless `--yes`. Defaults to **yesterday** as upper bound — never touches today's incoming detections. Skips files referenced by ≥ 1 kept row (BirdNET sometimes emits multiple rows per chunk sharing the same File_Name).
 

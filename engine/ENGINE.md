@@ -382,7 +382,7 @@ NOTIFY_SEASON_DAYS=30
 AUDIO_RETENTION_DAYS=90
 ```
 
-BirdEngine reads `MODEL`, `DUAL_MODEL_ENABLED`, and `SECONDARY_MODEL` from birdnet.conf every ~5 minutes for hot-reload. Other detection parameters come from config.toml.
+BirdEngine applies changes made to birdnet.conf (models, thresholds, filters) within seconds, without a restart.
 
 ## Detection Refinement Module (Phase 1+2, mai 2026)
 

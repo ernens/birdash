@@ -25,7 +25,7 @@ test('detection-profiles API: list returns 3 builtins (sectioned)', async ({ req
   }
 });
 
-test('detection-profiles API: save (sectioned) + apply + delete', async ({ request }) => {
+test('detection-profiles API: save (sectioned) + delete', async ({ request }) => {
   const id = 'e2etest_' + Date.now();
   const create = await request.post(`${BASE}/api/detection-profiles`, {
     data: {
@@ -50,13 +50,6 @@ test('detection-profiles API: save (sectioned) + apply + delete', async ({ reque
   const createData = await create.json();
   expect(createData.profile.builtin).toBe(false);
   expect(createData.profile.values.dual.BIRDNET_CONFIDENCE).toBe(0.55);
-
-  const apply = await request.post(`${BASE}/api/detection-profiles/apply`, { data: { id } });
-  expect(apply.ok()).toBeTruthy();
-  const applyData = await apply.json();
-  expect(applyData.active).toBe(id);
-  expect(applyData.values.dual.BIRDNET_CONFIDENCE).toBe(0.55);
-  expect(applyData.values.shared.SENSITIVITY).toBe(1.1);
 
   const del = await request.delete(`${BASE}/api/detection-profiles/${id}`);
   expect(del.ok()).toBeTruthy();

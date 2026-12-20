@@ -30,6 +30,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import deque
 
 import numpy as np
 import soundfile as sf
@@ -111,6 +112,7 @@ from watcher import WavHandler
 # Pure helpers (unit-tested in test_audit_fixes.py)
 # ---------------------------------------------------------------------------
 
+BIRDNET_CONF = os.environ.get("BIRDNET_CONF", "/etc/birdnet/birdnet.conf")
 DEFAULT_MERGE_GAP_S = 15.0
 DEFAULT_THROTTLE_COOLDOWN_S = 300
 DEFAULT_THROTTLE_BYPASS = 0.995
@@ -159,25 +161,19 @@ def merge_consecutive(candidates, max_gap_s):
     return kept, absorbed
 
 
-def load_taxonomy_synonyms():
-    """BirdNET → eBird scientific-name map shared with the dashboard."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
-                        "config", "taxonomy-synonyms.json")
+def conf_mtime():
+    """Modification time of birdnet.conf, 0 when there is none."""
     try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f).get("synonyms", {})
-    except (OSError, ValueError) as e:
-        log.warning("[taxonomy] synonyms unavailable: %s", e)
-        return {}
+        return os.path.getmtime(BIRDNET_CONF)
+    except OSError:
+        return 0.0
 
 
-def expand_with_synonyms(names, synonyms):
-    """Add the BirdNET spelling of every eBird name present in `names`."""
-    out = set(names)
-    for birdnet, ebird in synonyms.items():
-        if ebird in out:
-            out.add(birdnet)
-    return out
+def status_path(base_dir):
+    """Status file read by the dashboard: in memory, to spare the SD card."""
+    folder = "/dev/shm" if os.access("/dev/shm", os.W_OK) else base_dir
+    return os.environ.get("BIRDENGINE_STATUS",
+                          os.path.join(folder, "birdengine-status.json"))
 
 
 # ---------------------------------------------------------------------------
@@ -199,6 +195,7 @@ class BirdEngine:
         # so the initial model is created with the same values the loop
         # will see — avoiding a split-brain where the model bakes in
         # toml-value 1.3 but the DB labels each detection with conf-value 1.0.
+        self._conf_mtime = conf_mtime()
         birdnet_settings = self._read_birdnet_conf()
         self._overlay_birdnet_conf(det, birdnet_settings)
         self._overlay_station(birdnet_settings)
@@ -223,6 +220,7 @@ class BirdEngine:
             secondary_name = ""
         elif birdnet_settings.get("SECONDARY_MODEL"):
             secondary_name = birdnet_settings["SECONDARY_MODEL"]
+        self._settings_error = None
         self.secondary_model = None
         self._secondary_params = None
         self._secondary_queue = None
@@ -236,6 +234,7 @@ class BirdEngine:
                 # The second model is optional: keep detecting with the first.
                 log.error("Secondary model %s is missing (%s) — running with the "
                           "primary model only", secondary_name, e.filename or e)
+                self._settings_error = f"{secondary_name}: {e}"
         if self.secondary_model:
             self._secondary_params = (secondary_name, sensitivity, sf_thresh, mdata_version)
             log.info("Secondary model loaded (sample_rate=%d, chunk=%ds)",
@@ -323,70 +322,99 @@ class BirdEngine:
         self._quality_acc = defaultdict(int)
         self._quality_lock = threading.Lock()
 
-        # ── Perch eBird range filter ──────────────────────────────────────
-        # Perch has no MData equivalent for geographic filtering, so its
-        # outputs include species that can't possibly be at this location
-        # (Cornell trained on global data). When RANGE_FILTER_PERCH_EBIRD=1
-        # in birdnet.conf, we drop Perch predictions whose sci_name is
-        # absent from the eBird "recently observed near here" map that
-        # birdash already maintains in config/ebird-frequency.json.
-        self.perch_ebird_filter = (
-            birdnet_settings.get("RANGE_FILTER_PERCH_EBIRD", "0") == "1"
-        )
-        self.perch_ebird_set = set()
-        self._perch_ebird_path = None
-        self._perch_ebird_mtime = 0
-        if self.perch_ebird_filter:
-            self._reload_perch_ebird()
-
         # ── YAMNet pre-filter (privacy + dog) ─────────────────────────────
         # When privacy or dog filter is enabled, run YAMNet on each WAV
         # BEFORE BirdNET / Perch inference. Voice → drop the file (and
         # optionally delete the audio for RGPD); barks → set a cooldown
         # window during which we skip detections (dogs trigger streams of
         # false positives across consecutive chunks).
-        self.privacy_filter_enabled = (
-            birdnet_settings.get("PRIVACY_FILTER_ENABLED", "0") == "1"
-        )
-        try:
-            self.privacy_threshold = float(
-                birdnet_settings.get("PRIVACY_FILTER_THRESHOLD", "0.5"))
-        except ValueError:
-            self.privacy_threshold = 0.5
-        self.privacy_delete_audio = (
-            birdnet_settings.get("PRIVACY_FILTER_DELETE_AUDIO", "1") == "1"
-        )
-        self.dog_filter_enabled = (
-            birdnet_settings.get("DOG_FILTER_ENABLED", "0") == "1"
-        )
-        try:
-            self.dog_threshold = float(
-                birdnet_settings.get("DOG_FILTER_THRESHOLD", "0.5"))
-        except ValueError:
-            self.dog_threshold = 0.5
-        try:
-            self.dog_cooldown_sec = float(
-                birdnet_settings.get("DOG_FILTER_COOLDOWN_SEC", "15"))
-        except ValueError:
-            self.dog_cooldown_sec = 15.0
-        self._dog_silence_until = 0.0
         self._yamnet = None
-        if self.privacy_filter_enabled or self.dog_filter_enabled:
+        self._dog_quiet = deque(maxlen=8)   # (source, from, to), epoch seconds
+        self._filter_error = None
+        self._apply_filters(birdnet_settings)
+
+        # What the dashboard shows as the real state (see _write_status).
+        self._started = time.time()
+        self._seconds = {}               # model name -> last analysis time
+        self._infer = {}                 # model name -> (model alone, windows)
+        self._write_status()
+
+    def _apply_filters(self, conf):
+        """Take the voice and dog filters from birdnet.conf.
+
+        Called at start and each time the file changes: these are privacy
+        settings, ticking the box has to be enough.
+        """
+        def num(key, default):
+            try:
+                return float(conf.get(key, default))
+            except (TypeError, ValueError):
+                return float(default)
+        new = (
+            conf.get("PRIVACY_FILTER_ENABLED", "0") == "1",
+            num("PRIVACY_FILTER_THRESHOLD", 0.5),
+            conf.get("PRIVACY_FILTER_DELETE_AUDIO", "1") == "1",
+            conf.get("DOG_FILTER_ENABLED", "0") == "1",
+            num("DOG_FILTER_THRESHOLD", 0.5),
+            num("DOG_FILTER_COOLDOWN_SEC", 15),
+        )
+        wanted = new[0] or new[3]
+        if wanted and self._yamnet is None:
+            # Load first, then switch on: never "enabled" without a model.
             try:
                 from yamnet_filter import YAMNetFilter, find_default_paths
-                model, labels = find_default_paths(self.models_dir)
-                if not os.path.exists(model):
-                    log.warning("[yamnet] model not found at %s — pre-filter disabled", model)
-                else:
-                    self._yamnet = YAMNetFilter(model, labels)
-                    log.info("[yamnet] loaded — privacy=%s (>%.2f, delete_audio=%s) dog=%s (>%.2f, cooldown=%.0fs)",
-                             self.privacy_filter_enabled, self.privacy_threshold,
-                             self.privacy_delete_audio,
-                             self.dog_filter_enabled, self.dog_threshold,
-                             self.dog_cooldown_sec)
+                self._yamnet = YAMNetFilter(*find_default_paths(self.models_dir))
+                self._filter_error = None
             except Exception as e:
-                log.warning("[yamnet] init failed: %s — pre-filter disabled", e)
-                self._yamnet = None
+                if self._filter_error is None:
+                    log.error("[yamnet] cannot load the sound classifier (%s) — "
+                              "voice and dog filters are OFF", e)
+                self._filter_error = str(e)
+        elif not wanted:
+            self._yamnet, self._filter_error = None, None
+        if new != getattr(self, "_filter_params", None):
+            log.info("[yamnet] privacy=%s (>%.2f, delete_audio=%s) dog=%s (>%.2f, "
+                     "cooldown=%.0fs)", *new)
+        self._filter_params = new
+        (self.privacy_filter_enabled, self.privacy_threshold, self.privacy_delete_audio,
+         self.dog_filter_enabled, self.dog_threshold, self.dog_cooldown_sec) = new
+
+    def _is_quiet(self, source, epoch):
+        """True just after a bark was heard by the same microphone."""
+        return any(src == source and start <= epoch < end
+                   for src, start, end in list(self._dog_quiet))
+
+    def _model_status(self, model):
+        """`model_seconds` over `windows` lets the dashboard foresee the cost of
+        a longer overlap or recording; `seconds` is the whole analysis."""
+        infer, windows = self._infer.get(model.name, (None, None))
+        return {"name": model.name, "seconds": self._seconds.get(model.name),
+                "model_seconds": infer, "windows": windows,
+                "window_seconds": model.chunk_duration}
+
+    def _write_status(self):
+        """Tell the dashboard what is really running, not what was asked for."""
+        sec = self.secondary_model
+        yam = self._yamnet is not None
+        status = {
+            "ts": time.time(),
+            "started": self._started,
+            "conf_mtime": self._conf_mtime,
+            "primary": self._model_status(self.primary_model),
+            "secondary": self._model_status(sec) if sec else None,
+            "dual_confirm": self._dual_confirm_active(),
+            "privacy": yam and self.privacy_filter_enabled,
+            "dog": yam and self.dog_filter_enabled,
+            "filter_error": self._filter_error,
+            "error": self._settings_error,
+        }
+        path = status_path(self.base_dir)
+        try:
+            with open(path + ".tmp", "w") as f:
+                json.dump(status, f)
+            os.replace(path + ".tmp", path)
+        except OSError as e:
+            log.debug("[status] %s", e)
 
     def _get_user_species_lists(self):
         """Return the user's include/exclude sci_name sets.
@@ -511,11 +539,6 @@ class BirdEngine:
         species_list = model.get_species_list(lat, lon, birdnet_week(file_date))
         if not species_list and not isinstance(model, BirdNETv1Model):
             self._warn_no_geo_filter(model)
-        # Refresh the per-Perch eBird presence set if the cache file on
-        # disk was rewritten by birdash since we last read it (cheap mtime
-        # check, no IO if unchanged).
-        if self.perch_ebird_filter:
-            self._reload_perch_ebird()
         # User inclusion / exclusion lists from the dashboard. Hot-reloaded
         # by file mtime — saving the lists in Settings → Species takes
         # effect on the next WAV without restarting the engine.
@@ -546,9 +569,14 @@ class BirdEngine:
         dc_echo_thresh = float(self.config["detection"].get("birdnet_echo_confidence", 0.15))
 
         pred_start = 0.0
+        epoch0 = file_date.timestamp()
+        t_infer = time.time()
         for chunk in chunks:
-            predictions = model.predict(chunk)
             pred_end = pred_start + model.chunk_duration
+            if self._dog_quiet and self._is_quiet(source, epoch0 + pred_start):
+                pred_start = pred_end - overlap
+                continue
+            predictions = model.predict(chunk)
 
             for rank, (sci_name, confidence) in enumerate(predictions[:10]):
                 if confidence < inference_min_conf:
@@ -580,14 +608,6 @@ class BirdEngine:
                              tag, com_for_log, sci_name, confidence * 100)
                     self._quality_inc("species_not_in_include")
                     continue
-                # Perch eBird range filter — opt-in via RANGE_FILTER_PERCH_EBIRD.
-                # Drops sci_names absent from the eBird "recently observed
-                # near here" set, so Perch can't report tropical species
-                # that BirdNET's MData filter would have caught.
-                if is_perch and self.perch_ebird_filter and self.perch_ebird_set:
-                    if sci_name not in self.perch_ebird_set:
-                        continue
-
                 det_time = file_date + datetime.timedelta(seconds=pred_start)
                 com_name = self.names.get(sci_name, sci_name)
 
@@ -641,6 +661,8 @@ class BirdEngine:
                 candidates.append(det)
 
             pred_start = pred_end - overlap
+
+        self._infer[model.name] = (round(time.time() - t_infer, 2), len(chunks))
 
         # One row per song bout, then the per-species cooldown.
         events, absorbed = merge_consecutive(candidates, self._merge_gap())
@@ -776,16 +798,21 @@ class BirdEngine:
             # boot — protects against stale config or topology mismatch.
             if not self._dual_confirm_active():
                 primary_dets = None
+            model = self.secondary_model     # may be switched off or swapped
+            if model is None:
+                self._secondary_queue.task_done()
+                continue
             try:
                 t0 = time.time()
                 dets = self._analyze_with_model(
-                    self.secondary_model, file_path, file_date, week,
-                    self.secondary_model.name,
+                    model, file_path, file_date, week,
+                    model.name,
                     raw_sig=raw_sig, raw_sr=raw_sr, source=source,
                     primary_dets=primary_dets)
                 elapsed = time.time() - t0
+                self._seconds[model.name] = round(elapsed, 1)
                 log.info("[%s] %s: %d detections in %.1fs",
-                         self.secondary_model.name, basename,
+                         model.name, basename,
                          len(dets), elapsed)
                 # Post-processing for secondary model
                 if dets:
@@ -803,7 +830,7 @@ class BirdEngine:
                             upload_to_birdweather(fpath, detections, cfg)
                         except Exception as e:
                             log.warning("[%s] Post-processing error: %s",
-                                        self.secondary_model.name, e)
+                                        model.name, e)
                     t = threading.Thread(target=_sec_post,
                                          args=(dets, file_path, self.config),
                                          daemon=True)
@@ -817,7 +844,7 @@ class BirdEngine:
                         self._post_threads.append(t)
             except Exception as e:
                 log.exception("[%s] Error on %s: %s",
-                              self.secondary_model.name, basename, e)
+                              model.name, basename, e)
             self._secondary_queue.task_done()
 
     def _move_to_dropped(self, file_path, source):
@@ -902,9 +929,10 @@ class BirdEngine:
             # the user actually recorded — gain shouldn't change YAMNet's
             # mind, but we don't want to risk it amplifying speech to the
             # detection threshold either.
-            if self._yamnet is not None:
+            yamnet = self._yamnet    # may be swapped while we work
+            if yamnet is not None:
                 try:
-                    voice, dog, top_label, top_score = self._yamnet.analyze(raw_sig, raw_sr)
+                    voice, dog, top_label, top_score = yamnet.analyze(raw_sig, raw_sr)
                     if (self.privacy_filter_enabled
                             and voice >= self.privacy_threshold):
                         log.info("[privacy] DROP %s — voice=%.2f (top=%s %.2f)",
@@ -922,7 +950,10 @@ class BirdEngine:
                         return
                     if (self.dog_filter_enabled
                             and dog >= self.dog_threshold):
-                        self._dog_silence_until = time.time() + self.dog_cooldown_sec
+                        # In recording time: the next file starts where this
+                        # one ends, however late it is analysed.
+                        end = file_date.timestamp() + len(raw_sig) / float(raw_sr)
+                        self._dog_quiet.append((source, end, end + self.dog_cooldown_sec))
                         log.info("[dog] DROP %s — bark=%.2f (top=%s %.2f) cooldown %.0fs",
                                  basename, dog, top_label, top_score,
                                  self.dog_cooldown_sec)
@@ -933,17 +964,11 @@ class BirdEngine:
                 except Exception as e:
                     log.warning("[yamnet] analyze failed on %s: %s — proceeding without filter", basename, e)
 
-            # If we're inside a dog-bark cooldown from a previous file,
-            # skip detection entirely (dogs bark in bursts that span
-            # multiple recording windows).
-            if self._yamnet is not None and time.time() < self._dog_silence_until:
-                remaining = self._dog_silence_until - time.time()
-                log.info("[dog] cooldown active — skip %s (%.0fs remaining)",
-                         basename, remaining)
-                self._move_to_dropped(file_path, source)
+            # Dogs bark in bursts that span recordings: what was heard just after
+            # a bark is ignored, the rest of the file is analysed normally.
+            if self._dog_quiet and self._is_quiet(source, file_date.timestamp()):
+                log.info("[dog] ignoring the start of %s (just after a bark)", basename)
                 self._quality_inc("dog_cooldown_skipped")
-                self.processed_files.add(basename)
-                return
 
             # Apply adaptive gain if enabled (Phase 2)
             raw_sig, gain_applied = apply_adaptive_gain(raw_sig)
@@ -975,6 +1000,8 @@ class BirdEngine:
             echo_pool = [d for d in all_dets if d.get("_echo_only")]
 
             elapsed = time.time() - start_time
+            self._seconds[self.primary_model.name] = round(elapsed, 1)
+            self._write_status()
             self.files_processed += 1
             self.detections_total += len(detections)
             log.info("[%s] Done: %d detections in %.1fs [total: %d files, %d det]%s%s",
@@ -1218,43 +1245,6 @@ class BirdEngine:
         else:
             log.debug("[orphan-clear] no orphans found")
 
-    def _reload_perch_ebird(self):
-        """Load (or reload if stale) the eBird presence map used to filter
-        Perch detections. Map lives at ~/birdash/config/ebird-frequency.json
-        — refreshed daily by birdash from the eBird API.
-        """
-        candidates = [
-            os.path.expanduser("~/birdash/config/ebird-frequency.json"),
-            os.path.join(os.path.dirname(__file__), "..", "config",
-                         "ebird-frequency.json"),
-        ]
-        path_used = next((p for p in candidates if os.path.exists(p)), None)
-        if not path_used:
-            log.warning("[range-perch] ebird-frequency.json not found — "
-                        "Perch range filter disabled until birdash refreshes it")
-            self.perch_ebird_set = set()
-            return
-        try:
-            mtime = os.path.getmtime(path_used)
-            if (path_used == self._perch_ebird_path
-                    and mtime == self._perch_ebird_mtime):
-                return
-            with open(path_used) as f:
-                data = json.load(f)
-            # File is { sciName: 1, _ts: <epoch> }. Skip the _ts marker.
-            # eBird and BirdNET name some common species differently (Nannus /
-            # Troglodytes troglodytes): accept both spellings.
-            self.perch_ebird_set = expand_with_synonyms(
-                (k for k in data if not k.startswith("_")),
-                load_taxonomy_synonyms())
-            self._perch_ebird_path = path_used
-            self._perch_ebird_mtime = mtime
-            log.info("[range-perch] eBird filter: %d species loaded from %s",
-                     len(self.perch_ebird_set), path_used)
-        except Exception as e:
-            log.warning("[range-perch] failed to load %s: %s", path_used, e)
-            self.perch_ebird_set = set()
-
     def _should_throttle(self, com_name, confidence, now=None, model=None):
         """Return True if this detection should be dropped by the noisy-species
         throttle. Reads fresh config from birdnet.conf on each call — cheap
@@ -1300,11 +1290,10 @@ class BirdEngine:
 
     def _read_birdnet_conf(self):
         """Parse birdnet.conf and return a dict of key=value pairs."""
-        birdnet_conf = "/etc/birdnet/birdnet.conf"
-        if not os.path.exists(birdnet_conf):
+        if not os.path.exists(BIRDNET_CONF):
             return {}
         result = {}
-        with open(birdnet_conf) as f:
+        with open(BIRDNET_CONF) as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
@@ -1378,14 +1367,16 @@ class BirdEngine:
         self._bw_from_conf = bool(bw_id)
 
     def _check_model_change(self):
-        """Hot-reload birdnet.conf each loop: threshold overlays, model swaps,
-        and model rebuilds when sensitivity / sf_thresh change.
+        """Apply birdnet.conf without a restart: thresholds, filters, model
+        swaps, and model rebuilds when sensitivity / sf_thresh change. Called
+        within seconds of a change (see run), and every 5 min to be safe.
 
         Without the rebuild, sensitivity edits in birdnet.conf would mutate
         the in-memory dict (and the DB-stored Sens column) but the running
         model object stays at its boot value — producing detections whose
         recorded Sens contradicts the inference setting.
         """
+        mtime = conf_mtime()     # before reading: a later write is seen next time
         try:
             conf = self._read_birdnet_conf()
             det = self.config["detection"]
@@ -1406,48 +1397,59 @@ class BirdEngine:
             sf_val = det.get("sf_thresh", 0.03)
             mdv = det.get("mdata_version", 2)
 
-            # Primary: rebuild if name OR sens OR sf_thresh changed since last load
-            new_primary = conf.get("MODEL", self._primary_params[0])
-            new_primary_params = (new_primary, sens, sf_val, mdv)
-            if new_primary_params != self._primary_params:
-                log.info("Primary model params change: %s -> %s",
-                         self._primary_params, new_primary_params)
-                self.primary_model = get_model(new_primary, self.models_dir, sens, sf_val, mdv)
-                self._primary_params = new_primary_params
-                log.info("Primary model reloaded: %s (sr=%d, chunk=%ds, sens=%.2f, sf=%.3f)",
-                         new_primary, self.primary_model.sample_rate,
-                         self.primary_model.chunk_duration, sens, sf_val)
+            self._apply_filters(conf)
 
-            # Check dual-model toggle + secondary model
-            dual_enabled = conf.get("DUAL_MODEL_ENABLED", "1") == "1"
-            new_secondary = conf.get("SECONDARY_MODEL", "")
+            # Each model on its own: one that fails to load must not keep the
+            # rest from being applied. The one in use stays, and the dashboard
+            # shows the error.
+            errors = []
+            params = (conf.get("MODEL") or self._primary_params[0], sens, sf_val, mdv)
+            if params != self._primary_params:
+                try:
+                    model = get_model(params[0], self.models_dir, sens, sf_val, mdv)
+                except Exception as e:
+                    errors.append(f"{params[0]}: {e}")
+                else:
+                    self.primary_model, self._primary_params = model, params
+                    log.info("Primary model reloaded: %s (sens=%.2f, sf=%.3f)", *params[:3])
 
-            if dual_enabled and new_secondary:
-                new_secondary_params = (new_secondary, sens, sf_val, mdv)
-                if new_secondary_params != self._secondary_params:
-                    log.info("Secondary model params change: %s -> %s",
-                             self._secondary_params, new_secondary_params)
-                    # Drain queue before swapping model
-                    if self._secondary_queue:
-                        self._secondary_queue.join()
-                    self.secondary_model = get_model(new_secondary, self.models_dir, sens, sf_val, mdv)
-                    self._secondary_params = new_secondary_params
-                    if not self._secondary_queue:
-                        from queue import Queue
-                        self._secondary_queue = Queue()
-                        self._secondary_thread = threading.Thread(
-                            target=self._secondary_worker, daemon=True)
-                        self._secondary_thread.start()
-                    log.info("Secondary model reloaded: %s (sr=%d, chunk=%ds, sens=%.2f, sf=%.3f)",
-                             new_secondary, self.secondary_model.sample_rate,
-                             self.secondary_model.chunk_duration, sens, sf_val)
-            elif not dual_enabled and self.secondary_model:
-                log.info("Dual-model disabled, stopping secondary model")
-                self.secondary_model = None
-                self._secondary_params = None
+            wanted = conf.get("SECONDARY_MODEL", "")
+            if conf.get("DUAL_MODEL_ENABLED", "1") != "1":
+                wanted = ""
+            params = (wanted, sens, sf_val, mdv) if wanted else None
+            if params and params != self._secondary_params:
+                try:
+                    model = get_model(wanted, self.models_dir, sens, sf_val, mdv)
+                except Exception as e:
+                    errors.append(f"{wanted}: {e}")
+                else:
+                    self.secondary_model, self._secondary_params = model, params
+                    self._start_secondary()
+                    log.info("Secondary model reloaded: %s (sens=%.2f, sf=%.3f)", *params[:3])
+            elif not params and self.secondary_model:
+                log.info("Second model disabled")
+                self.secondary_model = self._secondary_params = None
+
+            error = "; ".join(errors) or None
+            if error and error != self._settings_error:
+                log.error("Settings not fully applied — %s", error)
+            self._settings_error = error
 
         except Exception as e:
-            log.warning("Error checking model change: %s", e)
+            log.warning("Error applying settings: %s", e)
+            self._settings_error = str(e)
+        self._conf_mtime = mtime     # even on error: retried every 5 min, not every 3 s
+        self._write_status()
+
+    def _start_secondary(self):
+        """Start the second model's worker, unless it is already running."""
+        from queue import Queue
+        if self._secondary_queue is None:
+            self._secondary_queue = Queue()
+        if self._secondary_thread is None or not self._secondary_thread.is_alive():
+            self._secondary_thread = threading.Thread(
+                target=self._secondary_worker, daemon=True)
+            self._secondary_thread.start()
 
     def _purge_processed(self, max_age_seconds=7200):
         """Delete processed WAV files older than max_age_seconds. Also trim processed_files set.
@@ -1592,9 +1594,7 @@ class BirdEngine:
 
         # Start secondary model worker thread
         if self.secondary_model:
-            self._secondary_thread = threading.Thread(
-                target=self._secondary_worker, daemon=True)
-            self._secondary_thread.start()
+            self._start_secondary()
             log.info("Secondary model worker started")
 
         # Start the watcher BEFORE the initial scan. The old order (scan
@@ -1685,7 +1685,15 @@ class BirdEngine:
                     except Exception as e:
                         log.warning("[orphan-clear] unhandled: %s", e)
                     orphan_counter = 0
-                self._shutdown_event.wait(timeout=rsync_interval)
+                # Apply saved settings within seconds instead of at the next
+                # 5 min check: one stat() every 3 s.
+                until = time.time() + rsync_interval
+                while not self.shutdown and time.time() < until:
+                    if self._shutdown_event.wait(timeout=3):
+                        break
+                    if conf_mtime() != self._conf_mtime:
+                        self._check_model_change()
+                self._write_status()         # heartbeat
         except KeyboardInterrupt:
             log.info("Interrupted")
         finally:

@@ -76,6 +76,7 @@ const ENDPOINTS = [
   '/api/system-health',
   '/api/services',
   '/api/analysis-status',
+  '/api/engine-status',
   // Data (note: /api/detections is DELETE-only; pages fetch via POST /api/query)
   '/api/flagged-detections?limit=5',
   '/api/rare-today',
