@@ -70,7 +70,7 @@ birdash/
 │   │   ├── db-pragmas.js      # Hardware-aware SQLite tuning (Pi 3 vs Pi 4/5)
 │   │   └── result-cache.js    # Centralized result cache with TTL + clearAll on mutations
 │   └── routes/
-│       ├── audio.js           # Audio devices, adaptive gain, streaming
+│       ├── audio.js           # Microphone, sound cleaning, streaming
 │       ├── backup.js          # Backup config/schedule/export
 │       ├── data.js            # Favorites, notes, photo-pref, query
 │       ├── detections.js      # Detections, validations, flagging

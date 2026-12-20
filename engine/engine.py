@@ -7,7 +7,7 @@ inference, and writes detections to SQLite.
 The orchestration lives here in `BirdEngine`. The reusable units have
 been split into focused sibling modules:
 
-  audio.py       — read_audio, sound-level monitoring, adaptive gain,
+  audio.py       — read_audio, sound-level monitoring,
                    filter pipeline, chunk splitter
   models.py      — TFLite wrappers (MData, BirdNET v1/v2.4, Perch v2)
                    + load_labels / load_language / get_model factory
@@ -91,7 +91,6 @@ def _find_orphans(incoming_dir, pending_path, max_age_seconds=60):
 from audio import (
     read_audio,
     compute_sound_level, record_sound_level,
-    apply_adaptive_gain,
     load_audio_config, apply_filters,
     split_signal,
 )
@@ -916,7 +915,7 @@ class BirdEngine:
             if raw_sig.ndim > 1:
                 raw_sig = raw_sig.mean(axis=1)
 
-            # Sound-level snapshot (dBFS, uncalibrated) — pre-gain/pre-filter
+            # Sound-level snapshot (dBFS, uncalibrated), before any cleaning
             try:
                 leq_db, peak_db = compute_sound_level(raw_sig)
                 duration = len(raw_sig) / float(raw_sr) if raw_sr else 0.0
@@ -925,10 +924,7 @@ class BirdEngine:
                 log.debug("[sound-level] compute failed: %s", e)
 
             # ── YAMNet pre-filter (privacy + dog) ─────────────────────
-            # Runs BEFORE adaptive gain so we classify the original audio
-            # the user actually recorded — gain shouldn't change YAMNet's
-            # mind, but we don't want to risk it amplifying speech to the
-            # detection threshold either.
+            # Runs before the cleaning: it classifies what was really recorded.
             yamnet = self._yamnet    # may be swapped while we work
             if yamnet is not None:
                 try:
@@ -969,11 +965,6 @@ class BirdEngine:
             if self._dog_quiet and self._is_quiet(source, file_date.timestamp()):
                 log.info("[dog] ignoring the start of %s (just after a bark)", basename)
                 self._quality_inc("dog_cooldown_skipped")
-
-            # Apply adaptive gain if enabled (Phase 2)
-            raw_sig, gain_applied = apply_adaptive_gain(raw_sig)
-            if gain_applied != 0:
-                log.info("Adaptive gain applied: %+.1f dB", gain_applied)
 
             # Apply audio filters (highpass, lowpass, denoise, RMS normalize)
             audio_conf = load_audio_config()

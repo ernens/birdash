@@ -21,6 +21,8 @@ const path = require('path');
 const https = require('https');
 const { execFile } = require('child_process');
 
+const { usedCard, useMicrophone } = require('../lib/microphone');
+
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const SETUP_FLAG = path.join(PROJECT_ROOT, 'config', 'setup-completed.json');
 
@@ -62,6 +64,7 @@ async function detectAudioDevices() {
   // arecord -l lists capture cards; parse to a structured list with
   // a "recommended" flag favoring USB devices over the built-in.
   const out = await execCmd('arecord', ['-l']);
+  const used = usedCard();
   const devices = [];
   const re = /^card (\d+): (\w+)\s*\[([^\]]+)\],\s*device (\d+):\s*([^\[\n]+)/gm;
   let m;
@@ -78,6 +81,7 @@ async function detectAudioDevices() {
       hwId: `hw:${card},${device}`,
       cardId: `hw:CARD=${id},DEV=${device}`,
       kind: isUsb ? 'usb' : isBuiltin ? 'builtin' : 'other',
+      current: !!used && (used.id === id || used.num === card),
     });
   }
   // Recommend the first USB device, or the first device if none is USB.
@@ -236,18 +240,10 @@ async function applyChoices(choices, ctx) {
     } catch (e) { results.location = 'error: ' + e.message; }
   }
 
-  // 2. Audio device → config/audio_config.json (delegated to existing route via direct file write)
+  // 2. Microphone. "birdash" is the one already in use, whatever the card.
   if (choices.audio && choices.audio.device_id) {
     try {
-      const audioCfgPath = path.join(PROJECT_ROOT, 'config', 'audio_config.json');
-      let current = {};
-      try { current = JSON.parse(await fsp.readFile(audioCfgPath, 'utf8')); } catch {}
-      const merged = {
-        ...current,
-        device_id: choices.audio.device_id,
-        device_name: choices.audio.device_name || current.device_name || '',
-      };
-      await fsp.writeFile(audioCfgPath, JSON.stringify(merged, null, 2));
+      if (choices.audio.device_id !== 'birdash') await useMicrophone(choices.audio.device_id);
       results.audio = 'ok';
     } catch (e) { results.audio = 'error: ' + e.message; }
   }

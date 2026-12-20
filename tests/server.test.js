@@ -8,19 +8,16 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
 const fs = require('fs');
-const { spawn } = require('child_process');
 const path = require('path');
+const { startStation } = require('./helpers/station');
 
 const PORT = 17474;
-let serverProc = null;
+let station = null;
 
 // ── CI skip gates ─────────────────────────────────────────────────────────
-// Integration suites that need Pi-only state (real birdnet.conf, ~/birdengine
-// models, ALSA, populated DB) detect their prereq here and self-skip when
+// Integration suites that need Pi-only state (~/birdengine models) detect their prereq here and self-skip when
 // missing. Pi installs run the full suite; CI runners skip the unavailable
 // pieces but still validate everything else.
-const HAS_BIRDNET_CONF = fs.existsSync('/etc/birdnet/birdnet.conf');
-const HAS_AUDIO_CONFIG = fs.existsSync(path.join(__dirname, '..', 'config', 'audio_config.json'));
 const HAS_ENGINE_MODELS = (() => {
   try {
     return fs.readdirSync(path.join(process.env.HOME, 'birdengine', 'models')).some(f => f.endsWith('.tflite'));
@@ -30,26 +27,8 @@ const HAS_BIRDNET_LABELS = fs.existsSync(path.join(process.env.HOME, 'birdengine
 
 // ── Server start/stop ─────────────────────────────────────────────────────
 
-before(async () => {
-  serverProc = spawn('node', [path.join(__dirname, '..', 'server', 'server.js')], {
-    env: { ...process.env, BIRDASH_PORT: String(PORT) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Server startup timeout')), 8000);
-    let stderr = '';
-    serverProc.stderr.on('data', c => { stderr += c; });
-    serverProc.stdout.on('data', (data) => {
-      if (data.toString().includes('API')) { clearTimeout(timeout); resolve(); }
-    });
-    serverProc.on('error', (err) => { clearTimeout(timeout); reject(err); });
-    serverProc.on('exit', (code) => {
-      if (code !== null && code !== 0) { clearTimeout(timeout); reject(new Error(`Exit ${code}: ${stderr}`)); }
-    });
-  });
-});
-
-after(() => { if (serverProc) serverProc.kill('SIGTERM'); });
+before(async () => { station = await startStation(PORT); });
+after(() => station && station.stop());
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -209,73 +188,55 @@ describe('Unknown routes', () => {
 // NEW TESTS — Audio config validation
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/audio/config', { skip: !HAS_AUDIO_CONFIG && 'no config/audio_config.json (fresh install)' }, () => {
-  it('returns audio configuration', async () => {
-    const res = await request('/api/audio/config');
+describe('Audio settings', () => {
+  const post = (url, body) => request(url, { method: 'POST', body });
+
+  it('saves the sound cleaning and nothing else', async () => {
+    const res = await post('/api/audio/config', { highpass_cutoff_hz: 120, denoise_enabled: false, device_id: 'evil', evil_key: 1 });
     assert.equal(res.status, 200);
-    assert.ok(res.json.hasOwnProperty('device_id'));
-    assert.ok(res.json.hasOwnProperty('profile_name'));
-  });
-});
-
-describe('POST /api/audio/config — Validation', { skip: !HAS_AUDIO_CONFIG && 'no config/audio_config.json (fresh install)' }, () => {
-  it('accepts valid audio config keys', async () => {
-    const res = await request('/api/audio/config', { method: 'POST',
-      body: { highpass_cutoff_hz: 100, rms_normalize: true } });
-    assert.equal(res.status, 200);
-    assert.ok(res.json.ok);
+    const { json } = await request('/api/audio/config');
+    assert.equal(json.highpass_cutoff_hz, 120);
+    assert.equal(json.device_id, 'default');
+    assert.equal(json.evil_key, undefined);
   });
 
-  it('rejects unknown keys silently (filters them out)', async () => {
-    const res = await request('/api/audio/config', { method: 'POST',
-      body: { evil_key: 'malicious', __proto__: 'hack' } });
-    assert.equal(res.status, 400);
-    assert.ok(res.json.error.includes('No valid'));
+  it('refuses a value the engine cannot use', async () => {
+    for (const body of [{ highpass_cutoff_hz: 'abc' }, { lowpass_cutoff_hz: 48000 }, { denoise_enabled: 'yes' }, { evil: 1 }, {}]) {
+      assert.equal((await post('/api/audio/config', body)).status, 400, JSON.stringify(body));
+    }
+    assert.equal((await request('/api/audio/config')).json.highpass_cutoff_hz, 120);
   });
 
-  it('rejects empty update', async () => {
-    const res = await request('/api/audio/config', { method: 'POST', body: {} });
-    assert.equal(res.status, 400);
-  });
-});
+  it('switches microphone, keeps the volume control and restarts the recorder', async () => {
+    const list = async () => (await request('/api/audio/devices')).json.devices;
+    assert.deepEqual((await list()).map(d => [d.card, d.current]), [['TestMic', false], ['Other', false]]);
 
-// ══════════════════════════════════════════════════════════════════════════
-// NEW TESTS — Audio profiles
-// ══════════════════════════════════════════════════════════════════════════
+    const res = await post('/api/audio/microphone', { id: 'hw:CARD=TestMic,DEV=0' });
+    assert.equal(res.status, 200, res.data);
+    assert.deepEqual((await list()).map(d => d.current), [true, false]);
+    const alsa = fs.readFileSync(path.join(station.home, '.asoundrc'), 'utf8');
+    assert.match(alsa, /pcm "hw:CARD=TestMic,DEV=0"/);
+    assert.match(alsa, /name "Boost"; card TestMic/);
+    assert.match(alsa, /pcm\.birdash \{\s+type plug\s+slave\.pcm "boosted"/);
+    const cfg = (await request('/api/audio/config')).json;
+    assert.deepEqual([cfg.device_id, cfg.device_name, cfg.highpass_cutoff_hz], ['birdash', 'Test Microphone', 120]);
+    const restarts = () => station.calls().filter(c => /restart birdengine-recording/.test(c)).length;
+    assert.equal(restarts(), 1);
 
-describe('GET /api/audio/profiles', () => {
-  it('returns profiles with builtin entries', async () => {
-    const res = await request('/api/audio/profiles');
-    assert.equal(res.status, 200);
-    assert.ok(res.json.profiles.jardin);
-    assert.ok(res.json.profiles.jardin.builtin);
-  });
-});
-
-describe('POST /api/audio/profiles — Validation', () => {
-  it('rejects without profile_name', async () => {
-    const res = await request('/api/audio/profiles', { method: 'POST',
-      body: { highpass_cutoff_hz: 100 } });
-    assert.equal(res.status, 400);
+    // Choosing the one already in use must not interrupt anything.
+    assert.equal((await post('/api/audio/microphone', { id: 'hw:CARD=TestMic,DEV=0' })).json.changed, false);
+    assert.equal(restarts(), 1);
   });
 
-  it('rejects overwriting builtin profile', async () => {
-    const res = await request('/api/audio/profiles', { method: 'POST',
-      body: { profile_name: 'jardin', highpass_cutoff_hz: 200 } });
-    assert.equal(res.status, 400);
-    assert.ok(res.json.error.includes('builtin'));
+  it('refuses a microphone that is not plugged in', async () => {
+    for (const id of ['hw:CARD=Gone,DEV=0', 'birdash', '', null]) {
+      assert.equal((await post('/api/audio/microphone', { id })).json.code, 'microphone_not_found');
+    }
   });
 
-  it('creates custom profile with whitelisted fields only', async () => {
-    const res = await request('/api/audio/profiles', { method: 'POST',
-      body: { profile_name: '_test_profile', highpass_cutoff_hz: 120, evil_field: 'bad' } });
-    assert.equal(res.status, 200);
-    // Verify evil_field not persisted
-    const check = await request('/api/audio/profiles');
-    assert.ok(check.json.profiles._test_profile);
-    assert.equal(check.json.profiles._test_profile.evil_field, undefined);
-    // Cleanup
-    await request('/api/audio/profiles/_test_profile', { method: 'DELETE' });
+  it('says there is nothing to preview without a recording', async () => {
+    const res = await post('/api/audio/filter-preview', { highpass_enabled: true });
+    assert.deepEqual([res.status, res.json.error], [404, 'no_recording']);
   });
 });
 
@@ -337,7 +298,7 @@ describe('GET /api/model-comparison', () => {
 // NEW TESTS — Analysis status
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/analysis-status', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('GET /api/analysis-status', () => {
   it('returns analysis status with model info', async () => {
     const res = await request('/api/analysis-status');
     assert.equal(res.status, 200);
@@ -351,7 +312,7 @@ describe('GET /api/analysis-status', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdn
 // NEW TESTS — Settings validation
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/settings', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('GET /api/settings', () => {
   it('returns settings from birdnet.conf', async () => {
     const res = await request('/api/settings');
     assert.equal(res.status, 200);
@@ -359,7 +320,7 @@ describe('GET /api/settings', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/bird
   });
 });
 
-describe('POST /api/settings — Validation', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('POST /api/settings — Validation', () => {
   it('rejects without updates object', async () => {
     const res = await request('/api/settings', { method: 'POST', body: { bad: 1 } });
     assert.equal(res.status, 400);
@@ -428,7 +389,7 @@ describe('GET /api/audio/devices', () => {
 // NEW TESTS — Timeline
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/timeline', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('GET /api/timeline', () => {
   it('returns valid structure for today', async () => {
     const res = await request('/api/timeline');
     assert.equal(res.status, 200);
@@ -747,7 +708,7 @@ describe('Validations — CRUD cycle', () => {
 // EXPANDED TESTS — eBird export
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/export/ebird', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('GET /api/export/ebird', () => {
   it('returns CSV with correct headers', async () => {
     const res = await request('/api/export/ebird');
     assert.equal(res.status, 200);
@@ -976,26 +937,6 @@ describe('GET /api/species-info', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════
-// EXPANDED TESTS — Adaptive gain
-// ══════════════════════════════════════════════════════════════════════════
-
-describe('Audio — Adaptive gain', () => {
-  it('GET state returns gain values', async () => {
-    const res = await request('/api/audio/adaptive-gain/state');
-    assert.equal(res.status, 200);
-    assert.ok(res.json.state || res.json.ok);
-    const state = res.json.state || res.json;
-    assert.equal(typeof state.current_gain_db, 'number');
-  });
-
-  it('GET config returns enabled flag', async () => {
-    const res = await request('/api/audio/adaptive-gain/config');
-    assert.equal(res.status, 200);
-    assert.equal(typeof res.json.enabled, 'boolean');
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════
 // EXPANDED TESTS — Malformed requests
 // ══════════════════════════════════════════════════════════════════════════
 
@@ -1178,7 +1119,7 @@ describe('POST /api/bulk-validate — Edge cases', () => {
 // EXPANDED TESTS — Timeline edge cases
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/timeline — Edge cases', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('GET /api/timeline — Edge cases', () => {
   it('handles future date gracefully', async () => {
     const res = await request('/api/timeline?date=2099-01-01');
     assert.ok([200, 429].includes(res.status));
@@ -1232,7 +1173,7 @@ describe('GET /api/model-comparison — Edge cases', () => {
 // EXPANDED TESTS — Settings boundary checks
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/settings — Structure', { skip: !HAS_BIRDNET_CONF && 'no /etc/birdnet/birdnet.conf' }, () => {
+describe('GET /api/settings — Structure', () => {
   it('includes essential config keys', async () => {
     const res = await request('/api/settings');
     assert.equal(res.status, 200);

@@ -102,7 +102,7 @@ fi
 # ── 1. Handle uncommitted changes in tracked files ───────────────────────
 # Versions before 1.56 wrote the user's profiles into these shipped files. Move
 # such changes to config/local/, where the server now looks first.
-for name in audio_profiles.json detection-profiles.json; do
+for name in detection-profiles.json; do
     if ! git diff --quiet -- "config/$name"; then
         mkdir -p config/local
         [ -f "config/local/$name" ] || cp "config/$name" "config/local/$name"

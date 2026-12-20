@@ -408,7 +408,6 @@ function gracefulShutdown() {
   _alerts.stopAlerts();
   if (_rateBucketCleanup) clearInterval(_rateBucketCleanup);
   _backupRoutes.shutdown();
-  _audioRoutes.shutdown();
   _whatsNewRoutes.shutdown();
   _notifWatcher.stop();
   _weatherWatcher.stop();

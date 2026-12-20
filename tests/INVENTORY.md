@@ -257,10 +257,9 @@ suivantes :
 
 ```
 /api/alert-thresholds            /api/analysis-status
-/api/apprise                     /api/audio/adaptive-gain/{config,state}
+/api/apprise
 /api/audio/boost                 /api/audio/config
 /api/audio/devices               /api/audio/monitor (SSE)
-/api/audio/noise-profile/status  /api/audio/profiles
 /api/audio-device                /api/auth/status
 /api/backup-{config,history,progress,schedule,status}
 /api/birdweather/status          /api/bug-report/status
@@ -594,7 +593,7 @@ suivantes :
 - **Critical missing testids** :
   - Boutons info (`info-btn` × N « i ») → `settings-info` `:data-key`
   - Indicateur « save dirty » → `settings-save-msg` (existant côté JS mais pas relevé ici car non visible au boot)
-- **API au boot** : énorme — `GET /api/{alert-thresholds, apprise, audio/{adaptive-gain/{config,state}, boost, config, devices, noise-profile/status, profiles}, backup-{config,history,progress,schedule}, detection-profiles, languages, models, range-filter/preview?threshold=, services, settings, settings/auto-purge, species-lists}`, plus shell standard.
+- **API au boot** : énorme — `GET /api/{alert-thresholds, apprise, audio/{boost, config, devices}, backup-{config,history,progress,schedule}, detection-profiles, languages, models, range-filter/preview?threshold=, services, settings, settings/auto-purge, species-lists}`, plus shell standard.
 
 ### 6.24 `system.html` — Supervision
 

@@ -217,15 +217,10 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/trash-2.svg" width="16" align="top" alt=""> **Permanent deletion** — preview modal listing what will be deleted (DB + audio files), with result report
 
 ### Audio Configuration
-- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> Auto-detection of USB audio devices with one-click selection
-- <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> **Adaptive gain** — noise floor estimation, clip guard, activity hold, observer/apply modes
-- <img src="docs/icons/volume-x.svg" width="16" align="top" alt=""> **Bandpass + denoise** — highpass (50-300 Hz), lowpass (4-15 kHz), spectral gating (noisereduce), all toggleable per profile
-- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> **Ambient noise profile** — record 5s of background noise (highway, HVAC), used for targeted spectral subtraction via noisereduce `y_noise` — more effective than auto-denoise for constant noise sources
-- <img src="docs/icons/eye.svg" width="16" align="top" alt=""> **Filter preview** — before/after spectrograms from live mic to visualize the effect of each filter including the noise profile
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Audio pipeline** — Mic → Adaptive Gain → Highpass → Lowpass → Noise Profile (or auto denoise) → RMS Normalize → BirdNET + Perch — visual pipeline diagram in Settings
-- <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> 6 environment profiles (garden, forest, roadside, urban, night, test)
-- <img src="docs/icons/scale.svg" width="16" align="top" alt=""> Inter-channel calibration wizard for dual EM272 microphones
-- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> Real-time VU meters via SSE
+- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> Microphone chosen in one click, with its volume, shared between recording and live listening
+- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> Sound received: a plain verdict on the level, its trend, and a live meter
+- <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> **Sound cleaning** before analysis: cut low sounds (50-300 Hz), cut high sounds (4-15 kHz), steady noise reduction (off by default), even volume. Saved clips keep the original sound
+- <img src="docs/icons/eye.svg" width="16" align="top" alt=""> **Before and after** — spectrograms of the latest recording with the settings on screen, through the engine's own filters
 
 ### Settings & System
 - <img src="docs/icons/bug.svg" width="16" align="top" alt=""> **In-app bug reporting** — submit issues directly to GitHub from the dashboard header, with optional log attachment (last hour of service logs included in the issue)
@@ -475,11 +470,11 @@ birdash/
 ├── server/
 │   ├── server.js                  # HTTP server, middleware, route delegations (271 lines)
 │   ├── lib/
-│   │   ├── adaptive-gain.js       # Adaptive software gain algorithm
 │   │   ├── alerts.js              # System alert monitoring (temp, disk, RAM)
 │   │   ├── alert-i18n.js          # Alert message translations (4 langs)
 │   │   ├── config.js              # BirdNET config, settings validators, exec helper
 │   │   ├── db.js                  # Database bootstrap, tables, taxonomy
+│   │   ├── microphone.js          # Microphones plugged in, switching, volume
 │   │   ├── notification-watcher.js # Push notifications (polls DB, sends via Apprise)
 │   │   ├── result-cache.js        # Proactive result cache for heavy queries
 │   │   ├── safe-config.js         # Atomic JSON config read/write with mutex
@@ -488,14 +483,10 @@ birdash/
 │   └── routes/
 │       ├── audio.js               # Audio routes — thin dispatcher (45 lines)
 │       ├── audio/                  # Audio sub-modules (split from audio.js)
-│       │   ├── _helpers.js         # jsonConfigGet/Post, paths, whitelists
+│       │   ├── _helpers.js         # Paths, recent clips
 │       │   ├── streaming.js        # /api/audio-info, audio-stream, live-stream, live-pcm
-│       │   ├── devices.js          # /api/audio/devices, test, config, boost
-│       │   ├── profiles.js         # /api/audio/profiles CRUD + activate
-│       │   ├── calibration.js      # Inter-channel gain wizard
-│       │   ├── monitoring.js       # SSE VU meter + filter preview
-│       │   ├── adaptive_gain.js    # Adaptive-gain endpoints + bg collector
-│       │   └── noise_profile.js    # Ambient-noise capture
+│       │   ├── sound.js            # Microphone, volume, sound cleaning, preview
+│       │   └── monitor.js          # Live level (SSE)
 │       ├── backup.js              # Backup settings, connection test, schedule, eBird export
 │       ├── bug-report.js          # In-app bug reporting (GitHub Issues)
 │       ├── comparison.js          # Seasonal report (spring/summer/autumn/winter)
@@ -556,7 +547,7 @@ birdash/
 │   └── sw.js                      # Service Worker (offline cache)
 ├── engine/                        # BirdEngine (Python detection engine)
 │   ├── engine.py                  # BirdEngine orchestrator + main (~850 lines)
-│   ├── audio.py                   # I/O · sound-level · adaptive gain · filters · split_signal
+│   ├── audio.py                   # I/O · sound-level · sound cleaning · split_signal
 │   ├── models.py                  # TFLite wrappers (BirdNET v1/v2.4, Perch v2) + factory
 │   ├── clips.py                   # MP3 extraction + plasma-colormap spectrogram PNG
 │   ├── birdweather.py             # Soundscape + per-detection upload
@@ -574,7 +565,6 @@ birdash/
 ├── config/
 │   ├── birdash.service            # systemd: dashboard
 │   ├── audio_config.json          # Audio device config
-│   ├── audio_profiles.json        # 6 environment profiles
 │   ├── detection_rules.json       # Auto-flagging rules
 │   └── birdash-local.example.js   # Local config template
 ├── scripts/

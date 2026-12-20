@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generate before/after spectrograms for audio filter preview.
+"""Spectrograms of a recording before and after the sound cleaning.
 
-Usage: filter_preview.py <wav_path> <json_config>
-Outputs JSON: {"before": "data:image/png;base64,...", "after": "data:image/png;base64,..."}
+Usage: filter_preview.py <wav_path> <json_settings>
+Outputs JSON: {"before": "data:image/png;base64,...", "after": "...", "start": s, "seconds": s}
 
-Uses the same plasma colormap and percentile normalization as the JS frontend.
+The whole recording goes through the engine's own apply_filters(), then the
+liveliest passage is drawn: what is shown is what the models receive.
 """
 import base64
 import io
@@ -12,11 +13,14 @@ import json
 import sys
 
 import numpy as np
+import soundfile as sf
 import matplotlib
 matplotlib.use("Agg")
 from matplotlib.colors import LinearSegmentedColormap
 import matplotlib.pyplot as plt
-from scipy.signal import stft, butter, sosfilt
+from scipy.signal import stft
+
+from audio import apply_filters
 
 # ── Plasma colormap matching bird-shared.js buildColorLUT() ──────────────
 _PLASMA_STOPS = [
@@ -34,152 +38,59 @@ _CMAP = LinearSegmentedColormap.from_list("birdash_plasma", [
     (pos, (r / 255, g / 255, b / 255)) for pos, (r, g, b) in _PLASMA_STOPS
 ], N=256)
 
-MAX_HZ = 12000
+MAX_HZ = 16000
+SECONDS = 12
+N_FFT, HOP = 1024, 512
 
 
-def make_spectrogram_png(samples, sr, title="", width=480, height=216,
-                         vmin=None, vmax=None):
-    """Generate a spectrogram PNG as bytes.
+def spectrum(samples, sr):
+    """(times, dB matrix) of a signal, up to MAX_HZ."""
+    f, t, z = stft(samples, fs=sr, nperseg=N_FFT, noverlap=N_FFT - HOP)
+    return t, 20 * np.log10(np.abs(z[f <= MAX_HZ]) + 1e-10)
 
-    If vmin/vmax are provided, uses them directly (shared scale mode).
-    Otherwise computes percentile 5%-99.5% from the signal.
-    Renders pixel-by-pixel with imshow (matching JS canvas rendering).
-    """
-    f, t, Zxx = stft(samples, fs=sr, nperseg=1024, noverlap=768)
-    mag_db = 20 * np.log10(np.abs(Zxx) + 1e-10)
 
-    # Limit to MAX_HZ
-    max_bin = int(MAX_HZ / (sr / 2) * len(f))
-    mag_db = mag_db[:max_bin, :]
+def liveliest(samples, sr):
+    """Start, in seconds, of the passage with the most going on where birds sing."""
+    f, t, z = stft(samples, fs=sr, nperseg=N_FFT, noverlap=N_FFT - HOP)
+    level = np.log10((np.abs(z[(f >= 1500) & (f <= 9000)]) ** 2).sum(axis=0) + 1e-12)
+    width = int(SECONDS * sr / HOP)
+    if len(level) <= width:
+        return 0.0
+    activity = np.convolve(np.abs(level - np.median(level)), np.ones(width), "valid")
+    return float(t[int(np.argmax(activity))])
 
-    # Percentile normalization if no shared scale provided
-    if vmin is None or vmax is None:
-        flat = mag_db.ravel().copy()
-        flat.sort()
-        vmin = flat[int(len(flat) * 0.05)]
-        vmax = flat[int(len(flat) * 0.995)]
-        if vmax <= vmin:
-            vmax = vmin + 1
 
-    # Flip vertically so low freq is at bottom (origin='lower' in imshow)
-    dpi = 96
-    fig_w = width / dpi
-    fig_h = height / dpi
-    fig, ax = plt.subplots(1, 1, figsize=(fig_w, fig_h), dpi=dpi)
-    ax.imshow(mag_db, aspect="auto", origin="lower", cmap=_CMAP,
-              vmin=vmin, vmax=vmax, interpolation="nearest",
-              extent=[0, t[-1], 0, MAX_HZ / 1000])
-    ax.set_ylabel("kHz", fontsize=7)
-    ax.set_xlabel("s", fontsize=7)
-    ax.tick_params(labelsize=6)
-    if title:
-        ax.set_title(title, fontsize=8, pad=2)
+def png(t, db, vmin, vmax, width=720, height=300, dpi=96):
+    fig, ax = plt.subplots(figsize=(width / dpi, height / dpi), dpi=dpi)
+    ax.imshow(db, aspect="auto", origin="lower", cmap=_CMAP, vmin=vmin, vmax=vmax,
+              interpolation="antialiased", extent=[0, t[-1], 0, MAX_HZ / 1000])
+    ax.set_ylabel("kHz", fontsize=8)
+    ax.set_xlabel("s", fontsize=8)
+    ax.tick_params(labelsize=7)
     fig.tight_layout(pad=0.3)
-
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=dpi)
     plt.close(fig)
-    buf.seek(0)
-    return buf.read()
-
-
-def apply_filters(samples, sr, config):
-    """Apply audio filters — same logic as engine.py apply_filters()."""
-    sig = samples
-
-    if config.get("highpass_enabled", False):
-        cutoff = config.get("highpass_cutoff_hz", 100)
-        sos = butter(4, cutoff, btype="high", fs=sr, output="sos")
-        sig = sosfilt(sos, sig).astype(np.float32)
-
-    if config.get("lowpass_enabled", False):
-        cutoff = config.get("lowpass_cutoff_hz", 10000)
-        sos = butter(4, cutoff, btype="low", fs=sr, output="sos")
-        sig = sosfilt(sos, sig).astype(np.float32)
-
-    if config.get("noise_profile_enabled", False):
-        profile_path = config.get("noise_profile_path", "")
-        strength = config.get("denoise_strength", 0.5)
-        try:
-            import noisereduce as nr
-            import soundfile as sf
-            noise, noise_sr = sf.read(profile_path, dtype="float32", always_2d=False)
-            if noise.ndim > 1:
-                noise = noise.mean(axis=1)
-            # Resample noise profile if sample rates differ
-            if noise_sr != sr:
-                import resampy
-                noise = resampy.resample(noise, noise_sr, sr).astype(np.float32)
-            sig = nr.reduce_noise(
-                y=sig, sr=sr,
-                y_noise=noise,
-                prop_decrease=strength,
-                stationary=True,
-                n_fft=1024,
-                hop_length=256,
-            ).astype(np.float32)
-        except (ImportError, Exception) as e:
-            import sys
-            print(f"[filter_preview] noise profile error: {e}", file=sys.stderr)
-
-    elif config.get("denoise_enabled", False):
-        strength = config.get("denoise_strength", 0.5)
-        try:
-            import noisereduce as nr
-            sig = nr.reduce_noise(
-                y=sig, sr=sr,
-                prop_decrease=strength,
-                stationary=True,
-                n_fft=1024,
-                hop_length=256,
-            ).astype(np.float32)
-        except ImportError:
-            pass
-
-    if config.get("rms_normalize", False):
-        target = config.get("rms_target", 0.05)
-        rms = np.sqrt(np.mean(sig ** 2))
-        if rms > 1e-6:
-            sig = (sig * (target / rms)).astype(np.float32)
-
-    return sig
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def main():
-    wav_path = sys.argv[1]
-    config = json.loads(sys.argv[2])
-
-    import soundfile as sf
-    raw, sr = sf.read(wav_path, dtype="float32", always_2d=False)
+    raw, sr = sf.read(sys.argv[1], dtype="float32", always_2d=False)
     if raw.ndim > 1:
         raw = raw.mean(axis=1)
+    # The even volume would only make the second picture brighter or darker.
+    settings = {**json.loads(sys.argv[2]), "rms_normalize": False}
+    cleaned = apply_filters(raw, sr, settings)
 
-    # Disable RMS normalize for preview — it re-amplifies after denoise,
-    # hiding the noise reduction effect visually
-    preview_config = {k: v for k, v in config.items()}
-    preview_config["rms_normalize"] = False
-    filtered = apply_filters(raw, sr, preview_config)
-
-    # Compute dB range from raw signal — apply to both for honest comparison
-    from scipy.signal import stft as _stft
-    _, _, Zxx_raw = _stft(raw, fs=sr, nperseg=1024, noverlap=768)
-    raw_db = 20 * np.log10(np.abs(Zxx_raw) + 1e-10)
-    max_bin = int(MAX_HZ / (sr / 2) * raw_db.shape[0])
-    raw_db = raw_db[:max_bin, :].ravel().copy()
-    raw_db.sort()
-    shared_vmin = raw_db[int(len(raw_db) * 0.05)]
-    shared_vmax = raw_db[int(len(raw_db) * 0.995)]
-    if shared_vmax <= shared_vmin:
-        shared_vmax = shared_vmin + 1
-
-    before_png = make_spectrogram_png(raw, sr, "Before", vmin=shared_vmin, vmax=shared_vmax)
-    after_png = make_spectrogram_png(filtered, sr, "After", vmin=shared_vmin, vmax=shared_vmax)
-
-    result = {
-        "before": "data:image/png;base64," + base64.b64encode(before_png).decode(),
-        "after": "data:image/png;base64," + base64.b64encode(after_png).decode(),
-    }
-    sys.stdout.write(json.dumps(result))
+    start = liveliest(raw, sr)
+    part = slice(int(start * sr), int((start + SECONDS) * sr))
+    t, before = spectrum(raw[part], sr)
+    _, after = spectrum(cleaned[part], sr)
+    # Same scale for both, taken from the untouched sound.
+    vmin, vmax = np.percentile(before, [5, 99.7])
+    vmax = max(vmax, vmin + 1)
+    json.dump({"before": png(t, before, vmin, vmax), "after": png(t, after, vmin, vmax),
+               "start": round(start, 1), "seconds": round(len(raw[part]) / sr, 1)}, sys.stdout)
 
 
 if __name__ == "__main__":

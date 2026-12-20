@@ -186,53 +186,22 @@ arecord -D birdash -f S16_LE -c 2 -r 48000 -t wav --max-file-time 45
 - Duration: 45 seconds per file
 - Stereo is converted to mono in engine.py before inference
 
-### Adaptive Noise Normalization
-
-An optional software gain can be applied to the audio signal before inference, based on ambient noise estimation from the birdash server.
-
-**Architecture:**
-- Birdash server runs a background audio collector (arecord → RMS/peak analysis every 500ms)
-- Percentile-based noise floor estimation (P20 of RMS over 30s window)
-- Gain decision: slow step-up (+0.5 dB), fast step-down (-1.5 dB)
-- Protection: clip guard (-3 dBFS), activity hold (15s freeze during bird vocalizations)
-- BirdEngine reads the recommended gain via API (`/api/audio/adaptive-gain/state`)
-
-**Two modes:**
-- **Observer** (default): calculates and logs recommended gain, but doesn't modify audio
-- **Apply**: multiplies signal by `10^(gain_db/20)` with `tanh()` soft limiter
-
-**Gain is applied in `process_file()`** after audio read and mono conversion, before any model inference. Both primary and secondary models receive the same gained signal.
-
-**Settings** (configurable in UI → Audio → Adaptive Gain):
-
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `min_db` | -6 | Minimum gain (never below) |
-| `max_db` | +9 | Maximum gain (never above) |
-| `step_up_db` | 0.5 | Gain increase per cycle |
-| `step_down_db` | 1.5 | Gain decrease per cycle (faster) |
-| `target_floor_dbfs` | -42 | Target ambient noise floor |
-| `clip_guard_dbfs` | -3 | Emergency decrease if peak above |
-| `activity_hold_s` | 15 | Freeze gain during bird activity |
-| `update_interval_s` | 10 | Seconds between gain decisions |
-| `history_s` | 30 | Window for noise estimation |
-
 ### Audio Filter Pipeline
 
-After adaptive gain and before model inference, audio passes through a configurable filter chain. All filters are optional, toggled in Audio settings, and stored in `audio_config.json`.
+Before model inference, audio passes through a configurable filter chain. All filters are optional, toggled in Audio settings, and stored in `audio_config.json`.
 
 ```
-WAV → mono → adaptive gain → highpass → lowpass → spectral gating → RMS normalize → models
+WAV → mono → highpass → lowpass → spectral gating → RMS normalize → models
 ```
 
 **Highpass filter** (Butterworth order 4):
 - Removes low-frequency noise (rumble, wind, traffic)
-- Configurable cutoff: 50-300 Hz, presets: Calm (80), Road (150), Urban (200)
+- Configurable cutoff: 50-300 Hz
 - Requires `scipy`
 
 **Lowpass filter** (Butterworth order 4):
 - Removes high-frequency noise above the bird vocalization range
-- Configurable cutoff: 4-15 kHz, presets: Birds (8k), Wide (10k), Full (12k)
+- Configurable cutoff: 4-15 kHz
 - Combined with highpass, forms a bandpass that isolates the 100 Hz – 10 kHz bird range
 - Requires `scipy`
 
@@ -240,16 +209,15 @@ WAV → mono → adaptive gain → highpass → lowpass → spectral gating → 
 - Estimates stationary noise profile from the signal and applies a spectral mask
 - Strength parameter (0.1-1.0) controls how aggressively background noise is removed
 - `prop_decrease=strength, stationary=True, n_fft=1024, hop_length=256`
-- Best for constant background noise (wind, rain, traffic hum, insects)
-- Warning: strength > 0.8 may attenuate faint bird calls
+- Off by default: in tests with real recordings it did not help, and mostly lowered the scores of faint songs
 - Requires `noisereduce` + `scipy`
 
 **RMS normalization**:
 - Normalizes signal amplitude to a target RMS level (default 0.05)
 - Applied last so that all previous processing is taken into account
-- Prevents models from receiving signals that are too quiet or too loud
+- Only matters to Perch: BirdNET gives the same scores whatever the volume
 
-All filters degrade gracefully: if scipy or noisereduce is not installed, the filter is skipped with a log warning.
+If noisereduce is not installed, noise reduction is skipped with a log warning. Saved clips are cut from the untouched recording.
 
 | Filter | Config key | Default | Dependency |
 |--------|-----------|---------|------------|
@@ -258,11 +226,9 @@ All filters degrade gracefully: if scipy or noisereduce is not installed, the fi
 | Spectral gating | `denoise_enabled`, `denoise_strength` | off, 0.5 | noisereduce |
 | RMS normalize | `rms_normalize`, `rms_target` | on, 0.05 | — |
 
-### Filter Preview
+### Before and after
 
-The Audio settings page includes a **Preview** button that captures 3 seconds from the microphone, runs the current filter configuration through `engine/filter_preview.py`, and displays side-by-side before/after spectrograms. This lets users see the visual effect of each filter (highpass, lowpass, spectral gating, RMS normalize) without modifying the detection pipeline.
-
-The preview uses the same `apply_filters()` logic as the engine, ensuring what you see matches what the models will receive.
+Settings → Audio runs the latest recording through `engine/filter_preview.py`, with the settings on screen, and shows the spectrogram of its liveliest passage before and after. The script calls the engine's own `apply_filters()`, so the picture shows what the models receive (except the even volume, which would only change the brightness).
 
 ### Resampling
 

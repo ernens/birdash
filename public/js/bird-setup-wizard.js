@@ -85,6 +85,12 @@
         // but only if the user hasn't already changed those fields
         // (preloadCurrentConfig may have set them from current config).
         const hw = state.hardware;
+        // The station records from "birdash": show the card behind it.
+        const used = hw?.audio?.devices?.find(d => d.current);
+        if (used) {
+          state.choices.audio.device_id = used.cardId;
+          state.choices.audio.device_name = used.desc || used.name;
+        }
         if (hw?.audio?.devices?.length && !state.choices.audio.device_id) {
           const idx = hw.audio.recommended >= 0 ? hw.audio.recommended : 0;
           const dev = hw.audio.devices[idx];

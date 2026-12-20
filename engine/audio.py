@@ -1,7 +1,4 @@
-"""BirdEngine — audio I/O, monitoring, adaptive gain, filters, chunking.
-
-Extracted from engine.py during the refactor; behavior unchanged.
-"""
+"""BirdEngine — audio I/O, sound level, sound cleaning, chunking."""
 
 import json
 import logging
@@ -11,6 +8,7 @@ import time
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import butter, sosfilt
 
 log = logging.getLogger("birdengine")
 
@@ -35,7 +33,7 @@ def read_audio(path, sample_rate):
 # ---------------------------------------------------------------------------
 # Sound-level monitoring (Leq / peak in dBFS)
 # ---------------------------------------------------------------------------
-# Computed per WAV before adaptive gain or filtering, so values reflect the
+# Computed per WAV before any cleaning, so values reflect the
 # raw microphone signal — useful for spotting wind, traffic, overnight
 # silence, or a dead capture chain. Values are dBFS (0 = full scale), not
 # SPL — trend-tracking only, not a calibrated sound-level meter.
@@ -100,41 +98,6 @@ def record_sound_level(leq_dbfs, peak_dbfs, duration_sec, file_basename=""):
 
 
 # ---------------------------------------------------------------------------
-# Adaptive gain (queries birdash for current gain decision)
-# ---------------------------------------------------------------------------
-
-def apply_adaptive_gain(samples, api_url="http://127.0.0.1:7474"):
-    """Apply adaptive gain from birdash server if enabled and not in observer mode.
-
-    Returns (gained_samples, gain_db). If disabled/observer, returns (samples, 0).
-    """
-    try:
-        import urllib.request
-        resp = urllib.request.urlopen(f"{api_url}/api/audio/adaptive-gain/state", timeout=2)
-        data = json.loads(resp.read())
-        state = data.get("state", {})
-        config = data.get("config", {})
-
-        if not config.get("enabled", False) or config.get("observer_only", True):
-            return samples, 0.0
-
-        gain_db = state.get("current_gain_db", 0.0)
-        if gain_db == 0.0:
-            return samples, 0.0
-
-        # Apply gain: linear = 10^(dB/20)
-        linear_gain = 10.0 ** (gain_db / 20.0)
-        gained = samples * linear_gain
-
-        # Soft clip to prevent overdriving (tanh limiter)
-        gained = np.tanh(gained)
-
-        return gained.astype(np.float32), gain_db
-    except Exception:
-        return samples, 0.0
-
-
-# ---------------------------------------------------------------------------
 # Audio config + filter pipeline
 # ---------------------------------------------------------------------------
 
@@ -155,90 +118,36 @@ def load_audio_config():
 
 
 def apply_filters(samples, sr, audio_config):
-    """Apply audio filters (highpass, lowpass, spectral gating) based on audio_config.
+    """Sound cleaning chosen in Settings > Audio, before the models listen.
 
-    Returns filtered samples as float32.
+    Order: low cut, high cut, steady noise reduction, even volume. Also used by
+    filter_preview.py, so the preview shows what the models really get. The clips
+    that are kept come from the untouched recording.
     """
     sig = samples
-
-    # ── Highpass filter ──────────────────────────────────────────────────
     if audio_config.get("highpass_enabled", False):
-        cutoff = audio_config.get("highpass_cutoff_hz", 100)
-        try:
-            from scipy.signal import butter, sosfilt
-            sos = butter(4, cutoff, btype="high", fs=sr, output="sos")
-            sig = sosfilt(sos, sig).astype(np.float32)
-            log.debug("Highpass filter applied: %d Hz", cutoff)
-        except ImportError:
-            log.warning("scipy not installed — highpass filter skipped")
+        sos = butter(4, audio_config.get("highpass_cutoff_hz", 100), btype="high", fs=sr, output="sos")
+        sig = sosfilt(sos, sig).astype(np.float32)
 
-    # ── Lowpass filter ───────────────────────────────────────────────────
     if audio_config.get("lowpass_enabled", False):
-        cutoff = audio_config.get("lowpass_cutoff_hz", 10000)
-        try:
-            from scipy.signal import butter, sosfilt
-            sos = butter(4, cutoff, btype="low", fs=sr, output="sos")
-            sig = sosfilt(sos, sig).astype(np.float32)
-            log.debug("Lowpass filter applied: %d Hz", cutoff)
-        except ImportError:
-            log.warning("scipy not installed — lowpass filter skipped")
+        sos = butter(4, audio_config.get("lowpass_cutoff_hz", 10000), btype="low", fs=sr, output="sos")
+        sig = sosfilt(sos, sig).astype(np.float32)
 
-    # ── Noise profile subtraction (recorded ambient noise) ─────────────
-    if audio_config.get("noise_profile_enabled", False):
-        profile_path = audio_config.get("noise_profile_path", "")
-        strength = audio_config.get("denoise_strength", 0.5)
-        try:
-            import noisereduce as nr
-            noise, noise_sr = sf.read(profile_path, dtype="float32", always_2d=False)
-            if noise.ndim > 1:
-                noise = noise.mean(axis=1)
-            if noise_sr != sr:
-                import resampy
-                noise = resampy.resample(noise, noise_sr, sr).astype(np.float32)
-            sig = nr.reduce_noise(
-                y=sig, sr=sr,
-                y_noise=noise,
-                prop_decrease=strength,
-                stationary=True,
-                n_fft=1024,
-                hop_length=256,
-            ).astype(np.float32)
-            log.debug("Noise profile subtraction applied: %s (strength=%.2f)", profile_path, strength)
-        except Exception as e:
-            log.warning("Noise profile error: %s — falling back to auto denoise", e)
-            # Fallback to stationary auto-denoise
-            try:
-                import noisereduce as nr
-                sig = nr.reduce_noise(
-                    y=sig, sr=sr, prop_decrease=strength,
-                    stationary=True, n_fft=1024, hop_length=256,
-                ).astype(np.float32)
-            except ImportError:
-                pass
-
-    # ── Spectral gating (auto noise reduction) ──────────────────────────
-    elif audio_config.get("denoise_enabled", False):
-        strength = audio_config.get("denoise_strength", 0.5)
+    if audio_config.get("denoise_enabled", False):
         try:
             import noisereduce as nr
             sig = nr.reduce_noise(
                 y=sig, sr=sr,
-                prop_decrease=strength,
-                stationary=True,
-                n_fft=1024,
-                hop_length=256,
+                prop_decrease=audio_config.get("denoise_strength", 0.5),
+                stationary=True, n_fft=1024, hop_length=256,
             ).astype(np.float32)
-            log.debug("Spectral gating applied: strength=%.2f", strength)
         except ImportError:
-            log.warning("noisereduce not installed — spectral gating skipped")
+            log.warning("noisereduce not installed, noise reduction skipped")
 
-    # ── RMS normalization ────────────────────────────────────────────────
     if audio_config.get("rms_normalize", False):
-        target = audio_config.get("rms_target", 0.05)
         rms = np.sqrt(np.mean(sig ** 2))
         if rms > 1e-6:
-            sig = (sig * (target / rms)).astype(np.float32)
-            log.debug("RMS normalized: %.4f → %.4f", rms, target)
+            sig = (sig * (audio_config.get("rms_target", 0.05) / rms)).astype(np.float32)
 
     return sig
 

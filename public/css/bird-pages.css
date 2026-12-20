@@ -3012,22 +3012,6 @@
       border-color: var(--accent);
       background: rgba(52,211,153,.05);
     }
-    .audio-strategy-option {
-      display:flex; align-items:flex-start; gap:.5rem; cursor:pointer;
-      padding:.5rem .6rem; border-radius:6px; border:1px solid var(--border);
-      transition: border-color .15s, background .15s;
-    }
-    .audio-strategy-option.is-active {
-      border-color: var(--accent);
-      background: rgba(52,211,153,.05);
-    }
-    .model-card { padding:.8rem; border-radius:8px; border:2px solid var(--border); cursor:pointer; transition:all .2s; }
-    .model-card:hover { border-color:var(--accent); }
-    .model-card.active { border-color:var(--accent); background:rgba(90,158,58,.08); }
-    .model-name { font-weight:700; font-size:1rem; }
-    .model-desc { font-size:.82rem; color:var(--text-secondary); margin-top:.3rem; }
-    .model-badge { display:inline-block; padding:.15rem .5rem; border-radius:4px; font-size:.75rem; font-weight:600; margin-left:.5rem; }
-    .badge-recommended { background:rgba(90,158,58,.15); color:var(--accent); }
     .badge-advanced { background:rgba(200,168,75,.15); color:#c8a84b; }
     .badge-experimental { background:rgba(168,92,58,.15); color:#a85c3a; }
     /* Floats over the page, and only when something has changed. */
@@ -3276,6 +3260,22 @@
     .dt-range ul { max-height:240px; overflow-y:auto; margin:.5rem 0 0; padding:0; list-style:none; line-height:1.7; }
     .dt-range em { color:var(--text-muted); font-size:.92em; }
     @media(max-width:768px) { .dt-adv-grid { grid-template-columns:minmax(0,1fr); } }
+    .au-state { display:flex; align-items:flex-start; gap:.6rem; margin:0 0 .6rem; font-size:.9rem; color:var(--text-main); }
+    .au-state .bkp-dot { margin-top:.35rem; }
+    .au-nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:0; }
+    .au-nums dt { font-size:.78rem; color:var(--text-muted); }
+    .au-nums dd { margin:.1rem 0 0; font-size:1.15rem; font-weight:600; font-variant-numeric:tabular-nums; }
+    .au-spark { display:block; width:100%; height:46px; margin:.7rem 0 .2rem; }
+    .au-live { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; margin-top:.6rem; font-size:.85rem; font-variant-numeric:tabular-nums; }
+    .au-meter { position:relative; flex:1 1 120px; height:12px; overflow:hidden; border-radius:6px; background:var(--bg-deep); }
+    .au-meter > span { position:absolute; inset:0 auto 0 0; border-radius:6px; background:var(--accent); transition:width .3s; }
+    .au-meter > i { position:absolute; top:0; bottom:0; width:3px; background:var(--text-main); transition:left .3s; }
+    .au-shots { display:flex; flex-direction:column; gap:.8rem; margin-top:.8rem; }
+    .au-shots.is-old { opacity:.5; }
+    .au-shots figure { margin:0; }
+    .au-shots figcaption { margin-bottom:.25rem; font-size:.82rem; font-weight:500; color:var(--text-secondary); }
+    .au-shots img { display:block; width:100%; border:1px solid var(--border); border-radius:6px; }
+    [data-testid=settings-audio-mic] .st-mode { margin:0 0 .5rem; }
     /* Tab navigation (same as system.html) */
     .set-tabs{display:flex;gap:.25rem;padding:.25rem;background:var(--bg-card2);border-radius:.5rem;margin-bottom:1.25rem;overflow-x:auto;}
     .set-tab-btn{display:flex;align-items:center;gap:.35rem;padding:.5rem .9rem;border:none;background:transparent;color:var(--text-muted);font-size:.82rem;font-family:inherit;cursor:pointer;border-radius:.4rem;transition:all .2s;white-space:nowrap;}

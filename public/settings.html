@@ -810,7 +810,7 @@ const app = createApp({
         const all = {
           conf:    () => saveConf(),
           audio:   () => saveAudioConf(),
-          gain:    () => saveAgConf(),
+          mic:     () => saveMic(),
           apprise: () => _postJson(API + '/apprise', { urls: appriseUrls.value }),
           include: () => _postJson(API + '/species-lists', { list: 'include', species: includeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
           exclude: () => _postJson(API + '/species-lists', { list: 'exclude', species: excludeList.value.split('\n').map(s => s.trim()).filter(Boolean) }),
@@ -864,14 +864,14 @@ const app = createApp({
     // ── What has changed since the last save ─────────────────────
     // Each part is saved to its own file, so each has its own saved copy.
     const _parts = {   // [read, write]; write is for the parts that are not plain objects
-      conf: [() => conf], audio: [() => audioConf], gain: [() => agConf], alerts: [() => alertThresholds],
+      conf: [() => conf], audio: [() => audioConf], mic: [() => micConf], alerts: [() => alertThresholds],
       apprise: [() => appriseUrls.value, v => { appriseUrls.value = v; }],
       include: [() => includeList.value, v => { includeList.value = v; }],
       exclude: [() => excludeList.value, v => { excludeList.value = v; }],
       purge: [() => !!autoPurge.config.enabled, v => { autoPurge.config.enabled = v; }],
       tft: [() => tftStatus.config, v => { tftStatus.config = v; }],
     };
-    const _tabOf = { audio: 'audio', gain: 'audio', alerts: 'notif', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
+    const _tabOf = { audio: 'audio', mic: 'audio', alerts: 'notif', apprise: 'notif', include: 'species', exclude: 'species', purge: 'services', tft: 'external-display', backup: 'backup' };
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
       : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_)/.test(k) ? 'station'
@@ -1444,22 +1444,6 @@ const app = createApp({
       return { data, loadOk, load, save };
     }
 
-    // ── Adaptive gain ──────────────────────────────────────────────────────
-    const { data: agConf, loadOk: agLoadOk, load: loadAgConf, save: saveAgConf } = useJsonConfig(
-      '/audio/adaptive-gain/config',
-      { enabled: false, mode: 'balanced', observer_only: true,
-        min_db: -6, max_db: 9, step_up_db: 0.5, step_down_db: 1.5,
-        target_floor_dbfs: -42, clip_guard_dbfs: -3,
-        update_interval_s: 10, history_s: 30, noise_percentile: 20, activity_hold_s: 15 }
-    );
-    const agState = ref(null);
-    async function loadAgState() {
-      try {
-        const data = await fetch(BIRD_CONFIG.apiUrl + '/audio/adaptive-gain/state').then(r => r.json());
-        agState.value = data.state;
-      } catch {}
-    }
-
     // ── Database explorer ──────────────────────────────────────────
     const dbTables = ref([]);
     const dbSelectedTable = ref('');
@@ -1553,138 +1537,29 @@ const app = createApp({
       dbLoading.value = false;
     }
 
-    const { data: audioConf, loadOk: audioLoadOk, load: loadAudioConfig, save: saveAudioConf } = useJsonConfig(
+    // ── Audio: sound cleaning ─────────────────────────────────────
+    // Until loaded, what the engine does when a key is missing.
+    const { data: audioConf, load: loadAudioConfig, save: saveAudioConf } = useJsonConfig(
       '/audio/config',
-      { device_id: '', device_name: '', input_channels: 2,
-        capture_sample_rate: 48000, bit_depth: 16, output_sample_rate: 32000,
-        channel_strategy: 'max', hop_size_s: 2.5,
-        highpass_enabled: true, highpass_cutoff_hz: 80,
-        lowpass_enabled: false, lowpass_cutoff_hz: 10000,
-        denoise_enabled: false, denoise_strength: 0.5,
-        rms_normalize: true, rms_target: 0.05,
-        cal_gain_ch0: 1.0, cal_gain_ch1: 1.0, cal_date: null,
-        profile_name: 'jardin' }
+      { highpass_enabled: false, highpass_cutoff_hz: 100, lowpass_enabled: false, lowpass_cutoff_hz: 10000,
+        denoise_enabled: false, denoise_strength: 0.5, rms_normalize: false }
     );
-    const audioDevices = ref([]);
-    const audioProfiles = ref({});
-    const audioSubTab = ref('device');
-    const audioSubTabs = [
-      { id: 'device', icon: '🔌', labelKey: 'audio_sub_device' },
-      { id: 'profile', icon: '🎛️', labelKey: 'audio_sub_profile' },
-      { id: 'calibration', icon: '⚖️', labelKey: 'audio_sub_cal' },
-      { id: 'adaptive', icon: '🎚️', labelKey: 'ag_title' },
-      { id: 'monitoring', icon: '📊', labelKey: 'audio_sub_monitor' },
-    ];
-    const channelStrategies = computed(() => [
-      { id: 'left', label: t('audio_ch_left'), desc: t('audio_ch_left_desc') },
-      { id: 'right', label: t('audio_ch_right'), desc: t('audio_ch_right_desc') },
-      { id: 'sum', label: t('audio_sum'), desc: t('audio_sum_desc') },
-      { id: 'max', label: t('audio_max'), desc: t('audio_max_desc') },
-      { id: 'vote', label: t('audio_vote'), desc: t('audio_vote_desc') },
-    ]);
-    // ── Noise profile ──
-    const noiseProfileStatus = reactive({ exists: false, date: null, size: 0 });
-    const noiseProfileRecording = ref(false);
-    fetch(`${API}/audio/noise-profile/status`).then(r => r.json()).then(d => Object.assign(noiseProfileStatus, d)).catch(() => {});
-
-    async function recordNoiseProfile() {
-      noiseProfileRecording.value = true;
+    const CLEANING_KEYS = ['highpass_enabled', 'highpass_cutoff_hz', 'lowpass_enabled', 'lowpass_cutoff_hz', 'denoise_enabled', 'denoise_strength', 'rms_normalize'];
+    const cleaning = () => Object.fromEntries(CLEANING_KEYS.map(k => [k, audioConf[k]]));
+    const soundPreview = reactive({ busy: false, error: '', data: null, of: '' });
+    // The pictures belong to the settings they were made with.
+    const soundPreviewOld = computed(() => !!soundPreview.data && soundPreview.of !== JSON.stringify(cleaning()));
+    async function runSoundPreview() {
+      soundPreview.busy = true; soundPreview.error = '';
+      const settings = cleaning();
       try {
-        const res = await fetch(`${API}/audio/noise-profile/record`, { method: 'POST' });
-        const d = await res.json();
-        if (d.ok) {
-          noiseProfileStatus.exists = true;
-          noiseProfileStatus.date = d.date;
-          noiseProfileStatus.size = d.size;
-          audioConf.noise_profile_enabled = true;
-          audioConf.noise_profile_path = d.path;
-        }
-      } catch(e) { console.error(e); }
-      noiseProfileRecording.value = false;
+        soundPreview.data = await _postJson(API + '/audio/filter-preview', settings);
+        soundPreview.of = JSON.stringify(settings);
+      } catch (e) {
+        soundPreview.error = e.message === 'no_recording' ? t('au_preview_none') : t('au_preview_failed', { error: e.message });
+      }
+      soundPreview.busy = false;
     }
-    async function deleteNoiseProfile() {
-      await fetch(`${API}/audio/noise-profile`, { method: 'DELETE' });
-      noiseProfileStatus.exists = false;
-      noiseProfileStatus.date = null;
-      noiseProfileStatus.size = 0;
-      audioConf.noise_profile_enabled = false;
-      audioConf.noise_profile_path = '';
-    }
-
-    const filterPreviewing = ref(false);
-    const filterPreview = ref(null);
-    const filterPreviewErr = ref('');
-    const filterPreviewProgress = ref(0);   // 0-100
-    const filterPreviewPhase = ref('');     // i18n key
-    async function runFilterPreview() {
-      filterPreviewing.value = true;
-      filterPreview.value = null;
-      filterPreviewErr.value = '';
-      filterPreviewProgress.value = 0;
-      filterPreviewPhase.value = 'fp_phase_recording';
-
-      // Phased progress estimate for a Pi 3 (~25-30s end-to-end).
-      // Each phase has a target %, start-time (seconds), and i18n key.
-      // Progress is advanced by a 150ms timer, capped at 90% until the
-      // real response arrives, then snapped to 100%.
-      const started = Date.now();
-      const phases = [
-        { at: 0,    pct: 0,   key: 'fp_phase_recording' },
-        { at: 3,    pct: 15,  key: 'fp_phase_loading' },
-        { at: 6,    pct: 30,  key: 'fp_phase_filtering' },
-        { at: 10,   pct: 50,  key: 'fp_phase_rendering' },
-        { at: 25,   pct: 88,  key: 'fp_phase_finalizing' },
-        { at: 40,   pct: 90,  key: 'fp_phase_finalizing' },
-      ];
-      const tick = setInterval(() => {
-        const elapsed = (Date.now() - started) / 1000;
-        // Find the current phase + next phase and linearly interpolate.
-        let current = phases[0], next = phases[1];
-        for (let i = 0; i < phases.length - 1; i++) {
-          if (elapsed >= phases[i].at && elapsed < phases[i + 1].at) {
-            current = phases[i]; next = phases[i + 1]; break;
-          }
-          if (elapsed >= phases[phases.length - 1].at) {
-            current = phases[phases.length - 1]; next = current;
-          }
-        }
-        const span = Math.max(0.001, next.at - current.at);
-        const frac = Math.min(1, Math.max(0, (elapsed - current.at) / span));
-        filterPreviewProgress.value = Math.min(90, Math.round(current.pct + (next.pct - current.pct) * frac));
-        filterPreviewPhase.value = current.key;
-      }, 150);
-
-      try {
-        const resp = await fetch(API + '/audio/filter-preview', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({
-            highpass_enabled: audioConf.highpass_enabled,
-            highpass_cutoff_hz: audioConf.highpass_cutoff_hz,
-            lowpass_enabled: audioConf.lowpass_enabled,
-            lowpass_cutoff_hz: audioConf.lowpass_cutoff_hz,
-            denoise_enabled: audioConf.denoise_enabled,
-            denoise_strength: audioConf.denoise_strength,
-            rms_normalize: audioConf.rms_normalize,
-            rms_target: audioConf.rms_target,
-          }),
-        });
-        const data = await resp.json();
-        if (data.error) throw new Error(data.error);
-        filterPreview.value = data;
-      } catch (e) { filterPreviewErr.value = e.message; }
-      clearInterval(tick);
-      filterPreviewProgress.value = 100;
-      // Let the 100% frame render briefly before hiding the bar
-      await new Promise(r => setTimeout(r, 250));
-      filterPreviewing.value = false;
-    }
-    const calRunning = ref(false);
-    const calResult = ref(null);
-    const audioMonitoring = ref(false);
-    const monitorLevels = reactive({ ch0_rms_db: -60, ch1_rms_db: -60, clipping_ch0: false, clipping_ch1: false });
-    let monitorSource = null;
-    const audioTesting = ref(false);
-    const audioTestImg = ref(null);
 
     // Notif min-confidence: stored as float 0-1 in birdnet.conf, edited as % in UI.
     // When unset, the slider reflects the BirdNET detection threshold (which is
@@ -1935,72 +1810,62 @@ const app = createApp({
       return kept < shown ? { kept: pct(kept), shown: pct(shown) } : null;
     });
 
-    const calExpired = computed(() => {
-      if (!audioConf.cal_date) return false;
-      return (Date.now() - new Date(audioConf.cal_date).getTime()) > 7 * 86400000;
-    });
-
-    // loadAudioConfig provided by useJsonConfig above
-    async function loadAudioDevices() {
+    // ── Audio: microphone and its volume ──────────────────────────
+    const microphones = ref([]);
+    const micLoaded = ref(false);
+    const micConf = reactive({ id: '', db: 0 });
+    const micVolume = reactive({ available: false, min_db: -5, max_db: 30 });
+    async function loadMicrophones() {
+      try { microphones.value = (await fetch(API + '/audio/devices').then(r => r.json())).devices || []; } catch { microphones.value = []; }
+      micLoaded.value = true;
+    }
+    async function loadMicrophone() {
+      await Promise.all([loadMicrophones(), fetch(API + '/audio/boost').then(r => r.json()).then(d => Object.assign(micVolume, d)).catch(() => {})]);
+      micConf.id = (microphones.value.find(m => m.current) || {}).id || '';
+      micConf.db = micVolume.available ? micVolume.db : 0;
+    }
+    const micMissing = computed(() => micLoaded.value && !microphones.value.some(m => m.current));
+    const micChanged = computed(() => 'mic' in _saved && micConf.id !== _saved.mic.id);
+    async function saveMic() {
+      const keys = _changedKeys('mic');
       try {
-        const data = await fetch(API + '/audio/devices').then(r => r.json());
-        audioDevices.value = data.devices || [];
-      } catch {}
+        if (keys.includes('id')) await _postJson(API + '/audio/microphone', { id: micConf.id });
+        // A new microphone comes with its own volume.
+        else if (keys.includes('db')) await _postJson(API + '/audio/boost', { db: Number(micConf.db) });
+      } catch (e) {
+        throw new Error({ microphone_not_found: t('au_err_gone'), recorder_restart: t('au_err_restart') }[e.data && e.data.code] || e.message);
+      }
+      await loadMicrophone();
     }
 
-    // ── Softvol Boost (hardware gain slider) ──
-    // Backed by the "Boost" control on the USB card, defined by the
-    // dsnoop+softvol migration. `available=false` on fresh installs or
-    // boxes without a USB mic — the UI hides the card in that case.
-    const boostState = reactive({ available: false, db: 0, raw: 0, min_db: -5, max_db: 30, saving: false });
-    async function loadBoost() {
-      try {
-        const d = await fetch(API + '/audio/boost').then(r => r.json());
-        Object.assign(boostState, d);
-      } catch {}
-    }
-    let _boostSaveTimer = null;
-    async function saveBoostDb(db) {
-      boostState.db = db; // optimistic UI echo
-      clearTimeout(_boostSaveTimer);
-      _boostSaveTimer = setTimeout(async () => {
-        boostState.saving = true;
-        try {
-          const r = await fetch(API + '/audio/boost', {
-            method: 'POST', headers: authHeaders(), body: JSON.stringify({ db }),
-          });
-          const d = await r.json();
-          if (!r.ok || d.error) throw new Error(d.error || 'HTTP ' + r.status);
-          Object.assign(boostState, d);
-        } catch (e) { saveMsg.value = 'boost: ' + e.message; saveErr.value = true; }
-        finally { boostState.saving = false; }
-      }, 250);
-    }
-    // Sound level (Leq / peak in dBFS) — populated by the Python engine
-    // once per processed WAV. UI polls every 5s while the audio tab is open.
-    const soundLevel = reactive({
-      available: false,
-      leq: null, peak: null, avg1h: null, ageSec: null,
-      sparkPath: '',
+    // ── Audio: level received ─────────────────────────────────────
+    // Written by the engine after each recording, read again every 5 s.
+    const soundLevel = reactive({ loaded: false, available: false, leq: null, peak: null, avg1h: null, ageSec: null, sparkPath: '' });
+    // What the numbers mean for the detections.
+    const soundState = computed(() => {
+      if (!soundLevel.loaded) return '';
+      if (!soundLevel.available || soundLevel.ageSec === null || soundLevel.ageSec > 300) return 'none';
+      if (soundLevel.peak >= -1) return 'loud';
+      return soundLevel.leq < -65 ? 'weak' : 'ok';
     });
     let _soundLevelTimer = null;
     async function loadSoundLevel() {
       try {
         const d = await fetch(API + '/sound-level').then(r => r.json());
+        soundLevel.loaded = true;
         if (!d.available) { soundLevel.available = false; return; }
         soundLevel.available = true;
         soundLevel.leq = d.current?.leq ?? null;
         soundLevel.peak = d.current?.peak ?? null;
         soundLevel.avg1h = typeof d.avg_1h_dbfs === 'number' ? d.avg_1h_dbfs : null;
         soundLevel.ageSec = d.age_seconds;
-        // Sparkline: last 60 points, map dBFS [-90..0] to SVG y [38..2]
+        // Last 60 recordings, at least 12 dB from top to bottom.
         const buf = (d.buffer || []).slice(-60);
         if (buf.length >= 2) {
-          const w = 200, h = 40;
-          const yFor = (v) => {
-            const clipped = Math.max(-90, Math.min(0, v));
-            return 2 + (h - 4) * (1 - (clipped + 90) / 90);
-          };
+          const w = 200, h = 40, values = buf.map(e => e.leq);
+          const mid = (Math.min(...values) + Math.max(...values)) / 2;
+          const half = Math.max(6, (Math.max(...values) - Math.min(...values)) / 2);
+          const yFor = v => h / 2 - (v - mid) / half * (h / 2 - 3);
           const step = w / (buf.length - 1);
           soundLevel.sparkPath = buf.map((e, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)} ${yFor(e.leq).toFixed(1)}`).join(' ');
         } else {
@@ -2019,109 +1884,19 @@ const app = createApp({
       if (_soundLevelTimer) { clearInterval(_soundLevelTimer); _soundLevelTimer = null; }
     }
 
-    async function loadAudioProfiles() {
-      try {
-        const data = await fetch(API + '/audio/profiles').then(r => r.json());
-        audioProfiles.value = data.profiles || {};
-      } catch {}
+    // Live level, only while asked for: it opens the microphone.
+    const liveLevel = reactive({ on: false, rms: -60, peak: -60 });
+    let _liveSource = null;
+    function toggleLiveLevel() { if (liveLevel.on) stopLiveLevel(); else startLiveLevel(); }
+    function startLiveLevel() {
+      Object.assign(liveLevel, { on: true, rms: -60, peak: -60 });
+      _liveSource = new EventSource(API + '/audio/monitor');
+      _liveSource.onmessage = e => { const d = JSON.parse(e.data); liveLevel.rms = d.ch0_rms_db; liveLevel.peak = d.ch0_peak_db; };
+      _liveSource.onerror = stopLiveLevel;
     }
-    function selectAudioDevice(d) {
-      audioConf.device_id = d.id;
-      audioConf.device_name = d.name;
-      audioConf.capture_sample_rate = d.sample_rates[0] || 48000;
-      if (d.channels < 2) audioConf.input_channels = 1;
-    }
-    async function activateAudioProfile(name) {
-      try {
-        const r = await fetch(API + '/audio/profiles/' + encodeURIComponent(name) + '/activate', { method: 'POST', headers: authHeaders() });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || data.error) throw new Error(data.error || ('HTTP ' + r.status));
-        if (data.config) Object.assign(audioConf, data.config);
-        _baseline('audio');   // already applied by the server
-      } catch (e) {
-        saveMsg.value = 'activate profile: ' + e.message;
-        saveErr.value = true;
-      }
-    }
-    async function duplicateAudioProfile() {
-      const name = prompt('Nom du nouveau profil:', audioConf.profile_name + '_copie');
-      if (!name) return;
-      const profile = { ...audioConf, profile_name: name };
-      delete profile.device_id; delete profile.device_name;
-      delete profile.cal_gain_ch0; delete profile.cal_gain_ch1; delete profile.cal_date;
-      try {
-        const r = await fetch(API + '/audio/profiles', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify(profile),
-        });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || data.error) throw new Error(data.error || ('HTTP ' + r.status));
-        await loadAudioProfiles();
-        audioConf.profile_name = name;
-      } catch (e) {
-        saveMsg.value = 'duplicate profile: ' + e.message;
-        saveErr.value = true;
-      }
-    }
-    async function deleteAudioProfile() {
-      if (!confirm(t('audio_delete') + ' "' + audioConf.profile_name + '" ?')) return;
-      try {
-        const r = await fetch(API + '/audio/profiles/' + encodeURIComponent(audioConf.profile_name), { method: 'DELETE', headers: authHeaders() });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok || data.error) throw new Error(data.error || ('HTTP ' + r.status));
-        await loadAudioProfiles();
-        audioConf.profile_name = 'jardin';
-        await activateAudioProfile('jardin');
-      } catch (e) {
-        saveMsg.value = 'delete profile: ' + e.message;
-        saveErr.value = true;
-      }
-    }
-    async function startCalibration() {
-      calRunning.value = true; calResult.value = null;
-      try {
-        const data = await fetch(API + '/audio/calibration/start', { method: 'POST' }).then(r => r.json());
-        calResult.value = data;
-      } catch (e) { calResult.value = { status: 'error', message: e.message }; }
-      calRunning.value = false;
-    }
-    async function applyCalibration() {
-      try {
-        const res = await fetch(API + '/audio/calibration/apply', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({ gain_ch0: calResult.value.gain_ch0, gain_ch1: calResult.value.gain_ch1 }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-        await loadAudioConfig();
-        _baseline('audio');
-        calResult.value = null;
-      } catch (e) {
-        saveMsg.value = 'apply calibration: ' + e.message;
-        saveErr.value = true;
-      }
-    }
-    function startMonitor() {
-      audioMonitoring.value = true;
-      monitorSource = new EventSource(API + '/audio/monitor');
-      monitorSource.onmessage = (e) => {
-        const d = JSON.parse(e.data);
-        Object.assign(monitorLevels, d);
-      };
-      monitorSource.onerror = () => { stopMonitor(); };
-    }
-    function stopMonitor() {
-      audioMonitoring.value = false;
-      if (monitorSource) { monitorSource.close(); monitorSource = null; }
-    }
-    async function testAudio() {
-      audioTesting.value = true;
-      try {
-        const resp = await fetch(API + '/audio/test');
-        const blob = await resp.blob();
-        audioTestImg.value = URL.createObjectURL(blob);
-      } catch (e) { alert('Erreur: ' + e.message); }
-      audioTesting.value = false;
+    function stopLiveLevel() {
+      liveLevel.on = false;
+      if (_liveSource) { _liveSource.close(); _liveSource = null; }
     }
 
 
@@ -2295,8 +2070,8 @@ const app = createApp({
     });
 
     onMounted(() => {
-      reload(); loadAudioDevices(); loadAudioProfiles(); loadBoost(); dbLoadTables(); loadAgState(); loadDetectionProfiles(); loadEngineStatus(); loadAutoPurge();
-      for (const [n, load] of Object.entries({ apprise: loadApprise, alerts: loadAlertThresholds, audio: loadAudioConfig, gain: loadAgConf })) {
+      reload(); dbLoadTables(); loadDetectionProfiles(); loadEngineStatus(); loadAutoPurge();
+      for (const [n, load] of Object.entries({ apprise: loadApprise, alerts: loadAlertThresholds, audio: loadAudioConfig, mic: loadMicrophone })) {
         Promise.resolve(load()).finally(() => _baseline(n));
       }
       // Guard against losing unsaved edits: the global Save bar is the single
@@ -2396,28 +2171,19 @@ const app = createApp({
         loadTftStatus();
         _tftPollTimer = setInterval(loadTftStatus, 5000);
       }
-      // Sound-level poll only while on the audio tab
-      if (v === 'audio') startSoundLevelPoll();
-      else stopSoundLevelPoll();
     });
+    watch(activeTab, v => {
+      if (v === 'audio') startSoundLevelPoll();
+      else { stopSoundLevelPoll(); stopLiveLevel(); }
+    }, { immediate: true });
 
     // ── Provide context to lazy-loaded tab components ──────────────
     const settingsCtx = {
       t, lang, safeHtml, conf, models, languages, services,
       tabs, activeTab, switchTab,
-      audioConf, audioDevices, audioProfiles, audioSubTab, audioSubTabs,
-      channelStrategies,
-      filterPreviewing, filterPreview, filterPreviewErr, runFilterPreview,
-      filterPreviewProgress, filterPreviewPhase,
-      noiseProfileStatus, noiseProfileRecording, recordNoiseProfile, deleteNoiseProfile,
-      calRunning, calResult, calExpired,
-      audioMonitoring, monitorLevels, audioTesting, audioTestImg,
-      loadAudioDevices, selectAudioDevice, activateAudioProfile,
-      duplicateAudioProfile, deleteAudioProfile,
-      boostState, saveBoostDb, loadBoost,
-      soundLevel,
-      startCalibration, applyCalibration,
-      startMonitor, stopMonitor, testAudio,
+      audioConf, soundPreview, soundPreviewOld, runSoundPreview,
+      microphones, micLoaded, micConf, micVolume, micMissing, micChanged, loadMicrophones,
+      soundLevel, soundState, liveLevel, toggleLiveLevel,
       loading, saving, svcLoading, saveMsg, saveErr,
       includeList, excludeList,
       speciesDetected, speciesQuery, speciesFocus, speciesCursor, speciesRows, speciesMatches, speciesOnly, speciesDropped,
@@ -2434,7 +2200,6 @@ const app = createApp({
       mqttMinConfPct, testingMqtt, mqttMsg, mqttErr, testMqtt,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview,
-      agConf, agState, loadAgState,
       dbTables, dbSelectedTable, dbSchema, dbSql, dbSqlWarning, dbColumns, dbRows, dbLoading, dbError, dbExecTime,
       dbLoadTables, dbSelectTable, dbExec,
       saveAll, resetDefaults, restartService, isDirty,

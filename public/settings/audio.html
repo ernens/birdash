@@ -1,578 +1,100 @@
+      <div class="st dt">
 
-        <!-- Status banner -->
-        <div class="card" style="display:flex;align-items:center;gap:1rem;padding:.8rem 1.2rem;">
-          <span style="font-size:1.4em;">{{ audioConf.device_name ? '🟢' : '🔴' }}</span>
-          <div style="flex:1;">
-            <strong>{{ audioConf.device_name || t('audio_no_device_selected') }}</strong>
-            <div style="font-size:.82em;opacity:.7;">
-              {{t('audio_profile')}} : <strong>{{ t('audio_prof_'+audioConf.profile_name) || audioConf.profile_name }}</strong>
-              &nbsp;|&nbsp; {{t('audio_channels')}} : {{ audioConf.input_channels }}
-              &nbsp;|&nbsp; {{ audioConf.capture_sample_rate }} Hz → 32000 Hz
-              <span v-if="audioConf.cal_date"> &nbsp;|&nbsp; {{t('audio_calibrated')}} {{ audioConf.cal_date?.split('T')[0] }}</span>
+        <div class="settings-grid">
+
+          <!-- ═══ Microphone ═══ -->
+          <div class="card" data-testid="settings-audio-mic">
+            <div class="section-title"><bird-icon name="mic" :size="14"></bird-icon> {{t('au_mic')}}</div>
+
+            <p v-if="micMissing && microphones.length" class="bkp-hint st-note" data-testid="settings-audio-mic-missing">{{t('au_mic_missing')}}</p>
+            <p v-if="micLoaded && !microphones.length" class="bkp-alert st-open" role="alert">{{t('au_mic_none')}}</p>
+
+            <div role="radiogroup" :aria-label="t('au_mic')">
+              <label v-for="m in microphones" :key="m.id" class="set-toggle-card st-mode" :class="{'is-active': micConf.id === m.id}">
+                <input type="radio" name="microphone" :value="m.id" v-model="micConf.id" data-testid="settings-audio-mic-choice">
+                <span><strong>{{m.name}}</strong><small>{{m.current ? t('au_mic_used') : t('au_mic_available')}}{{m.usb ? ' · USB' : ''}}</small></span>
+              </label>
             </div>
+            <p v-if="micChanged" class="bkp-hint st-note" data-testid="settings-audio-mic-change">{{t('au_mic_change')}}</p>
+            <button type="button" class="dt-link" @click="loadMicrophones" data-testid="settings-audio-mic-refresh">{{t('au_mic_refresh')}}</button>
+
+            <set-slider v-if="micVolume.available && !micChanged" :model-value="micConf.db" @update:model-value="micConf.db = Number($event)" :label="t('au_volume')"
+                        :min="String(micVolume.min_db)" :max="String(micVolume.max_db)" step="0.5" :text="(micConf.db > 0 ? '+' : '') + num(Math.round(micConf.db * 10) / 10) + ' dB'" :hint="t('au_volume_d')" testid="settings-audio-volume"></set-slider>
+          </div>
+
+          <!-- ═══ Level received ═══ -->
+          <div class="card" data-testid="settings-audio-level">
+            <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('au_level')}}</div>
+            <p v-if="soundState" class="au-state" role="status">
+              <span class="bkp-dot" :class="{ok:'is-success', weak:'is-partial', loud:'is-partial', none:'is-failed'}[soundState]"></span>
+              <span data-testid="settings-audio-level-state">{{t('au_level_' + soundState)}}</span>
+            </p>
+            <template v-if="soundState && soundState !== 'none'">
+              <dl class="au-nums">
+                <div><dt>{{t('au_level_last')}}</dt><dd>{{num(Math.round(soundLevel.leq))}} dB</dd></div>
+                <div><dt>{{t('au_level_peak')}}</dt><dd>{{num(Math.round(soundLevel.peak))}} dB</dd></div>
+                <div v-if="soundLevel.avg1h !== null"><dt>{{t('au_level_hour')}}</dt><dd>{{num(Math.round(soundLevel.avg1h))}} dB</dd></div>
+              </dl>
+              <svg v-if="soundLevel.sparkPath" class="au-spark" viewBox="0 0 200 40" preserveAspectRatio="none" role="img" :aria-label="t('au_level_spark')"><path :d="soundLevel.sparkPath" fill="none" stroke="var(--accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>
+              <p class="bkp-hint">{{t('au_level_d')}}</p>
+            </template>
+            <div class="au-live">
+              <button type="button" class="btn-outline" @click="toggleLiveLevel" :aria-pressed="liveLevel.on" data-testid="settings-audio-live">{{t(liveLevel.on ? 'au_live_stop' : 'au_live')}}</button>
+              <template v-if="liveLevel.on">
+                <span class="au-meter" aria-hidden="true"><span :style="{width: Math.max(0, Math.min(100, (liveLevel.rms + 70) / 70 * 100)) + '%'}"></span><i :style="{left: Math.max(0, Math.min(99, (liveLevel.peak + 70) / 70 * 100)) + '%'}"></i></span>
+                <output>{{num(Math.round(liveLevel.rms))}} dB</output>
+              </template>
+            </div>
+          </div>
+
+          <!-- ═══ Sound cleaning ═══ -->
+          <div class="card" data-testid="settings-audio-cleaning">
+            <div class="section-title"><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('au_clean')}}</div>
+            <p class="bkp-hint">{{t('au_clean_d')}}</p>
+
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="audioConf.highpass_enabled" data-testid="settings-audio-highpass-enabled"> <strong>{{t('au_low')}}</strong></label>
+              <p class="bkp-hint">{{t('au_low_d')}}</p>
+              <div v-if="audioConf.highpass_enabled" class="dt-sub">
+                <set-slider :model-value="audioConf.highpass_cutoff_hz" @update:model-value="audioConf.highpass_cutoff_hz = Number($event)" :label="t('au_below')" min="50" max="300" step="10" :text="audioConf.highpass_cutoff_hz + ' Hz'" :hint="audioConf.highpass_cutoff_hz > 150 ? t('au_low_warn') : ''" testid="settings-audio-highpass-cutoff-hz"></set-slider>
+              </div>
+            </div>
+
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="audioConf.lowpass_enabled" data-testid="settings-audio-lowpass-enabled"> <strong>{{t('au_high')}}</strong></label>
+              <p class="bkp-hint">{{t('au_high_d')}}</p>
+              <div v-if="audioConf.lowpass_enabled" class="dt-sub">
+                <set-slider :model-value="audioConf.lowpass_cutoff_hz" @update:model-value="audioConf.lowpass_cutoff_hz = Number($event)" :label="t('au_above')" min="4000" max="15000" step="500" :text="num(audioConf.lowpass_cutoff_hz / 1000) + ' kHz'" :hint="audioConf.lowpass_cutoff_hz < 10000 ? t('au_high_warn') : ''" testid="settings-audio-lowpass-cutoff-hz"></set-slider>
+              </div>
+            </div>
+
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="audioConf.denoise_enabled" data-testid="settings-audio-denoise-enabled"> <strong>{{t('au_noise')}}</strong></label>
+              <p class="bkp-hint">{{t('au_noise_d')}}</p>
+              <div v-if="audioConf.denoise_enabled" class="dt-sub">
+                <set-slider :model-value="audioConf.denoise_strength" @update:model-value="audioConf.denoise_strength = Number($event)" :label="t('au_noise_strength')" min="0.1" max="1" step="0.05" :text="pct(audioConf.denoise_strength)" testid="settings-audio-denoise-strength"></set-slider>
+              </div>
+            </div>
+
+            <div class="dt-opt">
+              <label class="set-check"><input type="checkbox" v-model="audioConf.rms_normalize" data-testid="settings-audio-rms-normalize"> <strong>{{t('au_even')}}</strong></label>
+              <p class="bkp-hint">{{t('au_even_d')}}</p>
+            </div>
+          </div>
+
+          <!-- ═══ Before and after ═══ -->
+          <div class="card" data-testid="settings-audio-preview">
+            <div class="section-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('au_preview')}}</div>
+            <p class="bkp-hint">{{t('au_preview_d')}}</p>
+            <button type="button" class="btn-outline" @click="runSoundPreview" :disabled="soundPreview.busy" data-testid="settings-audio-preview-run">{{t(soundPreview.busy ? 'au_preview_busy' : 'au_preview_run')}}</button>
+            <p v-if="soundPreview.error" class="bkp-err" role="alert">{{soundPreview.error}}</p>
+            <div v-if="soundPreview.data" class="au-shots" :class="{'is-old': soundPreviewOld}" :aria-busy="soundPreview.busy">
+              <figure><figcaption>{{t('au_before')}}</figcaption><img :src="soundPreview.data.before" :alt="t('au_before')"></figure>
+              <figure><figcaption>{{t('au_after')}}</figcaption><img :src="soundPreview.data.after" :alt="t('au_after')"></figure>
+            </div>
+            <p v-if="soundPreviewOld" class="bkp-hint st-note" data-testid="settings-audio-preview-old">{{t('au_preview_old')}}</p>
+            <p v-else-if="soundPreview.data" class="bkp-hint">{{t('au_preview_when', { time: soundPreview.data.time, s: Math.round(soundPreview.data.seconds) })}}</p>
           </div>
         </div>
 
-        <!-- Sound-level monitor (dBFS, uncalibrated) — live per-chunk readout -->
-        <div class="card" v-if="soundLevel.available" style="padding:.8rem 1.2rem;">
-          <div class="section-title" style="margin-bottom:.6rem;">
-            <bird-icon name="activity" :size="14"></bird-icon> {{t('audio_sound_level')}}
-            <span style="margin-left:auto;font-size:.72em;opacity:.6;font-weight:400;">
-              <span v-if="soundLevel.ageSec != null && soundLevel.ageSec < 120">
-                {{ Math.max(0, soundLevel.ageSec) }}s
-              </span>
-              <span v-else-if="soundLevel.ageSec != null">
-                {{ Math.floor(soundLevel.ageSec / 60) }} min
-              </span>
-            </span>
-          </div>
-          <div style="display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap;">
-            <div style="min-width:90px;">
-              <div style="font-size:1.6em;font-weight:600;color:var(--accent);line-height:1;">
-                {{ soundLevel.leq != null ? soundLevel.leq.toFixed(1) : '—' }}<span style="font-size:.5em;opacity:.7;font-weight:400;"> dBFS</span>
-              </div>
-              <div style="font-size:.72em;opacity:.7;margin-top:.2rem;">{{t('audio_sound_level_leq')}}</div>
-            </div>
-            <div style="min-width:70px;">
-              <div style="font-size:1.15em;font-weight:500;line-height:1;">
-                {{ soundLevel.peak != null ? soundLevel.peak.toFixed(1) : '—' }}<span style="font-size:.65em;opacity:.7;font-weight:400;"> dBFS</span>
-              </div>
-              <div style="font-size:.72em;opacity:.7;margin-top:.2rem;">{{t('audio_sound_level_peak')}}</div>
-            </div>
-            <div style="min-width:70px;">
-              <div style="font-size:1.15em;font-weight:500;line-height:1;">
-                {{ soundLevel.avg1h != null ? soundLevel.avg1h.toFixed(1) : '—' }}<span style="font-size:.65em;opacity:.7;font-weight:400;"> dBFS</span>
-              </div>
-              <div style="font-size:.72em;opacity:.7;margin-top:.2rem;">{{t('audio_sound_level_1h')}}</div>
-            </div>
-            <svg v-if="soundLevel.sparkPath" viewBox="0 0 200 40" preserveAspectRatio="none"
-                 style="flex:1;min-width:120px;height:40px;">
-              <path :d="soundLevel.sparkPath" fill="none" stroke="var(--accent)" stroke-width="1.5"></path>
-            </svg>
-          </div>
-          <div style="font-size:.72em;opacity:.6;margin-top:.6rem;">{{t('audio_sound_level_note')}}</div>
-        </div>
-
-        <!-- Sub-tabs -->
-        <div style="display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:1rem;">
-          <button v-for="st in audioSubTabs" :key="st.id"
-                  class="set-tab-btn" :class="{active: audioSubTab === st.id}"
-                  @click="audioSubTab = st.id"
-                  style="font-size:.78em;padding:.4rem .7rem;">
-            <span>{{st.icon}}</span> <span>{{st.labelKey ? t(st.labelKey) : st.label}}</span>
-          </button>
-        </div>
-
-        <!-- ── Sub-tab: Périphérique ── -->
-        <div v-if="audioSubTab==='device'">
-          <div class="card">
-            <div class="section-title">{{t('audio_detected')}}
-              <button class="btn-outline" @click="loadAudioDevices" style="margin-left:.5rem;font-size:.75em;">{{t('audio_refresh')}}</button>
-            </div>
-            <div v-if="audioDevices.length === 0" style="padding:1rem;color:var(--text-muted);">
-              {{t('audio_no_device')}}<br>
-              <code style="font-size:.8em;">arecord -l</code>
-            </div>
-            <div v-for="d in audioDevices" :key="d.id"
-                 class="model-card" :class="{ active: audioConf.device_id === d.id }"
-                 @click="selectAudioDevice(d)"
-                 style="cursor:pointer;margin-bottom:.5rem;">
-              <div style="display:flex;align-items:center;gap:.5rem;">
-                <span class="model-name">{{ d.name }}</span>
-                <span v-if="d.usb_audio" class="model-badge badge-recommended">USB</span>
-              </div>
-              <div style="font-size:.82em;opacity:.7;">
-                ID: {{ d.id }} &nbsp;|&nbsp; {{t('audio_channels')}} : {{ d.channels }} &nbsp;|&nbsp; {{ d.sample_rates.join(', ') }} Hz
-              </div>
-            </div>
-          </div>
-
-          <div class="card" v-if="audioConf.device_id">
-            <div class="section-title">{{t('audio_wiring')}}</div>
-            <div style="display:flex;flex-direction:column;gap:.5rem;">
-              <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;">
-                <input type="radio" v-model.number="audioConf.input_channels" :value="1" data-testid="settings-audio-input-channels"> {{t('audio_1ch')}}
-              </label>
-              <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;">
-                <input type="radio" v-model.number="audioConf.input_channels" :value="2" data-testid="settings-audio-input-channels"> {{t('audio_2ch')}}
-              </label>
-            </div>
-            <div style="margin-top:.8rem;font-size:.82em;opacity:.6;">{{t('audio_sr_note')}}</div>
-          </div>
-
-          <!-- ── Softvol Boost (hardware gain) ── -->
-          <div class="card" v-if="boostState.available">
-            <div class="section-title">
-              <bird-icon name="volume-2" :size="14"></bird-icon> {{t('audio_boost')}}
-              <span v-if="boostState.saving" style="margin-left:auto;font-size:.72em;opacity:.6;">…</span>
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_boost_desc')}}
-            </p>
-            <input type="range"
-                   :min="boostState.min_db" :max="boostState.max_db" step="0.5"
-                   :value="boostState.db"
-                   @input="saveBoostDb(parseFloat($event.target.value))"
-                   style="width:100%;">
-            <div style="display:flex;justify-content:space-between;font-size:.78em;opacity:.6;">
-              <span>{{ boostState.min_db }} dB</span>
-              <strong style="color:var(--accent);">{{ boostState.db.toFixed(1) }} dB</strong>
-              <span>+{{ boostState.max_db }} dB</span>
-            </div>
-            <div style="display:flex;gap:.4rem;margin-top:.5rem;">
-              <button class="btn-outline" style="font-size:.72em;" @click="saveBoostDb(0)">0 dB</button>
-              <button class="btn-outline" style="font-size:.72em;" @click="saveBoostDb(10)">+10 dB</button>
-              <button class="btn-outline" style="font-size:.72em;" @click="saveBoostDb(20)">+20 dB</button>
-              <button class="btn-outline" style="font-size:.72em;" @click="saveBoostDb(25)">+25 dB</button>
-            </div>
-            <p style="font-size:.72rem;color:var(--text-muted);margin:.5rem 0 0;font-style:italic;">
-              {{t('audio_boost_tip')}}
-            </p>
-          </div>
-        </div>
-
-        <!-- ══════════════════════════════════════════════════════════════ -->
-        <!-- ── Sub-tab: Filtres audio ──                                 -->
-        <!-- ══════════════════════════════════════════════════════════════ -->
-        <div v-if="audioSubTab==='profile'">
-
-          <!-- Profil -->
-          <div class="card">
-            <div class="section-title">{{t('audio_profile')}}</div>
-            <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
-              <select v-model="audioConf.profile_name" @change="activateAudioProfile(audioConf.profile_name)"
-                      style="padding:.4rem .6rem;border-radius:.4rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);font-size:.9em;" data-testid="settings-audio-profile-name">
-                <option v-for="(p, name) in audioProfiles" :key="name" :value="name">{{ t('audio_prof_'+name) || p.label || name }}</option>
-              </select>
-              <button class="btn-outline" @click="duplicateAudioProfile" style="font-size:.78em;">{{t('audio_duplicate')}}</button>
-              <button class="btn-outline" @click="deleteAudioProfile" style="font-size:.78em;"
-                      :disabled="audioProfiles[audioConf.profile_name]?.builtin">{{t('audio_delete')}}</button>
-            </div>
-            <p style="font-size:.75rem;color:var(--text-muted);margin:.5rem 0 0;">
-              {{t('audio_profile_desc')}}
-            </p>
-          </div>
-
-          <!-- Stratégie de canaux -->
-          <div class="card" v-if="audioConf.input_channels >= 2">
-            <div class="section-title">
-              <bird-icon name="git-merge" :size="14"></bird-icon> {{t('audio_strategy')}}
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem;">
-              {{t('audio_strategy_desc')}}
-            </p>
-            <div style="display:flex;flex-direction:column;gap:.6rem;">
-              <label v-for="s in channelStrategies" :key="s.id"
-                     class="audio-strategy-option"
-                     :class="{'is-active': audioConf.channel_strategy === s.id}">
-                <input type="radio" v-model="audioConf.channel_strategy" :value="s.id" style="margin-top:3px;" data-testid="settings-audio-channel-strategy">
-                <div style="flex:1;">
-                  <strong style="font-size:.85rem;">{{ s.label }}</strong>
-                  <div style="font-size:.78em;color:var(--text-muted);margin-top:.15rem;">{{ s.desc }}</div>
-                </div>
-              </label>
-            </div>
-            <p style="font-size:.72rem;color:var(--text-muted);margin:.6rem 0 0;font-style:italic;">
-              {{t('audio_strategy_tip')}}
-            </p>
-          </div>
-
-          <!-- ═══ Pipeline de filtres ═══ -->
-          <div class="card" style="background:var(--bg-card2);border:1px dashed var(--border);padding:1rem;">
-            <div style="font-size:.85rem;font-weight:600;margin-bottom:.3rem;">
-              <bird-icon name="zap" :size="14"></bird-icon> {{t('audio_pipeline_title')}}
-            </div>
-            <div style="font-size:.75rem;color:var(--text-muted);">
-              {{t('audio_pipeline_desc')}}
-            </div>
-            <div style="display:flex;align-items:center;gap:.3rem;margin-top:.5rem;font-size:.72rem;flex-wrap:wrap;">
-              <span style="padding:.2rem .5rem;border-radius:4px;background:var(--bg-card);border:1px solid var(--border);">🎤 Mic</span>
-              <span>→</span>
-              <span style="padding:.2rem .5rem;border-radius:4px;" :style="{background: agConf.enabled ? 'var(--accent)' : 'var(--bg-card)', color: agConf.enabled ? '#000' : 'inherit', border: '1px solid var(--border)'}">{{t('ag_title')}}</span>
-              <span>→</span>
-              <span style="padding:.2rem .5rem;border-radius:4px;" :style="{background: audioConf.highpass_enabled ? 'var(--accent)' : 'var(--bg-card)', color: audioConf.highpass_enabled ? '#000' : 'inherit', border: '1px solid var(--border)'}">Highpass</span>
-              <span>→</span>
-              <span style="padding:.2rem .5rem;border-radius:4px;" :style="{background: audioConf.lowpass_enabled ? 'var(--accent)' : 'var(--bg-card)', color: audioConf.lowpass_enabled ? '#000' : 'inherit', border: '1px solid var(--border)'}">Lowpass</span>
-              <span>→</span>
-              <span style="padding:.2rem .5rem;border-radius:4px;" :style="{background: (audioConf.noise_profile_enabled || audioConf.denoise_enabled) ? 'var(--accent)' : 'var(--bg-card)', color: (audioConf.noise_profile_enabled || audioConf.denoise_enabled) ? '#000' : 'inherit', border: '1px solid var(--border)'}">{{t('audio_denoise')}}</span>
-              <span>→</span>
-              <span style="padding:.2rem .5rem;border-radius:4px;" :style="{background: audioConf.rms_normalize ? 'var(--accent)' : 'var(--bg-card)', color: audioConf.rms_normalize ? '#000' : 'inherit', border: '1px solid var(--border)'}">RMS</span>
-              <span>→</span>
-              <span style="padding:.2rem .5rem;border-radius:4px;background:var(--bg-card);border:1px solid var(--border);">🐦 BirdNET + Perch</span>
-            </div>
-          </div>
-
-          <!-- ── 1. Highpass ── -->
-          <div class="card">
-            <div class="section-title">
-              <bird-icon name="arrow-up" :size="14"></bird-icon> {{t('audio_highpass')}}
-              <label style="margin-left:auto;display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;">
-                <input type="checkbox" v-model="audioConf.highpass_enabled" data-testid="settings-audio-highpass-enabled"> {{t('audio_enabled')}}
-              </label>
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_highpass_desc')}}
-            </p>
-            <div v-if="audioConf.highpass_enabled">
-              <input type="range" v-model.number="audioConf.highpass_cutoff_hz" min="50" max="300" step="10" style="width:100%;" data-testid="settings-audio-highpass-cutoff-hz">
-              <div style="display:flex;justify-content:space-between;font-size:.78em;opacity:.6;">
-                <span>50 Hz</span>
-                <strong style="color:var(--accent);">{{ audioConf.highpass_cutoff_hz }} Hz</strong>
-                <span>300 Hz</span>
-              </div>
-              <div style="display:flex;gap:.4rem;margin-top:.5rem;">
-                <button class="btn-outline" style="font-size:.72em;" @click="audioConf.highpass_cutoff_hz=80">{{t('audio_calm')}} (80)</button>
-                <button class="btn-outline" style="font-size:.72em;" @click="audioConf.highpass_cutoff_hz=150">{{t('audio_road')}} (150)</button>
-                <button class="btn-outline" style="font-size:.72em;" @click="audioConf.highpass_cutoff_hz=200">{{t('audio_urban')}} (200)</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- ── 2. Lowpass ── -->
-          <div class="card">
-            <div class="section-title">
-              <bird-icon name="arrow-down" :size="14"></bird-icon> {{t('audio_lowpass')}}
-              <label style="margin-left:auto;display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;">
-                <input type="checkbox" v-model="audioConf.lowpass_enabled" data-testid="settings-audio-lowpass-enabled"> {{t('audio_enabled')}}
-              </label>
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_lowpass_desc')}}
-            </p>
-            <div v-if="audioConf.lowpass_enabled">
-              <input type="range" v-model.number="audioConf.lowpass_cutoff_hz" min="4000" max="15000" step="500" style="width:100%;" data-testid="settings-audio-lowpass-cutoff-hz">
-              <div style="display:flex;justify-content:space-between;font-size:.78em;opacity:.6;">
-                <span>4 kHz</span>
-                <strong style="color:var(--accent);">{{ (audioConf.lowpass_cutoff_hz / 1000).toFixed(1) }} kHz</strong>
-                <span>15 kHz</span>
-              </div>
-              <div style="display:flex;gap:.4rem;margin-top:.5rem;">
-                <button class="btn-outline" style="font-size:.72em;" @click="audioConf.lowpass_cutoff_hz=8000">{{t('audio_lp_birds')}} (8k)</button>
-                <button class="btn-outline" style="font-size:.72em;" @click="audioConf.lowpass_cutoff_hz=10000">{{t('audio_lp_wide')}} (10k)</button>
-                <button class="btn-outline" style="font-size:.72em;" @click="audioConf.lowpass_cutoff_hz=12000">{{t('audio_lp_full')}} (12k)</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- ── 3. Noise Profile (new) ── -->
-          <div class="card" style="border:1px solid var(--accent);">
-            <div class="section-title">
-              <bird-icon name="mic" :size="14"></bird-icon> {{t('audio_noise_profile')}}
-              <label style="margin-left:auto;display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;">
-                <input type="checkbox" v-model="audioConf.noise_profile_enabled"
-                       :disabled="!noiseProfileStatus.exists" data-testid="settings-audio-noise-profile-enabled"> {{t('audio_enabled')}}
-              </label>
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_noise_profile_desc')}}
-            </p>
-
-            <div v-if="noiseProfileStatus.exists" style="display:flex;align-items:center;gap:.6rem;padding:.5rem .7rem;border-radius:6px;background:var(--bg-card2);margin-bottom:.6rem;">
-              <bird-icon name="check-circle" :size="16" style="color:var(--accent);flex-shrink:0;"></bird-icon>
-              <div style="flex:1;font-size:.78rem;">
-                {{t('audio_noise_profile_recorded')}} — {{ new Date(noiseProfileStatus.date).toLocaleString(lang) }}
-                <div style="font-size:.7rem;color:var(--text-muted);">{{ Math.round(noiseProfileStatus.size / 1024) }} KB</div>
-              </div>
-              <button class="btn-outline" style="font-size:.72em;color:var(--danger);" @click="deleteNoiseProfile">
-                <bird-icon name="trash-2" :size="12"></bird-icon>
-              </button>
-            </div>
-
-            <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;">
-              <button class="btn-accent" @click="recordNoiseProfile" :disabled="noiseProfileRecording">
-                <bird-icon name="mic" :size="14"></bird-icon>
-                {{ noiseProfileRecording ? t('audio_noise_profile_recording') : t('audio_noise_profile_record') }}
-              </button>
-              <span v-if="noiseProfileRecording" style="font-size:.78rem;color:var(--text-muted);">5s...</span>
-            </div>
-
-            <div v-if="audioConf.noise_profile_enabled && noiseProfileStatus.exists" style="margin-top:.6rem;">
-              <div style="font-size:.78rem;font-weight:600;margin-bottom:.3rem;">{{t('audio_denoise_strength')}}</div>
-              <input type="range" v-model.number="audioConf.denoise_strength" min="0.1" max="1.0" step="0.05" style="width:100%;" data-testid="settings-audio-denoise-strength">
-              <div style="display:flex;justify-content:space-between;font-size:.78em;opacity:.6;">
-                <span>{{t('audio_denoise_light')}}</span>
-                <strong>{{ audioConf.denoise_strength.toFixed(2) }}</strong>
-                <span>{{t('audio_denoise_strong')}}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- ── 4. Auto Denoise (fallback) ── -->
-          <div class="card" :style="{ opacity: audioConf.noise_profile_enabled ? 0.5 : 1 }">
-            <div class="section-title">
-              <bird-icon name="audio-lines" :size="14"></bird-icon> {{t('audio_denoise')}}
-              <label style="margin-left:auto;display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;">
-                <input type="checkbox" v-model="audioConf.denoise_enabled"
-                       :disabled="audioConf.noise_profile_enabled" data-testid="settings-audio-denoise-enabled"> {{t('audio_enabled')}}
-              </label>
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_denoise_auto_desc')}}
-            </p>
-            <div v-if="audioConf.noise_profile_enabled" style="font-size:.75rem;color:var(--accent);margin-bottom:.5rem;">
-              {{t('audio_denoise_disabled_by_profile')}}
-            </div>
-            <div v-if="audioConf.denoise_enabled && !audioConf.noise_profile_enabled" style="margin-top:.5rem;">
-              <input type="range" v-model.number="audioConf.denoise_strength" min="0.1" max="1.0" step="0.05" style="width:100%;" data-testid="settings-audio-denoise-strength">
-              <div style="display:flex;justify-content:space-between;font-size:.78em;opacity:.6;">
-                <span>{{t('audio_denoise_light')}}</span>
-                <strong>{{ audioConf.denoise_strength.toFixed(2) }}</strong>
-                <span>{{t('audio_denoise_strong')}}</span>
-              </div>
-              <div v-if="audioConf.denoise_strength > 0.8" style="color:var(--warning);font-size:.8em;margin-top:.3rem;">
-                {{t('audio_denoise_warn')}}
-              </div>
-            </div>
-          </div>
-
-          <!-- ── 5. RMS Normalization ── -->
-          <div class="card">
-            <div class="section-title">
-              <bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('audio_rms')}}
-              <label style="margin-left:auto;display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.82rem;font-weight:normal;">
-                <input type="checkbox" v-model="audioConf.rms_normalize" data-testid="settings-audio-rms-normalize"> {{t('audio_enabled')}}
-              </label>
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_rms_desc')}}
-            </p>
-            <div v-if="audioConf.rms_normalize">
-              <input type="range" v-model.number="audioConf.rms_target" min="0.01" max="0.20" step="0.01" style="width:100%;" data-testid="settings-audio-rms-target">
-              <div style="text-align:center;font-size:.82em;">
-                {{t('audio_target')}} : <strong style="color:var(--accent);">{{ audioConf.rms_target }}</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- ── 6. Window Overlap ── -->
-          <div class="card">
-            <div class="section-title">
-              <bird-icon name="layers" :size="14"></bird-icon> {{t('audio_overlap')}}
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('audio_overlap_desc')}}
-            </p>
-            <input type="range" v-model.number="audioConf.hop_size_s" min="1.0" max="5.0" step="0.5" style="width:100%;" data-testid="settings-audio-hop-size-s">
-            <div style="display:flex;justify-content:space-between;font-size:.82em;">
-              <span>80% (1s)</span>
-              <strong style="color:var(--accent);">{{ Math.round((1 - audioConf.hop_size_s / 5) * 100) }}% ({{ audioConf.hop_size_s }}s)</strong>
-              <span>0% (5s)</span>
-            </div>
-            <div v-if="audioConf.hop_size_s < 2" style="color:var(--warning);font-size:.8em;margin-top:.3rem;">
-              {{t('audio_cpu_warn')}}
-            </div>
-          </div>
-
-          <!-- ═══ Preview avant/après ═══ -->
-          <div class="card">
-            <div class="section-title">
-              <bird-icon name="eye" :size="14"></bird-icon> {{t('fp_title')}}
-            </div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;">
-              {{t('fp_desc')}}
-            </p>
-            <button class="btn-accent" @click="runFilterPreview" :disabled="filterPreviewing">
-              <bird-icon name="play" :size="14"></bird-icon>
-              {{filterPreviewing ? t('fp_recording') : t('fp_preview')}}
-            </button>
-            <div v-if="filterPreviewing" style="margin-top:.6rem;">
-              <div style="display:flex;justify-content:space-between;font-size:.78em;margin-bottom:.25rem;">
-                <span style="opacity:.8;">{{t(filterPreviewPhase) || ''}}</span>
-                <span style="opacity:.6;font-variant-numeric:tabular-nums;">{{filterPreviewProgress}}%</span>
-              </div>
-              <div style="height:6px;border-radius:3px;background:var(--bg-card2);overflow:hidden;">
-                <div :style="{width: filterPreviewProgress + '%', height:'100%', background:'var(--accent)', transition:'width .2s linear'}"></div>
-              </div>
-            </div>
-            <div v-if="filterPreview" style="margin-top:.8rem;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
-                <div>
-                  <div style="font-size:.78em;font-weight:600;text-align:center;margin-bottom:.3rem;">{{t('fp_before')}}</div>
-                  <img :src="filterPreview.before" style="width:100%;border-radius:.3rem;border:1px solid var(--border);">
-                </div>
-                <div>
-                  <div style="font-size:.78em;font-weight:600;text-align:center;margin-bottom:.3rem;">{{t('fp_after')}}</div>
-                  <img :src="filterPreview.after" style="width:100%;border-radius:.3rem;border:1px solid var(--border);">
-                </div>
-              </div>
-              <div style="font-size:.72em;opacity:.5;margin-top:.3rem;text-align:center;">{{t('fp_hint')}}</div>
-            </div>
-            <div v-if="filterPreviewErr" style="color:var(--warning);font-size:.82em;margin-top:.5rem;">{{filterPreviewErr}}</div>
-          </div>
-        </div>
-
-        <!-- ── Sub-tab: Calibration ── -->
-        <div v-if="audioSubTab==='calibration'">
-          <div class="card">
-            <div class="section-title">{{t('cal_title')}}</div>
-            <div v-if="audioConf.input_channels < 2" style="opacity:.6;padding:1rem;">
-              {{t('cal_need_2ch')}}
-            </div>
-            <div v-else>
-              <div v-if="audioConf.cal_date" style="margin-bottom:1rem;">
-                <div>{{t('audio_last_cal')}} : <strong>{{ audioConf.cal_date?.split('T')[0] }}</strong></div>
-                <div style="font-size:.85em;opacity:.7;">
-                  CH0: gain ×{{ audioConf.cal_gain_ch0 }} &nbsp;|&nbsp; CH1: gain ×{{ audioConf.cal_gain_ch1 }}
-                </div>
-                <div v-if="calExpired" style="color:var(--warning);font-size:.85em;margin-top:.3rem;">
-                  {{t('cal_expired')}}
-                </div>
-              </div>
-              <div v-else style="color:var(--warning);margin-bottom:1rem;">
-                {{t('cal_not_done')}}
-              </div>
-              <div v-if="!calRunning && !calResult">
-                <p style="font-size:.85em;opacity:.8;margin-bottom:.8rem;">{{t('cal_instructions')}}</p>
-                <button class="btn-accent" @click="startCalibration">{{t('cal_start')}}</button>
-              </div>
-              <div v-if="calRunning" style="text-align:center;padding:1rem;">
-                <div class="spinner" style="margin:0 auto .5rem;"></div>
-                <div>{{t('cal_capturing')}}</div>
-              </div>
-              <div v-if="calResult" class="card" style="background:var(--bg-card2);">
-                <table style="width:100%;font-size:.85em;margin-bottom:.8rem;">
-                  <tr><th>{{t('audio_channel')}}</th><th>RMS</th><th>{{t('cal_gain')}}</th></tr>
-                  <tr>
-                    <td>{{t('audio_ch0')}}</td>
-                    <td>{{ calResult.rms_ch0_db }} dBFS</td>
-                    <td>×{{ calResult.gain_ch0 }}</td>
-                  </tr>
-                  <tr>
-                    <td>{{t('audio_ch1')}}</td>
-                    <td>{{ calResult.rms_ch1_db }} dBFS</td>
-                    <td>×{{ calResult.gain_ch1 }}</td>
-                  </tr>
-                </table>
-                <div :style="{ color: calResult.status === 'warning' ? 'var(--warning)' : 'var(--accent)' }">
-                  {{ calResult.message_key ? t(calResult.message_key) : (calResult.message || '') }}
-                </div>
-                <div style="display:flex;gap:.5rem;margin-top:.8rem;">
-                  <button class="btn-accent" @click="applyCalibration">{{t('cal_apply')}}</button>
-                  <button class="btn-outline" @click="calResult=null">{{t('cal_retry')}}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── Sub-tab: Adaptive Gain ── -->
-        <div v-if="audioSubTab==='adaptive'">
-          <div class="card">
-            <div class="section-title">{{t('ag_title')}}</div>
-            <p style="font-size:.78rem;color:var(--text-muted);margin:0 0 .8rem 0;">{{t('ag_desc')}}</p>
-
-            <div class="set-row"><label class="set-check">
-              <input type="checkbox" v-model="agConf.enabled" data-testid="settings-audio-enabled"> {{t('ag_enabled')}}
-            </label></div>
-
-            <div v-if="agConf.enabled">
-              <div class="set-row"><label class="set-check">
-                <input type="checkbox" v-model="agConf.observer_only" data-testid="settings-audio-observer-only"> {{t('ag_observer')}}
-              </label></div>
-
-              <div class="set-row">
-                <span class="set-label">{{t('ag_mode')}}</span>
-                <select v-model="agConf.mode" style="padding:.3rem;border-radius:.3rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);" data-testid="settings-audio-mode">
-                  <option value="conservative">{{t('ag_conservative')}}</option>
-                  <option value="balanced">{{t('ag_balanced')}}</option>
-                  <option value="night">{{t('ag_night')}}</option>
-                </select>
-              </div>
-
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0;">
-                <div class="set-row"><span class="set-label">{{t('ag_min')}}</span>
-                  <input type="number" v-model.number="agConf.min_db" min="-24" max="0" step="1" style="width:60px;" class="set-input" data-testid="settings-audio-min-db"> dB</div>
-                <div class="set-row"><span class="set-label">{{t('ag_max')}}</span>
-                  <input type="number" v-model.number="agConf.max_db" min="0" max="24" step="1" style="width:60px;" class="set-input" data-testid="settings-audio-max-db"> dB</div>
-                <div class="set-row"><span class="set-label">{{t('ag_target')}}</span>
-                  <input type="number" v-model.number="agConf.target_floor_dbfs" min="-80" max="-10" step="1" style="width:60px;" class="set-input" data-testid="settings-audio-target-floor-dbfs"> dBFS</div>
-                <div class="set-row"><span class="set-label">{{t('ag_clip_guard')}}</span>
-                  <input type="number" v-model.number="agConf.clip_guard_dbfs" min="-12" max="0" step="0.5" style="width:60px;" class="set-input" data-testid="settings-audio-clip-guard-dbfs"> dBFS</div>
-                <div class="set-row"><span class="set-label">{{t('ag_interval')}}</span>
-                  <input type="number" v-model.number="agConf.update_interval_s" min="2" max="120" step="1" style="width:60px;" class="set-input" data-testid="settings-audio-update-interval-s"> s</div>
-                <div class="set-row"><span class="set-label">{{t('ag_hold')}}</span>
-                  <input type="number" v-model.number="agConf.activity_hold_s" min="0" max="120" step="1" style="width:60px;" class="set-input" data-testid="settings-audio-activity-hold-s"> s</div>
-              </div>
-
-              <details style="margin:.6rem 0 0 0;">
-                <summary style="cursor:pointer;font-size:.78rem;font-weight:600;opacity:.8;">{{t('ag_advanced')}}</summary>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0;">
-                  <div class="set-row"><span class="set-label">{{t('ag_step_up')}}</span>
-                    <input type="number" v-model.number="agConf.step_up_db" min="0.1" max="6" step="0.1" style="width:60px;" class="set-input" data-testid="settings-audio-step-up-db"> dB</div>
-                  <div class="set-row"><span class="set-label">{{t('ag_step_down')}}</span>
-                    <input type="number" v-model.number="agConf.step_down_db" min="0.1" max="6" step="0.1" style="width:60px;" class="set-input" data-testid="settings-audio-step-down-db"> dB</div>
-                  <div class="set-row"><span class="set-label">{{t('ag_history')}}</span>
-                    <input type="number" v-model.number="agConf.history_s" min="5" max="300" step="5" style="width:60px;" class="set-input" data-testid="settings-audio-history-s"> s</div>
-                  <div class="set-row"><span class="set-label">{{t('ag_noise_pct')}}</span>
-                    <input type="number" v-model.number="agConf.noise_percentile" min="1" max="50" step="1" style="width:60px;" class="set-input" data-testid="settings-audio-noise-percentile"> %</div>
-                </div>
-              </details>
-            </div>
-          </div>
-
-          <div class="card" v-if="agConf.enabled">
-            <div class="section-title">{{t('ag_state')}}
-              <button class="btn-outline" style="font-size:.72rem;margin-left:.5rem;" @click="loadAgState">{{t('db_refresh')}}</button>
-            </div>
-            <div v-if="agState" style="display:grid;grid-template-columns:1fr 1fr;gap:.4rem;font-size:.82rem;">
-              <div>{{t('ag_noise_floor')}} : <strong>{{agState.noise_floor_dbfs ?? '—'}} dBFS</strong></div>
-              <div>{{t('ag_activity')}} : <strong>{{agState.activity_dbfs ?? '—'}} dBFS</strong></div>
-              <div>{{t('ag_peak')}} : <strong :style="{color: agState.peak_dbfs > -3 ? 'var(--danger)' : 'inherit'}">{{agState.peak_dbfs ?? '—'}} dBFS</strong></div>
-              <div>{{t('ag_recommended')}} : <strong style="color:var(--accent);">{{agState.recommended_gain_db ?? 0}} dB</strong></div>
-              <div>{{t('ag_current_gain')}} : <strong>{{agState.current_gain_db ?? 0}} dB</strong></div>
-              <div>{{t('ag_reason')}} : <strong>{{t('ag_' + (agState.reason || 'init')) || agState.reason}}</strong></div>
-            </div>
-            <div v-else style="font-size:.82em;opacity:.5;">{{t('ag_not_enough')}}</div>
-          </div>
-        </div>
-
-        <!-- ── Sub-tab: Monitoring ── -->
-        <div v-if="audioSubTab==='monitoring'">
-          <div class="card">
-            <div class="section-title">{{t('audio_levels')}}
-              <button class="btn-outline" style="margin-left:.5rem;font-size:.75em;"
-                      @click="audioMonitoring ? stopMonitor() : startMonitor()">
-                {{ audioMonitoring ? t('audio_stop') : t('audio_start') }}
-              </button>
-            </div>
-            <div v-if="!audioMonitoring" style="opacity:.6;padding:1rem;text-align:center;">
-              {{t('audio_click_start')}}
-            </div>
-            <div v-else style="display:flex;gap:2rem;justify-content:center;padding:1rem;">
-              <div v-for="ch in (audioConf.input_channels === 2 ? [0,1] : [0])" :key="ch"
-                   style="text-align:center;">
-                <div style="font-size:.8em;opacity:.7;margin-bottom:.3rem;">CH{{ ch }}</div>
-                <div style="width:40px;height:200px;background:var(--bg-card2);border-radius:4px;position:relative;overflow:hidden;margin:0 auto;">
-                  <div :style="{
-                    position:'absolute', bottom:0, left:0, right:0,
-                    height: Math.max(0, Math.min(100, (60 + monitorLevels['ch'+ch+'_rms_db']) / 60 * 100)) + '%',
-                    background: monitorLevels['clipping_ch'+ch] ? '#e53e3e' :
-                                monitorLevels['ch'+ch+'_rms_db'] > -12 ? '#dd6b20' :
-                                monitorLevels['ch'+ch+'_rms_db'] > -18 ? '#38a169' : '#4299e1',
-                    transition: 'height .3s, background .3s',
-                    borderRadius: '0 0 4px 4px'
-                  }"></div>
-                  <div style="position:absolute;left:0;right:0;bottom:70%;border-top:1px dashed rgba(56,161,105,.5);"></div>
-                  <div style="position:absolute;left:0;right:0;bottom:80%;border-top:1px dashed rgba(56,161,105,.5);"></div>
-                </div>
-                <div style="font-size:.78em;margin-top:.3rem;">
-                  {{ monitorLevels['ch'+ch+'_rms_db']?.toFixed(1) || '-60' }} dB
-                </div>
-                <div v-if="monitorLevels['clipping_ch'+ch]"
-                     style="color:#e53e3e;font-size:.7em;font-weight:bold;">CLIP</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="section-title">{{t('audio_test')}}</div>
-            <button class="btn-accent" @click="testAudio" :disabled="audioTesting">
-              {{ audioTesting ? '...' : t('audio_test_btn') }}
-            </button>
-            <div v-if="audioTestImg" style="margin-top:.8rem;">
-              <img :src="audioTestImg" style="width:100%;border-radius:6px;border:1px solid var(--border);"
-                   alt="Spectrogram test">
-            </div>
-          </div>
-        </div>
-
+      </div>

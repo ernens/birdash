@@ -19,32 +19,13 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { spawn } = require('child_process');
-const path = require('path');
+const { startStation } = require('./helpers/station');
 
 const PORT = 17475;  // distinct from server.test.js (17474) to avoid collision
-let serverProc = null;
+let station = null;
 
-before(async () => {
-  serverProc = spawn('node', [path.join(__dirname, '..', 'server', 'server.js')], {
-    env: { ...process.env, BIRDASH_PORT: String(PORT) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Server startup timeout')), 8000);
-    let stderr = '';
-    serverProc.stderr.on('data', c => { stderr += c; });
-    serverProc.stdout.on('data', (data) => {
-      if (data.toString().includes('API')) { clearTimeout(timeout); resolve(); }
-    });
-    serverProc.on('error', (err) => { clearTimeout(timeout); reject(err); });
-    serverProc.on('exit', (code) => {
-      if (code !== null && code !== 0) { clearTimeout(timeout); reject(new Error(`Exit ${code}: ${stderr}`)); }
-    });
-  });
-});
-
-after(() => { if (serverProc) serverProc.kill('SIGTERM'); });
+before(async () => { station = await startStation(PORT); });
+after(() => station && station.stop());
 
 function get(reqPath) {
   return new Promise((resolve, reject) => {
@@ -89,7 +70,8 @@ const ENDPOINTS = [
   // Audio
   '/api/audio-device',
   '/api/audio/config',
-  '/api/audio/adaptive-gain/state',
+  '/api/audio/devices',
+  '/api/audio/boost',
   // Favorites / purge
   '/api/favorites',
   '/api/favorites/stats',

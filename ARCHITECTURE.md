@@ -126,7 +126,7 @@ The engine was originally a single 1631-line `engine.py`. It has been split into
 | File | Concern |
 |---|---|
 | `engine/engine.py` | `BirdEngine` class · process loop · `_should_throttle` · `_check_model_change` · `main()` · re-exports |
-| `engine/audio.py` | `read_audio` · sound-level monitor (`compute_sound_level`, `record_sound_level`) · `apply_adaptive_gain` · `load_audio_config` · `apply_filters` · `split_signal` |
+| `engine/audio.py` | `read_audio` · sound-level monitor (`compute_sound_level`, `record_sound_level`) · `load_audio_config` · `apply_filters` · `split_signal` |
 | `engine/models.py` | `load_labels` · `load_language` · `create_interpreter` · `MDataModel` · `BirdNETv1Model` · `BirdNETModel` · `PerchModel` · `get_model` factory |
 | `engine/clips.py` | `_generate_clip_spectrogram` · `extract_clip` |
 | `engine/birdweather.py` | `upload_to_birdweather` (FLAC + per-detection POST) |
@@ -144,58 +144,45 @@ Continuous recording via `arecord` using ALSA `dsnoop` (shared mic access). Conf
 
 - **Device**: auto-detected USB audio interface (`device_id`)
 - **Format**: S16_LE (16-bit signed little-endian)
-- **Channels**: configurable (default 2, mono conversion in engine)
-- **Sample rate**: configurable (default 48000 Hz)
-- **Duration**: 45 seconds per file
+- **Channels**: those of the microphone (the engine averages them)
+- **Sample rate**: 48000 Hz when the microphone supports it
+- **Duration**: `RECORDING_LENGTH` in birdnet.conf (default 45 s)
 
-#### 2. Adaptive Gain (`apply_adaptive_gain`)
+The device is always `birdash`, described in `~/.asoundrc`: `dsnoop` (shared access) → `softvol` (the *Boost* volume) → `plug`. `server/lib/microphone.js` writes that file when the microphone changes and restarts the recorder.
 
-Software gain based on ambient noise floor estimation. Fetched from the birdash API (`/api/audio/adaptive-gain`). Configuration in `config/adaptive_gain.json`:
-
-- **Noise floor estimation**: running average of quiet periods
-- **Clip guard**: prevents digital clipping from over-amplification
-- **Activity hold**: maintains gain during bird vocalization
-- **Observer mode**: monitors levels without applying gain (for calibration)
-- **Apply mode**: actively adjusts gain in real-time
-
-Returns `(gained_samples, gain_db)`. If disabled or in observer mode, returns samples unchanged.
-
-#### 3. Highpass Filter
+#### 2. Highpass Filter
 
 4th-order Butterworth highpass via `scipy.signal`. Removes low-frequency noise (traffic rumble, wind, HVAC).
 
 - **Configurable**: `highpass_enabled`, `highpass_cutoff_hz` (50-300 Hz range)
 - **Default cutoff**: 100 Hz
 
-#### 4. Lowpass Filter
+#### 3. Lowpass Filter
 
 4th-order Butterworth lowpass via `scipy.signal`. Removes high-frequency noise above bird vocalization range.
 
 - **Configurable**: `lowpass_enabled`, `lowpass_cutoff_hz` (4000-15000 Hz range)
 - **Default cutoff**: 10000 Hz
 
-#### 5. Noise Reduction (two modes, mutually exclusive)
+#### 4. Noise Reduction
 
-**Noise Profile Subtraction** (preferred when configured):
-- User records 5 seconds of ambient noise (highway, HVAC, etc.)
-- Profile stored as `config/noise_profile.wav`
-- Uses `noisereduce` library with `y_noise` parameter for targeted spectral subtraction
-- `prop_decrease` controls strength (0.0-1.0, default 0.5)
+Stationary spectral gating via `noisereduce`, which estimates the steady noise from the recording itself.
+
+- **Configurable**: `denoise_enabled` (off by default), `denoise_strength`
 - `stationary=True`, `n_fft=1024`, `hop_length=256`
-- Falls back to auto-denoise on error
+- Off by default because it did not help in tests with real recordings: no clear difference on clear songs, and mostly lower scores on faint ones
 
-**Auto Denoise** (fallback):
-- Stationary spectral gating via `noisereduce` without a reference noise profile
-- Same FFT parameters, estimates noise profile from the signal itself
-
-#### 6. RMS Normalization
+#### 5. RMS Normalization
 
 Normalizes audio to a target RMS level for consistent model input.
 
 - **Configurable**: `rms_normalize`, `rms_target` (default 0.05)
 - Skipped if signal RMS is near zero (silence)
+- Only matters to Perch: BirdNET gives the same scores whatever the volume
 
-#### 7. Dual-Model Inference
+All of these apply to what the models hear. Clips are cut from the untouched recording. Settings are read again for each recording.
+
+#### 6. Dual-Model Inference
 
 Both models run on every file. Results are merged into `detections` with a `Model` column:
 
@@ -229,7 +216,7 @@ State is two in-memory dicts on the engine instance (`_throttle_last`, `_throttl
 
 Companion script `scripts/cleanup_throttle.py` applies the same rule retroactively to historical rows. Backs up `birds.db` via the SQLite online `.backup` API, **moves** (not deletes) matching mp3 + .mp3.png to a quarantine directory on the same filesystem (instant rename, no extra space needed), then deletes the rows in batches. `--dry-run` by default; `--apply` prompts unless `--yes`. Defaults to **yesterday** as upper bound — never touches today's incoming detections. Skips files referenced by ≥ 1 kept row (BirdNET sometimes emits multiple rows per chunk sharing the same File_Name).
 
-#### 8. Post-Processing (async, non-blocking)
+#### 7. Post-Processing (async, non-blocking)
 
 - MP3 extraction of detection clips
 - Spectrogram PNG generation
@@ -415,7 +402,7 @@ scrape_configs:
 
 ### Sound-level monitor
 
-The Python engine writes one reading per processed WAV into `config/sound_level.json` via `compute_sound_level()` + `record_sound_level()` helpers in `engine.py`. Values are computed on the *raw* signal before adaptive gain / filters, so the metric reflects the microphone's actual capture, not the post-processed chain.
+The Python engine writes one reading per processed WAV into `config/sound_level.json` via `compute_sound_level()` + `record_sound_level()` helpers in `engine.py`. Values are computed on the *raw* signal, before any cleaning, so the metric reflects the microphone's actual capture, not the post-processed chain.
 
 Schema:
 ```json
@@ -559,7 +546,7 @@ Directory: `server/routes/`
 
 | File | Purpose | Key Endpoints |
 |------|---------|--------------|
-| `audio.js` (+ `audio/` subdir, 8 modules) | Thin dispatcher delegating to `audio/_helpers`, `streaming`, `devices`, `profiles`, `calibration`, `monitoring`, `adaptive_gain`, `noise_profile`. Refactored from a single 1094-line file in v1.36 — each sub-module fits in one screen | `/api/audio/devices`, `/api/audio/adaptive-gain`, `/api/audio-stream`, `/api/audio/monitor`, `/api/audio/profiles`, `/api/audio/calibration/*`, `/api/audio/noise-profile/*`, `/api/audio/boost`, `/api/audio/test`, `/api/audio/filter-preview`, `/api/live-stream`, `/api/live-pcm` |
+| `audio.js` (+ `audio/` subdir) | Dispatcher for `audio/streaming`, `audio/sound` (microphone, volume, cleaning, preview) and `audio/monitor` (live level) | `/api/audio/devices`, `/api/audio/microphone`, `/api/audio/boost`, `/api/audio/config`, `/api/audio/filter-preview`, `/api/audio/monitor`, `/api/audio-stream`, `/api/live-stream`, `/api/live-pcm` |
 | `setup.js` | Setup wizard backend (status detection, hardware profile, batch-apply). Does not restart services — caller decides when | `/api/setup/status`, `/api/setup/hardware-profile`, `/api/setup/complete` |
 | `backup.js` | Backup settings, connection test, schedule, eBird export | `/api/backup-config`, `/api/backup-test`, `/api/backup-run`, `/api/backup-history` |
 | `bug-report.js` | In-app bug reporting via GitHub Issues API | `/api/bug-report` |
@@ -583,10 +570,10 @@ Directory: `server/lib/`
 | File | Purpose |
 |------|---------|
 | `aggregates.js` | Pre-aggregated statistics tables (daily, monthly, species, hourly). Full rebuild on startup, incremental refresh every 5 min. |
-| `adaptive-gain.js` | Adaptive software gain algorithm: noise floor estimation, clip guard, activity hold. Extracted from audio.js for testability. |
 | `alerts.js` | Background alert monitoring (temperature, disk, service health). 60s check interval, 10-min cooldown per alert type. |
 | `alert-i18n.js` | Alert message translations (4 languages). Extracted from alerts.js for separation of concerns. |
 | `config.js` | `birdnet.conf` parser/writer, settings validators, `execCmd` helper, `readJsonFile`, `APPRISE_BIN`, `ALLOWED_SERVICES`. |
+| `microphone.js` | Lists the microphones, tells which one is in use, switches to another (writes `~/.asoundrc`, restarts the recorder) and sets its volume. Shared by Settings → Audio and the setup wizard. |
 | `db.js` | Database bootstrap: opens `birds.db` (read + write connections), `birdash.db`, `taxonomy.db`. Creates tables, indexes, views. Exports all DB handles. |
 | `ebird-frequency.js` | eBird regional frequency data for rarity determination. Replaces naive "3 local observations" heuristic. |
 | `local-date.js` | Locale-aware date string helper (`localDateStr()`). Used by aggregates for timezone-correct "today". |
@@ -1368,7 +1355,8 @@ Audio device and filter configuration:
 
 ```json
 {
-  "device_id": "plughw:CARD=Micro,DEV=0",
+  "device_id": "birdash",
+  "device_name": "USB Microphone",
   "input_channels": 2,
   "capture_sample_rate": 48000,
   "highpass_enabled": true,
@@ -1377,37 +1365,10 @@ Audio device and filter configuration:
   "lowpass_cutoff_hz": 10000,
   "denoise_enabled": false,
   "denoise_strength": 0.5,
-  "noise_profile_enabled": false,
-  "noise_profile_path": "config/noise_profile.wav",
   "rms_normalize": false,
   "rms_target": 0.05
 }
 ```
-
-### audio_profiles.json
-
-Path: `config/audio_profiles.json`
-
-6 built-in environment profiles + custom profiles. Each profile pre-sets filter parameters for a specific environment:
-
-| Profile | Use Case |
-|---------|----------|
-| Garden | Default suburban setup |
-| Forest | Quiet woodland, minimal filtering |
-| Roadside | Heavy highpass to cut traffic |
-| Urban | Aggressive filtering for city noise |
-| Night | Optimized for nocturnal species |
-| Test | All filters disabled for debugging |
-
-### adaptive_gain.json
-
-Path: `config/adaptive_gain.json`
-
-Adaptive software gain configuration:
-- Noise floor estimation parameters
-- Clip guard threshold
-- Activity hold duration
-- Observer vs apply mode toggle
 
 ### detection_rules.json
 
@@ -1444,5 +1405,4 @@ Loaded both server-side (by `db.js` via `require()`) and client-side (as global 
 | `config/stations.json` | Multi-station comparison configuration |
 | `config/ebird-frequency.json` | Cached eBird regional frequency data |
 | `config/digest.json` | Weekly digest idempotency state (lastSentAt) |
-| `config/noise_profile.wav` | Recorded ambient noise for spectral subtraction |
 | `engine/config.toml` | Engine-specific TOML configuration |

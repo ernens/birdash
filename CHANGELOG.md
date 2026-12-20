@@ -2,6 +2,33 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.67.0] — 2026-12-20
+
+### Removed — audio settings that did nothing, or did not help
+
+- *Multi-channel strategy*, *inter-channel calibration* and *window overlap* are gone from **Settings → Audio**: the engine never read them. It averages the channels, and the real overlap is in **Settings → Detection**.
+- *Adaptive normalisation* never received any sound while the station was recording, so its gain stayed at 0.
+- The *recorded noise profile* is gone. Whatever sang during its five seconds was then treated as noise in every recording. Stations that used one now have noise reduction off.
+- *Audio profiles* are gone too: without the settings above, they only changed two filters.
+- The files of these features move to `config/local/before-019/`.
+
+### Changed — Settings → Audio
+
+- One page in plain words instead of five sub-tabs: microphone, sound received, sound cleaning, before and after.
+- Everything goes through *Save* and *Cancel*, including the microphone and its volume. They used to apply at once, or not at all.
+- The page says whether the sound received is good, too weak, distorted or missing.
+- Before and after: the pictures come from the latest recording and the engine's own filters. They used to show a noise reduction other than the one in use.
+- One switch for noise reduction, off by default. In tests with real recordings it made no clear difference on clear songs, and mostly lowered the scores of faint ones.
+
+### Fixed
+
+- The microphone in use was not shown as selected. Choosing it, or another one, removed the volume control.
+- Changing the microphone now restarts the recorder, and the page says so if that fails. The setup wizard switches microphone the same way, instead of taking it away from live listening.
+- The volume of the microphone could not be set below 0 dB: the command was refused.
+- A value the engine cannot use, such as a filter at 48 kHz, is now refused instead of being saved.
+- The sound level was missing when the page was opened directly, and the live level kept the microphone open after leaving the tab.
+- `npm test` wrote into the settings and the databases of the station it ran on. It now runs on a throwaway copy.
+
 ## [1.66.0] — 2026-12-20
 
 ### Removed — the eBird filter for Perch
