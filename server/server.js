@@ -250,6 +250,7 @@ _weeklyDigest.startWeeklyDigestCron(db, parseBirdnetConf);
 // only the Settings → Services toggle enables it. Reads
 // AUDIO_RETENTION_DAYS and PURGE_THRESHOLD from birdnet.conf when present.
 _autoPurge.start(db, dbWrite, parseBirdnetConf, SONGS_DIR);
+_backupRoutes.start();
 // MQTT publisher: opt-in (MQTT_ENABLED=1), publishes detections to a broker
 _mqttPublisher.start(db, parseBirdnetConf);
 // Prometheus metrics: lazily refreshed on each scrape of /metrics

@@ -109,7 +109,7 @@ function withLock(absPath, fn) {
 
 // ── Atomic write helper ─────────────────────────────────────────────────────
 
-async function _atomicWrite(absPath, content) {
+async function _atomicWrite(absPath, content, mode = 0o644) {
   const dir  = path.dirname(absPath);
   const base = path.basename(absPath);
   const tmp  = path.join(
@@ -118,7 +118,7 @@ async function _atomicWrite(absPath, content) {
   );
   let fd = null;
   try {
-    fd = await fsp.open(tmp, 'w', 0o644);
+    fd = await fsp.open(tmp, 'w', mode);
     await fd.writeFile(content);
     // Force the data + metadata to disk before rename, so a power loss
     // between rename and the actual block write can't leave a 0-byte file.
@@ -165,6 +165,7 @@ class StaleEtagError extends Error {
  * @param {(raw: string) => any} [opts.parser=JSON.parse]
  * @param {(value: any) => string} [opts.serializer]
  * @param {*} [opts.defaultValue={}] - used when the file is missing
+ * @param {number} [opts.mode=0o644] - permissions of the written file
  * @param {string} [opts.label='updateConfig'] - log label, e.g. the route name
  * @param {string} [opts.ifMatch] - etag from a previous GET; if it doesn't
  *   match the current file etag, throws StaleEtagError without writing.
@@ -242,7 +243,7 @@ async function updateConfig(filePath, mutator, validator = null, opts = {}) {
     let serialized;
     try {
       serialized = serializer(next);
-      await _atomicWrite(abs, serialized);
+      await _atomicWrite(abs, serialized, opts.mode);
     } catch (err) {
       console.error(`[safe-config] ${label} ${base} WRITE FAILED in ${Date.now()-t0}ms: ${err.message}`);
       throw err;

@@ -491,32 +491,18 @@ function handle(req, res, pathname, ctx) {
   }
 
   // ── Route : GET /api/backup-status ────────────────────────────────────────────
+  // Summary for the Supervision page, taken from the last backup that ended.
   if (req.method === 'GET' && pathname === '/api/backup-status') {
-    (async () => {
-      try {
-        const bkpCfg = readJsonFile(path.join(PROJECT_ROOT, 'config', 'backup.json')) || {};
-        const dest = bkpCfg.destination || 'local';
-        const schedule = bkpCfg.schedule || 'manual';
-        const lastRun = bkpCfg.lastRun || null;
-        const lastStatus = bkpCfg.lastStatus || null;
-
-        // Check mount for NFS/SMB destinations
-        let mounted = null;
-        if (dest === 'nfs' || dest === 'smb') {
-          const mountPath = (dest === 'nfs' && bkpCfg.nfs && bkpCfg.nfs.mountPoint) || '/mnt/backup';
-          try { await execCmd('mountpoint', ['-q', mountPath]); mounted = true; } catch { mounted = false; }
-        }
-
-        // Use cached backup size (du on NFS can take 30s+)
-        const backupSize = bkpCfg.lastBackupSize || null;
-
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ destination: dest, schedule, lastRun, lastStatus, mounted, backupSize }));
-      } catch(e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: e.message }));
-      }
-    })();
+    try {
+      const cfg = require('../lib/backup/config').read();
+      const last = require('../lib/backup/engine').readHistory().pop() || {};
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ destination: cfg.destination, schedule: cfg.schedule, lastRun: last.endedAt || null,
+        lastStatus: last.status || null, lastLabel: last.label || null, backupSize: last.bytes || null }));
+    } catch(e) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: e.message }));
+    }
     return true;
   }
 

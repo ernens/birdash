@@ -2,6 +2,28 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.62.0] — 2026-12-20
+
+### Changed — backup rebuilt
+
+- **The backup page is simpler**: where, what, when, and the result of the last backup at the top. The *Save* button of the settings now covers it; it stayed grey whatever you changed on that page.
+- **Test the connection** writes a small file at the destination, reads it back and deletes it, with the same tools as the backup. Each failure is explained: wrong password, unknown share, no right to write, server asleep, no disk plugged in.
+- **Passwords and secret keys are encrypted** on the station (AES-256-GCM) and never sent back to the browser. Those already saved are encrypted at the first start. The key is not part of the backups.
+- **Dated copies.** Each backup keeps its own archive of the detections and of the settings: the most recent ones (30 by default), plus one per month for a year. There used to be a single copy, replaced every night, and the *retention* setting did nothing.
+- SMB, SFTP, WebDAV and S3 now go through `rclone`, installed by the update. Other S3 services than Amazon can be used.
+- Backups are started by the server. The crontab entries of the previous version are removed.
+- An alert is sent when a backup fails.
+
+### Fixed
+
+- **A failed backup could be shown as successful**: full destination, database not copied, recordings not sent. Every part is now checked, and a failure never replaces an earlier copy.
+- **The engine's settings were never saved** (`config.toml`, species lists): they were looked for in a folder that does not exist.
+- **Empty folders belonging to others were deleted** at the destination.
+- Without its USB disk, the backup silently filled the station's own card. It now refuses to start.
+- An NFS backup could write to another server mounted at the same place.
+- Passwords were visible in the list of running programs, and copied in clear into the backup.
+- **Settings:** when saving failed, the *Save* button stayed disabled until the page was reloaded. The *Default* button no longer shows on the backup tab, as it resets the detection settings.
+
 ## [1.61.0] — 2026-12-19
 
 ### Changed — one confidence threshold, set once

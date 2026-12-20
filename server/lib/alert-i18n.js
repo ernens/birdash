@@ -6,6 +6,8 @@
 
 const ALERT_I18N = {
   en: {
+    backup_failed_title: '💾 BIRDASH — Backup failed',
+    backup_failed_body: (dest, why) => `The last backup to ${dest} failed: ${why}. See Settings → Backup.`,
     temp_crit_title:   '🔥 BIRDASH — Critical temperature!',
     temp_crit_body:    (temp, th) => `Temperature: ${temp}°C (threshold: ${th}°C). Risk of thermal throttling or shutdown.`,
     temp_warn_title:   '🌡️ BIRDASH — High temperature',
@@ -36,6 +38,8 @@ const ALERT_I18N = {
     bird_rare_body:    (species, total, conf) => `Rare visitor: ${species} detected (${total} record${total>1?'s':''} total, ${conf}% confidence)`,
   },
   fr: {
+    backup_failed_title: '💾 BIRDASH — Échec de la sauvegarde',
+    backup_failed_body: (dest, why) => `La dernière sauvegarde vers ${dest} a échoué : ${why}. Voir Configuration → Sauvegarde.`,
     temp_crit_title:   '🔥 BIRDASH — Température critique !',
     temp_crit_body:    (temp, th) => `Température : ${temp}°C (seuil : ${th}°C). Risque de ralentissement thermique ou d'arrêt.`,
     temp_warn_title:   '🌡️ BIRDASH — Température élevée',
@@ -66,6 +70,8 @@ const ALERT_I18N = {
     bird_rare_body:    (species, total, conf) => `Visiteur rare : ${species} détecté (${total} observation${total>1?'s':''} au total, confiance ${conf}%)`,
   },
   de: {
+    backup_failed_title: '💾 BIRDASH — Sicherung fehlgeschlagen',
+    backup_failed_body: (dest, why) => `Die letzte Sicherung nach ${dest} ist fehlgeschlagen: ${why}. Siehe Einstellungen → Sicherung.`,
     temp_crit_title:   '🔥 BIRDASH — Kritische Temperatur!',
     temp_crit_body:    (temp, th) => `Temperatur: ${temp}°C (Schwellenwert: ${th}°C). Risiko einer thermischen Drosselung oder Abschaltung.`,
     temp_warn_title:   '🌡️ BIRDASH — Hohe Temperatur',
@@ -96,6 +102,8 @@ const ALERT_I18N = {
     bird_rare_body:    (species, total, conf) => `Seltener Besucher: ${species} entdeckt (${total} Eintrag${total>1?'e':''} insgesamt, ${conf}% Konfidenz)`,
   },
   nl: {
+    backup_failed_title: '💾 BIRDASH — Back-up mislukt',
+    backup_failed_body: (dest, why) => `De laatste back-up naar ${dest} is mislukt: ${why}. Zie Instellingen → Back-up.`,
     temp_crit_title:   '🔥 BIRDASH — Kritieke temperatuur!',
     temp_crit_body:    (temp, th) => `Temperatuur: ${temp}°C (drempel: ${th}°C). Risico op thermische beperking of uitschakeling.`,
     temp_warn_title:   '🌡️ BIRDASH — Hoge temperatuur',

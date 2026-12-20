@@ -65,7 +65,7 @@
           <span v-if="saving">…</span>
           <span v-else>{{t('set_save')}}<span v-if="isDirty" style="margin-left:.4em;color:var(--accent, #4a9eff);font-size:1.15em;line-height:1;">●</span></span>
         </button>
-        <button class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('set_defaults')}}</button>
+        <button v-if="activeTab !== 'backup'" class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('set_defaults')}}</button>
         <span v-if="saveMsg" class="save-msg" :class="saveErr ? 'save-err' : 'save-ok'" data-testid="settings-save-msg">{{saveMsg}}</span>
       </div>
 
@@ -475,202 +475,126 @@ const app = createApp({
       testingApprise.value = false;
     }
 
-    // ── Backup configuration ──────────────────────────────────────
-    const bkp = reactive({
-      destination: 'local', content: ['all'], schedule: 'manual', scheduleTime: '02:00', retention: 30,
-      local: { path: '/mnt/backup' },
-      smb: { host: '', share: '', user: '', pass: '', remotePath: '/birdash-backup' },
-      nfs: { host: '', exportPath: '', mountPoint: '/mnt/nfs-backup', remotePath: '/birdash-backup' },
-      sftp: { host: '', port: 22, user: '', pass: '', remotePath: '/birdash-backup' },
-      s3: { bucket: '', region: 'eu-west-1', accessKey: '', secretKey: '', remotePath: 'birdash-backup' },
-      gdrive: { folderId: '' },
-      webdav: { url: '', user: '', pass: '', remotePath: '/birdash-backup' },
-      lastRun: null, lastStatus: null,
-    });
-    const savingBkp = ref(false);
-    const runningBkp = ref(false);
-    const bkpProgress = reactive({ state: 'idle', percent: 0, step: '', detail: '', startedAt: null, updatedAt: null });
+    // ── Backup ────────────────────────────────────────────────────
+    // `bkp` is the form. Passwords never come back from the station: an empty
+    // field with hasSecret means "one is stored, keep it".
+    const bkp = reactive({ destination: 'local', content: [], schedule: 'manual', scheduleTime: '02:00', weekday: 0, keep: 30, audioUntil: '' });
+    const bkpLoaded = ref(false);
+    const bkpSnapshot = ref('');
+    const bkpDirty = computed(() => bkpLoaded.value && JSON.stringify(bkp) !== bkpSnapshot.value);
+    const bkpError = ref(null);       // { code, field, detail }
+    const bkpTest = ref(null);        // result of the last connection test
+    const bkpTesting = ref(false);
+    const bkpStarting = ref(false);
+    const bkpProgress = ref({ state: 'idle' });
+    const bkpHistory = ref([]);
+    const bkpNext = ref(null);
     let _bkpPollTimer = null;
 
-    const backupDests = [
-      { value: 'local', icon: 'disc', labelKey: 'set_backup_dest_local' },
-      { value: 'smb', icon: 'monitor', labelKey: 'set_backup_dest_smb' },
-      { value: 'nfs', icon: 'folder', labelKey: 'set_backup_dest_nfs' },
-      { value: 'sftp', icon: 'lock', labelKey: 'set_backup_dest_sftp' },
-      { value: 's3', icon: 'cloud', labelKey: 'set_backup_dest_s3' },
-      { value: 'gdrive', icon: '📎', labelKey: 'set_backup_dest_gdrive' },
-      { value: 'webdav', icon: '🌐', labelKey: 'set_backup_dest_webdav' },
+    const backupGroups = [
+      { labelKey: 'bkp_grp_nas',   dests: ['smb', 'nfs', 'sftp'] },
+      { labelKey: 'bkp_grp_local', dests: ['local'] },
+      { labelKey: 'bkp_grp_cloud', dests: ['webdav', 's3', 'gdrive'] },
     ];
+    const backupFields = {
+      local:  [['path', '/media/usb/birdash']],
+      smb:    [['host', '192.168.1.10'], ['share', 'Backups'], ['user', ''], ['pass', '', 'password'], ['remotePath', 'birdash-backup']],
+      nfs:    [['host', '192.168.1.10'], ['exportPath', '/volume1/Backups'], ['remotePath', 'birdash-backup']],
+      sftp:   [['host', 'nas.example.com'], ['port', '22', 'number'], ['user', ''], ['pass', '', 'password'], ['remotePath', 'birdash-backup']],
+      webdav: [['url', 'https://cloud.example.com/remote.php/dav/files/me'], ['user', ''], ['pass', '', 'password'], ['remotePath', 'birdash-backup']],
+      s3:     [['endpoint', 'https://s3.example.com'], ['bucket', ''], ['region', 'eu-west-1'], ['accessKey', ''], ['secretKey', '', 'password'], ['remotePath', 'birdash-backup']],
+      gdrive: [['folderId', '']],
+    };
+    const backupContent = ['db', 'config', 'audio', 'images'];
 
-    function toggleBackupContent(type) {
-      if (type === 'all') {
-        bkp.content = bkp.content.includes('all') ? ['db', 'config'] : ['all'];
-      } else {
-        if (bkp.content.includes('all')) return;
-        const idx = bkp.content.indexOf(type);
-        if (idx >= 0) { bkp.content.splice(idx, 1); if (bkp.content.length === 0) bkp.content.push('db'); }
-        else bkp.content.push(type);
-      }
+    function toggleBackupContent(id) {
+      bkp.content = backupContent.filter(c => c === id ? !bkp.content.includes(c) : bkp.content.includes(c));
     }
+    const bkpHasMedia = computed(() => bkp.content.includes('audio') || bkp.content.includes('images'));
+    const bkpDayName = d => new Intl.DateTimeFormat(lang.value, { weekday: 'long' }).format(new Date(2024, 0, 7 + d));
+    const bkpRunning = computed(() => bkpStarting.value || bkpProgress.value.state === 'running');
+    const bkpLast = computed(() => bkpHistory.value[0] || null);
+    const bkpDestName = h => h.label || (backupFields[h.destination] ? t('bkp_d_' + h.destination) : h.destination || '');
+    const bkpParts = h => Array.isArray(h.steps) ? h.steps : [];
 
-    async function loadBackupConfig() {
-      try {
-        const data = await fetch(API + '/backup-config').then(r => r.json());
-        if (data.error) return;
-        Object.keys(data).forEach(k => { if (k in bkp) { if (typeof bkp[k] === 'object' && !Array.isArray(bkp[k]) && bkp[k] !== null) Object.assign(bkp[k], data[k]); else bkp[k] = data[k]; } });
-      } catch(e) { console.warn('Could not load backup config:', e); }
-      // Check if a backup is already running
-      try {
-        const prog = await fetch(API + '/backup-progress').then(r => r.json());
-        if (prog.state === 'running') {
-          Object.assign(bkpProgress, prog);
-          runningBkp.value = true;
-          startBackupPoll();
-        } else if (prog.state && prog.state !== 'idle') {
-          Object.assign(bkpProgress, prog);
-        }
-      } catch(e) { /* silent */ }
-    }
-
-    function bkpStepLabel(step) {
-      const keys = { init: 'bkp_init', db: 'bkp_db', config: 'bkp_config',
-        projects: 'bkp_projects', audio: 'bkp_audio', upload: 'bkp_upload', mount: 'bkp_mount', done: 'bkp_done' };
-      return keys[step] ? t(keys[step]) : step || '';
-    }
-
-    const bkpElapsed = computed(() => {
-      if (!bkpProgress.startedAt) return '';
-      const ms = new Date(bkpProgress.updatedAt || new Date()) - new Date(bkpProgress.startedAt);
-      const sec = Math.floor(ms / 1000);
-      if (sec < 60) return sec + 's';
-      const min = Math.floor(sec / 60);
-      if (min < 60) return min + 'min ' + (sec % 60) + 's';
-      const hr = Math.floor(min / 60);
-      return hr + 'h ' + (min % 60) + 'min';
-    });
-
-    async function pollBackupProgress() {
-      try {
-        const data = await fetch(API + '/backup-progress').then(r => r.json());
-        if (data.error) return;
-        Object.assign(bkpProgress, data);
-        // If backup finished, refresh config to get lastRun/lastStatus
-        if (data.state === 'completed' || data.state === 'failed' || data.state === 'stopped') {
-          stopBackupPoll();
-          runningBkp.value = false;
-          await loadBackupConfig();
-          loadBackupHistory();
-        }
-      } catch(e) { /* silent */ }
-    }
-
-    function startBackupPoll() {
-      stopBackupPoll();
-      _bkpPollTimer = setInterval(pollBackupProgress, 2000);
-    }
-
-    function stopBackupPoll() {
-      if (_bkpPollTimer) { clearInterval(_bkpPollTimer); _bkpPollTimer = null; }
-    }
-
-    // ── Schedule & History ──────────────────────────────────────────────────
-    const bkpSchedule = ref(null);
-    const bkpHistory = ref([]);
-
-    async function loadBackupSchedule() {
-      try {
-        const data = await fetch(API + '/backup-schedule').then(r => r.json());
-        bkpSchedule.value = data.schedule || null;
-      } catch(e) {}
-    }
-
-    async function loadBackupHistory() {
-      try {
-        const data = await fetch(API + '/backup-history').then(r => r.json());
-        bkpHistory.value = (data || []).reverse(); // most recent first
-      } catch(e) {}
-    }
-
-    // fmtSize / fmtDateTimeFull now delegate to the locale-aware useFormat
-    // helpers so file sizes and timestamps follow the Region & units prefs.
-    const fmtSize         = fmt.fmtSize;
     const fmtDateTimeFull = fmt.fmtDateTime;
 
-    async function pauseBackup() {
-      try {
-        const res = await fetch(API + '/backup-pause', { method: 'POST', headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-        if (data.action === 'pause') bkpProgress.state = 'paused';
-        else bkpProgress.state = 'running';
-      } catch(e) {
-        saveMsg.value = 'pause backup: ' + e.message;
-        saveErr.value = true;
-      }
+    /** { code, detail, field } → a sentence. */
+    function bkpErrText(e) {
+      if (!e || !e.code) return (e && e.detail) || '';
+      const key = 'bkp_err_' + e.code, txt = t(key, { detail: e.field ? t('bkp_f_' + e.field) : (e.detail || '') });
+      return txt === key ? (e.detail || e.code) : txt;
     }
-
-    async function stopBackup() {
-      if (!confirm(t('set_backup_stop_confirm'))) return;
+    async function _bkpPost(path, body) {
+      const res = await fetch(API + path, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body || {}) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { code: data.code, field: data.field, detail: data.error });
+      return data;
+    }
+    function _bkpFill(cfg) {
+      Object.assign(bkp, cfg);
+      bkpSnapshot.value = JSON.stringify(bkp);
+      bkpLoaded.value = true;
+      bkpError.value = null;
+    }
+    // Never overwrites what is being typed: this also runs after another tab is
+    // saved and at the end of a backup.
+    async function loadBackupConfig() {
+      if (bkpDirty.value) return;
       try {
-        const res = await fetch(API + '/backup-stop', { method: 'POST', headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-        bkpProgress.state = 'stopped';
-        bkpProgress.detail = t('bkp_stopped_by_user');
-        stopBackupPoll();
-        runningBkp.value = false;
-        await loadBackupConfig();
-      } catch(e) {
-        saveMsg.value = 'stop backup: ' + e.message;
-        saveErr.value = true;
-      }
+        const res = await fetch(API + '/backup-config'); const cfg = await res.json();
+        if (!res.ok) throw Object.assign(new Error(cfg.error), { code: cfg.code, detail: cfg.error });
+        if (!bkpDirty.value) _bkpFill(cfg);
+      } catch(e) { bkpError.value = e; }
+    }
+    async function loadBackupState() {
+      try {
+        const [p, h, s] = await Promise.all(['/backup-progress', '/backup-history', '/backup-schedule'].map(u => fetch(API + u).then(r => r.json())));
+        const was = bkpProgress.value.state;
+        bkpProgress.value = p; bkpHistory.value = [...(Array.isArray(h) ? h : [])].reverse(); bkpNext.value = s.nextRun || null;
+        if (p.state !== 'running' || was !== 'running') _bkpPoll(p.state === 'running' ? 2000 : 30000);
+      } catch(e) { /* the server is restarting: the next poll will tell */ }
+    }
+    function _bkpPoll(ms) {
+      clearInterval(_bkpPollTimer);
+      _bkpPollTimer = setInterval(() => { if (activeTab.value === 'backup' && !document.hidden) loadBackupState(); }, ms);
     }
 
     async function saveBackupConfig() {
-      savingBkp.value = true;
+      bkpError.value = null;
       try {
-        const res = await fetch(API + '/backup-config', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({ ...bkp }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) {
-          throw new Error(data.error || ('backup-config: HTTP ' + res.status));
-        }
-        saveMsg.value = t('set_backup_saved'); saveErr.value = false; loadBackupSchedule();
+        _bkpFill((await _bkpPost('/backup-config', bkp)).config);
+        loadBackupState();
       } catch(e) {
-        saveMsg.value = e.message; saveErr.value = true;
+        bkpError.value = e;
+        throw new Error(t('bkp_title') + ': ' + bkpErrText(e));
       }
-      savingBkp.value = false;
     }
 
-    async function runBackup() {
-      runningBkp.value = true;
-      Object.assign(bkpProgress, { state: 'running', percent: 0, step: 'init', detail: t('bkp_starting'), startedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    async function testBackup(acceptNewKey) {
+      bkpTesting.value = true; bkpTest.value = null; bkpError.value = null;
       try {
-        // Save config first — refuse to start the backup if save fails.
-        const cfgRes = await fetch(API + '/backup-config', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({ ...bkp }),
-        });
-        const cfgData = await cfgRes.json().catch(() => ({}));
-        if (!cfgRes.ok || cfgData.error) {
-          throw new Error('save backup config: ' + (cfgData.error || `HTTP ${cfgRes.status}`));
-        }
-        const res = await fetch(API + '/backup-run', { method: 'POST', headers: authHeaders() });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) {
-          throw new Error('backup-run: ' + (data.error || `HTTP ${res.status}`));
-        }
-        saveMsg.value = '';
-        saveErr.value = false;
-        startBackupPoll();
-      } catch(e) {
-        saveMsg.value = e.message;
-        saveErr.value = true;
-        Object.assign(bkpProgress, { state: 'idle', percent: 0 });
-        runningBkp.value = false;
-      }
+        bkpTest.value = await _bkpPost('/backup-test', { destination: bkp.destination, fields: bkp[bkp.destination], acceptNewKey: acceptNewKey === true });
+      } catch(e) { bkpError.value = e; }
+      bkpTesting.value = false;
+    }
+    const bkpTestFailure = computed(() => bkpTest.value && bkpTest.value.steps.find(s => !s.ok));
+    // A result describes the values it was run with.
+    watch(() => [bkp.destination, JSON.stringify(bkp[bkp.destination])], () => { bkpTest.value = null; bkpError.value = null; });
+
+    async function runBackup() {
+      bkpStarting.value = true;
+      try {
+        if (bkpDirty.value) await saveBackupConfig();
+        await _bkpPost('/backup-run');
+        bkpProgress.value = { state: 'running', percent: 0, step: 'init' };
+        setTimeout(loadBackupState, 1200);
+      } catch(e) { if (!bkpError.value) bkpError.value = e; }
+      bkpStarting.value = false;
+    }
+    async function stopBackup() {
+      if (!confirm(t('bkp_stop_confirm'))) return;
+      try { await _bkpPost('/backup-stop'); setTimeout(loadBackupState, 1000); } catch(e) { bkpError.value = e; }
     }
 
     function modelLabel(m) {
@@ -773,8 +697,7 @@ const app = createApp({
       loading.value = false;
       loadServices();
       loadBackupConfig();
-      loadBackupSchedule();
-      loadBackupHistory();
+      loadBackupState();
     }
 
     // reload(), restartService (via setTimeout) et les hot-spots de la nav
@@ -826,6 +749,13 @@ const app = createApp({
       saving.value = true;
       saveMsg.value = '';
       saveErr.value = false;
+      // The backup tab stands alone: saving it does not rewrite every other setting.
+      if (!mainDirty.value) {
+        try { await saveBackupConfig(); saveMsg.value = t('set_saved'); }
+        catch(e) { saveMsg.value = e.message; saveErr.value = true; }
+        saving.value = false;
+        return;
+      }
       try {
         // Detect model change before saving
         const modelChanged = _savedModel && (
@@ -851,6 +781,7 @@ const app = createApp({
               { list: 'exclude', species: excludeList.value.split('\n').map(s => s.trim()).filter(Boolean) })],
           ['alerts',   () => saveAlertThresholds()],
           ['auto-purge', () => _postJson(API + '/settings/auto-purge', { enabled: !!autoPurge.config.enabled })],
+          ...(bkpDirty.value ? [['backup', saveBackupConfig]] : []),
         ];
 
         const results = await Promise.allSettled(ops.map(([, fn]) => fn()));
@@ -866,6 +797,7 @@ const app = createApp({
           saveErr.value = true;
           // Reload from server to make the UI reflect what's actually persisted.
           await reload().catch(() => {});
+          saving.value = false;   // or the bar would stay disabled until the page is reloaded
           return;
         }
 
@@ -939,7 +871,8 @@ const app = createApp({
       _savedSecondary = conf.SECONDARY_MODEL;
       _savedDual = String(conf.DUAL_MODEL_ENABLED);
     }
-    const isDirty = computed(() => {
+    const isDirty = computed(() => mainDirty.value || bkpDirty.value);
+    const mainDirty = computed(() => {
       if (!_savedSnapshot) return false;
       try {
         if (JSON.stringify(conf) !== _savedSnapshot) return true;
@@ -1281,19 +1214,13 @@ const app = createApp({
           rec: 'Utilisez l\'exclusion pour éliminer les faux positifs récurrents (ex : <code>Homo sapiens</code>).'
         },
         backup: {
-          title: 'Sauvegarde',
-          body: `Configurez la sauvegarde automatique de votre station BirdNET selon les bonnes pratiques de l'industrie.<br><br>
-            <strong>Destinations supportées :</strong><br>
-            <strong>Disque USB / Local</strong> — Sauvegarde vers un disque externe ou un répertoire local.<br>
-            <strong>SMB/CIFS</strong> — Partage réseau Windows/Samba (NAS Synology, QNAP…).<br>
-            <strong>NFS</strong> — Montage réseau Unix/Linux.<br>
-            <strong>SFTP</strong> — Transfert sécurisé via SSH vers un serveur distant.<br>
-            <strong>Amazon S3</strong> — Stockage cloud AWS (nécessite <code>aws-cli</code>).<br>
-            <strong>Google Drive</strong> — Stockage cloud Google (nécessite <code>rclone</code>).<br>
-            <strong>WebDAV</strong> — Nextcloud, ownCloud, ou tout serveur WebDAV.<br><br>
-            <strong>Contenu :</strong> Choisissez de sauvegarder la base de données (détections), les fichiers audio, la configuration, ou tout.<br><br>
-            <strong>Planification :</strong> Manuel, quotidien ou hebdomadaire. La rétention supprime automatiquement les anciennes sauvegardes.`,
-          rec: 'Recommandé : sauvegarde quotidienne de la <strong>base de données + configuration</strong>. Les fichiers audio sont volumineux, ne les inclure que si l\'espace le permet.'
+          title: "Sauvegarde",
+          body: `Une bonne sauvegarde est <strong>ailleurs</strong> que sur la station, <strong>automatique</strong>, et <strong>essayée</strong>.<br><br>
+            <strong>Où</strong> : un NAS de la maison est le plus simple (partage SMB). Le bouton <strong>Tester la connexion</strong> écrit un petit fichier, le relit et l'efface, avec les mêmes outils que la sauvegarde.<br><br>
+            <strong>Ce qui est gardé</strong> : une archive datée des détections et une des réglages à chaque passage. La base est vérifiée avant l'envoi. Les enregistrements audio sont copiés au fur et à mesure dans <code>data/BirdSongs</code>.<br><br>
+            <strong>Restaurer</strong> : la marche à suivre est dans le fichier <code>README.txt</code>, à côté des archives.<br><br>
+            En cas d'échec, une alerte part par vos canaux de notification.`,
+          rec: "Chaque jour, <strong>détections + réglages</strong>, vers un NAS. Ajoutez l'audio seulement si la place et le réseau le permettent."
         },
       },
       en: {
@@ -1525,19 +1452,13 @@ const app = createApp({
           rec: 'Use exclude to eliminate recurring false positives.'
         },
         backup: {
-          title: 'Backup',
-          body: `Configure automatic backup of your BirdNET station following industry best practices.<br><br>
-            <strong>Supported destinations:</strong><br>
-            <strong>USB Disk / Local</strong> — Backup to an external drive or local directory.<br>
-            <strong>SMB/CIFS</strong> — Windows/Samba network share (Synology, QNAP NAS…).<br>
-            <strong>NFS</strong> — Unix/Linux network mount.<br>
-            <strong>SFTP</strong> — Secure transfer via SSH to a remote server.<br>
-            <strong>Amazon S3</strong> — AWS cloud storage (requires <code>aws-cli</code>).<br>
-            <strong>Google Drive</strong> — Google cloud storage (requires <code>rclone</code>).<br>
-            <strong>WebDAV</strong> — Nextcloud, ownCloud, or any WebDAV server.<br><br>
-            <strong>Content:</strong> Choose to back up the database (detections), audio files, configuration, or everything.<br><br>
-            <strong>Schedule:</strong> Manual, daily or weekly. Retention automatically removes old backups.`,
-          rec: 'Recommended: daily backup of <strong>database + configuration</strong>. Audio files are large — only include if space allows.'
+          title: "Backup",
+          body: `A good backup is <strong>somewhere else</strong> than on the station, <strong>automatic</strong>, and <strong>tried out</strong>.<br><br>
+            <strong>Where</strong>: a NAS at home is the simplest (SMB share). <strong>Test the connection</strong> writes a small file, reads it back and deletes it, with the same tools as the backup.<br><br>
+            <strong>What is kept</strong>: one dated archive of the detections and one of the settings each time. The database is checked before it is sent. Audio recordings are added to <code>data/BirdSongs</code> as they come.<br><br>
+            <strong>Restoring</strong>: the steps are in the <code>README.txt</code> file next to the archives.<br><br>
+            If a backup fails, an alert is sent through your notification channels.`,
+          rec: "Every day, <strong>detections + settings</strong>, to a NAS. Add audio only if space and network allow."
         },
       },
       de: {
@@ -1593,7 +1514,15 @@ const app = createApp({
         longitude: { title:'Längengrad', body:'GPS-Längengrad (4 Dezimalstellen). Für den MData-Geofilter.', rec:'Google Maps verwenden.' },
         elevation: { title:'Höhe', body:'Stationshöhe in Metern. Im Header angezeigt. Nicht vom Erkennungsmodell genutzt.', rec:'Suchen Sie Ihren Ort auf <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a>.' },
         species_lists: { title:'Artenlisten', body:'<strong>Einschlussliste</strong>: nur gelistete Arten. <strong>Ausschlussliste</strong>: gelistete Arten ignoriert. Ein wissenschaftlicher Name pro Zeile.', rec:'Ausschluss für wiederkehrende Fehlalarme nutzen.' },
-        backup: { title:'Sicherung', body:'Automatische Sicherung Ihrer BirdNET-Station.<br><br><strong>Ziele:</strong> USB/Lokal, SMB/CIFS, NFS, SFTP, Amazon S3, Google Drive, WebDAV.<br><strong>Inhalt:</strong> Datenbank, Audiodateien, Konfiguration oder alles.<br><strong>Zeitplan:</strong> Manuell, täglich oder wöchentlich.', rec:'Empfohlen: tägliche Sicherung von <strong>Datenbank + Konfiguration</strong>.' },
+        backup: {
+          title: "Sicherung",
+          body: `Eine gute Sicherung liegt <strong>woanders</strong> als auf der Station, läuft <strong>automatisch</strong> und wurde <strong>ausprobiert</strong>.<br><br>
+            <strong>Wohin</strong>: Ein NAS zu Hause ist am einfachsten (SMB-Freigabe). <strong>Verbindung testen</strong> schreibt eine kleine Datei, liest sie zurück und löscht sie, mit denselben Werkzeugen wie die Sicherung.<br><br>
+            <strong>Was aufbewahrt wird</strong>: jedes Mal ein datiertes Archiv der Erkennungen und eines der Einstellungen. Die Datenbank wird vor dem Senden geprüft. Audioaufnahmen werden laufend nach <code>data/BirdSongs</code> kopiert.<br><br>
+            <strong>Wiederherstellen</strong>: Die Schritte stehen in der Datei <code>README.txt</code> neben den Archiven.<br><br>
+            Schlägt eine Sicherung fehl, wird eine Meldung über Ihre Benachrichtigungskanäle gesendet.`,
+          rec: "Täglich <strong>Erkennungen + Einstellungen</strong> auf ein NAS. Audio nur, wenn Platz und Netzwerk es erlauben."
+        },
       },
       nl: {
         model: { title:'Detectiemodel', body:'Het AI-model voor vogelsoortherkenning.<br><br><strong>BirdNET V2.4</strong> — Cornell Lab, 6.500 soorten, 25 MB. Snelste optie.<br><strong>BirdNET V2.4 + MData</strong> — + geofilter op locatie en week.<br><br><strong>Perch V2 FP16</strong> — Google, 10.340 vogels, 205 MB. ~384 ms/chunk op Pi 5. <em>Aanbevolen voor Pi 5.</em><br><strong>Perch V2 INT8</strong> — Gekwantiseerd, 105 MB. ~299 ms op Pi 5, ~700-900 ms op Pi 4. <em>Aanbevolen voor Pi 4.</em><br><strong>Perch V2 FP32</strong> — Google-referentie, 409 MB. Meest nauwkeurig maar zwaarst.', rec:'Aanbevolen: <strong>BirdNET V2.4</strong> primair + <strong>Perch V2 FP16</strong> secundair (dual-model).' },
@@ -1648,7 +1577,15 @@ const app = createApp({
         longitude: { title:'Lengtegraad', body:'GPS-lengtegraad (4 decimalen). Voor het MData-geofilter.', rec:'Gebruik Google Maps.' },
         elevation: { title:'Hoogte', body:'Stationshoogte in meter. Weergegeven in de header. Niet gebruikt door het detectiemodel.', rec:'Zoek je locatie op <a href="https://en-gb.topographic-map.com/" target="_blank" rel="noopener" style="color:var(--accent);">topographic-map.com</a>.' },
         species_lists: { title:'Soortenlijsten', body:'<strong>Inclusielijst</strong>: alleen vermelde soorten. <strong>Exclusielijst</strong>: vermelde soorten genegeerd.', rec:'Exclusie gebruiken voor terugkerende valse positieven.' },
-        backup: { title:'Back-up', body:'Automatische back-up van uw BirdNET-station.<br><br><strong>Bestemmingen:</strong> USB/Lokaal, SMB/CIFS, NFS, SFTP, Amazon S3, Google Drive, WebDAV.<br><strong>Inhoud:</strong> Database, audiobestanden, configuratie of alles.<br><strong>Planning:</strong> Handmatig, dagelijks of wekelijks.', rec:'Aanbevolen: dagelijkse back-up van <strong>database + configuratie</strong>.' },
+        backup: {
+          title: "Back-up",
+          body: `Een goede back-up staat <strong>ergens anders</strong> dan op het station, loopt <strong>automatisch</strong> en is <strong>uitgeprobeerd</strong>.<br><br>
+            <strong>Waarheen</strong>: een NAS thuis is het eenvoudigst (SMB-share). <strong>Verbinding testen</strong> schrijft een klein bestand, leest het terug en verwijdert het, met dezelfde hulpmiddelen als de back-up.<br><br>
+            <strong>Wat wordt bewaard</strong>: telkens één gedateerd archief van de detecties en één van de instellingen. De database wordt gecontroleerd voor het verzenden. Audio-opnames worden doorlopend gekopieerd naar <code>data/BirdSongs</code>.<br><br>
+            <strong>Herstellen</strong>: de stappen staan in het bestand <code>README.txt</code> naast de archieven.<br><br>
+            Mislukt een back-up, dan wordt een melding verstuurd via uw meldingskanalen.`,
+          rec: "Elke dag <strong>detecties + instellingen</strong> naar een NAS. Voeg audio alleen toe als ruimte en netwerk het toelaten."
+        },
       },
     };
 
@@ -2803,11 +2740,10 @@ const app = createApp({
       detectionProfileMsg, detectionProfileErr, detectionProfileModified,
       applyDetectionProfile, saveAsDetectionProfile, deleteDetectionProfile,
       helpKey, helpTitle, helpBody,
-      bkp, backupDests, savingBkp, runningBkp, bkpProgress,
-      toggleBackupContent, saveBackupConfig, runBackup,
-      bkpStepLabel, bkpElapsed, pollBackupProgress,
-      pauseBackup, stopBackup, fmtSize, fmtDateTimeFull,
-      bkpSchedule, bkpHistory,
+      bkp, bkpLoaded, bkpDirty, bkpError, bkpTest, bkpTesting, bkpTestFailure, bkpProgress, bkpRunning,
+      bkpHistory, bkpLast, bkpNext, bkpHasMedia, bkpDayName, bkpDestName, bkpParts, bkpErrText,
+      backupGroups, backupFields, backupContent, toggleBackupContent, testBackup, runBackup, stopBackup,
+      fmtDateTimeFull,
       tabComponents,
       telemetryStatus, telemetryLoading, telemetryName, telemetryJoining, enableTelemetry, disableTelemetry,
       anonPingsEnabled, toggleAnonPings,

@@ -116,6 +116,8 @@ function getAlertThresholds() {
 
 // Expose to module level
   _getAlertThresholds = getAlertThresholds;
+  _sendAlert = sendAlert;
+  _getAlertLang = getAlertLang;
   _getAlertStatus = () => ({ _alertLastSent, ALERT_COOLDOWN, ALERT_CHECK_INTERVAL });
 
 // ── Alert event log ─────────────────────────────────────────────────────────
@@ -420,14 +422,21 @@ let _alertIntervalId = null;
 
 // Bridge: exposed after startAlerts() is called
 let _getAlertThresholds = () => ({});
+let _sendAlert = async () => {}, _getAlertLang = () => ({});
 let _getAlertStatus = () => ({ _alertLastSent: {}, ALERT_COOLDOWN: 600000, ALERT_CHECK_INTERVAL: 60000 });
 
 function stopAlerts() {
   if (_alertIntervalId) { clearInterval(_alertIntervalId); _alertIntervalId = null; }
 }
 
+/** `last`: a failed entry of the backup history. */
+function sendBackupAlert(last) {
+  const al = _getAlertLang();
+  return _sendAlert('backup_failed', al.backup_failed_title, al.backup_failed_body(last.label || last.destination || '', last.detail || last.code || ''));
+}
+
 module.exports = {
-  startAlerts, stopAlerts,
+  startAlerts, stopAlerts, sendBackupAlert,
   getAlertThresholds: () => _getAlertThresholds(),
   getAlertStatus: () => _getAlertStatus(),
 };

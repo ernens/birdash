@@ -559,7 +559,7 @@ Directory: `server/routes/`
 |------|---------|--------------|
 | `audio.js` (+ `audio/` subdir, 8 modules) | Thin dispatcher delegating to `audio/_helpers`, `streaming`, `devices`, `profiles`, `calibration`, `monitoring`, `adaptive_gain`, `noise_profile`. Refactored from a single 1094-line file in v1.36 — each sub-module fits in one screen | `/api/audio/devices`, `/api/audio/adaptive-gain`, `/api/audio-stream`, `/api/audio/monitor`, `/api/audio/profiles`, `/api/audio/calibration/*`, `/api/audio/noise-profile/*`, `/api/audio/boost`, `/api/audio/test`, `/api/audio/filter-preview`, `/api/live-stream`, `/api/live-pcm` |
 | `setup.js` | Setup wizard backend (status detection, hardware profile, batch-apply). Does not restart services — caller decides when | `/api/setup/status`, `/api/setup/hardware-profile`, `/api/setup/complete` |
-| `backup.js` | Backup configuration, scheduling, export | `/api/backup/config`, `/api/backup/run`, `/api/backup/history` |
+| `backup.js` | Backup settings, connection test, schedule, eBird export | `/api/backup-config`, `/api/backup-test`, `/api/backup-run`, `/api/backup-history` |
 | `bug-report.js` | In-app bug reporting via GitHub Issues API | `/api/bug-report` |
 | `comparison.js` | Seasonal report: arrivals, departures, evolution | `/api/seasons/report` |
 | `data.js` | Favorites, notes, photo preferences, raw SQL query | `/api/favorites`, `/api/notes`, `/api/photo-pref`, `/api/query` |
@@ -1517,7 +1517,7 @@ Loaded both server-side (by `db.js` via `require()`) and client-side (as global 
 | File | Purpose |
 |------|---------|
 | `config/apprise.txt` | Notification URLs for Apprise (ntfy.sh, Pushover, etc.) |
-| `config/backup.json` | Backup target configuration (NFS/SMB/SFTP/S3/GDrive/WebDAV) |
+| `config/backup.json` | Backup destination and schedule. Credentials are encrypted (AES-256-GCM) with a key kept in `~/.local/share/birdash/backup.key` |
 | `config/stations.json` | Multi-station comparison configuration |
 | `config/ebird-frequency.json` | Cached eBird regional frequency data |
 | `config/digest.json` | Weekly digest idempotency state (lastSentAt) |

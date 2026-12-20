@@ -286,19 +286,12 @@
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_backup_dest')}}</span>
-              <span class="sys-value">{{backup.destination.toUpperCase()}} — {{backup.schedule}}</span>
-            </div>
-            <div class="sys-row" v-if="backup.mounted !== null">
-              <span class="sys-label">{{t('sys_backup_mount')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;">
-                <span class="status-dot" :class="backup.mounted ? 'dot-ok' : 'dot-err'"></span>
-                {{backup.mounted ? t('sys_mounted') : t('sys_not_mounted')}}
-              </span>
+              <span class="sys-value">{{t('bkp_d_' + backup.destination)}} · {{t('bkp_s_' + backup.schedule)}}</span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_backup')}}</span>
               <span class="sys-value" style="display:flex;align-items:center;">
-                <span v-if="backup.lastStatus" class="status-dot" :class="backup.lastStatus === 'success' ? 'dot-ok' : 'dot-err'" style="margin-right:.3rem;"></span>
+                <span v-if="backup.lastStatus" class="status-dot" :class="['success','partial'].includes(backup.lastStatus) ? 'dot-ok' : 'dot-err'" style="margin-right:.3rem;"></span>
                 {{backup.lastRun || '—'}}
               </span>
             </div>
@@ -1109,7 +1102,7 @@ const app = createApp({
     const confirmAction = ref(null);
     const analysis = ref({ loading:true, error:null, modelLabel:'', backlog:0, lag:0, inferenceSpeed:'', confidenceThreshold:'', sensitivity:'', sfThresh:'' });
     const audio = ref({ loading:true, error:null, card:'', channels:'', format:'' });
-    const backup = ref({ loading:true, error:null, destination:'', schedule:'', mounted:null, lastRun:'', lastStatus:null, size:'' });
+    const backup = ref({ loading:true, error:null, destination:'local', schedule:'manual', lastRun:'', lastStatus:null, size:'' });
     const network = ref({ loading:true, error:null, hostname:'', ip:'', gateway:'', internet:false, nasHost:null, nasPing:false, nasLatency:'' });
     const fresh = ref({ loading:true, error:null, icon:'\u{1F7E2}', species:null, date:null, time:null, datetime:'\u2014', today:0, yesterday:0 });
 
@@ -1290,10 +1283,9 @@ const app = createApp({
           loading: false, error: null,
           destination: d.destination || 'local',
           schedule: d.schedule || 'manual',
-          mounted: d.mounted,
           lastRun: fmtDateShort(d.lastRun),
           lastStatus: d.lastStatus,
-          size: fmtBytes(d.backupSize)
+          size: d.backupSize ? fmtBytes(d.backupSize) : ''
         };
       } catch(e) { backup.value = { ...backup.value, loading:false, error:e.message }; }
     }

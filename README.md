@@ -502,7 +502,7 @@ birdash/
 │       │   ├── monitoring.js       # SSE VU meter + filter preview
 │       │   ├── adaptive_gain.js    # Adaptive-gain endpoints + bg collector
 │       │   └── noise_profile.js    # Ambient-noise capture
-│       ├── backup.js              # Backup config, scheduling, export
+│       ├── backup.js              # Backup settings, connection test, schedule, eBird export
 │       ├── bug-report.js          # In-app bug reporting (GitHub Issues)
 │       ├── comparison.js          # Seasonal report (spring/summer/autumn/winter)
 │       ├── data.js                # Favorites, notes, photo-pref, query
@@ -588,7 +588,7 @@ birdash/
 │   ├── update.sh                  # Update: git pull, deps, migrations, health-check restart
 │   ├── rollback.sh                # Rollback: git reset --hard, deps, restart
 │   ├── bump.sh                    # Semver bump (patch/minor/major/auto)
-│   ├── backup.sh                  # Incremental backup (rsync)
+│   ├── backup-run.js              # Runs a backup in its own process
 │   ├── bench-sqlite.mjs           # SQLite query bench (--baseline / --tuned, 9 representative queries)
 │   ├── cleanup_throttle.py        # Retroactive noisy-species purge (DB + audio quarantine, --dry-run by default)
 │   ├── configure_zram.sh          # Auto-tune zram swap (zstd, % of RAM); skips on ≥6 GB hosts

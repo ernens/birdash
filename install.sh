@@ -108,7 +108,7 @@ fi
 # ══════════════════════════════════════════════════════════════════════════
 step 1 "Installing system packages..."
 
-PACKAGES="nodejs npm python3 python3-venv ffmpeg alsa-utils sqlite3 git nfs-common"
+PACKAGES="nodejs npm python3 python3-venv ffmpeg alsa-utils sqlite3 git nfs-common rsync rclone"
 MISSING=""
 for pkg in $PACKAGES; do
     if ! dpkg -s "$pkg" >/dev/null 2>&1; then

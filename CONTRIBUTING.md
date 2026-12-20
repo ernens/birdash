@@ -122,7 +122,7 @@ birdash/
 │   ├── img/                   # SVG assets
 │   └── sw.js                  # Service Worker (offline cache)
 ├── scripts/
-│   ├── backup.sh              # Backup script (rsync incremental, multi-destination)
+│   ├── backup-run.js          # Runs a backup (logic in server/lib/backup/)
 │   ├── update.sh              # Update: git pull, deps, migrations, health-check restart
 │   ├── rollback.sh            # Rollback: git reset --hard, deps, restart
 │   ├── bump.sh                # Semver bump (patch/minor/major/auto)
@@ -195,7 +195,7 @@ Browser                    Raspberry Pi
 | `server/server.js` | HTTP entry point | Middleware, security, route delegations (208 lines) |
 | `server/routes/*.js` | Route modules | Each handles a group of API endpoints via `handle(req, res, pathname, ctx)` |
 | `server/lib/*.js` | Shared libraries | DB init, config parsing, alert system |
-| `backup.sh` | Backup script | rsync incremental with progress tracking via JSON status file, supports 7 destination types |
+| `backup-run.js` | Backup process | Logic in `server/lib/backup/`: dated archives of databases and settings, incremental copy of recordings, 7 destination types, `--test` for the connection test |
 | `cleanup_throttle.py` | DB maintenance | Applies the live noisy-species throttle rule retroactively. `--dry-run` by default. Backs up `birds.db` via SQLite online `.backup`, **moves** mp3+png to a quarantine dir on the same filesystem (instant rename), then deletes rows in batches. Skips files referenced by ≥ 1 kept row. |
 | `bench-sqlite.mjs` | Perf bench | 9 representative queries × 25 runs (3 warmup discarded), `--baseline` (no helper PRAGMAs) vs default. Use to validate `db-pragmas.js` changes |
 | `configure_zram.sh` | Memory tuning | Auto-detects Pi RAM, picks 25/50 % zram-size, writes config for `systemd-zram-generator` (modern) or `zram-tools` (legacy). `--status` to inspect, `--force` to override the ≥6 GB skip. Idempotent. |
