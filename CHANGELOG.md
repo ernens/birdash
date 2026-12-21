@@ -2,6 +2,19 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.73.0] — 2026-12-21
+
+### Changed — Supervision
+
+- Every opening of Supervision asked for the web terminal: the old terminal tab of this page was written in its HTML, which the browser loads before Vue removes it. Signed in, each visit opened a terminal session. The tab is gone; the menu already leads to Settings → Terminal.
+- The audio card names the microphone ("RØDE AI-Micro"), with its channels and the recording format. It was always empty: the page read fields that the server does not send.
+- One meaning for the number of detections: without the rejected ones, with the rejected ones counted beside them. Health showed one total and Data another.
+- Plain words instead of SF_THRESH, Sensitivity, Confidence, Backlog; the *Stop* button is translated.
+
+### Fixed — slow pages
+
+- SQLite's statistics dated from a much smaller database: to count detections per species since a date, it read the whole table (about 0.7 s on 490 000 detections) instead of the few days asked (about 1 ms). They are now refreshed every night at 4 (ANALYZE, about 1.5 s), and a few minutes after start when older than a week. The rows are the same; only species with equal counts may come in another order.
+
 ## [1.72.0] — 2026-12-21
 
 ### Changed — Settings → External display

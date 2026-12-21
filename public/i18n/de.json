@@ -898,7 +898,6 @@
   "wind": "Wind",
   "db_status": "Datenbankstatus",
   "db_size": "DB-Größe",
-  "db_total": "Einträge gesamt",
   "db_first": "Erste Erkennung",
   "db_last": "Letzte Erkennung",
   "service_status": "Dienststatus",
@@ -1242,9 +1241,9 @@
   "sys_confirm_stop_msg": "Dienst „{name}\" stoppen? Dies kann die Analyse unterbrechen.",
   "sys_cancel": "Abbrechen",
   "sys_analysis_title": "Analysestatus",
-  "sys_backlog": "Rückstand",
+  "sys_backlog": "Warten auf Analyse",
   "sys_lag": "Verzögerung",
-  "sys_inference": "Inferenz",
+  "sys_inference": "Analysedauer",
   "sys_model_active": "Aktives Modell",
   "sys_files_pending": "Dateien ausstehend",
   "sys_seconds": "Sekunden",
@@ -2257,5 +2256,11 @@
   "tft_d_ram": "Belegter Speicher",
   "tft_yes": "ja",
   "tft_no": "nein",
-  "tft_loading": "Zustand des Bildschirms wird gelesen…"
+  "tft_loading": "Zustand des Bildschirms wird gelesen…",
+  "sys_stop": "Stoppen",
+  "sys_l_confidence": "Vertrauensschwelle",
+  "sys_l_sensitivity": "Empfindlichkeit",
+  "sys_l_sf": "Filter für örtliche Arten",
+  "sys_dets_kept": "Erkennungen (ohne abgelehnte)",
+  "sys_dets_rejected": "Abgelehnte Erkennungen"
 }

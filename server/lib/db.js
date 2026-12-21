@@ -231,6 +231,9 @@ const _checkpointTimer = setInterval(() => {
 }, 60 * 1000);
 _checkpointTimer.unref();
 
+// Fresh statistics for SQLite's choice of index, once a night.
+require('./db-stats').start(dbWrite);
+
 // ── Birdash validation database ──────────────────────────────────────────────
 const BIRDASH_DB_PATH = path.join(process.env.HOME, 'birdash', 'birdash.db');
 
@@ -433,6 +436,7 @@ module.exports = {
   refreshTaxonomy, closeAll() {
     aggregates.stopPeriodicRefresh();
     clearInterval(_checkpointTimer);
+    require('./db-stats').stop();
     try { db.close(); } catch{} try { dbWrite.close(); } catch{}
     try { if (taxonomyDb) taxonomyDb.close(); } catch{} try { if (birdashDb) birdashDb.close(); } catch{}
   },

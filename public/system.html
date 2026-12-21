@@ -102,15 +102,15 @@
               <span class="sys-value">{{analysis.inferenceSpeed}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">Confidence</span>
+              <span class="sys-label">{{t('sys_l_confidence')}}</span>
               <span class="sys-value">{{analysis.confidenceThreshold}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">Sensitivity</span>
+              <span class="sys-label">{{t('sys_l_sensitivity')}}</span>
               <span class="sys-value">{{analysis.sensitivity}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">SF_THRESH</span>
+              <span class="sys-label">{{t('sys_l_sf')}}</span>
               <span class="sys-value">{{analysis.sfThresh}}</span>
             </div>
           </template>
@@ -231,10 +231,6 @@
             <div v-if="!api.error" class="sys-row">
               <span class="sys-label">{{t('sys_latency')}}</span>
               <span class="sys-value">{{api.latency}} ms</span>
-            </div>
-            <div v-if="!api.error" class="sys-row">
-              <span class="sys-label">{{t('db_total')}}</span>
-              <span class="sys-value">{{api.total ? api.total.toLocaleString() : '—'}}</span>
             </div>
           </template>
         </div>
@@ -637,8 +633,12 @@
           <div v-else-if="db.error" class="error-msg">{{db.error}}</div>
           <template v-else>
             <div class="sys-row">
-              <span class="sys-label">{{t('db_total')}}</span>
+              <span class="sys-label">{{t('sys_dets_kept')}}</span>
               <span class="sys-value">{{db.total ? db.total.toLocaleString() : '—'}}</span>
+            </div>
+            <div v-if="db.rejected != null" class="sys-row">
+              <span class="sys-label">{{t('sys_dets_rejected')}}</span>
+              <span class="sys-value">{{db.rejected.toLocaleString()}}</span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_species_distinct')}}</span>
@@ -952,22 +952,8 @@
         <div style="display:flex;gap:.5rem;justify-content:flex-end;">
           <button class="btn-outline" @click="confirmAction=null">{{t('sys_cancel')}}</button>
           <button class="btn-save" style="background:var(--danger);"
-                  @click="svcAction(confirmAction.service,'stop');confirmAction=null">&#9209; Stop</button>
+                  @click="svcAction(confirmAction.service,'stop');confirmAction=null">&#9209; {{t('sys_stop')}}</button>
         </div>
-      </div>
-    </div>
-
-    <!-- ═══ TAB: TERMINAL ═══ -->
-    <div v-if="activeTab==='terminal'">
-      <div class="card" style="padding:.5rem;">
-        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem;">
-          <span style="font-size:.85rem;opacity:.7;">Bash sur Raspberry Pi — supporte Claude Code (<code style="font-size:.8em;">claude</code>)</span>
-          <button class="btn-outline" style="font-size:.72rem;margin-left:auto;"
-                  @click="terminalKey++">{{t('db_new')}}</button>
-        </div>
-        <iframe :key="terminalKey" src="terminal/"
-                style="width:100%;height:calc(100vh - 180px);border:1px solid var(--border);border-radius:.4rem;background:#000;">
-        </iframe>
       </div>
     </div>
 
@@ -1088,7 +1074,6 @@ const app = createApp({
       const svc = services.value.list.find(s => s.name === svcModal.value);
       return svc ? svc.state : 'unknown';
     });
-    const terminalKey = ref(0);
     const confirmAction = ref(null);
     const analysis = ref({ loading:true, error:null, modelLabel:'', backlog:0, lag:0, inferenceSpeed:'', confidenceThreshold:'', sensitivity:'', sfThresh:'' });
     const audio = ref({ loading:true, error:null, card:'', channels:'', format:'' });
@@ -1252,9 +1237,9 @@ const app = createApp({
         const d = await res.json();
         audio.value = {
           loading: false, error: null,
-          card: d.card || '\u2014',
+          card: d.name || d.recCard || '\u2014',
           channels: d.channels || '\u2014',
-          format: d.format || '\u2014'
+          format: d.audioFmt || '\u2014'
         };
       } catch(e) { audio.value = { ...audio.value, loading:false, error:e.message }; }
     }
@@ -1346,7 +1331,9 @@ const app = createApp({
                   ROUND(MIN(Confidence)*100,1) as min_conf,
                   ROUND(MAX(Confidence)*100,1) as max_conf
            FROM active_detections`);
-        db.value = { loading:false, error:null,
+        // Rejected ones: a small table the dashboard keeps beside the view.
+        const rejected = await birdQuery('SELECT COUNT(*) AS n FROM temp.rejected_rows').then(r => r[0].n, () => null);
+        db.value = { loading:false, error:null, rejected,
                      total:s.total, species:s.species, days:s.days,
                      first:s.first, last:s.last,
                      avgConf:c.avg_conf, minConf:c.min_conf, maxConf:c.max_conf };
@@ -1844,7 +1831,7 @@ const app = createApp({
       tabs, activeTab, tabLoaded, switchTab,
       // Health tab
       api, health, services, svcModal, svcModalState, svcDetail, confirmAction, analysis, audio, backup, network, hw, fresh,
-      loadHealth, loadServices, openSvcModal, closeSvcModal, svcAction, svcError, svcActionInProgress, svcActionDone, confirmStop, svcLabel, svcDotClass, terminalKey,
+      loadHealth, loadServices, openSvcModal, closeSvcModal, svcAction, svcError, svcActionInProgress, svcActionDone, confirmStop, svcLabel, svcDotClass,
       loadApi, loadFresh, fmtBytes,
       // Model tab
       mod, modPeriod, modPeriods, loadModelMonitor,

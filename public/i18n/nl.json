@@ -898,7 +898,6 @@
   "wind": "Wind",
   "db_status": "Databasestatus",
   "db_size": "DB-grootte",
-  "db_total": "Totaal records",
   "db_first": "Eerste detectie",
   "db_last": "Laatste detectie",
   "service_status": "Servicestatus",
@@ -1242,9 +1241,9 @@
   "sys_confirm_stop_msg": "Service \"{name}\" stoppen? Dit kan de analyse onderbreken.",
   "sys_cancel": "Annuleren",
   "sys_analysis_title": "Analysestatus",
-  "sys_backlog": "Achterstand",
+  "sys_backlog": "Wacht op analyse",
   "sys_lag": "Vertraging",
-  "sys_inference": "Inferentie",
+  "sys_inference": "Analyseduur",
   "sys_model_active": "Actief model",
   "sys_files_pending": "bestanden in wacht",
   "sys_seconds": "seconden",
@@ -2257,5 +2256,11 @@
   "tft_d_ram": "Gebruikt geheugen",
   "tft_yes": "ja",
   "tft_no": "nee",
-  "tft_loading": "Toestand van het scherm wordt gelezen…"
+  "tft_loading": "Toestand van het scherm wordt gelezen…",
+  "sys_stop": "Stoppen",
+  "sys_l_confidence": "Betrouwbaarheidsdrempel",
+  "sys_l_sensitivity": "Gevoeligheid",
+  "sys_l_sf": "Filter voor lokale soorten",
+  "sys_dets_kept": "Detecties (zonder afgewezen)",
+  "sys_dets_rejected": "Afgewezen detecties"
 }

@@ -69,3 +69,4 @@ config/update-progress.json
 config/tft-install.log
 config/tft-install.json
 config/tft-display.json
+config/db-stats.json

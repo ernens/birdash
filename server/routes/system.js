@@ -503,7 +503,11 @@ function handle(req, res, pathname, ctx) {
         let devices = '';
         try { devices = await execCmd('arecord', ['-l']); } catch(e) { devices = e.message; }
         res.writeHead(200, { 'Content-Type': 'application/json' });
+        // The name people know: "card 0: AIMicro [RØDE AI-Micro]" for CARD=AIMicro.
+        const id = ((conf.REC_CARD || '').match(/CARD=([^,]+)/) || [])[1];
+        const named = id && devices.match(new RegExp('^card \\d+: ' + id.replace(/[^\w-]/g, '') + ' \\[([^\\]]+)\\]', 'm'));
         res.end(JSON.stringify({
+          name: named ? named[1] : null,
           recCard: conf.REC_CARD || 'default',
           channels: parseInt(conf.CHANNELS || '1'),
           audioFmt: conf.AUDIOFMT || 'mp3',

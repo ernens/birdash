@@ -905,7 +905,6 @@
   "wind": "Vent",
   "db_status": "État base de données",
   "db_size": "Taille DB",
-  "db_total": "Total enregistrements",
   "db_first": "Première détection",
   "db_last": "Dernière détection",
   "service_status": "État du service",
@@ -1249,9 +1248,9 @@
   "sys_confirm_stop_msg": "Arrêter le service « {name} » ? Cela peut interrompre l'analyse.",
   "sys_cancel": "Annuler",
   "sys_analysis_title": "Analyse en cours",
-  "sys_backlog": "Backlog",
+  "sys_backlog": "En attente d’analyse",
   "sys_lag": "Retard",
-  "sys_inference": "Inférence",
+  "sys_inference": "Durée d’analyse",
   "sys_model_active": "Modèle actif",
   "sys_files_pending": "fichiers en attente",
   "sys_seconds": "secondes",
@@ -2257,5 +2256,11 @@
   "tft_d_ram": "Mémoire utilisée",
   "tft_yes": "oui",
   "tft_no": "non",
-  "tft_loading": "Lecture de l’état de l’écran…"
+  "tft_loading": "Lecture de l’état de l’écran…",
+  "sys_stop": "Arrêter",
+  "sys_l_confidence": "Seuil de confiance",
+  "sys_l_sensitivity": "Sensibilité",
+  "sys_l_sf": "Filtre des espèces du lieu",
+  "sys_dets_kept": "Détections (sans les rejetées)",
+  "sys_dets_rejected": "Détections rejetées"
 }

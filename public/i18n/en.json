@@ -898,7 +898,6 @@
   "wind": "Wind",
   "db_status": "Database status",
   "db_size": "DB size",
-  "db_total": "Total records",
   "db_first": "First detection",
   "db_last": "Last detection",
   "service_status": "Service status",
@@ -1242,9 +1241,9 @@
   "sys_confirm_stop_msg": "Stop service \"{name}\"? This may interrupt analysis.",
   "sys_cancel": "Cancel",
   "sys_analysis_title": "Analysis Status",
-  "sys_backlog": "Backlog",
+  "sys_backlog": "Waiting for analysis",
   "sys_lag": "Lag",
-  "sys_inference": "Inference",
+  "sys_inference": "Analysis time",
   "sys_model_active": "Active Model",
   "sys_files_pending": "files pending",
   "sys_seconds": "seconds",
@@ -2257,5 +2256,11 @@
   "tft_d_ram": "Memory used",
   "tft_yes": "yes",
   "tft_no": "no",
-  "tft_loading": "Reading the state of the screen…"
+  "tft_loading": "Reading the state of the screen…",
+  "sys_stop": "Stop",
+  "sys_l_confidence": "Confidence threshold",
+  "sys_l_sensitivity": "Sensitivity",
+  "sys_l_sf": "Local species filter",
+  "sys_dets_kept": "Detections (without rejected ones)",
+  "sys_dets_rejected": "Rejected detections"
 }
