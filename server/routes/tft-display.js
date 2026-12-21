@@ -22,6 +22,8 @@ const SunCalc = require('suncalc');
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const CONFIG_PATH = path.join(PROJECT_ROOT, 'config', 'tft-display.json');
 const INSTALL_SCRIPT = path.join(PROJECT_ROOT, 'scripts', 'tft-install.sh');
+const INSTALL_LOG = path.join(PROJECT_ROOT, 'config', 'tft-install.log');
+const INSTALL_STATE = path.join(PROJECT_ROOT, 'config', 'tft-install.json');
 
 const DISPLAY_MODES = ['pulse', 'headline', 'leaderboard', 'ambient'];
 
@@ -108,27 +110,37 @@ function _probeSystem() {
 }
 
 function _serviceStatus() {
-  const out = { active: false, enabled: false, ramMB: null, pid: null };
+  const out = { installed: false, active: false, failed: false, enabled: false, since: null, ramMB: null, pid: null };
   try {
-    const state = execFileSync('systemctl', ['is-active', 'birdash-tft.service'], { encoding: 'utf8' }).trim();
-    out.active = state === 'active';
-  } catch { out.active = false; }
-  try {
-    const state = execFileSync('systemctl', ['is-enabled', 'birdash-tft.service'], { encoding: 'utf8' }).trim();
-    out.enabled = state === 'enabled';
-  } catch { out.enabled = false; }
-  if (out.active) {
+    const v = Object.fromEntries(execFileSync('systemctl', ['show', '-p', 'LoadState,ActiveState,UnitFileState,MainPID,ActiveEnterTimestamp', 'birdash-tft.service'], { encoding: 'utf8' })
+      .trim().split('\n').map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+    out.installed = v.LoadState === 'loaded';
+    out.active = v.ActiveState === 'active';
+    out.failed = v.ActiveState === 'failed';
+    out.enabled = v.UnitFileState === 'enabled';
+    out.pid = out.active ? parseInt(v.MainPID, 10) || null : null;
+    if (out.active && v.ActiveEnterTimestamp) out.since = new Date(v.ActiveEnterTimestamp).toISOString();
+  } catch { /* no systemd: nothing installed */ }
+  if (out.pid) {
     try {
-      const pid = execFileSync('systemctl', ['show', '-p', 'MainPID', '--value', 'birdash-tft.service'], { encoding: 'utf8' }).trim();
-      out.pid = parseInt(pid, 10) || null;
-      if (out.pid) {
-        const statm = fs.readFileSync(`/proc/${out.pid}/statm`, 'utf8').split(/\s+/);
-        const rssPages = parseInt(statm[1], 10);
-        out.ramMB = Math.round(rssPages * 4 / 1024);  // 4K pages on ARM
-      }
+      const rssPages = parseInt(fs.readFileSync(`/proc/${out.pid}/statm`, 'utf8').split(/\s+/)[1], 10);
+      out.ramMB = Math.round(rssPages * 4 / 1024);  // 4K pages on ARM
     } catch {}
   }
   return out;
+}
+
+/** Last run of the install script: running, done, reboot, failed. */
+function _installState() {
+  let st;
+  try { st = JSON.parse(fs.readFileSync(INSTALL_STATE, 'utf8')); } catch { return null; }
+  if (st.state === 'running') {
+    let alive;
+    try { process.kill(st.pid, 0); alive = true; } catch (e) { alive = e.code === 'EPERM'; }   // EPERM: runs as root
+    if (!alive) st.state = 'failed';    // the server restarted meanwhile, or the script died
+  }
+  try { st.lines = fs.readFileSync(INSTALL_LOG, 'utf8').trim().split('\n').slice(-20); } catch { st.lines = []; }
+  return st;
 }
 
 function _sudoAvailable() {
@@ -209,8 +221,9 @@ async function _frameData(ctx) {
 
   try {
     const ld = db.prepare(
-      'SELECT Date, Time, Com_Name, Sci_Name, Confidence, Model FROM detections ORDER BY Date DESC, Time DESC LIMIT 1'
-    ).get();
+      // Like every other page: above the display threshold, rejected ones left out.
+      'SELECT Date, Time, Com_Name, Sci_Name, Confidence, Model FROM active_detections WHERE Confidence >= ? ORDER BY Date DESC, Time DESC LIMIT 1'
+    ).get(conf);
     if (ld) {
       out.latestDet = {
         comName: ld.Com_Name,
@@ -262,7 +275,7 @@ function handle(req, res, pathname, ctx) {
     const svc = _serviceStatus();
     const cfg = _loadConfig();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ...sys, service: svc, config: cfg, sudoReady: _sudoAvailable() }));
+    res.end(JSON.stringify({ ...sys, service: svc, config: cfg, sudoReady: _sudoAvailable(), install: _installState() }));
     return true;
   }
 
@@ -309,16 +322,22 @@ function handle(req, res, pathname, ctx) {
       }));
       return true;
     }
-    // 202 immediately; run script detached, write progress to /tmp
-    res.writeHead(202, JSON_CT);
-    res.end(JSON.stringify({ ok: true, started: true }));
+    const cur = _installState();
+    if (cur && cur.state === 'running') return jsonErr(res, 409, 'already running'), true;
+    // 202 immediately; the script runs on, its end is read by /status.
     try {
-      const child = spawn('sudo', ['-n', INSTALL_SCRIPT], {
-        detached: true,
-        stdio: ['ignore', fs.openSync('/tmp/tft-install.log', 'w'), fs.openSync('/tmp/tft-install.log', 'a')],
-      });
+      const log = fs.openSync(INSTALL_LOG, 'w');
+      const child = spawn('sudo', ['-n', INSTALL_SCRIPT], { detached: true, stdio: ['ignore', log, log] });
+      fs.closeSync(log);
+      const write = st => fs.writeFileSync(INSTALL_STATE, JSON.stringify(st));
+      const started = { state: 'running', pid: child.pid, startedAt: new Date().toISOString() };
+      write(started);
+      child.on('exit', code => write({ ...started, state: code === 0 ? 'done' : code === 10 ? 'reboot' : 'failed', code, endedAt: new Date().toISOString() }));
+      child.on('error', e => write({ ...started, state: 'failed', error: e.message }));
       child.unref();
-    } catch (e) { console.error('[tft-install] spawn failed:', e.message); }
+      res.writeHead(202, JSON_CT);
+      res.end(JSON.stringify({ ok: true, started: true }));
+    } catch (e) { jsonErr(res, 500, e.message); }
     return true;
   }
 
@@ -332,11 +351,12 @@ function handle(req, res, pathname, ctx) {
       try { ({ action } = JSON.parse(body || '{}')); }
       catch { return jsonErr(res, 400, 'Invalid JSON'); }
       if (!['start', 'stop', 'restart'].includes(action)) return jsonErr(res, 400, 'Unknown action');
+      if (!_serviceStatus().installed) return jsonErr(res, 409, 'The screen is not installed');
       try {
         execFileSync('sudo', ['-n', '/bin/systemctl', action, 'birdash-tft.service'], { stdio: 'ignore' });
         jsonOk(res, { ok: true, action });
       } catch (e) {
-        res.writeHead(501, JSON_CT);
+        res.writeHead(500, JSON_CT);
         res.end(JSON.stringify({ error: 'systemctl failed', hint: 'Check sudoers for birdash-tft.service', detail: e.message }));
       }
     });

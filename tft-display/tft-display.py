@@ -502,15 +502,25 @@ def main():
     fonts = Fonts()
     last_sci = None
     photo_cache = None
+    blank = False
 
     def tick():
-        nonlocal last_sci, photo_cache
+        nonlocal last_sci, photo_cache, blank
         try:
             cfg = fetch_json(f"{args.base}/api/tft-display/config")
         except Exception:
             cfg = {}
         mode = args.mode or cfg.get('mode') or 'pulse'
         rot = int(cfg.get('rotation') or 0)
+
+        # Switched off in Settings: a black screen, drawn once. It used to go
+        # on drawing the station, only less often.
+        if cfg and not cfg.get('enabled') and not (args.mode or args.simulate):
+            if not blank:
+                write_fb(Image.new('RGB', (W, H), (0, 0, 0)), rotate=rot)
+                blank = True
+            return
+        blank = False
 
         # Cycle mode: deterministically pick one of cycleModes based on
         # wall-clock time. No persistent state needed — two renderers
@@ -551,8 +561,8 @@ def main():
                 cfg = fetch_json(f"{args.base}/api/tft-display/config")
                 interval = max(1, int(cfg.get('refreshSec') or 3))
                 if not cfg.get('enabled'):
-                    # Service running but disabled in config — idle politely.
-                    interval = 10
+                    # Switched off: only the setting is read, to come back quickly.
+                    interval = 3
             except Exception: interval = 3
             time.sleep(interval)
     except KeyboardInterrupt:

@@ -66,3 +66,6 @@ config/digest.json
 config/sound_level.json
 config/update.log
 config/update-progress.json
+config/tft-install.log
+config/tft-install.json
+config/tft-display.json

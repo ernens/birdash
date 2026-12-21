@@ -3317,6 +3317,8 @@
     .srv-sizes dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
     [data-testid=settings-storage] .st-mode { margin:0 0 .5rem; }
     @media(max-width:600px) { .srv-row { grid-template-columns:auto minmax(0,1fr); } .srv-row > :last-child { grid-column:2; justify-self:start; } }
+    .srv-state-line { display:flex; align-items:center; gap:.5rem; margin:.2rem 0 .6rem; font-size:.9rem; }
+    .tft-text p { margin:0 0 .7rem; font-size:.9rem; line-height:1.55; }
     /* Terminal */
     .term-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem 1rem; margin-bottom:.6rem; }
     .term-head .section-title { margin:0; }

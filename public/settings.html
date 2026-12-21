@@ -1981,78 +1981,63 @@ const app = createApp({
 
     // ── External display (PiTFT 3.5") ──────────────────────────────
     const tftStatus = reactive({
+      loaded: false,
       ready: false,
       hatDetected: false, hatProduct: '',
       spiEnabled: false, fbExists: false,
       overlayInConfig: false, overlayLine: '',
-      service: { active: false, enabled: false, ramMB: null, pid: null },
+      service: { installed: false, active: false, failed: false, enabled: false, since: null, ramMB: null, pid: null },
       config: { enabled: false, rotation: 90, refreshSec: 3, mode: 'pulse', cycleSec: 60, cycleModes: ['headline','leaderboard','ambient'] },
       sudoReady: false,
+      install: null,
     });
-    const tftInstalling = ref(false);
-    const tftInstallMsg = ref('');
-    const tftInstallErr = ref('');
-    const tftInstallCmds = ref([]);  // shown when sudo is not configured
-    const tftConfirmInstall = ref(false);
+    const tftUi = reactive({ busy: '', msg: '', err: false, cmds: [] });
+    const tftInstalling = computed(() => !!tftStatus.install && tftStatus.install.state === 'running');
+    const tftModes = ['pulse', 'headline', 'leaderboard', 'ambient', 'cycle'];
 
     async function loadTftStatus() {
       try {
         const r = await fetch(API + '/tft-display/status');
         if (!r.ok) return;
         const d = await r.json();
-        // Called every 5 s: what is being edited must not be put back.
-        if (_changed('tft')) delete d.config;
-        Object.assign(tftStatus, d);
+        if (_changed('tft')) delete d.config;    // what is being edited stays
+        Object.assign(tftStatus, d, { loaded: true });
         if (d.config) _baseline('tft');
-      } catch {}
+      } catch { /* shown as not loaded */ }
+    }
+    let _tftPoll = null;
+    function _followInstall() {
+      clearTimeout(_tftPoll);
+      if (activeTab.value === 'external-display' && tftInstalling.value) _tftPoll = setTimeout(() => loadTftStatus().then(_followInstall), 2000);
     }
     async function runTftInstall() {
-      tftConfirmInstall.value = false;
-      tftInstalling.value = true;
-      tftInstallMsg.value = '';
-      tftInstallErr.value = '';
-      tftInstallCmds.value = [];
+      if (!confirm(t('tft_install_confirm'))) return;
+      Object.assign(tftUi, { busy: 'install', msg: '', err: false, cmds: [] });
       try {
-        const r = await fetch(API + '/tft-display/install', {
-          method: 'POST', headers: authHeaders(),
-        });
-        if (r.ok) {
-          tftInstallMsg.value = t('tft_install_running');
-          // Poll status for ~30s to see when it completes
-          for (let i = 0; i < 15; i++) {
-            await new Promise(rs => setTimeout(rs, 2000));
-            await loadTftStatus();
-          }
-          tftInstallMsg.value = t('tft_install_done');
-        } else if (r.status === 501) {
-          const d = await r.json();
-          tftInstallCmds.value = d.manualCommands || [];
-          tftInstallErr.value = d.error || '';
-        } else {
-          tftInstallErr.value = 'HTTP ' + r.status;
-        }
-      } catch (e) { tftInstallErr.value = e.message; }
-      finally { tftInstalling.value = false; }
+        const r = await fetch(API + '/tft-display/install', { method: 'POST', headers: authHeaders() });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 501) Object.assign(tftUi, { cmds: d.manualCommands || [], msg: t('tft_install_manual'), err: true });
+        else if (!r.ok) Object.assign(tftUi, { msg: t('srv_error', { error: d.error || 'HTTP ' + r.status }), err: true });
+        await loadTftStatus();
+        _followInstall();
+      } catch (e) { Object.assign(tftUi, { msg: t('srv_error', { error: e.message }), err: true }); }
+      tftUi.busy = '';
     }
     async function tftServiceAction(action) {
+      Object.assign(tftUi, { busy: action, msg: '', err: false });
       try {
-        await fetch(API + '/tft-display/service', {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({ action }),
-        });
-        setTimeout(loadTftStatus, 500);
-      } catch {}
+        await _postJson(API + '/tft-display/service', { action });
+        await new Promise(rs => setTimeout(rs, 800));
+        await loadTftStatus();
+        const ok = action === 'stop' ? !tftStatus.service.active : tftStatus.service.active;
+        Object.assign(tftUi, ok ? { msg: t('tft_svc_done_' + action) } : { msg: t('tft_svc_not'), err: true });
+      } catch (e) { Object.assign(tftUi, { msg: t('srv_error', { error: (e.data && e.data.detail) || e.message }), err: true }); }
+      tftUi.busy = '';
     }
-    // Auto-load when the tab opens (and refresh every 5s while on it)
-    let _tftPollTimer = null;
-    if (activeTab.value === 'external-display') { loadTftStatus(); _tftPollTimer = setInterval(loadTftStatus, 5000); }
-    watch(() => activeTab.value, (v) => {
-      if (_tftPollTimer) { clearInterval(_tftPollTimer); _tftPollTimer = null; }
-      if (v === 'external-display') {
-        loadTftStatus();
-        _tftPollTimer = setInterval(loadTftStatus, 5000);
-      }
-    });
+    watch(() => activeTab.value, v => {
+      clearTimeout(_tftPoll);
+      if (v === 'external-display') loadTftStatus().then(_followInstall);
+    }, { immediate: true });
     watch(activeTab, v => {
       if (v === 'notif') loadMessages();
       if (v === 'audio') startSoundLevelPoll();
@@ -2093,8 +2078,7 @@ const app = createApp({
       fmtDateTimeFull,
       tabComponents,
       openPower, openWizard,
-      tftStatus, tftInstalling, tftInstallMsg, tftInstallErr, tftInstallCmds,
-      tftConfirmInstall, loadTftStatus, runTftInstall, tftServiceAction,
+      tftStatus, tftUi, tftInstalling, tftModes, loadTftStatus, runTftInstall, tftServiceAction,
       // Region & units prefs — reactive refs, watchers persist to localStorage.
       // Note: these don't participate in isDirty/saveAll; they take effect
       // immediately on change (no server round-trip).

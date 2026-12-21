@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.72.0] — 2026-12-21
+
+### Changed — Settings → External display
+
+- Without a screen, the tab says which one is supported (the Adafruit PiTFT 3.5-inch resistive, on the Pi's pins), that none is installed, and what installing changes, before asking. *Configure automatically* used to be the only button shown, on any Pi, with no word on the screen it was for.
+- The installation is followed to its end: done, failed with its log, or *Restart the Pi* with a button. The page used to say nothing once it had started.
+- Once installed: a *Display* card (on or off, content, rotation, update rate, aligned fields) and a *Screen program* card (running since, buttons that show their errors, technical details folded).
+- The state is read when the tab opens and during an installation, no longer every 5 seconds.
+
+### Fixed
+
+- *Show on the screen* switched off now gives a black screen. The screen used to go on drawing the station, only less often.
+- The last detection shown on the screen is above the display threshold and not rejected, like on every other page. On a station where a quarter of the recent detections are under the threshold, it could show one hidden everywhere else.
+- *Start* was offered with no screen installed, and its refusal was not shown.
+
 ## [1.71.1] — 2026-12-21
 
 ### Fixed — Settings → Terminal

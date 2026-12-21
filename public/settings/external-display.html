@@ -1,169 +1,98 @@
-<div class="settings-grid" style="align-items:stretch;">
+      <div class="st dt">
+        <!-- ═══ No screen installed ═══ -->
+        <div v-if="tftStatus.loaded && !tftStatus.service.installed" class="settings-grid">
+          <div class="card tft-text" data-testid="settings-external-display-about">
+            <div class="section-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('tft_title')}}</div>
+            <p>{{t('tft_about')}}</p>
+            <p>{{t('tft_supported')}}</p>
+            <p class="bkp-hint st-note">{{t('tft_none')}}</p>
+          </div>
 
-  <!-- Detection card -->
-  <div class="card">
-    <div class="section-title"><bird-icon name="cpu" :size="14"></bird-icon> {{t('tft_detection_title')}}</div>
-
-    <!-- Primary ready indicator — this is the only thing that truly matters -->
-    <div style="display:flex;align-items:center;gap:.6rem;margin:.2rem 0 .9rem;">
-      <bird-icon :name="tftStatus.ready ? 'check-circle' : 'x'" :size="22"
-                 :style="{color: tftStatus.ready ? 'var(--accent)' : 'var(--danger)'}"></bird-icon>
-      <div>
-        <div style="font-weight:600;font-size:.95rem;">
-          {{tftStatus.ready ? t('tft_ready') : t('tft_not_ready')}}
+          <div class="card" data-testid="settings-external-display-install">
+            <div class="section-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('tft_install_title')}}</div>
+            <template v-if="!tftStatus.install || tftStatus.install.state === 'failed' || tftInstalling">
+              <p>{{t('tft_install_what')}}</p>
+              <ul class="nt-list">
+                <li>{{t('tft_install_spi')}}</li>
+                <li>{{t('tft_install_boot')}}</li>
+                <li>{{t('tft_install_pkgs')}}</li>
+                <li>{{t('tft_install_reboot')}}</li>
+              </ul>
+              <p class="bkp-hint st-note">{{t('tft_install_only')}}</p>
+              <div class="nt-actions">
+                <button type="button" class="btn-outline" :disabled="tftInstalling || tftUi.busy === 'install'" @click="runTftInstall" data-testid="settings-external-display-install-btn">{{t(tftInstalling ? 'tft_installing' : 'tft_install_btn')}}</button>
+              </div>
+            </template>
+            <p v-if="tftStatus.install && tftStatus.install.state === 'failed'" class="bkp-err" role="alert">{{t('tft_install_failed')}}</p>
+            <template v-if="tftStatus.install && (tftStatus.install.state === 'reboot' || tftStatus.install.state === 'done')">
+              <p class="nt-ok" role="status">{{t(tftStatus.install.state === 'reboot' ? 'tft_install_reboot_now' : 'tft_install_done')}}</p>
+              <div v-if="tftStatus.install.state === 'reboot'" class="nt-actions"><button type="button" class="btn-outline" @click="openPower">{{t('tft_reboot_btn')}}</button></div>
+            </template>
+            <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'nt-ok'" role="status">{{tftUi.msg}}</p>
+            <pre v-if="tftUi.cmds.length" class="srv-log" tabindex="0">{{tftUi.cmds.join('\n')}}</pre>
+            <details v-if="tftStatus.install && tftStatus.install.lines && tftStatus.install.lines.length" class="nt-examples" :open="tftInstalling || tftStatus.install.state === 'failed'">
+              <summary>{{t('tft_install_log')}}</summary>
+              <pre class="srv-log" tabindex="0">{{tftStatus.install.lines.join('\n')}}</pre>
+            </details>
+          </div>
         </div>
-        <div style="font-size:.75rem;color:var(--text-muted);">
-          {{tftStatus.ready ? t('tft_ready_sub') : t('tft_not_ready_sub')}}
+
+        <!-- ═══ Screen installed ═══ -->
+        <div v-else-if="tftStatus.loaded" class="settings-grid">
+          <div class="card" data-testid="settings-external-display-display">
+            <div class="section-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('tft_display_title')}}</div>
+            <label class="set-toggle-card st-mode" :class="{'is-active': tftStatus.config.enabled}">
+              <input type="checkbox" v-model="tftStatus.config.enabled" data-testid="settings-external-display-config-enabled">
+              <span><strong>{{t('tft_enable')}}</strong><small>{{t('tft_enable_d')}}</small></span>
+            </label>
+            <div class="nt-row">
+              <label for="tft-mode">{{t('tft_mode')}}</label>
+              <span class="nt-field"><select id="tft-mode" v-model="tftStatus.config.mode" class="set-select" data-testid="settings-external-display-config-mode">
+                <option v-for="m in tftModes" :key="m" :value="m">{{t('tft_mode_' + m)}}</option>
+              </select></span>
+            </div>
+            <div v-if="tftStatus.config.mode === 'cycle'" class="nt-row">
+              <label for="tft-cycle">{{t('tft_cycle_sec')}}</label>
+              <span class="nt-field"><input id="tft-cycle" type="number" min="10" max="600" step="5" v-model.number="tftStatus.config.cycleSec" class="set-input" data-testid="settings-external-display-config-cyclesec"> <span>s</span></span>
+            </div>
+            <div class="nt-row">
+              <label for="tft-rot">{{t('tft_rotation')}}</label>
+              <span class="nt-field"><select id="tft-rot" v-model.number="tftStatus.config.rotation" class="set-select" data-testid="settings-external-display-config-rotation">
+                <option v-for="r in [0, 90, 180, 270]" :key="r" :value="r">{{r}}°</option>
+              </select></span>
+            </div>
+            <div class="nt-row">
+              <label for="tft-every">{{t('tft_refresh_sec')}}</label>
+              <span class="nt-field"><input id="tft-every" type="number" min="1" max="60" v-model.number="tftStatus.config.refreshSec" class="set-input" data-testid="settings-external-display-config-refreshsec"> <span>s</span></span>
+            </div>
+          </div>
+
+          <div class="card" data-testid="settings-external-display-state">
+            <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('tft_state_title')}}</div>
+            <p v-if="!tftStatus.fbExists" class="bkp-alert st-open" role="alert">{{t('tft_no_fb')}}</p>
+            <p class="srv-state-line">
+              <span class="bkp-dot" :class="tftStatus.service.active ? 'is-success' : tftStatus.service.failed ? 'is-failed' : 'is-stopped'"></span>
+              {{tftStatus.service.active ? t('tft_running', {date: fmtDateTimeFull(tftStatus.service.since)}) : t(tftStatus.service.failed ? 'tft_failed' : 'tft_stopped')}}
+            </p>
+            <div class="nt-actions">
+              <button v-if="!tftStatus.service.active" type="button" class="btn-outline" :disabled="!!tftUi.busy" @click="tftServiceAction('start')" data-testid="settings-external-display-start">{{t('srv_start')}}</button>
+              <template v-else>
+                <button type="button" class="btn-outline" :disabled="!!tftUi.busy" @click="tftServiceAction('restart')" data-testid="settings-external-display-restart">{{t('srv_restart')}}</button>
+                <button type="button" class="btn-outline" :disabled="!!tftUi.busy" @click="tftServiceAction('stop')" data-testid="settings-external-display-stop">{{t('tft_stop')}}</button>
+              </template>
+            </div>
+            <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'nt-ok'" role="status">{{tftUi.msg}}</p>
+            <details class="nt-examples">
+              <summary>{{t('srv_detail')}}</summary>
+              <dl class="srv-sizes">
+                <div><dt>{{t('tft_d_fb')}}</dt><dd>{{tftStatus.fbExists ? t('tft_yes') : t('tft_no')}}</dd></div>
+                <div><dt>{{t('tft_d_overlay')}}</dt><dd>{{tftStatus.overlayLine || t('tft_no')}}</dd></div>
+                <div><dt>{{t('tft_d_spi')}}</dt><dd>{{tftStatus.spiEnabled ? t('tft_yes') : t('tft_no')}}</dd></div>
+                <div><dt>{{t('tft_d_boot')}}</dt><dd>{{tftStatus.service.enabled ? t('tft_yes') : t('tft_no')}}</dd></div>
+                <div v-if="tftStatus.service.ramMB != null"><dt>{{t('tft_d_ram')}}</dt><dd>{{fmtSize(tftStatus.service.ramMB * 1048576)}}</dd></div>
+              </dl>
+            </details>
+          </div>
         </div>
+        <p v-else class="bkp-hint">{{t('tft_loading')}}</p>
       </div>
-    </div>
-
-    <!-- Sub-rows: informational. Many Pi HATs have no EEPROM, so an empty
-         HAT row is normal and shouldn't look like an error. -->
-    <div class="set-row" style="align-items:center;font-size:.78rem;">
-      <span class="set-label" style="color:var(--text-muted);">/dev/fb1</span>
-      <span>{{tftStatus.fbExists ? '✓ ' + t('tft_fb_ready') : '— ' + t('tft_fb_missing')}}</span>
-    </div>
-    <div class="set-row" style="align-items:center;font-size:.78rem;">
-      <span class="set-label" style="color:var(--text-muted);">{{t('tft_overlay')}}</span>
-      <span>{{tftStatus.overlayInConfig ? '✓ ' + (tftStatus.overlayLine || t('tft_overlay_present')) : '— ' + t('tft_overlay_missing')}}</span>
-    </div>
-    <div class="set-row" style="align-items:center;font-size:.78rem;">
-      <span class="set-label" style="color:var(--text-muted);">SPI</span>
-      <span>{{tftStatus.spiEnabled ? '✓ ' + t('tft_spi_on') : '— ' + t('tft_spi_off')}}</span>
-    </div>
-    <div class="set-row" style="align-items:center;font-size:.78rem;">
-      <span class="set-label" style="color:var(--text-muted);">HAT EEPROM</span>
-      <span>{{tftStatus.hatDetected ? '✓ ' + tftStatus.hatProduct : '— ' + t('tft_hat_none_info')}}</span>
-    </div>
-    <button class="btn btn-secondary" style="font-size:.78rem;margin-top:.5rem;" @click="loadTftStatus">
-      <bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('tft_refresh')}}
-    </button>
-  </div>
-
-  <!-- Install card -->
-  <div class="card">
-    <div class="section-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('tft_install_title')}}</div>
-
-    <div v-if="tftStatus.ready" style="font-size:.82rem;color:var(--text-muted);">
-      <bird-icon name="check-circle" :size="14" style="color:var(--accent);vertical-align:-2px;"></bird-icon>
-      {{t('tft_install_already')}}
-    </div>
-
-    <template v-else>
-      <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 .8rem;">{{t('tft_install_desc')}}</p>
-      <div style="background:var(--bg-deep);border-left:3px solid var(--danger);padding:.55rem .7rem;border-radius:4px;font-size:.78rem;margin-bottom:.8rem;line-height:1.45;">
-        <bird-icon name="info" :size="13" style="vertical-align:-2px;"></bird-icon>
-        {{t('tft_install_warn')}}
-      </div>
-      <button class="btn btn-primary" :disabled="tftInstalling" @click="tftConfirmInstall = true">
-        <bird-icon name="wrench" :size="14"></bird-icon>
-        <span v-if="tftInstalling">{{t('tft_install_running_short')}}</span>
-        <span v-else>{{t('tft_install_btn')}}</span>
-      </button>
-
-      <!-- Inline confirm panel -->
-      <div v-if="tftConfirmInstall" style="margin-top:.9rem;padding:.7rem .85rem;background:var(--bg-card2);border:1px solid var(--border);border-radius:var(--radius);font-size:.83rem;">
-        <div style="margin-bottom:.6rem;">{{t('tft_install_confirm')}}</div>
-        <div style="display:flex;gap:.5rem;">
-          <button class="btn btn-primary" @click="runTftInstall">{{t('tft_install_proceed')}}</button>
-          <button class="btn btn-secondary" @click="tftConfirmInstall = false">{{t('power_cancel')}}</button>
-        </div>
-      </div>
-
-      <div v-if="tftInstallMsg" style="margin-top:.8rem;font-size:.82rem;color:var(--accent);">
-        {{tftInstallMsg}}
-      </div>
-      <div v-if="tftInstallErr" style="margin-top:.8rem;font-size:.82rem;color:var(--danger);">
-        {{tftInstallErr}}
-      </div>
-
-      <!-- Manual fallback when sudo isn't wired up -->
-      <div v-if="tftInstallCmds.length" style="margin-top:.9rem;">
-        <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:.4rem;">
-          <bird-icon name="info" :size="12" style="vertical-align:-2px;"></bird-icon> {{t('tft_install_manual')}}
-        </div>
-        <pre style="margin:0;padding:.7rem .85rem;background:var(--bg-deep);border:1px solid var(--border);border-radius:4px;font-family:var(--font-mono);font-size:.74rem;white-space:pre-wrap;line-height:1.5;overflow:auto;max-height:240px;">{{tftInstallCmds.join('\n')}}</pre>
-      </div>
-    </template>
-  </div>
-
-  <!-- Config card -->
-  <div class="card">
-    <div class="section-title"><bird-icon name="settings" :size="14"></bird-icon> {{t('tft_config_title')}}</div>
-
-    <div class="set-row" style="align-items:center;">
-      <span class="set-label">{{t('tft_enable')}}</span>
-      <label class="set-toggle">
-        <input type="checkbox" v-model="tftStatus.config.enabled" data-testid="settings-external-display-config-enabled">
-        <span class="set-toggle-slider"></span>
-      </label>
-    </div>
-    <div class="set-row">
-      <span class="set-label">{{t('tft_rotation')}}</span>
-      <select v-model.number="tftStatus.config.rotation" class="set-select" data-testid="settings-external-display-config-rotation">
-        <option :value="0">0°</option>
-        <option :value="90">90°</option>
-        <option :value="180">180°</option>
-        <option :value="270">270°</option>
-      </select>
-    </div>
-    <div class="set-row">
-      <span class="set-label">{{t('tft_refresh_sec')}}</span>
-      <input type="number" min="1" max="60" v-model.number="tftStatus.config.refreshSec"
-             class="set-input" style="width:80px;" data-testid="settings-external-display-config-refreshsec"> s
-    </div>
-    <div class="set-row">
-      <span class="set-label">{{t('tft_mode')}}</span>
-      <select v-model="tftStatus.config.mode" class="set-select" data-testid="settings-external-display-config-mode">
-        <option value="pulse">{{t('tft_mode_pulse')}}</option>
-        <option value="headline">{{t('tft_mode_headline')}}</option>
-        <option value="leaderboard">{{t('tft_mode_leaderboard')}}</option>
-        <option value="ambient">{{t('tft_mode_ambient')}}</option>
-        <option value="cycle">{{t('tft_mode_cycle')}}</option>
-      </select>
-    </div>
-    <div class="set-row" v-if="tftStatus.config.mode === 'cycle'">
-      <span class="set-label">{{t('tft_cycle_sec')}}</span>
-      <input type="number" min="10" max="600" step="5" v-model.number="tftStatus.config.cycleSec"
-             class="set-input" style="width:80px;" data-testid="settings-external-display-config-cyclesec"> s
-    </div>
-  </div>
-
-  <!-- Status card -->
-  <div class="card">
-    <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('tft_service_title')}}</div>
-
-    <div class="set-row" style="align-items:center;">
-      <span class="set-label">{{t('tft_service_state')}}</span>
-      <span style="font-size:.85rem;display:flex;align-items:center;gap:.4rem;">
-        <span class="status-dot" :class="tftStatus.service.active ? 'dot-ok' : 'dot-grey'"></span>
-        {{tftStatus.service.active ? t('tft_service_running') : t('tft_service_stopped')}}
-      </span>
-    </div>
-    <div class="set-row" v-if="tftStatus.service.ramMB != null" style="align-items:center;">
-      <span class="set-label">RAM</span>
-      <span style="font-size:.85rem;font-family:var(--font-mono);">{{tftStatus.service.ramMB}} MB</span>
-    </div>
-    <div class="set-row" v-if="tftStatus.service.pid" style="align-items:center;">
-      <span class="set-label">PID</span>
-      <span style="font-size:.85rem;font-family:var(--font-mono);">{{tftStatus.service.pid}}</span>
-    </div>
-
-    <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap;">
-      <button class="btn btn-secondary" style="font-size:.78rem;" @click="tftServiceAction('start')"
-              :disabled="tftStatus.service.active">
-        <bird-icon name="check-circle" :size="13"></bird-icon> {{t('tft_service_start')}}
-      </button>
-      <button class="btn btn-secondary" style="font-size:.78rem;" @click="tftServiceAction('restart')"
-              :disabled="!tftStatus.service.active">
-        <bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('tft_service_restart')}}
-      </button>
-      <button class="btn btn-secondary" style="font-size:.78rem;" @click="tftServiceAction('stop')"
-              :disabled="!tftStatus.service.active">
-        <bird-icon name="x" :size="13"></bird-icon> {{t('tft_service_stop')}}
-      </button>
-    </div>
-  </div>
-
-</div>
