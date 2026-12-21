@@ -420,7 +420,7 @@
       let _ro = null;
       function observePlot() {
         if (_ro) _ro.disconnect();
-        if (plot.value && window.ResizeObserver) { _ro = new ResizeObserver(queueDraw); _ro.observe(plot.value); }
+        if (plot.value && window.ResizeObserver) { _ro = new window.ResizeObserver(queueDraw); _ro.observe(plot.value); }
       }
 
       // ── Playback ────────────────────────────────────────────────────────
@@ -653,7 +653,7 @@
         loopStart.value = null; loopEnd.value = null; loopActive.value = false;
         bboxData.value = null;
         pointers.clear(); gesture = null;
-        if (canvas.value) canvas.value.width = canvas.value.width;   // blank, no previous clip
+        if (canvas.value) canvas.value.getContext('2d').clearRect(0, 0, canvas.value.width, canvas.value.height);   // no previous clip
       }
 
       function openClip() {

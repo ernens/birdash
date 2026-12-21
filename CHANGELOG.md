@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.86.1] — 2026-12-21
+
+### Changed
+
+- Detailed spectrogram view: larger type for the buttons, labels, axes and information (the small buttons were 9.6 px).
+
+### Fixed
+
+- Three lint errors that failed the CI of 1.86.0 (no effect on the station).
+
 ## [1.86.0] — 2026-12-21
 
 ### Added — a detailed spectrogram view on every page

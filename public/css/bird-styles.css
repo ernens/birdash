@@ -4990,3 +4990,28 @@ html.spectro-modal-open { overflow: hidden; }
 @media (pointer: coarse) {
   .spectro-modal--detail .stb-pill { min-height: 34px; min-width: 34px; justify-content: center; }
 }
+
+/* Detailed view, 1.86.1: larger type. The shared small pills (.6rem) and
+   labels were made for compact page toolbars, not for a full-screen tool. */
+.spectro-modal--detail .stb-pill-sm { font-size: .8rem; padding: .22rem .55rem; }
+.spectro-modal--detail .rstb-flabel { font-size: .8rem; }
+.spectro-modal--detail .spectro-modal-meta { font-size: .85rem; }
+.spectro-modal--detail .spectro-modal-sci { font-size: .9rem; }
+.spectro-modal--detail .spectro-modal-species { font-size: 1.25rem; }
+.spectro-modal--detail .spectro-modal-bboxinfo { font-size: .84rem; gap: .6rem; }
+.spectro-modal--detail .audio-time { font-size: .9rem; }
+.spectro-modal--detail .sm-label { font-size: .82rem; }
+.spectro-modal--detail .sm-small { font-size: .78rem; }
+.spectro-modal--detail .sm-hint { font-size: .84rem; }
+.spectro-modal--detail .sm-pct { font-size: .82rem; }
+.spectro-modal--detail .sm-faxis { width: 3.2rem; }
+.spectro-modal--detail .sm-faxis span { font-size: .78rem; }
+.spectro-modal--detail .sm-taxis { height: 1.6rem; font-size: .78rem; line-height: 1.6rem; }
+.spectro-modal--detail .sm-window-label,
+.spectro-modal--detail .sm-band span,
+.spectro-modal--detail .sm-badge { font-size: .76rem; }
+.spectro-modal--detail .sm-window-label { left: max(var(--l, 0%), 3.3rem); }
+.spectro-modal--detail .sm-band span { left: 3.3rem; }
+@media (max-width: 600px) {
+  .spectro-modal--detail .stb-pill-sm { font-size: .78rem; }
+}

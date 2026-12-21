@@ -907,8 +907,7 @@
     opts = opts || {};
     const spec = computeSpectrogram(pcm, sr, opts);
     if (!spec) return;
-    canvas.width = canvas.width; // clear
-    drawSpectrogramView(spec, canvas);
+    drawSpectrogramView(spec, canvas);   // paints every pixel: no clearing needed
   }
 
   /**
