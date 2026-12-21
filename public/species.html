@@ -100,7 +100,7 @@
             <template v-if="photos.length>1">
               <div v-for="(p,i) in photos" :key="i" class="sp-thumb" :class="{active:i===photoIdx}"
                    @click="photoIdx=i">
-                <img :src="p.url" :alt="'photo '+(i+1)" loading="lazy">
+                <img :src="p.url + (p.url.includes('/api/photo') ? (p.url.includes('?') ? '&' : '?') + 'w=160' : '')" :alt="'photo '+(i+1)" loading="lazy">
               </div>
             </template>
             <button v-if="videos.length" class="sp-video-thumb" @click="videoModalOpen = true"
@@ -1743,6 +1743,10 @@ const app = createApp({
       photoBusy.value = true;
       try {
         await _photoPref({ action: 'use', photo_url: p.orig, attr: p.attr || '' });
+        // Browsers keep photos 5 minutes without asking: refresh this one's
+        // copies now, so the other pages show the new choice at once.
+        const u = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sp.value.sci);
+        for (const v of ['', '&size=large', '&w=160', '&w=320']) fetch(u + v, { cache: 'reload' }).catch(() => {});
         _flashPhotoMsg(t('photo_used'));
       } catch(e) { _flashPhotoMsg(e.message); }
       photoBusy.value = false;

@@ -108,6 +108,16 @@ function _parseCommit(msg) {
   return { type: 'other', scope: null, breaking: false, subject: header, body };
 }
 
+let _statusInFlight = null;
+function _refreshStatus() {
+  if (!_statusInFlight) {
+    _statusInFlight = _computeStatus()
+      .then(s => { _statusCache = s; _statusCacheTs = Date.now(); return s; })
+      .finally(() => { _statusInFlight = null; });
+  }
+  return _statusInFlight;
+}
+
 async function _computeStatus() {
   const currentCommit = await _git('rev-parse HEAD');
   const currentShort = currentCommit.slice(0, 7);
@@ -246,14 +256,16 @@ function handle(req, res, pathname, ctx) {
           }
         }
 
-        const now = Date.now();
+        // Every page asks for this (version in the header, update banner).
+        // Computing it asks GitHub (git ls-remote, up to a second): answer
+        // from the last result and refresh it in the background once it is
+        // over a minute old, one computation at a time.
         let status;
-        if (_statusCache && (now - _statusCacheTs) < CACHE_TTL && !url.searchParams.get('refresh')) {
+        if (_statusCache && !url.searchParams.get('refresh')) {
           status = _statusCache;
+          if (Date.now() - _statusCacheTs >= CACHE_TTL) _refreshStatus().catch(() => {});
         } else {
-          status = await _computeStatus();
-          _statusCache = status;
-          _statusCacheTs = now;
+          status = await _refreshStatus();
         }
 
         const state = await _readState();

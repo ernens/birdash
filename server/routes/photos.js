@@ -256,13 +256,51 @@ async function _ensurePhotoCached(sciName, { force = false, db = null } = {}) {
 }
 let _ctxDb = null;
 
-// Serve a file with a validator: the browser (and the service worker)
-// keep their copy and ask "changed?" on the next load; an unchanged photo
-// costs a 304, a changed one (new choice, upgrade) shows up everywhere.
+// Serve a photo. Two things keep pages fast without a service worker (which
+// browsers allow only over HTTPS or on localhost, so never on the LAN
+// address of the station):
+//  - Cache-Control lets the browser show its copy without asking for 5
+//    minutes, then show it at once while it asks "changed?" in the
+//    background (stale-while-revalidate); a changed photo costs one load.
+//    Before, "no-cache" made every visit wait for one round trip per photo,
+//    queued behind the page's other requests.
+//  - ?w=160 or ?w=320 serves a small copy, made once with ffmpeg and kept
+//    next to the original: the 52 px thumbnails of the species page were
+//    sent at full size (up to 0.7 MB each, 2.3 MB for the Robin).
+const THUMB_WIDTHS = [160, 320];
+const _thumbInFlight = new Map();
+function thumbOf(file, w) {
+  const out = file.replace(/\.jpg$/, '') + `.w${w}.jpg`;
+  if (_thumbInFlight.has(out)) return _thumbInFlight.get(out);
+  const pr = (async () => {
+    const src = await fsp.stat(file);
+    try { if ((await fsp.stat(out)).mtimeMs >= src.mtimeMs) return out; } catch {}
+    // The smaller side becomes w, so a square crop stays sharp.
+    const side = `'if(gt(iw,ih),-2,${w})':'if(gt(iw,ih),${w},-2)'`;
+    await new Promise((ok, ko) => {
+      const p = require('child_process').spawn('ffmpeg',
+        ['-v', 'error', '-y', '-i', file, '-vf', `scale=${side}`, '-q:v', '4', '-f', 'mjpeg', out + '.tmp'],
+        { stdio: ['ignore', 'ignore', 'pipe'] });
+      let err = ''; p.stderr.on('data', d => { err += d; });
+      p.on('error', ko);
+      p.on('close', code => code === 0 ? ok() : ko(new Error(err.trim().slice(0, 200) || 'ffmpeg ' + code)));
+    });
+    await fsp.rename(out + '.tmp', out);
+    return out;
+  })().finally(() => _thumbInFlight.delete(out));
+  _thumbInFlight.set(out, pr);
+  return pr;
+}
+
 async function serveJpeg(req, res, file, extraHeaders = {}) {
+  const w = parseInt(new URL(req.url, 'http://localhost').searchParams.get('w') || '', 10);
+  if (THUMB_WIDTHS.includes(w)) {
+    try { file = await thumbOf(file, w); }
+    catch (e) { console.warn('[photo] thumbnail:', e.message); }   // the original then
+  }
   const st = await fsp.stat(file);
   const etag = `"${Math.round(st.mtimeMs).toString(36)}-${st.size.toString(36)}"`;
-  const headers = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-cache', 'ETag': etag, ...extraHeaders };
+  const headers = { 'Content-Type': 'image/jpeg', 'Cache-Control': 'max-age=300, stale-while-revalidate=604800', 'ETag': etag, ...extraHeaders };
   if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
   res.writeHead(200, { ...headers, 'Content-Length': st.size });
   fs.createReadStream(file).pipe(res);

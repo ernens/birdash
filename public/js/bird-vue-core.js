@@ -1210,7 +1210,8 @@
       // /api/update-status (which calls git describe). Updated when the
       // user applies an update via the dashboard.
       const appVersion = ref('');
-      _ssApply(`${BIRD_CONFIG.apiUrl}/update-status`, (d) => {
+      // The same answer feeds the update banner below (one request, not two).
+      const _firstUpdateStatus = _ssApply(`${BIRD_CONFIG.apiUrl}/update-status`, (d) => {
         if (d && d.currentVersion) appVersion.value = d.currentVersion;
       });
       window.addEventListener('birdash:settings-changed', () => {
@@ -1589,7 +1590,7 @@
           if (d && !d.error) updateInfo.value = d;
         } catch {}
       }
-      fetchUpdateStatus();
+      _firstUpdateStatus.then(d => { if (d && !d.error) updateInfo.value = d; });
 
       const showUpdateBanner = computed(() =>
         updateInfo.value.hasUpdate && !updateInfo.value.snoozed && !updateApplying.value

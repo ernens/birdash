@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.77.0] — 2026-12-21
+
+### Fixed — slow photos on the species page
+
+- Thumbnails at their size: the species page showed nine 52-pixel thumbnails from full-size photos (up to 0.7 MB each, 2.3 MB for the Robin). `/api/photo` and `/api/photo-idx` accept `?w=160` or `?w=320`; the small copy is made once with ffmpeg, kept next to the original and remade when the original changes. Without ffmpeg, the original is served.
+- Browsers keep photos: `Cache-Control: max-age=300, stale-while-revalidate=604800` instead of `no-cache`. A photo seen in the last 5 minutes is shown without asking the station; after that it is shown at once while the browser checks it in the background. Before, every visit waited for one round trip per photo, queued behind the page's other requests. The service worker meant to do this only runs over HTTPS or on localhost, never at the station's LAN address. Choosing a photo on the species page refreshes the browser's copies at once.
+- One update check per page instead of two, answered from the last result (refreshed in the background once a minute old): each page waited up to 0.9 s for `git ls-remote` to GitHub, twice.
+
 ## [1.76.0] — 2026-12-21
 
 ### Changed — the Station menu
