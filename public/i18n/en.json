@@ -1712,7 +1712,7 @@
   "page_title_detections": "Detections",
   "page_title_favorites": "Favorites",
   "page_title_gallery": "Gallery",
-  "page_title_liveboard": "Live Board",
+  "page_title_liveboard": "Wall screen",
   "page_title_log": "Live log",
   "page_title_login": "Sign in",
   "page_title_models": "Models",
@@ -2368,5 +2368,13 @@
   "spectro_clean_strength": "Strength",
   "spectro_clean_busy": "The station is already cleaning other clips, try again in a moment.",
   "spectro_clean_failed": "Cleaning failed; the original sound is back.",
-  "spectro_keys_hint": "Drag: loop · tap: go to · wheel or pinch: zoom · double click: all · Space: play · ← →: ±0.5 s · + − 0: zoom · L: loop · S: speed · Esc: close"
+  "spectro_keys_hint": "Drag: loop · tap: go to · wheel or pinch: zoom · double click: all · Space: play · ← →: ±0.5 s · + − 0: zoom · L: loop · S: speed · Esc: close",
+  "lb_listen": "Listen",
+  "lb_listen_tip": "Touch to listen and see the spectrogram",
+  "lb_col_count": "Detections",
+  "lb_col_last": "Last",
+  "lb_more": "+ {n} more species today",
+  "lb_more_one": "+ 1 more species today",
+  "lb_min_max": "min {min} · max {max}",
+  "lb_rain_today": "rain today {mm} mm"
 }

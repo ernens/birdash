@@ -300,7 +300,7 @@
         <bird-icon name="thermometer" :size="14"></bird-icon>
         <span class="k-weather-temp">{{fmtTemp(weather.temp)}}</span>
         <span>{{weather.precip}}mm</span>
-        <span>{{fmtWind(weather.wind)}}</span>
+        <span v-if="weather.wind != null">{{fmtWind(weather.wind)}}</span>
       </div>
       <div v-else></div>
       <div>{{t('display_auto_refresh')}} · v{{appVersion}}</div>
@@ -310,7 +310,7 @@
 
 <script>
 const { createApp, ref, reactive, computed, onMounted, onUnmounted, watch } = Vue;
-const { useI18n, useSpeciesNames, birdQuery, localDateStr, photoUrl } = BIRDASH;
+const { useI18n, useSpeciesNames, birdQuery, localDateStr, photoUrl, weatherToday, detectionMoment } = BIRDASH;
 const Q = BIRDASH_QUERIES;
 
 const app = createApp({
@@ -450,7 +450,8 @@ const app = createApp({
     let _firstDet = true;
     async function loadLastDet() {
       try {
-        const [row] = await birdQuery(...Q.latestDetectionRaw());
+        // At the display threshold, like the rest of the wall.
+        const [row] = await birdQuery(...Q.latestDetection(BIRD_CONFIG.defaultConfidence));
         if (!row) return;
         const isNew = row.Com_Name !== lastDet.comName || row.Time !== lastDet.time;
         lastDet.comName = row.Com_Name;
@@ -459,12 +460,10 @@ const app = createApp({
         lastDet.time = row.Time ? row.Time.substring(0, 5) : '';
         lastDet.model = row.Model || '';
         lastDet.photoUrl = row.Sci_Name ? photoUrl(row.Sci_Name, 'large') : null;
-        const now = new Date();
-        const detT = row.Time ? row.Time.split(':') : [];
-        if (detT.length >= 2) {
-          const mins = (now.getHours() * 60 + now.getMinutes()) - (parseInt(detT[0]) * 60 + parseInt(detT[1]));
-          lastDet.fresh = mins >= 0 && mins <= 2;
-        }
+        // "Just now": date and time, not the time alone (yesterday 10:00 is not now).
+        const m = detectionMoment(row.Date, row.Time);
+        const age = m ? Date.now() - m.getTime() : Infinity;
+        lastDet.fresh = age >= -60000 && age <= 120000;
         if (isNew && !_firstDet) {
           flash.value = true;
           rippleKey.value++;
@@ -517,19 +516,13 @@ const app = createApp({
     const weather = ref(null);
     async function loadWeather() {
       try {
-        const r = await fetch(`${API}/weather?days=1`);
-        if (!r.ok) return;
-        const d = await r.json();
-        const daily = d.daily || {};
-        const tMax = (daily.temperature_2m_max || [])[0];
-        const tMin = (daily.temperature_2m_min || [])[0];
-        if (tMax != null && tMin != null) {
-          weather.value = {
-            temp: Math.round((tMax + tMin) / 2),
-            precip: Math.round((daily.precipitation_sum || [])[0] || 0),
-            wind: Math.round((daily.windspeed_10m_max || [])[0] || 0),
-          };
-        }
+        // This hour's reading and today's line (the route returns about a
+        // month of days; the first one was shown before 1.87.0).
+        const w = await weatherToday(API);
+        if (!w) return;
+        const temp = w.temp != null ? w.temp : (w.min != null && w.max != null ? (w.min + w.max) / 2 : null);
+        if (temp == null) return;
+        weather.value = { temp: Math.round(temp), precip: Math.round(w.precip || 0), wind: w.wind != null ? Math.round(w.wind) : null };
       } catch {}
     }
 

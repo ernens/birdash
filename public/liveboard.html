@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>BirdStation — Live Board</title>
+  <title>BirdStation</title>
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/bird-styles.css">
   <script src="js/vue.global.prod.min.js"></script>
@@ -18,57 +18,71 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
+    /* Wall display: sizes follow the screen (clamp on the viewport width), so
+       a television read from across the room gets large type and a laptop
+       keeps a normal one. */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background: var(--bg-page); color: var(--text-main); font-family: var(--font-body); overflow: hidden; height: 100vh; }
-    .display { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; padding: 1.5rem 2rem; gap: 1rem; }
+    .display { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; padding: clamp(1rem, 1.6vw, 2.2rem) clamp(1rem, 2vw, 2.8rem); gap: clamp(.8rem, 1.1vw, 1.5rem); }
 
     /* Header */
-    .d-header { display: flex; justify-content: space-between; align-items: center; }
-    .d-brand { display: flex; align-items: center; gap: .8rem; }
-    .d-brand img { height: 40px; }
-    .d-brand-name { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; }
-    .d-brand-sub { font-size: .85rem; color: var(--text-muted); }
+    .d-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .d-brand { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+    .d-brand img { height: clamp(32px, 2.6vw, 56px); }
+    .d-brand-name { font-family: var(--font-display); font-size: clamp(1.3rem, 1.7vw, 2.4rem); font-weight: 700; }
+    .d-brand-sub { font-size: clamp(.85rem, .95vw, 1.3rem); color: var(--text-muted); }
     .d-clock { text-align: right; }
-    .d-time { font-size: 2.5rem; font-weight: 700; font-family: var(--font-display); letter-spacing: .02em; }
-    .d-date { font-size: .9rem; color: var(--text-muted); }
+    .d-time { font-size: clamp(1.9rem, 3vw, 4.4rem); font-weight: 700; font-family: var(--font-display); letter-spacing: .02em; line-height: 1.05; }
+    .d-date { font-size: clamp(.85rem, 1vw, 1.4rem); color: var(--text-muted); }
 
     /* Main area */
-    .d-main { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; min-height: 0; }
+    .d-main { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 1.4vw, 2rem); min-height: 0; }
 
-    /* Last detection card */
-    .d-last { display: flex; flex-direction: column; background: var(--bg-card); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow-card); overflow: hidden; }
+    /* Last detection card — a button: touching it opens the detailed view */
+    .d-last { display: flex; flex-direction: column; background: var(--bg-card); border-radius: var(--radius); padding: clamp(1rem, 1.4vw, 2rem); box-shadow: var(--shadow-card); overflow: hidden;
+              border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .d-last:disabled { cursor: default; }
+    .d-last:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
     .d-last-photo { flex: 1 1 0; min-height: 0; border-radius: var(--radius); overflow: hidden; margin-bottom: 1rem; position: relative; background: var(--bg-card2); display: flex; align-items: center; justify-content: center; }
     .d-last-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius); }
-    .d-last-name { font-family: var(--font-display); font-size: 2rem; font-weight: 700; line-height: 1.2; }
-    .d-last-sci { font-size: .95rem; color: var(--text-muted); font-style: italic; }
-    .d-last-meta { display: flex; gap: 1rem; align-items: center; margin-top: .5rem; font-size: .9rem; color: var(--text-muted); }
-    .d-last-conf { font-weight: 700; font-size: 1.1rem; }
+    .d-last-name { font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 3.6rem); font-weight: 700; line-height: 1.15; }
+    .d-last-sci { font-size: clamp(.95rem, 1.1vw, 1.6rem); color: var(--text-muted); font-style: italic; }
+    .d-last-meta { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; margin-top: .5rem; font-size: clamp(.95rem, 1.1vw, 1.6rem); color: var(--text-muted); }
+    .d-last-conf { font-weight: 700; font-size: clamp(1.1rem, 1.35vw, 2rem); }
     .d-last-conf.high { color: var(--accent); }
     .d-last-conf.mid { color: #eab308; }
     .d-last-conf.low { color: var(--danger); }
-    .d-last-fresh { font-size: .78rem; padding: .2rem .6rem; border-radius: 4px; background: var(--accent); color: #000; font-weight: 600; }
+    .d-last-fresh { font-size: .8em; padding: .15em .6em; border-radius: 4px; background: var(--accent); color: #000; font-weight: 600; }
+    .d-last-listen { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; font-size: .85em; opacity: .75; }
 
     /* Right panel — KPIs + species list */
-    .d-right { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
-    .d-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
-    .d-kpi { background: var(--bg-card); border-radius: var(--radius); padding: 1rem; text-align: center; box-shadow: var(--shadow-card); }
-    .d-kpi-value { font-size: 2.2rem; font-weight: 700; font-family: var(--font-display); }
-    .d-kpi-label { font-size: .78rem; color: var(--text-muted); margin-top: .2rem; }
+    .d-right { display: flex; flex-direction: column; gap: clamp(.8rem, 1vw, 1.4rem); min-height: 0; }
+    .d-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.6rem, .8vw, 1.2rem); }
+    .d-kpi { background: var(--bg-card); border-radius: var(--radius); padding: clamp(.7rem, 1vw, 1.5rem) .5rem; text-align: center; box-shadow: var(--shadow-card); text-decoration: none; color: inherit; }
+    .d-kpi-value { font-size: clamp(1.7rem, 2.6vw, 4rem); font-weight: 700; font-family: var(--font-display); line-height: 1.1; }
+    .d-kpi-label { font-size: clamp(.85rem, .95vw, 1.35rem); color: var(--text-muted); margin-top: .2rem; }
 
-    /* Recent species list */
-    .d-species { flex: 1; background: var(--bg-card); border-radius: var(--radius); padding: 1rem 1.2rem; box-shadow: var(--shadow-card); overflow-y: auto; min-height: 0; }
-    .d-species-title { font-size: .85rem; color: var(--text-muted); margin-bottom: .6rem; font-weight: 600; }
-    .d-sp-row { display: flex; align-items: center; gap: .8rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
-    .d-sp-row:last-child { border-bottom: none; }
-    .d-sp-photo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--bg-card2); flex-shrink: 0; }
-    .d-sp-name { flex: 1; font-size: .95rem; font-weight: 600; }
-    .d-sp-count { font-size: .85rem; color: var(--accent); font-weight: 700; }
-    .d-sp-time { font-size: .75rem; color: var(--text-faint); }
+    /* Species list */
+    .d-species { flex: 1; background: var(--bg-card); border-radius: var(--radius); padding: clamp(.8rem, 1vw, 1.5rem) clamp(1rem, 1.2vw, 1.8rem); box-shadow: var(--shadow-card); overflow: hidden; min-height: 0; display: flex; flex-direction: column; }
+    .d-species-head { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: baseline; margin-bottom: .4rem;
+                      font-size: clamp(.85rem, .95vw, 1.35rem); color: var(--text-muted); font-weight: 600; }
+    .d-col-n, .d-sp-count { min-width: 4.5em; text-align: right; }
+    .d-col-t, .d-sp-time { min-width: 3.4em; text-align: right; }
+    .d-species-rows { flex: 1; min-height: 0; overflow: hidden; }
+    .d-sp-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 1rem; align-items: center; padding: clamp(.35rem, .5vw, .8rem) 0; border-bottom: 1px solid var(--border); }
+    .d-sp-row.lb-off { visibility: hidden; }
+    .d-sp-photo { width: clamp(36px, 2.6vw, 64px); height: clamp(36px, 2.6vw, 64px); border-radius: 50%; object-fit: cover; background: var(--bg-card2); flex-shrink: 0; overflow: hidden; }
+    .d-sp-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .d-sp-name { font-size: clamp(1rem, 1.25vw, 1.9rem); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .d-sp-count { font-size: clamp(.95rem, 1.1vw, 1.7rem); color: var(--accent); font-weight: 700; }
+    .d-sp-time { font-size: clamp(.9rem, 1vw, 1.5rem); color: var(--text-muted); }
+    .d-more { padding-top: .5rem; font-size: clamp(.85rem, .95vw, 1.35rem); color: var(--text-muted); }
 
     /* Footer */
-    .d-footer { display: flex; justify-content: space-between; align-items: center; font-size: .78rem; color: var(--text-faint); }
-    .d-weather { display: flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--text-muted); }
-    .d-weather-temp { font-size: 1.3rem; font-weight: 700; color: var(--text-main); }
+    .d-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; font-size: clamp(.8rem, .85vw, 1.15rem); color: var(--text-muted); }
+    .d-weather { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem; font-size: clamp(.95rem, 1.1vw, 1.6rem); color: var(--text-muted); }
+    .d-weather-main { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-main); }
+    .d-weather-temp { font-size: 1.45em; font-weight: 700; }
 
     /* New detection flash */
     @keyframes flash { 0% { opacity: 1; } 50% { opacity: .5; } 100% { opacity: 1; } }
@@ -78,28 +92,40 @@
     .d-back, .d-fullscreen { position: fixed; top: .8rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .4rem .6rem; cursor: pointer; color: var(--text-muted); opacity: 0; transition: opacity .3s; z-index: 10; text-decoration: none; }
     .d-back { left: .8rem; }
     .d-fullscreen { right: .8rem; }
-    .d-back:hover, .d-fullscreen:hover { opacity: 1; }
+    .d-back:hover, .d-fullscreen:hover, .d-back:focus-visible, .d-fullscreen:focus-visible { opacity: 1; }
     body:hover .d-back, body:hover .d-fullscreen { opacity: .3; }
 
+    /* Phone and narrow windows: one column, the page scrolls. */
     @media (max-width: 768px) {
-      .d-main { grid-template-columns: 1fr; }
-      .d-time { font-size: 1.8rem; }
-      .d-last-name { font-size: 1.4rem; }
-      .d-kpi-value { font-size: 1.5rem; }
+      body { overflow: auto; height: auto; }
+      .display { height: auto; min-height: 100vh; }
+      .d-header { flex-wrap: wrap; }
+      .d-clock { margin-left: auto; }
+      .d-main { grid-template-columns: minmax(0, 1fr); }
+      .d-last-photo { flex: none; height: 56vw; max-height: 340px; }
+      .d-species-rows { overflow: visible; }
+      .d-col-n, .d-sp-count { min-width: 3em; }
+      .d-sp-row { gap: .7rem; }
     }
+    @media (pointer: coarse) { .d-back, .d-fullscreen { opacity: .5; } }
+    @media (max-width: 768px) {
+      /* Room above the header for the back and full-screen buttons. */
+      .display { padding-top: 3.4rem; }
+    }
+    .d-header .wall-switch-btn { font-size: clamp(.75rem, .8vw, 1.15rem); padding: .3em .8em; }
   </style>
 </head>
 <body>
 <div id="app" v-cloak>
-  <a href="overview.html" class="d-back" :title="t('nav_overview')">
+  <a href="overview.html" class="d-back" :title="t('nav_overview')" :aria-label="t('nav_overview')">
     <bird-icon name="arrow-left" :size="14"></bird-icon>
   </a>
-  <button class="d-fullscreen" @click="toggleFullscreen" :title="t('display_fullscreen')">
+  <button class="d-fullscreen" @click="toggleFullscreen" :title="t('display_fullscreen')" :aria-label="t('display_fullscreen')">
     <bird-icon name="maximize-2" :size="18"></bird-icon>
   </button>
 
   <div class="display">
-    <!-- Header: Brand + Clock -->
+    <!-- Header: Brand + layout switch + Clock -->
     <div class="d-header">
       <div class="d-brand">
         <img src="img/robin-logo.svg" alt="BirdStation">
@@ -113,79 +139,92 @@
         <a href="dashboard-kiosk.html" class="wall-switch-btn">{{t('wall_mosaic')}}</a>
       </div>
       <div class="d-clock">
-        <div class="d-time">{{clock}}</div>
-        <div class="d-date">{{dateStr}}</div>
+        <div class="d-time" data-testid="lb-time">{{clock}}</div>
+        <div class="d-date" data-testid="lb-date">{{dateStr}}</div>
       </div>
     </div>
 
-    <!-- Main: Last detection + KPIs -->
     <div class="d-main">
-      <!-- Last detection — big card -->
-      <div class="d-last" :class="{'d-flash': flash}">
-        <div class="d-last-photo">
+      <!-- Last detection: touching it opens the detailed spectrogram view -->
+      <button type="button" class="d-last" :class="{'d-flash': flash}" data-testid="lb-last"
+              :disabled="!lastDet.fileName" @click="openLast" :title="lastDet.fileName ? t('lb_listen_tip') : ''">
+        <span class="d-last-photo">
           <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName"></bird-img>
           <bird-icon v-else name="bird" :size="80" style="opacity:.2;"></bird-icon>
-        </div>
-        <div class="d-last-name">{{spName(lastDet.comName, lastDet.sciName)}}</div>
-        <div class="d-last-sci">{{lastDet.sciName}}</div>
-        <div class="d-last-meta">
-          <span class="d-last-conf" :class="lastDet.conf >= 80 ? 'high' : lastDet.conf >= 60 ? 'mid' : 'low'">{{lastDet.conf}}%</span>
-          <span>{{lastDet.time}}</span>
-          <span v-if="lastDet.model" style="opacity:.6;">{{lastDet.model}}</span>
-          <span v-if="lastDet.fresh" class="d-last-fresh">{{t('display_just_now')}}</span>
-        </div>
-      </div>
+        </span>
+        <span class="d-last-name">{{lastDet.comName ? spName(lastDet.comName, lastDet.sciName) : '—'}}</span>
+        <span class="d-last-sci">{{lastDet.sciName}}</span>
+        <span class="d-last-meta">
+          <span v-if="lastDet.comName" class="d-last-conf" :class="lastDet.conf >= 80 ? 'high' : lastDet.conf >= 60 ? 'mid' : 'low'">{{lastDet.conf}}%</span>
+          <span data-testid="lb-last-when">{{lastWhen}}</span>
+          <span v-if="lastDet.model" style="opacity:.7;">{{lastDet.model}}</span>
+          <span v-if="lastFresh" class="d-last-fresh">{{t('display_just_now')}}</span>
+          <span v-if="lastDet.fileName" class="d-last-listen"><bird-icon name="volume-2" :size="16"></bird-icon> {{t('lb_listen')}}</span>
+        </span>
+      </button>
 
       <!-- Right: KPIs + Species list -->
       <div class="d-right">
         <div class="d-kpis">
-          <a href="today.html" class="d-kpi kpi-card--link" style="text-decoration:none;color:inherit;">
-            <div class="d-kpi-value" style="color:var(--accent);">{{kpis.species}}</div>
+          <a href="today.html" class="d-kpi kpi-card--link">
+            <div class="d-kpi-value" style="color:var(--accent);" data-testid="lb-kpi-species">{{kpis.species}}</div>
             <div class="d-kpi-label">{{t('species')}}</div>
           </a>
-          <a href="today.html" class="d-kpi kpi-card--link" style="text-decoration:none;color:inherit;">
-            <div class="d-kpi-value">{{kpis.detections}}</div>
-            <div class="d-kpi-label">{{t('detections')}}<span class="conf-note">{{confNote}}</span></div>
+          <a href="today.html" class="d-kpi kpi-card--link">
+            <div class="d-kpi-value" data-testid="lb-kpi-detections">{{kpis.detections}}</div>
+            <div class="d-kpi-label">{{t('detections')}} <span class="conf-note">{{confNote}}</span></div>
           </a>
-          <a href="today.html" class="d-kpi kpi-card--link" style="text-decoration:none;color:inherit;">
-            <div class="d-kpi-value" style="color:var(--accent);">{{kpis.lastHour}}</div>
+          <a href="today.html" class="d-kpi kpi-card--link">
+            <div class="d-kpi-value" style="color:var(--accent);" data-testid="lb-kpi-hour">{{kpis.lastHour}}</div>
             <div class="d-kpi-label">{{t('last_hour')}}</div>
           </a>
         </div>
 
-        <!-- Recent species today -->
         <div class="d-species">
-          <div class="d-species-title">{{t('display_species_today')}}</div>
-          <div v-for="sp in recentSpecies" :key="sp.comName" class="d-sp-row">
-            <bird-img class="d-sp-photo" :src="sp.photoUrl" :alt="sp.comName"></bird-img>
-            <div class="d-sp-name">{{spName(sp.comName, sp.sciName)}}</div>
-            <div class="d-sp-count">{{sp.count}}</div>
-            <div class="d-sp-time">{{sp.lastTime}}</div>
+          <div class="d-species-head">
+            <span>{{t('display_species_today')}}</span>
+            <span class="d-col-n">{{t('lb_col_count')}}</span>
+            <span class="d-col-t">{{t('lb_col_last')}}</span>
           </div>
-          <div v-if="!recentSpecies.length" style="text-align:center;padding:2rem;opacity:.3;">
-            <bird-icon name="bird" :size="48"></bird-icon>
+          <div ref="rowsBox" class="d-species-rows" data-testid="lb-species">
+            <div v-for="(sp, i) in recentSpecies" :key="sp.comName" class="d-sp-row" :class="{'lb-off': i >= shown}">
+              <bird-img class="d-sp-photo" :src="sp.photoUrl" :alt="sp.comName"></bird-img>
+              <div class="d-sp-name">{{spName(sp.comName, sp.sciName)}}</div>
+              <div class="d-sp-count">{{sp.count}}</div>
+              <div class="d-sp-time">{{sp.lastTime}}</div>
+            </div>
+            <div v-if="!recentSpecies.length" style="text-align:center;padding:2rem;opacity:.3;">
+              <bird-icon name="bird" :size="48"></bird-icon>
+            </div>
           </div>
+          <div v-if="moreCount > 0" class="d-more" data-testid="lb-more">{{moreCount === 1 ? t('lb_more_one') : t('lb_more', { n: moreCount })}}</div>
         </div>
       </div>
     </div>
 
     <!-- Footer: Weather + Version -->
     <div class="d-footer">
-      <div class="d-weather" v-if="weather">
-        <bird-icon name="thermometer" :size="16"></bird-icon>
-        <span class="d-weather-temp">{{fmtTemp(weather.temp)}}</span>
-        <span>{{weather.precip}}mm</span>
-        <span>{{fmtWind(weather.wind)}}</span>
+      <div class="d-weather" v-if="weather" data-testid="lb-weather">
+        <span class="d-weather-main" :title="weather.code != null ? t(wmoKey(weather.code)) : ''">
+          <bird-icon :name="wmoIcon(weather.code)" :size="22"></bird-icon>
+          <span v-if="weather.temp != null" class="d-weather-temp">{{fmtTemp(weather.temp)}}</span>
+          <span v-if="weather.code != null">{{t(wmoKey(weather.code))}}</span>
+        </span>
+        <span v-if="weather.min != null && weather.max != null">{{t('lb_min_max', { min: fmtTemp(weather.min), max: fmtTemp(weather.max) })}}</span>
+        <span v-if="weather.precip != null">{{t('lb_rain_today', { mm: (Math.round(weather.precip * 10) / 10).toLocaleString(lang) })}}</span>
+        <span v-if="weather.wind != null">{{t('wind')}} {{fmtWind(weather.wind)}}</span>
       </div>
       <div v-else></div>
       <div>{{t('display_auto_refresh')}} · v{{appVersion}}</div>
     </div>
   </div>
+  <spectro-modal></spectro-modal>
 </div>
 
 <script>
-const { createApp, ref, reactive, onMounted, onUnmounted } = Vue;
-const { useI18n, useSpeciesNames, birdQuery, localDateStr, photoUrl } = BIRDASH;
+const { createApp, ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
+const { useI18n, useSpeciesNames, birdQuery, localDateStr, photoUrl, shortModel,
+        weatherToday, wmoIcon, wmoKey, detectionMoment } = BIRDASH;
 const Q = BIRDASH_QUERIES;
 
 const app = createApp({
@@ -194,130 +233,170 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const API = BIRD_CONFIG.apiUrl;
     const CONF = BIRD_CONFIG.defaultConfidence;
-    const today = localDateStr();
+    // The day the page was opened. A wall display stays on for days: when
+    // the date changes, the page reloads (fresh code, fresh day).
+    const openedOn = localDateStr();
+    const pad = n => String(n).padStart(2, '0');
 
     const brandName = ref(BIRD_CONFIG.siteBrand || 'BirdStation');
     const siteName = ref(BIRD_CONFIG.siteName || '');
     const appVersion = ref('');
-    try { appVersion.value = document.querySelector('.brand-version')?.textContent || ''; } catch {}
+    watch(lang, () => { document.title = brandName.value + ' — ' + t('page_title_liveboard'); }, { immediate: true });
 
     // Clock
     const clock = ref('');
     const dateStr = ref('');
+    const nowTick = ref(Date.now());
     function updateClock() {
       const now = new Date();
+      nowTick.value = now.getTime();
       clock.value = now.toLocaleTimeString(lang.value, { hour: '2-digit', minute: '2-digit' });
       dateStr.value = now.toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (localDateStr(now) !== openedOn) location.reload();
     }
     updateClock();
     const clockTimer = setInterval(updateClock, 10000);
 
-    // KPIs
+    // KPIs — the day is read at each refresh, never kept from the opening.
     const kpis = reactive({ species: '—', detections: '—', lastHour: '—' });
     async function loadKpis() {
+      const now = new Date(), day = localDateStr(now);
       try {
         const [td] = await birdQuery(
           `SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp FROM active_detections WHERE Date=? AND Confidence>=?`,
-          [today, CONF]
+          [day, CONF]
         );
         kpis.species = td ? td.sp : 0;
-        kpis.detections = td ? td.det.toLocaleString() : '0';
-        const now = new Date();
-        const hh0 = String(new Date(now - 3600000).getHours()).padStart(2, '0');
-        const mm0 = String(new Date(now - 3600000).getMinutes()).padStart(2, '0');
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        const [lh] = await birdQuery(
-          `SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Time>=? AND Time<=? AND Confidence>=?`,
-          [today, `${hh0}:${mm0}:00`, `${hh}:${mm}:59`, CONF]
-        );
+        kpis.detections = td ? td.det.toLocaleString(lang.value) : '0';
+        // The last 60 minutes, which may start the day before.
+        const from = new Date(now.getTime() - 3600000);
+        const fromDay = localDateStr(from), fromT = `${pad(from.getHours())}:${pad(from.getMinutes())}:00`;
+        const toT = `${pad(now.getHours())}:${pad(now.getMinutes())}:59`;
+        const [lh] = fromDay === day
+          ? await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Time>=? AND Time<=? AND Confidence>=?`,
+                            [day, fromT, toT, CONF])
+          : await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE ((Date=? AND Time>=?) OR (Date=? AND Time<=?)) AND Confidence>=?`,
+                            [fromDay, fromT, day, toT, CONF]);
         kpis.lastHour = lh ? lh.n : 0;
       } catch (e) { console.error(e); }
     }
 
-    // Last detection
-    const lastDet = reactive({ comName: '', sciName: '', conf: 0, time: '', model: '', photoUrl: null, fresh: false });
+    // Last detection — at the display threshold, like the counts beside it.
+    const lastDet = reactive({ comName: '', sciName: '', conf: 0, date: '', time: '', model: '', photoUrl: null, fileName: '' });
     const flash = ref(false);
     async function loadLastDet() {
       try {
-        const [row] = await birdQuery(...Q.latestDetectionRaw());
+        const [row] = await birdQuery(...Q.latestDetection(CONF));
         if (!row) return;
-        const isNew = row.Com_Name !== lastDet.comName || row.Time !== lastDet.time;
+        const isNew = lastDet.comName && (row.Com_Name !== lastDet.comName || row.Time !== lastDet.time || row.Date !== lastDet.date);
         lastDet.comName = row.Com_Name;
         lastDet.sciName = row.Sci_Name;
         lastDet.conf = Math.round(row.Confidence * 100);
-        lastDet.time = row.Time ? row.Time.substring(0, 5) : '';
-        lastDet.model = row.Model || '';
+        lastDet.date = row.Date || '';
+        lastDet.time = row.Time || '';
+        lastDet.model = shortModel(row.Model || '');
+        lastDet.fileName = row.File_Name || '';
         lastDet.photoUrl = row.Sci_Name ? photoUrl(row.Sci_Name, 'large') : null;
-        // Check freshness (< 2 min)
-        const now = new Date();
-        const detTime = row.Time ? row.Time.split(':') : [];
-        if (detTime.length >= 2) {
-          const mins = (now.getHours() * 60 + now.getMinutes()) - (parseInt(detTime[0]) * 60 + parseInt(detTime[1]));
-          lastDet.fresh = mins >= 0 && mins <= 2;
-        }
         if (isNew) { flash.value = true; setTimeout(() => { flash.value = false; }, 700); }
       } catch (e) { console.error(e); }
     }
+    // "14:32", "Yesterday 23:14" or "18 Dec 07:05" — never a bare time for another day.
+    const lastWhen = computed(() => {
+      if (!lastDet.time) return '';
+      const hm = lastDet.time.substring(0, 5);
+      const m = detectionMoment(lastDet.date, lastDet.time);
+      if (!m) return hm;
+      const now = new Date(nowTick.value);
+      if (localDateStr(m) === localDateStr(now)) return hm;
+      if (localDateStr(m) === localDateStr(new Date(now.getTime() - 86400000))) return t('yesterday') + ' ' + hm;
+      return m.toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }) + ' ' + hm;
+    });
+    const lastFresh = computed(() => {
+      const m = detectionMoment(lastDet.date, lastDet.time);
+      if (!m) return false;
+      const age = nowTick.value - m.getTime();
+      return age >= -60000 && age <= 120000;
+    });
+    function openLast() {
+      if (!lastDet.fileName) return;
+      BIRDASH.openSpectroModal({
+        fileName: lastDet.fileName, speciesName: spName(lastDet.comName, lastDet.sciName), sciName: lastDet.sciName,
+        confidence: lastDet.conf / 100, date: lastDet.date, time: lastDet.time,
+      });
+    }
 
-    // Recent species today
+    // Species of the day, most recent first. As many rows as the screen
+    // holds; the rest is counted below the list.
     const recentSpecies = ref([]);
+    const rowsBox = ref(null);
+    const shown = ref(99);
     async function loadRecentSpecies() {
       try {
         const rows = await birdQuery(
           `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as n, MAX(Time) as last_time
            FROM active_detections WHERE Date=? AND Confidence>=?
-           GROUP BY Com_Name ORDER BY last_time DESC LIMIT 12`,
-          [today, CONF]
+           GROUP BY Com_Name ORDER BY last_time DESC LIMIT 30`,
+          [localDateStr(), CONF]
         );
         recentSpecies.value = rows.map(r => ({
           comName: r.Com_Name,
           sciName: r.Sci_Name,
           count: r.n,
           lastTime: r.last_time ? r.last_time.substring(0, 5) : '',
-          photoUrl: r.Sci_Name ? photoUrl(r.Sci_Name) : '',
+          photoUrl: r.Sci_Name ? photoUrl(r.Sci_Name, 160) : '',
         }));
+        await nextTick();
+        measure();
       } catch (e) { console.error(e); }
     }
+    function measure() {
+      const box = rowsBox.value;
+      const rows = box ? [...box.querySelectorAll('.d-sp-row')] : [];
+      if (!rows.length) { shown.value = 99; return; }
+      const narrow = window.matchMedia('(max-width: 768px)').matches;
+      if (narrow) { shown.value = Math.min(12, rows.length); return; }
+      const limit = box.getBoundingClientRect().bottom;
+      let n = rows.filter(r => r.getBoundingClientRect().bottom <= limit + 0.5).length;
+      shown.value = n;
+    }
+    const moreCount = computed(() => {
+      const total = Number(kpis.species);
+      const visible = Math.min(shown.value, recentSpecies.value.length);
+      return Number.isFinite(total) ? Math.max(0, total - visible) : 0;
+    });
+    let _ro = null;
 
-    // Weather
+    // Weather — this hour's reading and today's line of the forecast.
     const weather = ref(null);
     async function loadWeather() {
-      try {
-        const r = await fetch(`${API}/weather?days=1`);
-        if (!r.ok) return;
-        const d = await r.json();
-        const daily = d.daily || {};
-        const tMax = (daily.temperature_2m_max || [])[0];
-        const tMin = (daily.temperature_2m_min || [])[0];
-        if (tMax != null && tMin != null) {
-          weather.value = {
-            temp: Math.round((tMax + tMin) / 2),
-            precip: Math.round((daily.precipitation_sum || [])[0] || 0),
-            wind: Math.round((daily.windspeed_10m_max || [])[0] || 0),
-          };
-        }
-      } catch {}
+      try { weather.value = await weatherToday(API); } catch { /* keep the last one */ }
     }
 
-    // Version
-    fetch(`${API}/update-status`).then(r => r.json()).then(d => {
-      appVersion.value = d.currentVersion || d.currentShort || '';
-    }).catch(() => {});
+    // Version — a new version of the station reloads the page.
+    let loadedVersion = '';
+    async function loadVersion() {
+      try {
+        const d = await (await fetch(`${API}/update-status`)).json();
+        const v = d.currentVersion || d.currentShort || '';
+        if (!v) return;
+        if (loadedVersion && v !== loadedVersion) { location.reload(); return; }
+        loadedVersion = v; appVersion.value = v;
+      } catch { /* station restarting: try again later */ }
+    }
 
-    // Auto-refresh every 30s
     function refreshAll() { loadKpis(); loadLastDet(); loadRecentSpecies(); }
+    let refreshTimer = null, slowTimer = null;
     onMounted(() => {
       refreshAll();
       loadWeather();
+      loadVersion();
+      refreshTimer = setInterval(refreshAll, 30000);
+      slowTimer = setInterval(() => { loadWeather(); loadVersion(); }, 10 * 60 * 1000);
+      if (window.ResizeObserver && rowsBox.value) { _ro = new window.ResizeObserver(() => measure()); _ro.observe(rowsBox.value); }
     });
-    const refreshTimer = setInterval(refreshAll, 30000);
-    const weatherTimer = setInterval(loadWeather, 10 * 60 * 1000);
-
     onUnmounted(() => {
-      clearInterval(clockTimer);
-      clearInterval(refreshTimer);
-      clearInterval(weatherTimer);
+      clearInterval(clockTimer); clearInterval(refreshTimer); clearInterval(slowTimer);
+      if (_ro) _ro.disconnect();
     });
 
     function toggleFullscreen() {
@@ -328,7 +407,8 @@ const app = createApp({
     return {
       confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
       t, spName, lang, brandName, siteName, appVersion,
-      clock, dateStr, kpis, lastDet, flash, recentSpecies, weather,
+      clock, dateStr, kpis, lastDet, lastWhen, lastFresh, flash, openLast,
+      recentSpecies, rowsBox, shown, moreCount, weather, wmoIcon, wmoKey,
       toggleFullscreen,
     };
   }

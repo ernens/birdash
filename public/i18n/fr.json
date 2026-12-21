@@ -1714,7 +1714,7 @@
   "page_title_detections": "Détections",
   "page_title_favorites": "Favoris",
   "page_title_gallery": "Galerie",
-  "page_title_liveboard": "Live Board",
+  "page_title_liveboard": "Écran mural",
   "page_title_log": "Journal en direct",
   "page_title_login": "Connexion",
   "page_title_models": "Modèles",
@@ -2368,5 +2368,13 @@
   "spectro_clean_strength": "Force",
   "spectro_clean_busy": "La station nettoie déjà d'autres extraits, réessayez dans un instant.",
   "spectro_clean_failed": "Le nettoyage a échoué ; le son d'origine est rétabli.",
-  "spectro_keys_hint": "Glisser : boucle · toucher : aller à · molette ou pincement : zoom · double-clic : tout · Espace : lecture · ← → : ±0,5 s · + − 0 : zoom · L : boucle · S : vitesse · Échap : fermer"
+  "spectro_keys_hint": "Glisser : boucle · toucher : aller à · molette ou pincement : zoom · double-clic : tout · Espace : lecture · ← → : ±0,5 s · + − 0 : zoom · L : boucle · S : vitesse · Échap : fermer",
+  "lb_listen": "Écouter",
+  "lb_listen_tip": "Toucher pour écouter et voir le spectrogramme",
+  "lb_col_count": "Détections",
+  "lb_col_last": "Dernière",
+  "lb_more": "+ {n} autres espèces aujourd'hui",
+  "lb_more_one": "+ 1 autre espèce aujourd'hui",
+  "lb_min_max": "min {min} · max {max}",
+  "lb_rain_today": "pluie du jour {mm} mm"
 }

@@ -2999,6 +2999,10 @@
     chartDefaults:    U.chartDefaults,
     spinnerHTML:      U.spinnerHTML,
     shortModel:       U.shortModel,
+    wmoIcon:          U.wmoIcon,
+    wmoKey:           U.wmoKey,
+    weatherToday:     U.weatherToday,
+    detectionMoment:  U.detectionMoment,
     quickPlaySpecies: U.quickPlaySpecies,
     // DSP
     fftInPlace:          U.fftInPlace,

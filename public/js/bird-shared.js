@@ -137,7 +137,7 @@
   }
 
   function localDateStr(d) {
-    if (!(d instanceof Date)) d = new Date();
+    if (!d || typeof d.getFullYear !== 'function') d = new Date();   // a Date from any frame
     const y   = d.getFullYear();
     const m   = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
@@ -412,11 +412,86 @@
     'BirdNET_GLOBAL_6K_V2.4_Model_FP16': 'BirdNET',
     'BirdNET_6K_GLOBAL_MODEL':           'BirdNET v1',
     'Perch_v2':                          'Perch',
+    'perch_v2_original':                 'Perch v2',
+    'perch_v2_fp16':                     'Perch v2',
+    'perch_v2_dynint8':                  'Perch v2',
   };
 
   function shortModel(m) {
     if (!m) return '';
     return _MODEL_SHORT[m] || m.replace(/_/g, ' ');
+  }
+
+  // ── Wall displays (Live board, Mosaic): weather of today, moments ───────
+
+  /** Icon name for a WMO weather code (Open-Meteo). */
+  function wmoIcon(code) {
+    if (code == null) return 'cloud';
+    if (code === 0) return 'sun';
+    if (code <= 2) return 'cloud-sun';
+    if (code <= 48) return 'cloud';
+    if (code <= 67 || (code >= 80 && code <= 82) || code >= 95) return 'cloud-rain';
+    if (code >= 71 && code <= 86) return 'snowflake';
+    return 'cloud';
+  }
+  /** i18n key describing a WMO weather code. */
+  function wmoKey(code) {
+    if (code == null) return '';
+    if (code === 0) return 'weather_clear';
+    if (code <= 2) return 'weather_partly_cloudy';
+    if (code === 3) return 'weather_cloudy';
+    if (code <= 48) return 'weather_fog';
+    if (code <= 57) return 'weather_drizzle';
+    if (code <= 67) return 'weather_rain';
+    if (code <= 77) return 'weather_snow';
+    if (code <= 82) return 'weather_rain';
+    if (code <= 86) return 'weather_snow';
+    return 'weather_storm';
+  }
+
+  /**
+   * Weather now and for today: { temp, wind, code } from the hourly reading
+   * of this hour (or the hour before, until it is recorded), and
+   * { min, max, precip } from today's line of the daily forecast. Null if
+   * nothing could be read. /api/weather returns about a month of days:
+   * today's line is found by its date, never by position.
+   */
+  async function weatherToday(apiUrl, now) {
+    now = now || new Date();
+    const day = localDateStr(now);
+    const out = {};
+    try {
+      const r = await fetch(apiUrl + '/weather?days=1');
+      if (r.ok) {
+        const d = (await r.json()).daily || {};
+        const i = (d.time || []).indexOf(day);
+        if (i >= 0) {
+          out.min = (d.temperature_2m_min || [])[i];
+          out.max = (d.temperature_2m_max || [])[i];
+          out.precip = (d.precipitation_sum || [])[i];
+        }
+      }
+    } catch (e) { /* keep what we have */ }
+    for (const back of [0, 1]) {
+      const at = new Date(now.getTime() - back * 3600000);
+      if (localDateStr(at) !== day && back) break;
+      try {
+        const r = await fetch(apiUrl + '/weather/at?date=' + localDateStr(at) + '&time=' + String(at.getHours()).padStart(2, '0') + ':00:00');
+        if (!r.ok) continue;
+        const h = await r.json();
+        out.temp = h.temp_c; out.wind = h.wind_kmh; out.code = h.weather_code;
+        break;
+      } catch (e) { /* try the hour before */ }
+    }
+    return Object.values(out).some(v => v != null) ? out : null;
+  }
+
+  /** Date of a detection from its Date ("YYYY-MM-DD") and Time ("HH:MM:SS"). */
+  function detectionMoment(dateStr, timeStr) {
+    if (!dateStr) return null;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const [hh, mm, ss] = (timeStr || '00:00:00').split(':').map(Number);
+    return new Date(y, m - 1, d, hh || 0, mm || 0, ss || 0);
   }
 
   // ── Spinner HTML ─────────────────────────────────────────────────────
@@ -1198,6 +1273,10 @@
     trapFocus: trapFocus,
     confirmDialog: confirmDialog,
     shortModel: shortModel,
+    wmoIcon: wmoIcon,
+    wmoKey: wmoKey,
+    weatherToday: weatherToday,
+    detectionMoment: detectionMoment,
     loadTaxonomy: loadTaxonomy,
     getTaxonomy: getTaxonomy,
     quickPlaySpecies: quickPlaySpecies,

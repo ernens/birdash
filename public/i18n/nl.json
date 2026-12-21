@@ -1712,7 +1712,7 @@
   "page_title_detections": "Detecties",
   "page_title_favorites": "Favorieten",
   "page_title_gallery": "Galerij",
-  "page_title_liveboard": "Live Board",
+  "page_title_liveboard": "Wandscherm",
   "page_title_log": "Live-log",
   "page_title_login": "Aanmelden",
   "page_title_models": "Modellen",
@@ -2368,5 +2368,13 @@
   "spectro_clean_strength": "Sterkte",
   "spectro_clean_busy": "Het station schoont al andere clips op, probeer zo opnieuw.",
   "spectro_clean_failed": "Opschonen mislukt; het originele geluid is terug.",
-  "spectro_keys_hint": "Slepen: lus · tikken: ga naar · scrollwiel of knijpen: zoom · dubbelklik: alles · Spatie: afspelen · ← →: ±0,5 s · + − 0: zoom · L: lus · S: snelheid · Esc: sluiten"
+  "spectro_keys_hint": "Slepen: lus · tikken: ga naar · scrollwiel of knijpen: zoom · dubbelklik: alles · Spatie: afspelen · ← →: ±0,5 s · + − 0: zoom · L: lus · S: snelheid · Esc: sluiten",
+  "lb_listen": "Luisteren",
+  "lb_listen_tip": "Aanraken om te luisteren en het spectrogram te zien",
+  "lb_col_count": "Detecties",
+  "lb_col_last": "Laatst",
+  "lb_more": "+ {n} andere soorten vandaag",
+  "lb_more_one": "+ 1 andere soort vandaag",
+  "lb_min_max": "min {min} · max {max}",
+  "lb_rain_today": "regen vandaag {mm} mm"
 }

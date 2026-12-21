@@ -2,6 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.87.0] — 2026-12-22
+
+### Fixed — wall screen (Live board, and the Mosaic where it shares the code)
+
+- After midnight the Live board kept showing the day before: the date was read once, when the page opened. The counts now follow the day, "last hour" spans midnight, and the page reloads itself when the day changes.
+- The weather was a month old: the page read the first day of the cached month (21 November) instead of today. It now shows this hour's reading (temperature, sky, wind) and today's minimum, maximum and rain. Mosaic too.
+- The large "last detection" ignored the display threshold (a 64 % rook could fill the screen while the counts beside it left it out), and showed a time without a date. It now follows the threshold, says "Yesterday 23:14" or the date when it is not today, and "Just now" compares date and time. Mosaic too.
+- Phone: the page was wider than the screen, the clock was cut and the photo had no height.
+
+### Changed
+
+- Type that grows with the screen: large on a television, normal on a laptop.
+- As many species as the screen holds, then "+ N more species today"; column headings; the model by its readable name.
+- Thumbnails for the list instead of full-size photos.
+- Touching the last detection opens the detailed spectrogram view, to listen.
+- The page reloads after an update of the station, so a screen left on gets the new version.
+- Tab title in the four languages.
+
 ## [1.86.1] — 2026-12-21
 
 ### Changed

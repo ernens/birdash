@@ -1712,7 +1712,7 @@
   "page_title_detections": "Erkennungen",
   "page_title_favorites": "Favoriten",
   "page_title_gallery": "Galerie",
-  "page_title_liveboard": "Live Board",
+  "page_title_liveboard": "Wandbildschirm",
   "page_title_log": "Live-Log",
   "page_title_login": "Anmelden",
   "page_title_models": "Modelle",
@@ -2368,5 +2368,13 @@
   "spectro_clean_strength": "Stärke",
   "spectro_clean_busy": "Die Station bereinigt bereits andere Ausschnitte, bitte gleich erneut versuchen.",
   "spectro_clean_failed": "Bereinigung fehlgeschlagen; der Originalton ist zurück.",
-  "spectro_keys_hint": "Ziehen: Schleife · Tippen: springen · Mausrad oder Spreizen: Zoom · Doppelklick: alles · Leertaste: Wiedergabe · ← →: ±0,5 s · + − 0: Zoom · L: Schleife · S: Tempo · Esc: schließen"
+  "spectro_keys_hint": "Ziehen: Schleife · Tippen: springen · Mausrad oder Spreizen: Zoom · Doppelklick: alles · Leertaste: Wiedergabe · ← →: ±0,5 s · + − 0: Zoom · L: Schleife · S: Tempo · Esc: schließen",
+  "lb_listen": "Anhören",
+  "lb_listen_tip": "Berühren zum Anhören und Spektrogramm",
+  "lb_col_count": "Erkennungen",
+  "lb_col_last": "Zuletzt",
+  "lb_more": "+ {n} weitere Arten heute",
+  "lb_more_one": "+ 1 weitere Art heute",
+  "lb_min_max": "min {min} · max {max}",
+  "lb_rain_today": "Regen heute {mm} mm"
 }
