@@ -60,8 +60,9 @@ function createStation() {
 }
 
 /** Start the copy's server on `port`. Returns the station, with stop(). */
-async function startStation(port) {
+async function startStation(port, { before } = {}) {
   const station = createStation();
+  if (before) before(station);   // e.g. databases filled before the server opens them
   const proc = spawn(process.execPath, [path.join(station.repo, 'server', 'server.js')], {
     cwd: station.repo, env: { ...station.env, BIRDASH_PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'],
   });

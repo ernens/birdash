@@ -2,6 +2,13 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.77.1] — 2026-12-21
+
+### Fixed — the species page froze the whole station
+
+- `/api/weather/species-profile` (the weather panel of a species page) took 10 s for the Robin, 25 s for the Blackbird, 33 s for the House Sparrow, and every other request of every page waited meanwhile: the shared weather join starts from the weather hours and reads every detection of each hour. It now reads the species' detections through the Sci_Name index and looks each hour up by its key: 0.15 to 0.35 s, the same figures (measured on a copy of a 490 000-detection station). The Date column is declared DATE: compared as is with the TEXT dates of the weather table, SQLite could not use that table's key; it is now compared as text.
+- A common name finds the species and counts all its detections, whatever their spelling.
+
 ## [1.77.0] — 2026-12-21
 
 ### Fixed — slow photos on the species page

@@ -613,18 +613,31 @@ function handle(req, res, pathname, ctx) {
         res.end(JSON.stringify({ error: 'bad_request', message: 'species param required' }));
         return true;
       }
-      // Look up by Sci_Name OR Com_Name (callers sometimes pass either)
+      // Callers pass the scientific or the common name: find the species
+      // first, then read its detections through the Sci_Name index and look
+      // each hour up in weather_hourly by its key. The shared join (weather
+      // first, then every detection of that hour) read the whole table for
+      // one species and held the server 10 to 33 s (Robin, Blackbird,
+      // Sparrow), every request waiting behind it. CAST(d.Date AS TEXT): the
+      // Date column is declared DATE, and comparing it to the TEXT date of
+      // weather_hourly as is keeps SQLite off the (date, hour) key.
+      const sci = db.prepare('SELECT 1 FROM detections WHERE Sci_Name = ? LIMIT 1').get(sciName)
+        ? sciName
+        : (db.prepare('SELECT Sci_Name FROM detections WHERE Com_Name = ? LIMIT 1').get(sciName) || {}).Sci_Name || sciName;
+      const SPECIES_WEATHER = `FROM active_detections d
+        CROSS JOIN vdb.weather_hourly w
+          ON w.date = CAST(d.Date AS TEXT) AND w.hour = CAST(SUBSTR(d.Time, 1, 2) AS INT)`;
       const cond = db.prepare(`SELECT ${WMO_CASE} AS condition, COUNT(*) AS n
-        ${WEATHER_FROM_JOIN}
-        WHERE (d.Sci_Name = ? OR d.Com_Name = ?) AND d.Confidence >= ?
-        GROUP BY condition ORDER BY n DESC`).all(sciName, sciName, minConf);
+        ${SPECIES_WEATHER}
+        WHERE d.Sci_Name = ? AND d.Confidence >= ?
+        GROUP BY condition ORDER BY n DESC`).all(sci, minConf);
       // Temperature distribution in 5°C bins (clamped -15…+35)
       const temps = db.prepare(`SELECT
           MAX(0, MIN(9, CAST((w.temp_c - (-15)) / 5 AS INT))) AS bin_idx,
           COUNT(*) AS n
-        ${WEATHER_FROM_JOIN}
-        WHERE (d.Sci_Name = ? OR d.Com_Name = ?) AND d.Confidence >= ? AND w.temp_c IS NOT NULL
-        GROUP BY bin_idx ORDER BY bin_idx`).all(sciName, sciName, minConf);
+        ${SPECIES_WEATHER}
+        WHERE d.Sci_Name = ? AND d.Confidence >= ? AND w.temp_c IS NOT NULL
+        GROUP BY bin_idx ORDER BY bin_idx`).all(sci, minConf);
       const tempBins = [];
       for (let i = 0; i < 10; i++) tempBins.push({ idx: i, label: `${-15 + i * 5}…${-10 + i * 5}°C`, n: 0 });
       for (const t of temps) if (tempBins[t.bin_idx]) tempBins[t.bin_idx].n = t.n;
@@ -635,9 +648,9 @@ function handle(req, res, pathname, ctx) {
           ROUND(MAX(w.temp_c), 1) AS max_temp,
           ROUND(AVG(w.wind_kmh), 1) AS avg_wind,
           ROUND(SUM(CASE WHEN w.precip_mm > 0 THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS pct_with_precip
-        ${WEATHER_FROM_JOIN}
-        WHERE (d.Sci_Name = ? OR d.Com_Name = ?) AND d.Confidence >= ? AND w.temp_c IS NOT NULL`)
-        .get(sciName, sciName, minConf);
+        ${SPECIES_WEATHER}
+        WHERE d.Sci_Name = ? AND d.Confidence >= ? AND w.temp_c IS NOT NULL`)
+        .get(sci, minConf);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ species: sciName, conditions: cond, temp_bins: tempBins, stats }));
     } catch(e) {
