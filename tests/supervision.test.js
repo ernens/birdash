@@ -94,3 +94,19 @@ test('the audio card names the microphone', async t => {
   assert.equal(d.name, 'Test Microphone');
   assert.equal(d.audioFmt.length > 0, true);
 });
+
+test('the Station menu: each page once, the terminal in Settings only', () => {
+  const ctx = { window: {} };
+  const cfg = require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'public', 'js', 'bird-config.js'), 'utf8') + '\nBIRD_CONFIG;', ctx);
+  const station = cfg.nav.find(s => s.section === 'nav_sec_system').items.map(i => i.file);
+  assert.deepEqual([...station], ['system.html', 'log.html', 'dashboard.html', 'settings.html', 'purge.html']);
+  const sys = fs.readFileSync(path.join(ROOT, 'public', 'system.html'), 'utf8');
+  const set = fs.readFileSync(path.join(ROOT, 'public', 'settings.html'), 'utf8');
+  assert.doesNotMatch(sys, /settings\.html#terminal|tabLinks/);
+  assert.doesNotMatch(set, /href: 'system\.html'/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public', 'log.html'), 'utf8'), /<birdash-shell page="log"/);
+  for (const l of ['fr', 'en', 'de', 'nl']) {
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'i18n', l + '.json'), 'utf8'));
+    for (const p of ['system', 'log', 'dashboard', 'settings', 'purge']) assert.equal(d['nav_' + p], d['page_title_' + p], `${l}: ${p}`);
+  }
+});

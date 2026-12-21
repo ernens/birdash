@@ -5,7 +5,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Système</title>
+  <title>BirdStation — Supervision</title>
   <meta property="og:title" content="BirdStation — System">
   <meta property="og:description" content="Bird detection dashboard — Heinsch, Belgium">
   <meta property="og:type" content="website">
@@ -37,13 +37,6 @@
         <span class="sys-tab-icon"><bird-icon :name="tab.icon" :size="16"></bird-icon></span>
         <span class="sys-tab-label">{{tab.label}}</span>
       </button>
-      <span class="sup-tabs-sep" aria-hidden="true"></span>
-      <a v-for="l in tabLinks" :key="l.id" :href="l.href" class="sys-tab-btn sup-tab-link"
-         :title="t('sup_leaves_page')" :data-testid="'sup-link-' + l.id">
-        <span class="sys-tab-icon"><bird-icon :name="l.icon" :size="16"></bird-icon></span>
-        <span class="sys-tab-label">{{l.label}}</span>
-        <bird-icon name="external-link" :size="12" class="sup-tab-out"></bird-icon>
-      </a>
     </nav>
 
     <!-- ════ HEALTH ════ -->
@@ -606,12 +599,6 @@ const app = createApp({
       { id: 'model',     icon: 'cpu',        label: t('sup_tab_detection') },
       { id: 'data',      icon: 'database',   label: t('sys_tab_data') },
       { id: 'external',  icon: 'globe',      label: t('sup_tab_external') },
-    ]);
-    // Other pages: shown apart from the tabs, since they leave this one.
-    const tabLinks = computed(() => [
-      { id: 'log',      icon: 'scroll-text', label: t('sup_link_log'),      href: 'log.html' },
-      { id: 'terminal', icon: 'terminal',    label: t('nav_terminal'),      href: 'settings.html#terminal' },
-      { id: 'settings', icon: 'settings',    label: t('sup_link_settings'), href: 'settings.html' },
     ]);
 
     const validTabs = ['health', 'model', 'data', 'external'];
@@ -1339,7 +1326,7 @@ const app = createApp({
 
     return {
       lang, t, spName,
-      tabs, tabLinks, activeTab, tabLoaded, switchTab,
+      tabs, activeTab, tabLoaded, switchTab,
       api, health, services, svcModal, svcModalState, svcDetail, confirmAction, analysis, audio, backup, network, hw, fresh,
       loadHealth, loadServices, openSvcModal, closeSvcModal, svcAction, svcError, svcActionInProgress, svcActionDone, confirmStop, svcLabel, svcDotClass,
       svcStateLabel, status, checkText, hwMics, hwDisks, hwUsb, fanText, fmtDuration, diskColor,

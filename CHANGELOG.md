@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.76.0] — 2026-12-21
+
+### Changed — the Station menu
+
+- Station: Supervision, Live log, Live processing, Settings, Purge, in that order. The live log is in the menu (it was reachable only from Supervision, and the menu then marked Supervision).
+- The terminal is in Settings only; Supervision lists its own views and no longer links to the log, the terminal and the settings, and Settings no longer has a "Supervision" tab leading out of it.
+- One name per page, the same in the menu, the browser tab and the page title, in the four languages (French: Supervision, Journal en direct, Traitement en direct, Réglages, Purge; the browser tab said "Système", "Tableau de bord", "Configuration", "Log live").
+- Live log: filters and buttons with icons instead of emoji (shown as empty squares without an emoji font), "Recording" and "Cleanup" translated.
+
 ## [1.75.1] — 2026-12-21
 
 ### Fixed

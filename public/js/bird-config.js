@@ -81,10 +81,14 @@ const BIRD_CONFIG = {
       { id: 'quality',      icon: 'shield-check', file: 'quality.html'   },
     ]},
     // Live processing (ex-Bird Flow) sits with the other station tools.
+    // Station: is it well (Supervision, Journal), what it does now, then
+    // what to change (Settings) and what to clear (Purge). The terminal
+    // lives in Settings only.
     { section: 'nav_sec_system', icon: 'settings', items: [
-      { id: 'settings',     icon: 'settings', file: 'settings.html'    },
       { id: 'system',       icon: 'monitor', file: 'system.html'      },
+      { id: 'log',          icon: 'scroll-text', file: 'log.html'      },
       { id: 'dashboard',    icon: 'zap', file: 'dashboard.html'   },
+      { id: 'settings',     icon: 'settings', file: 'settings.html'    },
       { id: 'purge',        icon: 'trash-2', file: 'purge.html'       },
     ]},
   ],

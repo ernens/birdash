@@ -5,7 +5,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Log live</title>
+  <title>BirdStation — Journal</title>
   <meta property="og:title" content="BirdStation — Log">
   <meta property="og:description" content="Bird detection dashboard — live log">
   <meta property="og:type" content="website">
@@ -24,7 +24,7 @@
 </head>
 <body>
 <div id="app" v-cloak>
-  <birdash-shell page="system" :title="t('nav_log')">
+  <birdash-shell page="log" :title="t('nav_log')">
 
     <!-- Header -->
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
@@ -36,7 +36,7 @@
         </span>
       </div>
       <div style="display:flex;gap:.4rem;">
-        <button class="rv-btn-outline" @click="paused = !paused">{{paused ? '▶' : '⏸'}} {{paused ? t('log_resume') : t('log_pause')}}</button>
+        <button class="rv-btn-outline" @click="paused = !paused"><bird-icon :name="paused ? 'play' : 'pause'" :size="14"></bird-icon> {{paused ? t('log_resume') : t('log_pause')}}</button>
         <button class="rv-btn-outline" @click="logs = []; counts = {detection:0,birdweather:0,error:0,api:0}"><bird-icon name="trash-2" :size="14" ></bird-icon> {{t('log_clear')}}</button>
       </div>
     </div>
@@ -64,7 +64,7 @@
     <!-- Filters -->
     <div class="log-filters">
       <button v-for="f in filterOptions" :key="f.key" class="log-filter" :class="{active: activeFilter === f.key}" @click="activeFilter = activeFilter === f.key ? 'all' : f.key">
-        {{f.label}}
+        <bird-icon v-if="f.icon" :name="f.icon" :size="13" :class="'log-f-' + f.key"></bird-icon> {{f.label}}
       </button>
     </div>
 
@@ -105,12 +105,12 @@ const app = createApp({
 
     const filterOptions = computed(() => [
       { key: 'all', label: t('log_all') },
-      { key: 'detection', label: '🟢 ' + t('detections') },
-      { key: 'birdweather', label: '🔵 BirdWeather' },
-      { key: 'error', label: '🔴 ' + t('log_errors') },
-      { key: 'api', label: '⚙️ API' },
-      { key: 'recording', label: '🎙️ Recording' },
-      { key: 'cleanup', label: '🗑️ Cleanup' },
+      { key: 'detection', icon: 'bird', label: t('detections') },
+      { key: 'birdweather', icon: 'cloud', label: 'BirdWeather' },
+      { key: 'error', icon: 'alert-circle', label: t('log_errors') },
+      { key: 'api', icon: 'settings', label: 'API' },
+      { key: 'recording', icon: 'mic', label: t('log_f_recording') },
+      { key: 'cleanup', icon: 'trash-2', label: t('log_f_cleanup') },
     ]);
 
     const filteredLogs = computed(() => {
