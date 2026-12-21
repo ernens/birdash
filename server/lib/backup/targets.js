@@ -16,6 +16,7 @@ const fsp = fs.promises;
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const { privateTmp } = require('../private-tmp');
 const { pipeline } = require('stream/promises');
 const { BackupError, STATE_DIR } = require('./config');
 
@@ -343,13 +344,13 @@ async function testTarget(type, d, { acceptNewKey = false } = {}) {
     if (type !== 'local') await step('reach', () => t.reach());
     await step('open', () => t.open());
     const name = `.birdash-test-${process.pid}-${Date.now()}`;
-    const tmp = path.join(os.tmpdir(), name), body = `birdash ${Math.random()}\n`;
+    const tmpDir = privateTmp(name), tmp = tmpDir.file, body = `birdash ${Math.random()}\n`;
     try {
       fs.writeFileSync(tmp, body);
       await step('write', () => t.put(tmp, name));
       await step('read', async () => { if (String(await t.get(name)) !== body) throw new BackupError('size_mismatch', name); });
       await step('remove', () => t.remove(name));
-    } finally { fs.rmSync(tmp, { force: true }); }
+    } finally { tmpDir.cleanup(); }
     res.free = await t.free().catch(() => null);
     res.fingerprint = t.fingerprint;
     res.ok = true;

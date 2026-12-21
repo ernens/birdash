@@ -609,6 +609,8 @@ sudo tee /etc/caddy/Caddyfile > /dev/null <<EOF
         root * $SONGS_DIR/Extracted
         file_server
     }
+    # /birds without its slash: scripts and styles would be looked for at the root
+    redir /birds /birds/ permanent
     @birds path /birds /birds/*
     handle @birds {
         encode zstd gzip

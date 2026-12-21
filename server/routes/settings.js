@@ -67,7 +67,8 @@ function handle(req, res, pathname, ctx) {
           const errors = broken.map(k => `${k}: enter the hidden part again`);
           const rejected = [...broken];
           for (const [key, val] of Object.entries(write)) {
-            if (!SETTINGS_VALIDATORS[key]) { if (key !== '__v_skip' && !key.startsWith('_')) console.warn('[settings] Unknown key ignored:', key); continue; }
+            // Own keys only: toString, constructor… are found on every object.
+            if (!Object.hasOwn(SETTINGS_VALIDATORS, key)) { if (key !== '__v_skip' && !key.startsWith('_')) console.warn('[settings] Unknown key ignored:', key); continue; }
             // birdnet.conf is line-based: a newline would add a setting of its own.
             // null passes every numeric check below (isNaN(null) is false).
             if (val === null || typeof val === 'object' || /[\r\n\0]/.test(String(val)) || !SETTINGS_VALIDATORS[key](val)) {

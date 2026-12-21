@@ -4,6 +4,7 @@ const fs   = require('fs');
 const fsp  = fs.promises;
 const { spawn } = require('child_process');
 const safeConfig = require('./safe-config');
+const { privateTmp } = require('./private-tmp');
 
 // ── BirdNET configuration ─────────────────────────────────────────────────────
 // Path overridable via env so CI / dev / containers can point at a fixture
@@ -113,13 +114,14 @@ async function _writeBirdnetConfImpl(updates) {
       written.add(key);
     }
   }
-  // Unique temp filename so racing callers can't unlink each other's file.
-  const tmpFile = `/tmp/birdnet.conf.${process.pid}.${Date.now()}.tmp`;
-  await fsp.writeFile(tmpFile, result.join('\n'));
+  // A private directory of its own: racing callers can't unlink each
+  // other's file, and no other account can prepare the path.
+  const tmp = privateTmp('birdnet.conf');
   try {
-    await execCmd('sudo', ['cp', tmpFile, BIRDNET_CONF]);
+    await fsp.writeFile(tmp.file, result.join('\n'));
+    await execCmd('sudo', ['cp', tmp.file, BIRDNET_CONF]);
   } finally {
-    await fsp.unlink(tmpFile).catch(() => {});
+    tmp.cleanup();
   }
   // Invalidate cache so next read picks up new values
   _birdnetConfCache = null;

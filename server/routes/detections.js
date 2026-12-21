@@ -3,6 +3,7 @@
  * Detection routes — CRUD, taxonomy, validations, model-comparison, flagged, bulk-validate
  */
 const path = require('path');
+const { logSafe } = require('../lib/log-safe');
 const fs = require('fs');
 const fsp = fs.promises;
 const { localDateStr, localDateOffset } = require('../lib/local-date');
@@ -78,7 +79,7 @@ function handle(req, res, pathname, ctx) {
           clearQueryCache(); resultCache.clearAll();
           try { aggregates.refreshToday(dbWrite, date); } catch {}
 
-          console.log(`[delete] Removed ${result.changes} detection(s): ${comName} ${date} ${time}`);
+          console.log(`[delete] Removed ${result.changes} detection(s): ${logSafe(comName)} ${logSafe(date)} ${logSafe(time)}`);
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ ok: true, deleted: result.changes, fileErrors }));
         } catch(e) {

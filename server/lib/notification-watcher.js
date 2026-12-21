@@ -12,8 +12,8 @@
  */
 const fs = require('fs');
 const http = require('http');
-const os = require('os');
 const path = require('path');
+const { privateTmp } = require('./private-tmp');
 const { localDateStr, localDateOffset } = require('./local-date');
 const { createReader } = require('./new-rows');
 const notify = require('./notify');
@@ -166,19 +166,20 @@ function judge(db, rows, known, conf, msgs, checkRarity) {
 /** Species photo in a temporary file, or null. */
 function downloadPhoto(sciName) {
   return new Promise(resolve => {
-    const file = path.join(os.tmpdir(), `birdash_notif_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`);
+    const tmp = privateTmp('photo.jpg'), file = tmp.file;
+    const done = v => { if (!v) tmp.cleanup(); resolve(v); };
     const req = http.get(`http://127.0.0.1:${process.env.BIRDASH_PORT || 7474}/api/photo?sci=${encodeURIComponent(sciName)}`, { timeout: 5000 }, res => {
-      if (res.statusCode !== 200) { res.resume(); resolve(null); return; }
+      if (res.statusCode !== 200) { res.resume(); done(null); return; }
       const chunks = [];
       res.on('data', c => chunks.push(c));
       res.on('end', () => {
         const buf = Buffer.concat(chunks);
-        if (buf.length < 1000) return resolve(null);      // an error page
-        fs.writeFile(file, buf, err => resolve(err ? null : file));
+        if (buf.length < 1000) return done(null);      // an error page
+        fs.writeFile(file, buf, err => done(err ? null : file));
       });
     });
-    req.on('error', () => resolve(null));
-    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => done(null));
+    req.on('timeout', () => { req.destroy(); done(null); });
   });
 }
 
@@ -186,7 +187,7 @@ async function sendBird({ det, reason }, conf, msgs) {
   const photo = await downloadPhoto(det.Sci_Name);
   const body = `${det.Com_Name} (${det.Sci_Name})\n${det.Time.slice(0, 5)} · ${msgs.conf} ${Math.round(det.Confidence * 100)} %`;
   try { await notify.send('bird', `${det.Com_Name} : ${reason} · ${notify.stationName(conf)}`, body, { attach: photo }); } catch { /* recorded by notify */ } finally {
-    if (photo) fs.unlink(photo, () => {});
+    if (photo) fs.rm(path.dirname(photo), { recursive: true, force: true }, () => {});
   }
 }
 

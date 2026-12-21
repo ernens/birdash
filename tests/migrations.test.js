@@ -66,6 +66,7 @@ const CADDY_MIGRATIONS = [
   '009-caddy-i18n-cache.sh',
   '010-caddy-vendor-cache.sh',
   '011-caddy-https-http2.sh',
+  '023-caddy-birds-slash.sh',
 ];
 
 for (const mig of CADDY_MIGRATIONS) {

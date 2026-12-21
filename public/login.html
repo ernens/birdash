@@ -192,9 +192,15 @@
 
           // Derive redirect target from ?redirect=... (kept inside same origin)
           function safeRedirect() {
+            // A path of this station only. The browser drops tabs and line
+            // breaks from addresses, so "/<tab>/site" would have left it.
             const p = new URLSearchParams(location.search).get('redirect');
-            if (!p || !/^\/(?![\/\\])/.test(p)) return 'overview.html';
-            return p;
+            if (!p || !p.startsWith('/')) return 'overview.html';
+            try {
+              const u = new URL(p, location.origin);
+              if (u.origin !== location.origin) return 'overview.html';
+              return u.pathname + u.search + u.hash;
+            } catch { return 'overview.html'; }
           }
 
           async function loadStatus() {

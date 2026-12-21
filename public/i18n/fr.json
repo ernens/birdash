@@ -1640,6 +1640,7 @@
   "update_cat_other": "Autres",
   "bug_report_title": "Signaler un bug",
   "header_birdweather_open": "Voir la station sur BirdWeather",
+  "header_model_title": "Modèle de détection : ouvrir ses réglages",
   "bug_report_submitted": "Rapport publié sur GitHub",
   "bug_report_view_github": "Voir sur GitHub",
   "bug_report_label_title": "Titre",

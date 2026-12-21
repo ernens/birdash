@@ -1638,6 +1638,7 @@
   "update_cat_other": "Other",
   "bug_report_title": "Report a Bug",
   "header_birdweather_open": "Open station on BirdWeather",
+  "header_model_title": "Detection model: open its settings",
   "bug_report_submitted": "Report published on GitHub",
   "bug_report_view_github": "View issue on GitHub",
   "bug_report_label_title": "Title",

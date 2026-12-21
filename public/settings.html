@@ -130,6 +130,19 @@ const app = createApp({
       localStorage.setItem('birdash_settings_tab', id);
       history.replaceState(null, '', '#' + id);
     }
+    // The model link of the header, clicked on this page: show the model card.
+    window.addEventListener('birdash:show-model', () => {
+      switchTab('detection');
+      // The tab is loaded on demand: wait for the card (up to about 3 s).
+      let tries = 0;
+      const show = () => {
+        const card = document.querySelector('[data-testid=settings-detection-analysis]');
+        if (!card) { if (++tries < 30) setTimeout(show, 100); return; }
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        card.classList.remove('st-flash'); void card.offsetWidth; card.classList.add('st-flash');
+      };
+      nextTick(show);
+    });
     const saving = ref(false);
     const birdnetLicenseAccepted = ref(false);
     const birdnetDownloading = ref(false);

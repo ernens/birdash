@@ -3,6 +3,7 @@
  * Data routes — photo preferences, favorites, notes, query
  */
 const path = require('path');
+const { logSafe } = require('../lib/log-safe');
 const fs = require('fs');
 
 // Use centralized result cache (cleared on mutations via clearAll())
@@ -313,7 +314,7 @@ function handle(req, res, pathname, ctx) {
           // Clear cached "best" / recordings query results so the row
           // disappears from the UI on next refresh.
           resultCache.clearAll();
-          console.log(`[orphan-audio] cleared ${r.changes} ref(s) to missing ${fileName}`);
+          console.log(`[orphan-audio] cleared ${r.changes} ref(s) to missing ${logSafe(fileName)}`);
         }
         res.writeHead(200, JSON_CT);
         res.end(JSON.stringify({ ok: true, cleared: r.changes }));

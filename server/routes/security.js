@@ -21,7 +21,7 @@
 
 const fs = require('fs').promises;
 const path = require('path');
-const os = require('os');
+const { privateTmp } = require('../lib/private-tmp');
 const { execFile } = require('child_process');
 
 const CADDYFILE = '/etc/caddy/Caddyfile';
@@ -78,13 +78,13 @@ function buildNewCaddyfile(raw, enabled) {
 async function applyState(enabled) {
   const { raw } = await readState();
   const next = buildNewCaddyfile(raw, enabled);
-  const tmp = path.join(os.tmpdir(), `Caddyfile.birdash.${process.pid}.${Date.now()}`);
-  await fs.writeFile(tmp, next, 'utf8');
+  const tmp = privateTmp('Caddyfile');
   try {
-    await run('caddy', ['validate', '--config', tmp, '--adapter', 'caddyfile']);
-    await run('sudo', ['-n', 'cp', tmp, CADDYFILE]);
+    await fs.writeFile(tmp.file, next, 'utf8');
+    await run('caddy', ['validate', '--config', tmp.file, '--adapter', 'caddyfile']);
+    await run('sudo', ['-n', 'cp', tmp.file, CADDYFILE]);
   } finally {
-    fs.unlink(tmp).catch(() => {});
+    tmp.cleanup();
   }
 }
 

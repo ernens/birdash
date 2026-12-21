@@ -3,6 +3,8 @@
  * Photo routes — photo resolution/caching, species-names, species-info
  */
 const path = require('path');
+const { logSafe } = require('../lib/log-safe');
+const { isPhotoUrl } = require('../lib/photo-hosts');
 const fs = require('fs');
 const fsp = fs.promises;
 const https = require('https');
@@ -23,15 +25,17 @@ function photoCacheKey(sciName) {
   return sciName.replace(/[^a-zA-Z0-9_\-]/g, '_').replace(/__+/g, '_');
 }
 
-// Fetch HTTPS avec redirect (max 3 sauts) — retourne Buffer ou null
+// Fetch HTTPS avec redirect (max 3 sauts) — retourne Buffer ou null.
+// Only photo hosts, redirects included.
 function fetchBuffer(url, hops = 3) {
   return new Promise((resolve) => {
-    if (hops <= 0) return resolve(null);
-    const lib = url.startsWith('https') ? https : require('http');
-    lib.get(url, { headers: { 'User-Agent': 'BIRDASH/1.0' } }, (res) => {
+    if (hops <= 0 || !isPhotoUrl(url)) return resolve(null);
+    https.get(url, { headers: { 'User-Agent': 'BIRDASH/1.0' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
-        return resolve(fetchBuffer(res.headers.location, hops - 1));
+        let next;
+        try { next = new URL(res.headers.location, url).href; } catch { return resolve(null); }
+        return resolve(fetchBuffer(next, hops - 1));
       }
       if (res.statusCode !== 200) { res.resume(); return resolve(null); }
       const chunks = [];
@@ -200,7 +204,7 @@ async function cacheExternalPhoto(sciName, externalUrl, index) {
       await fsp.writeFile(metaPath, JSON.stringify({ src: externalUrl.includes('inaturalist') ? 'iNaturalist' : 'Wikipedia', original: externalUrl }));
       return carouselUrl(sciName, index);
     }
-  } catch(e) { console.error(`[photo-cache] Failed to cache ${sciName}#${index}:`, e.message); }
+  } catch(e) { console.error(`[photo-cache] Failed to cache ${logSafe(sciName)}#${index}: ${logSafe(e.message)}`); }
   return null;
 }
 
@@ -417,7 +421,7 @@ function handle(req, res, pathname, ctx) {
       try {
         const { sci_name, action, photo_url, attr } = JSON.parse(body || '{}');
         if (!sci_name || !/^[a-zA-Z ]+$/.test(sci_name)) { res.writeHead(400, JSON_CT); res.end('{"error":"sci_name required"}'); return; }
-        if (photo_url && !/^https:\/\/([a-z0-9-]+\.)*(inaturalist\.org|amazonaws\.com|wikimedia\.org)\//.test(photo_url)) {
+        if (photo_url && !isPhotoUrl(photo_url)) {
           res.writeHead(400, JSON_CT); res.end('{"error":"unsupported photo_url"}'); return;
         }
         let banned = [];
@@ -507,7 +511,7 @@ function handle(req, res, pathname, ctx) {
         try { await fsp.unlink(jpgPath); deleted = true; } catch(e) {}
         try { await fsp.unlink(metaPath); } catch(e) {}
         try { await fsp.unlink(path.join(PHOTO_CACHE_DIR, key + '_L.jpg')); } catch(e) {}
-        console.log(`[photo-cache] Deleted: ${sciName} (${deleted ? 'found' : 'not cached'})`);
+        console.log(`[photo-cache] Deleted: ${logSafe(sciName)} (${deleted ? 'found' : 'not cached'})`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, deleted }));
       } catch(e) {

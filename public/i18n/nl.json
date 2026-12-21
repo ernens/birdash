@@ -1638,6 +1638,7 @@
   "update_cat_other": "Overig",
   "bug_report_title": "Bug melden",
   "header_birdweather_open": "Station openen op BirdWeather",
+  "header_model_title": "Detectiemodel: instellingen openen",
   "bug_report_submitted": "Rapport gepubliceerd op GitHub",
   "bug_report_view_github": "Bekijk op GitHub",
   "bug_report_label_title": "Titel",

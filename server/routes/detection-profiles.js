@@ -167,7 +167,7 @@ function handle(req, res, pathname, ctx) {
                 errors.push(`${k} not allowed in section ${section}`);
                 continue;
               }
-              if (!SETTINGS_VALIDATORS[k] || !SETTINGS_VALIDATORS[k](v)) {
+              if (!Object.hasOwn(SETTINGS_VALIDATORS, k) || !SETTINGS_VALIDATORS[k](v)) {
                 errors.push(`Invalid value for ${section}.${k}: ${v}`);
                 continue;
               }

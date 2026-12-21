@@ -2,6 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.81.0] — 2026-12-21
+
+### Security — findings of the CodeQL audit
+
+- Choosing a species photo no longer makes the station fetch any address. Photos come from the photo sites only (iNaturalist, Wikimedia, Flickr, Unsplash), in HTTPS, redirects included. Before, any `amazonaws.com` address was accepted and redirects were followed anywhere, the local network included: the page read was kept and served as the photo.
+- After signing in, the page only returns to an address of the station. A tab hidden in the link (`/<tab>/site`) used to send the browser to another site.
+- Settings: names every object has (`toString`, `constructor`, `valueOf`) are no longer taken as settings and written to birdnet.conf.
+- Temporary files (birdnet.conf, Caddyfile, notification photo, backup test) are made in a private directory of their own instead of a guessable name in /tmp.
+- Values from a request (species, file names) stay on one line in the journal.
+- The CI workflow's GitHub token can only read the code.
+
+### Fixed
+
+- `http://<station>/birds`, without the slash at the end, showed a broken page (no header, scripts looked for at the root of the site). Caddy now redirects it to `/birds/` (migration 023; new installs have it too).
+- The model label of the header, clicked on the settings page, brings the model card into view and highlights it; before, nothing happened there. Its tooltip is translated.
+
 ## [1.80.3] — 2026-12-21
 
 ### Changed — GitHub only, no change on the stations
