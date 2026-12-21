@@ -283,6 +283,7 @@ class BirdEngine:
         self.detections_total = 0
         self.processed_files = set()
         self._db_lock = threading.Lock()
+        self._analysis_lock = threading.Lock()  # one recording at a time (see process_file)
         self._post_threads = []  # Track post-processing threads for clean shutdown
         self._post_lock = threading.Lock()  # Guards _post_threads (primary + secondary workers both append)
 
@@ -863,6 +864,21 @@ class BirdEngine:
                         os.path.basename(file_path), e)
 
     def process_file(self, file_path):
+        """Analyze one recording; one at a time.
+
+        Two threads hand recordings over: the watchdog observer (a file was
+        just finished) and the main loop (start-up scan, missed files every
+        5 min). Both used the same TFLite interpreters (BirdNET, YAMNet),
+        which do not allow two runs at once: the second failed with
+        "RuntimeError: There is at least 1 reference to internal data" and
+        its recording was not analysed (seen on a Pi 4, where an analysis
+        lasts long enough for the two to meet). The second caller now waits;
+        if it brought the same file, it finds it done.
+        """
+        with self._analysis_lock:
+            return self._process_file(file_path)
+
+    def _process_file(self, file_path):
         """Analyze a single WAV file with primary model, queue for secondary.
 
         Multi-source: the source key is derived from the recording's path

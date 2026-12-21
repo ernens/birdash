@@ -68,6 +68,7 @@ def make_engine(conf=None):
     e._throttle_last, e._throttle_dropped = {}, 0
     e._quality_acc, e._quality_lock = defaultdict(int), threading.Lock()
     e._db_lock = threading.Lock()
+    e._analysis_lock = threading.Lock()
     e._shutdown_event, e.shutdown = threading.Event(), False
     e.names = {}
     e._dog_quiet, e._yamnet, e._filter_error = deque(maxlen=8), None, None
@@ -307,6 +308,35 @@ class Privacy(unittest.TestCase):
         for (_, end), (start, _) in zip(seen, seen[1:]):
             self.assertLessEqual(start, end + 1)
         self.assertEqual(len(seen), -(-len(x) // YAMNET_WINDOW))
+
+
+class OneAnalysisAtATime(unittest.TestCase):
+    """The watcher and the main loop both hand recordings over: the model
+    must never see two at once (TFLite: "reference to internal data")."""
+
+    def test_two_threads_never_overlap(self):
+        e = make_engine()
+        busy, worst, lock = [0], [0], threading.Lock()
+
+        def slow(path):
+            with lock:
+                busy[0] += 1
+                worst[0] = max(worst[0], busy[0])
+            threading.Event().wait(0.05)
+            with lock:
+                busy[0] -= 1
+
+        e._process_file = slow
+        threads = [threading.Thread(target=e.process_file, args=(f"f{i}.wav",)) for i in range(6)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(worst[0], 1)
+
+    def test_lock_is_created_with_the_engine(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine.py")).read()
+        self.assertIn("self._analysis_lock = threading.Lock()", src)
 
 
 if __name__ == "__main__":

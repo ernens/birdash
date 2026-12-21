@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.78.1] — 2026-12-21
+
+### Fixed — a recording not analysed now and then
+
+- "RuntimeError: There is at least 1 reference to internal data" in the engine's key events, and that recording not analysed (seen on a Pi 4). Two threads hand recordings to the engine: the folder watcher, as each one is finished, and the main loop, at start and every 5 minutes for the ones the watcher missed. Both ran the same TFLite interpreters, which do not take two runs at once. The engine now analyses one recording at a time; a second caller waits, and finds the file done if it brought the same one. A Pi 5 analyses fast enough for the two to meet rarely (never in 60 days on the station measured); a Pi 4 takes about three times longer.
+
 ## [1.78.0] — 2026-12-21
 
 ### Security — libraries
