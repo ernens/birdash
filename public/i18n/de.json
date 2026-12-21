@@ -1059,6 +1059,7 @@
   "rarity_last_rare": "🕐 Letzte seltene Erkennungen",
   "latin_name": "Lateinischer Name",
   "bio_total": "Gesamt",
+  "bio_order": "Ordnung",
   "kpi_days_detected": "Erkennungstage",
   "stats_daily_records": "🏆 Tagesrekorde",
   "stats_annual_evolution": "📅 Jahresentwicklung",

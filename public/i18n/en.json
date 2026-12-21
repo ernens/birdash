@@ -1059,6 +1059,7 @@
   "rarity_last_rare": "🕐 Latest rare detections",
   "latin_name": "Latin name",
   "bio_total": "Total",
+  "bio_order": "Order",
   "kpi_days_detected": "Days detected",
   "stats_daily_records": "🏆 Daily records",
   "stats_annual_evolution": "📅 Annual evolution",

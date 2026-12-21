@@ -137,7 +137,7 @@
           <div class="matrix-wrap">
             <div v-if="matrixLoadingVisible" class="spinner"><div></div><div></div><div></div></div>
             <div v-else-if="matrix.error" class="error-msg">⚠ {{matrix.error}}</div>
-            <div v-else-if="!matrix.loading" v-html="safeHtml(matrix.html)" @click="e => { const sp = e.target.closest('[data-species]'); if (sp) navigateTo('species.html',{species:sp.dataset.species}); }"></div>
+            <div v-else-if="!matrix.loading" v-html="safeHtml(matrix.html)" @click="e => { const sp = e.target.closest('[data-species]'); if (sp) return navigateTo('species.html',{species:sp.dataset.species}); const o = e.target.closest('[data-order]'); if (o) navigateTo('detections.html',{order:o.dataset.order}); }"></div>
           </div>
         </div>
 
@@ -212,6 +212,14 @@ const app = createApp({
     // Palette partagée donut + légende (orders only — donut & legend stay in sync).
     const TAX_PALETTE = ['#5a9e3a','#c8a84b','#4a90d9','#d96b4a','#9b59b6','#1abc9c','#e67e22','#e74c3c',
                           '#3498db','#2ecc71','#f39c12','#8e44ad','#16a085','#d35400','#c0392b','#2980b9','#27ae60'];
+    // One colour per order, by number of species: the same in the donut,
+    // its legend and the species × month table.
+    function orderColors(tax) {
+      const m = new Map();
+      Object.entries((tax && tax.orders) || {}).sort((a, b) => b[1] - a[1])
+        .forEach(([name], i) => m.set(name, TAX_PALETTE[i % TAX_PALETTE.length]));
+      return m;
+    }
     // ── Filtres (composables partagés) ────────────────────────────
     const fp = useFilterPeriod({
       default: '1d',
@@ -387,6 +395,13 @@ const app = createApp({
             [...topSp, fc.confidence.value]);
         }
         if (epoch !== _loadEpoch) return;
+        // Order of each species, in the colours of the donut below.
+        let tax = null;
+        try { tax = await BIRDASH_UTILS.loadTaxonomy(lang.value); } catch { /* table without orders */ }
+        if (epoch !== _loadEpoch) return;
+        const colors = orderColors(tax);
+        const taxOf = {};
+        ((tax && tax.species) || []).forEach(s => { taxOf[s.sciName] = s; });
         const data = {};
         topSp.forEach(sp=>{data[sp]=Array(12).fill(0);});
         rows.forEach(r=>{if(data[r.Com_Name]) data[r.Com_Name][r.m-1]=r.n;});
@@ -394,10 +409,15 @@ const app = createApp({
         Object.values(data).forEach(arr=>arr.forEach(v=>{if(v>maxVal) maxVal=v;}));
         const cs = v => { if(!v) return 'background:var(--bg-card2);color:var(--text-faint);'; const p=v/maxVal; const a=.15+p*.65; return `background:rgba(90,158,58,${a.toFixed(2)});color:${p>.4?'#fff':'var(--text-main)'};font-weight:${p>.3?'500':'400'};`; };
         const months = t('months_short');
-        let html = `<table class="matrix-table"><thead><tr><th class="sp-col">${t('species_name')}</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>${t('bio_total')}</th></tr></thead><tbody>`;
+        let html = `<table class="matrix-table"><thead><tr><th class="sp-col">${t('species_name')}</th><th class="ord-col">${t('bio_order')}</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>${t('bio_total')}</th></tr></thead><tbody>`;
         topSp.forEach(sp => {
           const arr=data[sp], tot=arr.reduce((a,b)=>a+b,0);
-          html+=`<tr><td class="sp-name" data-species="${escHtml(sp)}" style="cursor:pointer;">${escHtml(spName(sp, sciMap[sp]))}</td>`;
+          const tx = taxOf[sciMap[sp]] || {}, col = tx.order && colors.get(tx.order);
+          const tint = col ? `background:color-mix(in srgb, ${col} 16%, transparent);` : '';
+          html+=`<tr><td class="sp-name" data-species="${escHtml(sp)}" style="cursor:pointer;${tint}${col ? `box-shadow:inset 3px 0 0 ${col};` : ''}">${escHtml(spName(sp, sciMap[sp]))}</td>`;
+          html+= tx.order
+            ? `<td class="ord-name" data-order="${escHtml(tx.order)}" title="${escHtml([tx.familyCom, tx.familySci].filter(Boolean).join(' · '))}" style="${tint}">${escHtml(tx.order)}</td>`
+            : `<td class="ord-name ord-none">–</td>`;
           html+=arr.map(v=>`<td style="${cs(v)}">${v>0?v.toLocaleString():''}</td>`).join('');
           html+=`<td style="color:var(--accent);font-weight:500;">${tot.toLocaleString()}</td></tr>`;
         });
@@ -460,10 +480,11 @@ const app = createApp({
       const orders = Object.entries(tax.orders).sort((a, b) => b[1] - a[1]);
       const totalSp = orders.reduce((s, [, n]) => s + n, 0);
       // Build sorted orders with color + pct — shared between donut & side legend.
-      taxOrdersSorted.value = orders.map(([name, value], i) => ({
+      const colors = orderColors(tax);
+      taxOrdersSorted.value = orders.map(([name, value]) => ({
         name, value,
         pct: totalSp ? +(value / totalSp * 100).toFixed(1) : 0,
-        color: TAX_PALETTE[i % TAX_PALETTE.length],
+        color: colors.get(name),
       }));
 
       _echartsOrders.setOption({

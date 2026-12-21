@@ -350,7 +350,7 @@
     'style','class','title','href','target','rel','colspan','rowspan',
     'width','height','alt','src','loading','d','viewBox','stroke',
     'stroke-width','fill','cx','cy','r','x','y','x1','y1','x2','y2',
-    'data-species',
+    'data-species','data-order',
   ]);
 
   function safeHtml(html) {

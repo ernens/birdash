@@ -989,6 +989,10 @@
     .matrix-table td{padding:.2rem .3rem;text-align:center;border:1px solid var(--bg-deep);min-width:38px;font-size:.68rem;font-family:monospace;}
     .matrix-table .sp-name{color:var(--text-main);text-align:left;padding-left:.5rem;white-space:nowrap;cursor:pointer;}
     .matrix-table .sp-name:hover{color:var(--accent);}
+    .matrix-table th.ord-col{text-align:left;}
+    .matrix-table .ord-name{text-align:left;padding-left:.5rem;white-space:nowrap;color:var(--text-muted);font-family:inherit;cursor:pointer;}
+    .matrix-table .ord-name:hover{color:var(--accent);}
+    .matrix-table .ord-none{cursor:default;color:var(--text-faint);}
 
 /* ── rarities.html ───────────────────────────────────────────────────── */
 

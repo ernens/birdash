@@ -2,6 +2,13 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.82.0] — 2026-12-21
+
+### Added — the order of each species in "Species by month"
+
+- Biodiversity, table "Species by month": an "Order" column. The species and order cells take the colour of the order in the "Orders" donut below, with a stripe of that colour on the left, so the table and the chart read together. The family shows on hover; a click on the order opens the detections of that order, like the donut's legend. Suggested by a station user.
+- The donut, its legend and the table share one colour per order.
+
 ## [1.81.0] — 2026-12-21
 
 ### Security — findings of the CodeQL audit
