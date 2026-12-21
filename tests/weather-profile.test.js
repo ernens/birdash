@@ -62,3 +62,39 @@ test('species-profile: the same figures, by scientific or common name', async t 
   }
   db.close();
 });
+
+test('weather cards and search: the same rows from the weather hours', async t => {
+  const station = await startStation(17503, { before: fill });
+  t.after(() => station.stop());
+  const db = new Database(station.env.BIRDASH_DB, { readonly: true });
+  db.exec(`ATTACH '${path.join(station.repo, 'birdash.db')}' AS vdb`);
+  const OLD = `FROM vdb.weather_hourly w JOIN detections d ON d.Date = w.date AND CAST(SUBSTR(d.Time, 1, 2) AS INT) = w.hour`;
+  const cases = [
+    ['temp_max=0', 'w.temp_c <= 0', []],
+    ['codes=95,96,99', 'w.weather_code IN (95,96,99)', []],
+    ['precip_min=1', 'w.precip_mm >= 1', []],
+    ['wind_min=30', 'w.wind_kmh >= 30', []],
+    ['hour_min=6&hour_max=9&date_from=2026-11-05&date_to=2026-11-20', "CAST(SUBSTR(d.Time,1,2) AS INT) BETWEEN 6 AND 9 AND w.date BETWEEN '2026-11-05' AND '2026-11-20'", []],
+    ['hour_min=23', 'CAST(SUBSTR(d.Time,1,2) AS INT) >= 23', []],
+  ];
+  for (const [qs, pred] of cases) {
+    const got = await fetch(`http://127.0.0.1:17503/api/weather/species-by-condition?${qs}&conf=0.7&limit=50`).then(r => r.json());
+    const want = db.prepare(`SELECT d.Sci_Name AS sci_name, d.Com_Name AS com_name, COUNT(*) AS detections, ROUND(AVG(d.Confidence) * 100, 1) AS avg_conf
+      ${OLD} WHERE d.Confidence >= 0.7 AND ${pred} GROUP BY d.Sci_Name, d.Com_Name ORDER BY detections DESC LIMIT 50`).all();
+    const key = r => `${r.sci_name}|${r.com_name}|${r.detections}|${r.avg_conf}`;
+    assert.deepEqual(got.rows.map(key).sort(), want.map(key).sort(), qs);
+    const sum = await fetch(`http://127.0.0.1:17503/api/weather/match-summary?${qs}&conf=0.7&date_from=2026-11-01`).then(r => r.json());
+    const ws = db.prepare(`SELECT COUNT(*) AS detections, COUNT(DISTINCT d.Sci_Name) AS species ${OLD}
+      WHERE d.Confidence >= 0.7 AND ${pred} AND w.date >= '2026-11-01'`).get();
+    assert.deepEqual(sum, ws, 'summary ' + qs);
+  }
+  const heat = await fetch('http://127.0.0.1:17503/api/weather/species-heatmap?days=0&conf=0.7').then(r => r.json());
+  const cells = db.prepare(`SELECT d.Sci_Name AS sci, MAX(0, MIN(9, CAST((w.temp_c - -15) / 5 AS INT))) AS bin, COUNT(*) AS n
+    ${OLD} WHERE d.Confidence >= 0.7 AND w.temp_c IS NOT NULL GROUP BY sci, bin`).all();
+  assert.ok(heat.species.length > 0, 'heatmap');
+  for (const sp of heat.species) {
+    const want = heat.bins.map(b => (cells.find(c => c.sci === sp.sci_name && c.bin === b.idx) || { n: 0 }).n);
+    assert.deepEqual(sp.counts, want, 'heatmap ' + sp.com_name);
+  }
+  db.close();
+});

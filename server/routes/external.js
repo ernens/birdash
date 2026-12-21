@@ -412,9 +412,14 @@ function handle(req, res, pathname, ctx) {
   // weather w` SQLite synthesised an automatic partial covering index on
   // (hour) alone, scanning weather_hourly per row → 10-17 s on heatmap.
   // Measured 2026-05-13; flipped layout brings the same query to 0.04-0.4 s.
+  // Starts from the weather hours, then finds their detections through the
+  // (Date, Time) index. The other way round (d.Date = w.date, d.Date being of
+  // NUMERIC affinity and w.date TEXT) read all the detections: up to 67 s for
+  // one card, with the whole server waiting. Same rows either way.
   const WEATHER_FROM_JOIN = `FROM vdb.weather_hourly w
-      JOIN active_detections d
-        ON d.Date = w.date AND CAST(SUBSTR(d.Time, 1, 2) AS INT) = w.hour`;
+      CROSS JOIN active_detections d
+        ON d.Date = w.date
+       AND d.Time >= printf('%02d:00:00', w.hour) AND d.Time < printf('%02d:00:00', w.hour + 1)`;
 
   // ── Route : GET /api/weather/condition-summary ───────────────────────────
   // Overall counts of detections + distinct species per WMO category.
@@ -459,11 +464,11 @@ function handle(req, res, pathname, ctx) {
     const hourMin = params.get('hour_min'), hourMax = params.get('hour_max');
     if (hourMin != null && hourMin !== '') {
       const h = parseInt(hourMin, 10);
-      if (!isNaN(h)) { wherePred.push(`CAST(SUBSTR(d.Time, 1, 2) AS INT) >= ?`); args.push(h); }
+      if (!isNaN(h)) { wherePred.push(`w.hour >= ?`); args.push(h); }
     }
     if (hourMax != null && hourMax !== '') {
       const h = parseInt(hourMax, 10);
-      if (!isNaN(h)) { wherePred.push(`CAST(SUBSTR(d.Time, 1, 2) AS INT) <= ?`); args.push(h); }
+      if (!isNaN(h)) { wherePred.push(`w.hour <= ?`); args.push(h); }
     }
     const dateFrom = params.get('date_from'), dateTo = params.get('date_to');
     // Filter on w.date (not d.Date) so the planner can drive from the PK

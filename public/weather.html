@@ -83,8 +83,8 @@
         <div style="font-weight:600;margin-bottom:.4rem;">{{t('weather_correlation')}}</div>
         <div style="display:flex;gap:1.5rem;flex-wrap:wrap;">
           <span v-if="Math.abs(corr.temp) >= 0.2"><bird-icon name="thermometer" :size="14" ></bird-icon> {{t('temperature')}} : <strong :style="{color: corr.temp > 0.3 ? '#5a9e3a' : corr.temp < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.temp.toFixed(2)}}</strong></span>
-          <span v-if="Math.abs(corr.precip) >= 0.2">🌧️ {{t('precipitation')}} : <strong :style="{color: corr.precip > 0.3 ? '#5a9e3a' : corr.precip < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.precip.toFixed(2)}}</strong></span>
-          <span v-if="Math.abs(corr.wind) >= 0.2">🌬️ {{t('wind')}} : <strong :style="{color: corr.wind > 0.3 ? '#5a9e3a' : corr.wind < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.wind.toFixed(2)}}</strong></span>
+          <span v-if="Math.abs(corr.precip) >= 0.2"><bird-icon name="cloud-rain" :size="14" ></bird-icon> {{t('precipitation')}} : <strong :style="{color: corr.precip > 0.3 ? '#5a9e3a' : corr.precip < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.precip.toFixed(2)}}</strong></span>
+          <span v-if="Math.abs(corr.wind) >= 0.2"><bird-icon name="wind" :size="14" ></bird-icon> {{t('wind')}} : <strong :style="{color: corr.wind > 0.3 ? '#5a9e3a' : corr.wind < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.wind.toFixed(2)}}</strong></span>
         </div>
         <div v-if="corr.bestConditions" style="margin-top:.4rem;color:var(--text-muted);">
           {{corr.bestConditions}}
@@ -502,6 +502,9 @@ const app = createApp({
       search.value.loading = true;
       try {
         const qs = buildQuery();
+        // Without a period, the last 30 days, for the list as for its header
+        // (the list used to cover all the history, the header 30 days).
+        if (!qs.get('date_from')) qs.set('date_from', daysAgo(30));
         // Two parallel calls: list (top 20) + summary (full counts)
         const [listRes, sumRes] = await Promise.all([
           fetch(`${BIRD_CONFIG.apiUrl}/weather/species-by-condition?${qs.toString()}&limit=20`),
@@ -528,7 +531,7 @@ const app = createApp({
       // Active preset takes precedence — show its label if any preset matches
       if (activePreset.value) {
         const p = presets.find(x => x.key === activePreset.value);
-        if (p) return t(p.label);
+        if (p) return t(p.label) + (filters.date.on && filters.date.from ? '' : ' · ' + t('weather_last_30d'));
       }
       const tags = [];
       if (filters.temp.on) {
@@ -557,6 +560,7 @@ const app = createApp({
       if (filters.date.on && (filters.date.from || filters.date.to)) {
         tags.push(`${filters.date.from || '…'} → ${filters.date.to || '…'}`);
       }
+      if (!(filters.date.on && filters.date.from)) tags.push(t('weather_last_30d'));
       return tags.join(' · ');
     });
 

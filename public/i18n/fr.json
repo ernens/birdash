@@ -799,6 +799,7 @@
   "weather_strong_wind": "Vent fort",
   "weather_heatmap_title": "Activité espèce × température (top 30)",
   "weather_no_match": "Aucune détection ne correspond",
+  "weather_last_30d": "30 derniers jours",
   "weather_profile_title": "Profil météo",
   "weather_profile_avg_temp": "Température moyenne",
   "weather_profile_temp_range": "Plage de température",

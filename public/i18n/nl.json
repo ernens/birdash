@@ -792,6 +792,7 @@
   "weather_strong_wind": "Sterke wind",
   "weather_heatmap_title": "Soort × temperatuur activiteit (top 30)",
   "weather_no_match": "Geen overeenkomende waarnemingen",
+  "weather_last_30d": "laatste 30 dagen",
   "weather_profile_title": "Weerprofiel",
   "weather_profile_avg_temp": "Gemiddelde temperatuur",
   "weather_profile_temp_range": "Temperatuurbereik",

@@ -315,7 +315,7 @@
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { labels: { color: txtC, usePointStyle: true, pointStyle: 'circle', boxWidth: 6 } },
+        legend: { labels: { color: txtC, usePointStyle: true, pointStyle: 'circle', boxWidth: 6, boxHeight: 6, padding: 14 } },
         tooltip: {
           backgroundColor: cs.getPropertyValue('--bg-card').trim() || '#151b20',
           borderColor: accent + '40', borderWidth: 1,

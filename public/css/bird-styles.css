@@ -3663,14 +3663,14 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
 .ws-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .ws-btn:disabled { opacity: .4; cursor: not-allowed; }
 .ws-results { margin-top: .5rem; }
-.ws-result-row { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr auto auto; align-items: center; gap: .75rem;
+.ws-result-row { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5.5rem 3.5rem; align-items: center; gap: .75rem;
   padding: .4rem .5rem; border-top: 1px solid var(--border); font-size: .82rem; }
 .ws-result-row:first-child { border-top: 0; }
 .ws-result-row:hover { background: rgba(255,255,255,.04); }
 .ws-rank { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; font-size: .72rem; }
 .ws-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ws-sci { color: var(--text-muted); font-style: italic; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ws-count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
+.ws-count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); text-align: right; }
 .ws-conf { font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: .72rem; min-width: 3rem; text-align: right; }
 .weather-chip .weather-precip, .weather-chip .weather-wind { display: inline-flex; align-items: center; gap: .15rem; padding-left: .35rem; border-left: 1px solid var(--border-faint, rgba(255,255,255,.08)); }
 .spectro-modal-close {

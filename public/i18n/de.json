@@ -792,6 +792,7 @@
   "weather_strong_wind": "Starker Wind",
   "weather_heatmap_title": "Art × Temperatur Aktivität (Top 30)",
   "weather_no_match": "Keine passenden Erkennungen",
+  "weather_last_30d": "letzte 30 Tage",
   "weather_profile_title": "Wetterprofil",
   "weather_profile_avg_temp": "Durchschnittstemperatur",
   "weather_profile_temp_range": "Temperaturbereich",

@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.83.0] — 2026-12-21
+
+### Fixed — Weather page
+
+- The weather cards and searches start from the weather hours and find their detections through the date-and-time index, instead of reading every detection. Measured on a station's data, same results: cold tolerance 7.1 s → 0.04 s, strong wind 2.2 s → 0.008 s, heavy rain 0.8 s → 0.003 s, thunder 0.7 s → 0.004 s, search on the whole history over 60 s → 1.3 s. One card could hold the whole dashboard for up to 67 s.
+- "Search by conditions": without a period, the list covers the last 30 days like its header (the header counted 30 days, the list the whole history). The title says "last 30 days".
+- The columns of that list are aligned (the scientific names moved when the counts lost a digit).
+- Weather/activity correlation: icons instead of emoji for rain and wind (they showed as empty boxes without an emoji font).
+- Chart legends: smaller dots, spaced from their text.
+
 ## [1.82.0] — 2026-12-21
 
 ### Added — the order of each species in "Species by month"
