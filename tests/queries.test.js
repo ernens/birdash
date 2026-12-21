@@ -97,3 +97,22 @@ test('the species list reads the new index alone', () => {
   const src = fs.readFileSync(path.join(ROOT, 'server', 'lib', 'db.js'), 'utf8');
   assert.match(src, /CREATE INDEX IF NOT EXISTS idx_com_sci ON detections\(Com_Name, Sci_Name\)/);
 });
+
+test('the server keeps idle connections longer than Caddy (2 min)', async t => {
+  const { startStation } = require('./helpers/station');
+  const station = await startStation(17499);
+  t.after(() => station.stop());
+  const http = require('http');
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+  const get = () => new Promise((ok, ko) => http.get({ host: '127.0.0.1', port: 17499, path: '/api/health?light=1', agent }, r => {
+    r.resume(); r.on('end', () => ok(r.headers)); }).on('error', ko));
+  const h = await get();
+  assert.match(h['keep-alive'] || '', /timeout=125/);
+  // The same connection still serves after Node's old 5 s limit.
+  await new Promise(r => setTimeout(r, 6000));
+  const sock = Object.values(agent.freeSockets)[0]?.[0];
+  assert.ok(sock && !sock.destroyed, 'idle connection closed by the server before 6 s');
+  await get();
+  assert.ok(!sock.destroyed);
+  agent.destroy();
+});

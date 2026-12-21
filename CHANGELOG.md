@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.75.1] — 2026-12-21
+
+### Fixed
+
+- An occasional "API 502" error, gone on reload: Caddy keeps idle connections to the dashboard for 2 minutes and reuses them, Node closed them after 5 seconds; a request sent at that moment was lost ("connection reset by peer" in Caddy's log, 8 times in a week). Node now keeps idle connections 125 s, longer than Caddy.
+
 ## [1.75.0] — 2026-12-21
 
 ### Fixed — pages that read every detection

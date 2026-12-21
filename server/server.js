@@ -386,6 +386,15 @@ const server = http.createServer((req, res) => {
   res.end(JSON.stringify({ error: `Route inconnue : ${req.method} ${pathname}` }));
 });
 
+// Caddy keeps idle connections to the dashboard open for 2 minutes and
+// reuses them; Node closed them after 5 s. A request sent on a connection
+// at the moment Node closes it is lost: Caddy answers 502 ("connection reset
+// by peer"; 8 times in a week on the station, more often when a slow query
+// held the server). Node now keeps them longer than Caddy does, so it is
+// always Caddy that closes an idle connection, never in the middle of a request.
+server.keepAliveTimeout = 125 * 1000;
+server.headersTimeout = 126 * 1000;
+
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[BIRDASH] API démarrée sur http://127.0.0.1:${PORT}`);
 
