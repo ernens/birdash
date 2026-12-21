@@ -2251,5 +2251,7 @@
   "term_close_confirm": "Close the terminal session?\n\nCommands that run will be stopped. A new session will open.",
   "term_closed": "Session closed, a new one is open.",
   "term_http": "Unencrypted connection: your password and what you type here can be read on the network.",
-  "term_http_link": "Open this page over https (your browser may ask to confirm the station’s certificate)"
+  "term_http_link": "Open this page over https (your browser may ask to confirm the station’s certificate)",
+  "term_full": "Enlarge",
+  "term_small": "Shrink"
 }

@@ -79,7 +79,7 @@
   </birdash-shell>
 </div>
 <script>
-const { createApp, ref, reactive, onMounted, computed, watch, shallowRef, defineAsyncComponent, provide, inject } = Vue;
+const { createApp, ref, reactive, onMounted, computed, watch, shallowRef, defineAsyncComponent, provide, inject, nextTick } = Vue;
 const { useI18n, useFormat, registerComponents, safeHtml, authHeaders } = BIRDASH;
 
 const app = createApp({
@@ -1335,7 +1335,7 @@ const app = createApp({
     // Force-reload key for the terminal iframe (used in the terminal tab).
     const terminalKey = ref(0);
     // ── Terminal ─────────────────────────────────────────────────
-    const term = reactive({ loaded: false, installed: true, running: false, keeps: false, configured: false, signedIn: false, starting: false, closing: false, msg: '', err: false });
+    const term = reactive({ full: false, loaded: false, installed: true, running: false, keeps: false, configured: false, signedIn: false, starting: false, closing: false, msg: '', err: false });
     const termShown = computed(() => term.loaded && term.installed && term.configured && term.signedIn && term.running);
     const termInsecure = location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
     const termSecureUrl = 'https://' + location.host + location.pathname + '#terminal';
@@ -1354,6 +1354,37 @@ const app = createApp({
       } catch (e) { Object.assign(term, { msg: t('srv_error', { error: e.message }), err: true }); }
       term.starting = false;
     }
+    // The frame fills the screen below its top, above the phone's bottom bar.
+    function fitTermFrame() {
+      const f = document.querySelector('.term-frame iframe');
+      if (!f) return;
+      const bar = document.querySelector('.mobile-bottom-nav');
+      const below = term.full ? 8 : (bar && bar.offsetHeight ? bar.offsetHeight : 0) + 16;
+      // Down to the bottom of the screen, as it is when the page is at its top.
+      const top = term.full ? f.getBoundingClientRect().top : f.getBoundingClientRect().top + window.scrollY;
+      f.style.height = Math.max(220, window.innerHeight - top - below) + 'px';
+    }
+    // The terminal's own scroll bar is useless with tmux, which keeps the
+    // history, and shows as a white column on systems that always draw them.
+    function termFrameLoaded(e) {
+      fitTermFrame();
+      try {
+        const d = e.target.contentDocument;
+        if (!d || !d.head) return;
+        const s = d.createElement('style');
+        s.textContent = '.xterm .xterm-viewport{overflow-y:hidden!important;scrollbar-width:none}.xterm .xterm-viewport::-webkit-scrollbar{display:none}';
+        d.head.appendChild(s);
+      } catch (err) { /* another origin: left as it is */ }
+    }
+    let _termMsgTimer;
+    watch(() => term.msg, m => {
+      nextTick(fitTermFrame);
+      clearTimeout(_termMsgTimer);
+      if (m && !term.err) _termMsgTimer = setTimeout(() => { if (term.msg === m) term.msg = ''; }, 6000);
+    });
+    watch(() => [termShown.value, terminalKey.value, term.full], () => nextTick(fitTermFrame));
+    watch(activeTab, tab => { if (tab !== 'terminal') term.full = false; });
+    window.addEventListener('resize', fitTermFrame);
     async function closeTerminal() {
       if (!confirm(t('term_close_confirm'))) return;
       Object.assign(term, { closing: true, msg: '', err: false });
@@ -2047,7 +2078,7 @@ const app = createApp({
       birdnetLicenseAccepted, birdnetDownloading, downloadBirdnet,
       bwMinConfPct,
       displayConfidence: BIRD_CONFIG.defaultConfidence,
-      terminalKey, term, termShown, termInsecure, termSecureUrl, startTerminal, closeTerminal, location,
+      terminalKey, term, termShown, termInsecure, termSecureUrl, startTerminal, closeTerminal, termFrameLoaded, location,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview,
       dbs, dbExamples, dbSql, dbSelected, dbSchema, dbColumns, dbRows, dbShown, dbLoading, dbDone, dbError, dbCountText, dbShownText,

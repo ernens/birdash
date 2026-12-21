@@ -3318,17 +3318,20 @@
     [data-testid=settings-storage] .st-mode { margin:0 0 .5rem; }
     @media(max-width:600px) { .srv-row { grid-template-columns:auto minmax(0,1fr); } .srv-row > :last-child { grid-column:2; justify-self:start; } }
     /* Terminal */
-    .term-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:.6rem 1rem; }
-    .term-head .bkp-hint { margin:.2rem 0 0; }
-    .term-actions { margin:0; }
-    .term-state { padding:1.5rem 0 .5rem; font-size:.9rem; }
-    .term-state p { margin:0 0 .8rem; max-width:40rem; }
+    .term-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem 1rem; margin-bottom:.6rem; }
+    .term-head .section-title { margin:0; }
+    .term-actions { margin:0; gap:.4rem; }
+    .term-actions .btn-outline { padding:.35rem .8rem; font-size:.82rem; }
+    .term-note { margin:0 0 .6rem; }
+    .term-state { padding:.5rem 0; font-size:.9rem; }
+    .term-state p { margin:0 0 .8rem; max-width:44rem; }
     .term-state a.btn-outline { display:inline-block; text-decoration:none; }
-    .term-tip { margin:.6rem 0; }
+    .term-tip { margin:.6rem 0 0; }
+    .term-card.is-full { position:fixed; inset:0; z-index:200; margin:0; border-radius:0; padding:.6rem .8rem; }
     /* Its own layer, under the menus; hidden while one is open, since some
        browsers paint a frame above a blurred menu whatever its z-index. */
     .term-frame { position:relative; z-index:0; isolation:isolate; }
-    .term-frame iframe { display:block; width:100%; height:max(320px, calc(100dvh - 330px)); border:1px solid var(--border); border-radius:6px; background:#000; }
+    .term-frame iframe { display:block; width:100%; height:max(320px, calc(100dvh - 330px)); box-sizing:border-box; border:1px solid var(--border); border-radius:6px; background:#000; }
     body:has(.nav-dropdown:not([style*="none"])) .term-frame iframe { visibility:hidden; }
     @media (max-width:768px) { .term-frame iframe { height:max(300px, calc(100dvh - 210px)); } }
     /* Database */

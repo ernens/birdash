@@ -2251,5 +2251,7 @@
   "term_close_confirm": "Fermer la session du terminal ?\n\nLes commandes en cours seront arrêtées. Une nouvelle session s’ouvrira.",
   "term_closed": "Session fermée, une nouvelle est ouverte.",
   "term_http": "Connexion non chiffrée : votre mot de passe et ce que vous tapez ici peuvent être lus sur le réseau.",
-  "term_http_link": "Ouvrir cette page en https (votre navigateur demandera peut-être de confirmer le certificat de la station)"
+  "term_http_link": "Ouvrir cette page en https (votre navigateur demandera peut-être de confirmer le certificat de la station)",
+  "term_full": "Agrandir",
+  "term_small": "Réduire"
 }

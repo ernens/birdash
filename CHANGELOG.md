@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.71.1] — 2026-12-21
+
+### Fixed — Settings → Terminal
+
+- The terminal was taller than the screen: one had to scroll to reach its last line. It now ends at the bottom of the screen, and the explanations moved below it.
+- *Enlarge* gives the terminal the whole window; *Shrink* brings the page back.
+- The terminal's own scroll bar showed as a white column on systems that always draw scroll bars. tmux keeps the history: the wheel still scrolls it.
+- The message after *Close the session* goes away after a few seconds.
+
 ## [1.71.0] — 2026-12-21
 
 ### Changed — Settings → Terminal

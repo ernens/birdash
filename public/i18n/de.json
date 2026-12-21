@@ -2251,5 +2251,7 @@
   "term_close_confirm": "Terminalsitzung schließen?\n\nLaufende Befehle werden beendet. Eine neue Sitzung wird geöffnet.",
   "term_closed": "Sitzung geschlossen, eine neue ist geöffnet.",
   "term_http": "Unverschlüsselte Verbindung: Ihr Passwort und Ihre Eingaben hier können im Netzwerk mitgelesen werden.",
-  "term_http_link": "Diese Seite über https öffnen (Ihr Browser fragt eventuell nach dem Zertifikat der Station)"
+  "term_http_link": "Diese Seite über https öffnen (Ihr Browser fragt eventuell nach dem Zertifikat der Station)",
+  "term_full": "Vergrößern",
+  "term_small": "Verkleinern"
 }

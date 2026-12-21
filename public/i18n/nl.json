@@ -2251,5 +2251,7 @@
   "term_close_confirm": "Terminalsessie sluiten?\n\nLopende opdrachten worden gestopt. Er wordt een nieuwe sessie geopend.",
   "term_closed": "Sessie gesloten, er is een nieuwe geopend.",
   "term_http": "Onversleutelde verbinding: uw wachtwoord en wat u hier typt kunnen op het netwerk worden gelezen.",
-  "term_http_link": "Deze pagina via https openen (uw browser vraagt misschien het certificaat van het station te bevestigen)"
+  "term_http_link": "Deze pagina via https openen (uw browser vraagt misschien het certificaat van het station te bevestigen)",
+  "term_full": "Vergroten",
+  "term_small": "Verkleinen"
 }
