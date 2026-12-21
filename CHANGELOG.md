@@ -2,6 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.70.0] — 2026-12-21
+
+### Added — Settings → Database
+
+- The state of the databases in plain words: detections, first and last, size of each file.
+- *Check now* reads both databases for damage, without changing anything and without holding the station: it runs in its own process.
+- Ready-made queries, a download of the result as CSV, and the validations and notes among the tables.
+
+### Fixed
+
+- A query without a limit loaded the whole table before refusing it: on a station with 490 000 detections, every page and notification waited about 11 seconds, with 450 MB more memory. Reading now stops at 10 000 rows.
+- `/api/query` no longer accepts PRAGMA that change a setting (`busy_timeout = 0`, …) of the read connection shared by every page; only the ones that describe a table remain.
+- An error in a query says what is wrong (`no such column: …`) instead of *Internal error*. The tables and columns can be read through the same route anyway, and no path is shown.
+- The editor no longer shows a result kept from two minutes before. At most 500 rows are drawn; the CSV file holds them all.
+- The texts of this tab are in the four languages, its button has a style again, and the tables are no longer counted each time Settings opens.
+
 ## [1.69.0] — 2026-12-20
 
 ### Added — Settings → Services

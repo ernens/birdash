@@ -1374,97 +1374,98 @@ const app = createApp({
       return { data, loadOk, load, save };
     }
 
-    // ── Database explorer ──────────────────────────────────────────
-    const dbTables = ref([]);
-    const dbSelectedTable = ref('');
+    // ── Database ─────────────────────────────────────────────────
+    const DB_SHOWN = 500;
+    const dbs = reactive({ loaded: false, error: '', files: [], detections: 0, first: null, last: null, tables: [], checking: false, check: null });
+    const dbExamples = [
+      { key: 'latest', sql: 'SELECT Date, Time, Com_Name, Sci_Name, round(Confidence, 2) AS Confidence\nFROM active_detections\nORDER BY Date DESC, Time DESC\nLIMIT 50' },
+      { key: 'week', sql: "SELECT Com_Name, COUNT(*) AS detections\nFROM active_detections\nWHERE Date >= date('now', 'localtime', '-7 day')\nGROUP BY +Com_Name\nORDER BY detections DESC" },
+      { key: 'months', sql: 'SELECT substr(Date, 1, 7) AS month, COUNT(*) AS detections, COUNT(DISTINCT Com_Name) AS species\nFROM active_detections\nGROUP BY month\nORDER BY month DESC' },
+      { key: 'once', sql: 'SELECT Com_Name, MIN(Date) AS day, COUNT(*) AS detections\nFROM active_detections\nGROUP BY +Com_Name\nHAVING COUNT(DISTINCT Date) = 1\nORDER BY day DESC' },
+      { key: 'reviewed', sql: "SELECT date, time, sci_name, status, notes\nFROM vdb.validations\nWHERE status != 'unreviewed' OR notes != ''\nORDER BY date DESC, time DESC\nLIMIT 100" },
+    ];
+    const dbSql = ref(dbExamples[0].sql);
+    const dbSelected = ref('');
     const dbSchema = ref([]);
-    const dbSql = ref('SELECT Date, Time, Com_Name, Sci_Name, round(Confidence,2) as Conf, Model FROM detections ORDER BY Date DESC, Time DESC LIMIT 50');
     const dbColumns = ref([]);
     const dbRows = ref([]);
+    const dbTruncated = ref(false);
     const dbLoading = ref(false);
+    const dbDone = ref(false);
     const dbError = ref('');
     const dbExecTime = ref(0);
+    const fmtDay = d => fmt.fmtDate(d, { style: 'medium' });
+    const dbTableGroups = computed(() => ['main', 'vdb'].map(schema => ({ schema, tables: dbs.tables.filter(x => x.schema === schema && !x.internal) })).filter(g => g.tables.length));
+    const dbInternal = computed(() => dbs.tables.filter(x => x.internal).map(x => x.name));
+    const dbShown = computed(() => dbRows.value.slice(0, DB_SHOWN));
+    const dbCountText = computed(() => t(dbTruncated.value ? 'dbq_count_cut' : 'dbq_count', { n: num(dbRows.value.length), ms: num(dbExecTime.value) }));
+    const dbShownText = computed(() => dbRows.value.length > DB_SHOWN ? t('dbq_shown', { n: num(DB_SHOWN), total: num(dbRows.value.length) }) : t('dbq_shown_all', { n: num(dbRows.value.length) }));
 
-    const dbSqlWarning = computed(() => {
-      const sql = (dbSql.value || '').trim();
-      if (!sql) return '';
-      const stripped = sql.replace(/'[^']*'/g, '').replace(/"[^"]*"/g, '');
-      if (!/^\s*(SELECT|PRAGMA|WITH)\s/i.test(sql))
-        return 'Seules les requêtes SELECT, PRAGMA et WITH sont autorisées.';
-      if (/\b(DROP|DELETE|INSERT|UPDATE|CREATE|ALTER|ATTACH|DETACH)\b/i.test(stripped))
-        return 'Requête bloquée : opération d\'écriture détectée (DROP, DELETE, INSERT, UPDATE, CREATE, ALTER).';
-      if (/;/.test(stripped))
-        return 'Les requêtes multiples (;) ne sont pas autorisées.';
-      if (sql.length > 4000)
-        return 'Requête trop longue (max 4000 caractères).';
-      return '';
-    });
-
-    async function dbQuery(sql) {
-      const resp = await fetch(BIRD_CONFIG.apiUrl + '/query', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sql }),
-      });
-      return resp.json();
-    }
-
-    async function dbLoadTables() {
+    async function loadDatabase() {
       try {
-        const data = await dbQuery("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
-        const tables = [];
-        for (const row of data.rows || []) {
-          const name = Array.isArray(row) ? row[0] : row.name;
-          const countData = await dbQuery(`SELECT COUNT(*) as n FROM "${name}"`);
-          const count = Array.isArray(countData.rows?.[0]) ? countData.rows[0][0] : countData.rows?.[0]?.n || 0;
-          tables.push({ name, count });
-        }
-        dbTables.value = tables;
-      } catch (e) { console.error('dbLoadTables:', e); }
+        const r = await fetch(API + '/database');
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || r.status);
+        Object.assign(dbs, d, { loaded: true, error: '' });
+      } catch (e) { Object.assign(dbs, { loaded: true, error: e.message }); }
     }
-
-    async function dbSelectTable(name) {
-      dbSelectedTable.value = name;
+    async function checkDatabase() {
+      dbs.checking = true; dbs.check = null;
       try {
-        const data = await dbQuery(`PRAGMA table_info("${name}")`);
-        dbSchema.value = (data.rows || []).map(row => {
-          if (Array.isArray(row)) {
-            return { cid: row[0], name: row[1], type: row[2] || 'TEXT' };
-          }
-          return row;
-        });
-        dbSql.value = `SELECT * FROM "${name}" LIMIT 50`;
-        await dbExec();
-      } catch (e) { console.error('dbSelectTable:', e); }
+        const d = await _postJson(API + '/database/check', {});
+        const bad = d.results.filter(x => !x.ok);
+        const secs = new Intl.NumberFormat(lang.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(d.results.reduce((n, x) => n + x.ms, 0) / 1000);
+        dbs.check = bad.length
+          ? { ok: false, text: bad.map(x => t('dbs_check_bad', { name: x.name, detail: x.detail.split('\n')[0] })).join(' ') + ' ' + t('dbs_check_bad_end') }
+          : { ok: true, text: t('dbs_check_ok', { s: secs }) };
+      } catch (e) { dbs.check = { ok: false, text: t('srv_error', { error: e.message }) }; }
+      dbs.checking = false;
     }
-
+    function useExample(key) {
+      const e = dbExamples.find(x => x.key === key);
+      if (e) { dbSql.value = e.sql; dbExec(); }
+    }
+    const _ident = s => '"' + String(s).replace(/"/g, '""') + '"';
+    async function dbSelectTable(tb) {
+      const prefix = tb.schema === 'main' ? '' : tb.schema + '.';
+      dbSelected.value = tb.schema + '.' + tb.name;
+      try {
+        const r = await _postJson(API + '/query', { sql: `PRAGMA ${prefix}table_info(${_ident(tb.name)})`, fresh: true });
+        const at = name => r.columns.indexOf(name);
+        dbSchema.value = r.rows.map(x => ({ name: x[at('name')], type: x[at('type')] }));
+      } catch (e) { dbSchema.value = []; }
+      dbSql.value = `SELECT *\nFROM ${prefix}${_ident(tb.name)}\nLIMIT 50`;
+      dbExec();
+    }
     async function dbExec() {
-      if (dbSqlWarning.value) return;
-      dbLoading.value = true;
-      dbError.value = '';
-      dbColumns.value = [];
-      dbRows.value = [];
+      const sql = dbSql.value.trim().replace(/;\s*$/, '');
+      if (!sql || dbLoading.value) return;
+      dbLoading.value = true; dbError.value = ''; dbDone.value = false;
       const t0 = performance.now();
       try {
-        const data = await dbQuery(dbSql.value);
+        const r = await fetch(API + '/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql, fresh: true, truncate: true }) });
+        const d = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
         dbExecTime.value = Math.round(performance.now() - t0);
-        if (data.error) {
-          dbError.value = data.error;
-        } else {
-          dbColumns.value = data.columns || [];
-          dbRows.value = (data.rows || []).map(row => {
-            if (Array.isArray(row)) {
-              const obj = {};
-              (data.columns || []).forEach((col, i) => { obj[col] = row[i]; });
-              return obj;
-            }
-            return row;
-          });
-        }
+        if (!r.ok) throw new Error(d.error === 'Query not allowed' ? t('dbq_not_allowed') : d.error || 'HTTP ' + r.status);
+        dbColumns.value = d.columns || [];
+        dbRows.value = d.rows || [];
+        dbTruncated.value = !!d.truncated;
+        dbDone.value = true;
       } catch (e) {
         dbError.value = e.message;
+        dbColumns.value = []; dbRows.value = [];
       }
       dbLoading.value = false;
+    }
+    function dbDownload() {
+      const cell = v => v === null ? '' : /[",\n\r]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+      const text = [dbColumns.value, ...dbRows.value].map(r => r.map(cell).join(',')).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
+      const n = new Date(), two = x => String(x).padStart(2, '0');
+      a.download = `birdash-${n.getFullYear()}${two(n.getMonth() + 1)}${two(n.getDate())}-${two(n.getHours())}${two(n.getMinutes())}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
     // ── Audio: sound cleaning ─────────────────────────────────────
@@ -1875,7 +1876,7 @@ const app = createApp({
     });
 
     onMounted(() => {
-      reload(); dbLoadTables(); loadDetectionProfiles(); loadEngineStatus();
+      reload(); loadDetectionProfiles(); loadEngineStatus();
       for (const [n, load] of Object.entries({ apprise: loadApprise, audio: loadAudioConfig, mic: loadMicrophone })) {
         Promise.resolve(load()).finally(() => _baseline(n));
       }
@@ -1888,7 +1889,10 @@ const app = createApp({
       if (activeTab.value === 'species') loadSpeciesNames();
       watch([activeTab, lang], () => { if (activeTab.value === 'species') loadSpeciesNames(); });
       if (activeTab.value === 'station') setTimeout(initStationMap, 500);
-      const openServices = () => { if (activeTab.value === 'services') { loadServices(); loadStorage(); loadZramStatus(); } };
+      const openServices = () => {
+        if (activeTab.value === 'services') { loadServices(); loadStorage(); loadZramStatus(); }
+        if (activeTab.value === 'database' && !dbs.loaded) loadDatabase();
+      };
       openServices();
       watch(activeTab, openServices);
       let typing;
@@ -2015,8 +2019,8 @@ const app = createApp({
       terminalKey,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview,
-      dbTables, dbSelectedTable, dbSchema, dbSql, dbSqlWarning, dbColumns, dbRows, dbLoading, dbError, dbExecTime,
-      dbLoadTables, dbSelectTable, dbExec,
+      dbs, dbExamples, dbSql, dbSelected, dbSchema, dbColumns, dbRows, dbShown, dbLoading, dbDone, dbError, dbCountText, dbShownText,
+      dbTableGroups, dbInternal, fmtDay, loadDatabase, checkDatabase, useExample, dbSelectTable, dbExec, dbDownload,
       saveAll, resetDefaults, restartService, isDirty,
       detectionProfiles, detectionProfileErr, matchingProfile, profileLabel, profileNaming, profileName,
       applyDetectionProfile, saveAsDetectionProfile, deleteDetectionProfile,

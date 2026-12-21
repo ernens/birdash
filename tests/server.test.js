@@ -157,11 +157,14 @@ describe('POST /api/query — SQL validation', () => {
     assert.equal(res.status, 400);
   });
 
-  it('does not leak SQL error details', async () => {
+  // The tables and their columns can be read here anyway: SQLite's message
+  // tells nothing more, and it is what lets someone correct the query.
+  it('says what is wrong in the query, without paths', async () => {
     const res = await request('/api/query', { method: 'POST',
       body: { sql: 'SELECT * FROM nonexistent_table', params: [] } });
-    assert.equal(res.status, 500);
-    assert.ok(!res.data.includes('nonexistent_table'));
+    assert.equal(res.status, 400);
+    assert.match(res.data, /no such table: nonexistent_table/);
+    assert.doesNotMatch(res.data, /\/(home|tmp|root)\//);
   });
 });
 

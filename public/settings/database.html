@@ -1,78 +1,83 @@
+      <div class="st dt">
+        <div class="settings-grid">
 
-        <!-- Tables list -->
-        <div class="card">
-          <div class="section-title" style="display:flex;align-items:center;gap:.8rem;">
-            <span>Tables</span>
-            <button class="btn-outline" style="font-size:.72rem;" @click="dbLoadTables">Rafraîchir</button>
+          <!-- ═══ State ═══ -->
+          <div class="card" data-testid="settings-database-state">
+            <div class="section-title"><bird-icon name="database" :size="14"></bird-icon> {{t('dbs_title')}}</div>
+            <p v-if="dbs.error" class="bkp-err" role="alert">{{t('dbs_unread', {error: dbs.error})}}</p>
+            <dl v-if="dbs.loaded && !dbs.error" class="srv-sizes" data-testid="settings-database-figures">
+              <div><dt>{{t('dbs_detections')}}</dt><dd>{{num(dbs.detections)}}</dd></div>
+              <div><dt>{{t('dbs_first')}}</dt><dd>{{dbs.first ? fmtDay(dbs.first) : '-'}}</dd></div>
+              <div><dt>{{t('dbs_last')}}</dt><dd>{{dbs.last ? fmtDay(dbs.last) : '-'}}</dd></div>
+              <div v-for="f in dbs.files" :key="f.name"><dt>{{t(f.schema === 'main' ? 'dbs_size_main' : 'dbs_size_birdash')}} <span class="dbq-file">{{f.name}}</span></dt><dd>{{fmtSize(f.bytes)}}</dd></div>
+            </dl>
+            <p v-else-if="!dbs.error" class="bkp-hint">{{t('dbs_loading')}}</p>
+
+            <h3 class="st-sub">{{t('dbs_check')}}</h3>
+            <p class="bkp-hint">{{t('dbs_check_d')}}</p>
+            <div class="nt-actions">
+              <button type="button" class="btn-outline" :disabled="dbs.checking" @click="checkDatabase" data-testid="settings-database-check">{{t(dbs.checking ? 'dbs_checking' : 'dbs_check_btn')}}</button>
+            </div>
+            <p v-if="dbs.check" :class="dbs.check.ok ? 'nt-ok' : 'bkp-err'" role="status" data-testid="settings-database-check-result">{{dbs.check.text}}</p>
           </div>
-          <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
-            <button v-for="tbl in dbTables" :key="tbl.name"
-                    class="btn-outline" :class="{'btn-accent': dbSelectedTable === tbl.name}"
-                    style="font-size:.75rem;padding:.25rem .5rem;"
-                    @click="dbSelectTable(tbl.name)">
-              {{tbl.name}} <span style="opacity:.5;">({{tbl.count}})</span>
-            </button>
+
+          <!-- ═══ Queries ═══ -->
+          <div class="card" data-testid="settings-database-query">
+            <div class="section-title"><bird-icon name="search" :size="14"></bird-icon> {{t('dbq_title')}}</div>
+            <p class="bkp-hint">{{t('dbq_title_d')}}</p>
+
+            <label class="dbq-field">
+              <span>{{t('dbq_examples')}}</span>
+              <select class="set-select" :value="''" @change="useExample($event.target.value); $event.target.value = ''" data-testid="settings-database-examples">
+                <option value="" disabled>{{t('dbq_examples_pick')}}</option>
+                <option v-for="e in dbExamples" :key="e.key" :value="e.key">{{t('dbq_ex_' + e.key)}}</option>
+              </select>
+            </label>
+
+            <label class="dbq-field">
+              <span>{{t('dbq_sql')}}</span>
+              <textarea v-model="dbSql" rows="5" class="dbq-sql" spellcheck="false" autocapitalize="off" autocomplete="off"
+                        @keydown.ctrl.enter.prevent="dbExec" @keydown.meta.enter.prevent="dbExec" data-testid="settings-database-dbsql"></textarea>
+            </label>
+            <div class="nt-actions">
+              <button type="button" class="btn-outline" :disabled="dbLoading || !dbSql.trim()" @click="dbExec" data-testid="settings-database-run">{{t(dbLoading ? 'dbq_running' : 'dbq_run')}}</button>
+              <span class="bkp-hint dbq-keys">{{t('dbq_keys')}}</span>
+            </div>
+            <p v-if="dbError" class="bkp-err" role="alert" data-testid="settings-database-error">{{dbError}}</p>
+            <p v-else-if="dbDone" class="bkp-hint" role="status" data-testid="settings-database-count">{{dbCountText}}</p>
+
+            <details class="nt-examples" @toggle="$event.target.open && !dbs.loaded && loadDatabase()">
+              <summary>{{t('dbq_tables')}}</summary>
+              <p class="bkp-hint">{{t('dbq_tables_d')}}</p>
+              <template v-for="g in dbTableGroups" :key="g.schema">
+                <p class="dbq-group">{{t(g.schema === 'main' ? 'dbs_file_main' : 'dbs_file_birdash')}}</p>
+                <div class="dbq-tables">
+                  <button v-for="tb in g.tables" :key="tb.name" type="button" class="dbq-table-btn" :class="{'is-active': dbSelected === g.schema + '.' + tb.name}" @click="dbSelectTable(tb)">{{tb.name}} <span>{{num(tb.count)}}</span></button>
+                </div>
+              </template>
+              <p v-if="dbInternal.length" class="bkp-hint">{{t('dbq_internal', {names: dbInternal.join(', ')})}}</p>
+              <table v-if="dbSchema.length" class="dbq-result dbq-schema">
+                <caption>{{t('dbq_columns', {table: dbSelected.replace(/^\w+\./, '')})}}</caption>
+                <thead><tr><th scope="col">{{t('dbq_col_name')}}</th><th scope="col">{{t('dbq_col_type')}}</th></tr></thead>
+                <tbody><tr v-for="c in dbSchema" :key="c.name"><td>{{c.name}}</td><td>{{c.type || '-'}}</td></tr></tbody>
+              </table>
+            </details>
           </div>
         </div>
 
-        <!-- Schema -->
-        <div v-if="dbSchema.length" class="card">
-          <div class="section-title">Schema : {{dbSelectedTable}}</div>
-          <table style="width:100%;font-size:.78rem;border-collapse:collapse;">
-            <tr style="border-bottom:2px solid var(--border);">
-              <th style="text-align:left;padding:.3rem .5rem;">#</th>
-              <th style="text-align:left;padding:.3rem .5rem;">Colonne</th>
-              <th style="text-align:left;padding:.3rem .5rem;">Type</th>
-            </tr>
-            <tr v-for="(col, i) in dbSchema" :key="i" style="border-bottom:1px solid var(--border);">
-              <td style="padding:.3rem .5rem;opacity:.5;">{{col.cid}}</td>
-              <td style="padding:.3rem .5rem;font-weight:600;">{{col.name}}</td>
-              <td style="padding:.3rem .5rem;font-family:monospace;font-size:.72rem;">{{col.type}}</td>
-            </tr>
-          </table>
-        </div>
-
-        <!-- SQL Editor -->
-        <div class="card">
-          <div class="section-title">{{t('db_query')}}</div>
-          <textarea v-model="dbSql" rows="4"
-                    style="width:100%;font-family:monospace;font-size:.82rem;padding:.5rem;border:1px solid var(--border);border-radius:.4rem;background:var(--bg-deep);color:var(--text-main);resize:vertical;"
-                    placeholder="SELECT * FROM detections ORDER BY Date DESC, Time DESC LIMIT 20"
-                    @keydown.ctrl.enter="dbExec"
-                    @keydown.meta.enter="dbExec" data-testid="settings-database-dbsql"></textarea>
-          <div v-if="dbSqlWarning" style="margin-top:.4rem;padding:.4rem .6rem;border-radius:.3rem;background:rgba(229,62,62,.1);border:1px solid rgba(229,62,62,.3);font-size:.78rem;color:var(--danger);">
-            {{dbSqlWarning}}
+        <!-- ═══ Result ═══ -->
+        <div v-if="dbColumns.length" class="card dbq-card" data-testid="settings-database-result">
+          <div class="nt-actions dbq-head">
+            <span class="bkp-hint">{{dbShownText}}</span>
+            <button v-if="dbRows.length" type="button" class="dt-link" @click="dbDownload" data-testid="settings-database-csv">{{t('dbq_csv')}}</button>
           </div>
-          <div style="display:flex;gap:.5rem;align-items:center;margin-top:.4rem;">
-            <button class="btn-accent" @click="dbExec" :disabled="dbLoading || !!dbSqlWarning" style="font-size:.82rem;">
-              {{dbLoading ? 'Exécution...' : 'Exécuter'}} <span style="opacity:.5;font-size:.72rem;">(Ctrl+Enter)</span>
-            </button>
-            <span style="font-size:.7rem;opacity:.4;">{{t('db_readonly')}}</span>
-            <span v-if="dbError" style="color:var(--danger);font-size:.78rem;margin-left:.5rem;">{{dbError}}</span>
-            <span v-else-if="dbRows.length" style="font-size:.78rem;opacity:.6;margin-left:.5rem;">
-              {{dbRows.length}} ligne{{dbRows.length > 1 ? 's' : ''}} ({{dbExecTime}}ms)
-            </span>
+          <div class="dbq-scroll" tabindex="0" :aria-label="t('dbq_result')">
+            <table class="dbq-result">
+              <thead><tr><th v-for="(c, i) in dbColumns" :key="i" scope="col">{{c}}</th></tr></thead>
+              <tbody>
+                <tr v-for="(row, r) in dbShown" :key="r"><td v-for="(v, i) in row" :key="i" :class="{'is-null': v === null}" :title="v === null ? null : String(v)">{{v === null ? 'NULL' : v}}</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
-
-        <!-- Results -->
-        <div v-if="dbColumns.length" class="card" style="overflow-x:auto;">
-          <table style="width:100%;font-size:.75rem;border-collapse:collapse;white-space:nowrap;">
-            <tr style="border-bottom:2px solid var(--border);background:var(--bg-card2);">
-              <th v-for="col in dbColumns" :key="col"
-                  style="text-align:left;padding:.35rem .5rem;font-size:.7rem;text-transform:uppercase;opacity:.7;position:sticky;top:0;background:var(--bg-card2);">
-                {{col}}
-              </th>
-            </tr>
-            <tr v-for="(row, i) in dbRows" :key="i"
-                style="border-bottom:1px solid var(--border);"
-                :style="{background: i % 2 === 0 ? 'transparent' : 'var(--bg-card2)'}">
-              <td v-for="col in dbColumns" :key="col"
-                  style="padding:.3rem .5rem;max-width:300px;overflow:hidden;text-overflow:ellipsis;"
-                  :title="String(row[col])">
-                {{row[col]}}
-              </td>
-            </tr>
-          </table>
-        </div>
-
+      </div>

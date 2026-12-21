@@ -43,6 +43,7 @@ const _photoPrefetch   = require('./lib/photo-prefetch');
 const _weeklyDigest = require('./lib/weekly-digest');
 const _cleanup = require('./lib/cleanup');
 const _storageRoutes = require('./routes/storage');
+const _databaseRoutes = require('./routes/database');
 const _mqttPublisher = require('./lib/mqtt-publisher');
 const _metrics = require('./lib/metrics');
 const _metricsRoutes = require('./routes/metrics');
@@ -77,6 +78,9 @@ const CSP = [
 const ALLOWED_START   = /^\s*(SELECT|PRAGMA|WITH)\s/i;
 const FORBIDDEN       = /(DROP|DELETE|INSERT|UPDATE|CREATE|ALTER|ATTACH|DETACH|REINDEX|VACUUM)\s/i;
 const FORBIDDEN_CHARS = /;/;
+// PRAGMA only to read a table's description: the others change settings of
+// the read connection that every page shares (busy_timeout = 0, …).
+const READ_PRAGMA     = /^\s*PRAGMA\s+(?:\w+\.)?(table_info|table_xinfo|table_list|index_list|index_info|index_xinfo|foreign_key_list)\s*(?:\(\s*(?:"[^"]*"|'[^']*'|\w+)\s*\))?\s*$/i;
 
 function validateQuery(sql) {
   if (!sql || typeof sql !== 'string') return false;
@@ -88,6 +92,7 @@ function validateQuery(sql) {
   const stripped = sql.replace(/'[^']*'/g, '').replace(/"[^"]*"/g, '');
   if (FORBIDDEN.test(stripped))        return false;
   if (FORBIDDEN_CHARS.test(stripped))  return false;
+  if (/^\s*PRAGMA\s/i.test(sql) && !READ_PRAGMA.test(sql)) return false;
   return true;
 }
 
@@ -359,6 +364,7 @@ const server = http.createServer((req, res) => {
   if (_qualityRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_refinementRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_storageRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_databaseRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_settingsRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_comparisonRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_updateRoutes.handle(req, res, pathname, _routeCtx)) return;

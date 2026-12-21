@@ -8,6 +8,7 @@ const fs = require('fs');
 // Use centralized result cache (cleared on mutations via clearAll())
 const resultCache = require('../lib/result-cache');
 const QUERY_CACHE_TTL = 2 * 60 * 1000;
+const MAX_QUERY_ROWS = 10000;
 
 // Exported so detections.js can invalidate after DELETE / edit
 function clearQueryCache() { resultCache.clearAll(); }
@@ -329,67 +330,59 @@ function handle(req, res, pathname, ctx) {
   // path used by birdQuery() on every page (validateQuery blocks non-SELECT).
   // Gating it would break the whole frontend the moment BIRDASH_API_TOKEN is
   // set. Abuse protection belongs in validateQuery + a statement watchdog.
+  //   fresh:    skips the 2-minute cache (Settings > Database)
+  //   truncate: past MAX_ROWS, answers the first ones with `truncated` instead of an error
   if (req.method === 'POST' && pathname === '/api/query') {
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
+      const answer = (code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(typeof data === 'string' ? data : JSON.stringify(data)); };
+      let q;
+      try { q = JSON.parse(body); } catch { return answer(400, { error: 'Invalid JSON' }); }
+      const { sql, params = [], fresh = false, truncate = false } = q || {};
+      if (!validateQuery(sql)) return answer(400, { error: 'Query not allowed' });
+
+      // Cache expensive read-only queries for 2 min
+      const qKey = 'q:' + sql + '|' + JSON.stringify(params) + (truncate ? '|t' : '');
+      const qHit = !fresh && resultCache.get(qKey);
+      if (qHit) return answer(200, qHit);
+
       try {
-        const { sql, params = [] } = JSON.parse(body);
-
-        if (!validateQuery(sql)) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Query not allowed' }));
-          return;
-        }
-
-        // Cache expensive read-only queries for 2 min
-        const qKey = 'q:' + sql + '|' + JSON.stringify(params);
-        const qHit = resultCache.get(qKey);
-        if (qHit) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(qHit);
-          return;
-        }
-
         // Slow-query log: queries crossing 500 ms get a one-line console
-        // entry with the SQL and params, surfacing hotspots empirically
-        // (caller pages aren't always obvious from the SQL alone). 500 ms
-        // is roughly where a human notices latency; anything fast enough
-        // not to clear that bar doesn't need logging.
+        // entry with the SQL and params, surfacing hotspots empirically.
         const _qt0 = Date.now();
         const stmt = db.prepare(sql);
-        const rows = stmt.all(...params);
+        if (!stmt.reader) return answer(400, { error: 'This statement returns no rows' });
+        stmt.raw(true);
+        // Stops reading once past the limit: loading a whole table first used
+        // to hold the server for seconds before refusing it.
+        const rows = [];
+        let truncated = false;
+        for (const r of stmt.iterate(...params)) {
+          if (rows.length === MAX_QUERY_ROWS) { truncated = true; break; }
+          rows.push(r);
+        }
         const _qt = Date.now() - _qt0;
         if (_qt > 500) {
           const oneLine = sql.replace(/\s+/g, ' ').trim().slice(0, 200);
           console.warn(`[slow-query ${_qt}ms] ${oneLine} :: ${JSON.stringify(params).slice(0, 100)}`);
         }
-        if (rows.length > 10000) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Too many rows (max 10000)' }));
-          return;
-        }
+        if (truncated && !truncate) return answer(400, { error: `Too many rows (max ${MAX_QUERY_ROWS})` });
 
-        // Extrait les noms de colonnes depuis la première ligne
-        const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
-        const data    = rows.map(r => columns.map(c => r[c]));
-
-        const json = JSON.stringify({ columns, rows: data });
+        const json = JSON.stringify({ columns: stmt.columns().map(c => c.name), rows, ...(truncated && { truncated: true }) });
         resultCache.set(qKey, json, QUERY_CACHE_TTL);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(json);
-
+        answer(200, json);
       } catch (err) {
+        // The query's own mistake: say which, it is what the person can fix.
+        if (err.code && String(err.code).startsWith('SQLITE_') || err instanceof RangeError || err instanceof TypeError) return answer(400, { error: err.message });
         console.error('[BIRDASH] Erreur SQL :', err.message);
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Internal error while executing query' }));
+        answer(500, { error: 'Internal error while executing query' });
       }
     });
     return true;
   }
 
-
   return false;
 }
 
-module.exports = { handle, clearQueryCache };
+module.exports = { handle, clearQueryCache, MAX_QUERY_ROWS };
