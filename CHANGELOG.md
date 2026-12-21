@@ -2,6 +2,13 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.80.1] — 2026-12-21
+
+### Fixed — the BirdWeather token left the station
+
+- A BirdWeather token typed in Settings was sent in clear to every browser that opened the settings (and readable by anyone on the network when sign-in is off). It now comes back masked, like the eBird key; the public number still shows. Saving the page without touching the field keeps the token.
+- The setup wizard keeps a stored token instead of writing the mask in its place.
+
 ## [1.80.0] — 2026-12-21
 
 ### Added — BirdWeather number next to the token

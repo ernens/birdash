@@ -14,6 +14,9 @@ const MASK = '••••••••';
 const HIDDEN_KEYS = ['AUTH_SECRET', 'AUTH_PASSWORD_HASH', 'CADDY_PWD', 'ICE_PWD', 'FLICKR_API_KEY'];
 // Sent as a mask when set: the UI has a field for them.
 const MASKED_KEYS = ['MQTT_PASSWORD', 'EBIRD_API_KEY'];
+// Masked only when the value is a secret: the BirdWeather field holds either
+// the public number of the station or its token.
+const MASKED_IF_SECRET = { BIRDWEATHER_ID: v => !/^\d+$/.test(String(v).trim()) };
 
 // What a visitor who is not signed in may read in public-read mode: enough to
 // label the pages. Coordinates are rounded to about a kilometre.
@@ -28,6 +31,7 @@ function maskUrlPassword(v) {
 
 function maskValue(key, val) {
   if (MASKED_KEYS.includes(key)) return val ? MASK : val;
+  if (MASKED_IF_SECRET[key]) return val && MASKED_IF_SECRET[key](val) ? MASK : val;
   return typeof val === 'string' ? maskUrlPassword(val) : val;
 }
 

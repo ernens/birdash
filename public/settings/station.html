@@ -56,7 +56,7 @@
               <div>
                 <div class="st-secret">
                   <input id="st-bw" v-model.trim="conf.BIRDWEATHER_ID" class="set-input" maxlength="64" :type="bwIsToken && !bwShowToken ? 'password' : 'text'" autocomplete="new-password" data-lpignore="true" spellcheck="false" :placeholder="t('set_bw_empty')" data-testid="settings-station-birdweather-id">
-                  <button v-if="bwIsToken" type="button" class="st-eye" @click="bwShowToken = !bwShowToken" :aria-label="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" :title="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" data-testid="settings-station-bw-eye"><bird-icon :name="bwShowToken ? 'eye-off' : 'eye'" :size="15"></bird-icon></button>
+                  <button v-if="bwIsToken && !conf.BIRDWEATHER_ID.includes('••')" type="button" class="st-eye" @click="bwShowToken = !bwShowToken" :aria-label="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" :title="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" data-testid="settings-station-bw-eye"><bird-icon :name="bwShowToken ? 'eye-off' : 'eye'" :size="15"></bird-icon></button>
                 </div>
                 <p class="bkp-hint" :class="{'st-note': bwState === 'number'}" data-testid="settings-station-bw-state" v-if="bwState">{{t('set_bw_' + bwState)}}</p>
               </div>

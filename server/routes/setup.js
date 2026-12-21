@@ -285,6 +285,11 @@ async function applyChoices(choices, ctx) {
       if (choices.integrations.birdweather_station_id) {
         updates.BIRDWEATHER_ID = choices.integrations.birdweather_station_id;
       }
+      // A stored token comes back masked: keep it rather than write the mask.
+      if (updates.BIRDWEATHER_ID) {
+        const { write } = secrets.resolveMasked(updates, await parseBirdnetConf().catch(() => ({})));
+        if (!('BIRDWEATHER_ID' in write)) delete updates.BIRDWEATHER_ID;
+      }
       if (Object.keys(updates).length) await writeBirdnetConf(updates);
       // Apprise URLs go to config/apprise.txt (one URL per line)
       if (Array.isArray(choices.integrations.apprise_urls) && choices.integrations.apprise_urls.length) {

@@ -105,6 +105,11 @@ test('BirdWeather: next to a token, the public number links', async t => {
   assert.equal((await status({ BIRDWEATHER_ID: '1673', BIRDWEATHER_NUMBER: '32701' })).stationId, '1673', 'the field wins when it holds the number');
   assert.equal((await status({ BIRDWEATHER_ID: 'tok3n', BIRDWEATHER_NUMBER: 'abc' })).stationId, '');
   assert.equal((await status({ BIRDWEATHER_NUMBER: '32701' })).stationId, '32701');
+  const secrets = require('../server/lib/secrets');
+  assert.equal(secrets.redactSettings({ BIRDWEATHER_ID: 'tok3nABC' }).BIRDWEATHER_ID, secrets.MASK, 'a token never leaves');
+  assert.equal(secrets.redactSettings({ BIRDWEATHER_ID: '1673' }).BIRDWEATHER_ID, '1673', 'the number is public');
+  assert.deepEqual(secrets.resolveMasked({ BIRDWEATHER_ID: secrets.MASK }, { BIRDWEATHER_ID: 'tok3nABC' }).write, {}, 'the mask sent back keeps the token');
+  assert.deepEqual(secrets.resolveMasked({ BIRDWEATHER_ID: '1673' }, { BIRDWEATHER_ID: 'tok3nABC' }).write, { BIRDWEATHER_ID: '1673' });
   const ok = SETTINGS_VALIDATORS.BIRDWEATHER_NUMBER;
   assert.ok(ok('') && ok('32701'));
   assert.ok(!ok('12a') && !ok('1'.repeat(13)) && !ok(' 1'));
