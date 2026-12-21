@@ -2,6 +2,18 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.84.0] — 2026-12-21
+
+### Fixed — figures of the overview
+
+- "Rare species today": a species the station has detected on 10 days or more of the past year is no longer rare, even when no eBird list nearby has it. In a rural area in winter, eBird lists are few, and common residents (chiffchaff, greenfinch, long-tailed tit…) were shown as rare, with a "notable day" banner. Also on the Today page.
+- "Species richness" counts at the display threshold, like the species count next to it, against the average of the past 30 days that its label names. It counted every confidence against the same weekday of the 4 previous weeks: 44 species beside a header saying 37.
+- "Latest detection" and "best of the day" follow the display threshold, like the rest of the page (a 58.9 % detection showed under "detections ≥ 70 %").
+
+### Changed
+
+- The shell asks the server once per answer for what several parts of a page need at load (settings, bell, review badge, what's new): 3 requests for the settings and 2 for others before, on every page.
+
 ## [1.83.0] — 2026-12-21
 
 ### Fixed — Weather page

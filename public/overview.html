@@ -749,7 +749,7 @@ const app = createApp({
     // ── Data loading ───────────────────────────────────────────────
     async function loadWhatsNew() {
       try {
-        const res = await fetch(`${BIRD_CONFIG.apiUrl}/whats-new`);
+        const res = { ok: true, json: () => BIRDASH.sharedJson('/whats-new') };
         const d = await res.json();
         whatsNew.value = {
           loaded: true,
@@ -883,7 +883,7 @@ const app = createApp({
     async function loadLastDet() {
       lastDet.value.loading = true;
       try {
-        const [row] = await birdQuery(...Q.latestDetectionRaw());
+        const [row] = await birdQuery(...Q.latestDetection());
         const photo = row?.Sci_Name ? photoUrl(row.Sci_Name) : null;
         lastDet.value = { loading:false, row:row||null, photoUrl: photo };
         if (featuredTab.value === 'latest' && row?.File_Name) await nextTick().then(loadSpectro);

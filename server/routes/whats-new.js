@@ -37,13 +37,16 @@ function _runWorker() {
     const lat = parseFloat(conf.LATITUDE || conf.LAT || '0');
     const lon = parseFloat(conf.LONGITUDE || conf.LON || '0');
     const minConf = parseFloat(conf.BIRDNET_CONFIDENCE || conf.CONFIDENCE || '0.65');
+    // What the pages show (species counts): the display threshold.
+    const dc = parseFloat(conf.DISPLAY_CONFIDENCE);
+    const displayConf = Number.isFinite(dc) && dc >= 0.05 && dc <= 0.99 ? dc : 0.7;
 
     const worker = new Worker(WORKER_PATH, {
       workerData: {
         dbPath: DB_PATH,
         birdashDbPath: BIRDASH_DB_PATH,
         rulesPath: DETECTION_RULES_PATH,
-        lat, lon, minConf
+        lat, lon, minConf, displayConf
       }
     });
 

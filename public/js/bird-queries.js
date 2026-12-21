@@ -149,9 +149,14 @@
       return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM active_detections ORDER BY Date DESC, Time DESC LIMIT 1', []];
     },
 
+    /** Latest detection at or above the display threshold — overview */
+    latestDetection(c) {
+      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM active_detections WHERE Confidence >= ? ORDER BY Date DESC, Time DESC LIMIT 1', [c != null ? c : C()]];
+    },
+
     /** Best detection of a given day (highest confidence) — overview */
-    bestOfDay(date) {
-      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM active_detections WHERE Date=? ORDER BY Confidence DESC, Time DESC LIMIT 1', [date]];
+    bestOfDay(date, c) {
+      return ['SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name, Model FROM active_detections WHERE Date=? AND Confidence >= ? ORDER BY Confidence DESC, Time DESC LIMIT 1', [date, c != null ? c : C()]];
     },
 
     // ═══════════════════════════════════════════════════════════

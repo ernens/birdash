@@ -9,7 +9,7 @@
  *   parentPort.postMessage({ type: 'result', data })   — success
  *   parentPort.postMessage({ type: 'error', message })  — failure
  *
- * Receives workerData: { dbPath, birdashDbPath, confPath, rulesPath, lat, lon, minConf }
+ * Receives workerData: { dbPath, birdashDbPath, confPath, rulesPath, lat, lon, minConf, displayConf }
  */
 const { parentPort, workerData } = require('worker_threads');
 const path = require('path');
@@ -26,6 +26,7 @@ const { localDateStr } = require('./local-date');
 
 // ── Open own DB connections (worker threads cannot share handles) ────────────
 const { dbPath, birdashDbPath, lat, lon, minConf, rulesPath } = workerData;
+const displayConf = workerData.displayConf || 0.7;
 
 const db = new Database(dbPath, { readonly: true, fileMustExist: true });
 // Apply same tuning as the main process so worker reads benefit from
@@ -420,18 +421,22 @@ try {
     cardSpeciesRichness.insufficientDataReason = 'needsMonth';
   } else {
     try {
+      // Same threshold as the species count of the page (the display one),
+      // and the 30-day average its label promises. It used to count every
+      // confidence against the same weekday of the 4 previous weeks: 44
+      // species next to a header saying 37.
       const richRow = db.prepare(`
         WITH today_richness AS (
           SELECT COUNT(DISTINCT Com_Name) as today_count
-          FROM active_detections WHERE Date = DATE('now','localtime')
+          FROM active_detections WHERE Date = DATE('now','localtime') AND Confidence >= ?
         ),
         historical_avg AS (
           SELECT ROUND(AVG(species_count), 1) as avg_count
           FROM (
             SELECT Date, COUNT(DISTINCT Com_Name) as species_count
             FROM active_detections
-            WHERE STRFTIME('%w', Date) = STRFTIME('%w', 'now','localtime')
-              AND Date BETWEEN DATE('now','localtime','-28 days') AND DATE('now','localtime','-1 day')
+            WHERE Date BETWEEN DATE('now','localtime','-30 days') AND DATE('now','localtime','-1 day')
+              AND Confidence >= ?
             GROUP BY Date
           )
         )
@@ -440,7 +445,7 @@ try {
                  THEN ROUND((t.today_count - h.avg_count) * 100.0 / h.avg_count, 0)
                  ELSE 0 END as delta_pct
         FROM today_richness t, historical_avg h
-      `).get();
+      `).get(displayConf, displayConf);
       const todayCount = richRow.today_count || 0;
       const avgCount = richRow.avg_count || 0;
       const deltaPct = richRow.delta_pct || 0;

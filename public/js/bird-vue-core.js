@@ -101,6 +101,21 @@
   // pages mount (part of BIRDASH.ready). Cached a minute in sessionStorage
   // so navigating does not wait for it; the settings page clears the cache
   // on save. Falls back to birdash-local.js (former per-station file).
+  // One request per API answer for the pieces of a page that load together
+  // (display threshold, station name, model badge, bell, review badge): the
+  // same answer is shared while in flight and for 5 s after. `fresh` asks
+  // again, after a change.
+  const _shared = new Map();
+  function sharedJson(path, { fresh = false } = {}) {
+    const url = BIRD_CONFIG.apiUrl + path;
+    const hit = _shared.get(url);
+    if (hit && !fresh) return hit;
+    const p = fetch(url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    _shared.set(url, p);
+    p.then(() => setTimeout(() => { if (_shared.get(url) === p) _shared.delete(url); }, 5000));
+    return p;
+  }
+
   const DISPLAY_CONF_KEY = 'shell:displayConf';
   function _applyDisplayConf(v) {
     const n = parseFloat(v);
@@ -112,9 +127,8 @@
       if (o && Date.now() - o.ts < 60000) { _applyDisplayConf(o.v); return; }
     } catch {}
     try {
-      const r = await fetch(`${BIRD_CONFIG.apiUrl}/settings`, { cache: 'no-cache' });
-      if (!r.ok) return;
-      const c = await r.json();
+      const c = await sharedJson('/settings');
+      if (!c) return;
       _applyDisplayConf(c.DISPLAY_CONFIDENCE);
       try { sessionStorage.setItem(DISPLAY_CONF_KEY, JSON.stringify({ v: c.DISPLAY_CONFIDENCE ?? '', ts: Date.now() })); } catch {}
     } catch {}
@@ -436,7 +450,7 @@
   // long enough to span a typical navigation, short enough that stale data
   // doesn't outlive a real change. sessionStorage so the cache dies with
   // the tab; no quota pressure, no need to evict.
-  function _ssApply(url, applyFn, ttl) {
+  function _ssApply(url, applyFn, ttl, load) {
     ttl = ttl || 60000;
     const key = 'shell:' + url;
     try {
@@ -446,7 +460,7 @@
         if (o && (Date.now() - o.ts) < ttl) applyFn(o.data, true);
       }
     } catch {}
-    return fetch(url).then(r => r.ok ? r.json() : null).then(data => {
+    return (load ? load() : fetch(url).then(r => r.ok ? r.json() : null)).then(data => {
       if (data == null) return;
       try { sessionStorage.setItem(key, JSON.stringify({ data, ts: Date.now() })); } catch {}
       applyFn(data, false);
@@ -474,7 +488,7 @@
         if (Number.isFinite(n)) _siteElev.value = Math.round(n);
       }
       _siteCoords.value = _formatCoords(conf.LATITUDE, conf.LONGITUDE);
-    }, 300000);
+    }, 300000, () => sharedJson('/settings'));
   }
 
   // Update site identity (called from settings page after save)
@@ -1283,8 +1297,9 @@
       }
 
       const modelName = ref('');
-      function refreshModelBadge() {
-        fetch(`${BIRD_CONFIG.apiUrl}/settings`).then(r => r.json()).then(conf => {
+      function refreshModelBadge(e) {
+        sharedJson('/settings', { fresh: !!e }).then(conf => {
+          if (!conf) return;
           const raw = conf.MODEL || '';
           const primary = MODEL_LABELS[raw] || raw.replace(/_/g, ' ');
           if (conf.DUAL_MODEL_ENABLED === '1' && conf.SECONDARY_MODEL) {
@@ -1459,7 +1474,8 @@
 
       // ── Source 1: birds (whats-new) — green ─────────────────────────
       function loadBirdsAlerts() {
-        fetch(`${BIRD_CONFIG.apiUrl}/whats-new`).then(r => r.json()).then(d => {
+        sharedJson('/whats-new').then(d => {
+          if (!d) return;
           const items = [];
           const icons = { out_of_season: 'alert-triangle', activity_spike: 'trending-up', species_return: 'refresh-cw', first_of_year: 'sparkles', species_streak: 'calendar', seasonal_peak: 'sprout' };
           const allCards = [...(d.alerts || []), ...(d.phenology || [])];
@@ -1495,8 +1511,8 @@
           });
         }
         // Pipeline blocked: backlog > 20 AND lag > 5min
-        fetch(`${BIRD_CONFIG.apiUrl}/analysis-status`).then(r => r.json()).then(d => {
-          if (d.backlog > 20 && d.lagSecs > 300) {
+        sharedJson('/analysis-status').then(d => {
+          if (d && d.backlog > 20 && d.lagSecs > 300) {
             items.push({
               icon: 'alert-circle',
               text: t('bell_pipeline_blocked'),
@@ -1514,9 +1530,9 @@
         const today = U.localDateStr();
         const weekAgo = U.daysAgo(6); // last 7 days, matching review.html default
         // Review queue (same date range + limit as review.html)
-        fetch(`${BIRD_CONFIG.apiUrl}/flagged-detections?dateFrom=${weekAgo}&dateTo=${today}&limit=2000`)
-          .then(r => r.json()).then(d => {
-            const unreviewed = (d.flagged || []).filter(f => f.validation === 'unreviewed').length;
+        sharedJson(`/flagged-detections?dateFrom=${weekAgo}&dateTo=${today}&limit=2000`)
+          .then(d => {
+            const unreviewed = ((d && d.flagged) || []).filter(f => f.validation === 'unreviewed').length;
             if (unreviewed > 0) {
               items.push({
                 icon: 'check-circle',
@@ -1526,11 +1542,10 @@
               });
             }
             // Then check backlog/lag
-            return fetch(`${BIRD_CONFIG.apiUrl}/analysis-status`);
+            return sharedJson('/analysis-status');
           })
-          .then(r => r.json())
           .then(d => {
-            if ((d.backlog > 5 && d.backlog <= 20) || (d.lagSecs > 60 && d.lagSecs <= 300)) {
+            if (d && ((d.backlog > 5 && d.backlog <= 20) || (d.lagSecs > 60 && d.lagSecs <= 300))) {
               items.push({
                 icon: 'clock',
                 text: t('bell_pipeline_slow'),
@@ -1851,9 +1866,10 @@
 
       // Review badge count
       const reviewCount = ref(0);
-      function refreshReviewCount() {
-        fetch(`${BIRD_CONFIG.apiUrl}/flagged-detections?dateFrom=${U.daysAgo(6)}&dateTo=${U.localDateStr()}&limit=2000`)
-          .then(r => r.json()).then(d => {
+      function refreshReviewCount(e) {
+        sharedJson(`/flagged-detections?dateFrom=${U.daysAgo(6)}&dateTo=${U.localDateStr()}&limit=2000`, { fresh: !!e })
+          .then(d => {
+            if (!d) return;
             reviewCount.value = (d.flagged || []).filter(f => f.validation === 'unreviewed').length;
           }).catch(() => {});
       }
@@ -1989,7 +2005,7 @@
           // modal header can say "Biloute" / "Mickey" instead of the
           // generic brand.
           try {
-            const cfg = await fetch(`${BIRD_CONFIG.apiUrl}/settings`).then(r => r.json()).catch(() => null);
+            const cfg = await sharedJson('/settings');
             this.stationName = (cfg && (cfg.SITE_NAME || cfg.SITE_BRAND)) || '';
           } catch { this.stationName = ''; }
         },
@@ -2944,6 +2960,7 @@
 
   // ── Export global ─────────────────────────────────────────────────────────
   window.BIRDASH = {
+    sharedJson,
     // Vue composables
     useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables
