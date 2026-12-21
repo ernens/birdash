@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.80.0] — 2026-12-21
+
+### Added — BirdWeather number next to the token
+
+- When the BirdWeather field holds the station's token, a second field takes the public number of the station. The link to the station, the header button, the Supervision card and the statistics use that number again; with a token alone they were gone. A station whose field holds the number sees no change.
+- The token is masked in the field, with a button to show it. It is a secret that uploads in the station's name.
+- Help text in the four languages.
+
 ## [1.79.0] — 2026-12-21
 
 ### Changed — reporting a bug

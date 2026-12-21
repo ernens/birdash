@@ -93,6 +93,23 @@ test('BirdWeather: the number links, only a token uploads, and it is never sent 
   assert.deepEqual(await status('1673'), { stationId: '1673', enabled: true, uploads: true });
 });
 
+test('BirdWeather: next to a token, the public number links', async t => {
+  const external = require('../server/routes/external');
+  const { SETTINGS_VALIDATORS } = require('../server/lib/config');
+  const home = process.env.HOME;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bwn-'));
+  t.after(() => { process.env.HOME = home; fs.rmSync(dir, { recursive: true, force: true }); });
+  process.env.HOME = dir;
+  const status = async conf => (await call(external, 'GET', '/api/birdweather/status', null, fakeConf(t, conf))).body;
+  assert.deepEqual(await status({ BIRDWEATHER_ID: 'tok3n', BIRDWEATHER_NUMBER: '32701' }), { stationId: '32701', enabled: true, uploads: true });
+  assert.equal((await status({ BIRDWEATHER_ID: '1673', BIRDWEATHER_NUMBER: '32701' })).stationId, '1673', 'the field wins when it holds the number');
+  assert.equal((await status({ BIRDWEATHER_ID: 'tok3n', BIRDWEATHER_NUMBER: 'abc' })).stationId, '');
+  assert.equal((await status({ BIRDWEATHER_NUMBER: '32701' })).stationId, '32701');
+  const ok = SETTINGS_VALIDATORS.BIRDWEATHER_NUMBER;
+  assert.ok(ok('') && ok('32701'));
+  assert.ok(!ok('12a') && !ok('1'.repeat(13)) && !ok(' 1'));
+});
+
 test('eBird: no key and no position are told apart', async t => {
   const external = require('../server/routes/external');
   const ask = conf => call(external, 'GET', '/api/ebird-notable', null, { ...fakeConf(t, conf), EBIRD_API_KEY: '' });

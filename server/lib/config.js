@@ -212,6 +212,7 @@ const SETTINGS_VALIDATORS = {
   RECORDING_LENGTH: v => !isNaN(v) && v >= 6 && v <= 120,
   DATABASE_LANG:   v => /^[a-z]{2}(_[A-Z]{2})?$/.test(v),
   BIRDWEATHER_ID:  v => typeof v === 'string' && v.length <= 64,
+  BIRDWEATHER_NUMBER: v => v === '' || /^\d{1,12}$/.test(String(v)),
   BIRDWEATHER_MIN_CONFIDENCE: v => v === '' || (!isNaN(v) && v >= 0 && v <= 1),
   EBIRD_API_KEY:   v => typeof v === 'string' && v.length <= 64,
   AUDIO_CLEANUP:   v => ['keep','full','age'].includes(v),

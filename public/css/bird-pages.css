@@ -3199,6 +3199,10 @@
     .st-unit { display:flex; align-items:center; gap:.4rem; color:var(--text-muted); font-size:.85rem; }
     .st-link { display:inline-flex; align-items:center; gap:.35rem; margin-top:.4rem; font-size:.82rem; color:var(--accent); text-decoration:none; overflow-wrap:anywhere; }
     .st-link:hover { text-decoration:underline; }
+    .st-secret { position:relative; }
+    .st-secret .set-input { padding-right:2.2rem; }
+    .st-eye { position:absolute; right:.35rem; top:50%; transform:translateY(-50%); background:none; border:0; padding:.25rem; color:var(--text-muted); cursor:pointer; display:flex; }
+    .st-eye:hover { color:var(--accent); }
     .st-action { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.5rem 0; font-size:.88rem; }
     .st-action > :first-child { min-width:0; overflow-wrap:anywhere; }
     .st-action > button { flex:none; }

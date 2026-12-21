@@ -54,16 +54,26 @@
             <div class="bkp-field">
               <label for="st-bw">{{t('set_bw_id')}}</label>
               <div>
-                <input id="st-bw" v-model.trim="conf.BIRDWEATHER_ID" class="set-input" maxlength="64" autocomplete="off" spellcheck="false" :placeholder="t('set_bw_empty')" data-testid="settings-station-birdweather-id">
+                <div class="st-secret">
+                  <input id="st-bw" v-model.trim="conf.BIRDWEATHER_ID" class="set-input" maxlength="64" :type="bwIsToken && !bwShowToken ? 'password' : 'text'" autocomplete="new-password" data-lpignore="true" spellcheck="false" :placeholder="t('set_bw_empty')" data-testid="settings-station-birdweather-id">
+                  <button v-if="bwIsToken" type="button" class="st-eye" @click="bwShowToken = !bwShowToken" :aria-label="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" :title="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" data-testid="settings-station-bw-eye"><bird-icon :name="bwShowToken ? 'eye-off' : 'eye'" :size="15"></bird-icon></button>
+                </div>
                 <p class="bkp-hint" :class="{'st-note': bwState === 'number'}" data-testid="settings-station-bw-state" v-if="bwState">{{t('set_bw_' + bwState)}}</p>
+              </div>
+            </div>
+            <div v-if="bwIsToken || conf.BIRDWEATHER_NUMBER" class="bkp-field">
+              <label for="st-bw-num">{{t('set_bw_num')}}</label>
+              <div>
+                <input id="st-bw-num" v-model.trim="conf.BIRDWEATHER_NUMBER" class="set-input" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" placeholder="1234" data-testid="settings-station-birdweather-number">
+                <p class="bkp-hint">{{t('set_bw_num_hint')}}</p>
               </div>
             </div>
             <div v-if="conf.BIRDWEATHER_ID || bwUploads" class="bkp-field">
               <label for="st-bw-conf">{{t('set_birdweather_min_conf')}} <button type="button" class="info-btn" @click.prevent="helpKey='birdweather_min_conf'" :aria-label="t('help_aria')">i</button></label>
               <div class="st-unit"><input id="st-bw-conf" v-model="bwMinConfPct" class="set-input" type="number" min="0" max="100" step="5" placeholder="0" data-testid="settings-station-bwminconfpct"> %</div>
             </div>
-            <a v-if="/^\d+$/.test(conf.BIRDWEATHER_ID || '')" class="st-link" :href="'https://app.birdweather.com/stations/' + conf.BIRDWEATHER_ID" target="_blank" rel="noopener">
-              <bird-icon name="external-link" :size="13"></bird-icon> app.birdweather.com/stations/{{conf.BIRDWEATHER_ID}}
+            <a v-if="bwNumber" class="st-link" :href="'https://app.birdweather.com/stations/' + bwNumber" target="_blank" rel="noopener">
+              <bird-icon name="external-link" :size="13"></bird-icon> app.birdweather.com/stations/{{bwNumber}}
             </a>
 
             <h3 class="st-sub">{{t('set_ebird')}} <button type="button" class="info-btn" @click="helpKey='ebird'" :aria-label="t('help_aria')">i</button></h3>

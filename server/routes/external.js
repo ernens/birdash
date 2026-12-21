@@ -65,6 +65,15 @@ function fetchJson(url, extraHeaders = {}) {
 // Does the engine send detections to BirdWeather? Same rule as _overlay_station
 // in engine.py: a token in config.toml wins, else the one typed in Settings. The
 // public station number alone cannot upload. Never returns the token itself.
+// The public number of the station. The field holds either the number or the
+// token; next to a token, the number goes in BIRDWEATHER_NUMBER.
+function bwNumber(conf) {
+  const id = String(conf.BIRDWEATHER_ID || '').trim();
+  if (/^\d+$/.test(id)) return id;
+  const n = String(conf.BIRDWEATHER_NUMBER || '').trim();
+  return /^\d+$/.test(n) ? n : '';
+}
+
 function bwUploads(id) {
   try {
     const toml = [path.join(process.env.HOME || '', 'birdengine', 'config.toml'),
@@ -107,7 +116,7 @@ function handle(req, res, pathname, ctx) {
     parseBirdnetConf().then((conf) => {
       const id = String(conf.BIRDWEATHER_ID || '').trim();
       // A token is a secret and has no page of its own: only the number links.
-      const stationId = /^\d+$/.test(id) ? id : '';
+      const stationId = bwNumber(conf);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ stationId, enabled: stationId.length > 0, uploads: bwUploads(id) }));
     }).catch(() => {
@@ -129,7 +138,9 @@ function handle(req, res, pathname, ctx) {
     const locale   = /^[a-z]{2}$/.test(qp.get('locale') || '')   ? qp.get('locale')   : 'en';
     const limit    = Math.min(20, Math.max(1, parseInt(qp.get('limit') || '10') || 10));
     (async () => {
-      const id = String((await parseBirdnetConf().catch(() => ({}))).BIRDWEATHER_ID || '').trim() || BW_STATION_ID;
+      const conf = await parseBirdnetConf().catch(() => ({}));
+      // The public number when there is one: the token stays on the station.
+      const id = bwNumber(conf) || String(conf.BIRDWEATHER_ID || '').trim() || BW_STATION_ID;
       if (!id) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'no_station' }));
