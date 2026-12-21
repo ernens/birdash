@@ -2,6 +2,13 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.80.2] — 2026-12-21
+
+### Changed — GitHub only, no change on the stations
+
+- The automatic checks use the current versions of their GitHub actions: CodeQL v4 (v3 is deprecated in December 2026), checkout v7 and setup-node v7.
+- package-lock.json carries the version number again (it still said 1.78.0). GitHub's dependency inventory still listed the packages of May and raised 19 alerts already fixed in 1.78.0; this change makes it read the file again.
+
 ## [1.80.1] — 2026-12-21
 
 ### Fixed — the BirdWeather token left the station
