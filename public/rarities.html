@@ -275,6 +275,13 @@ const app = createApp({
     // per-species lifetime, so the KPIs become single-row counts instead of
     // nested GROUP BY HAVING COUNT(*) over 436 k detections (measured:
     // 515 ms → 3 ms, ~170× on the production DB).
+    // species_stats answers exactly when the whole history is asked at the
+    // 0.7 threshold (refreshed every 5 minutes).
+    function useSpeciesStats(conf) {
+      return isAllTime() && Math.abs(conf - 0.7) < 0.001
+        && (!fp.dateTo.value || fp.dateTo.value >= localDateStr());
+    }
+
     function isAllTime() {
       return fp.period.value === 'all' || (fp.dateFrom.value || '') <= '1901-01-01';
     }
@@ -291,7 +298,7 @@ const app = createApp({
             const [tot]  = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0`);
             const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0 AND count_07<=?`, [maxDet]);
             const [once] = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07=1`);
-            const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0 AND first_date>=?`, [thisYear+'-01-01']);
+            const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0 AND first_07>=?`, [thisYear+'-01-01']);
             if (epoch !== _loadEpoch) return;
             kpis.value = { loading:false, total:tot.n, rare:rare.n, once:once.n, newThisYear:nw.n };
             return;
@@ -301,12 +308,12 @@ const app = createApp({
         // Same shape as before; the nested GROUP BY HAVING is unavoidable
         // when we can't use the count_07 pre-aggregate.
         const p1 = [conf]; const dw1 = buildDateWhere('', p1);
-        const [tot]  = await birdQuery(`SELECT COUNT(DISTINCT Com_Name) as n FROM active_detections WHERE Confidence>=?${dw1}`, p1);
+        const [tot]  = await birdQuery(`SELECT COUNT(DISTINCT Sci_Name) as n FROM active_detections WHERE Confidence>=?${dw1}`, p1);
         const p2 = [conf]; const dw2 = buildDateWhere('', p2); p2.push(maxDet);
-        const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM active_detections WHERE Confidence>=?${dw2} GROUP BY Com_Name HAVING COUNT(*)<=?)`, p2);
+        const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Sci_Name FROM active_detections WHERE Confidence>=?${dw2} GROUP BY Sci_Name HAVING COUNT(*)<=?)`, p2);
         const p3 = [conf]; const dw3 = buildDateWhere('', p3);
-        const [once] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM active_detections WHERE Confidence>=?${dw3} GROUP BY Com_Name HAVING COUNT(*)=1)`, p3);
-        const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Com_Name FROM active_detections WHERE Confidence>=? AND SUBSTR(Date,1,4)=? GROUP BY Com_Name HAVING MIN(Date)>=?||'-01-01')`,[conf,thisYear,thisYear]);
+        const [once] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Sci_Name FROM active_detections WHERE Confidence>=?${dw3} GROUP BY Sci_Name HAVING COUNT(*)=1)`, p3);
+        const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Sci_Name FROM active_detections WHERE Confidence>=? GROUP BY Sci_Name HAVING MIN(Date)>=?||'-01-01')`,[conf,thisYear]);
         if (epoch !== _loadEpoch) return;
         kpis.value = { loading:false, total:tot.n, rare:rare.n, once:once.n, newThisYear:nw.n };
       } catch(e) { if (epoch === _loadEpoch) kpis.value = {...kpis.value, loading:false}; }
@@ -315,6 +322,22 @@ const app = createApp({
     async function loadRecent(epoch, conf, maxDet) {
       recent.value.loading = true;
       try {
+        if (useSpeciesStats(conf)) {
+          // The latest detections of the rare species, found through the
+          // species index instead of grouping every detection.
+          const rows = await birdQuery(
+            `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name FROM active_detections
+             WHERE Confidence>=? AND Sci_Name IN (SELECT sci_name FROM species_stats WHERE count_07 BETWEEN 1 AND ?)
+             ORDER BY Date DESC,Time DESC LIMIT 15`, [conf, maxDet]);
+          if (epoch !== _loadEpoch) return;
+          assignPhotos(rows);
+          recent.value = { loading:false, rows };
+          if (BIRDASH.loadWeatherRange && rows.length) {
+            const dates = rows.map(r => r.Date).sort();
+            BIRDASH.loadWeatherRange(dates[0], dates[dates.length-1]);
+          }
+          return;
+        }
         // Inner subquery: WHERE Confidence>=? AND Date>=? AND Date<=? HAVING COUNT(*)<=?
         const params = [conf];
         const dwInner = buildDateWhere('', params);
@@ -325,8 +348,8 @@ const app = createApp({
         const rows = await birdQuery(
           `SELECT d.Date,d.Time,d.Com_Name,d.Sci_Name,d.Confidence,d.File_Name
            FROM active_detections d
-           INNER JOIN (SELECT Com_Name FROM active_detections WHERE Confidence>=?${dwInner} GROUP BY Com_Name HAVING COUNT(*)<=?) rare
-           ON d.Com_Name=rare.Com_Name WHERE d.Confidence>=?${dwOuter}
+           INNER JOIN (SELECT Sci_Name FROM active_detections WHERE Confidence>=?${dwInner} GROUP BY Sci_Name HAVING COUNT(*)<=?) rare
+           ON d.Sci_Name=rare.Sci_Name WHERE d.Confidence>=?${dwOuter}
            ORDER BY d.Date DESC,d.Time DESC LIMIT 15`, params);
         if (epoch !== _loadEpoch) return;
         assignPhotos(rows);
@@ -343,12 +366,20 @@ const app = createApp({
       table.value.loading = true;
       try {
         const params = [conf]; const dw = buildDateWhere('', params); params.push(maxDet);
-        const rows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as sci, COUNT(*) as n,
-                  MIN(Date) as first_date, MAX(Date) as last_date,
-                  ROUND(MAX(Confidence)*100,1) as max_conf
-           FROM active_detections WHERE Confidence>=?${dw} GROUP BY Com_Name HAVING n<=?
-           ORDER BY last_date DESC, n ASC`, params);
+        // One row per species (scientific name), from species_stats when it
+        // answers exactly, otherwise from the detections.
+        const rows = useSpeciesStats(conf)
+          ? await birdQuery(
+            `SELECT com_name AS Com_Name, sci_name AS sci, count_07 AS n,
+                    first_07 AS first_date, last_07 AS last_date, ROUND(max_conf*100,1) AS max_conf
+             FROM species_stats WHERE count_07 BETWEEN 1 AND ?
+             ORDER BY last_date DESC, n ASC`, [maxDet])
+          : await birdQuery(
+            `SELECT MAX(Com_Name) AS Com_Name, Sci_Name AS sci, COUNT(*) as n,
+                    MIN(Date) as first_date, MAX(Date) as last_date,
+                    ROUND(MAX(Confidence)*100,1) as max_conf
+             FROM active_detections WHERE Confidence>=?${dw} GROUP BY Sci_Name HAVING n<=?
+             ORDER BY last_date DESC, n ASC`, params);
         if (epoch !== _loadEpoch) return;
         assignPhotos(rows, 'sci');
         table.value = { loading:false, rows };

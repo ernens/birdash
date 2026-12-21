@@ -238,7 +238,7 @@
                   <a class="species-link" :href="'species.html?species='+encodeURIComponent(d.Com_Name)">{{spName(d.Com_Name, d.Sci_Name)}}</a>
                   <!-- Signaux de ligne : favori, nouvelle espèce, et compteur Unique. -->
                   <span v-if="isFavorite(d.Com_Name)" class="row-mark row-mark-fav" :title="t('det_row_fav')">★</span>
-                  <span v-if="isNewSpecies(d.Com_Name)" class="row-mark row-mark-new" :title="t('det_row_new')">✨</span>
+                  <span v-if="isNewSpecies(d.Sci_Name)" class="row-mark row-mark-new" :title="t('det_row_new')">✨</span>
                   <span v-if="uniqueMode && d._count>1" class="det-count-badge">×{{d._count}}</span>
                 </td>
                 <td class="hide-sm" style="font-style:italic;font-size:.8rem;color:var(--text-muted);">{{d.Sci_Name}}</td>
@@ -382,11 +382,15 @@ const app = createApp({
         return;
       }
       try {
+        // species_stats: one row per species with its first date (refreshed
+        // every 5 min), instead of grouping every detection (~0.7 s).
         const ns = await birdQuery(
-          `SELECT Com_Name FROM active_detections GROUP BY Com_Name HAVING MIN(Date) >= ?`,
+          `SELECT sci_name FROM species_stats WHERE first_date >= ?`,
           [df]
         );
-        const set = new Set(ns.map(r => r.Com_Name));
+        // By scientific name: a species stored under two spellings is not
+        // "new" because its second spelling is.
+        const set = new Set(ns.map(r => r.sci_name));
         _newSpCache = { dateFrom: df, set };
         newSpeciesSet.value = set;
       } catch(e) { console.error('[newSpeciesSet]', e); }

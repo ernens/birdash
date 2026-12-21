@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.75.0] — 2026-12-21
+
+### Fixed — pages that read every detection
+
+Measured on a copy of a 490 000-detection station, each with the same result before and after:
+
+- The species list behind the search box, loaded on every page: 0.65 s → 1 ms, with a new index on (Com_Name, Sci_Name), built once at start (~3 s, ~20 MB) and followed by fresh statistics.
+- The latest detections (home, overview): 1.0–1.6 s → 1–6 ms. The query now reads only the days that hold the groups asked for.
+- New species since a date (Detections) and most detected species (Biodiversity): ~0.7 s → under 1 ms, from species_stats.
+- Life list and Rarities at the usual 0.7 threshold, over the whole history: from species_stats, which now also keeps, per species, the first and last date, the number of days and the highest confidence at 0.7 (filled once at start, about a second; refreshed every 5 minutes like the rest). Any other threshold or date range still reads the detections.
+
+### Changed
+
+- Life list and Rarities count a species once, by its scientific name: a species stored under two spellings (Oriolus oriolus as "Loriot d'Europe" and "Loriot dEurope") showed twice.
+- The Rarities "new this year" count is the species first detected this year at the chosen threshold: the fast path took the first detection at any confidence, and the slow path (other thresholds, date ranges) counted every species seen this year (151 instead of 33 on the station measured).
+- Detections marks a species as new by its scientific name: under its newer spelling, the Golden Oriole showed as new this year although detected since 2024.
+
 ## [1.74.0] — 2026-12-21
 
 ### Changed — Supervision says whether the station is well

@@ -135,10 +135,19 @@ const app = Vue.createApp({
     // by the active_detections view).
     async function load() {
       try {
-        rows.value = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) AS Sci_Name, COUNT(*) AS n,
-                  MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
-           FROM active_detections WHERE Confidence >= ? GROUP BY Com_Name`, [conf]);
+        // One row per species (scientific name: a species once stored under
+        // two spellings counts once). At the usual 0.7 threshold the figures
+        // are kept per species in species_stats (refreshed every 5 min);
+        // any other threshold reads the detections.
+        rows.value = Math.abs(conf - 0.7) < 0.001
+          ? await birdQuery(
+            `SELECT com_name AS Com_Name, sci_name AS Sci_Name, count_07 AS n,
+                    first_07 AS first_date, last_07 AS last_date, days_07 AS days
+             FROM species_stats WHERE count_07 > 0`)
+          : await birdQuery(
+            `SELECT MAX(Com_Name) AS Com_Name, Sci_Name, COUNT(*) AS n,
+                    MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
+             FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name`, [conf]);
       } catch (e) { console.error('[lifelist]', e); rows.value = []; }
       loading.value = false;
     }

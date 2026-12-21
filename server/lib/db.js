@@ -75,6 +75,18 @@ dbWrite.exec('CREATE INDEX IF NOT EXISTS idx_date_conf ON detections(Date, Confi
 // up to date — the engine only INSERTs into detections.
 dbWrite.exec('CREATE INDEX IF NOT EXISTS idx_date_hour_conf ON detections(Date, CAST(SUBSTR(Time,1,2) AS INT), Confidence)');
 
+// The species list behind the search box, on every page:
+// SELECT DISTINCT Com_Name, Sci_Name read all 490 000 rows (0.65 s); with
+// this index SQLite reads it alone and skips from name to name (1 ms).
+// About 20 MB, built once in ~3 s. Fresh statistics right after, so the
+// planner knows it at once rather than after the nightly ANALYZE.
+if (!dbWrite.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_com_sci'").get()) {
+  const t0 = Date.now();
+  dbWrite.exec('CREATE INDEX IF NOT EXISTS idx_com_sci ON detections(Com_Name, Sci_Name)');
+  dbWrite.exec('ANALYZE detections');
+  console.log(`[BIRDASH] idx_com_sci built in ${Date.now() - t0} ms`);
+}
+
 // ── Soft-delete trash table ─────────────────────────────────────────────────
 // Detections moved here by the Purge page instead of being hard-deleted.
 // Audio files are mv'd to ~/BirdSongs/Trashed/By_Date/ in parallel.

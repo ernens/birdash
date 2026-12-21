@@ -225,6 +225,7 @@ setTimeout(() => {
       aggregates.rebuildAll(dbWrite);
       try { fs.unlinkSync(sentinelPath); } catch {}
     } else {
+      aggregates.fillSpeciesIfNeeded(dbWrite);
       // Just refresh the last days — fast, no event-loop block
       aggregates.refreshRecent(dbWrite);
       console.log('[BIRDASH] Aggregates: recent days only (full rebuild skipped, ' + aggCount + ' rows already present)');

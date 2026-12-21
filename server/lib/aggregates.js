@@ -40,15 +40,24 @@ const MONTHLY_REBUILD_SQL = `
   GROUP BY SUBSTR(Date,1,7), Sci_Name
 `;
 
+// The same figures at the usual 0.7 threshold, for the life list and the
+// rarities, which otherwise read every detection (~0.75 s each).
+const SPECIES_07_COLS = `MIN(CASE WHEN Confidence >= 0.7 THEN Date END),
+         MAX(CASE WHEN Confidence >= 0.7 THEN Date END),
+         COUNT(DISTINCT CASE WHEN Confidence >= 0.7 THEN Date END),
+         ROUND(MAX(Confidence), 4)`;
+
 const SPECIES_REBUILD_SQL = `
-  INSERT OR REPLACE INTO species_stats (sci_name, com_name, total_count, count_07, first_date, last_date, avg_conf, day_count)
+  INSERT OR REPLACE INTO species_stats (sci_name, com_name, total_count, count_07, first_date, last_date, avg_conf, day_count,
+                                        first_07, last_07, days_07, max_conf)
   SELECT Sci_Name, MAX(Com_Name),
          COUNT(*) as total_count,
          SUM(CASE WHEN Confidence >= 0.7 THEN 1 ELSE 0 END) as count_07,
          MIN(Date) as first_date,
          MAX(Date) as last_date,
          ROUND(AVG(Confidence), 4) as avg_conf,
-         COUNT(DISTINCT Date) as day_count
+         COUNT(DISTINCT Date) as day_count,
+         ${SPECIES_07_COLS}
   FROM active_detections
   WHERE Confidence >= 0.5
   GROUP BY Sci_Name
@@ -107,7 +116,11 @@ function createTables(dbWrite) {
       first_date   TEXT,
       last_date    TEXT,
       avg_conf     REAL DEFAULT 0,
-      day_count    INTEGER DEFAULT 0
+      day_count    INTEGER DEFAULT 0,
+      first_07     TEXT,
+      last_07      TEXT,
+      days_07      INTEGER DEFAULT 0,
+      max_conf     REAL
     );
 
     CREATE TABLE IF NOT EXISTS hourly_stats (
@@ -122,6 +135,30 @@ function createTables(dbWrite) {
     );
     CREATE INDEX IF NOT EXISTS idx_hs_date ON hourly_stats(date);
   `);
+  // Older stations: species_stats without the 0.7 columns. Add them here;
+  // fillSpeciesIfNeeded() fills them once active_detections exists.
+  const cols = dbWrite.prepare('PRAGMA table_info(species_stats)').all().map(c => c.name);
+  if (!cols.includes('first_07')) {
+    for (const c of ['first_07 TEXT', 'last_07 TEXT', 'days_07 INTEGER DEFAULT 0', 'max_conf REAL']) {
+      dbWrite.exec(`ALTER TABLE species_stats ADD COLUMN ${c}`);
+    }
+    _speciesNeedsFill = true;
+  }
+}
+
+let _speciesNeedsFill = false;
+/** Refill species_stats alone (about a second) after its columns were added. */
+function fillSpeciesIfNeeded(dbWrite) {
+  if (!_speciesNeedsFill) return false;
+  const t0 = Date.now();
+  const tx = dbWrite.transaction(() => {
+    dbWrite.exec('DELETE FROM species_stats');
+    dbWrite.exec(SPECIES_REBUILD_SQL);
+  });
+  tx.immediate();
+  _speciesNeedsFill = false;
+  console.log(`[BIRDASH] species_stats: 0.7 columns filled in ${Date.now() - t0} ms`);
+  return true;
 }
 
 /**
@@ -198,11 +235,13 @@ function refreshToday(dbWrite, dateStr) {
       'SELECT DISTINCT Sci_Name FROM active_detections WHERE Date = ? AND Confidence >= 0.5'
     ).all(dateStr);
     const spUpdate = dbWrite.prepare(`
-      INSERT OR REPLACE INTO species_stats (sci_name, com_name, total_count, count_07, first_date, last_date, avg_conf, day_count)
+      INSERT OR REPLACE INTO species_stats (sci_name, com_name, total_count, count_07, first_date, last_date, avg_conf, day_count,
+                                            first_07, last_07, days_07, max_conf)
       SELECT Sci_Name, MAX(Com_Name), COUNT(*),
              SUM(CASE WHEN Confidence >= 0.7 THEN 1 ELSE 0 END),
              MIN(Date), MAX(Date),
-             ROUND(AVG(Confidence),4), COUNT(DISTINCT Date)
+             ROUND(AVG(Confidence),4), COUNT(DISTINCT Date),
+             ${SPECIES_07_COLS}
       FROM active_detections WHERE Sci_Name = ? AND Confidence >= 0.5
       GROUP BY Sci_Name
     `);
@@ -261,4 +300,5 @@ function stopPeriodicRefresh() {
   if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
 }
 
-module.exports = { createTables, rebuildAll, refreshToday, refreshRecent, startPeriodicRefresh, stopPeriodicRefresh };
+module.exports = {
+  fillSpeciesIfNeeded, createTables, rebuildAll, refreshToday, refreshRecent, startPeriodicRefresh, stopPeriodicRefresh };

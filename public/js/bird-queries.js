@@ -130,9 +130,17 @@
      * keeping the highest-confidence row via SQLite bare-column MAX trick.
      */
     latestDetections(n = 1, c) {
+      // Same result as grouping the whole table, but reads only the days
+      // that hold the n latest groups: the inner query walks the
+      // (Date, Time) index from the end and stops after n distinct groups
+      // (measured on 490 000 detections: 1.0-1.6 s -> 1-6 ms).
+      const conf = c != null ? c : C();
       return [
-        'SELECT Date, Time, Sci_Name, Com_Name, MAX(Confidence) as Confidence, Model, File_Name FROM active_detections WHERE Confidence>=? GROUP BY Date, Time, Com_Name ORDER BY Date DESC, Time DESC LIMIT ?',
-        [(c != null ? c : C()), n]
+        'SELECT Date, Time, Sci_Name, Com_Name, MAX(Confidence) as Confidence, Model, File_Name FROM active_detections ' +
+        'WHERE Confidence>=? AND Date >= (SELECT MIN(Date) FROM (SELECT DISTINCT Date, Time, Com_Name FROM active_detections ' +
+        'WHERE Confidence>=? ORDER BY Date DESC, Time DESC LIMIT ?)) ' +
+        'GROUP BY Date, Time, Com_Name ORDER BY Date DESC, Time DESC LIMIT ?',
+        [conf, conf, n, n]
       ];
     },
 
@@ -453,6 +461,10 @@
 
     /** Top species (all time, for taxonomy) — biodiversity */
     topSpeciesAllTime(limit, c) {
+      const conf = c != null ? c : C();
+      if (Math.abs(conf - 0.7) < 0.001) {
+        return ['SELECT com_name AS Com_Name, sci_name AS Sci_Name FROM species_stats WHERE count_07 > 0 ORDER BY count_07 DESC LIMIT ?', [limit]];
+      }
       return [
         'SELECT Com_Name, MAX(Sci_Name) as Sci_Name FROM active_detections WHERE Confidence>=? GROUP BY Com_Name ORDER BY COUNT(*) DESC LIMIT ?',
         [(c != null ? c : C()), limit]
