@@ -4863,3 +4863,22 @@ button.kpi-card {
 
 /* One-line explanation under a card title. */
 .card-hint { font-size: .72rem; color: var(--text-muted); margin: -.35rem 0 .6rem; line-height: 1.4; }
+
+/* ── Bug report window (1.79) ─────────────────────────────────────────── */
+.bug-modal { max-width: 560px; }
+.bug-ico { color: var(--danger); }
+.bug-form { display: flex; flex-direction: column; gap: .8rem; }
+.bug-form > label { font-size: .82rem; font-weight: 600; }
+.bug-form input[type=text], .bug-form textarea { display: block; width: 100%; margin-top: .3rem; padding: .45rem .6rem; border: 1px solid var(--border, #333);
+  border-radius: 6px; background: var(--bg-card, #1a1a2e); color: inherit; font: inherit; font-size: .85rem; font-weight: 400; }
+.bug-form textarea { resize: vertical; }
+.bug-check { display: flex !important; align-items: center; gap: .5rem; cursor: pointer; font-weight: 400 !important; }
+.bug-preview { border: 1px solid var(--border, #333); border-radius: 6px; padding: .4rem .6rem; font-size: .8rem; }
+.bug-preview summary { cursor: pointer; color: var(--text-muted); }
+.bug-preview pre { max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: .7rem; margin: .4rem 0 0; color: var(--text-main); }
+.bug-hint { font-size: .75rem; color: var(--text-muted); margin: 0; line-height: 1.45; }
+.bug-err { padding: .5rem .8rem; border-radius: 6px; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); font-size: .82rem; }
+.bug-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+.bug-done { text-align: center; padding: 1rem 0; color: var(--accent); }
+.bug-done p { color: var(--text-main); margin: .5rem 0; }
+.bug-done a { color: var(--accent); }

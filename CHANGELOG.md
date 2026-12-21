@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.79.0] — 2026-12-21
+
+### Changed — reporting a bug
+
+- The station writes its own diagnostic, attached by default: version and commit, Pi, system, Node and Python with the engine's libraries, models and detection settings, the state of each service, the recordings waiting, disk, memory, temperature; the errors of the last 24 hours of each service, grouped with their count and first and last time; the lines around the latest error of each (a Python traceback included). Routine request lines are left out. Before: the last 5,000 characters of 50 lines per service, mostly dashboard requests and the end of the recording log.
+- Secrets are masked before anything leaves, and again on what comes back to be sent: stored passwords, keys and tokens (birdnet.conf, notification addresses, engine and backup settings, the GitHub token), credentials in URLs, notification URLs, token-like query values, e-mail addresses, long random strings, the user name in /home/<user>; the coordinates are rounded to about 10 km. The report goes to a public repository.
+- The window shows exactly what will be sent.
+- A station without a GitHub token downloads the report as a text file to send to whoever looks after it (a copy stays in config/bug-reports/). It used to keep it in a file on the station, without the logs, and say "sent".
+- The link to the issue is shown (the page read a field the server did not send). All texts in the four languages.
+
 ## [1.78.1] — 2026-12-21
 
 ### Fixed — a recording not analysed now and then

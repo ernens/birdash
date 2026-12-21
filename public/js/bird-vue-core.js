@@ -1855,9 +1855,10 @@
 
       // Bug report
       const bugReportOpen = ref(false);
-      const bugReportForm = reactive({ title: '', description: '', attachLogs: false, sending: false, sent: false, error: '', issueUrl: '' });
+      const bugReportForm = reactive({ title: '', description: '', attachLogs: true, sending: false, sent: false, error: '',
+        issueUrl: '', filename: '', github: false, preview: '', previewLoading: false, previewError: '' });
       const bugReportEnabled = ref(false);
-      _ssApply(`${BIRD_CONFIG.apiUrl}/bug-report/status`, (d) => { bugReportEnabled.value = !!d.enabled; });
+      _ssApply(`${BIRD_CONFIG.apiUrl}/bug-report/status`, (d) => { bugReportEnabled.value = !!d.enabled; bugReportForm.github = !!d.github; });
 
       // BirdWeather status — drives the header button visibility + URL.
       // Live from birdnet.conf (no restart needed when the user updates
@@ -1882,49 +1883,67 @@
         const here = location.pathname + location.search + location.hash;
         location.href = `login.html?redirect=${encodeURIComponent(here)}`;
       }
+      // What the station knows about itself, from the browser's side.
+      function _bugClient() {
+        return { browser: navigator.userAgent, page: location.pathname.split('/').pop() + location.search + location.hash,
+                 screen: screen.width + 'x' + screen.height, lang: lang.value, version: appVersion.value, theme: theme.value };
+      }
+      // The diagnostic exactly as it will be sent (secrets masked by the station).
+      async function loadBugPreview() {
+        bugReportForm.previewLoading = true;
+        bugReportForm.previewError = '';
+        try {
+          const r = await fetch(`${BIRD_CONFIG.apiUrl}/bug-report/preview`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ client: _bugClient(), withLogs: bugReportForm.attachLogs }) });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+          bugReportForm.preview = d.text;
+          bugReportForm.github = !!d.github;
+        } catch (e) {
+          bugReportForm.preview = '';
+          bugReportForm.previewError = t('bug_report_preview_failed') + ' (' + e.message + ')';
+        } finally {
+          bugReportForm.previewLoading = false;
+        }
+      }
       function openBugReport() {
-        bugReportForm.title = '';
-        bugReportForm.description = '';
-        bugReportForm.attachLogs = false;
-        bugReportForm.sending = false;
-        bugReportForm.sent = false;
-        bugReportForm.error = '';
-        bugReportForm.issueUrl = '';
+        Object.assign(bugReportForm, { title: '', description: '', attachLogs: true, sending: false, sent: false, error: '',
+          issueUrl: '', filename: '', preview: '', previewError: '' });
         bugReportOpen.value = true;
+        loadBugPreview();
+      }
+      function _downloadText(filename, text) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+        a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       }
       function closeBugReport() { bugReportOpen.value = false; }
       async function submitBugReport() {
         bugReportForm.sending = true;
         bugReportForm.error = '';
         try {
-          const systemInfo = {
-            version: appVersion.value,
-            browser: navigator.userAgent,
-            page: currentPage,
-            url: location.href,
-            screen: screen.width + 'x' + screen.height,
-            lang: lang.value,
-            theme: theme.value
-          };
-          // Fetch logs if checkbox is checked
-          let logs = '';
-          if (bugReportForm.attachLogs) {
-            try {
-              const lr = await fetch(`${BIRD_CONFIG.apiUrl}/system/logs-export`);
-              if (lr.ok) logs = await lr.text();
-            } catch {}
+          if (bugReportForm.previewLoading) {
+            await new Promise(r => { const w = setInterval(() => { if (!bugReportForm.previewLoading) { clearInterval(w); r(); } }, 200); });
           }
           const res = await fetch(`${BIRD_CONFIG.apiUrl}/bug-report`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: bugReportForm.title, description: bugReportForm.description, systemInfo, logs })
+            body: JSON.stringify({ title: bugReportForm.title, description: bugReportForm.description, diagnostic: bugReportForm.preview })
           });
           const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Failed to submit bug report');
+          if (!res.ok) throw new Error(t('bug_report_err_' + data.error) !== 'bug_report_err_' + data.error ? t('bug_report_err_' + data.error) : (data.error || 'HTTP ' + res.status));
           bugReportForm.sent = true;
-          bugReportForm.issueUrl = data.issueUrl || '';
+          bugReportForm.issueUrl = data.method === 'github' ? data.url : '';
+          if (data.method === 'file') {
+            bugReportForm.filename = data.filename;
+            bugReportForm.githubFailed = !!data.githubFailed;
+            _downloadText(data.filename, data.text);
+          }
         } catch (e) {
-          bugReportForm.error = e.message || 'Failed to submit bug report';
+          bugReportForm.error = t('bug_report_failed') + ' ' + e.message;
         } finally {
           bugReportForm.sending = false;
         }
@@ -2075,7 +2094,7 @@
       // Expose openPower so child pages (e.g. the Settings → Station
       // 'Manage power' button) can trigger the shell-level modal.
       if (window.BIRDASH) window.BIRDASH.openPower = () => power.open();
-      return { lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2450,45 +2469,48 @@
   </div>
   <!-- Bug report modal -->
   <div v-if="bugReportOpen" class="update-modal-backdrop" @click.self="closeBugReport" data-testid="bug-report-modal">
-    <div class="update-modal" style="max-width:480px;">
+    <div class="update-modal bug-modal">
       <div class="update-modal-hdr">
-        <div class="update-modal-title"><bird-icon name="bug" :size="16" style="color:var(--danger);"></bird-icon> {{t('bug_report_title')}}</div>
-        <button class="update-modal-close" @click="closeBugReport" aria-label="Close" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
+        <div class="update-modal-title"><bird-icon name="bug" :size="16" class="bug-ico"></bird-icon> {{t('bug_report_title')}}</div>
+        <button class="update-modal-close" @click="closeBugReport" :aria-label="t('bug_report_cancel')" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
       <div class="update-modal-body">
-        <div v-if="bugReportForm.sent" style="text-align:center;padding:1rem 0;">
-          <bird-icon name="check-circle" :size="32" style="color:var(--accent);"></bird-icon>
-          <p style="margin:.8rem 0 .4rem;font-weight:600;">{{t('bug_report_submitted')}}</p>
-          <p v-if="bugReportForm.issueUrl" style="font-size:.85rem;">
-            <a :href="bugReportForm.issueUrl" target="_blank" rel="noopener" style="color:var(--accent);">{{t('bug_report_view_github')}}</a>
-          </p>
-          <button class="update-btn-secondary" @click="closeBugReport" style="margin-top:1rem;">OK</button>
+        <div v-if="bugReportForm.sent" class="bug-done" data-testid="bug-report-done">
+          <bird-icon name="check-circle" :size="32"></bird-icon>
+          <template v-if="bugReportForm.issueUrl">
+            <p><strong>{{t('bug_report_submitted')}}</strong></p>
+            <p><a :href="bugReportForm.issueUrl" target="_blank" rel="noopener">{{t('bug_report_view_github')}}</a></p>
+          </template>
+          <template v-else>
+            <p><strong>{{t('bug_report_file_done')}}</strong></p>
+            <p class="bug-hint">{{bugReportForm.githubFailed ? t('bug_report_github_failed') + ' ' : ''}}{{t('bug_report_file_send', {file: bugReportForm.filename})}}</p>
+          </template>
+          <button class="update-btn-secondary" @click="closeBugReport">{{t('bug_report_close')}}</button>
         </div>
-        <form v-else @submit.prevent="submitBugReport" style="display:flex;flex-direction:column;gap:.8rem;">
-          <div v-if="bugReportForm.error" style="padding:.5rem .8rem;border-radius:6px;background:var(--danger,#e53935);color:#fff;font-size:.82rem;">
-            {{bugReportForm.error}}
-          </div>
-          <label style="font-size:.82rem;font-weight:600;">{{t('bug_report_label_title')}}
-            <input v-model="bugReportForm.title" type="text" required :placeholder="t('bug_report_ph_title')"
-                   style="display:block;width:100%;margin-top:.3rem;padding:.45rem .6rem;border:1px solid var(--border,#333);border-radius:6px;background:var(--bg-card,#1a1a2e);color:inherit;font-size:.85rem;"
-                   data-testid="bug-report-title">
+        <form v-else @submit.prevent="submitBugReport" class="bug-form">
+          <div v-if="bugReportForm.error" class="bug-err" role="alert">{{bugReportForm.error}}</div>
+          <label>{{t('bug_report_label_title')}}
+            <input v-model="bugReportForm.title" type="text" required maxlength="200" :placeholder="t('bug_report_ph_title')" data-testid="bug-report-title">
           </label>
-          <label style="font-size:.82rem;font-weight:600;">{{t('bug_report_label_desc')}}
-            <textarea v-model="bugReportForm.description" rows="5" required :placeholder="t('bug_report_ph_desc')"
-                      style="display:block;width:100%;margin-top:.3rem;padding:.45rem .6rem;border:1px solid var(--border,#333);border-radius:6px;background:var(--bg-card,#1a1a2e);color:inherit;font-size:.85rem;resize:vertical;"
-                      data-testid="bug-report-description"></textarea>
+          <label>{{t('bug_report_label_desc')}}
+            <textarea v-model="bugReportForm.description" rows="5" required :placeholder="t('bug_report_ph_desc')" data-testid="bug-report-description"></textarea>
           </label>
-          <p style="font-size:.75rem;opacity:.6;">{{t('bug_report_auto_info')}}</p>
-          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.82rem;">
-            <input type="checkbox" v-model="bugReportForm.attachLogs" data-testid="bug-report-attach-logs">
-            <bird-icon name="clipboard" :size="14" style="opacity:.6;"></bird-icon>
+          <label class="bug-check">
+            <input type="checkbox" v-model="bugReportForm.attachLogs" @change="loadBugPreview" data-testid="bug-report-attach-logs">
             {{t('bug_report_attach_logs')}}
           </label>
-          <div style="display:flex;justify-content:flex-end;gap:.5rem;">
+          <details class="bug-preview" data-testid="bug-report-preview">
+            <summary>{{t('bug_report_preview')}}<span v-if="bugReportForm.previewLoading"> · {{t('bug_report_preview_loading')}}</span></summary>
+            <p class="bug-hint">{{t('bug_report_masked')}}</p>
+            <p v-if="bugReportForm.previewError" class="bug-err">{{bugReportForm.previewError}}</p>
+            <pre v-else>{{bugReportForm.preview}}</pre>
+          </details>
+          <p class="bug-hint">{{bugReportForm.github ? t('bug_report_where_github') : t('bug_report_where_file')}}</p>
+          <div class="bug-actions">
             <button type="button" class="update-btn-secondary" @click="closeBugReport" :disabled="bugReportForm.sending" data-testid="bug-report-cancel">{{t('bug_report_cancel')}}</button>
-            <button type="submit" class="update-btn-primary" :disabled="bugReportForm.sending || !bugReportForm.title.trim()" data-testid="bug-report-submit">
+            <button type="submit" class="update-btn-primary" :disabled="bugReportForm.sending || !bugReportForm.title.trim() || !bugReportForm.description.trim()" data-testid="bug-report-submit">
               <span v-if="bugReportForm.sending">{{t('bug_report_sending')}}</span>
-              <span v-else>{{t('bug_report_submit')}}</span>
+              <span v-else>{{bugReportForm.github ? t('bug_report_submit') : t('bug_report_download')}}</span>
             </button>
           </div>
         </form>
