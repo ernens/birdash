@@ -2,6 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.71.0] — 2026-12-21
+
+### Changed — Settings → Terminal
+
+- The shell now runs in tmux: a command goes on when the tab is left or the page reloaded, and is found again on coming back. Leaving the tab used to remove the terminal from the page and stop whatever ran in it. *New session* becomes *Close the session…*, which asks first. Migration 022 installs tmux and changes the terminal service; without tmux, it leaves the terminal as it was.
+- The tab says what is going on instead of an error in a frame: no password yet, not signed in, terminal stopped (with a *Start* button), not installed.
+- A warning when the page is opened over plain http, where the password and what is typed can be read on the network, with a link to the same page over https.
+
+### Security
+
+- ttyd refuses a page of another site (`--check-origin`).
+- New installations get ttyd 1.7.7, checked against its published checksum, instead of whatever "latest" was, unchecked.
+
+### Fixed
+
+- A menu opened above the terminal could end up behind it. The terminal sits in its own layer, is hidden while a menu is open, and a click in any frame now closes the menus.
+- The terminal fits the screen on a phone, above the bottom bar.
+
 ## [1.70.0] — 2026-12-21
 
 ### Added — Settings → Database

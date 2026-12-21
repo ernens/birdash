@@ -369,6 +369,34 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
+  // ── Settings > Terminal ─────────────────────────────────────────────────────
+  // What the tab needs to show the right thing instead of an error in a frame.
+  if (req.method === 'GET' && pathname === '/api/terminal') {
+    (async () => {
+      const conf = require('../lib/auth').getConfig();
+      const state = await execCmd('systemctl', ['is-active', 'ttyd']).catch(e => e.message.split('\n')[0] || 'inactive');
+      const unit = await execCmd('systemctl', ['cat', 'ttyd']).catch(() => '');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        installed: !!unit, running: state === 'active',
+        keeps: / new-session -A -s birdash/.test(unit),     // the shell outlives the page
+        configured: !!conf.username && !!conf.passwordHash,
+        signedIn: !!req.user,
+      }));
+    })();
+    return true;
+  }
+
+  // Ends the shell that tmux keeps, and whatever runs in it.
+  if (req.method === 'POST' && pathname === '/api/terminal/close') {
+    if (!requireTerminalSession(req, res)) return true;
+    execCmd('tmux', ['-L', 'birdash', 'kill-session', '-t', 'birdash'])
+      .then(() => true, e => { if (/no server|can't find session|no sessions|error connecting/i.test(e.message)) return false; throw e; })
+      .then(closed => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ ok: true, closed })); },
+        e => { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: e.message })); });
+    return true;
+  }
+
   // ── Route : POST /api/services/:name/:action (start|stop|restart) ────────────
   const svcActionMatch = pathname.match(/^\/api\/services\/([^/]+)\/(start|stop|restart)$/);
   if (req.method === 'POST' && svcActionMatch) {

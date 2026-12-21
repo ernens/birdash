@@ -3317,6 +3317,20 @@
     .srv-sizes dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
     [data-testid=settings-storage] .st-mode { margin:0 0 .5rem; }
     @media(max-width:600px) { .srv-row { grid-template-columns:auto minmax(0,1fr); } .srv-row > :last-child { grid-column:2; justify-self:start; } }
+    /* Terminal */
+    .term-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:.6rem 1rem; }
+    .term-head .bkp-hint { margin:.2rem 0 0; }
+    .term-actions { margin:0; }
+    .term-state { padding:1.5rem 0 .5rem; font-size:.9rem; }
+    .term-state p { margin:0 0 .8rem; max-width:40rem; }
+    .term-state a.btn-outline { display:inline-block; text-decoration:none; }
+    .term-tip { margin:.6rem 0; }
+    /* Its own layer, under the menus; hidden while one is open, since some
+       browsers paint a frame above a blurred menu whatever its z-index. */
+    .term-frame { position:relative; z-index:0; isolation:isolate; }
+    .term-frame iframe { display:block; width:100%; height:max(320px, calc(100dvh - 330px)); border:1px solid var(--border); border-radius:6px; background:#000; }
+    body:has(.nav-dropdown:not([style*="none"])) .term-frame iframe { visibility:hidden; }
+    @media (max-width:768px) { .term-frame iframe { height:max(300px, calc(100dvh - 210px)); } }
     /* Database */
     .dbq-file { font-size:.75rem; opacity:.7; }
     .dbq-field { display:flex; flex-direction:column; gap:.35rem; margin:.8rem 0 0; font-size:.85rem; font-weight:500; }

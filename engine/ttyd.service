@@ -5,7 +5,9 @@ After=network.target
 [Service]
 Type=simple
 User=BIRDASH_USER
-ExecStart=/usr/local/bin/ttyd --port 7681 --base-path /birds/terminal --writable --interface lo bash
+# --check-origin: refuses a page of another site. tmux keeps the shell when
+# the page is closed; stopping this service ends it (KillMode=control-group).
+ExecStart=/usr/local/bin/ttyd --port 7681 --base-path /birds/terminal --writable --interface lo --check-origin /usr/bin/tmux -L birdash -f BIRDASH_HOME/birdash/config/tmux.conf new-session -A -s birdash
 Restart=on-failure
 RestartSec=5
 

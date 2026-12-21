@@ -1195,6 +1195,11 @@
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') openSection.value = -1;
         });
+        // A click in a frame (the terminal, a map) never reaches this page:
+        // the menu would stay open above it. Its focus leaving the page does.
+        window.addEventListener('blur', () => {
+          setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') openSection.value = -1; });
+        });
       }
       const { spName, spNamesReady }    = useSpeciesNames();
       const langOpen = ref(false);

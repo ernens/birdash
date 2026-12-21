@@ -1334,6 +1334,36 @@ const app = createApp({
 
     // Force-reload key for the terminal iframe (used in the terminal tab).
     const terminalKey = ref(0);
+    // ── Terminal ─────────────────────────────────────────────────
+    const term = reactive({ loaded: false, installed: true, running: false, keeps: false, configured: false, signedIn: false, starting: false, closing: false, msg: '', err: false });
+    const termShown = computed(() => term.loaded && term.installed && term.configured && term.signedIn && term.running);
+    const termInsecure = location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    const termSecureUrl = 'https://' + location.host + location.pathname + '#terminal';
+    async function loadTerminal() {
+      try {
+        const r = await fetch(API + '/terminal');
+        if (r.ok) Object.assign(term, await r.json(), { loaded: true });
+      } catch (e) { Object.assign(term, { loaded: true, msg: t('srv_error', { error: e.message }), err: true }); }
+    }
+    async function startTerminal() {
+      Object.assign(term, { starting: true, msg: '', err: false });
+      try {
+        await _postJson(API + '/services/ttyd/start', {});
+        for (let i = 0; i < 10 && !term.running; i++) { await new Promise(r => setTimeout(r, 700)); await loadTerminal(); }
+        if (!term.running) Object.assign(term, { msg: t('srv_not_back'), err: true });
+      } catch (e) { Object.assign(term, { msg: t('srv_error', { error: e.message }), err: true }); }
+      term.starting = false;
+    }
+    async function closeTerminal() {
+      if (!confirm(t('term_close_confirm'))) return;
+      Object.assign(term, { closing: true, msg: '', err: false });
+      try {
+        await _postJson(API + '/terminal/close', {});
+        terminalKey.value++;
+        Object.assign(term, { msg: t('term_closed') });
+      } catch (e) { Object.assign(term, { msg: t('srv_error', { error: e.message }), err: true }); }
+      term.closing = false;
+    }
 
     // ── Generic JSON config loader ─────────────────────────────────────────
     function useJsonConfig(endpoint, defaults) {
@@ -1892,6 +1922,7 @@ const app = createApp({
       const openServices = () => {
         if (activeTab.value === 'services') { loadServices(); loadStorage(); loadZramStatus(); }
         if (activeTab.value === 'database' && !dbs.loaded) loadDatabase();
+        if (activeTab.value === 'terminal') loadTerminal();
       };
       openServices();
       watch(activeTab, openServices);
@@ -2016,7 +2047,7 @@ const app = createApp({
       birdnetLicenseAccepted, birdnetDownloading, downloadBirdnet,
       bwMinConfPct,
       displayConfidence: BIRD_CONFIG.defaultConfidence,
-      terminalKey,
+      terminalKey, term, termShown, termInsecure, termSecureUrl, startTerminal, closeTerminal, location,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview,
       dbs, dbExamples, dbSql, dbSelected, dbSchema, dbColumns, dbRows, dbShown, dbLoading, dbDone, dbError, dbCountText, dbShownText,

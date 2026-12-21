@@ -108,7 +108,7 @@ fi
 # ══════════════════════════════════════════════════════════════════════════
 step 1 "Installing system packages..."
 
-PACKAGES="nodejs npm python3 python3-venv ffmpeg alsa-utils sqlite3 git nfs-common rsync rclone"
+PACKAGES="nodejs npm python3 python3-venv ffmpeg alsa-utils sqlite3 git nfs-common rsync rclone tmux"
 MISSING=""
 for pkg in $PACKAGES; do
     if ! dpkg -s "$pkg" >/dev/null 2>&1; then
@@ -139,14 +139,23 @@ else
     ok "Caddy already installed"
 fi
 
-# ttyd (web terminal)
+# ttyd (web terminal): a fixed version, checked against the published sums.
+TTYD_VERSION=1.7.7
 if ! command -v ttyd >/dev/null 2>&1; then
-    echo "  Installing ttyd..."
-    ARCH=$(uname -m)
-    [ "$ARCH" = "aarch64" ] && TTYD_ARCH="aarch64" || TTYD_ARCH="x86_64"
-    curl -sL "https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.${TTYD_ARCH}" -o /tmp/ttyd
-    chmod +x /tmp/ttyd && sudo mv /tmp/ttyd /usr/local/bin/ttyd
-    ok "ttyd installed"
+    echo "  Installing ttyd $TTYD_VERSION..."
+    case "$(uname -m)" in
+        aarch64) TTYD_ARCH=aarch64; TTYD_SUM=b38acadd89d1d396a0f5649aa52c539edbad07f4bc7348b27b4f4b7219dd4165 ;;
+        armv7l)  TTYD_ARCH=armhf;   TTYD_SUM=8240c8438b68d3b10b0e1a4e7c914d70fca6a7606b516f40bf40adfa1044d801 ;;
+        *)       TTYD_ARCH=x86_64;  TTYD_SUM=8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55 ;;
+    esac
+    if curl -sfL "https://github.com/tsl0922/ttyd/releases/download/$TTYD_VERSION/ttyd.$TTYD_ARCH" -o /tmp/ttyd \
+        && echo "$TTYD_SUM  /tmp/ttyd" | sha256sum -c --quiet; then
+        chmod +x /tmp/ttyd && sudo mv /tmp/ttyd /usr/local/bin/ttyd
+        ok "ttyd installed"
+    else
+        rm -f /tmp/ttyd
+        warn "ttyd not installed: download failed or did not match its checksum (the web terminal will be missing)"
+    fi
 else
     ok "ttyd already installed"
 fi
