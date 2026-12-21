@@ -22,58 +22,70 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <script src="js/sup-checks.js"></script>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="system" :title="t('nav_system')">
 
-    <!-- ── Tab Navigation ──────────────────────────────────────── -->
-    <div class="sys-tabs">
-      <button v-for="tab in tabs" :key="tab.id"
+    <!-- ── Tabs: the page's own views, then links that leave it ── -->
+    <nav class="sys-tabs sup-tabs" :aria-label="t('nav_system')">
+      <button v-for="tab in tabs" :key="tab.id" type="button"
               class="sys-tab-btn" :class="{active: activeTab === tab.id}"
-              @click="switchTab(tab.id)">
-        <span class="sys-tab-icon"><bird-icon :name="tab.icon" :size="16" ></bird-icon></span>
-        <span class="sys-tab-label">{{tab.label || t(tab.labelKey)}}</span>
+              :aria-current="activeTab === tab.id ? 'page' : null"
+              :data-testid="'sup-tab-' + tab.id" @click="switchTab(tab.id)">
+        <span class="sys-tab-icon"><bird-icon :name="tab.icon" :size="16"></bird-icon></span>
+        <span class="sys-tab-label">{{tab.label}}</span>
       </button>
-    </div>
+      <span class="sup-tabs-sep" aria-hidden="true"></span>
+      <a v-for="l in tabLinks" :key="l.id" :href="l.href" class="sys-tab-btn sup-tab-link"
+         :title="t('sup_leaves_page')" :data-testid="'sup-link-' + l.id">
+        <span class="sys-tab-icon"><bird-icon :name="l.icon" :size="16"></bird-icon></span>
+        <span class="sys-tab-label">{{l.label}}</span>
+        <bird-icon name="external-link" :size="12" class="sup-tab-out"></bird-icon>
+      </a>
+    </nav>
 
-    <!-- ════════════════════════════════════════════════════════════
-         TAB 1: HEALTH
-         ════════════════════════════════════════════════════════════ -->
+    <!-- ════ HEALTH ════ -->
     <div v-if="activeTab==='health'">
 
-      <!-- ──────────────────────────────────────────────────────────────
-           Couche 1 : Supervision opérationnelle (signaux critiques)
-           ────────────────────────────────────────────────────────────── -->
-      <h2 class="sys-section-title">{{t('sys_layer_critical')}}</h2>
+      <!-- One verdict first: everything fine, or what to look at. -->
+      <div class="sup-status" :class="'is-' + status.level" role="status" data-testid="sup-status">
+        <bird-icon :name="status.level === 'ok' ? 'check-circle' : status.level === 'wait' ? 'loader-circle' : 'alert-triangle'" :size="22"></bird-icon>
+        <div class="sup-status-text">
+          <strong>{{status.title}}</strong>
+          <ul v-if="status.items.length" class="sup-status-list">
+            <li v-for="c in status.items" :key="c.key + (c.params.name || '')" :class="'is-' + c.level">{{checkText(c)}}</li>
+          </ul>
+          <p v-else-if="status.level === 'ok'">{{t('sup_ok_sub', {time: status.at})}}</p>
+        </div>
+      </div>
+
+      <h2 class="sys-section-title">{{t('sup_sec_station')}}</h2>
       <div class="grid-3 sys-layer">
 
-        <!-- Services Manager -->
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem;">
-            <div class="card-title" style="margin:0;">{{t('sys_services_title')}}</div>
-            <span v-if="services.refreshAt" style="font-size:.65rem;color:var(--text-faint);">{{services.refreshAt}}</span>
+          <div class="sup-card-head">
+            <div class="card-title">{{t('sys_services_title')}}</div>
+            <span v-if="services.refreshAt" class="sup-faint">{{services.refreshAt}}</span>
           </div>
           <div v-if="services.loading" class="spinner"><div></div><div></div><div></div></div>
           <div v-else-if="services.error" class="error-msg">{{services.error}}</div>
-          <div v-else-if="!services.list.length" style="font-size:.82rem;color:var(--text-muted);">{{t('sys_no_data')}}</div>
+          <div v-else-if="!services.list.length" class="sup-muted">{{t('sys_no_data')}}</div>
           <div v-else>
-            <!-- Row simplifiée : grille fixe (dot · label/nom · badge · chevron).
-                 Détails et actions se passent dans la modale qui s'ouvre au clic. -->
-            <div v-for="svc in services.list" :key="svc.name" class="svc-row"
-                 @click="openSvcModal(svc.name)">
+            <button v-for="svc in services.list" :key="svc.name" type="button" class="svc-row"
+                    :data-testid="'sup-svc-' + svc.name" @click="openSvcModal(svc.name)">
               <span class="status-dot" :class="svcDotClass(svc.state)"></span>
-              <div class="svc-row-text">
-                <div class="svc-row-label">{{svcLabel(svc.name)}}</div>
-                <div class="svc-row-name">{{svc.name}}</div>
-              </div>
-              <span class="svc-state-badge" :class="'svc-'+svc.state">{{svc.state}}</span>
+              <span class="svc-row-text">
+                <span class="svc-row-label">{{svcLabel(svc.name)}}</span>
+                <span class="svc-row-name">{{svc.name}}</span>
+              </span>
+              <span class="svc-state-badge" :class="'svc-'+svc.state">{{svcStateLabel(svc.state)}}</span>
               <span class="svc-row-chevron">&#8250;</span>
-            </div>
+            </button>
           </div>
         </div>
 
-        <!-- Analysis Status -->
         <div class="card">
           <div class="card-title">{{t('sys_analysis_title')}}</div>
           <div v-if="analysis.loading" class="spinner"><div></div><div></div><div></div></div>
@@ -81,11 +93,11 @@
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_model_active')}}</span>
-              <span class="sys-value" style="font-weight:600;color:var(--accent);">{{analysis.modelLabel}}</span>
+              <span class="sys-value sup-accent">{{analysis.modelLabel}}</span>
             </div>
             <div v-if="analysis.secondaryLabel" class="sys-row">
               <span class="sys-label">{{t('secondary_model')}}</span>
-              <span class="sys-value">{{analysis.secondaryLabel}} <span style="opacity:.6;">({{analysis.secondaryInference || '—'}})</span></span>
+              <span class="sys-value">{{analysis.secondaryLabel}} <span class="sup-faint">({{analysis.secondaryInference || '—'}})</span></span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_backlog')}}</span>
@@ -93,9 +105,7 @@
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_lag')}}</span>
-              <span class="sys-value" :style="{color: analysis.lag > 120 ? 'var(--danger)' : analysis.lag > 30 ? 'var(--warning)' : 'var(--accent)'}">
-                {{analysis.lag < 60 ? analysis.lag + 's' : analysis.lag < 3600 ? Math.round(analysis.lag/60) + ' min' : Math.round(analysis.lag/3600) + 'h'}}
-              </span>
+              <span class="sys-value" :class="analysis.lag > 120 ? 'sup-err' : analysis.lag > 30 ? 'sup-warn' : 'sup-accent'">{{fmtDuration(analysis.lag)}}</span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_inference')}}</span>
@@ -116,789 +126,403 @@
           </template>
         </div>
 
-        <!-- Data Freshness -->
         <div class="card">
-          <div class="card-title">{{t('data_freshness')}}</div>
+          <div class="card-title">{{t('sup_dets_title')}}</div>
           <div v-if="fresh.loading" class="spinner"><div></div><div></div><div></div></div>
           <div v-else-if="fresh.error" class="error-msg">{{fresh.error}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_det')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;gap:.4rem;">
-                {{fresh.icon}} {{fresh.species || '—'}}
-              </span>
+              <span class="sys-value">{{fresh.species || '—'}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">{{t('sys_date_time')}}</span>
-              <span class="sys-value">{{fresh.datetime}}</span>
+              <span class="sys-label">{{t('sup_when')}}</span>
+              <span class="sys-value">{{fresh.date ? fresh.datetime + ' · ' + freshnessLabel(fresh.date, fresh.time, t) : '—'}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">{{t('data_freshness')}}</span>
-              <span class="sys-value">{{freshnessLabel(fresh.date, fresh.time, t)}}</span>
+              <span class="sys-label">{{t('sup_today')}}</span>
+              <span class="sys-value sup-accent">{{(fresh.today || 0).toLocaleString(lang)}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">{{t('sys_det_today')}}</span>
-              <span class="sys-value" style="color:var(--accent);">
-                {{fresh.today ? fresh.today.toLocaleString() : '0'}}
-              </span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_det_yesterday')}}</span>
-              <span class="sys-value">{{fresh.yesterday ? fresh.yesterday.toLocaleString() : '0'}}</span>
+              <span class="sys-label">{{t('sup_yesterday')}}</span>
+              <span class="sys-value">{{(fresh.yesterday || 0).toLocaleString(lang)}}</span>
             </div>
           </template>
         </div>
-
       </div>
 
-      <!-- ──────────────────────────────────────────────────────────────
-           Couche 2 : Santé machine
-           System Health = carte maître fullwidth.
-           Network + Backup = sous-cartes co-égales en grid-2 dessous.
-           ────────────────────────────────────────────────────────────── -->
-      <h2 class="sys-section-title">{{t('sys_layer_machine')}}</h2>
-
-      <!-- System Health (carte maître pleine largeur) -->
-      <div class="card" style="margin-bottom:1rem;">
-          <div class="card-title">{{t('sys_health_title')}}</div>
-          <div v-if="health.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="health.error" class="error-msg">{{health.error}}</div>
-          <template v-else>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_cpu')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;gap:.4rem;">
-                <div class="health-bar"><div class="health-fill" :style="{width: health.cpu.usage+'%'}" :class="barColor(health.cpu.usage)"></div></div>
-                <span class="health-pct">{{health.cpu.usage}}%</span>
-              </span>
-            </div>
-            <div class="sys-row" style="padding-left:1rem;">
-              <span class="sys-label" style="font-size:.72rem;color:var(--text-faint);">Cores</span>
-              <span class="sys-value" style="font-size:.75rem;">{{health.cpu.cores}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_ram')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;gap:.4rem;">
-                <div class="health-bar"><div class="health-fill" :style="{width: health.ram.pct+'%'}" :class="barColor(health.ram.pct)"></div></div>
-                <span class="health-pct">{{health.ram.pct}}%</span>
-              </span>
-            </div>
-            <div class="sys-row" style="padding-left:1rem;">
-              <span class="sys-label" style="font-size:.72rem;color:var(--text-faint);">{{fmtBytes(health.ram.used)}} / {{fmtBytes(health.ram.total)}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_disk')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;gap:.4rem;">
-                <div class="health-bar"><div class="health-fill" :style="{width: health.disk.pct+'%'}" :class="barColor(health.disk.pct)"></div></div>
-                <span class="health-pct">{{health.disk.pct}}%</span>
-              </span>
-            </div>
-            <div class="sys-row" style="padding-left:1rem;">
-              <span class="sys-label" style="font-size:.72rem;color:var(--text-faint);">{{fmtBytes(health.disk.used)}} / {{fmtBytes(health.disk.total)}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_temp')}}</span>
-              <span class="sys-value" :style="{color: health.temp > 70 ? 'var(--danger)' : health.temp > 55 ? 'var(--warning)' : 'var(--accent)'}">
-                {{fmtTemp(health.temp)}}
-              </span>
-            </div>
-            <div v-if="health.fan" class="sys-row">
-              <span class="sys-label">{{t('sys_fan')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;gap:.4rem;">
-                <div class="health-bar"><div class="health-fill" :style="{width: health.fan.percent+'%'}" :class="health.fan.percent === 0 ? 'bar-ok' : health.fan.percent > 75 ? 'bar-danger' : health.fan.percent > 40 ? 'bar-warn' : 'bar-ok'"></div></div>
-                <span class="health-pct">{{health.fan.percent}}%</span>
-              </span>
-            </div>
-            <div v-if="health.fan" class="sys-row" style="padding-left:1rem;">
-              <span class="sys-label" style="font-size:.72rem;color:var(--text-faint);">{{health.fan.rpm}} RPM</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_uptime')}}</span>
-              <span class="sys-value">{{fmtUptime(health.uptime)}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_load')}}</span>
-              <span class="sys-value" style="font-family:monospace;font-size:.78rem;">{{health.loadAvg}}</span>
-            </div>
-            <!-- API status merged -->
-            <div class="sys-row" style="margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--border);">
-              <span class="sys-label">{{t('sys_api_label')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;">
-                <span v-if="api.error" class="status-dot dot-err"></span>
-                <span v-else class="status-dot dot-ok"></span>
-                {{api.error ? t('api_error') : t('api_ok')}}
-              </span>
-            </div>
-            <div v-if="!api.error" class="sys-row">
-              <span class="sys-label">{{t('sys_latency')}}</span>
-              <span class="sys-value">{{api.latency}} ms</span>
-            </div>
-          </template>
+      <h2 class="sys-section-title">{{t('sup_sec_machine')}}</h2>
+      <div class="card sys-layer">
+        <div v-if="health.loading" class="spinner"><div></div><div></div><div></div></div>
+        <div v-else-if="health.error" class="error-msg">{{health.error}}</div>
+        <div v-else class="sup-tiles" data-testid="sup-machine">
+          <div class="sup-tile">
+            <div class="sup-tile-lbl">{{t('sys_cpu')}}</div>
+            <div class="sup-tile-val">{{health.cpu.usage}} %</div>
+            <div class="health-bar"><div class="health-fill" :style="{width: health.cpu.usage+'%'}" :class="barColor(health.cpu.usage)"></div></div>
+            <div class="sup-tile-sub">{{t('sup_cores', {n: health.cpu.cores})}} · {{t('sup_load')}} {{health.loadAvg}}</div>
+          </div>
+          <div class="sup-tile">
+            <div class="sup-tile-lbl">{{t('sys_ram')}}</div>
+            <div class="sup-tile-val">{{health.ram.pct}} %</div>
+            <div class="health-bar"><div class="health-fill" :style="{width: health.ram.pct+'%'}" :class="barColor(health.ram.pct)"></div></div>
+            <div class="sup-tile-sub">{{fmtBytes(health.ram.used)}} / {{fmtBytes(health.ram.total)}}</div>
+          </div>
+          <div class="sup-tile">
+            <div class="sup-tile-lbl">{{t('sys_disk')}}</div>
+            <div class="sup-tile-val">{{health.disk.pct}} %</div>
+            <div class="health-bar"><div class="health-fill" :style="{width: health.disk.pct+'%'}" :class="diskColor(health.disk.pct)"></div></div>
+            <div class="sup-tile-sub">{{fmtBytes(health.disk.used)}} / {{fmtBytes(health.disk.total)}}</div>
+          </div>
+          <div class="sup-tile">
+            <div class="sup-tile-lbl">{{t('sys_temp')}}</div>
+            <div class="sup-tile-val" :class="health.temp >= 80 ? 'sup-err' : health.temp >= 70 ? 'sup-warn' : ''">{{health.temp ? fmtTemp(health.temp) : '—'}}</div>
+            <div class="sup-tile-sub">{{fanText}}</div>
+          </div>
+          <div class="sup-tile">
+            <div class="sup-tile-lbl">{{t('sup_up_since')}}</div>
+            <div class="sup-tile-val">{{fmtUptime(health.uptime)}}</div>
+            <div class="sup-tile-sub">{{t('sup_since_restart')}}</div>
+          </div>
+          <div class="sup-tile">
+            <div class="sup-tile-lbl">{{t('sup_dashboard')}}</div>
+            <div class="sup-tile-val" :class="api.error ? 'sup-err' : ''">{{api.error ? t('sup_no_answer') : api.latency + ' ms'}}</div>
+            <div class="sup-tile-sub">{{t('sup_answer_time')}}</div>
+          </div>
         </div>
+      </div>
 
-      <!-- Sous-cartes co-égales : Network + Backup -->
+      <h2 class="sys-section-title">{{t('sup_sec_net')}}</h2>
       <div class="grid-2 sys-layer">
-
-        <!-- Network -->
         <div class="card">
           <div class="card-title">{{t('sys_network_title')}}</div>
           <div v-if="network.loading" class="spinner"><div></div><div></div><div></div></div>
           <div v-else-if="network.error" class="error-msg">{{network.error}}</div>
           <template v-else>
             <div class="sys-row">
+              <span class="sys-label">{{t('sys_internet')}}</span>
+              <span class="sys-value sup-dot-val"><span class="status-dot" :class="network.internet ? 'dot-ok' : 'dot-err'"></span>{{network.internet ? t('sup_reachable') : t('sys_unreachable')}}</span>
+            </div>
+            <div class="sys-row" v-if="network.nasHost">
+              <span class="sys-label">{{t('sup_nas')}} ({{network.nasHost}})</span>
+              <span class="sys-value sup-dot-val"><span class="status-dot" :class="network.nasPing ? 'dot-ok' : 'dot-err'"></span>{{network.nasPing ? t('sup_answers_in', {ms: network.nasLatency}) : t('sys_unreachable')}}</span>
+            </div>
+            <div class="sys-row">
               <span class="sys-label">{{t('sys_hostname')}}</span>
               <span class="sys-value">{{network.hostname || '—'}}</span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_ip')}}</span>
-              <span class="sys-value" style="font-family:monospace;font-size:.78rem;">{{network.ip || '—'}}</span>
+              <span class="sys-value">{{network.ip || '—'}}</span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_gateway')}}</span>
-              <span class="sys-value" style="font-family:monospace;font-size:.78rem;">{{network.gateway || '—'}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_internet')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;">
-                <span class="status-dot" :class="network.internet ? 'dot-ok' : 'dot-err'"></span>
-                {{network.internet ? 'OK' : t('sys_unreachable')}}
-              </span>
-            </div>
-            <div class="sys-row" v-if="network.nasHost">
-              <span class="sys-label">{{t('sys_nas_ping')}} ({{network.nasHost}})</span>
-              <span class="sys-value" style="display:flex;align-items:center;">
-                <span class="status-dot" :class="network.nasPing ? 'dot-ok' : 'dot-err'"></span>
-                <span v-if="network.nasPing">{{network.nasLatency}} ms</span>
-                <span v-else>{{t('sys_unreachable')}}</span>
-              </span>
+              <span class="sys-value">{{network.gateway || '—'}}</span>
             </div>
           </template>
         </div>
 
-        <!-- Backup Status -->
         <div class="card">
           <div class="card-title">{{t('sys_backup_title')}}</div>
           <div v-if="backup.loading" class="spinner"><div></div><div></div><div></div></div>
           <div v-else-if="backup.error" class="error-msg">{{backup.error}}</div>
           <template v-else>
             <div class="sys-row">
-              <span class="sys-label">{{t('sys_backup_dest')}}</span>
-              <span class="sys-value">{{t('bkp_d_' + backup.destination)}} · {{t('bkp_s_' + backup.schedule)}}</span>
+              <span class="sys-label">{{t('sys_last_backup')}}</span>
+              <span class="sys-value sup-dot-val">
+                <span v-if="backup.lastStatus" class="status-dot" :class="['success','partial'].includes(backup.lastStatus) ? 'dot-ok' : 'dot-err'"></span>
+                {{backup.lastRun || t('sup_never')}}
+              </span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">{{t('sys_last_backup')}}</span>
-              <span class="sys-value" style="display:flex;align-items:center;">
-                <span v-if="backup.lastStatus" class="status-dot" :class="['success','partial'].includes(backup.lastStatus) ? 'dot-ok' : 'dot-err'" style="margin-right:.3rem;"></span>
-                {{backup.lastRun || '—'}}
-              </span>
+              <span class="sys-label">{{t('sys_backup_dest')}}</span>
+              <span class="sys-value">{{t('bkp_d_' + backup.destination)}}</span>
+            </div>
+            <div class="sys-row">
+              <span class="sys-label">{{t('sup_backup_when')}}</span>
+              <span class="sys-value">{{t('bkp_s_' + backup.schedule)}}</span>
             </div>
             <div class="sys-row" v-if="backup.size">
               <span class="sys-label">{{t('sys_backup_size')}}</span>
               <span class="sys-value">{{backup.size}}</span>
             </div>
+            <a href="settings.html#backup" class="sup-link">{{t('sup_backup_settings')}} &#8594;</a>
           </template>
         </div>
+      </div>
 
-      </div><!-- /grid-2 sys-layer (Network + Backup) -->
-
-      <!-- ──────────────────────────────────────────────────────────────
-           Couche 3 : Contexte matériel
-           Hardware = carte maître fullwidth. Audio fusionné comme
-           sous-bloc interne en bas de la carte (pas une carte autonome
-           avec 3 lignes pauvres).
-           ────────────────────────────────────────────────────────────── -->
-      <h2 class="sys-section-title">{{t('sys_layer_context')}}</h2>
-
-        <!-- Hardware (carte maître pleine largeur, Audio fusionné dedans) -->
-        <div class="card">
-          <div class="card-title">{{t('sys_hardware_title')}}</div>
-          <div v-if="hw.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="hw.error" class="error-msg">{{hw.error}}</div>
-          <template v-else>
-            <!-- Pi model -->
-            <div class="hw-item">
-              <span class="hw-icon">🍓</span>
-              <div class="hw-info">
-                <div class="hw-name">{{hw.piModel || 'Raspberry Pi'}}</div>
-                <div class="hw-detail">CPU {{hw.cpuFreq}} MHz · RAM {{fmtBytes(hw.ramTotal)}}</div>
-              </div>
+      <h2 class="sys-section-title">{{t('sys_hardware_title')}}</h2>
+      <div class="card">
+        <div v-if="hw.loading" class="spinner"><div></div><div></div><div></div></div>
+        <div v-else-if="hw.error" class="error-msg">{{hw.error}}</div>
+        <template v-else>
+          <div class="hw-item">
+            <span class="hw-icon"><bird-icon name="cpu" :size="16"></bird-icon></span>
+            <div class="hw-info">
+              <div class="hw-name">{{hw.piModel || 'Raspberry Pi'}}</div>
+              <div class="hw-detail">{{hw.cpuFreq}} MHz · {{t('sys_ram')}} {{fmtBytes(hw.ramTotal)}}</div>
             </div>
-            <!-- Disks -->
-            <div v-for="d in hw.disks" :key="d.name" class="hw-item">
-              <span class="hw-icon"><bird-icon name="save" :size="16" ></bird-icon></span>
-              <div class="hw-info">
-                <div class="hw-name">{{d.model || d.name}}</div>
-                <div class="hw-detail">/dev/{{d.name}} · {{fmtBytes(d.size)}} · {{d.transport.toUpperCase()}}
-                  <span v-if="d.mounts.length"> · {{d.mounts.join(', ')}}</span>
-                </div>
-              </div>
-              <span class="hw-badge">{{d.transport}}</span>
+          </div>
+          <div v-for="m in hwMics" :key="m.id" class="hw-item" data-testid="sup-mic">
+            <span class="hw-icon"><bird-icon name="mic" :size="16"></bird-icon></span>
+            <div class="hw-info">
+              <div class="hw-name">{{m.name}}</div>
+              <div class="hw-detail">{{m.used ? t('sup_mic_detail', {ch: audio.channels, fmt: audio.format}) : m.shortName}}</div>
             </div>
-            <!-- Sound cards -->
-            <div v-for="sc in hw.soundCards" :key="sc.id" class="hw-item">
-              <span class="hw-icon"><bird-icon name="mic" :size="16" ></bird-icon></span>
-              <div class="hw-info">
-                <div class="hw-name">{{sc.name}}</div>
-                <div class="hw-detail">Card #{{sc.id}} · {{sc.shortName}}</div>
-              </div>
+            <span v-if="m.used" class="hw-badge sup-badge-ok">{{t('sup_mic_used')}}</span>
+          </div>
+          <div v-for="d in hwDisks" :key="d.name" class="hw-item" data-testid="sup-disk">
+            <span class="hw-icon"><bird-icon name="save" :size="16"></bird-icon></span>
+            <div class="hw-info">
+              <div class="hw-name">{{d.model || d.name}}</div>
+              <div class="hw-detail">{{fmtBytes(d.size)}} · {{d.transport.toUpperCase()}} · /dev/{{d.name}}</div>
             </div>
-            <!-- USB devices -->
-            <div v-for="u in hw.usbDevices" :key="u.id" class="hw-item">
-              <span class="hw-icon"><bird-icon name="plug" :size="16" ></bird-icon></span>
-              <div class="hw-info">
-                <div class="hw-name">{{u.name}}</div>
-                <div class="hw-detail">{{u.id}} · Bus {{u.bus}}</div>
-              </div>
+            <span v-if="d.system" class="hw-badge">{{t('sup_disk_system')}}</span>
+          </div>
+          <div v-for="u in hwUsb" :key="u.id + u.bus" class="hw-item">
+            <span class="hw-icon"><bird-icon name="plug" :size="16"></bird-icon></span>
+            <div class="hw-info">
+              <div class="hw-name">{{u.name}}</div>
+              <div class="hw-detail">USB {{u.id}}</div>
             </div>
-
-            <!-- Audio capture configuration : sous-bloc interne (fusion de l'ex card Audio) -->
-            <div class="hw-audio-block" v-if="!audio.loading && !audio.error">
-              <div class="hw-audio-title">{{t('sys_audio_title')}}</div>
-              <div class="hw-audio-grid">
-                <span><span class="hw-audio-lbl">{{t('sys_rec_card')}}</span> {{audio.card || '—'}}</span>
-                <span><span class="hw-audio-lbl">{{t('sys_channels')}}</span> {{audio.channels || '—'}}</span>
-                <span><span class="hw-audio-lbl">{{t('sys_format')}}</span> {{audio.format || '—'}}</span>
-              </div>
-            </div>
-          </template>
-        </div>
-
+          </div>
+        </template>
+      </div>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════
-         TAB 2: MODEL
-         ════════════════════════════════════════════════════════════ -->
+    <!-- ════ DETECTION (the model at work; bird statistics live on their own pages) ════ -->
     <div v-if="activeTab==='model'">
-
-      <!-- Model Performance Monitor -->
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
-          <div class="card-title" style="margin:0;">&#129302; {{t('mod_title')}}</div>
+        <div class="sup-card-head">
+          <div class="card-title">{{t('sup_det_title')}}</div>
           <div class="fp-quick-btns">
-            <button v-for="p in modPeriods" :key="p.val"
+            <button v-for="p in modPeriods" :key="p.val" type="button"
                     class="fp-quick-btn" :class="{active:modPeriod===p.val}"
                     @click="modPeriod=p.val;loadModelMonitor()">{{p.label}}</button>
           </div>
         </div>
-
         <div v-if="mod.loading" class="spinner"><div></div><div></div><div></div></div>
         <div v-else-if="mod.error" class="error-msg">{{mod.error}}</div>
         <template v-else>
-          <!-- Model name badge -->
-          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;">
-            <span style="font-size:.75rem;color:var(--text-muted);">{{t('mod_current')}} :</span>
-            <span style="font-size:.8rem;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);
-                         padding:.2rem .6rem;border-radius:.3rem;">
-              {{mod.modelLabel}}
-            </span>
-          </div>
-
-          <!-- KPIs row -->
-          <div class="kpi-grid">
+          <p class="sup-muted">{{t('mod_current')}} : <strong class="sup-accent">{{mod.modelLabel}}</strong></p>
+          <div class="kpi-grid sup-kpis">
             <div class="kpi-card">
-              <div class="kpi-value">{{mod.totalDet?.toLocaleString() || '0'}}</div>
+              <div class="kpi-value">{{(mod.totalDet || 0).toLocaleString(lang)}}</div>
               <div class="kpi-label">{{t('mod_detections')}}</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-value amber">{{mod.uniqueSpecies || '0'}}</div>
-              <div class="kpi-label">{{t('mod_species')}}</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-value blue">{{mod.avgConf}}%</div>
+              <div class="kpi-value blue">{{mod.avgConf}} %</div>
               <div class="kpi-label">{{t('mod_confidence')}}</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-value" style="color:var(--info);">{{mod.ratePerHour}}<span style="font-size:.6em;color:var(--text-muted);">{{t('mod_per_hour')}}</span></div>
+              <div class="kpi-value">{{mod.ratePerHour}}<span class="sup-unit">{{t('mod_per_hour')}}</span></div>
               <div class="kpi-label">{{t('mod_rate')}}</div>
             </div>
           </div>
-
-          <!-- Two columns: confidence distribution + top species -->
           <div class="grid-2">
-            <!-- Confidence distribution -->
             <div>
-              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:.5rem;">
-                {{t('mod_conf_dist')}}
-              </div>
-              <div class="chart-wrap" style="max-height:180px;"><canvas ref="canvasModConf"></canvas></div>
+              <h3 class="sup-sub">{{t('mod_conf_dist')}}</h3>
+              <div class="chart-wrap sup-chart"><canvas ref="canvasModConf"></canvas></div>
+              <p class="bkp-hint">{{t('sup_conf_hint', {th: analysis.confidenceThreshold})}}</p>
             </div>
-
-            <!-- Top species -->
-            <div>
-              <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:.5rem;">
-                {{t('mod_top_species')}}
-              </div>
-              <div v-if="!mod.topSpecies.length" class="error-msg" style="font-size:.8rem;">{{t('mod_no_data')}}</div>
-              <div v-else>
-                <div v-for="(sp, i) in mod.topSpecies" :key="sp.name"
-                     style="display:flex;align-items:center;gap:.4rem;margin-bottom:.3rem;">
-                  <div style="font-size:.68rem;color:var(--text-faint);min-width:16px;text-align:right;font-family:monospace;">{{i+1}}</div>
-                  <div style="flex:1;min-width:0;">
-                    <div style="font-size:.78rem;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      {{sp.name}}
-                    </div>
-                    <div style="height:3px;background:var(--bg-card2);border-radius:2px;margin-top:2px;">
-                      <div :style="{height:'100%',width:sp.pct+'%',background:'var(--accent)',borderRadius:'2px',transition:'width .4s'}"></div>
-                    </div>
-                  </div>
-                  <div style="font-size:.72rem;color:var(--accent);min-width:32px;text-align:right;font-family:monospace;">
-                    {{sp.count}}
-                  </div>
+            <div data-testid="sup-night">
+              <h3 class="sup-sub">{{t('sup_night_title')}} <span class="cmp-badge" :class="mod.night.length > 5 ? 'cmp-badge-err' : 'cmp-badge-ok'">{{mod.nightTotal}}</span></h3>
+              <p class="bkp-hint">{{t('sup_night_hint')}}</p>
+              <div v-if="!mod.night.length" class="sup-muted">{{t('cmp_none')}}</div>
+              <div v-else class="cmp-species-list sup-scroll">
+                <div v-for="d in mod.night" :key="d.date+d.time+d.species" class="cmp-sp-row">
+                  <span class="sup-mono">{{fmtDate(d.date)}} {{d.time.slice(0,5)}}</span>
+                  <span class="cmp-sp-name">{{d.species}}</span>
+                  <span class="cmp-sp-count">{{d.conf}} %</span>
                 </div>
               </div>
+              <a href="review.html" class="sup-link">{{t('sup_to_review')}} &#8594;</a>
             </div>
-          </div>
-
-          <!-- Daily trend sparkline -->
-          <div style="margin-top:1rem;">
-            <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:.5rem;">
-              {{t('mod_trend')}} — {{t('mod_detections')}} & {{t('mod_species')}}
-            </div>
-            <div class="chart-wrap" style="max-height:160px;"><canvas ref="canvasModTrend"></canvas></div>
           </div>
         </template>
       </div>
 
-      <!-- Model Comparison -->
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
-          <div class="card-title" style="margin:0;">&#128260; {{t('cmp_title')}}</div>
-          <div style="display:flex;align-items:center;gap:.5rem;">
-            <label style="font-size:.72rem;color:var(--text-muted);">{{t('cmp_split_date')}}</label>
-            <input type="date" v-model="cmpDate" @change="loadModelCompare()" class="cmp-date-input">
-          </div>
+        <div class="card-title">{{t('sup_elsewhere')}}</div>
+        <div class="sup-links">
+          <a href="stats.html" class="sup-link-card"><bird-icon name="trending-up" :size="18"></bird-icon><span><strong>{{t('nav_stats')}}</strong><small>{{t('sup_to_stats')}}</small></span></a>
+          <a href="stats.html?tab=models" class="sup-link-card"><bird-icon name="cpu" :size="18"></bird-icon><span><strong>{{t('nav_models')}}</strong><small>{{t('sup_to_models')}}</small></span></a>
+          <a href="quality.html" class="sup-link-card"><bird-icon name="shield-check" :size="18"></bird-icon><span><strong>{{t('quality_title')}}</strong><small>{{t('sup_to_quality')}}</small></span></a>
+          <a href="rarities.html" class="sup-link-card"><bird-icon name="gem" :size="18"></bird-icon><span><strong>{{t('rare_species')}}</strong><small>{{t('sup_to_rare')}}</small></span></a>
         </div>
+      </div>
 
+      <!-- Before/after a date: only here, so kept, but closed until asked for. -->
+      <details class="card sup-more" data-testid="sup-compare" @toggle="onCompareToggle">
+        <summary class="card-title">{{t('cmp_title')}} <span class="sup-faint">{{t('sup_cmp_why')}}</span></summary>
+        <div class="sup-card-head">
+          <span></span>
+          <label class="sup-muted">{{t('cmp_split_date')}} <input type="date" v-model="cmpDate" @change="loadModelCompare()" class="cmp-date-input"></label>
+        </div>
         <div v-if="cmp.loading" class="spinner"><div></div><div></div><div></div></div>
         <div v-else-if="cmp.error" class="error-msg">{{cmp.error}}</div>
         <template v-else>
-          <!-- Side-by-side KPIs -->
           <div class="cmp-grid">
-            <div class="cmp-col">
-              <div class="cmp-header cmp-before">{{t('cmp_before')}} <span class="cmp-dates">{{cmp.beforeRange}}</span></div>
+            <div v-for="side in ['before','after']" :key="side" class="cmp-col">
+              <div class="cmp-header" :class="'cmp-' + side">{{t('cmp_' + side)}} <span class="cmp-dates">{{side === 'before' ? cmp.beforeRange : cmp.afterRange}}</span></div>
               <div class="cmp-kpis">
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.before.totalDet?.toLocaleString() || '0'}}</div>
-                  <div class="cmp-kpi-lbl">{{t('mod_detections')}}</div>
-                </div>
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.before.detPerDay}}<small>{{t('cmp_per_day')}}</small></div>
-                  <div class="cmp-kpi-lbl">{{t('cmp_det_day')}}</div>
-                </div>
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.before.species}}</div>
-                  <div class="cmp-kpi-lbl">{{t('mod_species')}}</div>
-                </div>
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.before.avgConf}}%</div>
-                  <div class="cmp-kpi-lbl">{{t('mod_confidence')}}</div>
-                </div>
-              </div>
-            </div>
-            <div class="cmp-col">
-              <div class="cmp-header cmp-after">{{t('cmp_after')}} <span class="cmp-dates">{{cmp.afterRange}}</span></div>
-              <div class="cmp-kpis">
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.after.totalDet?.toLocaleString() || '0'}}</div>
-                  <div class="cmp-kpi-lbl">{{t('mod_detections')}}</div>
-                </div>
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.after.detPerDay}}<small>{{t('cmp_per_day')}}</small></div>
-                  <div class="cmp-kpi-lbl">{{t('cmp_det_day')}}
-                    <span :class="cmp.detDayDelta>0?'cmp-up':'cmp-down'" v-if="cmp.detDayDelta!==0">
-                      {{cmp.detDayDelta>0?'&#8593;':'&#8595;'}}{{Math.abs(cmp.detDayDelta)}}%
-                    </span>
-                  </div>
-                </div>
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.after.species}}</div>
-                  <div class="cmp-kpi-lbl">{{t('mod_species')}}
-                    <span :class="cmp.speciesDelta>=0?'cmp-up':'cmp-down'" v-if="cmp.speciesDelta!==0">
-                      {{cmp.speciesDelta>0?'+':''}}{{cmp.speciesDelta}}
-                    </span>
-                  </div>
-                </div>
-                <div class="cmp-kpi">
-                  <div class="cmp-kpi-val">{{cmp.after.avgConf}}%</div>
-                  <div class="cmp-kpi-lbl">{{t('mod_confidence')}}
-                    <span :class="cmp.confDelta>=0?'cmp-up':'cmp-down'" v-if="cmp.confDelta!==0">
-                      {{cmp.confDelta>0?'+':''}}{{cmp.confDelta}}
-                    </span>
-                  </div>
-                </div>
+                <div class="cmp-kpi"><div class="cmp-kpi-val">{{(cmp[side].totalDet || 0).toLocaleString(lang)}}</div><div class="cmp-kpi-lbl">{{t('mod_detections')}}</div></div>
+                <div class="cmp-kpi"><div class="cmp-kpi-val">{{cmp[side].detPerDay}}<small>{{t('cmp_per_day')}}</small></div>
+                  <div class="cmp-kpi-lbl">{{t('cmp_det_day')}} <span v-if="side==='after' && cmp.detDayDelta" :class="cmp.detDayDelta>0?'cmp-up':'cmp-down'">{{cmp.detDayDelta>0?'+':''}}{{cmp.detDayDelta}} %</span></div></div>
+                <div class="cmp-kpi"><div class="cmp-kpi-val">{{cmp[side].species}}</div>
+                  <div class="cmp-kpi-lbl">{{t('mod_species')}} <span v-if="side==='after' && cmp.speciesDelta" :class="cmp.speciesDelta>0?'cmp-up':'cmp-down'">{{cmp.speciesDelta>0?'+':''}}{{cmp.speciesDelta}}</span></div></div>
+                <div class="cmp-kpi"><div class="cmp-kpi-val">{{cmp[side].avgConf}} %</div>
+                  <div class="cmp-kpi-lbl">{{t('mod_confidence')}} <span v-if="side==='after' && cmp.confDelta" :class="cmp.confDelta>0?'cmp-up':'cmp-down'">{{cmp.confDelta>0?'+':''}}{{cmp.confDelta}}</span></div></div>
               </div>
             </div>
           </div>
-
-          <!-- Species gained / lost -->
-          <div class="grid-2" style="margin-top:1rem;">
-            <div>
-              <div class="cmp-section-title" style="color:var(--accent);">
-                &#9989; {{t('cmp_species_gained')}} <span class="cmp-badge cmp-badge-ok">{{cmp.gained.length}}</span>
-              </div>
-              <div v-if="!cmp.gained.length" style="font-size:.78rem;color:var(--text-faint);padding:.3rem 0;">{{t('cmp_none')}}</div>
-              <div v-else class="cmp-species-list">
-                <div v-for="sp in cmp.gained" :key="sp.name" class="cmp-sp-row">
+          <div class="grid-2 sup-gap">
+            <div v-for="g in [['gained', cmp.gained, 'cmp-badge-ok'], ['lost', cmp.lost, 'cmp-badge-err']]" :key="g[0]">
+              <h3 class="sup-sub">{{t('cmp_species_' + g[0])}} <span class="cmp-badge" :class="g[2]">{{g[1].length}}</span></h3>
+              <div v-if="!g[1].length" class="sup-muted">{{t('cmp_none')}}</div>
+              <div v-else class="cmp-species-list sup-scroll">
+                <div v-for="sp in g[1]" :key="sp.name" class="cmp-sp-row">
                   <span class="cmp-sp-name">{{sp.name}}</span>
-                  <span class="cmp-sp-count">{{sp.count}}&#215; <span style="color:var(--text-faint);">({{sp.conf}}%)</span></span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <div class="cmp-section-title" style="color:var(--danger);">
-                &#10060; {{t('cmp_species_lost')}} <span class="cmp-badge cmp-badge-err">{{cmp.lost.length}}</span>
-              </div>
-              <div v-if="!cmp.lost.length" style="font-size:.78rem;color:var(--text-faint);padding:.3rem 0;">{{t('cmp_none')}}</div>
-              <div v-else class="cmp-species-list">
-                <div v-for="sp in cmp.lost" :key="sp.name" class="cmp-sp-row">
-                  <span class="cmp-sp-name">{{sp.name}}</span>
-                  <span class="cmp-sp-count" style="color:var(--text-faint);">{{sp.count}}&#215; <span>({{sp.conf}}%)</span></span>
+                  <span class="cmp-sp-count">{{sp.count}}&#215; <span class="sup-faint">({{sp.conf}} %)</span></span>
                 </div>
               </div>
             </div>
           </div>
-
-          <!-- Per-species comparison table -->
-          <div style="margin-top:1rem;">
-            <div class="cmp-section-title">&#128202; {{t('cmp_species_detail')}}</div>
-            <div class="cmp-table-wrap">
-              <table class="cmp-table">
-                <thead>
-                  <tr>
-                    <th style="text-align:left;">{{t('species_name')}}</th>
-                    <th>{{t('cmp_before')}}</th>
-                    <th>{{t('cmp_after')}}</th>
-                    <th>{{t('cmp_change')}}</th>
-                    <th>{{t('mod_confidence')}}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="sp in cmp.speciesTable" :key="sp.sci">
-                    <td style="text-align:left;">
-                      <div style="font-size:.78rem;">{{sp.name}}</div>
-                      <div style="font-size:.65rem;color:var(--text-faint);font-style:italic;">{{sp.sci}}</div>
-                    </td>
-                    <td>{{sp.beforeCount || '—'}}</td>
-                    <td>{{sp.afterCount || '—'}}</td>
-                    <td>
-                      <span v-if="sp.beforeCount===0" class="cmp-up" style="font-weight:600;">NEW</span>
-                      <span v-else-if="sp.afterCount===0" class="cmp-down" style="font-weight:600;">LOST</span>
-                      <span v-else :class="sp.delta>=0?'cmp-up':'cmp-down'">
-                        {{sp.delta>0?'&#8593;':'&#8595;'}}{{Math.abs(sp.delta)}}%
-                      </span>
-                    </td>
-                    <td>
-                      <span style="color:var(--text-faint);">{{sp.beforeConf || '—'}}</span>
-                      &#8594;
-                      <span :style="{color: sp.afterConf >= sp.beforeConf ? 'var(--accent)' : 'var(--danger)'}">{{sp.afterConf || '—'}}</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Nocturnal detections -->
-          <div style="margin-top:1rem;">
-            <div class="cmp-section-title">
-              &#127769; {{t('cmp_nocturnal')}} <span style="font-weight:400;color:var(--text-faint);">({{t('cmp_nocturnal_sub')}})</span>
-              <span class="cmp-badge" :class="cmp.nocturnal.length>5?'cmp-badge-err':'cmp-badge-ok'">{{cmp.nocturnal.length}}</span>
-            </div>
-            <div v-if="!cmp.nocturnal.length" style="font-size:.78rem;color:var(--text-faint);padding:.3rem 0;">{{t('cmp_none')}}</div>
-            <div v-else class="cmp-species-list" style="max-height:180px;overflow-y:auto;">
-              <div v-for="d in cmp.nocturnal" :key="d.date+d.time" class="cmp-sp-row">
-                <span style="font-size:.7rem;color:var(--text-faint);min-width:95px;font-family:monospace;">
-                  {{d.date}} {{d.time}}
-                </span>
-                <span class="cmp-sp-name">{{d.species}}</span>
-                <span class="cmp-sp-count">{{d.conf}}%</span>
-              </div>
-            </div>
+          <h3 class="sup-sub sup-gap">{{t('cmp_species_detail')}}</h3>
+          <div class="cmp-table-wrap">
+            <table class="cmp-table">
+              <thead><tr><th class="sup-left">{{t('species_name')}}</th><th>{{t('cmp_before')}}</th><th>{{t('cmp_after')}}</th><th>{{t('cmp_change')}}</th><th>{{t('mod_confidence')}}</th></tr></thead>
+              <tbody>
+                <tr v-for="sp in cmp.speciesTable" :key="sp.sci">
+                  <td class="sup-left"><div>{{sp.name}}</div><div class="sup-sci">{{sp.sci}}</div></td>
+                  <td>{{sp.beforeCount || '—'}}</td>
+                  <td>{{sp.afterCount || '—'}}</td>
+                  <td>
+                    <span v-if="sp.beforeCount===0" class="cmp-up">{{t('sup_new')}}</span>
+                    <span v-else-if="sp.afterCount===0" class="cmp-down">{{t('sup_gone')}}</span>
+                    <span v-else :class="sp.delta>=0?'cmp-up':'cmp-down'">{{sp.delta>0?'+':''}}{{sp.delta}} %</span>
+                  </td>
+                  <td><span class="sup-faint">{{sp.beforeConf || '—'}}</span> &#8594; <span :class="sp.afterConf >= sp.beforeConf ? 'cmp-up' : 'cmp-down'">{{sp.afterConf || '—'}}</span></td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </template>
-      </div>
-
+      </details>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════
-         TAB 3: DATA
-         ════════════════════════════════════════════════════════════ -->
+    <!-- ════ DATA ════ -->
     <div v-if="activeTab==='data'">
-
       <div class="grid-2">
-
-        <!-- Database Status -->
         <div class="card">
           <div class="card-title">{{t('db_status')}}</div>
           <div v-if="db.loading" class="spinner"><div></div><div></div><div></div></div>
           <div v-else-if="db.error" class="error-msg">{{db.error}}</div>
           <template v-else>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_dets_kept')}}</span>
-              <span class="sys-value">{{db.total ? db.total.toLocaleString() : '—'}}</span>
-            </div>
-            <div v-if="db.rejected != null" class="sys-row">
-              <span class="sys-label">{{t('sys_dets_rejected')}}</span>
-              <span class="sys-value">{{db.rejected.toLocaleString()}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_species_distinct')}}</span>
-              <span class="sys-value">{{db.species}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_days_recorded')}}</span>
-              <span class="sys-value">{{db.days}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('db_first')}}</span>
-              <span class="sys-value">{{fmtDate(db.first)}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('db_last')}}</span>
-              <span class="sys-value">{{fmtDate(db.last)}}</span>
-            </div>
-            <div class="sys-row">
-              <span class="sys-label">{{t('sys_conf_range')}}</span>
-              <span class="sys-value">{{db.avgConf}}% / {{db.minConf}}% / {{db.maxConf}}%</span>
-            </div>
+            <div class="sys-row"><span class="sys-label">{{t('sys_dets_kept')}}</span><span class="sys-value">{{db.total ? db.total.toLocaleString(lang) : '—'}}</span></div>
+            <div v-if="db.rejected != null" class="sys-row"><span class="sys-label">{{t('sys_dets_rejected')}}</span><span class="sys-value">{{db.rejected.toLocaleString(lang)}}</span></div>
+            <div class="sys-row"><span class="sys-label">{{t('sys_species_distinct')}}</span><span class="sys-value">{{db.species}}</span></div>
+            <div class="sys-row"><span class="sys-label">{{t('sys_days_recorded')}}</span><span class="sys-value">{{db.days}}</span></div>
+            <div class="sys-row"><span class="sys-label">{{t('db_first')}}</span><span class="sys-value">{{fmtDate(db.first)}}</span></div>
+            <div class="sys-row"><span class="sys-label">{{t('db_last')}}</span><span class="sys-value">{{fmtDate(db.last)}}</span></div>
+            <div class="sys-row"><span class="sys-label">{{t('sys_conf_range')}}</span><span class="sys-value">{{db.avgConf}} % / {{db.minConf}} % / {{db.maxConf}} %</span></div>
+            <a href="settings.html#database" class="sup-link">{{t('sup_db_settings')}} &#8594;</a>
           </template>
         </div>
-
-        <!-- Data Gaps -->
-        <div class="card">
-          <div class="card-title">{{t('sys_gaps_title', {n:1})}}</div>
+        <div class="card" data-testid="sup-gaps">
+          <div class="card-title">{{t('sup_gaps_title')}}</div>
           <div v-if="gaps.loading" class="spinner"><div></div><div></div><div></div></div>
           <div v-else-if="gaps.error" class="error-msg">{{gaps.error}}</div>
-          <p v-else-if="!gaps.list.length"
-             style="color:var(--accent);font-size:.85rem;padding:.5rem 0;">
-            {{t('sys_no_gap_full')}}
-          </p>
+          <p v-else-if="!gaps.list.length" class="nt-ok">{{t('sup_no_gap')}}</p>
           <template v-else>
-            <p style="font-size:.75rem;color:var(--text-muted);margin-bottom:.5rem;">
-              {{t('sys_gaps_found', {n: gaps.total})}}
-            </p>
+            <p class="bkp-hint">{{t('sup_gaps_found', {n: gaps.total})}}</p>
             <div v-for="g in gaps.list" :key="g.from" class="gap-item">
               <span class="gap-date">{{fmtDate(g.from)}} &#8594; {{fmtDate(g.to)}}</span>
-              <span class="gap-days"> — {{t('sys_gap_missing', {n: g.days})}}</span>
+              <span class="gap-days"> · {{t('sys_gap_missing', {n: g.days})}}</span>
             </div>
           </template>
         </div>
-
       </div>
-
       <div class="card">
-        <div class="card-title">{{t('sys_activity_30d')}}</div>
-        <div class="chart-wrap"><canvas ref="canvasActivity"></canvas></div>
+        <div class="sup-links">
+          <a href="stats.html" class="sup-link-card"><bird-icon name="trending-up" :size="18"></bird-icon><span><strong>{{t('nav_stats')}}</strong><small>{{t('sup_to_activity')}}</small></span></a>
+        </div>
       </div>
-
-      <div class="card">
-        <div class="card-title">{{t('sys_hourly_distrib')}}</div>
-        <div class="chart-wrap"><canvas ref="canvasHourly"></canvas></div>
-      </div>
-
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════
-         TAB 4: EXTERNAL
-         ════════════════════════════════════════════════════════════ -->
+    <!-- ════ EXTERNAL SERVICES ════ -->
     <div v-if="activeTab==='external'">
-
-      <!-- Local Rare Species -->
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem;">
-          <div class="card-title" style="margin:0;">&#128142; {{t('rare_species')}}</div>
-          <span style="font-size:.72rem;color:var(--text-faint);">&#8804;5 {{t('audio_max_det')}}</span>
+      <div class="card" data-testid="sup-bw">
+        <div class="sup-card-head">
+          <div class="card-title">BirdWeather<template v-if="bw.stationId"> · {{t('sup_station_n', {n: bw.stationId})}}</template></div>
+          <a v-if="bw.stationId" :href="'https://app.birdweather.com/stations/'+bw.stationId" target="_blank" rel="noopener noreferrer" class="sup-link">{{t('bw_see_on')}} &#8599;</a>
         </div>
-        <div v-if="rareLocal.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="!rareLocal.rows.length" class="hint-empty"><bird-icon name="gem" :size="24"></bird-icon><div>{{t('no_rarities_detected')}}</div></div>
-        <div v-else>
-          <div v-for="r in rareLocal.rows" :key="r.Com_Name" class="det-item"
-               style="cursor:pointer;gap:.5rem;border-left:2px solid var(--danger);padding-left:.5rem;"
-               @click="navigateTo('rarities.html')">
-            <div style="font-size:1.1rem;">{{r.n===1?'&#128142;':r.n<=3?'&#128310;':'&#128313;'}}</div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-size:.85rem;font-weight:600;color:var(--text-main);">{{spName(r.Com_Name, r.sci)}}</div>
-              <div style="font-size:.72rem;color:var(--text-muted);font-style:italic;">{{r.sci}}</div>
-            </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <span class="conf-badge conf-high" style="font-size:.7rem;">{{r.n}}&#215;</span>
-              <div style="font-size:.68rem;color:var(--text-faint);margin-top:.15rem;">{{fmtDate(r.last_date)}}</div>
-            </div>
-          </div>
-          <div style="text-align:right;margin-top:.5rem;">
-            <a href="rarities.html" class="btn btn-secondary" style="font-size:.75rem;padding:.25rem .6rem;">
-              {{t('all_rarities')}} &#8594;
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- eBird Notable Observations -->
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem;flex-wrap:wrap;gap:.5rem;">
-          <div class="card-title" style="margin:0;">&#127757; {{t('ebird_notable_title')}}</div>
-          <div style="display:flex;align-items:center;gap:.5rem;">
-            <span v-if="ebird.fetchedAt" style="font-size:.68rem;color:var(--text-faint);">
-              {{t('updated_at')}} {{ebird.fetchedAt}}
-            </span>
-            <span v-if="!ebird.hasKey"
-                  style="font-size:.72rem;color:var(--warning);background:color-mix(in srgb,var(--warning) 10%,transparent);
-                         padding:.15rem .45rem;border-radius:6px;border:1px solid color-mix(in srgb,var(--warning) 30%,transparent);">
-              &#9888; {{t('ebird_api_missing')}}
-            </span>
-          </div>
-        </div>
-
-        <!-- No API key -->
-        <div v-if="!ebird.hasKey" style="font-size:.82rem;color:var(--text-muted);line-height:1.6;">
-          {{t('ebird_enable_text')}}
-          <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">ebird.org/api/keygen</a>
-          {{t('ebird_then_configure')}} <a href="settings.html#station" style="color:var(--accent);">{{t('set_open_station')}}</a>.
-        </div>
-
-        <!-- Loading -->
-        <div v-else-if="ebird.loading" class="spinner"><div></div><div></div><div></div></div>
-
-        <!-- Error -->
-        <div v-else-if="ebird.error" class="error-msg">{{ebird.error}}</div>
-
-        <!-- Results -->
-        <div v-else-if="!ebird.obs.length" class="error-msg">
-          {{t('ebird_no_notable')}}
-        </div>
-        <div v-else>
-          <div v-for="obs in ebird.obs" :key="obs.subId" class="det-item"
-               style="gap:.5rem;cursor:pointer;" @click="openUrl(obs.obsUrl)">
-            <div style="font-size:1rem;flex-shrink:0;" :title="obs.localMatch?t('detected_locally'):t('not_detected_locally')">
-              {{obs.localMatch ? '&#9989;' : '&#128065;'}}
-            </div>
-            <div style="flex:1;min-width:0;">
-              <div style="font-size:.85rem;font-weight:600;color:var(--text-main);
-                          white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                {{spName(obs.comName, obs.sciName)}}
-              </div>
-              <div style="font-size:.72rem;color:var(--text-muted);">
-                &#128205; {{obs.locName}}
-              </div>
-            </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <div style="font-size:.78rem;color:var(--text-muted);">&#215;{{obs.howMany}}</div>
-              <div style="font-size:.68rem;color:var(--text-faint);">{{obs.obsDt}}</div>
-            </div>
-          </div>
-          <div style="text-align:right;margin-top:.5rem;">
-            <a :href="`https://ebird.org/region/${ebird.region}/recent-notable`" target="_blank" rel="noopener noreferrer"
-               class="btn btn-secondary" style="font-size:.75rem;padding:.25rem .6rem;">
-              {{t('ebird_see_on')}} &#8594;
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- BirdWeather Station -->
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
-          <div style="display:flex;align-items:center;gap:.6rem;">
-            <img src="https://app.birdweather.com/favicon.ico" style="width:20px;height:20px;border-radius:4px;" alt="">
-            <div class="card-title" style="margin:0;">BirdWeather<template v-if="bw.stationId"> — Station #{{bw.stationId}}</template></div>
-          </div>
-          <div style="display:flex;align-items:center;gap:.5rem;">
-            <div class="fp-quick-btns" v-if="bw.hasStation">
-              <button v-for="p in bwPeriods" :key="p.val"
-                      class="fp-quick-btn" :class="{active:bwPeriod===p.val}"
-                      @click="bwPeriod=p.val;loadBirdWeather()">{{p.label}}</button>
-            </div>
-            <a v-if="bw.stationId" :href="'https://app.birdweather.com/stations/'+bw.stationId"
-               target="_blank" rel="noopener noreferrer" class="btn btn-secondary"
-               style="font-size:.72rem;padding:.22rem .55rem;">{{t('bw_see_on')}} &#8599;</a>
-          </div>
-        </div>
-
-        <!-- Not configured -->
-        <div v-if="!bw.hasStation" style="font-size:.82rem;color:var(--text-muted);line-height:1.6;">
-          {{t('bw_add_in')}} <a href="settings.html#station" style="color:var(--accent);">{{t('set_open_station')}}</a>.
-        </div>
-
-        <!-- Loading -->
+        <p v-if="!bw.hasStation && !bw.loading" class="sup-muted">{{t('bw_add_in')}} <a href="settings.html#station" class="sup-link">{{t('set_open_station')}}</a>.</p>
         <div v-else-if="bw.loading" class="spinner"><div></div><div></div><div></div></div>
-
-        <!-- Error -->
         <div v-else-if="bw.error" class="error-msg">{{bw.error}}</div>
-
-        <!-- Data -->
-        <div v-else>
-          <!-- KPIs BirdWeather -->
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-value">{{bw.stats.detections?.toLocaleString() || '—'}}</div>
-              <div class="kpi-label">{{t('detections')}}</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-value amber">{{bw.stats.species_count || '—'}}</div>
-              <div class="kpi-label">{{t('species')}}</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-value blue">{{bw.species.length || '—'}}</div>
-              <div class="kpi-label">{{t('top_species')}}</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-value" style="font-size:.85rem;">{{spName(bw.stats.top_species?.commonName, bw.stats.top_species?.scientificName) || '—'}}</div>
-              <div class="kpi-label">{{t('top_species')}} #1</div>
-            </div>
+        <template v-else>
+          <p class="sup-dot-val"><span class="status-dot dot-ok"></span>{{t('sup_bw_ok')}}</p>
+          <div class="kpi-grid sup-kpis">
+            <div class="kpi-card"><div class="kpi-value">{{(bw.stats.detections || 0).toLocaleString(lang)}}</div><div class="kpi-label">{{t('sup_bw_today_dets')}}</div></div>
+            <div class="kpi-card"><div class="kpi-value amber">{{bw.stats.species_count || 0}}</div><div class="kpi-label">{{t('sup_bw_today_species')}}</div></div>
           </div>
-
-          <!-- Top species BirdWeather -->
-          <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:.5rem;">
-            {{t('top_detected')}}
-          </div>
-          <div v-if="!bw.species.length" class="hint-empty"><bird-icon name="search" :size="24"></bird-icon><div>{{t('no_data')}}</div></div>
-          <div v-else>
-            <div v-for="(sp, i) in bw.species.slice(0,10)" :key="sp.id || i"
-                 style="display:flex;align-items:center;gap:.55rem;margin-bottom:.35rem;">
-              <div style="font-size:.7rem;color:var(--text-faint);min-width:18px;text-align:right;font-family:monospace;">{{i+1}}</div>
-              <img loading="lazy" v-if="sp.thumbnailUrl" :src="sp.thumbnailUrl"
-                   style="width:28px;height:28px;border-radius:4px;object-fit:cover;flex-shrink:0;"
-                   :alt="spName(sp.commonName, sp.scientificName)" @error="sp.thumbnailUrl=null">
-              <div v-else style="width:28px;height:28px;border-radius:4px;background:var(--bg-card2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;">&#128038;</div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:.82rem;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                  {{spName(sp.commonName, sp.scientificName) || '—'}}
-                </div>
-                <div style="height:3px;background:var(--bg-card2);border-radius:2px;margin-top:3px;">
-                  <div :style="{height:'100%',width:Math.round((sp.detections?.total||0)/bw.species[0].detections?.total*100)+'%',background:'var(--accent)',borderRadius:'2px',transition:'width .4s'}"></div>
-                </div>
-              </div>
-              <div style="font-size:.78rem;color:var(--accent);min-width:36px;text-align:right;font-family:monospace;">
-                {{sp.detections?.total || 0}}
-              </div>
-            </div>
-          </div>
-        </div>
+        </template>
       </div>
 
+      <div class="card" data-testid="sup-ebird">
+        <div class="sup-card-head">
+          <div class="card-title">{{t('ebird_notable_title')}}</div>
+          <span v-if="ebird.fetchedAt" class="sup-faint">{{t('updated_at')}} {{ebird.fetchedAt}}</span>
+        </div>
+        <p v-if="!ebird.hasKey" class="sup-muted">
+          {{t('ebird_enable_text')}}
+          <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" class="sup-link">ebird.org/api/keygen</a>
+          {{t('ebird_then_configure')}} <a href="settings.html#station" class="sup-link">{{t('set_open_station')}}</a>.
+        </p>
+        <div v-else-if="ebird.loading" class="spinner"><div></div><div></div><div></div></div>
+        <div v-else-if="ebird.error" class="error-msg">{{ebird.error}}</div>
+        <p v-else-if="!ebird.obs.length" class="sup-muted">{{t('ebird_no_notable')}}</p>
+        <template v-else>
+          <p class="bkp-hint">{{t('sup_ebird_hint')}}</p>
+          <a v-for="obs in ebirdShown" :key="obs.subId + obs.sciName" :href="obs.obsUrl" target="_blank" rel="noopener noreferrer" class="det-item sup-ebird-row">
+            <bird-icon :name="obs.localMatch ? 'check-circle' : 'eye'" :size="16" :class="obs.localMatch ? 'sup-accent' : 'sup-faint'"
+                       :title="obs.localMatch ? t('detected_locally') : t('not_detected_locally')"></bird-icon>
+            <span class="sup-ebird-main">
+              <span class="sup-ebird-name">{{spName(obs.comName, obs.sciName)}}</span>
+              <span class="sup-ebird-place">{{obs.locName}}</span>
+            </span>
+            <span class="sup-ebird-side"><span>&#215;{{obs.howMany || 1}}</span><span class="sup-faint">{{obs.obsDt}}</span></span>
+          </a>
+          <div class="sup-card-foot">
+            <button v-if="ebird.obs.length > 8" type="button" class="btn btn-secondary" @click="ebirdAll = !ebirdAll">{{ebirdAll ? t('sup_show_less') : t('sup_show_all', {n: ebird.obs.length})}}</button>
+            <a :href="`https://ebird.org/region/${ebird.region}/recent-notable`" target="_blank" rel="noopener noreferrer" class="sup-link">{{t('ebird_see_on')}} &#8599;</a>
+          </div>
+        </template>
+      </div>
     </div>
 
     <!-- ── Service Detail Modal (Phase B 2026-04-27) ─────────────── -->
     <div v-if="svcModal" class="svc-modal-overlay" @click.self="closeSvcModal">
       <div class="svc-modal">
-        <button class="svc-modal-close" @click="closeSvcModal" aria-label="Close">&#x2715;</button>
+        <button class="svc-modal-close" @click="closeSvcModal" :aria-label="t('sup_close')">&#x2715;</button>
         <div class="svc-modal-status">
           <span class="status-dot" :class="svcDotClass(svcModalState)"></span>
-          <span class="svc-state-badge" :class="'svc-'+svcModalState">{{svcModalState}}</span>
+          <span class="svc-state-badge" :class="'svc-'+svcModalState">{{svcStateLabel(svcModalState)}}</span>
         </div>
         <h3 class="svc-modal-title">{{svcLabel(svcModal)}}</h3>
         <div class="svc-modal-sub">{{svcModal}}</div>
 
         <div class="svc-modal-info">
           <div>
-            <span class="svc-modal-info-lbl">PID</span>
+            <span class="svc-modal-info-lbl">{{t('sup_pid')}}</span>
             <span>{{svcDetail && svcDetail.pid ? svcDetail.pid : '—'}}</span>
           </div>
           <div>
-            <span class="svc-modal-info-lbl">RAM</span>
+            <span class="svc-modal-info-lbl">{{t('sys_ram')}}</span>
             <span>{{svcDetail ? fmtBytes(svcDetail.memory) : '—'}}</span>
           </div>
           <div>
-            <span class="svc-modal-info-lbl">Uptime</span>
+            <span class="svc-modal-info-lbl">{{t('sup_running_for')}}</span>
             <span>{{svcDetail ? fmtUptime(svcDetail.uptime) : '—'}}</span>
           </div>
         </div>
@@ -907,23 +531,23 @@
           <button class="svc-btn svc-btn-start"
                   @click="svcAction(svcModal,'start')"
                   :disabled="!!svcActionInProgress || svcModalState==='active' || svcModalState==='activating'">
-            &#9654; Start
+            <bird-icon name="play" :size="14"></bird-icon> {{t('sup_start')}}
           </button>
           <button class="svc-btn svc-btn-restart"
                   @click="svcAction(svcModal,'restart')"
                   :disabled="!!svcActionInProgress || svcModalState==='activating' || svcModalState==='deactivating'">
-            &#10227; Restart
+            <bird-icon name="rotate-cw" :size="14"></bird-icon> {{t('sup_restart')}}
           </button>
           <button class="svc-btn svc-btn-stop"
                   @click="confirmStop(svcModal)"
                   :disabled="!!svcActionInProgress || svcModalState!=='active'">
-            &#9209; Stop
+            <bird-icon name="power" :size="14"></bird-icon> {{t('sys_stop')}}
           </button>
         </div>
 
         <div v-if="svcActionInProgress" class="svc-action-status">
           <span class="svc-mini-spinner"></span>
-          <span>{{ t('sys_svc_' + svcActionInProgress.action + 'ing') }}</span>
+          <span>{{ t({start:'sys_svc_starting', stop:'sys_svc_stopping', restart:'sys_svc_restarting'}[svcActionInProgress.action]) }}</span>
         </div>
         <div v-else-if="svcActionDone" class="svc-action-status is-success">
           <span style="color:var(--accent);font-weight:600;">✓</span>
@@ -945,14 +569,14 @@
     <div v-if="confirmAction" class="info-overlay" @click.self="confirmAction=null"
          style="display:flex;z-index:9100;">
       <div class="info-modal">
-        <div class="info-modal-title">&#9888;&#65039; {{t('sys_confirm_stop')}}</div>
+        <div class="info-modal-title">{{t('sys_confirm_stop')}}</div>
         <p style="font-size:.85rem;color:var(--text-muted);margin:.75rem 0;">
           {{t('sys_confirm_stop_msg', {name: confirmAction.service})}}
         </p>
         <div style="display:flex;gap:.5rem;justify-content:flex-end;">
           <button class="btn-outline" @click="confirmAction=null">{{t('sys_cancel')}}</button>
           <button class="btn-save" style="background:var(--danger);"
-                  @click="svcAction(confirmAction.service,'stop');confirmAction=null">&#9209; {{t('sys_stop')}}</button>
+                  @click="svcAction(confirmAction.service,'stop');confirmAction=null">{{t('sys_stop')}}</button>
         </div>
       </div>
     </div>
@@ -973,25 +597,21 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     useTheme();
     useNav('system');
-    const { mountChart: mountAct }    = useChart();
-    const { mountChart: mountHrly }   = useChart();
     const { mountChart: mountModC }   = useChart();
-    const { mountChart: mountModT }   = useChart();
-
-    const canvasActivity = ref(null);
-    const canvasHourly   = ref(null);
     const canvasModConf  = ref(null);
-    const canvasModTrend = ref(null);
 
     // ── Tab system ────────────────────────────────────────────────
     const tabs = computed(() => [
       { id: 'health',    icon: 'activity',   label: t('sys_tab_health') },
-      { id: 'model',     icon: 'cpu',        label: t('sys_tab_model') },
+      { id: 'model',     icon: 'cpu',        label: t('sup_tab_detection') },
       { id: 'data',      icon: 'database',   label: t('sys_tab_data') },
-      { id: 'external',  icon: 'globe',      label: t('sys_tab_external') },
-      { id: 'log',       icon: 'scroll-text', label: t('nav_log'),   href: 'log.html' },
-      { id: 'terminal',  icon: 'terminal',   label: t('nav_terminal'), href: 'settings.html#terminal' },
-      { id: 'config',    icon: 'settings',   label: t('nav_settings'), href: 'settings.html' },
+      { id: 'external',  icon: 'globe',      label: t('sup_tab_external') },
+    ]);
+    // Other pages: shown apart from the tabs, since they leave this one.
+    const tabLinks = computed(() => [
+      { id: 'log',      icon: 'scroll-text', label: t('sup_link_log'),      href: 'log.html' },
+      { id: 'terminal', icon: 'terminal',    label: t('nav_terminal'),      href: 'settings.html#terminal' },
+      { id: 'settings', icon: 'settings',    label: t('sup_link_settings'), href: 'settings.html' },
     ]);
 
     const validTabs = ['health', 'model', 'data', 'external'];
@@ -1002,8 +622,6 @@ const app = createApp({
     const tabLoaded = ref({ health: false, model: false, data: false, external: false });
 
     function switchTab(id) {
-      const tab = tabs.value.find(t => t.id === id);
-      if (tab && tab.href) { window.location.href = tab.href; return; }
       activeTab.value = id;
       location.hash = id;
       if (!tabLoaded.value[id]) {
@@ -1014,10 +632,12 @@ const app = createApp({
 
     function loadTabData(tab) {
       switch(tab) {
-        case 'health':   Promise.all([loadHealth(), loadServices(), loadAnalysis(), loadAudio(), loadBackup(), loadNetwork(), loadHardware(), loadFresh(), loadApi()]); break;
-        case 'model':    Promise.all([loadModelMonitor(), loadModelCompare()]); break;
-        case 'data':     Promise.all([loadDb(), loadGaps(), loadActData(), loadHrlyData()]); break;
-        case 'external': Promise.all([loadRareLocal(), loadEbird(), loadBirdWeather()]); break;
+        // The response time is measured once the rest has loaded: measured
+        // alongside, it would be the time spent waiting behind the others.
+        case 'health':   Promise.all([loadHealth(), loadServices(), loadAnalysis(), loadAudio(), loadBackup(), loadNetwork(), loadHardware(), loadFresh()]).finally(loadApi); break;
+        case 'model':    Promise.all([loadModelMonitor(), loadAnalysis()]); break;
+        case 'data':     Promise.all([loadDb(), loadGaps()]); break;
+        case 'external': Promise.all([loadEbird(), loadBirdWeather()]); break;
       }
     }
 
@@ -1060,6 +680,74 @@ const app = createApp({
       if (state === 'failed') return 'dot-err';
       if (state === 'activating' || state === 'deactivating') return 'dot-restart';
       return 'dot-stop';   // inactive (et tout autre état non-running)
+    }
+
+    function svcStateLabel(state) {
+      const k = 'sup_state_' + String(state || 'unknown').replace(/[^a-z]/g, '');
+      const v = t(k);
+      return v === k ? state : v;
+    }
+    function fmtDuration(secs) {
+      secs = Math.round(secs || 0);
+      if (secs < 60) return `${secs} s`;
+      if (secs < 3600) return `${Math.round(secs / 60)} min`;
+      return `${Math.round(secs / 3600)} h`;
+    }
+    function diskColor(pct) { return pct >= 95 ? 'bar-danger' : pct >= 85 ? 'bar-warn' : 'bar-ok'; }
+
+    // Hardware, as people know it: the microphone once (the card recorded
+    // from is marked), real disks only (not zram, the compressed memory),
+    // no HDMI outputs, no USB line repeating a sound card.
+    const hwMics = computed(() => (hw.value.soundCards || [])
+      .filter(c => !/hdmi/i.test(c.shortName + ' ' + c.name))
+      .map(c => ({ ...c, used: (audio.value.recCard || '').includes('CARD=' + c.shortName) })));
+    const hwDisks = computed(() => (hw.value.disks || [])
+      .filter(d => !/^(zram|loop|ram)/.test(d.name))
+      .map(d => ({ ...d, system: (d.mounts || []).includes('/') })));
+    const hwUsb = computed(() => {
+      // "USB-Audio - RØDE AI-Micro" for the card, "RODE Microphones RØDE AI-Micro" over USB.
+      const names = (hw.value.soundCards || []).map(c => c.name.split(' - ').pop().trim().toLowerCase());
+      return (hw.value.usbDevices || []).filter(u => !names.some(n => n && u.name.toLowerCase().includes(n)));
+    });
+    const fanText = computed(() => {
+      const f = health.value.fan;
+      if (!f) return t('sup_no_fan');
+      return f.rpm ? t('sup_fan_at', { pct: f.percent, rpm: f.rpm }) : t('sup_fan_off');
+    });
+
+    // The verdict at the top of the page.
+    const status = computed(() => {
+      const parts = { services, analysis, fresh, health, network, backup, api };
+      if (Object.values(parts).some(p => p.value.loading)) {
+        return { level: 'wait', title: t('sup_checking'), items: [], at: '' };
+      }
+      const unreadable = Object.entries(parts)
+        .filter(([k, p]) => p.value.error && k !== 'api').map(([k]) => t('sup_part_' + k));
+      const items = SupChecks.evaluate({
+        unreadable,
+        apiDown: !!api.value.error,
+        services: services.value.error ? [] : services.value.list,
+        lag: analysis.value.error ? null : analysis.value.lag,
+        lastDetection: fresh.value.error ? undefined : fresh.value.lastTs,
+        diskPct: health.value.error ? null : health.value.disk.pct,
+        ramPct: health.value.error ? null : health.value.ram.pct,
+        temp: health.value.error ? null : health.value.temp,
+        internet: network.value.error ? undefined : network.value.internet,
+        nasHost: network.value.nasHost, nasReachable: network.value.error ? undefined : network.value.nasPing,
+        backup: backup.value.error ? null : { status: backup.value.lastStatus, schedule: backup.value.schedule, lastRun: backup.value.lastRunIso },
+      });
+      const errs = items.filter(i => i.level === 'err').length;
+      const at = new Date().toLocaleTimeString(lang.value, { hour: '2-digit', minute: '2-digit' });
+      if (!items.length) return { level: 'ok', title: t('sup_ok'), items, at };
+      return { level: errs ? 'err' : 'warn', title: t(errs ? 'sup_bad' : 'sup_look', { n: items.length }), items, at };
+    });
+    function checkText(c) {
+      const p = { ...c.params };
+      if (p.name) p.name = svcLabel(p.name);
+      if (p.secs != null) p.time = fmtDuration(p.secs);
+      if (p.hours != null) p.time = p.hours >= 48 ? t('sup_n_days', { n: Math.floor(p.hours / 24) }) : t('sup_n_hours', { n: p.hours });
+      if (p.temp != null) p.temp = window.BirdFmt.fmtTemp(p.temp);
+      return t(c.key, p);
     }
 
     // ── Health tab state ──────────────────────────────────────────
@@ -1237,6 +925,7 @@ const app = createApp({
         const d = await res.json();
         audio.value = {
           loading: false, error: null,
+          recCard: d.recCard || '',
           card: d.name || d.recCard || '\u2014',
           channels: d.channels || '\u2014',
           format: d.audioFmt || '\u2014'
@@ -1259,6 +948,7 @@ const app = createApp({
           destination: d.destination || 'local',
           schedule: d.schedule || 'manual',
           lastRun: fmtDateShort(d.lastRun),
+          lastRunIso: d.lastRun || null,
           lastStatus: d.lastStatus,
           size: d.backupSize ? fmtBytes(d.backupSize) : ''
         };
@@ -1293,7 +983,9 @@ const app = createApp({
     async function loadApi() {
       const t0 = Date.now();
       try {
-        const res  = await fetch(`${BIRD_CONFIG.apiUrl}/health`);
+        // light=1: the same answer without counting every detection, so the
+        // time shown is the dashboard's, not that of a full-table count.
+        const res  = await fetch(`${BIRD_CONFIG.apiUrl}/health?light=1`);
         const data = await res.json();
         api.value  = { loading:false, error:null, latency:Date.now()-t0, total:data.total_detections||0 };
       } catch(e) { api.value = { loading:false, error:e.message, latency:0, total:0 }; }
@@ -1307,6 +999,7 @@ const app = createApp({
         const diffMin = last ? Math.floor((Date.now()-new Date(`${last.Date}T${last.Time}`).getTime())/60000) : null;
         const icon    = diffMin===null?'\u26AB':diffMin<30?'\u{1F7E2}':diffMin<120?'\u{1F7E1}':'\u{1F534}';
         fresh.value   = { loading:false, error:null, icon,
+                          lastTs: last ? new Date(`${last.Date}T${last.Time}`).getTime() : null,
                           species:last?last.Com_Name:null, date:last?last.Date:null, time:last?last.Time:null,
                           datetime:last?`${fmtDate(last.Date)} ${fmtTime(last.Time)}`:'\u2014',
                           today:today?today.n:0, yesterday:yest?yest.n:0 };
@@ -1317,9 +1010,6 @@ const app = createApp({
     const db    = ref({ loading:true, error:null, total:0, species:0, days:0,
                         first:null, last:null, avgConf:0, minConf:0, maxConf:0 });
     const gaps  = ref({ loading:true, error:null, total:0, list:[] });
-    const actData  = ref({ labels:[], values:[], colors:[], borderColors:[] });
-    const hrlyData = ref({ values:[] });
-
     async function loadDb() {
       try {
         const [s] = await birdQuery(
@@ -1353,90 +1043,8 @@ const app = createApp({
       } catch(e) { gaps.value = {...gaps.value, loading:false, error:e.message}; }
     }
 
-    async function loadActData() {
-      try {
-        const rows = await birdQuery(
-          `SELECT Date,COUNT(*) as n FROM active_detections WHERE Date>=? GROUP BY Date ORDER BY Date ASC`,
-          [daysAgo(29)]);
-        const map = {};
-        rows.forEach(r => { map[r.Date]=r.n; });
-        const values=[],colors=[],borderColors=[];
-        for (let i=29;i>=0;i--) {
-          const d=daysAgo(i), n=map[d]||0;
-          values.push(n);
-          colors.push(n===0?'rgba(224,108,74,.3)':'rgba(90,158,58,.65)');
-          borderColors.push(n===0?'#e06c4a':'#5a9e3a');
-        }
-        actData.value = { values, colors, borderColors };
-      } catch(e) { console.error('activity:',e); }
-    }
-
-    async function loadHrlyData() {
-      try {
-        const rows = await birdQuery(
-          `SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n
-           FROM active_detections GROUP BY h ORDER BY h ASC`);
-        const vals = Array(24).fill(0);
-        rows.forEach(r => { vals[r.h]=r.n; });
-        hrlyData.value = { values:vals };
-      } catch(e) { console.error('hourly:',e); }
-    }
-
-    // Charts — rebuilt if data OR language changes
-    watch([actData, lang], async () => {
-      if (activeTab.value !== 'data') return;
-      await nextTick();
-      const d = actData.value;
-      if (!d.values||!d.values.length||!canvasActivity.value) return;
-      const labels=[];
-      for (let i=29;i>=0;i--) {
-        const date=daysAgo(i);
-        const mo=t('months_short')[new Date(date).getUTCMonth()];
-        labels.push(`${new Date(date).getUTCDate()} ${mo}`);
-      }
-      const base=chartDefaults();
-      mountAct(canvasActivity, ()=>({
-        type:'bar',
-        data:{ labels, datasets:[{ label:t('detections'), data:d.values,
-               backgroundColor:d.colors, borderColor:d.borderColors, borderWidth:1, borderRadius:2 }] },
-        options:{...base, plugins:{...base.plugins,legend:{display:false}},
-                 scales:{x:{...base.scales.x,ticks:{maxTicksLimit:10,font:{size:9}}},
-                         y:{...base.scales.y,beginAtZero:true}}}
-      }));
-    });
-
-    watch([hrlyData, lang], async () => {
-      if (activeTab.value !== 'data') return;
-      await nextTick();
-      const d = hrlyData.value;
-      if (!d.values||!d.values.length||!canvasHourly.value) return;
-      const base=chartDefaults();
-      mountHrly(canvasHourly, ()=>({
-        type:'bar',
-        data:{ labels:Array.from({length:24},(_,i)=>`${String(i).padStart(2,'0')}h`),
-               datasets:[{ label:t('detections'), data:d.values,
-               backgroundColor:'rgba(74,138,181,.65)', borderColor:'#4a8ab5',
-               borderWidth:1, borderRadius:2 }] },
-        options:{...base, plugins:{...base.plugins,legend:{display:false}},
-                 scales:{x:{...base.scales.x,ticks:{font:{size:10}}},
-                         y:{...base.scales.y,beginAtZero:true}}}
-      }));
-    });
-
-    // Re-render data charts when switching to data tab (canvas refs become available)
+    // Re-draw the chart when coming back to the tab (its canvas is new).
     watch(activeTab, async (newTab) => {
-      if (newTab === 'data' && tabLoaded.value.data) {
-        await nextTick();
-        // Trigger chart renders by touching reactive deps
-        const d = actData.value;
-        if (d.values && d.values.length) {
-          actData.value = { ...d };
-        }
-        const h = hrlyData.value;
-        if (h.values && h.values.length) {
-          hrlyData.value = { ...h };
-        }
-      }
       if (newTab === 'model' && tabLoaded.value.model) {
         await nextTick();
         renderModCharts();
@@ -1451,35 +1059,28 @@ const app = createApp({
       { label: t('mod_30d'),   val:'30d'   },
     ]);
     const mod = ref({
-      loading:true, error:null, modelLabel:'', totalDet:0, uniqueSpecies:0,
-      avgConf:0, ratePerHour:0, confDist:[], topSpecies:[], dailyTrend:[]
+      loading:true, error:null, modelLabel:'', totalDet:0,
+      avgConf:0, ratePerHour:0, confDist:[], night:[], nightTotal:0
     });
 
     async function loadModelMonitor() {
       try {
-        // Fetch current model
         const settingsRes = await fetch(`${BIRD_CONFIG.apiUrl}/settings`);
         const conf = await settingsRes.json();
         const rawModel = conf.MODEL || '';
         const modelLabel = MODEL_LABELS[rawModel] || rawModel.replace(/_/g, ' ');
 
-        // Date range
         const periodDays = modPeriod.value === 'today' ? 0 : modPeriod.value === '7d' ? 6 : 29;
         const dateFrom = periodDays === 0 ? localDateStr() : daysAgo(periodDays);
 
-        // Main KPIs
         const [kpi] = await birdQuery(
-          `SELECT COUNT(*) as total, COUNT(DISTINCT Sci_Name) as species,
-                  ROUND(AVG(Confidence)*100,1) as avg_conf,
-                  MIN(Date) as first_date, MAX(Date) as last_date,
-                  MIN(Time) as first_time, MAX(Time) as last_time
+          `SELECT COUNT(*) as total, ROUND(AVG(Confidence)*100,1) as avg_conf
            FROM active_detections WHERE Date >= ?`, [dateFrom]);
 
-        // Hours active (for rate calc)
+        // Hours with activity, for the rate per hour.
         const hourRows = await birdQuery(
           `SELECT Date, MIN(Time) as t0, MAX(Time) as t1
            FROM active_detections WHERE Date >= ? GROUP BY Date`, [dateFrom]);
-
         let totalHours = 0;
         hourRows.forEach(r => {
           const h0 = parseInt(r.t0?.substring(0,2) || '0');
@@ -1488,42 +1089,25 @@ const app = createApp({
         });
         const ratePerHour = totalHours > 0 ? Math.round(kpi.total / totalHours) : 0;
 
-        // Confidence distribution
+        // Bands of 5 points from the lowest confidence kept. The old chart put
+        // everything under 70 % in a "65-70 %" band, threshold 0.55 included.
         const confRows = await birdQuery(
-          `SELECT
-            CASE
-              WHEN Confidence < 0.7 THEN '65-70'
-              WHEN Confidence < 0.75 THEN '70-75'
-              WHEN Confidence < 0.8 THEN '75-80'
-              WHEN Confidence < 0.85 THEN '80-85'
-              WHEN Confidence < 0.9 THEN '85-90'
-              WHEN Confidence < 0.95 THEN '90-95'
-              ELSE '95-100'
-            END as bracket,
-            COUNT(*) as n
-           FROM active_detections WHERE Date >= ?
-           GROUP BY bracket ORDER BY bracket`, [dateFrom]);
+          `SELECT CAST(Confidence*20 AS INT) AS b, COUNT(*) AS n
+           FROM active_detections WHERE Date >= ? GROUP BY b ORDER BY b`, [dateFrom]);
+        const confDist = confRows.map(r => ({ from: r.b * 5, n: r.n }));
 
-        // Top species
-        const spRows = await birdQuery(
-          `SELECT Com_Name as name, COUNT(*) as count
-           FROM active_detections WHERE Date >= ?
-           GROUP BY Sci_Name ORDER BY count DESC LIMIT 10`, [dateFrom]);
-        const maxCount = spRows.length ? spRows[0].count : 1;
-        const topSpecies = spRows.map(r => ({ ...r, pct: Math.round(r.count / maxCount * 100) }));
-
-        // Daily trend (7 days)
-        const trendRows = await birdQuery(
-          `SELECT Date, COUNT(*) as det, COUNT(DISTINCT Sci_Name) as sp
-           FROM active_detections WHERE Date >= ? GROUP BY Date ORDER BY Date`, [daysAgo(6)]);
+        // Between 22 h and 4 h: a few species sing then, but this is where
+        // false detections (noise, a radio, a car) show first.
+        const nightWhere = `Date >= ? AND (CAST(substr(Time,1,2) AS INT) >= 22 OR CAST(substr(Time,1,2) AS INT) < 4)`;
+        const night = await birdQuery(
+          `SELECT Date as date, Time as time, Com_Name as species, ROUND(Confidence*100,1) as conf
+           FROM active_detections WHERE ${nightWhere} ORDER BY Date DESC, Time DESC LIMIT 30`, [dateFrom]);
+        const [nightN] = await birdQuery(`SELECT COUNT(*) AS n FROM active_detections WHERE ${nightWhere}`, [dateFrom]);
 
         mod.value = {
           loading: false, error: null, modelLabel, totalDet: kpi.total,
-          uniqueSpecies: kpi.species, avgConf: kpi.avg_conf || 0,
-          ratePerHour, confDist: confRows, topSpecies, dailyTrend: trendRows
+          avgConf: kpi.avg_conf || 0, ratePerHour, confDist, night, nightTotal: nightN.n
         };
-
-        // Render charts after data is set
         await nextTick();
         renderModCharts();
       } catch(e) {
@@ -1532,62 +1116,23 @@ const app = createApp({
     }
 
     function renderModCharts() {
-      // Confidence distribution bar chart
-      if (canvasModConf.value && mod.value.confDist.length) {
-        const base = chartDefaults();
-        const labels = mod.value.confDist.map(r => r.bracket + '%');
-        const data = mod.value.confDist.map(r => r.n);
-        const colors = mod.value.confDist.map(r => {
-          const b = parseInt(r.bracket);
-          if (b >= 90) return 'rgba(90,158,58,.8)';
-          if (b >= 80) return 'rgba(74,138,181,.8)';
-          if (b >= 70) return 'rgba(200,168,75,.8)';
-          return 'rgba(224,108,74,.8)';
-        });
-        mountModC(canvasModConf, () => ({
-          type: 'bar',
-          data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 3 }] },
-          options: { ...base, plugins: { ...base.plugins, legend: { display: false } },
-            scales: { x: { ...base.scales.x, ticks: { font: { size: 9 } } },
-                      y: { ...base.scales.y, beginAtZero: true } } }
-        }));
-      }
-
-      // Daily trend dual-axis chart
-      if (canvasModTrend.value && mod.value.dailyTrend.length) {
-        const base = chartDefaults();
-        const labels = mod.value.dailyTrend.map(r => {
-          const d = new Date(r.Date);
-          const mo = t('months_short')[d.getUTCMonth()];
-          return `${d.getUTCDate()} ${mo}`;
-        });
-        mountModT(canvasModTrend, () => ({
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [
-              { label: t('mod_detections'), data: mod.value.dailyTrend.map(r => r.det),
-                backgroundColor: 'rgba(90,158,58,.6)', borderColor: '#5a9e3a',
-                borderWidth: 1, borderRadius: 3, yAxisID: 'y', order: 2 },
-              { label: t('mod_species'), data: mod.value.dailyTrend.map(r => r.sp),
-                type: 'line', borderColor: '#c8a84b', backgroundColor: 'rgba(200,168,75,.15)',
-                borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#c8a84b',
-                fill: true, tension: .3, yAxisID: 'y1', order: 1 },
-            ]
-          },
-          options: {
-            ...base,
-            plugins: { ...base.plugins, legend: { display: true, labels: { boxWidth: 12, font: { size: 10 } } } },
-            scales: {
-              x: { ...base.scales.x, ticks: { font: { size: 9 } } },
-              y:  { ...base.scales.y, beginAtZero: true, position: 'left',
-                    title: { display: true, text: t('mod_detections'), font: { size: 9 }, color: '#5a9e3a' } },
-              y1: { ...base.scales.y, beginAtZero: true, position: 'right', grid: { drawOnChartArea: false },
-                    title: { display: true, text: t('mod_species'), font: { size: 9 }, color: '#c8a84b' } },
-            }
-          }
-        }));
-      }
+      if (!canvasModConf.value || !mod.value.confDist.length) return;
+      const base = chartDefaults();
+      const labels = mod.value.confDist.map(r => r.from >= 100 ? '100 %' : `${r.from}-${r.from + 5} %`);
+      const data = mod.value.confDist.map(r => r.n);
+      const colors = mod.value.confDist.map(r => {
+        if (r.from >= 90) return 'rgba(90,158,58,.8)';
+        if (r.from >= 80) return 'rgba(74,138,181,.8)';
+        if (r.from >= 70) return 'rgba(200,168,75,.8)';
+        return 'rgba(224,108,74,.8)';
+      });
+      mountModC(canvasModConf, () => ({
+        type: 'bar',
+        data: { labels, datasets: [{ label: t('mod_detections'), data, backgroundColor: colors, borderRadius: 3 }] },
+        options: { ...base, plugins: { ...base.plugins, legend: { display: false } },
+          scales: { x: { ...base.scales.x, ticks: { font: { size: 9 } } },
+                    y: { ...base.scales.y, beginAtZero: true } } }
+      }));
     }
 
     // ── Model Comparison ─────────────────────────────────────────
@@ -1598,8 +1143,14 @@ const app = createApp({
       before: { totalDet:0, detPerDay:0, species:0, avgConf:0 },
       after:  { totalDet:0, detPerDay:0, species:0, avgConf:0 },
       detDayDelta:0, speciesDelta:0, confDelta:0,
-      gained:[], lost:[], speciesTable:[], nocturnal:[]
+      gained:[], lost:[], speciesTable:[]
     });
+
+    // Loaded the first time the comparison is opened: it is a dozen queries.
+    let cmpLoaded = false;
+    function onCompareToggle(e) {
+      if (e.target.open && !cmpLoaded) { cmpLoaded = true; loadModelCompare(); }
+    }
 
     async function loadModelCompare() {
       try {
@@ -1684,15 +1235,6 @@ const app = createApp({
           };
         }).sort((a,b) => (b.afterCount + b.beforeCount) - (a.afterCount + a.beforeCount));
 
-        // Nocturnal detections (22h-4h) in "after" period
-        const nocturnal = await birdQuery(
-          `SELECT Date as date, Time as time, Com_Name as species,
-                  ROUND(Confidence*100,1) as conf
-           FROM active_detections
-           WHERE Date >= ?
-             AND (CAST(substr(Time,1,2) AS INT) >= 22 OR CAST(substr(Time,1,2) AS INT) < 4)
-           ORDER BY Date DESC, Time DESC LIMIT 20`, [afterStart]);
-
         cmp.value = {
           loading: false, error: null,
           beforeRange: `${fmtDate(beforeStart)} \u2192 ${fmtDate(beforeEnd)}`,
@@ -1700,7 +1242,7 @@ const app = createApp({
           before: { totalDet: bKpi.total, detPerDay: bDetDay, species: bKpi.species, avgConf: bKpi.avg_conf || 0 },
           after:  { totalDet: aKpi.total, detPerDay: aDetDay, species: aKpi.species, avgConf: aKpi.avg_conf || 0 },
           detDayDelta, speciesDelta, confDelta,
-          gained, lost, speciesTable, nocturnal
+          gained, lost, speciesTable
         };
       } catch(e) {
         cmp.value = { ...cmp.value, loading:false, error: e.message };
@@ -1708,28 +1250,10 @@ const app = createApp({
     }
 
     // ── External tab state ────────────────────────────────────────
-    const rareLocal = ref({ loading:true, rows:[] });
-    const ebird = ref({ loading:false, error:null, hasKey:true, obs:[], region:'', fetchedAt:'' });
-    const bwPeriod  = ref('day');
-    const bwPeriods = computed(() => [
-      { label: t('bw_period_today'), val:'day'   },
-      { label: t('bw_period_week'),  val:'week'  },
-      { label: t('bw_period_month'), val:'month' },
-      { label: t('bw_period_all'),   val:'all'   },
-    ]);
-    const bw = ref({ loading:false, error:null, hasStation:false, stationId:'', stats:{}, species:[] });
-
-    async function loadRareLocal() {
-      try {
-        const rows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as sci, COUNT(*) as n, MAX(Date) as last_date
-           FROM active_detections WHERE Confidence>=? GROUP BY Com_Name HAVING n<=5
-           ORDER BY last_date DESC LIMIT 10`,
-          [BIRD_CONFIG.defaultConfidence]
-        );
-        rareLocal.value = { loading:false, rows };
-      } catch(e) { rareLocal.value = { loading:false, rows:[] }; }
-    }
+    const ebird = ref({ loading:true, error:null, hasKey:true, obs:[], region:'', fetchedAt:'' });
+    const bw = ref({ loading:true, error:null, hasStation:false, stationId:'', stats:{} });
+    const ebirdAll = ref(false);
+    const ebirdShown = computed(() => ebirdAll.value ? ebird.value.obs : ebird.value.obs.slice(0, 8));
 
     async function loadEbird() {
       try {
@@ -1762,35 +1286,23 @@ const app = createApp({
       }
     }
 
+    // Today's figures only: they show the station's uploads arrive.
     async function loadBirdWeather() {
       try {
-        const statsRes  = await fetch(`${BIRD_CONFIG.apiUrl}/birdweather?endpoint=stats&period=${bwPeriod.value}`);
+        const statsRes  = await fetch(`${BIRD_CONFIG.apiUrl}/birdweather?endpoint=stats&period=day`);
         const statsData = await statsRes.json();
-
         if (statsData.error === 'no_station') {
-          bw.value = { loading:false, error:null, hasStation:false, stationId:'', stats:{}, species:[] };
+          bw.value = { loading:false, error:null, hasStation:false, stationId:'', stats:{} };
           return;
         }
         if (statsData.error) {
           bw.value = { ...bw.value, loading:false, hasStation:true, error:t('bw_err_reach') };
           return;
         }
-
-        const spRes  = await fetch(`${BIRD_CONFIG.apiUrl}/birdweather?endpoint=species&period=${bwPeriod.value}&limit=10&locale=${lang.value}`);
-        const spData = await spRes.json();
-        const species = spData.species || [];
-
         bw.value = {
-          loading:    false,
-          error:      null,
-          hasStation: true,
-          stationId:  statsData.stationId || '',
-          stats: {
-            detections:    statsData.detections   || 0,
-            species_count: statsData.species      || 0,
-            top_species:   species[0]             || null,
-          },
-          species,
+          loading: false, error: null, hasStation: true,
+          stationId: statsData.stationId || '',
+          stats: { detections: statsData.detections || 0, species_count: statsData.species || 0 },
         };
       } catch(e) {
         bw.value = { ...bw.value, loading:false, error:t('error')+' : '+e.message };
@@ -1827,23 +1339,17 @@ const app = createApp({
 
     return {
       lang, t, spName,
-      // Tabs
-      tabs, activeTab, tabLoaded, switchTab,
-      // Health tab
+      tabs, tabLinks, activeTab, tabLoaded, switchTab,
       api, health, services, svcModal, svcModalState, svcDetail, confirmAction, analysis, audio, backup, network, hw, fresh,
       loadHealth, loadServices, openSvcModal, closeSvcModal, svcAction, svcError, svcActionInProgress, svcActionDone, confirmStop, svcLabel, svcDotClass,
+      svcStateLabel, status, checkText, hwMics, hwDisks, hwUsb, fanText, fmtDuration, diskColor,
       loadApi, loadFresh, fmtBytes,
-      // Model tab
       mod, modPeriod, modPeriods, loadModelMonitor,
-      cmp, cmpDate, loadModelCompare,
-      // Data tab
+      cmp, cmpDate, loadModelCompare, onCompareToggle,
       db, gaps,
-      // External tab
-      rareLocal, ebird,
-      bw, bwPeriod, bwPeriods, loadBirdWeather,
-      // Helpers
+      ebird, ebirdAll, ebirdShown, bw, loadBirdWeather,
       fmtDate, fmtTime, fmtUptime, barColor, freshnessLabel, navigateTo, openUrl,
-      canvasActivity, canvasHourly, canvasModConf, canvasModTrend,
+      canvasModConf,
     };
   },
 });

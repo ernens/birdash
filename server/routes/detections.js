@@ -368,6 +368,13 @@ function handle(req, res, pathname, ctx) {
   // Route : GET /api/health
   if (req.method === 'GET' && pathname === '/api/health') {
     try {
+      // ?light=1: just "the server answers", for a response time that is
+      // the server's own (Supervision). Without it, unchanged for monitors.
+      if (/[?&]light=1\b/.test(req.url)) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok' }));
+        return true;
+      }
       // Use raw detections (not the VIEW) for the global count — the VIEW
       // does a NOT EXISTS on 1M+ rows which takes 4s. The 13 rejected
       // entries are 0.001% and irrelevant for the health check.

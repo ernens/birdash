@@ -2,6 +2,18 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.74.0] — 2026-12-21
+
+### Changed — Supervision says whether the station is well
+
+- A verdict at the top of Health: "Everything is working", or the list of what to look at, worst first. The thresholds are written in one place (`public/js/sup-checks.js`) and tested: a stopped service, analysis behind, no detection for 24 h (48 h: error; a winter night is about 16 h), disk 85 %/95 %, memory 90 %, temperature 70/80 °C, no Internet, the backup NAS not answering, a failed or overdue backup.
+- Health in four groups: Station, Machine (six tiles instead of fifteen rows), Network and backup, Hardware. Hardware no longer lists the compressed memory (zram) as a disk, the HDMI outputs as microphones, nor the microphone three times; the card used for recording is marked.
+- The dashboard's response time is its own: `/api/health?light=1` answers without counting every detection (which alone took up to a second). `/api/health` without it is unchanged.
+- Bird statistics leave Supervision for the pages that already show them, with links: top species, 7-day trend, daily and hourly activity (Statistics), rare species (Rarities), BirdWeather's top species (BirdWeather). Kept because they exist nowhere else: the before/after comparison (now closed until opened, so its dozen queries run only on demand) and eBird's notable sightings (8 shown, the rest on request).
+- "Model" becomes "Detection": the model at work, with the confidence chart and the detections between 22 h and 4 h, where false detections show first. The confidence chart was wrong: everything under 70 % sat in a "65-70 %" band, detections at 55 % included; it now has 5-point bands from the lowest confidence kept.
+- Log, Terminal and Settings are shown apart from the tabs, marked as opening another page. On a phone the tabs keep a short label.
+- Icons instead of emoji; the service window, its states and buttons in the four languages ("Stop", "Start", "active" were English); "stopping" showed a raw key.
+
 ## [1.73.0] — 2026-12-21
 
 ### Changed — Supervision
