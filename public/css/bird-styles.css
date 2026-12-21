@@ -4894,3 +4894,99 @@ input.bird-input-search,
   background-size: .8em;
   padding-left: 1.6em !important;
 }
+
+/* ── Detailed spectrogram view (bird-spectro-modal.js, 1.86.0) ──────────── */
+html.spectro-modal-open { overflow: hidden; }
+.spectro-modal--detail {
+  max-width: min(1400px, 96vw); width: 100%; max-height: 96vh;
+  display: flex; flex-direction: column; overflow-y: auto;
+}
+.spectro-modal-bboxinfo {
+  display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .3rem;
+  font-size: .72rem; color: var(--text-muted); align-items: center; line-height: 1.4;
+}
+.sm-info-lead { font-weight: 600; color: var(--text-main); }
+.sm-warn { color: #dd6b20; font-weight: 600; }
+.sm-ok { color: var(--success, #16a34a); font-weight: 600; }
+.sm-bad { color: #e53e3e; font-weight: 600; }
+.sm-dim { color: var(--text-muted); font-weight: 400; }
+.sm-small { font-size: .68rem; }
+.sm-stage { background: var(--bg-spectro, #111); flex: none; }
+.sm-plot {
+  position: relative; height: clamp(220px, 48vh, 560px); overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair;
+}
+.sm-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sm-shade { position: absolute; top: 0; bottom: 0; background: rgba(0,0,0,.5); pointer-events: none; z-index: 1; }
+.sm-window-label {
+  position: absolute; top: 5px; left: max(var(--l, 0%), 2.9rem); margin-left: 4px; z-index: 3;
+  font-size: .64rem; color: #fff; background: rgba(0,0,0,.55); padding: .05rem .4rem; border-radius: 3px;
+  pointer-events: none; white-space: nowrap;
+}
+.sm-band {
+  position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none;
+  background: rgba(52,211,153,.12);
+  border-top: 1px dashed rgba(52,211,153,.75); border-bottom: 1px dashed rgba(52,211,153,.75);
+}
+.sm-band span {
+  position: absolute; left: 2.9rem; bottom: 3px; font-size: .64rem; font-weight: 600; color: #fff;
+  background: rgba(16,64,48,.8); padding: .08rem .4rem; border-radius: 3px; white-space: nowrap;
+}
+.sm-bbox {
+  position: absolute; z-index: 2; pointer-events: none;
+  border: 2px dashed #fbbf24; box-shadow: inset 0 0 0 1px rgba(0,0,0,.55);
+}
+.sm-loop {
+  position: absolute; top: 0; bottom: 0; z-index: 2; pointer-events: none;
+  background: rgba(52,211,153,.10);
+  border-left: 2px solid rgba(52,211,153,.55); border-right: 2px solid rgba(52,211,153,.55);
+}
+.sm-loop.active { background: rgba(52,211,153,.18); border-color: rgba(52,211,153,.95); }
+.sm-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); z-index: 3; pointer-events: none; }
+.sm-faxis { position: absolute; left: 0; top: 0; bottom: 0; width: 2.7rem; z-index: 3; pointer-events: none; }
+.sm-faxis span {
+  position: absolute; left: 3px; transform: translateY(-50%);
+  font: .64rem/1 monospace; color: rgba(255,255,255,.85); text-shadow: 0 0 3px #000, 0 0 2px #000;
+}
+.sm-faxis span::after { content: ''; position: absolute; left: -3px; top: 50%; width: 2px; height: 1px; background: rgba(255,255,255,.6); }
+.sm-faxis span.sm-faxis-unit { top: auto; bottom: 3px; transform: none; color: rgba(255,255,255,.6); }
+.sm-faxis span.sm-faxis-unit::after { display: none; }
+.sm-badge {
+  position: absolute; top: 6px; right: 8px; z-index: 3; pointer-events: none;
+  display: inline-flex; align-items: center; gap: .25rem;
+  background: var(--success, #16a34a); color: #fff; font-size: .66rem; font-weight: 700;
+  padding: .12rem .45rem; border-radius: 3px; letter-spacing: .04em;
+}
+.sm-missing { background: rgba(120,40,40,.85); color: #fde2e2; font-weight: 600; gap: .5rem; z-index: 4; }
+.sm-taxis {
+  position: relative; height: 1.35rem; background: var(--bg-deep); border-top: 1px solid var(--border);
+  font: .66rem/1.35rem monospace; color: var(--text-muted); overflow: hidden;
+}
+.sm-taxis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.sm-taxis span::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 4px; background: var(--text-muted); }
+.sm-toolbar {
+  display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; align-items: center;
+  padding: .5rem 1rem; border-top: 1px solid var(--border);
+}
+.sm-group { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+.sm-label { font-size: .7rem; font-weight: 600; color: var(--text-muted); margin-right: .1rem; }
+.sm-dl { display: flex; gap: .3rem; margin-left: auto; align-items: center; }
+.sm-dl a.stb-pill { text-decoration: none; display: inline-flex; align-items: center; gap: .25rem; }
+.sm-dl button.stb-pill { display: inline-flex; align-items: center; gap: .25rem; }
+.spectro-modal--detail .stb-pill:disabled { opacity: .45; cursor: default; }
+.spectro-modal--detail .stb-pill { display: inline-flex; align-items: center; gap: .2rem; }
+.sm-hint { font-size: .72rem; color: var(--text-muted); width: 100%; }
+.sm-keys { opacity: .8; }
+.sm-clean { width: 100%; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: .5rem; }
+.sm-range { flex: 1; min-width: 100px; max-width: 260px; accent-color: var(--accent); }
+.sm-pct { font: .72rem monospace; color: var(--accent); min-width: 2.4rem; }
+@media (max-width: 600px) {
+  .spectro-modal--detail { max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .sm-plot { height: 40vh; }
+  .sm-toolbar { padding: .45rem .6rem; gap: .4rem .8rem; }
+  .sm-dl { margin-left: 0; }
+  .sm-keys { display: none; }
+}
+@media (pointer: coarse) {
+  .spectro-modal--detail .stb-pill { min-height: 34px; min-width: 34px; justify-content: center; }
+}

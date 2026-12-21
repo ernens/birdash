@@ -71,7 +71,7 @@
             <span style="font-size:.72rem;color:var(--text-muted);flex:1;">{{group.best.Date}} {{group.best.Time.substring(0,5)}}</span>
             <weather-chip :date="group.best.Date" :time="group.best.Time"></weather-chip>
             <button class="dl-btn" :aria-label="t('spectro_expand')||'Spectrogramme'"
-                    @click="openSpectroModal({fileName:group.best.File_Name,speciesName:group.best.Com_Name,sciName:group.best.Sci_Name,confidence:group.best.Confidence,date:group.best.Date,time:group.best.Time})"><bird-icon name="maximize-2" :size="13"></bird-icon></button>
+                    @click="openSpectroModal(group.best)"><bird-icon name="maximize-2" :size="13"></bird-icon></button>
           </div>
         </div>
       </div>
@@ -798,14 +798,22 @@ const app = createApp({
       Object.values(_cleanBlobs).forEach(u => URL.revokeObjectURL(u));
     });
 
+    // The detailed view starts with the listening settings of this player.
     function openSpectroModal(rec) {
+      const f = audioFilters.value[rec.uid] || {};
+      const c = cleanState.value[rec.uid] || {};
       BIRDASH.openSpectroModal({
         fileName: rec.File_Name,
         speciesName: rec.Com_Name,
         sciName: rec.Sci_Name,
-        confidence: rec.conf / 100,
+        confidence: rec.conf != null ? rec.conf / 100 : rec.Confidence,
         date: rec.Date,
-        time: rec.Time
+        time: rec.Time,
+        initial: {
+          filters: { gain: f.gain || 0, highpass: f.highpass || 0, lowpass: f.lowpass || 0 },
+          clean: c.mode ? 'quick' : 'off',
+          cleanStrength: c.strength ?? 0.75,
+        },
       });
     }
 

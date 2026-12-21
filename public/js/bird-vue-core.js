@@ -56,12 +56,17 @@
     sciName: '',
     confidence: 0,
     date: '',
-    time: ''
+    time: '',
+    initial: null,   // listening settings handed over by the page (filters, cleaning)
   });
 
   let _spectroFocusTrap = null;
-    function openSpectroModal(opts) {
-    Object.assign(_spectroModal, { open: true, ...opts });
+  // Every field is reset first, so nothing from the previous clip (a date,
+  // the settings handed over) leaks into the next one.
+  function openSpectroModal(opts) {
+    Object.assign(_spectroModal, {
+      fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null,
+    }, opts || {}, { open: true });
   }
   function closeSpectroModal() {
     _spectroModal.open = false;

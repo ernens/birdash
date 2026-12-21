@@ -784,56 +784,199 @@
   const _COLOR_LUT = buildColorLUT();
 
   /**
-   * Render a spectrogram onto a canvas from raw PCM data.
-   * @param {Float32Array} pcm — mono audio samples
+   * Spectrogram of a signal, kept as numbers so it can be drawn again at any
+   * zoom without recomputing.
+   * @param {Float32Array} pcm — mono samples
    * @param {number} sr — sample rate
-   * @param {HTMLCanvasElement} canvas — target canvas
-   * @param {object} [opts] — { fftSize:512, hopSize:128, maxHz:12000 }
+   * @param {object} [opts] — { fftSize:512, hopSize:fftSize/4, maxHz:12000,
+   *   background:false } — background:true removes each frequency's own
+   *   floor (its median level over the clip), so a steady hum or a band of
+   *   distant traffic fades and short calls stand out. Display only.
+   * @returns {{frames:Float32Array[], maxBin:number, binHz:number,
+   *            hopSec:number, duration:number, lo:number, hi:number}|null}
    */
-  function renderSpectrogram(pcm, sr, canvas, opts) {
+  function computeSpectrogram(pcm, sr, opts) {
     opts = opts || {};
     const FFT  = opts.fftSize || 512;
     const HOP  = opts.hopSize || (FFT / 4);
     const HALF = FFT / 2;
-    const maxHz  = opts.maxHz || 12000;
+    const maxHz  = Math.min(opts.maxHz || 12000, sr / 2);
     const maxBin = Math.min(HALF, Math.floor(maxHz / sr * FFT));
     const hann   = new Float32Array(FFT);
     for (let i = 0; i < FFT; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FFT - 1));
 
     const frames = [];
+    const re = new Float32Array(FFT), im = new Float32Array(FFT);
     for (let off = 0; off + FFT <= pcm.length; off += HOP) {
-      const re = new Float32Array(FFT), im = new Float32Array(FFT);
-      for (let i = 0; i < FFT; i++) re[i] = pcm[off + i] * hann[i];
+      for (let i = 0; i < FFT; i++) { re[i] = pcm[off + i] * hann[i]; im[i] = 0; }
       fftInPlace(re, im);
       const mag = new Float32Array(maxBin);
       for (let i = 1; i < maxBin; i++)
         mag[i] = 20 * Math.log10(Math.sqrt(re[i] * re[i] + im[i] * im[i]) / HALF + 1e-9);
+      // Bin 0 (DC) is not computed: give it its neighbour's level rather
+      // than 0 dB, which drew a white line along the bottom.
+      mag[0] = mag[1];
       frames.push(mag);
     }
-    if (frames.length === 0) return;
+    if (frames.length === 0) return null;
 
-    const all = []; frames.forEach(f => f.forEach(v => all.push(v))); all.sort((a, b) => a - b);
-    const lo  = all[Math.floor(all.length * 0.05)] || -80;
-    const hi  = all[Math.floor(all.length * 0.995)] || -10;
-    const rng = hi - lo || 1;
+    if (opts.background) {
+      // Per-bin median over time, subtracted: the floor of each frequency.
+      const col = new Float32Array(frames.length);
+      for (let b = 0; b < maxBin; b++) {
+        for (let f = 0; f < frames.length; f++) col[f] = frames[f][b];
+        const sorted = col.slice().sort();
+        const med = sorted[sorted.length >> 1];
+        for (let f = 0; f < frames.length; f++) frames[f][b] -= med;
+      }
+      // What is left of the noise is grain: a 3 × 3 average smooths it,
+      // a call (several frames, several bins) keeps its shape.
+      const n = frames.length, out = frames.map(() => new Float32Array(maxBin));
+      for (let f = 0; f < n; f++) {
+        const a = frames[Math.max(0, f - 1)], m = frames[f], z = frames[Math.min(n - 1, f + 1)], o = out[f];
+        for (let b = 0; b < maxBin; b++) {
+          const lo = Math.max(0, b - 1), hi = Math.min(maxBin - 1, b + 1);
+          o[b] = (a[lo] + a[b] + a[hi] + m[lo] + m[b] + m[hi] + z[lo] + z[b] + z[hi]) / 9;
+        }
+      }
+      for (let f = 0; f < n; f++) frames[f] = out[f];
+    }
 
+    // Colour range from percentiles. A sample of the values is enough and
+    // keeps long or finely sliced clips fast.
+    const total = frames.length * maxBin;
+    const stride = Math.max(1, Math.floor(total / 200000));
+    const sample = [];
+    for (let k = 0; k < total; k += stride) sample.push(frames[Math.floor(k / maxBin)][k % maxBin]);
+    sample.sort((a, b) => a - b);
+    const loP = opts.background ? 0.55 : 0.05;
+    const lo  = sample[Math.floor(sample.length * loP)];
+    const hi  = sample[Math.floor(sample.length * 0.995)];
+    return {
+      frames, maxBin, binHz: sr / FFT, hopSec: HOP / sr,
+      duration: pcm.length / sr,
+      lo: isFinite(lo) ? lo : -80, hi: isFinite(hi) ? hi : -10,
+    };
+  }
+
+  /**
+   * Draw a spectrogram (from computeSpectrogram) onto a canvas, showing the
+   * part between t0 and t1 seconds and f0 and f1 Hz. Without a view, the
+   * whole clip from 0 to its top frequency.
+   */
+  function drawSpectrogramView(spec, canvas, view) {
+    if (!spec || !canvas) return;
+    const fTop = spec.maxBin * spec.binHz;
+    const v = Object.assign({ t0: 0, t1: spec.duration, f0: 0, f1: fTop }, view || {});
     const W = canvas.width, H = canvas.height;
-    canvas.width = W; // clear
     const ctx = canvas.getContext('2d');
     const img = ctx.createImageData(W, H);
-    const d   = img.data;
-    const lut = _COLOR_LUT;
+    const d = img.data, lut = _COLOR_LUT, frames = spec.frames;
+    const rng = (spec.hi - spec.lo) || 1;
+    // Frame of each column, bin of each row, worked out once.
+    const colFrame = new Int32Array(W);
     for (let px = 0; px < W; px++) {
-      const frame = frames[Math.min(Math.floor(px / W * frames.length), frames.length - 1)];
+      const t = v.t0 + (px + 0.5) / W * (v.t1 - v.t0);
+      colFrame[px] = Math.max(0, Math.min(frames.length - 1, Math.floor(t / spec.hopSec)));
+    }
+    const rowBin = new Int32Array(H);
+    for (let py = 0; py < H; py++) {
+      const f = v.f1 - (py + 0.5) / H * (v.f1 - v.f0);
+      rowBin[py] = Math.max(0, Math.min(spec.maxBin - 1, Math.floor(f / spec.binHz)));
+    }
+    for (let px = 0; px < W; px++) {
+      const frame = frames[colFrame[px]];
       for (let py = 0; py < H; py++) {
-        const bin = Math.floor((H - 1 - py) / H * maxBin);
-        const v   = Math.max(0, Math.min(1, (frame[bin] - lo) / rng));
-        const ci  = Math.min(255, Math.floor(v * 255)) * 3;
+        const val = (frame[rowBin[py]] - spec.lo) / rng;
+        const ci  = Math.min(255, Math.max(0, Math.floor(val * 255))) * 3;
         const pi  = (py * W + px) * 4;
         d[pi] = lut[ci]; d[pi + 1] = lut[ci + 1]; d[pi + 2] = lut[ci + 2]; d[pi + 3] = 255;
       }
     }
     ctx.putImageData(img, 0, 0);
+  }
+
+  /**
+   * Render a spectrogram onto a canvas from raw PCM data (whole clip).
+   * @param {Float32Array} pcm — mono audio samples
+   * @param {number} sr — sample rate
+   * @param {HTMLCanvasElement} canvas — target canvas
+   * @param {object} [opts] — { fftSize:512, hopSize:128, maxHz:12000, background:false }
+   */
+  function renderSpectrogram(pcm, sr, canvas, opts) {
+    opts = opts || {};
+    const spec = computeSpectrogram(pcm, sr, opts);
+    if (!spec) return;
+    canvas.width = canvas.width; // clear
+    drawSpectrogramView(spec, canvas);
+  }
+
+  /**
+   * The same high-pass and low-pass filters as playback (Web Audio biquads),
+   * applied offline, so the picture can show what the ear gets. 0 = off.
+   * Gain in dB is applied too when given (for a download).
+   */
+  async function filterPcmOffline(pcm, sr, f) {
+    f = f || {};
+    if (!f.highpass && !f.lowpass && !f.gain) return pcm;
+    const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Off) return pcm;
+    const ctx = new Off(1, pcm.length, sr);
+    const buf = ctx.createBuffer(1, pcm.length, sr);
+    buf.copyToChannel(pcm, 0);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    let node = src;
+    if (f.highpass) { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = f.highpass; node.connect(hp); node = hp; }
+    if (f.lowpass && f.lowpass < sr / 2) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f.lowpass; node.connect(lp); node = lp; }
+    if (f.gain) { const g = ctx.createGain(); g.gain.value = Math.pow(10, f.gain / 20); node.connect(g); node = g; }
+    node.connect(ctx.destination);
+    src.start(0);
+    const out = await ctx.startRendering();
+    return out.getChannelData(0).slice();
+  }
+
+  /**
+   * Sample rate written in the first MPEG audio frame of an MP3 (after an
+   * ID3v2 tag if any), or null. Lets a clip be decoded at its own rate:
+   * browsers otherwise resample to 44.1 or 48 kHz, which doubles the work
+   * and shows an empty band above the clip's real top frequency.
+   */
+  function mp3SampleRate(arrayBuffer) {
+    const b = new Uint8Array(arrayBuffer);
+    let i = 0;
+    if (b.length > 10 && b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {   // "ID3"
+      i = 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f));
+    }
+    const RATES = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+    for (const end = Math.min(b.length - 3, i + 65536); i < end; i++) {
+      if (b[i] !== 0xff || (b[i + 1] & 0xe0) !== 0xe0) continue;
+      const ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3, sri = (b[i + 2] >> 2) & 3, bri = b[i + 2] >> 4;
+      if (ver === 1 || layer === 0 || sri === 3 || bri === 0 || bri === 15) continue;
+      return RATES[ver][sri];
+    }
+    return null;
+  }
+
+  /**
+   * Part of a detection clip the model listened to. The engine cuts each
+   * clip as the analysed window plus 1.5 s on each side (engine/clips.py),
+   * less at the very start or end of a recording. Null for a clip too short
+   * to have both margins.
+   */
+  const CLIP_MARGIN_S = 1.5;
+  function modelWindow(duration) {
+    if (!(duration >= 2 * CLIP_MARGIN_S + 1.5)) return null;
+    return { start: CLIP_MARGIN_S, end: duration - CLIP_MARGIN_S };
+  }
+
+  /** Ticks for an axis: about `target` round values between a and b. */
+  function axisTicks(a, b, target, steps) {
+    const span = b - a;
+    if (!(span > 0)) return [];
+    const step = steps.find(s => span / s <= target) || steps[steps.length - 1];
+    const out = [];
+    for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(6));
+    return out;
   }
 
   // ── DSP Pipeline ────────────────────────────────────────────────────────
@@ -1072,6 +1215,12 @@
     COLOR_LUT: _COLOR_LUT,
     renderSpectrogram: renderSpectrogram,
     drawSpectrogramFromPcm: renderSpectrogram,
+    computeSpectrogram: computeSpectrogram,
+    drawSpectrogramView: drawSpectrogramView,
+    filterPcmOffline: filterPcmOffline,
+    modelWindow: modelWindow,
+    mp3SampleRate: mp3SampleRate,
+    axisTicks: axisTicks,
     fetchAndDecodeAudio: fetchAndDecodeAudio,
     highpassIIR: highpassIIR,
     spectralSubtract: spectralSubtract,

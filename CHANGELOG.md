@@ -2,6 +2,31 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.86.0] — 2026-12-21
+
+### Added — a detailed spectrogram view on every page
+
+The view that opens from any spectrogram (Today, Detections, Species, Best recordings, Overview, Rarities, Review…) now has everything needed to check a call:
+
+- **Axes**: time in seconds and frequency in kHz, graduated, following the zoom.
+- **Zoom**: mouse wheel, pinch on a phone or tablet, buttons, "to loop" to frame the selected passage; Alt + wheel zooms the frequencies; double click or 0 shows the whole clip again. During playback the view follows the playhead.
+- **Slow playback** ×½ and ×¼, tape-style: an octave lower at ×½, two at ×¼, so fast trills and high notes become audible.
+- **Loop by dragging** with a mouse, a finger or a pen (it was mouse only); a tap moves the playhead.
+- **The picture follows the filters**: high-pass and low-pass change what is shown as well as what is heard.
+- **Fade background**: a display option that removes from each frequency its usual level in the clip, so a hum or a band of distant traffic fades and short calls stand out. The sound is not changed.
+- **Model window**: the 1.5 s margins of each clip, which the model did not listen to, are greyed. When the energy box of the call falls in a margin, the information bar says "outside the analysed window".
+- **Advanced cleaning** by the station (noisereduce, already installed for the engine), besides the quick cleaning done in the browser: the noise profile follows the clip over time. About 1.5 s on a Pi 5; one cleaning at a time and at low priority, so the detection keeps its pace; nothing is written to disk.
+- **Download** of the original MP3, or a WAV of what is being heard (cleaning, filters and gain included).
+- **Keyboard**: Space, ← →, + − 0, L for the loop, S for the speed, Esc.
+- Opened from Today or Best recordings, the view starts with the filters and cleaning already chosen there.
+- Full screen on a phone.
+
+### Fixed
+
+- Best recordings: the expand button of a species group opened an empty view.
+- Every spectrogram: a white line along the bottom (the 0 Hz bin was drawn at full level).
+- Opening a clip no longer keeps a date or a time from the previous one when the page gives none.
+
 ## [1.85.0] — 2026-12-21
 
 ### Fixed — Today page and its spectrogram

@@ -1214,7 +1214,13 @@ const app = createApp({
         sciName: det.Sci_Name || (selected.value && selected.value.sci) || '',
         confidence: parseFloat(det.Confidence),
         date: det.Date,
-        time: det.Time
+        time: det.Time,
+        // The detailed view starts with the listening settings of this player.
+        initial: {
+          filters: { gain: filters.gain || 0, highpass: filters.highpass || 0, lowpass: filters.lowpass || 0 },
+          clean: cleanMode.value ? 'quick' : 'off',
+          cleanStrength: cleanStrength.value,
+        },
       });
     }
 

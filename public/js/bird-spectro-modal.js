@@ -1,149 +1,247 @@
 /**
- * bird-spectro-modal.js — SpectroModal component (extracted from bird-vue-core.js)
+ * bird-spectro-modal.js — the detailed spectrogram view, shared by every page.
  *
  * Must be loaded AFTER bird-vue-core.js.
- * Reads: window.BIRDASH (useI18n, _spectroModal, closeSpectroModal)
- *        window.BIRDASH_UTILS (renderSpectrogram, buildAudioUrl)
- *        window.Vue (ref, computed, watch, onUnmounted, nextTick)
+ * Reads: window.BIRDASH (useI18n, _spectroModal, closeSpectroModal, authHeaders)
+ *        window.BIRDASH_UTILS (computeSpectrogram, drawSpectrogramView,
+ *        filterPcmOffline, cleanAudioPipeline, modelWindow, axisTicks, …)
+ *        window.Vue
+ *
+ * Opened with BIRDASH.openSpectroModal({ fileName, speciesName, sciName,
+ * confidence, date, time, initial }) — `initial` optionally carries the
+ * listening settings of the page it was opened from:
+ * { filters: { gain, highpass, lowpass }, clean: 'off'|'quick', cleanStrength }.
+ *
+ * What it does:
+ *  - spectrogram with time and frequency axes, zoom (wheel, pinch, buttons,
+ *    "zoom on the loop"), frequency presets, double click to reset;
+ *  - playback at ×1, ×½, ×¼ (tape-style: slower and lower, which makes fast
+ *    or high notes easier to hear), loop by dragging (mouse, finger, pen);
+ *  - gain, high-pass and low-pass: the ear and the picture both follow them;
+ *  - quick cleaning in the browser, or advanced cleaning on the station
+ *    (noisereduce, GET /api/audio/denoise);
+ *  - "fade the background" display, the window the model listened to, the
+ *    energy box of the call, the expected band of the species;
+ *  - download of the original MP3, or a WAV of what is being heard.
  */
 (function(Vue, BIRDASH, U) {
   'use strict';
-  const { ref, computed, watch, onUnmounted, nextTick } = Vue;
+  const { ref, reactive, computed, watch, onUnmounted, nextTick } = Vue;
   const { useI18n } = BIRDASH;
   const _spectroModal = BIRDASH._spectroModal;
-  let _spectroFocusTrap = null;
   function closeSpectroModal() { BIRDASH.closeSpectroModal(); }
 
-  // ── Composant SpectroModal ──────────────────────────────────────────────
-  // Full-screen spectrogram modal with audio playback, filters, and progress.
-  // Opened via BIRDASH.openSpectroModal({ fileName, speciesName, ... })
+  const SPEEDS = [1, 0.5, 0.25];
+  const MIN_SPAN_S = 0.15;          // narrowest time view
+  const MIN_SPAN_HZ = 500;          // narrowest frequency view
+  const DEFAULT_TOP_HZ = 12000;     // same top as every other spectrogram
+  const LS_BACKGROUND = 'birdash_spectro_background';
+  const LS_WINDOW = 'birdash_spectro_window';
+
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v === '1'; } catch { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* private mode */ } };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const newAudioContext = opts => new (window.AudioContext || window.webkitAudioContext)(opts);
+
   const SpectroModal = {
     setup() {
       const { t } = useI18n();
       const modal = _spectroModal;
       const loading = ref(false);
       const audioMissing = ref(false);
+      const loadError = ref(false);
       const isPlaying = ref(false);
-      const progress = ref(0);
-      const currentTime = ref('0:00');
-      const duration = ref('0:00');
-      const filters = Vue.reactive({ gain: 0, highpass: 0, lowpass: 0 });
+      const position = ref(0);            // seconds
+      const duration = ref(0);            // seconds
+      const filters = reactive({ gain: 0, highpass: 0, lowpass: 0 });
       const steps = (U && U.SPECTRO_FILTER_STEPS) || {};
       const gainOpts = steps.gain     || [0, 5, 10, 15, 20];
       const hpOpts   = steps.highpass || [0, 200, 500, 1000, 2000];
       const lpOpts   = steps.lowpass  || [0, 3000, 6000, 9000, 12000];
+      const speeds = SPEEDS;
+      const speed = ref(1);
 
+      const plot = ref(null);
       const canvas = ref(null);
-      let audioCtx = null;
-      let sourceNode = null;
-      let gainNode = null;
-      let hpNode = null;
-      let lpNode = null;
+
+      // ── Signals ──────────────────────────────────────────────────────────
+      let rawPcm = null, sr = 0;
+      let quickPcm = null, quickFor = null;       // browser cleaning, by strength
+      let advPcm = null, advFor = null;           // station cleaning, by strength
+      let basePcm = null;                         // what playback uses
       let audioBuf = null;
-      let startedAt = 0;
-      let pausedAt = 0;
-      let rafId = null;
-      let pcmData = null;
-      let sampleRate = 0;
+      let spec = null;                            // what the picture shows
 
-      // Clean (denoise) state — mirrors today.html. _rawPcm/_rawSr/_rawAudioBuf
-      // keep the untouched signal so the user can switch back without re-fetching.
-      const cleanMode = ref(false);
+      // Cleaning: 'off' | 'quick' (browser) | 'advanced' (station)
+      const cleanMode = ref('off');
       const cleanStrength = ref(0.75);
-      const processingClean = ref(false);
-      let _rawPcm = null;
-      let _rawSr = 0;
-      let _rawAudioBuf = null;
+      const processing = ref(false);
+      const cleanError = ref('');
+      const advancedAvailable = ref(false);
+      let _availChecked = false;
+      async function checkAdvanced() {
+        if (_availChecked) return;
+        _availChecked = true;
+        try {
+          const r = await fetch('/birds/api/audio/denoise/available');
+          if (r.ok) advancedAvailable.value = !!(await r.json()).available;
+        } catch { /* stays unavailable */ }
+      }
 
-      // Expected-frequency overlay — mirrors the one on today.html so users
-      // get the same visual context when they expand a clip. Shares the
-      // `birdash_freq_overlay` localStorage key so toggling in either place
-      // sticks. Lookup is by scientific name via BIRDASH_UTILS.SPECIES_FREQ_RANGES.
+      // ── Display options ─────────────────────────────────────────────────
+      const background = ref(lsGet(LS_BACKGROUND, false));
+      const showWindow = ref(lsGet(LS_WINDOW, true));
+      const bboxEnabled = ref(U.getBboxOverlayEnabled());
+      const bboxData = ref(null);
       const speciesFreqRange = computed(() => {
         const sci = modal.sciName;
         if (!sci || !U.SPECIES_FREQ_RANGES) return null;
         return U.SPECIES_FREQ_RANGES[sci] || null;
       });
-      const freqOverlayOn = ref(localStorage.getItem('birdash_freq_overlay') !== '0');
-      function toggleFreqOverlay() {
-        freqOverlayOn.value = !freqOverlayOn.value;
-        localStorage.setItem('birdash_freq_overlay', freqOverlayOn.value ? '1' : '0');
-      }
+      const freqOverlayOn = ref(lsGet('birdash_freq_overlay', true));
+      function toggleFreqOverlay() { freqOverlayOn.value = !freqOverlayOn.value; lsSet('birdash_freq_overlay', freqOverlayOn.value); }
+      function toggleBbox() { bboxEnabled.value = !bboxEnabled.value; U.setBboxOverlayEnabled(bboxEnabled.value); }
+      function toggleBackground() { background.value = !background.value; lsSet(LS_BACKGROUND, background.value); recompute(); }
+      function toggleWindow() { showWindow.value = !showWindow.value; lsSet(LS_WINDOW, showWindow.value); }
 
-      // Bbox overlay toggle (Phase 1B) — pref persisted globally via localStorage.
-      // Switching off re-renders the spectro without the bbox; switching on
-      // re-renders, then re-paints the bbox over the fresh pixels.
-      const bboxEnabled = ref(U.getBboxOverlayEnabled());
-      // bboxData holds the fetched bbox+stability row (single fetch per modal
-      // open) — used both to paint the overlay and to render the info bar.
-      const bboxData = ref(null);
-
-      function paintBbox() {
-        if (!canvas.value) return;
-        if (bboxEnabled.value && bboxData.value) {
-          U.attachBboxOverlay(canvas.value, bboxData.value,
-            { duration: audioBuf?.duration, maxHz: 12000 });
-        } else {
-          U.attachBboxOverlay(canvas.value, null);
-        }
+      // ── View (zoom) ─────────────────────────────────────────────────────
+      const topHz = ref(DEFAULT_TOP_HZ);          // highest frequency available
+      const view = reactive({ t0: 0, t1: 1, f0: 0, f1: DEFAULT_TOP_HZ });
+      const zoomed = computed(() => duration.value > 0 &&
+        (view.t1 - view.t0 < duration.value - 1e-6 || view.f0 > 0 || Math.abs(view.f1 - Math.min(DEFAULT_TOP_HZ, topHz.value)) > 1));
+      function setTimeView(t0, t1) {
+        const D = duration.value || 1;
+        const span = clamp(t1 - t0, Math.min(MIN_SPAN_S, D), D);
+        t0 = clamp(t0, 0, D - span);
+        view.t0 = t0; view.t1 = t0 + span;
       }
-      function toggleBbox() {
-        bboxEnabled.value = !bboxEnabled.value;
-        U.setBboxOverlayEnabled(bboxEnabled.value);
-        if (!canvas.value || !pcmData) return;
-        // Re-render the current pcmData (which is already cleaned if cleanMode is on)
-        // then re-paint or skip the bbox.
-        U.renderSpectrogram(pcmData, sampleRate, canvas.value, { fftSize: 1024, maxHz: 12000 });
-        paintBbox();
+      function setFreqView(f0, f1) {
+        const top = topHz.value;
+        const span = clamp(f1 - f0, Math.min(MIN_SPAN_HZ, top), top);
+        f0 = clamp(f0, 0, top - span);
+        view.f0 = f0; view.f1 = f0 + span;
       }
+      function resetZoom() {
+        setTimeView(0, duration.value || 1);
+        setFreqView(0, Math.min(DEFAULT_TOP_HZ, topHz.value));
+      }
+      function zoomTime(factor, centerT) {
+        const c = centerT == null ? (view.t0 + view.t1) / 2 : centerT;
+        const span = (view.t1 - view.t0) * factor;
+        const rel = (c - view.t0) / (view.t1 - view.t0 || 1);
+        setTimeView(c - rel * span, c - rel * span + span);
+      }
+      function zoomFreq(factor, centerF) {
+        const c = centerF == null ? (view.f0 + view.f1) / 2 : centerF;
+        const span = (view.f1 - view.f0) * factor;
+        const rel = (c - view.f0) / (view.f1 - view.f0 || 1);
+        setFreqView(c - rel * span, c - rel * span + span);
+      }
+      function zoomIn() { zoomTime(0.5, isPlaying.value ? position.value : null); }
+      function zoomOut() { zoomTime(2, isPlaying.value ? position.value : null); }
+      function zoomToLoop() {
+        if (!hasLoop.value) return;
+        const pad = (loopEnd.value - loopStart.value) * 0.08;
+        setTimeView(loopStart.value - pad, loopEnd.value + pad);
+      }
+      function freqAll() { setFreqView(0, topHz.value); }
+      function freqBand() {
+        const r = speciesFreqRange.value;
+        if (!r) return;
+        setFreqView(Math.max(0, r.min * 1000 - 1000), Math.min(topHz.value, r.max * 1000 + 1000));
+      }
+      const freqIsAll = computed(() => view.f0 === 0 && Math.abs(view.f1 - topHz.value) < 1);
+      const topKHz = computed(() => Math.round(topHz.value / 1000));
 
-      // Formatted strings for the info bar — null when no bbox row exists.
+      // Screen position of a time or a frequency, in % of the plot.
+      const xPct = s => (s - view.t0) / (view.t1 - view.t0) * 100;
+      const yPct = hz => (view.f1 - hz) / (view.f1 - view.f0) * 100;
+
+      const timeTicks = computed(() => {
+        if (!duration.value) return [];
+        const ticks = U.axisTicks(view.t0, view.t1, 8, [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10]);
+        const span = view.t1 - view.t0;
+        const dec = span < 0.2 ? 2 : (span < 2 || ticks.some(v => Math.abs(v - Math.round(v)) > 1e-6)) ? 1 : 0;
+        return ticks.map(v => ({ v, x: xPct(v), label: v.toFixed(dec) + ' s' })).filter(k => k.x >= 1 && k.x <= 97);
+      });
+      const freqTicks = computed(() => {
+        const ticks = U.axisTicks(view.f0, view.f1, 6, [100, 200, 250, 500, 1000, 2000, 4000]);
+        const fine = view.f1 - view.f0 < 2000;
+        return ticks.map(v => ({ v, y: yPct(v),
+          label: fine ? String(+(v / 1000).toFixed(2)) : String(+(v / 1000).toFixed(1)) })).filter(k => k.y >= 3 && k.y <= 90);
+      });
+
+      // ── Overlays ────────────────────────────────────────────────────────
+      const win = computed(() => duration.value ? U.modelWindow(duration.value) : null);
+      const windowShade = computed(() => {
+        if (!win.value || !showWindow.value) return null;
+        return { leftW: clamp(xPct(win.value.start), 0, 100), rightX: clamp(xPct(win.value.end), 0, 100) };
+      });
+      const bboxBox = computed(() => {
+        const b = bboxData.value;
+        if (!b || !bboxEnabled.value || !duration.value) return null;
+        const x0 = xPct(b.t_min_s), x1 = xPct(b.t_max_s);
+        const y0 = yPct(b.f_max_hz), y1 = yPct(b.f_min_hz);
+        if (x1 < 0 || x0 > 100 || y1 < 0 || y0 > 100) return null;
+        return { left: x0 + '%', top: y0 + '%', width: Math.max(0.3, x1 - x0) + '%', height: Math.max(0.5, y1 - y0) + '%' };
+      });
+      const bandBox = computed(() => {
+        const r = speciesFreqRange.value;
+        if (!r || !freqOverlayOn.value) return null;
+        const top = yPct(r.max * 1000), bottom = yPct(r.min * 1000);
+        if (bottom < 0 || top > 100) return null;
+        return { top: clamp(top, 0, 100) + '%', height: (clamp(bottom, 0, 100) - clamp(top, 0, 100)) + '%' };
+      });
+      const cursorX = computed(() => xPct(position.value));
+
       const bboxMeta = computed(() => {
         const b = bboxData.value;
         if (!b) return null;
-        const durMs = Math.round((b.t_max_s - b.t_min_s) * 1000);
-        const fmtKHz = (hz) => hz >= 1000 ? (hz / 1000).toFixed(hz >= 10000 ? 0 : 1) : (hz + 'Hz');
-        const fLo = fmtKHz(b.f_min_hz);
-        const fHi = fmtKHz(b.f_max_hz);
-        const band = (typeof fLo === 'string' && fLo.endsWith('Hz')) || (typeof fHi === 'string' && fHi.endsWith('Hz'))
-          ? `${fLo}–${fHi}`
-          : `${fLo}–${fHi} kHz`;
-        const snr = (b.snr_estimate != null && isFinite(b.snr_estimate))
-          ? b.snr_estimate.toFixed(1) : null;
-        const peak = (b.peak_t_s != null && isFinite(b.peak_t_s))
-          ? b.peak_t_s.toFixed(2) + 's' : null;
-        const stab = b.stability_status || null;
-        const recConf = (b.recentered_confidence != null)
-          ? Math.round(b.recentered_confidence * 100) + '%' : null;
-        const ratio = (b.ratio_to_original != null)
-          ? '×' + b.ratio_to_original.toFixed(2) : null;
+        const kHz = hz => (hz / 1000).toFixed(hz >= 10000 ? 0 : 1);
+        const w = win.value;
         return {
-          durMs, band, snr, peak,
+          durMs: Math.round((b.t_max_s - b.t_min_s) * 1000),
+          band: kHz(b.f_min_hz) + '–' + kHz(b.f_max_hz) + ' kHz',
+          peak: (b.peak_t_s != null && isFinite(b.peak_t_s)) ? b.peak_t_s.toFixed(2) + ' s' : null,
+          snr: (b.snr_estimate != null && isFinite(b.snr_estimate)) ? b.snr_estimate.toFixed(1) : null,
           truncated: !!b.truncated,
-          stability: stab, recConf, ratio,
+          outside: !!(w && (b.t_max_s <= w.start || b.t_min_s >= w.end)),
+          stability: b.stability_status || null,
+          recConf: b.recentered_confidence != null ? Math.round(b.recentered_confidence * 100) + '%' : null,
+          ratio: b.ratio_to_original != null ? '×' + b.ratio_to_original.toFixed(2) : null,
         };
       });
 
-      // Loop selection
-      const loopStart = ref(null); // 0-1 fraction
+      // ── Loop ────────────────────────────────────────────────────────────
+      const loopStart = ref(null);      // seconds
       const loopEnd = ref(null);
       const loopActive = ref(false);
-      let _dragging = false;
-      let _dragStart = 0;
+      const hasLoop = computed(() => loopStart.value != null && loopEnd.value != null && loopEnd.value - loopStart.value > 0.02);
+      function clearLoop() {
+        const wasPlaying = isPlaying.value;
+        if (wasPlaying) stopPlay();
+        loopStart.value = null; loopEnd.value = null; loopActive.value = false;
+        if (wasPlaying) startPlay();
+      }
+      function toggleLoop() {
+        if (!hasLoop.value) return;
+        if (loopActive.value) { clearLoop(); return; }
+        const wasPlaying = isPlaying.value;
+        if (wasPlaying) stopPlay();
+        loopActive.value = true;
+        if (wasPlaying) startPlay();
+      }
 
       const audioUrl = computed(() => modal.fileName ? U.buildAudioUrl(modal.fileName) : '');
-      const downloadName = computed(() => modal.fileName || 'audio.wav');
+      const downloadName = computed(() => modal.fileName || 'audio.mp3');
 
-      // Weather chip — fetched once per modal open from the hourly snapshot
-      // populated by the weather-watcher background poller.
-      const weather = Vue.ref(null);
-      // WMO weather code → (icon, i18n key) mapping. Codes via Open-Meteo.
+      // ── Weather chip ────────────────────────────────────────────────────
+      const weather = ref(null);
       function wmoIcon(code) {
         if (code == null) return 'cloud';
         if (code === 0) return 'sun';
         if (code <= 2) return 'cloud-sun';
-        if (code === 3) return 'cloud';
-        if (code <= 48) return 'cloud';                // fog
+        if (code <= 48) return 'cloud';
         if (code <= 67 || (code >= 80 && code <= 82) || code >= 95) return 'cloud-rain';
         if (code >= 71 && code <= 86) return 'snowflake';
         return 'cloud';
@@ -167,537 +265,581 @@
         try {
           const res = await fetch(`/birds/api/weather/at?date=${encodeURIComponent(modal.date)}&time=${encodeURIComponent(modal.time)}`);
           if (res.ok) weather.value = await res.json();
-        } catch { /* silent — chip just won't render */ }
+        } catch { /* the chip just won't show */ }
       }
 
       function fmtSec(s) {
-        if (!s || !isFinite(s)) return '0:00';
-        const m = Math.floor(s / 60);
-        const sec = Math.floor(s % 60);
-        return m + ':' + String(sec).padStart(2, '0');
+        if (!s || !isFinite(s)) s = 0;
+        const m = Math.floor(s / 60), sec = s - m * 60;
+        return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
       }
+      const timeLabel = computed(() => fmtSec(position.value) + ' / ' + fmtSec(duration.value));
+      const progressPct = computed(() => duration.value ? position.value / duration.value * 100 : 0);
 
+      // ── Loading ─────────────────────────────────────────────────────────
+      let _loadToken = 0;
       async function loadAudio() {
         if (!modal.fileName) return;
-        const url = audioUrl.value;
-        if (!url) return;
-        loading.value = true;
-        audioMissing.value = false;
+        const token = ++_loadToken;
+        loading.value = true; audioMissing.value = false; loadError.value = false;
+        checkAdvanced();
         try {
-          const resp = await fetch(url);
-          // Audio referenced by the DB row is gone from disk (BirdNET-Pi
-          // pruned it for space). Show a clear message and ask the server
-          // to clear the dangling File_Name reference so this row stops
-          // surfacing as a "best" recording.
+          const resp = await fetch(audioUrl.value);
+          if (token !== _loadToken) return;
           if (resp.status === 404) {
+            // The DB row points at a clip removed from disk: say so, and let
+            // the server drop the dangling reference.
             audioMissing.value = true;
-            try {
-              fetch('/birds/api/recordings/clear-orphan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() },
-                body: JSON.stringify({ fileName: modal.fileName }),
-              }).catch(() => {});
-            } catch {}
-            loading.value = false;
+            fetch('/birds/api/recordings/clear-orphan', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() },
+              body: JSON.stringify({ fileName: modal.fileName }),
+            }).catch(() => {});
             return;
           }
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const arrBuf = await resp.arrayBuffer();
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          audioBuf = await ctx.decodeAudioData(arrBuf);
-          sampleRate = audioBuf.sampleRate;
-          pcmData = audioBuf.getChannelData(0);
-          duration.value = fmtSec(audioBuf.duration);
-          await ctx.close();
-          // Snapshot the raw signal so toggleClean() can revert without
-          // re-fetching from the server.
-          _rawPcm = pcmData;
-          _rawSr = sampleRate;
-          _rawAudioBuf = audioBuf;
-          // Render spectrogram + fetch bbox/stability once — the same row is
-          // reused for both the overlay paint and the info bar.
-          if (canvas.value) {
-            U.renderSpectrogram(pcmData, sampleRate, canvas.value, { fftSize: 1024, maxHz: 12000 });
-            bboxData.value = await U.fetchBbox(modal.fileName);
-            paintBbox();
-          }
+          const arr = await resp.arrayBuffer();
+          // Decode at the clip's own rate when the browser allows it.
+          const native = U.mp3SampleRate ? U.mp3SampleRate(arr) : null;
+          let ctx;
+          try { ctx = native ? newAudioContext({ sampleRate: native }) : newAudioContext(); }
+          catch { ctx = newAudioContext(); }
+          const buf = await ctx.decodeAudioData(arr);
+          ctx.close().catch(() => {});
+          if (token !== _loadToken) return;
+          rawPcm = buf.getChannelData(0).slice();
+          sr = buf.sampleRate;
+          duration.value = buf.duration;
+          topHz.value = Math.min(16000, sr / 2);
+          resetZoom();
+          const init = modal.initial || {};
+          if (init.filters) for (const k of ['gain', 'highpass', 'lowpass']) if (Number.isFinite(init.filters[k])) filters[k] = init.filters[k];
+          if (init.cleanStrength >= 0.2 && init.cleanStrength <= 1) cleanStrength.value = init.cleanStrength;
+          cleanMode.value = init.clean === 'quick' ? 'quick' : 'off';
+          await applyCleaning();
+          U.fetchBbox(modal.fileName).then(b => { if (token === _loadToken) bboxData.value = b || null; }).catch(() => {});
         } catch (e) {
           console.warn('SpectroModal: load error', e);
+          if (token === _loadToken) loadError.value = true;
+        } finally {
+          if (token === _loadToken) loading.value = false;
         }
-        loading.value = false;
       }
 
-      function buildFilterChain() {
-        if (!audioCtx) return;
-        // Disconnect old nodes
-        if (hpNode) try { hpNode.disconnect(); } catch(e) {}
-        if (lpNode) try { lpNode.disconnect(); } catch(e) {}
-        if (gainNode) try { gainNode.disconnect(); } catch(e) {}
-
-        gainNode = audioCtx.createGain();
-        gainNode.gain.value = Math.pow(10, filters.gain / 20);
-
-        hpNode = audioCtx.createBiquadFilter();
-        hpNode.type = 'highpass';
-        hpNode.frequency.value = filters.highpass || 0;
-
-        lpNode = audioCtx.createBiquadFilter();
-        lpNode.type = 'lowpass';
-        lpNode.frequency.value = filters.lowpass || audioCtx.sampleRate / 2;
-
-        // Chain: source -> hp -> lp -> gain -> destination
-        if (sourceNode) {
-          sourceNode.disconnect();
-          sourceNode.connect(hpNode);
+      // basePcm from the cleaning mode, then a fresh picture.
+      async function applyCleaning() {
+        if (!rawPcm) return;
+        const token = _loadToken;
+        cleanError.value = '';
+        const s = cleanStrength.value;
+        const wasPlaying = isPlaying.value;
+        if (wasPlaying) stopPlay();
+        try {
+          if (cleanMode.value === 'quick') {
+            if (quickFor !== s) {
+              processing.value = true;
+              await new Promise(r => setTimeout(r, 30));   // let the spinner paint
+              quickPcm = U.cleanAudioPipeline(rawPcm, sr, s); quickFor = s;
+            }
+            basePcm = quickPcm;
+          } else if (cleanMode.value === 'advanced') {
+            if (advFor !== s) {
+              processing.value = true;
+              const r = await fetch(`/birds/api/audio/denoise?file=${encodeURIComponent(modal.fileName)}&strength=${s}`);
+              if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+              const ctx = newAudioContext({ sampleRate: sr });
+              const buf = await ctx.decodeAudioData(await r.arrayBuffer());
+              ctx.close().catch(() => {});
+              advPcm = buf.getChannelData(0).slice(); advFor = s;
+            }
+            basePcm = advPcm;
+          } else {
+            basePcm = rawPcm;
+          }
+        } catch (e) {
+          console.warn('[spectro-modal clean]', e);
+          cleanError.value = e.status === 429 ? t('spectro_clean_busy') : t('spectro_clean_failed');
+          cleanMode.value = 'off';
+          basePcm = rawPcm;
+        } finally {
+          processing.value = false;
         }
-        hpNode.connect(lpNode);
-        lpNode.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
+        if (token !== _loadToken) return;                // closed meanwhile
+        buildBuffer();
+        if (wasPlaying) startPlay();
+        await recompute();
+      }
+      function setCleanMode(m) {
+        if (m === cleanMode.value || processing.value) return;
+        cleanMode.value = m;
+        applyCleaning();
+      }
+      function onStrengthChange() { if (cleanMode.value !== 'off') applyCleaning(); }
+
+      function buildBuffer() {
+        if (!basePcm) return;
+        const ctx = audioCtx || newAudioContext();
+        audioBuf = ctx.createBuffer(1, basePcm.length, sr);
+        audioBuf.copyToChannel(basePcm, 0);
+        if (!audioCtx) ctx.close().catch(() => {});
       }
 
-      function togglePlay() {
-        if (isPlaying.value) {
-          stopPlay();
-        } else {
-          startPlay();
+      // The picture: basePcm through the high-pass and low-pass, so it shows
+      // what the ear gets (gain changes loudness, not the picture).
+      let _specToken = 0;
+      async function recompute() {
+        if (!basePcm) return;
+        const token = ++_specToken;
+        const pcm = await U.filterPcmOffline(basePcm, sr, { highpass: filters.highpass, lowpass: filters.lowpass });
+        if (token !== _specToken) return;
+        // 1024 points (23 Hz at 24 kHz), one column every 4 ms: fine enough
+        // to zoom on a short call, light enough for a phone.
+        const hop = Math.max(64, Math.round(sr * 0.004));
+        spec = U.computeSpectrogram(pcm, sr, { fftSize: 1024, hopSize: hop, maxHz: topHz.value, background: background.value });
+        draw();
+      }
+
+      // Canvas sized to the plot (device pixels), redrawn for every view change.
+      function draw() {
+        const c = canvas.value, box = plot.value;
+        if (!c || !box || !spec) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.max(50, Math.min(2400, Math.round(box.clientWidth * dpr)));
+        const H = Math.max(50, Math.min(1200, Math.round(box.clientHeight * dpr)));
+        if (c.width !== W) c.width = W;
+        if (c.height !== H) c.height = H;
+        U.drawSpectrogramView(spec, c, view);
+      }
+      let _drawQueued = false;
+      function queueDraw() {
+        if (_drawQueued) return;
+        _drawQueued = true;
+        requestAnimationFrame(() => { _drawQueued = false; draw(); });
+      }
+      watch(() => [view.t0, view.t1, view.f0, view.f1], queueDraw);
+      let _ro = null;
+      function observePlot() {
+        if (_ro) _ro.disconnect();
+        if (plot.value && window.ResizeObserver) { _ro = new ResizeObserver(queueDraw); _ro.observe(plot.value); }
+      }
+
+      // ── Playback ────────────────────────────────────────────────────────
+      let audioCtx = null, sourceNode = null, gainNode = null, hpNode = null, lpNode = null;
+      let ctxT0 = 0, pos0 = 0, pausedAt = 0, rafId = null;
+
+      function currentPos() {
+        if (!isPlaying.value || !audioCtx) return pausedAt;
+        let p = pos0 + (audioCtx.currentTime - ctxT0) * speed.value;
+        if (loopActive.value && hasLoop.value && p >= loopEnd.value) {
+          const span = loopEnd.value - loopStart.value;
+          p = loopStart.value + ((p - loopStart.value) % span);
         }
+        return Math.min(p, duration.value);
       }
 
       function startPlay() {
         if (!audioBuf) return;
-        if (!audioCtx || audioCtx.state === 'closed') {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (!audioCtx || audioCtx.state === 'closed') { audioCtx = newAudioContext(); }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const node = audioCtx.createBufferSource();
+        node.buffer = audioBuf;
+        node.playbackRate.value = speed.value;
+        let offset = pausedAt >= duration.value - 0.01 ? 0 : pausedAt;
+        if (loopActive.value && hasLoop.value) {
+          node.loop = true;
+          node.loopStart = loopStart.value;
+          node.loopEnd = loopEnd.value;
+          if (offset < loopStart.value || offset >= loopEnd.value) offset = loopStart.value;
         }
-        sourceNode = audioCtx.createBufferSource();
-        sourceNode.buffer = audioBuf;
-        sourceNode.loop = loopActive.value;
-        if (loopActive.value && loopStart.value != null && loopEnd.value != null) {
-          sourceNode.loopStart = loopStart.value * audioBuf.duration;
-          sourceNode.loopEnd = loopEnd.value * audioBuf.duration;
-        }
-        buildFilterChain();
-        sourceNode.connect(hpNode);
-
-        let offset = pausedAt;
-        if (loopActive.value && loopStart.value != null) {
-          const ls = loopStart.value * audioBuf.duration;
-          const le = loopEnd.value * audioBuf.duration;
-          if (offset < ls || offset >= le) offset = ls;
-        }
-        sourceNode.start(0, offset);
-        startedAt = audioCtx.currentTime - offset;
-        isPlaying.value = true;
-
-        sourceNode.onended = () => {
-          if (isPlaying.value) {
-            isPlaying.value = false;
-            pausedAt = 0;
-            progress.value = 0;
-            currentTime.value = '0:00';
-            cancelAnimationFrame(rafId);
-          }
+        hpNode = audioCtx.createBiquadFilter(); hpNode.type = 'highpass'; hpNode.frequency.value = filters.highpass || 0;
+        lpNode = audioCtx.createBiquadFilter(); lpNode.type = 'lowpass'; lpNode.frequency.value = filters.lowpass || audioCtx.sampleRate / 2;
+        gainNode = audioCtx.createGain(); gainNode.gain.value = Math.pow(10, filters.gain / 20);
+        node.connect(hpNode); hpNode.connect(lpNode); lpNode.connect(gainNode); gainNode.connect(audioCtx.destination);
+        node.onended = () => {
+          if (node !== sourceNode) return;          // replaced by a restart
+          sourceNode = null; isPlaying.value = false;
+          pausedAt = 0; position.value = 0;
+          cancelAnimationFrame(rafId);
         };
-
-        updateProgress();
+        sourceNode = node;
+        node.start(0, offset);
+        ctxT0 = audioCtx.currentTime; pos0 = offset;
+        isPlaying.value = true;
+        tick();
       }
-
       function stopPlay() {
-        if (sourceNode) {
-          try { sourceNode.stop(); } catch(e) {}
-          sourceNode = null;
-        }
-        if (audioCtx) {
-          pausedAt = audioCtx.currentTime - startedAt;
-        }
+        const p = currentPos();
+        if (sourceNode) { const n = sourceNode; sourceNode = null; try { n.stop(); } catch { /* already stopped */ } }
+        pausedAt = p; position.value = p;
         isPlaying.value = false;
         cancelAnimationFrame(rafId);
       }
-
-      function updateProgress() {
-        if (!isPlaying.value || !audioCtx || !audioBuf) return;
-        const elapsed = audioCtx.currentTime - startedAt;
-        const dur = audioBuf.duration;
-        progress.value = Math.min(100, (elapsed / dur) * 100);
-        currentTime.value = fmtSec(elapsed);
-        rafId = requestAnimationFrame(updateProgress);
-      }
-
-      function seek(e) {
-        if (!audioBuf) return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const seekTime = pct * audioBuf.duration;
-        const wasPlaying = isPlaying.value;
-        if (wasPlaying) {
-          try { sourceNode.stop(); } catch(e2) {}
-          sourceNode = null;
-          isPlaying.value = false;
-          cancelAnimationFrame(rafId);
+      function togglePlay() { isPlaying.value ? stopPlay() : startPlay(); }
+      function tick() {
+        if (!isPlaying.value) return;
+        const p = currentPos();
+        position.value = p;
+        // Keep the playhead in view: turn the page when it leaves.
+        if (zoomed.value && (p > view.t1 || p < view.t0)) {
+          const span = view.t1 - view.t0;
+          setTimeView(p - span * 0.05, p - span * 0.05 + span);
         }
-        pausedAt = seekTime;
-        progress.value = pct * 100;
-        currentTime.value = fmtSec(seekTime);
+        rafId = requestAnimationFrame(tick);
+      }
+      function seekTo(s) {
+        s = clamp(s, 0, duration.value);
+        const wasPlaying = isPlaying.value;
+        if (wasPlaying) stopPlay();
+        if (loopActive.value && hasLoop.value && (s < loopStart.value || s > loopEnd.value)) loopActive.value = false;
+        pausedAt = s; position.value = s;
         if (wasPlaying) startPlay();
       }
+      function seekBar(e) {
+        const r = e.currentTarget.getBoundingClientRect();
+        seekTo((e.clientX - r.left) / r.width * duration.value);
+      }
+      function setSpeed(v) {
+        if (speed.value === v) return;
+        const wasPlaying = isPlaying.value;
+        if (wasPlaying) stopPlay();
+        speed.value = v;
+        if (wasPlaying) startPlay();
+      }
+      function cycleSpeed() { setSpeed(SPEEDS[(SPEEDS.indexOf(speed.value) + 1) % SPEEDS.length]); }
 
+      let _filterTimer = null;
       function setFilter(key, val) {
         filters[key] = val;
-        if (isPlaying.value && audioCtx) {
-          if (key === 'gain' && gainNode) {
-            gainNode.gain.value = Math.pow(10, val / 20);
-          } else if (key === 'highpass' && hpNode) {
-            hpNode.frequency.value = val || 0;
-          } else if (key === 'lowpass' && lpNode) {
-            lpNode.frequency.value = val || audioCtx.sampleRate / 2;
+        if (audioCtx && isPlaying.value) {
+          if (key === 'gain' && gainNode) gainNode.gain.value = Math.pow(10, val / 20);
+          else if (key === 'highpass' && hpNode) hpNode.frequency.value = val || 0;
+          else if (key === 'lowpass' && lpNode) lpNode.frequency.value = val || audioCtx.sampleRate / 2;
+        }
+        if (key !== 'gain') { clearTimeout(_filterTimer); _filterTimer = setTimeout(recompute, 120); }
+      }
+
+      // ── Pointer: drag = loop, tap = seek, two fingers = zoom ────────────
+      const pointers = new Map();
+      let gesture = null;
+      function tAtClientX(x) {
+        const r = plot.value.getBoundingClientRect();
+        return view.t0 + clamp((x - r.left) / r.width, 0, 1) * (view.t1 - view.t0);
+      }
+      function onPointerDown(e) {
+        if (!duration.value || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        try { plot.value.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          gesture = { kind: 'select', x0: e.clientX, t0: tAtClientX(e.clientX), moved: false };
+        } else if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          gesture = { kind: 'pinch', d0: Math.abs(a.x - b.x) || 1,
+                      span0: view.t1 - view.t0, tMid: tAtClientX((a.x + b.x) / 2) };
+        }
+        e.preventDefault();
+      }
+      function onPointerMove(e) {
+        if (!pointers.has(e.pointerId) || !gesture) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (gesture.kind === 'select') {
+          if (Math.abs(e.clientX - gesture.x0) > 4) gesture.moved = true;
+          if (gesture.moved) {
+            const tt = tAtClientX(e.clientX);
+            loopStart.value = Math.min(gesture.t0, tt);
+            loopEnd.value = Math.max(gesture.t0, tt);
+            loopActive.value = false;
           }
+        } else if (gesture.kind === 'pinch' && pointers.size >= 2) {
+          const [a, b] = [...pointers.values()];
+          const d = Math.abs(a.x - b.x) || 1;
+          const r = plot.value.getBoundingClientRect();
+          const span = gesture.span0 * gesture.d0 / d;
+          const rel = ((a.x + b.x) / 2 - r.left) / r.width;
+          setTimeView(gesture.tMid - rel * span, gesture.tMid - rel * span + span);
         }
       }
-
-      // Loop selection via drag on canvas
-      function onCanvasMousedown(e) {
-        if (!audioBuf) return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        _dragStart = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        _dragging = true;
-        loopStart.value = _dragStart;
-        loopEnd.value = _dragStart;
-        loopActive.value = false;
-      }
-
-      function onCanvasMousemove(e) {
-        if (!_dragging || !audioBuf) return;
-        const rect = canvas.value.getBoundingClientRect();
-        const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        loopStart.value = Math.min(_dragStart, pos);
-        loopEnd.value = Math.max(_dragStart, pos);
-      }
-
-      function onCanvasMouseup(e) {
-        if (!_dragging) return;
-        _dragging = false;
-        if (loopEnd.value - loopStart.value < 0.02) {
-          // Too small = click, treat as seek
-          loopStart.value = null; loopEnd.value = null; loopActive.value = false;
-          seek(e);
-          return;
-        }
-        loopActive.value = true;
-        // Restart playback in loop
-        const wasPlaying = isPlaying.value;
-        if (wasPlaying) stopPlay();
-        pausedAt = loopStart.value * audioBuf.duration;
-        if (wasPlaying) startPlay();
-      }
-
-      function clearLoop() {
-        loopStart.value = null; loopEnd.value = null; loopActive.value = false;
-        if (isPlaying.value && sourceNode) {
-          sourceNode.loop = false;
+      function onPointerUp(e) {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.delete(e.pointerId);
+        if (!gesture) return;
+        if (gesture.kind === 'select' && pointers.size === 0) {
+          if (!gesture.moved) {
+            seekTo(gesture.t0);
+          } else if (hasLoop.value) {
+            const wasPlaying = isPlaying.value;
+            if (wasPlaying) stopPlay();
+            loopActive.value = true;
+            pausedAt = loopStart.value; position.value = loopStart.value;
+            if (wasPlaying) startPlay();
+          }
+          gesture = null;
+        } else if (gesture.kind === 'pinch') {
+          // A pinch never seeks or loops, even when one finger lifts first.
+          if (pointers.size === 0) gesture = null;
         }
       }
-
-      function close() {
-      if (_spectroFocusTrap) { _spectroFocusTrap(); _spectroFocusTrap = null; }
-        cleanup();
-        closeSpectroModal();
-      }
-
-      function cleanup() {
-        if (sourceNode) { try { sourceNode.stop(); } catch(e) {} sourceNode = null; }
-        if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close().catch(() => {}); }
-        audioCtx = null; audioBuf = null; pcmData = null;
-        _rawPcm = null; _rawSr = 0; _rawAudioBuf = null;
-        cleanMode.value = false; processingClean.value = false;
-        audioMissing.value = false;
-        isPlaying.value = false;
-        progress.value = 0;
-        currentTime.value = '0:00';
-        duration.value = '0:00';
-        pausedAt = 0;
-        filters.gain = 0; filters.highpass = 0; filters.lowpass = 0;
-        loopStart.value = null; loopEnd.value = null; loopActive.value = false;
-        bboxData.value = null;
-        cancelAnimationFrame(rafId);
-      }
-
-      // ── Audio cleaning (denoise) ─────────────────────────────────────────
-      // Reuses U.cleanAudioPipeline (highpass + spectral subtraction) from
-      // bird-shared.js. Builds a fresh AudioBuffer from the cleaned PCM so
-      // playback uses the cleaned signal too — the existing filter chain
-      // (gain/HP/LP) keeps working untouched on top of it.
-      async function toggleClean() {
-        if (!cleanMode.value) {
-          cleanMode.value = true;
-          await applyClean();
+      function onWheel(e) {
+        if (!duration.value) return;
+        e.preventDefault();
+        const r = plot.value.getBoundingClientRect();
+        const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+        const factor = Math.exp(dy * (e.ctrlKey ? 0.01 : 0.002));
+        if (e.altKey) {
+          const f = view.f1 - clamp((e.clientY - r.top) / r.height, 0, 1) * (view.f1 - view.f0);
+          zoomFreq(factor, f);
+        } else if (e.shiftKey || (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey)) {
+          const span = view.t1 - view.t0;
+          const d = (e.shiftKey ? dy : e.deltaX) / r.width * span;
+          setTimeView(view.t0 + d, view.t1 + d);
         } else {
-          cleanMode.value = false;
-          if (_rawPcm && canvas.value) {
-            U.renderSpectrogram(_rawPcm, _rawSr, canvas.value, { fftSize: 1024, maxHz: 12000 });
-            paintBbox();
-          }
-          const wasPlaying = isPlaying.value;
-          if (wasPlaying) stopPlay();
-          if (_rawAudioBuf) { audioBuf = _rawAudioBuf; pcmData = _rawPcm; }
-          if (wasPlaying) startPlay();
+          zoomTime(factor, tAtClientX(e.clientX));
         }
       }
 
-      async function applyClean() {
-        if (!_rawPcm || !U.cleanAudioPipeline) { cleanMode.value = false; return; }
-        processingClean.value = true;
-        const wasPlaying = isPlaying.value;
-        if (wasPlaying) stopPlay();
+      // ── Download of what is heard ───────────────────────────────────────
+      const preparingDl = ref(false);
+      async function downloadListened() {
+        if (!basePcm || preparingDl.value) return;
+        preparingDl.value = true;
         try {
-          // Yield so Vue can paint the spinner before the FFT-heavy pipeline runs.
-          await new Promise(r => setTimeout(r, 30));
-          const cleaned = U.cleanAudioPipeline(_rawPcm, _rawSr, cleanStrength.value);
-          if (canvas.value) {
-            U.renderSpectrogram(cleaned, _rawSr, canvas.value, { fftSize: 1024, maxHz: 12000 });
-            paintBbox();
-          }
-          // Build a new AudioBuffer so playback uses the cleaned signal.
-          const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const newBuf = tmpCtx.createBuffer(1, cleaned.length, _rawSr);
-          newBuf.copyToChannel(cleaned, 0);
-          await tmpCtx.close();
-          audioBuf = newBuf;
-          pcmData = cleaned;
-          if (wasPlaying) startPlay();
-        } catch (e) {
-          console.error('[spectro-modal clean]', e);
-          cleanMode.value = false;
-          if (_rawAudioBuf) { audioBuf = _rawAudioBuf; pcmData = _rawPcm; }
-          if (wasPlaying) startPlay();
-        } finally {
-          processingClean.value = false;
-        }
+          const pcm = await U.filterPcmOffline(basePcm, sr, { highpass: filters.highpass, lowpass: filters.lowpass, gain: filters.gain });
+          const out = pcm === basePcm ? pcm.slice() : pcm;
+          let peak = 0;
+          for (let i = 0; i < out.length; i++) { const a = Math.abs(out[i]); if (a > peak) peak = a; }
+          if (peak > 0.999) for (let i = 0; i < out.length; i++) out[i] *= 0.999 / peak;
+          const url = URL.createObjectURL(U.encodeWav(out, sr));
+          const a = document.createElement('a');
+          a.href = url; a.download = (modal.fileName || 'audio').replace(/\.mp3$/i, '') + '-ecoute.wav';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        } finally { preparingDl.value = false; }
       }
 
-      async function reapplyClean() {
-        if (cleanMode.value) await applyClean();
-      }
-
+      // ── Keyboard ────────────────────────────────────────────────────────
       function onKeydown(e) {
         if (!modal.open) return;
-        if (e.key === 'Escape') { close(); e.preventDefault(); }
-        if (e.key === ' ' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-          togglePlay(); e.preventDefault();
-        }
+        const tag = (e.target && e.target.tagName || '').toUpperCase();
+        if (e.key === 'Escape') { close(); e.preventDefault(); return; }
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+        const k = e.key;
+        if (k === ' ') togglePlay();
+        else if (k === 'ArrowLeft') seekTo(currentPos() - (e.shiftKey ? 2 : 0.5));
+        else if (k === 'ArrowRight') seekTo(currentPos() + (e.shiftKey ? 2 : 0.5));
+        else if (k === '+' || k === '=') zoomIn();
+        else if (k === '-' || k === '_') zoomOut();
+        else if (k === '0') resetZoom();
+        else if (k === 'l' || k === 'L') toggleLoop();
+        else if (k === 's' || k === 'S') cycleSpeed();
+        else return;
+        e.preventDefault();
       }
 
-      // Watch modal open state
-      watch(() => modal.open, (val) => {
-        if (val) {
-          pausedAt = 0;
-          nextTick(() => { loadAudio(); });
-          loadWeather();
+      function close() { cleanup(); closeSpectroModal(); }
+
+      function cleanup() {
+        _loadToken++; _specToken++;
+        if (sourceNode) { const n = sourceNode; sourceNode = null; try { n.stop(); } catch { /* stopped */ } }
+        if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {});
+        audioCtx = null; audioBuf = null; rawPcm = null; basePcm = null; spec = null;
+        quickPcm = null; quickFor = null; advPcm = null; advFor = null;
+        cancelAnimationFrame(rafId);
+        clearTimeout(_filterTimer);
+        if (_ro) { _ro.disconnect(); _ro = null; }
+        isPlaying.value = false; position.value = 0; duration.value = 0; pausedAt = 0;
+        audioMissing.value = false; loadError.value = false; loading.value = false;
+        processing.value = false; cleanError.value = ''; cleanMode.value = 'off';
+        filters.gain = 0; filters.highpass = 0; filters.lowpass = 0;
+        speed.value = 1;
+        loopStart.value = null; loopEnd.value = null; loopActive.value = false;
+        bboxData.value = null;
+        pointers.clear(); gesture = null;
+        if (canvas.value) canvas.value.width = canvas.value.width;   // blank, no previous clip
+      }
+
+      function openClip() {
+        pausedAt = 0;
+        nextTick(() => { observePlot(); loadAudio(); });
+        loadWeather();
+      }
+      watch(() => modal.open, (open) => {
+        if (open) {
+          openClip();
           document.addEventListener('keydown', onKeydown);
+          document.documentElement.classList.add('spectro-modal-open');
         } else {
           cleanup();
           weather.value = null;
           document.removeEventListener('keydown', onKeydown);
+          document.documentElement.classList.remove('spectro-modal-open');
         }
+      });
+      // Another clip opened while the view is already open.
+      watch(() => modal.fileName, (f, old) => {
+        if (modal.open && f && old && f !== old) { cleanup(); openClip(); }
       });
 
       onUnmounted(() => {
         cleanup();
         document.removeEventListener('keydown', onKeydown);
+        document.documentElement.classList.remove('spectro-modal-open');
       });
 
       return {
-        modal, loading, audioMissing, isPlaying, progress, currentTime, duration,
-        filters, gainOpts, hpOpts, lpOpts,
-        canvas, audioUrl, downloadName,
-        loopStart, loopEnd, loopActive,
+        modal, t, loading, audioMissing, loadError, isPlaying, position, duration, timeLabel, progressPct,
+        filters, gainOpts, hpOpts, lpOpts, setFilter, speeds, speed, setSpeed,
+        plot, canvas, audioUrl, downloadName, downloadListened, preparingDl,
         weather, wmoIcon, wmoLabel,
-        cleanMode, cleanStrength, processingClean,
-        bboxEnabled, toggleBbox, bboxMeta,
-        speciesFreqRange, freqOverlayOn, toggleFreqOverlay,
-        togglePlay, seek, setFilter, close, t,
-        onCanvasMousedown, onCanvasMousemove, onCanvasMouseup, clearLoop,
-        toggleClean, reapplyClean
+        cleanMode, cleanStrength, processing, cleanError, advancedAvailable, setCleanMode, onStrengthChange,
+        background, toggleBackground, showWindow, toggleWindow, win, windowShade,
+        bboxEnabled, toggleBbox, bboxMeta, bboxBox,
+        speciesFreqRange, freqOverlayOn, toggleFreqOverlay, bandBox,
+        zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, topKHz,
+        timeTicks, freqTicks, cursorX, xPct,
+        loopStart, loopEnd, loopActive, hasLoop, clearLoop,
+        togglePlay, seekBar, close,
+        onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
     template: `
-<div v-if="modal.open" class="spectro-modal-overlay" @click.self="close" @keydown.escape="close" role="dialog" aria-modal="true" :aria-label="modal.speciesName">
-  <div class="spectro-modal">
+<div v-if="modal.open" class="spectro-modal-overlay" @click.self="close" role="dialog" aria-modal="true" :aria-label="modal.speciesName">
+  <div class="spectro-modal spectro-modal--detail" data-testid="spectro-modal">
     <div class="spectro-modal-header">
-      <div>
+      <div style="min-width:0;">
         <div class="spectro-modal-species">{{modal.speciesName}}</div>
         <div class="spectro-modal-sci">{{modal.sciName}}</div>
         <div class="spectro-modal-meta">
-          <span v-if="modal.confidence" class="conf-badge" :class="modal.confidence>=0.8?'conf-high':'conf-mid'">
-            {{Math.round(modal.confidence*100)}}%
-          </span>
+          <span v-if="modal.confidence" class="conf-badge" :class="modal.confidence>=0.8?'conf-high':'conf-mid'">{{Math.round(modal.confidence*100)}}%</span>
           <span v-if="modal.date">{{modal.date}}</span>
           <span v-if="modal.time">{{modal.time}}</span>
           <span v-if="weather" class="weather-chip" :title="wmoLabel(weather.weather_code)">
             <bird-icon :name="wmoIcon(weather.weather_code)" :size="14"></bird-icon>
             <span v-if="weather.temp_c != null">{{Math.round(weather.temp_c)}}°C</span>
-            <span v-if="weather.precip_mm > 0" class="weather-precip">
-              <bird-icon name="cloud-rain" :size="12"></bird-icon>{{weather.precip_mm.toFixed(1)}}mm
-            </span>
-            <span v-if="weather.wind_kmh != null && weather.wind_kmh >= 5" class="weather-wind">
-              <bird-icon name="wind" :size="12"></bird-icon>{{Math.round(weather.wind_kmh)}}km/h
-            </span>
+            <span v-if="weather.precip_mm > 0" class="weather-precip"><bird-icon name="cloud-rain" :size="12"></bird-icon>{{weather.precip_mm.toFixed(1)}}mm</span>
+            <span v-if="weather.wind_kmh != null && weather.wind_kmh >= 5" class="weather-wind"><bird-icon name="wind" :size="12"></bird-icon>{{Math.round(weather.wind_kmh)}}km/h</span>
           </span>
         </div>
-        <!-- Detection Refinement info bar (Phase 1B + Phase 2) — visible
-             only when a bbox row exists for this clip. -->
-        <div v-if="bboxMeta" class="spectro-modal-bboxinfo"
-             style="display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.25rem;font-size:.7rem;color:var(--text-muted);align-items:center;line-height:1.4;">
+        <div v-if="bboxMeta" class="spectro-modal-bboxinfo" data-testid="spectro-bbox-info">
+          <span class="sm-info-lead">{{t('bbox_info_call')}}</span>
           <span :title="t('bbox_info_duration_tip')"><bird-icon name="clock" :size="11"></bird-icon> {{bboxMeta.durMs}} ms</span>
           <span :title="t('bbox_info_band_tip')"><bird-icon name="audio-lines" :size="11"></bird-icon> {{bboxMeta.band}}</span>
-          <span v-if="bboxMeta.peak" :title="t('bbox_info_peak_tip')"><bird-icon name="target" :size="11"></bird-icon> {{bboxMeta.peak}}</span>
-          <span v-if="bboxMeta.snr" :title="t('bbox_info_snr_tip')"><bird-icon name="activity" :size="11"></bird-icon> SNR ~{{bboxMeta.snr}}</span>
-          <span v-if="bboxMeta.truncated" :title="t('bbox_info_truncated_tip')"
-                style="color:#dd6b20;font-weight:600;">
-            <bird-icon name="alert-circle" :size="11"></bird-icon> {{t('bbox_info_truncated')}}
-          </span>
-          <span v-if="bboxMeta.stability === 'stable'" :title="t('bbox_info_stable_tip')"
-                style="color:var(--success,#16a34a);font-weight:600;">
-            <bird-icon name="check-circle" :size="11"></bird-icon>
-            {{t('bbox_info_stable')}}<span v-if="bboxMeta.recConf" style="font-weight:400;opacity:.85;"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span>
-          </span>
-          <span v-else-if="bboxMeta.stability === 'unstable'" :title="t('bbox_info_unstable_tip')"
-                style="color:#e53e3e;font-weight:600;">
-            <bird-icon name="alert-triangle" :size="11"></bird-icon>
-            {{t('bbox_info_unstable')}}<span v-if="bboxMeta.recConf" style="font-weight:400;opacity:.85;"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span>
-          </span>
-          <span v-else-if="bboxMeta.stability === 'inconclusive'" :title="t('bbox_info_inconclusive_tip')"
-                style="color:#7a8a9e;">
-            <bird-icon name="help-circle" :size="11"></bird-icon> {{t('bbox_info_inconclusive')}}
-          </span>
+          <span v-if="bboxMeta.peak" :title="t('bbox_info_peak_tip')"><bird-icon name="target" :size="11"></bird-icon> {{t('bbox_info_peak_at')}} {{bboxMeta.peak}}</span>
+          <span v-if="bboxMeta.snr" :title="t('bbox_info_snr_tip')"><bird-icon name="activity" :size="11"></bird-icon> {{t('bbox_info_snr_short')}} ~{{bboxMeta.snr}}</span>
+          <span v-if="bboxMeta.outside" class="sm-warn" :title="t('bbox_info_outside_tip')" data-testid="spectro-bbox-outside"><bird-icon name="alert-circle" :size="11"></bird-icon> {{t('bbox_info_outside')}}</span>
+          <span v-if="bboxMeta.truncated" class="sm-warn" :title="t('bbox_info_truncated_tip')"><bird-icon name="alert-circle" :size="11"></bird-icon> {{t('bbox_info_truncated')}}</span>
+          <span v-if="bboxMeta.stability === 'stable'" class="sm-ok" :title="t('bbox_info_stable_tip')"><bird-icon name="check-circle" :size="11"></bird-icon> {{t('bbox_info_stable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
+          <span v-else-if="bboxMeta.stability === 'unstable'" class="sm-bad" :title="t('bbox_info_unstable_tip')"><bird-icon name="alert-triangle" :size="11"></bird-icon> {{t('bbox_info_unstable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
+          <span v-else-if="bboxMeta.stability === 'inconclusive'" class="sm-dim" :title="t('bbox_info_inconclusive_tip')"><bird-icon name="help-circle" :size="11"></bird-icon> {{t('bbox_info_inconclusive')}}</span>
         </div>
       </div>
-      <button class="spectro-modal-close" @click="close" aria-label="Close">&times;</button>
+      <button class="spectro-modal-close" @click="close" :aria-label="t('close')">&times;</button>
     </div>
-    <div class="spectro-modal-canvas-wrap" style="position:relative;user-select:none;"
-         @mousedown="onCanvasMousedown" @mousemove="onCanvasMousemove" @mouseup="onCanvasMouseup">
-      <canvas ref="canvas" :width="800" :height="200"></canvas>
-      <div v-if="loading || processingClean" class="spectro-modal-loading">{{processingClean ? t('audio_cleaning') : 'Loading...'}}</div>
-      <div v-if="audioMissing" class="spectro-modal-loading"
-           style="background:rgba(120,40,40,.85);color:#fde2e2;font-weight:600;
-                  display:flex;align-items:center;gap:.5rem;">
-        <bird-icon name="alert-triangle" :size="20"></bird-icon>
-        {{t('audio_not_found')}}
+
+    <div class="sm-stage">
+      <div ref="plot" class="sm-plot" data-testid="spectro-plot"
+           @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
+           @wheel="onWheel" @dblclick="resetZoom">
+        <canvas ref="canvas" class="sm-canvas"></canvas>
+        <div v-if="windowShade" class="sm-shade" :style="{left:0, width: windowShade.leftW+'%'}"></div>
+        <div v-if="windowShade" class="sm-shade" :style="{left: windowShade.rightX+'%', right:0}"></div>
+        <div v-if="windowShade && windowShade.rightX > windowShade.leftW + 8" class="sm-window-label" data-testid="spectro-model-window"
+             :style="{'--l': windowShade.leftW+'%'}" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</div>
+        <div v-if="bandBox" class="sm-band" :style="bandBox">
+          <span>{{t('freq_expected')}} {{speciesFreqRange.min}}–{{speciesFreqRange.max}} kHz</span>
+        </div>
+        <div v-if="bboxBox" class="sm-bbox" :style="bboxBox"></div>
+        <div v-if="hasLoop" class="sm-loop" :class="{active: loopActive}"
+             :style="{left: xPct(loopStart)+'%', width: (xPct(loopEnd)-xPct(loopStart))+'%'}"></div>
+        <div v-if="duration && cursorX >= 0 && cursorX <= 100" class="sm-cursor" :style="{left: cursorX+'%'}"></div>
+        <div class="sm-faxis" aria-hidden="true">
+          <span v-for="tk in freqTicks" :key="'f'+tk.v" :style="{top: tk.y+'%'}">{{tk.label}}</span>
+          <span class="sm-faxis-unit">kHz</span>
+        </div>
+        <div v-if="cleanMode !== 'off' && !processing" class="sm-badge">
+          <bird-icon name="sparkles" :size="11"></bird-icon> {{cleanMode === 'advanced' ? t('spectro_clean_advanced') : t('spectro_clean_quick')}}
+        </div>
+        <div v-if="(loading || processing) && !audioMissing" class="spectro-modal-loading">{{processing ? t('audio_cleaning') : t('loading')}}</div>
+        <div v-if="audioMissing" class="spectro-modal-loading sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_not_found')}}</div>
+        <div v-else-if="loadError" class="spectro-modal-loading sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_unavailable')}}</div>
       </div>
-      <div v-if="cleanMode && !processingClean"
-           style="position:absolute;top:8px;left:10px;z-index:3;background:var(--success,#16a34a);
-                  color:#fff;font-size:.7rem;font-weight:700;padding:.18rem .5rem;border-radius:3px;
-                  letter-spacing:.06em;pointer-events:none;">
-        ✨ CLEAN
-      </div>
-      <div v-if="isPlaying" class="spectro-cursor" :style="{left: progress+'%'}"></div>
-      <div v-if="loopStart != null && loopEnd != null && loopEnd > loopStart"
-           class="spectro-loop-zone"
-           :style="{left: (loopStart*100)+'%', width: ((loopEnd-loopStart)*100)+'%'}"></div>
-      <!-- Expected frequency band overlay (mirrors today.html) -->
-      <div v-if="speciesFreqRange && !loading && freqOverlayOn"
-           :style="{position:'absolute', left:'0', right:'0', zIndex:2, pointerEvents:'none',
-                    top: ((1 - speciesFreqRange.max/12)*100)+'%',
-                    bottom: ((speciesFreqRange.min/12)*100)+'%',
-                    background:'rgba(52,211,153,.18)', borderTop:'2px dashed rgba(52,211,153,.75)',
-                    borderBottom:'2px dashed rgba(52,211,153,.75)'}">
-        <span style="position:absolute;right:6px;top:3px;font-size:.7rem;color:#fff;background:rgba(16,64,48,.8);
-                     font-weight:600;padding:.15rem .45rem;border-radius:3px;white-space:nowrap;">
-          {{t('freq_expected')}}: {{speciesFreqRange.min}}–{{speciesFreqRange.max}} kHz
-        </span>
-      </div>
-      <button v-if="speciesFreqRange && !loading"
-              @click.stop="toggleFreqOverlay"
-              :title="freqOverlayOn ? t('freq_hide') : t('freq_show')"
-              :class="{'freq-toggle-on': freqOverlayOn}"
-              data-testid="spectro-modal-freq-toggle"
-              style="position:absolute;top:8px;right:50px;z-index:4;
-                     background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);
-                     color:rgba(255,255,255,.75);padding:.25rem .4rem;border-radius:4px;
-                     cursor:pointer;display:inline-flex;align-items:center;">
-        <bird-icon :name="freqOverlayOn ? 'eye' : 'eye-off'" :size="14"></bird-icon>
-      </button>
-      <div class="spectro-freq-labels">
-        <span>12kHz</span><span>9</span><span>6</span><span>3</span><span>0</span>
+      <div class="sm-taxis" aria-hidden="true">
+        <span v-for="tk in timeTicks" :key="'t'+tk.v" :style="{left: tk.x+'%'}">{{tk.label}}</span>
       </div>
     </div>
+
+    <div class="sm-toolbar" role="toolbar">
+      <div class="sm-group">
+        <span class="sm-label">{{t('spectro_zoom')}}</span>
+        <button class="stb-pill stb-pill-sm" @click="zoomOut" :disabled="!duration" :title="t('spectro_zoom_out')" :aria-label="t('spectro_zoom_out')"><bird-icon name="zoom-out" :size="14"></bird-icon></button>
+        <button class="stb-pill stb-pill-sm" @click="zoomIn" :disabled="!duration" :title="t('spectro_zoom_in')" :aria-label="t('spectro_zoom_in')" data-testid="spectro-zoom-in"><bird-icon name="zoom-in" :size="14"></bird-icon></button>
+        <button class="stb-pill stb-pill-sm" @click="zoomToLoop" :disabled="!hasLoop" :title="t('spectro_zoom_loop_tip')">{{t('spectro_zoom_loop')}}</button>
+        <button class="stb-pill stb-pill-sm" @click="resetZoom" :disabled="!zoomed" :title="t('spectro_zoom_reset_tip')" data-testid="spectro-zoom-reset">{{t('spectro_zoom_reset')}}</button>
+      </div>
+      <div class="sm-group">
+        <span class="sm-label">{{t('spectro_freqs')}}</span>
+        <button v-if="topKHz > 12" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': freqIsAll}" @click="freqAll">0–{{topKHz}} kHz</button>
+        <button v-if="speciesFreqRange" class="stb-pill stb-pill-sm" @click="freqBand" :title="t('spectro_freq_band_tip')">{{t('spectro_freq_band')}}</button>
+        <span class="sm-dim sm-small">{{t('spectro_freq_wheel')}}</span>
+      </div>
+      <div class="sm-group">
+        <span class="sm-label" :title="t('spectro_speed_tip')">{{t('spectro_speed')}}</span>
+        <button v-for="s in speeds" :key="s" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': speed===s}"
+                @click="setSpeed(s)" :title="t('spectro_speed_tip')" :data-testid="'spectro-speed-'+s">{{s===1 ? '×1' : s===0.5 ? '×½' : '×¼'}}</button>
+      </div>
+      <div class="sm-group">
+        <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': background}" @click="toggleBackground" :title="t('spectro_background_tip')" data-testid="spectro-background">{{t('spectro_background')}}</button>
+        <button v-if="win" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': showWindow}" @click="toggleWindow" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</button>
+        <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': bboxEnabled}" @click="toggleBbox" :title="t('bbox_toggle_title')">{{t('bbox_on')}}</button>
+        <button v-if="speciesFreqRange" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': freqOverlayOn}" @click="toggleFreqOverlay" :title="freqOverlayOn ? t('freq_hide') : t('freq_show')" data-testid="spectro-modal-freq-toggle">{{t('freq_expected')}}</button>
+      </div>
+    </div>
+
     <div class="spectro-modal-controls">
-      <button class="play-big" :class="{playing: isPlaying}" @click="togglePlay" :aria-label="isPlaying ? 'Pause' : 'Play'">
-        {{isPlaying ? '\u23F9' : '\u25B6'}}
-      </button>
+      <button class="play-big" :class="{playing: isPlaying}" @click="togglePlay" :disabled="!duration" :aria-label="isPlaying ? 'Pause' : 'Play'">{{isPlaying ? '\u23F9' : '\u25B6'}}</button>
       <div class="audio-progress-wrap">
-        <div class="audio-progress-bar" @click="seek">
-          <div class="audio-progress-fill" :style="{width: progress+'%'}"></div>
-        </div>
-        <div class="audio-time">{{currentTime}} / {{duration}}</div>
+        <div class="audio-progress-bar" @click="seekBar"><div class="audio-progress-fill" :style="{width: progressPct+'%'}"></div></div>
+        <div class="audio-time">{{timeLabel}}<span v-if="speed !== 1" class="sm-dim"> · {{speed===0.5 ? '×½' : '×¼'}}</span></div>
       </div>
-      <button v-if="loopActive" class="spectro-loop-btn" @click="clearLoop" title="Clear loop">🔁 ✕</button>
-      <a :href="audioUrl" :download="downloadName" class="spectro-modal-dl" title="Download">\u2B07</a>
+      <button v-if="hasLoop" class="spectro-loop-btn" @click="clearLoop" :title="t('spectro_loop_clear')" data-testid="spectro-loop-clear"><bird-icon name="repeat" :size="13"></bird-icon> ✕</button>
+      <div class="sm-dl">
+        <a :href="audioUrl" :download="downloadName" class="stb-pill stb-pill-sm" :title="t('spectro_dl_original_tip')"><bird-icon name="download" :size="13"></bird-icon> MP3</a>
+        <button class="stb-pill stb-pill-sm" @click="downloadListened" :disabled="!duration || preparingDl" :title="t('spectro_dl_listened_tip')" data-testid="spectro-dl-listened"><bird-icon name="download" :size="13"></bird-icon> {{t('spectro_dl_listened')}}</button>
+      </div>
     </div>
+
     <div class="spectro-modal-filters">
-      <div style="font-size:.72rem;color:var(--text-muted,#7a8a9e);margin-bottom:.4rem;padding:0 .2rem;">
-        {{t('spectro_filters_hint')}}
-      </div>
+      <div class="sm-hint">{{t('spectro_filters_hint')}}</div>
       <div class="spectro-modal-filter-group">
         <span class="rstb-flabel"><bird-icon name="volume-2" :size="12"></bird-icon> {{t('spectro_gain')}}</span>
-        <div class="stb-pills">
-          <button v-for="g in gainOpts" :key="g" class="stb-pill stb-pill-sm"
-                  :class="{'stb-pill-active': filters.gain===g}"
-                  @click="setFilter('gain',g)">{{g===0?'Off':'+'+g+'dB'}}</button>
-        </div>
+        <div class="stb-pills"><button v-for="g in gainOpts" :key="g" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.gain===g}" @click="setFilter('gain',g)">{{g===0?'Off':'+'+g+' dB'}}</button></div>
       </div>
       <div class="spectro-modal-filter-group">
         <span class="rstb-flabel"><bird-icon name="arrow-up" :size="12"></bird-icon> {{t('spectro_highpass')}}</span>
-        <div class="stb-pills">
-          <button v-for="h in hpOpts" :key="h" class="stb-pill stb-pill-sm"
-                  :class="{'stb-pill-active': filters.highpass===h}"
-                  @click="setFilter('highpass',h)">{{h===0?'Off':h>=1000?(h/1000)+'kHz':h+'Hz'}}</button>
-        </div>
+        <div class="stb-pills"><button v-for="h in hpOpts" :key="h" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.highpass===h}" @click="setFilter('highpass',h)">{{h===0?'Off':h>=1000?(h/1000)+' kHz':h+' Hz'}}</button></div>
       </div>
       <div class="spectro-modal-filter-group">
         <span class="rstb-flabel"><bird-icon name="arrow-down" :size="12"></bird-icon> {{t('spectro_lowpass')}}</span>
+        <div class="stb-pills"><button v-for="l in lpOpts" :key="l" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.lowpass===l}" @click="setFilter('lowpass',l)">{{l===0?'Off':l>=1000?(l/1000)+' kHz':l+' Hz'}}</button></div>
+      </div>
+      <div class="spectro-modal-filter-group sm-clean">
+        <span class="rstb-flabel"><bird-icon name="sparkles" :size="12"></bird-icon> {{t('audio_clean_btn')}}</span>
         <div class="stb-pills">
-          <button v-for="l in lpOpts" :key="l" class="stb-pill stb-pill-sm"
-                  :class="{'stb-pill-active': filters.lowpass===l}"
-                  @click="setFilter('lowpass',l)">{{l===0?'Off':l>=1000?(l/1000)+'kHz':l+'Hz'}}</button>
+          <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': cleanMode==='off'}" @click="setCleanMode('off')" :disabled="processing">Off</button>
+          <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': cleanMode==='quick'}" @click="setCleanMode('quick')" :disabled="processing || !duration" :title="t('spectro_clean_quick_tip')" data-testid="spectro-clean-quick">{{t('spectro_clean_quick')}}</button>
+          <button v-if="advancedAvailable" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': cleanMode==='advanced'}" @click="setCleanMode('advanced')" :disabled="processing || !duration" :title="t('spectro_clean_advanced_tip')" data-testid="spectro-clean-advanced">{{t('spectro_clean_advanced')}}</button>
         </div>
-      </div>
-      <div class="spectro-modal-filter-group" style="border-top:1px solid var(--border);padding-top:.5rem;margin-top:.2rem;flex-wrap:wrap;gap:.5rem;">
-        <button @click="toggleClean" :disabled="processingClean || loading"
-                style="white-space:nowrap;padding:.3rem .8rem;border-radius:var(--radius);
-                       font-size:.78rem;font-weight:600;border:1px solid;cursor:pointer;
-                       transition:background .15s,color .15s;"
-                :style="cleanMode
-                  ? 'background:var(--accent);color:var(--on-accent);border-color:var(--accent);'
-                  : 'background:transparent;color:var(--text-muted);border-color:var(--border);'">
-          <span v-if="processingClean">⏳ {{t('audio_clean_progress')}}</span>
-          <span v-else-if="cleanMode"><bird-icon name="sparkles" :size="14"></bird-icon> {{t('audio_clean_done')}}</span>
-          <span v-else><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('audio_clean_btn')}}</span>
-        </button>
-        <template v-if="cleanMode && !processingClean">
-          <span style="font-size:.72rem;color:var(--text-muted);align-self:center;white-space:nowrap;">Force</span>
-          <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength"
-                 @change="reapplyClean" aria-label="Clean strength"
-                 style="flex:1;min-width:100px;accent-color:var(--accent);">
-          <span style="font-size:.72rem;font-family:monospace;color:var(--accent);min-width:38px;text-align:right;align-self:center;">
-            {{Math.round(cleanStrength*100)}}%
-          </span>
+        <template v-if="cleanMode !== 'off'">
+          <span class="sm-label">{{t('spectro_clean_strength')}}</span>
+          <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" @change="onStrengthChange" :aria-label="t('spectro_clean_strength')" class="sm-range">
+          <span class="sm-pct">{{Math.round(cleanStrength*100)}}%</span>
         </template>
-        <button @click="toggleBbox" :title="t('bbox_toggle_title')"
-                style="white-space:nowrap;padding:.3rem .6rem;border-radius:var(--radius);
-                       font-size:.78rem;font-weight:600;border:1px solid;cursor:pointer;
-                       margin-left:auto;transition:background .15s,color .15s;"
-                :style="bboxEnabled
-                  ? 'background:#fbbf24;color:#1f2937;border-color:#fbbf24;'
-                  : 'background:transparent;color:var(--text-muted);border-color:var(--border);'">
-          <bird-icon name="target" :size="14"></bird-icon>
-          {{bboxEnabled ? t('bbox_on') : t('bbox_off')}}
-        </button>
+        <span v-if="cleanError" class="sm-warn">{{cleanError}}</span>
       </div>
+      <div class="sm-hint sm-keys">{{t('spectro_keys_hint')}}</div>
     </div>
   </div>
 </div>`
   };
 
-  // Register on BIRDASH for registerComponents to pick up
   BIRDASH._SpectroModal = SpectroModal;
 
 })(Vue, window.BIRDASH, window.BIRDASH_UTILS);

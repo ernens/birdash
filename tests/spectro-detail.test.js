@@ -1,0 +1,150 @@
+'use strict';
+// Detailed spectrogram view (1.86.0): spectrogram as numbers, drawn at any
+// zoom; the window the model listened to; axis ticks; advanced cleaning route.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const vm = require('vm');
+const { EventEmitter } = require('events');
+
+const pub = p => fs.readFileSync(path.join(__dirname, '..', 'public', p), 'utf8');
+
+function loadShared() {
+  const window = { addEventListener() {}, location: { pathname: '/birds/' } };
+  const ctx = {
+    window, BIRD_CONFIG: { apiUrl: '/birds/api' }, console,
+    document: { addEventListener() {}, documentElement: {}, querySelector() { return null; } },
+    localStorage: { getItem() { return null; }, setItem() {} },
+    navigator: {}, performance: { now: () => 0, getEntriesByType: () => [] },
+    PerformanceObserver: function () { return { observe() {} }; },
+    setTimeout, clearTimeout, fetch: async () => ({ ok: false }),
+  };
+  ctx.self = window;
+  vm.createContext(ctx);
+  vm.runInContext(pub('js/bird-shared.js'), ctx);
+  return window.BIRDASH_UTILS;
+}
+const U = loadShared();
+
+function tone(sr, seconds, hz, amp = 0.5) {
+  const pcm = new Float32Array(Math.round(sr * seconds));
+  for (let i = 0; i < pcm.length; i++) pcm[i] = amp * Math.sin(2 * Math.PI * hz * i / sr);
+  return pcm;
+}
+
+test('computeSpectrogram: a 3 kHz tone peaks in the 3 kHz bin', () => {
+  const sr = 24000, spec = U.computeSpectrogram(tone(sr, 1, 3000), sr, { fftSize: 1024, hopSize: 256, maxHz: 12000 });
+  assert.equal(spec.maxBin, 512);
+  assert.equal(spec.binHz, sr / 1024);
+  assert.ok(Math.abs(spec.duration - 1) < 1e-9);
+  const f = spec.frames[10];
+  let best = 1; for (let b = 1; b < spec.maxBin; b++) if (f[b] > f[best]) best = b;
+  assert.equal(Math.round(best * spec.binHz / 100) * 100, 3000);
+  assert.equal(f[0], f[1], 'DC bin takes its neighbour, no white line');
+  assert.ok(spec.hi > spec.lo);
+});
+
+test('computeSpectrogram: "fade background" removes a steady tone, keeps a short call', () => {
+  const sr = 24000, pcm = tone(sr, 2, 2000, 0.3);
+  const call = tone(sr, 0.1, 5000, 0.3);
+  pcm.set(call.map((v, i) => v + pcm[12000 + i]), 12000);         // 0.1 s at 0.5 s
+  const plain = U.computeSpectrogram(pcm, sr, { fftSize: 1024, hopSize: 256 });
+  const bg = U.computeSpectrogram(pcm, sr, { fftSize: 1024, hopSize: 256, background: true });
+  const b2k = Math.round(2000 / bg.binHz), b5k = Math.round(5000 / bg.binHz);
+  const fr = Math.round(0.55 / bg.hopSec);
+  // Plain: the steady 2 kHz tone is as bright as the call. Background: gone.
+  assert.ok(plain.frames[fr][b2k] > plain.lo + 0.8 * (plain.hi - plain.lo));
+  assert.ok(bg.frames[fr][b2k] < bg.lo + 0.2 * (bg.hi - bg.lo), 'steady tone faded');
+  assert.ok(bg.frames[fr][b5k] > bg.lo + 0.8 * (bg.hi - bg.lo), 'short call stands out');
+});
+
+test('drawSpectrogramView draws the asked part: zoom on the tone fills the picture', () => {
+  const sr = 24000, spec = U.computeSpectrogram(tone(sr, 1, 3000), sr, { fftSize: 1024, hopSize: 256 });
+  const W = 40, H = 20;
+  let img = null;
+  const canvas = { width: W, height: H, getContext: () => ({
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: i => { img = i; },
+  }) };
+  U.drawSpectrogramView(spec, canvas, { t0: 0.2, t1: 0.8, f0: 2900, f1: 3100 });
+  // Every pixel inside 2.9–3.1 kHz is the tone: bright, the same top colour.
+  const px = (x, y) => Array.from(img.data.slice((y * W + x) * 4, (y * W + x) * 4 + 3));
+  assert.deepEqual(px(5, 10), px(35, 10));
+  assert.ok(px(20, 10).reduce((a, b) => a + b) > 400);
+});
+
+test('modelWindow: 1.5 s margins of the engine, none for short clips', () => {
+  assert.deepEqual({ ...U.modelWindow(6) }, { start: 1.5, end: 4.5 });
+  assert.deepEqual({ ...U.modelWindow(8) }, { start: 1.5, end: 6.5 });
+  assert.equal(U.modelWindow(3), null);
+  assert.equal(U.modelWindow(undefined), null);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'engine', 'clips.py'), 'utf8'),
+    /start = max\(0, det\.get\("_start", 0\) - 1\.5\)[\s\S]*stop = det\.get\("_stop", start \+ 3\) \+ 1\.5/,
+    'the margins still match the engine');
+});
+
+test('axisTicks: round values, about the asked number', () => {
+  assert.deepEqual([...U.axisTicks(0, 6, 8, [0.5, 1, 2])], [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([...U.axisTicks(1.23, 1.71, 8, [0.05, 0.1, 0.2])], [1.3, 1.4, 1.5, 1.6, 1.7]);
+  assert.deepEqual([...U.axisTicks(5, 5, 8, [1])], []);
+});
+
+test('opening the view resets every field, settings handed over included', () => {
+  const core = pub('js/bird-vue-core.js');
+  assert.match(core, /fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null,\s*\}, opts \|\| \{\}, \{ open: true \}\);/);
+  assert.match(pub('today.html'), /initial: \{\s*filters: \{ gain: filters\.gain/);
+  assert.match(pub('recordings.html'), /@click="openSpectroModal\(group\.best\)"/);
+  const modal = pub('js/bird-spectro-modal.js');
+  for (const k of ['@pointerdown="onPointerDown"', '@wheel="onWheel"', 'playbackRate.value = speed.value', 'U.filterPcmOffline', '/birds/api/audio/denoise'])
+    assert.ok(modal.includes(k), k);
+  assert.doesNotMatch(modal, /onCanvasMousedown/, 'mouse-only loop replaced by pointer events');
+});
+
+// ── Advanced cleaning route ────────────────────────────────────────────────
+const denoise = require('../server/routes/audio/denoise');
+
+test('denoise: clip names are checked before any path is built', () => {
+  const root = path.join(os.tmpdir(), 'songs');
+  const ok = 'Merle_noir-82-2026-12-21-birdnet-16:49:01.mp3';
+  assert.equal(denoise.clipPath(root, ok), path.join(root, '2026-12-21', 'Merle_noir', ok));
+  for (const bad of ['../x-1-2026-12-21-a.mp3', 'a/b-1-2026-12-21-x.mp3', 'x.mp3', 'Merle-82-2026-12-21-x.wav', '', null, 'Merle-1-2026-12-21-x.mp3\0'])
+    assert.equal(denoise.clipPath(root, bad), null, String(bad));
+});
+
+test('denoise: strength 0.2 to 1, by 0.05, default 0.75', () => {
+  assert.equal(denoise.strengthOf(null), 0.75);
+  assert.equal(denoise.strengthOf('0.5'), 0.5);
+  assert.equal(denoise.strengthOf('0.62'), 0.6);
+  for (const bad of ['0.1', '1.5', 'abc', 'Infinity']) assert.ok(Number.isNaN(denoise.strengthOf(bad)), bad);
+});
+
+function call(url) {
+  return new Promise(resolve => {
+    const req = Object.assign(new EventEmitter(), { method: 'GET', url, headers: {} });
+    let status;
+    const res = { writeHead(s) { status = s; }, end(b) { resolve({ status, body: String(b) }); } };
+    const handled = denoise.handle(req, res, url.split('?')[0], { SONGS_DIR: path.join(os.tmpdir(), 'songs-none') });
+    if (!handled) resolve({ status: 'not handled' });
+  });
+}
+
+test('denoise: bad requests answer 400, other paths are left alone', async () => {
+  assert.equal((await call('/api/audio/denoise?file=..%2Fetc%2Fpasswd')).status, 400);
+  assert.equal((await call('/api/audio/denoise?file=Merle-82-2026-12-21-x.mp3&strength=3')).status, 400);
+  assert.equal((await call('/api/audio/other')).status, 'not handled');
+  const av = await call('/api/audio/denoise/available');
+  assert.equal(av.status, 200);
+  assert.equal(typeof JSON.parse(av.body).available, 'boolean');
+});
+
+test('mp3SampleRate reads the first frame header, after an ID3 tag', () => {
+  // MPEG-2 layer III, 24 kHz: FF F3 + (bitrate 9, sr index 1) → 0x94
+  const frame = [0xff, 0xf3, 0x94, 0x64];
+  const id3 = [0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 5, 1, 2, 3, 4, 5];
+  assert.equal(U.mp3SampleRate(new Uint8Array([...frame, 0, 0]).buffer), 24000);
+  assert.equal(U.mp3SampleRate(new Uint8Array([...id3, ...frame, 0, 0]).buffer), 24000);
+  assert.equal(U.mp3SampleRate(new Uint8Array([0xff, 0xfb, 0x94, 0x64, 0, 0]).buffer), 48000);   // MPEG-1
+  assert.equal(U.mp3SampleRate(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer), null);
+});
