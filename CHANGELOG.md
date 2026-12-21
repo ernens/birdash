@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.80.3] — 2026-12-21
+
+### Changed — GitHub only, no change on the stations
+
+- CodeQL can be started by hand (Actions → CodeQL → Run workflow). It had not run since 30 November, neither on push nor on its Monday schedule.
+
 ## [1.80.2] — 2026-12-21
 
 ### Changed — GitHub only, no change on the stations

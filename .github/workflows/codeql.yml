@@ -9,6 +9,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Run by hand: Actions → CodeQL → Run workflow, or gh workflow run codeql.yml
+  workflow_dispatch:
   schedule:
     # Every Monday at 08:30 UTC
     - cron: "30 8 * * 1"
