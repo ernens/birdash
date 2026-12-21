@@ -28,9 +28,10 @@
       const currentTime = ref('0:00');
       const duration = ref('0:00');
       const filters = Vue.reactive({ gain: 0, highpass: 0, lowpass: 0 });
-      const gainOpts = [0, 5, 10, 15, 20];
-      const hpOpts = [0, 200, 500, 1000, 2000];
-      const lpOpts = [0, 3000, 6000, 9000, 12000];
+      const steps = (U && U.SPECTRO_FILTER_STEPS) || {};
+      const gainOpts = steps.gain     || [0, 5, 10, 15, 20];
+      const hpOpts   = steps.highpass || [0, 200, 500, 1000, 2000];
+      const lpOpts   = steps.lowpass  || [0, 3000, 6000, 9000, 12000];
 
       const canvas = ref(null);
       let audioCtx = null;

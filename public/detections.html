@@ -74,8 +74,8 @@
               </div>
               <div v-if="spDropdownOpen" class="ms-dropdown" data-testid="filter-species-dropdown">
                 <div class="ms-search-wrap">
-                  <input ref="spSearchInput" class="ms-search" type="search"
-                         :placeholder="'🔍 '+t('search_species_ph')"
+                  <input ref="spSearchInput" class="ms-search bird-input-search" type="search"
+                         :placeholder="t('search_species_ph')"
                          v-model="spSearch" @click.stop
                          data-testid="filter-species-search">
                 </div>

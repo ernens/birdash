@@ -2896,8 +2896,8 @@
     },
     template: `
 <div class="bf-species">
-  <input class="bf-sp-search" type="search"
-         :placeholder="'🔍 '+t('filter_species_ph')"
+  <input class="bf-sp-search bird-input-search" type="search"
+         :placeholder="t('filter_species_ph')"
          :value="speciesSearch"
          @input="$emit('update:speciesSearch', $event.target.value)">
   <div class="bf-sp-actions">
@@ -3006,6 +3006,7 @@
     spectralSubtract:    U.spectralSubtract,
     cleanAudioPipeline:  U.cleanAudioPipeline,
     encodeWav:           U.encodeWav,
+    SPECTRO_FILTER_STEPS: U.SPECTRO_FILTER_STEPS,
     // Bbox overlay (Detection Refinement Phase 1B)
     getBboxOverlayEnabled: U.getBboxOverlayEnabled,
     setBboxOverlayEnabled: U.setBboxOverlayEnabled,

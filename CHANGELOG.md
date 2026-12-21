@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.85.0] — 2026-12-21
+
+### Fixed — Today page and its spectrogram
+
+- The frequency scale and the "expected band" were laid over the spectrogram and the time axis below it, so 9, 6 and 3 kHz and the green band sat about 12 % too low. Both now cover the spectrogram only.
+- The expand button sat on the time axis, over the "6 s" mark, and was hard to tap on a phone. It is now in the top-right corner of the spectrogram, larger on touch screens; the frequency scale moved to the left edge, and the "expected band" label to the bottom-left of the band, so nothing overlaps.
+- On a phone the page was 11 px wider than the screen (the species list could not shrink below its content), so the browser zoomed it out slightly.
+- The species list loads 160 px thumbnails instead of full-size photos: about 5 MB less to load on a busy day.
+- Search fields show a drawn magnifier instead of a 🔍 emoji, which appeared as an empty box where no emoji font is installed (the station's own Chromium, an external screen). Also on Detections and in the species filter.
+
+### Changed
+
+- The spectrogram modal, the Today player and the Best recordings player use the same filter steps (gain +5 to +20 dB, high-pass 200 Hz to 2 kHz, low-pass 3 to 12 kHz). Best recordings had its own (+6 to +30 dB, 250 Hz to 1.5 kHz, 2 to 8 kHz).
+
 ## [1.84.0] — 2026-12-21
 
 ### Fixed — figures of the overview

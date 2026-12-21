@@ -297,10 +297,24 @@
   // No more client-side iNaturalist/Wikipedia fallbacks or localStorage cache.
 
   // size 'large' (about 1000 px) for big displays: kiosk, liveboard.
+  // size: 'large' for the big photo, or 160 / 320 for a server-made
+  // thumbnail (THUMB_WIDTHS in server/routes/photos.js). Anything else
+  // gives the standard photo.
   function photoUrl(sciName, size) {
     if (!sciName) return null;
-    return BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName) + (size === 'large' ? '&size=large' : '');
+    const base = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
+    if (size === 'large') return base + '&size=large';
+    if (size === 160 || size === 320) return base + '&w=' + size;
+    return base;
   }
+
+  // One set of filter steps for every spectrogram player (modal, today,
+  // recordings), so the same button means the same thing on every page.
+  const SPECTRO_FILTER_STEPS = Object.freeze({
+    gain:     Object.freeze([0, 5, 10, 15, 20]),             // dB
+    highpass: Object.freeze([0, 200, 500, 1000, 2000]),      // Hz, 0 = off
+    lowpass:  Object.freeze([0, 3000, 6000, 9000, 12000]),   // Hz, 0 = off
+  });
 
 
 
@@ -1048,6 +1062,7 @@
     ECOLOGICAL_GUILDS: ECOLOGICAL_GUILDS,
     getSpeciesGuild: getSpeciesGuild,
     SPECIES_FREQ_RANGES: SPECIES_FREQ_RANGES,
+    SPECTRO_FILTER_STEPS: SPECTRO_FILTER_STEPS,
     loadFavorites: loadFavorites,
     getFavorites: getFavorites,
     isFavorite: isFavorite,

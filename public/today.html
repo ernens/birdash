@@ -147,8 +147,21 @@
     a.player-name:hover, a.player-name:focus-visible {
       color: var(--accent) !important;
     }
+    /* Spectrogramme : le tracé a sa propre boîte, l'axe du temps est dessous.
+       Échelle des fréquences à gauche, boutons en haut à droite, hors des
+       repères et assez grands pour un doigt. */
+    .spectro-plot { position: relative; }
+    .spectro-plot .spectro-freq-labels { left: 4px; right: auto; }
+    .spectro-plot .spectro-freq-label { text-align: left; }
+    .spectro-plot .spectro-expand-btn {
+      top: 6px; right: 6px; bottom: auto; width: 32px; height: 32px; opacity: .75;
+    }
+    @media (pointer: coarse) {
+      .spectro-plot .spectro-expand-btn { width: 40px; height: 40px; opacity: .9; }
+      .spectro-plot .freq-toggle-btn { right: 52px; min-width: 40px; min-height: 40px; justify-content: center; }
+    }
     .freq-toggle-btn {
-      position: absolute; top: 6px; right: 44px; z-index: 4;
+      position: absolute; top: 6px; right: 44px; z-index: 4; min-height: 32px;
       background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.2);
       color: rgba(255,255,255,.75); padding: .25rem .4rem;
       border-radius: 4px; cursor: pointer;
@@ -269,8 +282,8 @@
                 <option value="conf">{{t('td_sort_conf')}}</option>
                 <option value="new">{{t('td_sort_new')}}</option>
               </select>
-              <input type="text" v-model="searchQ" class="bird-input td-search"
-                     :placeholder="'🔍 '+t('search_filter_ph')">
+              <input type="text" v-model="searchQ" class="bird-input bird-input-search td-search"
+                     :placeholder="t('search_filter_ph')">
             </div>
           </div>
 
@@ -438,51 +451,57 @@
           <!-- Spectrogramme — le canvas reste TOUJOURS dans le DOM (v-show) -->
           <div class="spectro-wrap" style="position:relative;min-height:200px;">
 
-            <!-- Canvas — toujours rendu, masqué selon l'état -->
-            <canvas ref="spectroCanvas" class="spectro-canvas" height="200"
-                    v-show="spectro.state==='ready'"
-                    @click="seekFromClick"></canvas>
-            <div v-show="spectro.state==='ready'" class="spectro-freq-labels">
-              <span class="spectro-freq-label">12 kHz</span>
-              <span class="spectro-freq-label">9</span>
-              <span class="spectro-freq-label">6</span>
-              <span class="spectro-freq-label">3</span>
-              <span class="spectro-freq-label">0</span>
+            <!-- Zone du tracé : tout ce qui se positionne sur le spectrogramme
+                 (échelle, bande attendue, boutons, curseur) se rapporte au
+                 canevas seul, pas à l'axe du temps placé dessous. -->
+            <div class="spectro-plot">
+              <!-- Canvas — toujours rendu, masqué selon l'état -->
+              <canvas ref="spectroCanvas" class="spectro-canvas" height="200"
+                      v-show="spectro.state==='ready'"
+                      @click="seekFromClick"></canvas>
+              <div v-show="spectro.state==='ready'" class="spectro-freq-labels">
+                <span class="spectro-freq-label">12 kHz</span>
+                <span class="spectro-freq-label">9</span>
+                <span class="spectro-freq-label">6</span>
+                <span class="spectro-freq-label">3</span>
+                <span class="spectro-freq-label">0</span>
+              </div>
+              <!-- Frequency range overlay -->
+              <div v-if="speciesFreqRange && spectro.state==='ready' && freqOverlayOn"
+                   :style="{position:'absolute', left:'0', right:'0', zIndex:2, pointerEvents:'none',
+                            top: ((1 - speciesFreqRange.max/12)*100)+'%',
+                            bottom: ((speciesFreqRange.min/12)*100)+'%',
+                            background:'rgba(52,211,153,.18)', borderTop:'2px dashed rgba(52,211,153,.75)',
+                            borderBottom:'2px dashed rgba(52,211,153,.75)'}">
+                <span style="position:absolute;left:2.6rem;bottom:3px;font-size:.65rem;color:#fff;background:rgba(16,64,48,.8);
+                             font-weight:600;padding:.12rem .4rem;border-radius:3px;white-space:nowrap;">
+                  {{t('freq_expected')}}: {{speciesFreqRange.min}}–{{speciesFreqRange.max}} kHz
+                </span>
+              </div>
+              <!-- Overlay toggle -->
+              <button v-if="speciesFreqRange && spectro.state==='ready'"
+                      class="freq-toggle-btn"
+                      :class="{'freq-toggle-on': freqOverlayOn}"
+                      @click.stop="toggleFreqOverlay"
+                      :title="freqOverlayOn ? t('freq_hide') : t('freq_show')">
+                <bird-icon :name="freqOverlayOn ? 'eye' : 'eye-off'" :size="14"></bird-icon>
+              </button>
+              <!-- Bouton ouvrir spectro-modal -->
+              <button v-if="spectro.state==='ready'" class="spectro-expand-btn"
+                      @click.stop="openSpectroModal(currentDet)"
+                      :title="t('spectro_expand')||'Agrandir le spectrogramme'"><bird-icon name="maximize-2" :size="16" ></bird-icon></button>
+              <!-- Badge mode nettoyé -->
+              <div v-if="cleanMode && spectro.state==='ready'"
+                   style="position:absolute;top:6px;left:3rem;z-index:3;
+                          background:var(--success);color:#fff;font-size:.65rem;
+                          font-weight:700;padding:.15rem .45rem;border-radius:3px;
+                          letter-spacing:.06em;pointer-events:none;
+                          display:inline-flex;align-items:center;gap:.2rem;">
+                <bird-icon name="sparkles" :size="10"></bird-icon> CLEAN
+              </div>
+              <div v-show="spectro.state==='ready' && isPlaying" class="spectro-cursor"
+                   :style="{left: (audioProgress*100)+'%'}"></div>
             </div>
-            <!-- Frequency range overlay -->
-            <div v-if="speciesFreqRange && spectro.state==='ready' && freqOverlayOn"
-                 :style="{position:'absolute', left:'0', right:'0', zIndex:2, pointerEvents:'none',
-                          top: ((1 - speciesFreqRange.max/12)*100)+'%',
-                          bottom: ((speciesFreqRange.min/12)*100)+'%',
-                          background:'rgba(52,211,153,.18)', borderTop:'2px dashed rgba(52,211,153,.75)',
-                          borderBottom:'2px dashed rgba(52,211,153,.75)'}">
-              <span style="position:absolute;right:6px;top:3px;font-size:.65rem;color:#fff;background:rgba(16,64,48,.8);
-                           font-weight:600;padding:.12rem .4rem;border-radius:3px;white-space:nowrap;">
-                {{t('freq_expected')}}: {{speciesFreqRange.min}}–{{speciesFreqRange.max}} kHz
-              </span>
-            </div>
-            <!-- Overlay toggle -->
-            <button v-if="speciesFreqRange && spectro.state==='ready'"
-                    class="freq-toggle-btn"
-                    :class="{'freq-toggle-on': freqOverlayOn}"
-                    @click.stop="toggleFreqOverlay"
-                    :title="freqOverlayOn ? t('freq_hide') : t('freq_show')">
-              <bird-icon :name="freqOverlayOn ? 'eye' : 'eye-off'" :size="14"></bird-icon>
-            </button>
-            <!-- Bouton ouvrir spectro-modal -->
-            <button v-if="spectro.state==='ready'" class="spectro-expand-btn"
-                    @click.stop="openSpectroModal(currentDet)"
-                    :title="t('spectro_expand')||'Agrandir le spectrogramme'"><bird-icon name="maximize-2" :size="16" ></bird-icon></button>
-            <!-- Badge mode nettoyé -->
-            <div v-if="cleanMode && spectro.state==='ready'"
-                 style="position:absolute;top:6px;left:8px;z-index:3;
-                        background:var(--success);color:#fff;font-size:.65rem;
-                        font-weight:700;padding:.15rem .45rem;border-radius:3px;
-                        letter-spacing:.06em;pointer-events:none;">
-              ✨ CLEAN
-            </div>
-            <div v-show="spectro.state==='ready' && isPlaying" class="spectro-cursor"
-                 :style="{left: (audioProgress*100)+'%'}"></div>
 
             <!-- Overlay chargement -->
             <div v-if="spectro.state==='loading'" class="spectro-placeholder"
@@ -537,19 +556,19 @@
           <div v-if="spectro.state==='ready'" class="audio-controls" style="border-top:1px solid var(--border);flex-wrap:wrap;gap:.4rem;padding:.4rem .75rem;">
             <div style="display:flex;align-items:center;gap:.25rem;">
               <span class="rstb-flabel" style="font-size:.68rem;">Gain</span>
-              <button v-for="g in [0,5,10,15,20]" :key="'g'+g" class="stb-pill stb-pill-sm"
+              <button v-for="g in filterSteps.gain" :key="'g'+g" class="stb-pill stb-pill-sm"
                       :class="{'stb-pill-active': filters.gain===g}" @click="setFilter('gain',g)"
                       style="font-size:.65rem;padding:.12rem .35rem;">{{g===0?'Off':'+'+g}}</button>
             </div>
             <div style="display:flex;align-items:center;gap:.25rem;">
               <span class="rstb-flabel" style="font-size:.68rem;">HP</span>
-              <button v-for="h in [0,200,500,1000,2000]" :key="'h'+h" class="stb-pill stb-pill-sm"
+              <button v-for="h in filterSteps.highpass" :key="'h'+h" class="stb-pill stb-pill-sm"
                       :class="{'stb-pill-active': filters.highpass===h}" @click="setFilter('highpass',h)"
                       style="font-size:.65rem;padding:.12rem .35rem;">{{h===0?'Off':h>=1000?(h/1000)+'k':h}}</button>
             </div>
             <div style="display:flex;align-items:center;gap:.25rem;">
               <span class="rstb-flabel" style="font-size:.68rem;">LP</span>
-              <button v-for="l in [0,3000,6000,9000,12000]" :key="'l'+l" class="stb-pill stb-pill-sm"
+              <button v-for="l in filterSteps.lowpass" :key="'l'+l" class="stb-pill stb-pill-sm"
                       :class="{'stb-pill-active': filters.lowpass===l}" @click="setFilter('lowpass',l)"
                       style="font-size:.65rem;padding:.12rem .35rem;">{{l===0?'Off':l>=1000?(l/1000)+'k':l}}</button>
             </div>
@@ -635,7 +654,7 @@ const { useI18n, useTheme, useNav, useSpeciesNames, useFavorites,
         localDateStr, buildAudioUrl, buildSpeciesLinks, photoUrl,
         fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav,
         showBboxForFile, attachBboxOverlay,
-        navigateTo, useAudioPlayer } = BIRDASH;
+        navigateTo, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
       const Q = BIRDASH_QUERIES;
 
 // PCM brut conservé entre loadDetection et applyClean (non réactif)
@@ -970,7 +989,7 @@ const app = createApp({
            GROUP BY Com_Name ORDER BY n DESC`, [today, minConf.value]);
         speciesList.value = rows.map(r => ({
           ...r,
-          imgUrl: photoUrl(r.sci || r.Com_Name),
+          imgUrl: photoUrl(r.sci || r.Com_Name, 160),
         }));
         if (rows.length > 0 && !selected.value) {
           const urlSp = new URLSearchParams(window.location.search).get('species');
@@ -1012,7 +1031,7 @@ const app = createApp({
         const hArr = Array(24).fill(0);
         for (const r of hourlyRows) { if (r.h >= 0 && r.h < 24) hArr[r.h] = r.n || 0; }
         selectedHourly.value = hArr;
-        if (!sp.imgUrl && sp.sci) sp.imgUrl = photoUrl(sp.sci);
+        if (!sp.imgUrl && sp.sci) sp.imgUrl = photoUrl(sp.sci, 160);
         await loadDetection(0);
       } catch(e) { console.error('selectSpecies:', e); }
     }
@@ -1219,7 +1238,7 @@ const app = createApp({
       filterMode, setFilterMode, toggleFilter, rowBadges,
       rareTodaySet, needsReviewSet, reviewSet,
       loadingList, speciesList, filteredSpecies, sortMode,
-      freqOverlayOn, toggleFreqOverlay,
+      freqOverlayOn, toggleFreqOverlay, filterSteps: SPECTRO_FILTER_STEPS,
       selected, selectedDets, currentDet, currentDetIdx, nextAudioIdx, selectedHourly,
       interpretiveSummary,
       spectroCanvas, spectro, speciesFreqRange,

@@ -4882,3 +4882,15 @@ button.kpi-card {
 .bug-done { text-align: center; padding: 1rem 0; color: var(--accent); }
 .bug-done p { color: var(--text-main); margin: .5rem 0; }
 .bug-done a { color: var(--accent); }
+
+/* ── Search fields: drawn magnifier instead of a 🔍 emoji in the placeholder
+   (the emoji shows as an empty box where no emoji font is installed, as on
+   the station's own Chromium). ─────────────────────────────────────────── */
+input.bird-input-search,
+[data-theme] input.bird-input-search {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a919c' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='20' y1='20' x2='16.2' y2='16.2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: .45rem center;
+  background-size: .8em;
+  padding-left: 1.6em !important;
+}

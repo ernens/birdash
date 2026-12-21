@@ -403,9 +403,10 @@ const app = createApp({
 
     // ── Audio filters ───────────────────────────────────────────────
     const audioFilters = ref({});
-    const gainOptions  = [0, 6, 12, 18, 24, 30];
-    const hpOptions    = [0, 250, 500, 1000, 1500];
-    const lpOptions    = [0, 2000, 4000, 8000];
+    // Same steps as the spectrogram modal and the Today player.
+    const gainOptions  = BIRDASH.SPECTRO_FILTER_STEPS.gain;
+    const hpOptions    = BIRDASH.SPECTRO_FILTER_STEPS.highpass;
+    const lpOptions    = BIRDASH.SPECTRO_FILTER_STEPS.lowpass;
 
     // ── File info ───────────────────────────────────────────────────
     const fileInfoUid  = ref(null);

@@ -108,7 +108,7 @@
       align-items: start;
     }
     @media (max-width: 860px) {
-      .today-layout { grid-template-columns: 1fr; }
+      .today-layout { grid-template-columns: minmax(0,1fr); }
     }
 
     /* ── Liste espèces — index hiérarchisé par regard ─────────────────
@@ -323,7 +323,7 @@
       align-items: start;
     }
     @media (max-width: 860px) {
-      .today-layout { grid-template-columns: 1fr; }
+      .today-layout { grid-template-columns: minmax(0,1fr); }
     }
 
     /* ── Liste espèces — index hiérarchisé par regard ─────────────────
