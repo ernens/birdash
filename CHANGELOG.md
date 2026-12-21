@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.78.0] — 2026-12-21
+
+### Security — libraries
+
+- `npm audit fix`, within the versions package.json already allows (no major change): 24 advisories on 8 packages, now none. In use on a station: ws and ip-address (only through MQTT, and for ip-address only behind a SOCKS proxy), semver (only while installing better-sqlite3). The rest, the critical cross-spawn advisory (Windows only) included, came with ESLint, used for development only (10.2.1 → 10.17.0).
+
 ## [1.77.1] — 2026-12-21
 
 ### Fixed — the species page froze the whole station
