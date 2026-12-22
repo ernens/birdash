@@ -26,6 +26,16 @@ function handle(req, res, pathname, ctx) {
   // VIEW) because the NOT EXISTS anti-join costs ~6s on 1M rows. The ~13
   // rejected detections are negligible for rarity classification.
   // Result cached 5 min via resultCache (cleared on mutations).
+  // ── Route : GET /api/ebird-regional ──────────────────────────────────────
+  // The species reported on eBird around the station lately: the rarities
+  // page marks the rare species found there as plausible.
+  if (req.method === 'GET' && pathname === '/api/ebird-regional') {
+    const list = ebirdFreq && ebirdFreq.regionalList ? ebirdFreq.regionalList() : { species: [], ts: null };
+    res.writeHead(200, JSON_CT);
+    res.end(JSON.stringify(list));
+    return true;
+  }
+
   if (req.method === 'GET' && pathname === '/api/rare-today') {
     (async () => {
       try {

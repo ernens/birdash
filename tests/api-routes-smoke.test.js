@@ -61,6 +61,7 @@ const ENDPOINTS = [
   // Data (note: /api/detections is DELETE-only; pages fetch via POST /api/query)
   '/api/flagged-detections?limit=5',
   '/api/rare-today',
+  '/api/ebird-regional',
   '/api/comparison/weekly',
   '/api/seasons/report',
   '/api/model-comparison',

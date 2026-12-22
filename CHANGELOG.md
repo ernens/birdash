@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.96.0] — 2026-12-22
+
+### Fixed — rarities
+
+- With a period, common species turned « rare »: the threshold counted the detections of the period, not the station's history. Over 7 days, 24 of 34 « rare » species had more than 200 detections in total (a Dunnock heard twice that week, 18 362 in all), and « seen once » or « first seen » badges were wrong. Rarity is now always measured over the whole history; the period only picks the rare species heard then, with their count in the period beside the total.
+- The figures count the table's own rows: « first seen this year » said 33 and opened a table of 24.
+- The default threshold is the station setting (`rarityThreshold`), no longer written into the page.
+
+### Changed — rarities
+
+- Each rare species shows whether a detection of it was confirmed by hand, or is « to check »; any of them can be checked in place (listen, confirm, reject, undo), with the panel of the life list, now shared by both pages.
+- Species reported on eBird within 25 km over the last 30 days are marked: their presence is plausible (`GET /api/ebird-regional`). A short text says how this page's rule differs from « rare today » on the home page.
+- On phones the filters fold behind one button, names in the latest detections are no longer cut to one letter, and the table becomes a list.
+- Icons instead of emoji, percentages and numbers in the reader's format, confidence colour by level, sort, filters kept in the address, tab title with the station's name; « = 1 » no longer says « never seen ».
+
 ## [1.95.0] — 2026-12-22
 
 ### Fixed — lifetime figures after a rejection

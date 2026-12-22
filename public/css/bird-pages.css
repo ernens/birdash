@@ -4384,3 +4384,18 @@
     .log-f-detection { color:var(--accent); }
     .log-f-birdweather { color:var(--info,#4a8ab5); }
     .log-f-error { color:var(--danger); }
+
+/* ── species-check (1.96.0): checking a species in place, life list and rarities ── */
+.sc-title { font-size: .78rem; color: var(--text-muted); margin-bottom: .45rem; }
+.sc-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .3rem 0; font-size: .8rem; }
+.sc-when { font-variant-numeric: tabular-nums; min-width: 8.5rem; }
+.sc-conf { font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 3rem; }
+.sc-btn { font-size: .74rem; padding: .2rem .55rem; }
+.sc-btn.ok:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
+.sc-btn.ko:not(:disabled):hover { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
+.sc-done { font-size: .74rem; font-weight: 600; }
+.sc-done.confirmed { color: var(--accent); }
+.sc-done.rejected { color: var(--danger, #ef4444); }
+.sc-note { font-size: .76rem; color: var(--text-muted); margin-top: .35rem; }
+.sc-err { color: var(--danger, #ef4444); }
+@media (max-width: 700px) { .sc-when { min-width: 0; } }

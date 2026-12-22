@@ -20,14 +20,25 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-species-check.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="rarities" :title="t('nav_rarities')">
-    <div class="rar-layout">
 
-      <!-- ── Panneau filtres ──────────────────────────────────────── -->
+    <p class="page-intro">{{t('rr_intro', { n: fMaxDet })}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
+
+    <button type="button" class="btn btn-secondary rr-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" data-testid="rr-filters-toggle">
+      <bird-icon name="sliders-horizontal" :size="14"></bird-icon>
+      <span>{{t('rr_filters')}}</span>
+      <span class="rr-filters-sum">{{periodLabel}} · ≤ {{fMaxDet}}</span>
+      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="14"></bird-icon>
+    </button>
+
+    <div class="rar-layout" :class="{ 'filters-open': filtersOpen }">
+
+      <!-- ── Filtres ─────────────────────────────────────────────── -->
       <div class="filter-panel">
         <div>
           <span class="fp-label">{{t('period')}}</span>
@@ -36,6 +47,7 @@
             :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
             @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
           </filter-period>
+          <div class="rr-hint">{{t('rr_period_hint')}}</div>
         </div>
         <div>
           <span class="fp-label">{{t('filter_confidence')}}</span>
@@ -48,12 +60,8 @@
         </div>
         <div>
           <span class="fp-label">{{t('rarity_threshold_label')}}</span>
-          <select class="fp-select" v-model.number="fMaxDet" @change="load">
-            <option :value="1">= 1 ({{t('never_seen')}})</option>
-            <option :value="5">≤ 5</option>
-            <option :value="10">≤ 10</option>
-            <option :value="25">≤ 25</option>
-            <option :value="50">≤ 50</option>
+          <select class="fp-select" v-model.number="fMaxDet" data-testid="rr-threshold">
+            <option v-for="v in THRESHOLDS" :key="v" :value="v">{{ v === 1 ? t('rr_threshold_once') : '≤ ' + v }}</option>
           </select>
         </div>
         <button class="btn btn-secondary" style="width:100%;" @click="load"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
@@ -61,349 +69,380 @@
       </div>
 
       <!-- ── Contenu ─────────────────────────────────────────────── -->
-      <div>
-        <!-- KPIs — pleine largeur, cliquables -->
-        <div class="rar-kpi-grid">
-          <template v-if="kpis.loading">
-            <div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div>
+      <div class="rr-main">
+        <div class="rar-kpi-grid rr-kpis">
+          <template v-if="loading">
+            <div v-for="i in 5" :key="i" class="skeleton skeleton-kpi"></div>
           </template>
           <template v-else>
-            <!-- Information only: the page lists rare species, not all of them. -->
-            <div class="kpi-card">
-              <div class="kpi-value">{{kpis.total}}</div>
-              <div class="kpi-label">{{t('species')}}</div>
+            <!-- Information: every species heard (in the period). -->
+            <div class="kpi-card" data-testid="rr-kpi-heard">
+              <div class="kpi-value">{{fmtN(heard)}}</div>
+              <div class="kpi-label">{{allTime ? t('rr_heard_all') : t('rr_heard_period')}}</div>
             </div>
-            <!-- The table below = all rare species; this card clears sub-filters. -->
-            <button type="button" class="kpi-card kpi-card--filter kpi-tone--amber"
-                    :class="{'is-active': !tableFilter}" :aria-pressed="!tableFilter"
-                    @click="setTableFilter(null)">
-              <div class="kpi-value amber">{{kpis.rare}}</div>
-              <div class="kpi-label">{{t('rare_species')}} (&le;{{fMaxDet}})</div>
-            </button>
-            <button type="button" class="kpi-card kpi-card--filter kpi-tone--blue"
-                    :class="{'is-active': tableFilter==='once'}" :aria-pressed="tableFilter==='once'"
-                    :disabled="!kpis.once" @click="setTableFilter('once')">
-              <div class="kpi-value blue">{{kpis.once}}</div>
-              <div class="kpi-label">{{t('rarity_seen_once').replace('\uD83D\uDC8E ','')}}</div>
-            </button>
-            <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent"
-                    :class="{'is-active': tableFilter==='new'}" :aria-pressed="tableFilter==='new'"
-                    :disabled="!kpis.newThisYear" @click="setTableFilter('new')">
-              <div class="kpi-value">{{kpis.newThisYear}}</div>
-              <div class="kpi-label">{{t('first_seen')}} {{thisYear}}</div>
+            <button v-for="k in KPIS" :key="k.f || 'all'" type="button" class="kpi-card kpi-card--filter" :class="['kpi-tone--' + k.tone, { 'is-active': tableFilter === k.f }]"
+                    :aria-pressed="tableFilter === k.f" :disabled="k.f && !counts[k.f]" @click="setTableFilter(k.f)" :data-testid="'rr-kpi-' + (k.f || 'rare')">
+              <div class="kpi-value" :class="k.tone">{{fmtN(k.f ? counts[k.f] : live.length)}}</div>
+              <div class="kpi-label">{{k.label()}}</div>
             </button>
           </template>
         </div>
 
-        <!-- Dernières détections rares — premier rôle, full-width.
-             Bloc opérationnel : events récents avec spectro / audio / météo.
-             La consultation par espèce passe par la table en bas, pilotée
-             par les KPIs cliquables. -->
+        <!-- Latest detections of the rare species -->
         <div class="card" style="margin-bottom:1rem;">
-          <div class="card-title" style="display:flex;align-items:center;">
-            {{t('rarity_last_rare')}}
-            <span v-if="!recent.loading" style="font-size:.72rem;color:var(--text-faint);margin-left:.4rem;">({{recent.rows.length}})</span>
+          <div class="card-title" style="display:flex;align-items:center;gap:.4rem;">
+            <bird-icon name="clock" :size="14"></bird-icon> {{t('rr_latest')}}
+            <span v-if="!loading" style="font-size:.72rem;color:var(--text-faint);">({{recent.length}})</span>
           </div>
-          <div v-if="recent.loading"><div class="skeleton-row" v-for="i in 3" :key="i"><div class="skeleton skeleton-avatar"></div><div style="flex:1"><div class="skeleton skeleton-text" style="width:55%"></div><div class="skeleton skeleton-text" style="width:35%"></div></div></div></div>
-          <div v-else-if="!recent.rows.length" class="hint-empty">
+          <div v-if="loading"><div class="skeleton-row" v-for="i in 3" :key="i"><div class="skeleton skeleton-avatar"></div><div style="flex:1"><div class="skeleton skeleton-text" style="width:55%"></div><div class="skeleton skeleton-text" style="width:35%"></div></div></div></div>
+          <div v-else-if="!recent.length" class="hint-empty">
             <div class="hint-icon"><bird-icon name="search" :size="24"></bird-icon></div>
             <div>{{t('no_data')}}</div>
           </div>
-          <div v-else>
-            <div v-for="d in recent.rows" :key="d.Date+d.Time+d.Com_Name"
-                 class="det-item" style="gap:.5rem;cursor:pointer;"
-                 @click="navigateTo('species.html',{species:d.Com_Name})">
-              <bird-img v-if="d.photoUrl" :src="d.photoUrl" class="det-thumb" :alt="d.Com_Name" ></bird-img>
-              <div v-else class="det-thumb-ph"><bird-icon name="bird" :size="16" ></bird-icon></div>
-              <button v-if="d.File_Name" class="play-btn"
-                      style="width:24px;height:24px;font-size:.65rem;"
-                      @click.stop="BIRDASH.openSpectroModal({fileName:d.File_Name, speciesName:d.Com_Name, sciName:d.Sci_Name||d.sci, confidence:d.Confidence, date:d.Date, time:d.Time})"
-                      title="Spectrogramme">&#x25B6;</button>
-              <a v-if="d.File_Name" :href="buildAudioUrl(d.File_Name)"
-                 :download="d.Com_Name.replace(/[^a-zA-Z0-9]/g,'_')+'_'+d.Date+'.mp3'"
-                 class="dl-btn" :title="t('download')" @click.stop>&#x2B07;</a>
-              <div class="det-time">{{fmtDate(d.Date)}}</div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{spName(d.Com_Name, d.Sci_Name)}} <button class="qplay-btn" :title="t('quick_play')" @click.stop="quickPlay(d.Com_Name)">&#x1F50A;</button></div>
-                <div class="det-sci">{{d.Sci_Name}}</div>
-              </div>
-              <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':'conf-mid')">{{fmtConf(d.Confidence)}}</span>
+          <div v-else class="rr-recent">
+            <div v-for="d in recent" :key="d.Date + d.Time + d.Sci_Name" class="rr-recent-row" data-testid="rr-recent-row">
+              <bird-img :src="photoUrl(d.Sci_Name)" class="det-thumb" :alt="d.Com_Name"></bird-img>
+              <button type="button" class="rr-icon-btn" :disabled="!d.File_Name" @click="listen(d)" :title="t('rr_listen_spectro')" data-testid="rr-recent-play">
+                <bird-icon name="play" :size="13"></bird-icon>
+              </button>
+              <a class="rr-recent-name" :href="speciesHref(d.Com_Name)">
+                <span class="rr-name">{{spName(d.Com_Name, d.Sci_Name)}}</span>
+                <span class="rr-sci">{{d.Sci_Name}}</span>
+                <span class="rr-when">{{fmtDate(d.Date)}} {{d.Time.slice(0, 5)}}</span>
+              </a>
+              <span class="rr-tags">
+                <span v-if="statusOf(d.Sci_Name) === 'confirmed'" class="ll-tag ll-ok" :title="t('ll_status_confirmed')"><bird-icon name="check" :size="11"></bird-icon></span>
+                <span v-else-if="statusOf(d.Sci_Name) === 'check'" class="ll-tag ll-warn">{{t('ll_status_check')}}</span>
+              </span>
+              <span :class="'conf-badge ' + confClass(d.Confidence)">{{fmtPct(d.Confidence, 1)}}</span>
               <weather-chip :date="d.Date" :time="d.Time"></weather-chip>
+              <a v-if="d.File_Name" :href="buildAudioUrl(d.File_Name)" class="rr-icon-btn rr-dl" :download="dlName(d)" :title="t('download')">
+                <bird-icon name="download" :size="13"></bird-icon>
+              </a>
             </div>
           </div>
         </div>
 
-        <!-- Table complète — ouverte par défaut -->
-        <div class="card" ref="tableSection" style="padding:0;overflow:hidden;">
-          <div style="padding:.75rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:.5rem;">
-            <span class="card-title" style="margin-bottom:0;">{{t('rare_desc',{n:fMaxDet})}}</span>
-            <span v-if="filteredTable.length" style="font-size:.72rem;color:var(--text-faint);">({{filteredTable.length}})</span>
-            <div style="margin-left:auto;display:flex;gap:.4rem;align-items:center;">
-              <button v-if="tableFilter" class="rar-section-link" @click="tableFilter=null" style="font-size:.72rem;">
-                <bird-icon name="x" :size="11"></bird-icon> {{t('reset_filter')}}
-              </button>
-              <span v-if="tableFilter==='once'" style="font-size:.7rem;background:var(--accent-dim);color:var(--accent);padding:.15rem .45rem;border-radius:4px;">= 1</span>
-              <span v-if="tableFilter==='new'" style="font-size:.7rem;background:var(--accent-dim);color:var(--accent);padding:.15rem .45rem;border-radius:4px;">{{t('first_seen')}} {{thisYear}}</span>
-            </div>
+        <!-- Rare species -->
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="rr-toolbar">
+            <span class="card-title" style="margin-bottom:0;">{{t('rr_table_title', { n: fMaxDet })}}</span>
+            <span v-if="shown.length" style="font-size:.72rem;color:var(--text-faint);">({{shown.length}})</span>
+            <button v-if="tableFilter" class="rar-section-link" @click="setTableFilter(tableFilter)" style="font-size:.72rem;">
+              <bird-icon name="x" :size="11"></bird-icon> {{t('reset_filter')}}
+            </button>
+            <select v-model="sortKey" class="fp-select rr-sort" :title="t('td_sort_by')" data-testid="rr-sort">
+              <option value="last_desc">{{t('rr_sort_last')}}</option>
+              <option value="first_desc">{{t('rr_sort_first')}}</option>
+              <option value="n_asc">{{t('rr_sort_fewest')}}</option>
+              <option value="conf_desc">{{t('rr_sort_conf')}}</option>
+              <option value="name">{{t('ll_sort_name')}}</option>
+            </select>
           </div>
-          <div v-if="table.loading" style="padding:1rem;"><div class="skeleton-row" v-for="i in 5" :key="i"><div class="skeleton skeleton-avatar"></div><div style="flex:1"><div class="skeleton skeleton-text" style="width:50%"></div><div class="skeleton skeleton-text" style="width:30%"></div></div><div class="skeleton" style="width:60px;height:1rem;"></div></div></div>
-          <div v-else-if="!filteredTable.length" class="hint-empty" style="padding:1rem;">
+          <p v-if="tableFilter === 'check' && !loading" class="ll-hint">{{t('ll_check_hint', { n: FEW })}}</p>
+          <p v-if="!loading && regional.ts && regional.species.length" class="ll-hint">{{t('rr_ebird_hint', { n: regional.species.length })}}</p>
+          <div v-if="loading" style="padding:1rem;"><div class="skeleton-row" v-for="i in 5" :key="i"><div class="skeleton skeleton-avatar"></div><div style="flex:1"><div class="skeleton skeleton-text" style="width:50%"></div><div class="skeleton skeleton-text" style="width:30%"></div></div></div></div>
+          <div v-else-if="!shown.length" class="hint-empty" style="padding:1rem;">
             <div class="hint-icon"><bird-icon name="search" :size="24"></bird-icon></div>
             <div>{{t('no_data')}}</div>
           </div>
-          <table v-else class="bird-table">
-            <thead><tr>
-              <th style="width:44px;"></th>
-              <th>{{t('species_name')}}</th>
-              <th style="font-style:italic;" class="hide-sm">{{t('latin_name')}}</th>
-              <th>{{t('detections_count')}}</th>
-              <th>{{t('first_seen')}}</th>
-              <th>{{t('last_seen')}}</th>
-              <th>{{t('max_confidence')}}</th>
-            </tr></thead>
-            <tbody>
-              <tr v-for="r in filteredTable" :key="r.Com_Name" style="cursor:pointer;" @click="navigateTo('species.html',{species:r.Com_Name})">
-                <td style="padding:.3rem .4rem;">
-                  <bird-img v-if="r.photoUrl" :src="r.photoUrl" class="det-thumb" :alt="r.Com_Name" ></bird-img>
-                  <div v-else class="det-thumb-ph"><bird-icon name="bird" :size="16" ></bird-icon></div>
-                </td>
-                <td><span style="margin-right:.3rem;">{{r.n===1?'\uD83D\uDC8E':r.n<=3?'\uD83D\uDD36':'\uD83D\uDD39'}}</span><strong>{{spName(r.Com_Name, r.sci)}}</strong> <button class="qplay-btn" :title="t('quick_play')" @click.stop="quickPlay(r.Com_Name)">&#x1F50A;</button></td>
-                <td style="font-style:italic;color:var(--text-muted);font-size:.8rem;" class="hide-sm">{{r.sci}}</td>
-                <td style="text-align:center;"><span :class="'conf-badge '+(r.n===1?'conf-low':r.n<=5?'conf-mid':'conf-high')">{{r.n}}</span></td>
-                <td style="font-size:.8rem;">{{fmtDate(r.first_date)}}</td>
-                <td style="font-size:.8rem;">{{fmtDate(r.last_date)}}</td>
-                <td><span class="conf-badge conf-high">{{r.max_conf}}%</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <div v-else class="rr-table" :class="{ 'with-period': !allTime }">
+            <div class="rr-row rr-head">
+              <span>{{t('species')}}</span>
+              <span class="rr-num">{{t('rr_col_total')}}</span>
+              <span v-if="!allTime" class="rr-num">{{t('rr_col_period')}}</span>
+              <span>{{t('ll_first')}}</span><span>{{t('ll_last')}}</span>
+              <span class="rr-num">{{t('max_confidence')}}</span>
+            </div>
+            <template v-for="r in shown" :key="r.sci">
+              <div class="rr-row" :class="{ gone: r._gone }" data-testid="rr-row" :data-sci="r.sci" :data-status="r.status">
+                <span class="ll-sp">
+                  <bird-img class="ll-photo" :src="photoUrl(r.sci)" :alt="r.Com_Name"></bird-img>
+                  <span class="ll-sp-txt">
+                    <a class="ll-name" :href="speciesHref(r.Com_Name)">{{spName(r.Com_Name, r.sci)}}</a>
+                    <span v-if="isNew(r)" class="ll-tag ll-new">{{thisYear}}</span>
+                    <span v-if="regionalSet.has(r.sci)" class="ll-tag rr-ebird" :title="t('rr_ebird_tip')" data-testid="rr-ebird">eBird</span>
+                    <button type="button" class="ll-tag" :class="tagClass(r)" @click="toggleCheck(r)" :title="t('ll_to_check_tip', { n: FEW })" data-testid="rr-check-btn">
+                      <bird-icon v-if="r.status === 'confirmed'" name="check" :size="11"></bird-icon>
+                      {{r.status === 'confirmed' ? t('ll_status_confirmed') : r.status === 'check' ? t('ll_status_check') : t('rr_check')}}
+                    </button>
+                    <span class="ll-sci">{{r.sci}}</span>
+                    <span class="rr-m">{{t('rr_mobile_line', { n: fmtN(r.n), date: fmtDate(r.last_date) })}}</span>
+                  </span>
+                </span>
+                <span class="rr-num">{{fmtN(r.n)}}</span>
+                <span v-if="!allTime" class="rr-num">{{fmtN(r.nPeriod)}}</span>
+                <span>{{fmtDate(r.first_date)}}</span>
+                <span>{{fmtDate(r.last_date)}}</span>
+                <span class="rr-num"><span :class="'conf-badge ' + confClass(r.max_conf)">{{fmtPct(r.max_conf, 1)}}</span></span>
+              </div>
+              <div v-if="openSci === r.sci" class="ll-check rr-check" data-testid="rr-check-panel">
+                <species-check :sci="r.sci" :name="r.Com_Name" :n="r.n" :conf="fc.confidence.value" @change="e => onCheck(r, e)"></species-check>
+              </div>
+            </template>
+          </div>
         </div>
       </div>
     </div>
   </birdash-shell>
 </div>
 
+<style>
+  .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
+  .rr-filters-toggle { display: none; width: 100%; margin-bottom: .8rem; align-items: center; gap: .5rem; font-size: .85rem; }
+  .rr-filters-sum { margin-left: auto; color: var(--text-muted); font-size: .78rem; }
+  .rr-hint { font-size: .72rem; color: var(--text-faint); margin-top: .35rem; line-height: 1.35; }
+  .rr-main { min-width: 0; }
+  .rr-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rr-kpis .kpi-tone--accent .kpi-value { color: var(--accent); }
+  .rr-kpis .kpi-tone--review .kpi-value { color: #f59e0b; }
+  .rr-recent-row { display: grid; grid-template-columns: 34px 28px minmax(0, 1fr) auto auto auto 28px; gap: .55rem; align-items: center;
+                   padding: .4rem 0; border-bottom: 1px solid var(--border); font-size: .82rem; }
+  .rr-recent-row:last-child { border-bottom: 0; }
+  .rr-icon-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--accent);
+                 display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; }
+  .rr-icon-btn:disabled { opacity: .35; cursor: default; }
+  .rr-icon-btn:not(:disabled):hover { border-color: var(--accent); }
+  .rr-dl { color: var(--text-muted); }
+  .rr-recent-name { min-width: 0; color: inherit; text-decoration: none; }
+  .rr-recent-name:hover .rr-name { text-decoration: underline; }
+  .rr-name { font-weight: 600; }
+  .rr-sci { font-style: italic; color: var(--text-muted); font-size: .72rem; margin-left: .35rem; }
+  .rr-when { display: block; font-size: .72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .rr-tags { display: inline-flex; gap: .25rem; }
+  .rr-toolbar { padding: .65rem 1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .rr-sort { width: auto; margin-left: auto; }
+  .rr-row { display: grid; grid-template-columns: minmax(0, 2.6fr) .7fr 1fr 1fr .8fr; gap: .6rem; align-items: center;
+            padding: .45rem .9rem; border-bottom: 1px solid var(--border); font-size: .82rem; }
+  .rr-table.with-period .rr-row { grid-template-columns: minmax(0, 2.6fr) .7fr .7fr 1fr 1fr .8fr; }
+  .rr-row:not(.rr-head):hover { background: var(--bg-hover); }
+  .rr-row.gone { opacity: .45; }
+  .rr-row.gone .ll-name { text-decoration: line-through; }
+  .rr-head { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); background: var(--bg-card2); }
+  .rr-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rr-m { display: none; font-size: .72rem; color: var(--text-muted); }
+  .rr-ebird { background: color-mix(in srgb, var(--info, #4a8ab5) 22%, transparent); color: var(--info, #6aa7d8); }
+  .ll-sp { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  .ll-sp-txt { min-width: 0; }
+  .ll-photo { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
+  .ll-name { font-weight: 600; color: inherit; text-decoration: none; }
+  .ll-name:hover { text-decoration: underline; }
+  .ll-sci { display: block; font-style: italic; color: var(--text-muted); font-size: .72rem; }
+  .ll-tag { display: inline-flex; align-items: center; gap: .2rem; vertical-align: 1px; font: inherit; font-size: .62rem; margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; border: 0; }
+  button.ll-tag { cursor: pointer; }
+  .ll-new, .ll-ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .ll-warn { background: color-mix(in srgb, var(--warning, #f59e0b) 20%, transparent); color: var(--warning, #f59e0b); }
+  .ll-plain { background: var(--bg-card2); color: var(--text-muted); border: 1px solid var(--border); }
+  .ll-hint { font-size: .78rem; color: var(--text-muted); margin: 0; padding: .55rem .9rem; border-bottom: 1px solid var(--border); }
+  .ll-check { padding: .6rem .9rem .8rem 3.4rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
+  @media (max-width: 1100px) { .rr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 860px) {
+    .rr-filters-toggle { display: flex; }
+    .rar-layout:not(.filters-open) .filter-panel { display: none; }
+    .rar-layout .filter-panel { position: static; }
+  }
+  @media (max-width: 700px) {
+    .rr-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rr-recent-row { grid-template-columns: 34px 28px minmax(0, 1fr) auto; row-gap: .25rem; }
+    .rr-recent-row .rr-tags, .rr-recent-row .rr-dl { display: none; }
+    .rr-recent-row weather-chip, .rr-recent-row .weather-chip { grid-column: 3 / 5; justify-self: start; }
+    .rr-sci { display: none; }
+    .rr-row, .rr-table.with-period .rr-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .rr-row > :nth-child(n+2):not(:last-child) { display: none; }
+    .rr-m { display: block; }
+    .ll-check { padding-left: .8rem; }
+  }
+</style>
+
 <script>
-const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence,
-        birdQuery, fmtDate, fmtConf, localDateStr,
-        navigateTo, buildAudioUrl, photoUrl, quickPlaySpecies } = BIRDASH;
+const { createApp, ref, computed, watch, onMounted } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, useFilterPeriod, useFilterConfidence,
+        birdQuery, fmtDate, localDateStr, buildAudioUrl, photoUrl } = BIRDASH;
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
     useTheme();
-    useNav('rarities');
+    const { siteName } = useNav('rarities');
     const { spName } = useSpeciesNames();
+    const thisYear = localDateStr().substring(0, 4);
+    const FEW = BIRDASH.SPECIES_FEW;
 
-    const thisYear = localDateStr().substring(0,4);
-    const fMaxDet  = ref(10);
+    // Rare here = this many detections or fewer since the station started,
+    // at the confidence threshold. The period only picks the rare species
+    // heard during it: a Dunnock heard twice this week is not rare.
+    const DEFAULT_MAX = Number(BIRD_CONFIG.rarityThreshold) || 10;
+    const THRESHOLDS = [...new Set([1, 3, 5, 10, 25, 50, DEFAULT_MAX])].sort((a, b) => a - b);
 
-    // ── Filtres (composables partagés) ────────────────────────────
-    const fp = useFilterPeriod({
-      default: 'all',
-      buttons: ['1d','7d','30d','90d','1y','all'],
-      onChange: () => load()
-    });
+    // Filters, sort and table filter are kept in the address.
+    const url = new URLSearchParams(location.search);
+    const PERIODS = ['1d', '7d', '30d', '90d', '1y', 'all'];
+    const DATE = /^\d{4}-\d{2}-\d{2}$/;
+    const fMaxDet = ref(THRESHOLDS.includes(+url.get('max')) ? +url.get('max') : DEFAULT_MAX);
+    const fp = useFilterPeriod({ default: PERIODS.includes(url.get('p')) ? url.get('p') : 'all', buttons: PERIODS, onChange: () => load() });
+    if (DATE.test(url.get('from') || '') && DATE.test(url.get('to') || '')) {
+      fp.period.value = 'custom'; fp.dateFrom.value = url.get('from'); fp.dateTo.value = url.get('to');
+    }
     const fc = useFilterConfidence({ onChange: () => load() });
+    const FILTERS = ['once', 'new', 'check'];
+    const tableFilter = ref(FILTERS.includes(url.get('f')) ? url.get('f') : null);
+    const SORTS = ['last_desc', 'first_desc', 'n_asc', 'conf_desc', 'name'];
+    const sortKey = ref(SORTS.includes(url.get('sort')) ? url.get('sort') : 'last_desc');
+    watch([fMaxDet, tableFilter, sortKey, () => fp.period.value, () => fp.dateFrom.value, () => fp.dateTo.value], () => {
+      const p = new URLSearchParams();
+      if (fp.period.value === 'custom') { p.set('from', fp.dateFrom.value); p.set('to', fp.dateTo.value); }
+      else if (fp.period.value !== 'all') p.set('p', fp.period.value);
+      if (fMaxDet.value !== DEFAULT_MAX) p.set('max', fMaxDet.value);
+      if (tableFilter.value) p.set('f', tableFilter.value);
+      if (sortKey.value !== 'last_desc') p.set('sort', sortKey.value);
+      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+    });
+    watch(fMaxDet, () => load());
+
+    // On phones the filters fold away behind one button.
+    const filtersOpen = ref(false);
+
+    const conf = () => fc.confidence.value;
+    const confNote = computed(() => '≥ ' + Math.round(conf() * 100) + ' %');
+    const allTime = computed(() => fp.period.value === 'all' || (fp.dateFrom.value || '') <= '1901-01-01');
+    const periodLabel = computed(() => fp.period.value === 'custom'
+      ? `${fmtDate(fp.dateFrom.value)} – ${fmtDate(fp.dateTo.value)}`
+      : (fp.quickButtons.value.find(b => b.key === fp.period.value) || {}).label || '');
+    watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_rarities')}`; }, { immediate: true });
+
+    const nfCache = {};
+    const fmtN = v => (nfCache[lang.value] = nfCache[lang.value] || new Intl.NumberFormat(lang.value)).format(Number(v) || 0);
+    const fmtPct = (v, d = 0) => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: d }).format(Number(v) || 0);
+    // Everything shown is above the threshold: amber below 90 %, never red.
+    const confClass = v => v >= 0.9 ? 'conf-high' : 'conf-mid';
 
     function resetFilters() {
-      fc.confidence.value = BIRD_CONFIG.defaultConfidence;
-      fMaxDet.value = 10;
+      fMaxDet.value = DEFAULT_MAX;
+      tableFilter.value = null;
       fp.setPeriod('all');
     }
 
-    const kpis   = ref({ loading:true, total:0, rare:0, once:0, newThisYear:0 });
-    const recent = ref({ loading:true, rows:[] });
-    const table  = ref({ loading:true, rows:[] });
-    const tableFilter = ref(null);  // null | 'once' | 'new'
-    const activeKpi   = ref(null);
-    const tableSection = ref(null);
+    const loading = ref(true);
+    const rows = ref([]);      // rare species (heard in the period, if any)
+    const recent = ref([]);    // their latest detections
+    const heard = ref(0);      // every species heard (in the period)
+    const confirmed = ref(new Map());
+    const regional = ref({ species: [], ts: null });
+    const regionalSet = computed(() => new Set(regional.value.species));
+    fetch(`${BIRD_CONFIG.apiUrl}/ebird-regional`).then(r => r.ok ? r.json() : null)
+      .then(j => { if (j && Array.isArray(j.species)) regional.value = j; }).catch(() => {});
 
-    const filteredTable = computed(() => {
-      if (!table.value.rows.length) return [];
-      if (tableFilter.value === 'once') return table.value.rows.filter(r => r.n === 1);
-      if (tableFilter.value === 'new') return table.value.rows.filter(r => r.first_date && r.first_date.startsWith(thisYear));
-      return table.value.rows;
+    const range = () => [fp.dateFrom.value, fp.dateTo.value || localDateStr()];
+    let _epoch = 0;
+    async function load() {
+      const epoch = ++_epoch;
+      loading.value = true;
+      const c = conf(), max = fMaxDet.value, whole = allTime.value, [from, to] = range();
+      try {
+        const at07 = Math.abs(c - 0.7) < 0.001;
+        // 1. Rare species over the station's whole history.
+        const [life, conf_] = await Promise.all([
+          at07
+            ? birdQuery(`SELECT com_name AS Com_Name, sci_name AS sci, count_07 AS n, first_07 AS first_date,
+                                last_07 AS last_date, max_conf FROM species_stats WHERE count_07 BETWEEN 1 AND ?`, [max])
+            : birdQuery(`SELECT MAX(Com_Name) AS Com_Name, Sci_Name AS sci, COUNT(*) AS n, MIN(Date) AS first_date,
+                                MAX(Date) AS last_date, MAX(Confidence) AS max_conf
+                         FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name HAVING n <= ?`, [c, max]),
+          BIRDASH.confirmedBySpecies(),
+        ]);
+        let list = life.map(r => ({ ...r, nPeriod: r.n, status: BIRDASH.speciesStatus(r.n, conf_.get(r.sci) || 0), _gone: false }));
+        const names = list.map(r => r.sci);
+        const marks = names.map(() => '?').join(',');
+        // 2. In a period: only the ones heard then, with their count then.
+        if (!whole && names.length) {
+          const inP = await birdQuery(
+            `SELECT Sci_Name AS sci, COUNT(*) AS n FROM active_detections
+             WHERE Confidence >= ? AND Date >= ? AND Date <= ? AND Sci_Name IN (${marks}) GROUP BY Sci_Name`, [c, from, to, ...names]);
+          const m = new Map(inP.map(r => [r.sci, r.n]));
+          list = list.filter(r => m.has(r.sci)).map(r => ({ ...r, nPeriod: m.get(r.sci) }));
+        }
+        // 3. Species heard (all of them), and the latest rare detections.
+        const [h, rec] = await Promise.all([
+          whole
+            ? birdQuery(at07 ? 'SELECT COUNT(*) AS n FROM species_stats WHERE count_07 > 0'
+                             : 'SELECT COUNT(DISTINCT Sci_Name) AS n FROM active_detections WHERE Confidence >= ?', at07 ? [] : [c])
+            : birdQuery(at07 ? 'SELECT COUNT(DISTINCT sci_name) AS n FROM daily_stats WHERE count_07 > 0 AND date >= ? AND date <= ?'
+                             : 'SELECT COUNT(DISTINCT Sci_Name) AS n FROM active_detections WHERE Confidence >= ? AND Date >= ? AND Date <= ?',
+                       at07 ? [from, to] : [c, from, to]),
+          list.length
+            ? birdQuery(
+              `SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM active_detections
+               WHERE Confidence >= ? AND Sci_Name IN (${list.map(() => '?').join(',')})${whole ? '' : ' AND Date >= ? AND Date <= ?'}
+               ORDER BY Date DESC, Time DESC LIMIT 15`, [c, ...list.map(r => r.sci), ...(whole ? [] : [from, to])])
+            : [],
+        ]);
+        if (epoch !== _epoch) return;
+        confirmed.value = conf_;
+        rows.value = list;
+        heard.value = (h[0] || {}).n || 0;
+        recent.value = rec;
+        if (BIRDASH.loadWeatherRange && rec.length) {
+          const dates = rec.map(r => r.Date).sort();
+          BIRDASH.loadWeatherRange(dates[0], dates[dates.length - 1]);
+        }
+      } catch (e) {
+        console.error('[rarities]', e);
+        if (epoch === _epoch) { rows.value = []; recent.value = []; }
+      }
+      if (epoch === _epoch) loading.value = false;
+    }
+    onMounted(load);
+
+    const statusOf = sci => { const r = rows.value.find(x => x.sci === sci); return r ? r.status : ''; };
+    const isNew = r => (r.first_date || '').startsWith(thisYear);
+    const live = computed(() => rows.value.filter(r => !r._gone));
+    const TEST = { once: r => r.n === 1, new: isNew, check: r => r.status === 'check' };
+    const counts = computed(() => {
+      const c = { once: 0, new: 0, check: 0 };
+      for (const r of live.value) for (const k of FILTERS) if (TEST[k](r)) c[k]++;
+      return c;
+    });
+    const KPIS = [
+      { f: null, tone: 'amber', label: () => t('rr_kpi_rare', { n: fMaxDet.value }) },
+      { f: 'once', tone: 'blue', label: () => t('rr_kpi_once') },
+      { f: 'new', tone: 'accent', label: () => t('ll_new_year', { year: thisYear }) },
+      { f: 'check', tone: 'review', label: () => t('ll_to_check') },
+    ];
+    function setTableFilter(f) { tableFilter.value = (f && tableFilter.value === f) ? null : f; }
+
+    const shown = computed(() => {
+      const pass = tableFilter.value ? TEST[tableFilter.value] : () => true;
+      const by = {
+        last_desc:  (a, b) => (b.last_date || '').localeCompare(a.last_date || '') || a.n - b.n,
+        first_desc: (a, b) => (b.first_date || '').localeCompare(a.first_date || ''),
+        n_asc:      (a, b) => a.n - b.n || (b.last_date || '').localeCompare(a.last_date || ''),
+        conf_desc:  (a, b) => b.max_conf - a.max_conf,
+        name:       (a, b) => spName(a.Com_Name, a.sci).localeCompare(spName(b.Com_Name, b.sci), lang.value),
+      }[sortKey.value];
+      return rows.value.filter(r => r.sci === openSci.value || (!r._gone && pass(r))).sort(by);
     });
 
-    // L'argument est le nom du KPI cliqué (total/rare/once/new) pour piloter
-    // le highlight 1500ms via :class="{active: activeKpi===…}". Tous les KPIs
-    // ciblent désormais la table : la consultation passe par les filtres.
-    // KPI filter cards: same card = toggle off; "Espèces" = no filter.
-    function setTableFilter(f) {
-      const next = (f && tableFilter.value === f) ? null : f;
-      tableFilter.value = next;
-      scrollToSection(next || 'rare');
+    // Checking a species in place (shared panel, bird-species-check.js).
+    const openSci = ref('');
+    function toggleCheck(r) { openSci.value = openSci.value === r.sci ? '' : r.sci; }
+    function onCheck(r, e) {
+      r.status = BIRDASH.speciesStatus(r.n, e.confirmed);
+      r._gone = e.gone;
     }
-    function scrollToSection(kpi) {
-      activeKpi.value = kpi;
-      nextTick(() => {
-        if (tableSection.value) tableSection.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setTimeout(() => { activeKpi.value = null; }, 1500);
-      });
+    const tagClass = r => r.status === 'confirmed' ? 'll-ok' : r.status === 'check' ? 'll-warn' : 'll-plain';
+
+    function listen(d) {
+      if (!d.File_Name) return;
+      BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: spName(d.Com_Name, d.Sci_Name), sciName: d.Sci_Name,
+        confidence: d.Confidence, date: d.Date, time: d.Time });
     }
+    const speciesHref = name => 'species.html?species=' + encodeURIComponent(name);
+    const dlName = d => `${d.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${d.Date}.mp3`;
 
-    // buildDateWhere now appends ? placeholders to the WHERE clause and pushes
-    // the values into the caller's params array. Previously dates were
-    // string-concatenated into the SQL (low risk thanks to <input type="date">
-    // validation, but a bad pattern that doesn't belong in a query layer).
-    function buildDateWhere(alias, params) {
-      const p = alias ? alias+'.' : '';
-      const parts = [];
-      if (fp.dateFrom.value) { parts.push(`${p}Date>=?`); params.push(fp.dateFrom.value); }
-      if (fp.dateTo.value)   { parts.push(`${p}Date<=?`); params.push(fp.dateTo.value); }
-      return parts.length ? ' AND ' + parts.join(' AND ') : '';
-    }
-
-    // The page kicks off three parallel queries (KPIs, recent, table) and any
-    // of fp/fc/fMaxDet/lang/Refresh can re-trigger them. Without an epoch a
-    // stale Promise.all could land after a fresh one and revert the UI.
-    let _loadEpoch = 0;
-    async function load() {
-      const epoch = ++_loadEpoch;
-      const conf   = fc.confidence.value;
-      const maxDet = fMaxDet.value;
-      await Promise.all([
-        loadKpis(epoch, conf, maxDet),
-        loadRecent(epoch, conf, maxDet),
-        loadTable(epoch, conf, maxDet),
-      ]);
-    }
-
-    // All-time = the 'all' period (default). species_stats is pre-aggregated
-    // per-species lifetime, so the KPIs become single-row counts instead of
-    // nested GROUP BY HAVING COUNT(*) over 436 k detections (measured:
-    // 515 ms → 3 ms, ~170× on the production DB).
-    // species_stats answers exactly when the whole history is asked at the
-    // 0.7 threshold (refreshed every 5 minutes).
-    function useSpeciesStats(conf) {
-      return isAllTime() && Math.abs(conf - 0.7) < 0.001
-        && (!fp.dateTo.value || fp.dateTo.value >= localDateStr());
-    }
-
-    function isAllTime() {
-      return fp.period.value === 'all' || (fp.dateFrom.value || '') <= '1901-01-01';
-    }
-
-    async function loadKpis(epoch, conf, maxDet) {
-      kpis.value.loading = true;
-      try {
-        if (isAllTime()) {
-          // Fast path: read species_stats directly. count_07 is pre-built
-          // for the standard 0.7 threshold; if the user picks a different
-          // confidence we fall through to the slow path below so the count
-          // stays correct.
-          if (Math.abs(conf - 0.7) < 0.001) {
-            const [tot]  = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0`);
-            const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0 AND count_07<=?`, [maxDet]);
-            const [once] = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07=1`);
-            const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM species_stats WHERE count_07>0 AND first_07>=?`, [thisYear+'-01-01']);
-            if (epoch !== _loadEpoch) return;
-            kpis.value = { loading:false, total:tot.n, rare:rare.n, once:once.n, newThisYear:nw.n };
-            return;
-          }
-        }
-        // Slow path: explicit confidence threshold or bounded date range.
-        // Same shape as before; the nested GROUP BY HAVING is unavoidable
-        // when we can't use the count_07 pre-aggregate.
-        const p1 = [conf]; const dw1 = buildDateWhere('', p1);
-        const [tot]  = await birdQuery(`SELECT COUNT(DISTINCT Sci_Name) as n FROM active_detections WHERE Confidence>=?${dw1}`, p1);
-        const p2 = [conf]; const dw2 = buildDateWhere('', p2); p2.push(maxDet);
-        const [rare] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Sci_Name FROM active_detections WHERE Confidence>=?${dw2} GROUP BY Sci_Name HAVING COUNT(*)<=?)`, p2);
-        const p3 = [conf]; const dw3 = buildDateWhere('', p3);
-        const [once] = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Sci_Name FROM active_detections WHERE Confidence>=?${dw3} GROUP BY Sci_Name HAVING COUNT(*)=1)`, p3);
-        const [nw]   = await birdQuery(`SELECT COUNT(*) as n FROM (SELECT Sci_Name FROM active_detections WHERE Confidence>=? GROUP BY Sci_Name HAVING MIN(Date)>=?||'-01-01')`,[conf,thisYear]);
-        if (epoch !== _loadEpoch) return;
-        kpis.value = { loading:false, total:tot.n, rare:rare.n, once:once.n, newThisYear:nw.n };
-      } catch(e) { if (epoch === _loadEpoch) kpis.value = {...kpis.value, loading:false}; }
-    }
-
-    async function loadRecent(epoch, conf, maxDet) {
-      recent.value.loading = true;
-      try {
-        if (useSpeciesStats(conf)) {
-          // The latest detections of the rare species, found through the
-          // species index instead of grouping every detection.
-          const rows = await birdQuery(
-            `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name FROM active_detections
-             WHERE Confidence>=? AND Sci_Name IN (SELECT sci_name FROM species_stats WHERE count_07 BETWEEN 1 AND ?)
-             ORDER BY Date DESC,Time DESC LIMIT 15`, [conf, maxDet]);
-          if (epoch !== _loadEpoch) return;
-          assignPhotos(rows);
-          recent.value = { loading:false, rows };
-          if (BIRDASH.loadWeatherRange && rows.length) {
-            const dates = rows.map(r => r.Date).sort();
-            BIRDASH.loadWeatherRange(dates[0], dates[dates.length-1]);
-          }
-          return;
-        }
-        // Inner subquery: WHERE Confidence>=? AND Date>=? AND Date<=? HAVING COUNT(*)<=?
-        const params = [conf];
-        const dwInner = buildDateWhere('', params);
-        params.push(maxDet);
-        // Outer WHERE: d.Confidence>=? AND d.Date>=? AND d.Date<=?
-        params.push(conf);
-        const dwOuter = buildDateWhere('d', params);
-        const rows = await birdQuery(
-          `SELECT d.Date,d.Time,d.Com_Name,d.Sci_Name,d.Confidence,d.File_Name
-           FROM active_detections d
-           INNER JOIN (SELECT Sci_Name FROM active_detections WHERE Confidence>=?${dwInner} GROUP BY Sci_Name HAVING COUNT(*)<=?) rare
-           ON d.Sci_Name=rare.Sci_Name WHERE d.Confidence>=?${dwOuter}
-           ORDER BY d.Date DESC,d.Time DESC LIMIT 15`, params);
-        if (epoch !== _loadEpoch) return;
-        assignPhotos(rows);
-        recent.value = { loading:false, rows };
-        // Pre-fetch weather for the visible date range so chips populate
-        if (BIRDASH.loadWeatherRange && rows.length) {
-          const dates = rows.map(r => r.Date).sort();
-          BIRDASH.loadWeatherRange(dates[0], dates[dates.length-1]);
-        }
-      } catch(e) { if (epoch === _loadEpoch) recent.value = { loading:false, rows:[] }; }
-    }
-
-    async function loadTable(epoch, conf, maxDet) {
-      table.value.loading = true;
-      try {
-        const params = [conf]; const dw = buildDateWhere('', params); params.push(maxDet);
-        // One row per species (scientific name), from species_stats when it
-        // answers exactly, otherwise from the detections.
-        const rows = useSpeciesStats(conf)
-          ? await birdQuery(
-            `SELECT com_name AS Com_Name, sci_name AS sci, count_07 AS n,
-                    first_07 AS first_date, last_07 AS last_date, ROUND(max_conf*100,1) AS max_conf
-             FROM species_stats WHERE count_07 BETWEEN 1 AND ?
-             ORDER BY last_date DESC, n ASC`, [maxDet])
-          : await birdQuery(
-            `SELECT MAX(Com_Name) AS Com_Name, Sci_Name AS sci, COUNT(*) as n,
-                    MIN(Date) as first_date, MAX(Date) as last_date,
-                    ROUND(MAX(Confidence)*100,1) as max_conf
-             FROM active_detections WHERE Confidence>=?${dw} GROUP BY Sci_Name HAVING n<=?
-             ORDER BY last_date DESC, n ASC`, params);
-        if (epoch !== _loadEpoch) return;
-        assignPhotos(rows, 'sci');
-        table.value = { loading:false, rows };
-      } catch(e) { if (epoch === _loadEpoch) table.value = { loading:false, rows:[] }; }
-    }
-
-    function assignPhotos(rows, sciField='Sci_Name') {
-      rows.forEach(r => { r.photoUrl = photoUrl(r[sciField]); });
-    }
-
-    watch(lang, () => load());
-    onMounted(() => load());
-
-    return {
-      lang,t,
-      fp,fc,fMaxDet,
-      resetFilters,thisYear,
-      kpis,recent,table,
-      tableFilter,activeKpi,filteredTable,setTableFilter,
-      tableSection,scrollToSection,
-      buildAudioUrl,
-      fmtDate,fmtConf,navigateTo,spName,load,
-      quickPlay(comName) { quickPlaySpecies(comName); },
-    };
+    return { t, spName, fmtDate, fmtN, fmtPct, confClass, photoUrl, buildAudioUrl, thisYear, FEW, THRESHOLDS, KPIS,
+             fp, fc, fMaxDet, filtersOpen, confNote, allTime, periodLabel, resetFilters, load, loading, rows, live, recent, heard,
+             regional, regionalSet, counts, tableFilter, setTableFilter, sortKey, shown, statusOf, isNew,
+             openSci, toggleCheck, onCheck, tagClass, listen, speciesHref, dlName };
   }
 });
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));

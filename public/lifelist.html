@@ -21,6 +21,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-species-check.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
 </head>
 <body>
@@ -123,32 +124,7 @@
             <span class="ll-num">{{fmtN(r.days)}}</span>
           </div>
           <div v-if="openSci === r.Sci_Name" class="ll-check" data-testid="ll-check-panel">
-            <div class="ll-check-title">{{t('ll_check_title', { name: spName(r.Com_Name, r.Sci_Name) })}}</div>
-            <div v-if="check.loading" class="spinner" style="padding:.8rem;"><div></div><div></div><div></div></div>
-            <div v-for="d in check.items" :key="d.Date + d.Time" class="ll-check-row" :data-status="d.status || ''">
-              <span class="ll-check-when">{{fmtDate(d.Date)}} {{d.Time.slice(0, 5)}}</span>
-              <span class="ll-check-conf">{{fmtPct(d.Confidence)}}</span>
-              <span v-if="d.Model" class="model-tag">{{shortModel(d.Model)}}</span>
-              <button type="button" class="btn btn-secondary ll-btn" @click="listen(d, r)" :disabled="!d.File_Name">
-                <bird-icon name="play" :size="12"></bird-icon> {{t('play')}}
-              </button>
-              <template v-if="!d.status || d.status === 'unreviewed'">
-                <button type="button" class="btn btn-secondary ll-btn ok" @click="validate(r, d, 'confirmed')" :disabled="d._busy" data-testid="ll-confirm">
-                  <bird-icon name="check" :size="12"></bird-icon> {{t('review_confirm')}}
-                </button>
-                <button type="button" class="btn btn-secondary ll-btn ko" @click="validate(r, d, 'rejected')" :disabled="d._busy" data-testid="ll-reject">
-                  <bird-icon name="x" :size="12"></bird-icon> {{t('review_reject')}}
-                </button>
-              </template>
-              <template v-else>
-                <span class="ll-check-done" :class="d.status">{{t('validation_' + d.status)}}</span>
-                <button type="button" class="btn btn-secondary ll-btn" @click="validate(r, d, 'unreviewed')" :disabled="d._busy" data-testid="ll-undo">
-                  <bird-icon name="rotate-ccw" :size="12"></bird-icon> {{t('ll_undo')}}
-                </button>
-              </template>
-            </div>
-            <div v-if="r._gone" class="ll-check-gone">{{t('ll_nothing_left')}}</div>
-            <div v-if="check.error" class="ll-check-gone">{{check.error}}</div>
+            <species-check :sci="r.Sci_Name" :name="r.Com_Name" :n="r.n" :conf="conf" @change="e => onCheck(r, e)"></species-check>
           </div>
         </template>
       </div>
@@ -203,30 +179,18 @@
   .ll-date-btn .bird-icon-wrap { opacity: 0; color: var(--accent); transition: opacity .15s; }
   .ll-row:hover .ll-date-btn .bird-icon-wrap, .ll-date-btn:focus-visible .bird-icon-wrap { opacity: 1; }
   .ll-check { padding: .6rem .8rem .8rem 3.4rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
-  .ll-check-title { font-size: .78rem; color: var(--text-muted); margin-bottom: .45rem; }
-  .ll-check-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .3rem 0; font-size: .8rem; }
-  .ll-check-when { font-variant-numeric: tabular-nums; min-width: 8.5rem; }
-  .ll-check-conf { font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 3rem; }
-  .ll-btn { font-size: .74rem; padding: .2rem .55rem; }
-  .ll-btn.ok:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
-  .ll-btn.ko:not(:disabled):hover { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
-  .ll-check-done { font-size: .74rem; font-weight: 600; }
-  .ll-check-done.confirmed { color: var(--accent); }
-  .ll-check-done.rejected { color: var(--danger, #ef4444); }
-  .ll-check-gone { font-size: .76rem; color: var(--text-muted); margin-top: .35rem; }
   @media (max-width: 700px) {
     .ll-row { grid-template-columns: minmax(0, 1fr) auto; }
     .ll-row > :nth-child(1), .ll-row > :nth-child(3), .ll-row > :nth-child(4), .ll-row > :nth-child(6) { display: none; }
     .ll-first-m { display: block; }
     .ll-check { padding-left: .8rem; }
-    .ll-check-when { min-width: 0; }
     .ll-curve { height: 180px; }
   }
 </style>
 
 <script>
 const { ref, computed, watch, nextTick } = Vue;
-const { photoUrl, birdQuery, fmtDate, chartDefaults, shortModel, authHeaders } = BIRDASH;
+const { photoUrl, birdQuery, fmtDate, chartDefaults } = BIRDASH;
 const U = BIRDASH_UTILS;
 
 const app = Vue.createApp({
@@ -239,9 +203,7 @@ const app = Vue.createApp({
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
     const confNote = '≥ ' + Math.round(conf * 100) + ' %';
     const thisYear = new Date().getFullYear();
-    // A species is "to check" with this many detections or fewer at the
-    // threshold, none of them confirmed by hand.
-    const FEW = 3;
+    const FEW = BIRDASH.SPECIES_FEW;
     const FILTERS = ['all', 'new', 'recent', 'confirmed', 'check'];
 
     const loading = ref(true);
@@ -263,7 +225,6 @@ const app = Vue.createApp({
 
     const nf = computed(() => new Intl.NumberFormat(lang.value));
     const fmtN = v => nf.value.format(Number(v) || 0);
-    const fmtPct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
 
     watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_lifelist')}`; }, { immediate: true });
 
@@ -287,11 +248,10 @@ const app = Vue.createApp({
               `SELECT MAX(Com_Name) AS Com_Name, Sci_Name, COUNT(*) AS n,
                       MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
                FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name`, [conf]),
-          birdQuery(`SELECT sci_name AS s, COUNT(*) AS c FROM validations WHERE status = 'confirmed' GROUP BY sci_name`).catch(() => []),
+          BIRDASH.confirmedBySpecies(),
         ]);
-        const ok = new Map(confirmed.map(r => [r.s, r.c]));
-        rows.value = list.map(r => ({ ...r, confirmed: ok.get(r.Sci_Name) || 0, _gone: false, _checked: false,
-          status: ok.get(r.Sci_Name) ? 'confirmed' : (r.n <= FEW ? 'check' : '') }));
+        rows.value = list.map(r => ({ ...r, confirmed: confirmed.get(r.Sci_Name) || 0, _gone: false, _checked: false,
+          status: BIRDASH.speciesStatus(r.n, confirmed.get(r.Sci_Name) || 0) }));
       } catch (e) { console.error('[lifelist]', e); rows.value = []; }
       loading.value = false;
     }
@@ -399,41 +359,16 @@ const app = Vue.createApp({
         confidence: d.Confidence, date: d.Date, time: d.Time });
     }
 
-    // ── Checking a species in place: its detections, to listen to and to
-    // confirm or reject. Rejecting every one takes the species out of the
-    // life list (the lifetime figures follow within a few seconds).
+    // ── Checking a species in place (shared panel, bird-species-check.js).
     const openSci = ref('');
-    const check = ref({ loading: false, items: [], error: '' });
-    async function toggleCheck(r) {
-      if (openSci.value === r.Sci_Name) { openSci.value = ''; return; }
-      openSci.value = r.Sci_Name;
+    function toggleCheck(r) {
+      openSci.value = openSci.value === r.Sci_Name ? '' : r.Sci_Name;
       r._checked = true;
-      check.value = { loading: true, items: [], error: '' };
-      try {
-        const items = await birdQuery(
-          `SELECT Date, Time, Sci_Name, Confidence, Model, File_Name FROM active_detections
-           WHERE Sci_Name = ? AND Confidence >= ? ORDER BY Confidence DESC LIMIT 10`, [r.Sci_Name, conf]);
-        const st = await birdQuery(`SELECT date, time, status FROM validations WHERE sci_name = ?`, [r.Sci_Name]).catch(() => []);
-        const byKey = new Map(st.map(v => [v.date + ' ' + v.time, v.status]));
-        if (openSci.value !== r.Sci_Name) return;
-        check.value = { loading: false, error: '', items: items.map(d => ({ ...d, status: byKey.get(d.Date + ' ' + d.Time) || '', _busy: false })) };
-      } catch (e) { check.value = { loading: false, items: [], error: String(e.message || e) }; }
     }
-    async function validate(r, d, status) {
-      d._busy = true; check.value.error = '';
-      try {
-        const resp = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({ detections: [{ date: d.Date, time: d.Time, sci_name: r.Sci_Name }], status }) });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
-        d.status = status === 'unreviewed' ? '' : status;
-        const items = check.value.items;
-        r.confirmed = items.filter(x => x.status === 'confirmed').length;
-        r.status = r.confirmed ? 'confirmed' : (r.n <= FEW ? 'check' : '');
-        // Every detection of the species rejected: it leaves the list.
-        r._gone = items.length === r.n && items.every(x => x.status === 'rejected');
-      } catch (e) { check.value.error = t('error') + ' : ' + (e.message || e); }
-      d._busy = false;
+    function onCheck(r, e) {
+      r.confirmed = e.confirmed;
+      r.status = BIRDASH.speciesStatus(r.n, e.confirmed);
+      r._gone = e.gone;
     }
 
     function exportCsv() {
@@ -448,9 +383,9 @@ const app = Vue.createApp({
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
-    return { t, spName, photoUrl, fmtDate, fmtN, fmtPct, shortModel, confNote, thisYear, FEW, FILTERS, loading, rows, live, q,
+    return { t, spName, photoUrl, fmtDate, fmtN, conf, confNote, thisYear, FEW, FILTERS, loading, rows, live, q,
              sortKey, filter, shown, counts, firstDate, canvasCurve, isNew, setFilter, chipLabel, listenFirst, listen,
-             openSci, check, toggleCheck, validate, exportCsv };
+             openSci, toggleCheck, onCheck, exportCsv };
   }
 });
 BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });

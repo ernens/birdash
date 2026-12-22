@@ -178,4 +178,14 @@ async function refresh(lat, lon, apiKey) {
   return _freqMap;
 }
 
-module.exports = { loadFrequency, refresh, checkRarity, fetchRegionalFrequency };
+/**
+ * The species eBird observers reported within ~25 km over the last 30 days
+ * (BirdNET spellings included), and when the list was fetched. Empty
+ * without an eBird key or GPS position.
+ */
+function regionalList() {
+  const species = Object.keys(_freqMap || {}).filter(k => k !== '_ts');
+  return { species, ts: _freqTs || null };
+}
+
+module.exports = { loadFrequency, refresh, checkRarity, fetchRegionalFrequency, regionalList };

@@ -456,21 +456,17 @@ suivantes :
 ### 6.11b `lifelist.html` — Liste de vie (1.95.0)
 
 - **Title** : `<station> — Liste de vie`
-- **Testids spécifiques** : `ll-kpi-{all|new|recent|check}`, `ll-search`, `ll-sort`, `ll-chip-{all|new|recent|confirmed|check}`, `ll-row` (`data-sci`, `data-status` = `confirmed` / `check` / vide), `ll-first` (écoute de la première détection), `ll-check-btn`. Conditionnels : `ll-check-panel`, `ll-confirm`, `ll-reject`, `ll-undo`.
+- **Testids spécifiques** : `ll-kpi-{all|new|recent|check}`, `ll-search`, `ll-sort`, `ll-chip-{all|new|recent|confirmed|check}`, `ll-row` (`data-sci`, `data-status` = `confirmed` / `check` / vide), `ll-first` (écoute de la première détection), `ll-check-btn`. Conditionnels : `ll-check-panel`, `species-check` (panneau partagé avec les raretés, 1.96.0), `ll-confirm`, `ll-reject`, `ll-undo`.
 - **Adresse** : `?f=new|recent|confirmed|check`, `?sort=`, `?q=`.
 - **API au boot** : shell standard, `POST /api/query` (species_stats, validations). Vérifier : `POST /api/bulk-validate`.
 
-### 6.12 `rarities.html` — Raretés
+### 6.12 `rarities.html` — Raretés (1.96.0)
 
-- **Title** : `Heinsch, Belgium — Raretés`
-- **H1** : `Raretés`
-- **Interactive** : 217 / 63 / 34 / 25
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - `<select>` seuil rareté (`fp-select`) → `rarities-threshold`
-  - Boutons « Actualiser » / « Réinitialiser » → `rarities-refresh`, `rarities-reset`
-  - KPI links (« 141 Espèces », « 35 Espèces rares ≤10 », « 12 Vues une seule fois », « 13 Vue la première fois 2026 ») → `rarities-kpi-{total|rare|singletons|firsts}` (déjà `<a>` mais sans testid)
-- **API au boot** : `GET /api/weather/range`, shell standard, `POST /api/query`.
+- **Title** : `<station> — Raretés`
+- **Règle** : rare = au plus N détections (réglage `rarityThreshold`, 10 par défaut) sur tout l'historique, au seuil de confiance ; la période ne fait que choisir les espèces rares entendues pendant ce temps.
+- **Testids spécifiques** : `rr-filters-toggle` (téléphone), `rr-threshold`, `rr-kpi-heard`, `rr-kpi-{rare|once|new|check}`, `rr-recent-row`, `rr-recent-play`, `rr-sort`, `rr-row` (`data-sci`, `data-status`), `rr-ebird`, `rr-check-btn`. Conditionnels : `rr-check-panel`, `species-check`, `species-check-play`, `ll-confirm`, `ll-reject`, `ll-undo`.
+- **Adresse** : `?p=1d|7d|30d|90d|1y`, `?from=&to=`, `?max=`, `?f=once|new|check`, `?sort=`.
+- **API au boot** : shell standard, `POST /api/query` (species_stats, validations, daily_stats), `GET /api/ebird-regional`, `GET /api/weather/range`. Vérifier : `POST /api/bulk-validate`.
 
 ### 6.13 `recordings.html` — Meilleurs enregistrements
 

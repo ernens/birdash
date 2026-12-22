@@ -69,17 +69,17 @@ test('life list page: statuses, accents, checks, curve, first recording', () => 
   // Search without accents.
   assert.match(html, /normalize\('NFD'\)/);
   // A species is "to check" with few detections and nothing confirmed.
-  assert.match(html, /const FEW = 3/);
-  assert.match(html, /status = 'confirmed'/);
-  // Checks go through bulk-validate, with the auth headers.
-  assert.match(html, /\/bulk-validate/);
-  assert.match(html, /authHeaders\(\)/);
+  assert.match(html, /BIRDASH\.speciesStatus\(/);
+  // Checks go through the shared panel.
+  assert.match(html, /<species-check /);
+  assert.match(html, /js\/bird-species-check\.js/);
   // Local date for the last 30 days, not UTC.
   assert.doesNotMatch(html, /toISOString\(\)\.slice\(0, 10\)\s*;\s*\n\s*return rows/);
   assert.match(html, /daysAgo\(30\)/);
   // Curve and first recording.
   assert.match(html, /canvasCurve/);
   assert.match(html, /openSpectroModal/);
+  assert.match(html, /listenFirst/);
   // The tab carries the site name.
   assert.match(html, /document\.title = /);
 });
