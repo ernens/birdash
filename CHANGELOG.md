@@ -2,6 +2,27 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.90.0] — 2026-12-22
+
+### Fixed — timeline
+
+- « Listen » opened the species' best detection of all time (a Common Raven of 21 December opened a May recording); it now opens the moment's own recording in the shared listening window.
+- Time and recording now come from the same detection. The server took the time from one row (`MIN(Time)`) and the file from another: 8 of 13 moments did not match on 22 December. First kinds (nocturnal, first diurnal, first of the year, dawn chorus) use the first detection, the others the best one.
+- Rarity follows the home page rule (eBird rare and heard on fewer than 10 days of the past year), through a shared `server/lib/local-rarity.js`: the timeline called 8 common residents « rare » on 21 December.
+- One moment per species, carrying all its tags (a species could appear three times); no more server clusters, whose markers were shifted 5 minutes per rank and had no recording.
+- The dawn chorus has its own tag instead of « first diurnal »; « activity spike » and « dawn chorus » have filters; the legend shows all ten types with the same colour and icon as the frise, the filters and the list.
+- Sunrise and sunset are translated (the server wrote them in French); emoji replaced by icons (they showed as empty squares), the moon drawn from its phase.
+- Counters: « 13 moments · 534 detections » instead of « 16 detections » next to « 13 of 534 detections »; the slider is « Number of moments », without the fixed threshold that looked adjustable.
+- A page left open on today moves to the new day after midnight; Escape closes the moment window.
+
+### Changed — timeline
+
+- Markers are stacked in lanes so photos never cover each other (the vertical position no longer encodes confidence, now shown in each label).
+- Hour labels never touch: every hour on a wide screen, every 3 hours on a phone, every 15 minutes when zoomed; 00:00 and 24:00 stay inside the frise; the sun stands on the horizon with its label above.
+- Phones: pinch to zoom, swipe to pan or change day, a sky as sharp as the screen.
+- Larger type in the frise, legend, filters and list (about 12 to 14 px instead of 9 to 11 px); no empty band above the sky.
+- `/api/timeline` refuses a malformed date (400). The unused `public/js/bird-timeline.js` is removed.
+
 ## [1.89.1] — 2026-12-22
 
 ### Changed — calendar

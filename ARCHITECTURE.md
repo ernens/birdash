@@ -912,8 +912,7 @@ public/
 │   ├── bird-queries.js              # 55+ parameterized SQL queries (incl. analyses)
 │   ├── bird-icons.js                # 98 Lucide SVG icons + <bird-icon> component
 │   ├── bird-vue-core.js             # Vue composables, i18n, shell component (1846 lines)
-│   ├── bird-spectro-modal.js        # SpectroModal component (extracted, 390 lines)
-│   └── bird-timeline.js             # Timeline rendering (sky, stars, markers)
+│   └── bird-spectro-modal.js        # SpectroModal component (extracted, 390 lines)
 ├── i18n/                            # Translation files
 │   ├── en.json
 │   ├── fr.json
@@ -954,12 +953,6 @@ public/
 - Composables for common patterns
 - i18n system (4 UI languages)
 - Shell component (`birdash-shell`)
-
-**`bird-timeline.js`** — Timeline visualization:
-- Sky gradient rendering
-- Star field generation
-- Detection marker placement
-- Sunrise/sunset/moon overlays
 
 ### Shell Component (`birdash-shell`)
 

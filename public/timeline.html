@@ -21,7 +21,6 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
-  <script src="js/bird-timeline.js"></script>
   <style>
     /* Edge pan buttons — float over the frise; rendered only when zoomed
        (v-if) so they never compete with the ‹ › day buttons above. */
@@ -38,24 +37,26 @@
     .tl-pan-btn:disabled { opacity: .15; cursor: default; }
     .tl-pan-left  { left: 6px; }
     .tl-pan-right { right: 6px; }
-    /* World-layer engine: the viewport clips, the world translates. The
-       60px headroom keeps marker labels that rise above the sky visible. */
+    /* World-layer engine: the viewport clips, the world translates. Markers
+       are stacked in lanes inside the sky, so no headroom band is needed.
+       touch-action: pan-y keeps vertical page scrolling to the browser and
+       lets the page handle horizontal swipes and pinch-zoom itself. */
     .tl-viewport {
       position: relative; overflow: hidden;
-      height: 480px; /* 60 headroom + 420 sky */
+      height: 420px; touch-action: pan-y;
     }
     .tl-sky {
-      position: absolute; left: 0; top: 60px;
+      position: absolute; left: 0; top: 0;
       width: 100%; height: 420px; pointer-events: none;
     }
     .tl-world {
-      position: absolute; left: 0; top: 60px; height: 420px;
+      position: absolute; left: 0; top: 0; height: 420px;
       will-change: transform; cursor: crosshair;
     }
     /* Background reloads show a discreet chip instead of unmounting the
        whole frise (the old behaviour — the block used to blink away). */
     .tl-loading-chip {
-      position: absolute; top: 66px; right: 10px; z-index: 7;
+      position: absolute; top: 8px; right: 10px; z-index: 7;
       width: 26px; height: 26px; border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
       background: rgba(10, 14, 22, .6); color: var(--text-muted);
@@ -74,16 +75,16 @@
         <h1>{{formatDate(selectedDate)}}</h1>
         <button class="tp-nav-btn" :disabled="!data?.navigation?.nextDate" @click="navigateDay(1)" :aria-label="t('next_day')">›</button>
         <input type="date" v-model="selectedDate" @change="onDatePicked" :max="todayStr" class="tl-date-input" :aria-label="t('choose_date')" />
-        <button v-if="viewStart !== 0 || viewEnd !== 24" class="tp-nav-btn tl-reset-btn" @click="resetZoom()">↺ 24h</button>
+        <button v-if="viewStart !== 0 || viewEnd !== 24" class="tp-nav-btn tl-reset-btn" @click="resetZoom()" data-testid="tl-reset"><bird-icon name="rotate-ccw" :size="14"></bird-icon> 24h</button>
         <span v-if="viewStart !== 0 || viewEnd !== 24" style="font-size:.8rem;color:var(--text-muted);">
-          {{String(Math.floor(viewStart)).padStart(2,'0')}}:{{String(Math.round((viewStart%1)*60)).padStart(2,'0')}}
-          — {{String(Math.floor(viewEnd)).padStart(2,'0')}}:{{String(Math.round((viewEnd%1)*60)).padStart(2,'0')}}
+          {{fmtH(viewStart)}} — {{fmtH(viewEnd)}}
         </span>
         <span class="rv-sep" style="height:24px;"></span>
-        <span style="font-size:.72rem;color:var(--text-muted);"><bird-icon name="bird" :size="14" ></bird-icon> {{t('tl_density_label_short')}}</span>
-        <input type="range" v-model.number="confSlider" min="0" max="100" step="2" @change="onSliderChange"
-               style="width:360px;accent-color:var(--accent);">
-        <span style="font-size:.72rem;min-width:90px;color:var(--text-main);">{{sliderLabel}} · ≥{{Math.round(sliderToConf(confSlider)*100)}}%</span>
+        <label class="tl-density" :title="t('tl_density_tip')">
+          <span class="tl-density-label"><bird-icon name="bird" :size="15"></bird-icon> {{t('tl_density_moments')}}</span>
+          <input type="range" v-model.number="confSlider" min="0" max="100" step="2" @change="onSliderChange" data-testid="tl-density">
+          <span class="tl-density-value">{{sliderLabel}}</span>
+        </label>
       </div>
     </div>
 
@@ -97,7 +98,7 @@
       <button class="tl-mode-btn" :class="{active: viewMode === 'all'}"
               @click="setViewMode('all')" role="tab" :aria-selected="viewMode === 'all'">
         {{t('tl_mode_all')}}
-        <span v-if="viewMode === 'all' && loadingRaw" class="tl-mode-spinner" aria-hidden="true">⟳</span>
+        <span v-if="viewMode === 'all' && loadingRaw" class="tl-mode-spinner" aria-hidden="true"><bird-icon name="loader" :size="13"></bird-icon></span>
       </button>
     </div>
 
@@ -136,25 +137,26 @@
       </span>
       <!-- Moon -->
       <span v-if="data.meta.moonPhaseName" style="display:inline-flex;align-items:center;gap:.3rem;" :title="t('wn_moon_'+data.meta.moonPhaseName)">
-        <span style="font-size:1.3rem;line-height:1;">{{data.meta.moonIcon || moonEmoji(data.meta.moonPhaseName)}}</span>
+        <svg viewBox="-12 -12 24 24" width="20" height="20" aria-hidden="true" class="tl-moon"><circle r="10" fill="rgba(255,255,255,.12)"/><path :d="moonPath(data.meta.moonPhase, 10)" fill="#f5edd0"/></svg>
         <span>{{t('wn_moon_'+data.meta.moonPhaseName)}} {{Math.round(data.meta.moonIllumination*100)}}%</span>
       </span>
     </div>
 
     <!-- Filters with badge counts -->
     <div class="tl-filters" v-if="data">
-      <span style="font-size:.75rem;color:var(--text-muted);align-self:center;">{{filteredEvents.length}} {{t('tl_detections')}}</span>
+      <span class="tl-filters-count">{{t('tl_moments_n', {n: filteredEvents.length})}}</span>
       <button v-for="tp in eventTypes" :key="tp" v-show="typeCounts[tp]"
-              class="tl-filter-btn" :class="{active: activeFilters.includes(tp)}"
-              @click="toggleFilter(tp)" style="position:relative;">
-        {{t('tl_type_'+tp)}}
+              class="tl-filter-btn" :class="{active: activeFilters.includes(tp)}" :style="{'--tc': TYPE_COLORS[tp]}"
+              @click="toggleFilter(tp)" :data-testid="'tl-filter-' + tp">
+        <bird-icon :name="TYPE_ICONS[tp]" :size="14"></bird-icon>
+        {{t('tl_tag_'+tp)}}
         <span class="tl-filter-badge">{{typeCounts[tp]}}</span>
       </button>
     </div>
 
     <!-- Loading -->
     <div class="tp-loading" v-if="loading && !data">
-      <span class="tp-spinner">⟳</span> {{t('tl_loading')}}
+      <span class="tp-spinner"><bird-icon name="loader" :size="16"></bird-icon></span> {{t('tl_loading')}}
     </div>
 
     <template v-if="data">
@@ -163,12 +165,13 @@
            per-day offscreen sky; #tlWorld lays out the WHOLE day in DOM once and
            is panned with a pure translateX. Day changes slide a second world
            layer in — the block is never unmounted. -->
-      <div class="tp-scroll tl-viewport" ref="scrollRef" style="margin:0 0 .5rem;"
-           @mousedown.prevent="onZoneMousedown" @dblclick.prevent="resetZoom">
+      <div class="tp-scroll tl-viewport" ref="scrollRef" style="margin:0 0 .5rem;" data-testid="tl-frise"
+           @mousedown.prevent="onZoneMousedown" @dblclick.prevent="resetZoom"
+           @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd" @touchcancel="onTouchEnd">
         <canvas ref="skyRef" class="tl-sky"></canvas>
         <div class="tp-inner tl-world" ref="innerRef"></div>
         <div class="tp-ground" style="height:64px;"></div>
-        <div v-if="loading" class="tl-loading-chip" :title="t('tl_loading')">⟳</div>
+        <div v-if="loading" class="tl-loading-chip" :title="t('tl_loading')"><bird-icon name="loader" :size="14"></bird-icon></div>
         <div v-if="dragSelect" class="tl-drag-select"
              :style="{left: dragSelect.left+'%', width: dragSelect.width+'%', top:0, bottom:0}"></div>
         <!-- Edge pan — slides the zoomed window inside the day, and crosses
@@ -185,13 +188,11 @@
                 @mousedown.stop @dblclick.stop @click.stop="panView(1)">›</button>
       </div>
 
-      <!-- Legend -->
-      <div class="tl-legend">
-        <div class="tl-legend-item"><div class="tl-legend-dot" style="background:#818cf8"></div>{{t('tl_tag_nocturnal')}}</div>
-        <div class="tl-legend-item"><div class="tl-legend-dot" style="background:#f43f5e"></div>{{t('tl_tag_rare')}}</div>
-        <div class="tl-legend-item"><div class="tl-legend-dot" style="background:#fbbf24"></div>{{t('tl_tag_firstyear')}}</div>
-        <div class="tl-legend-item"><div class="tl-legend-dot" style="background:#34d399"></div>{{t('tl_tag_firstday')}}</div>
-        <div class="tl-legend-item"><div class="tl-legend-dot" style="background:#60a5fa"></div>{{t('tl_tag_best')}}</div>
+      <!-- Legend: every type, same colour and icon as the frise and the list -->
+      <div class="tl-legend" data-testid="tl-legend">
+        <div v-for="tp in eventTypes" :key="tp" class="tl-legend-item" :style="{'--tc': TYPE_COLORS[tp]}">
+          <span class="tl-legend-dot"></span><bird-icon :name="TYPE_ICONS[tp]" :size="13"></bird-icon>{{t('tl_tag_'+tp)}}
+        </div>
       </div>
 
       <!-- Liste : titre + compteur adaptatifs au mode et au zoom.
@@ -206,8 +207,8 @@
           </template>
           <template v-else>
             {{t('tl_chronology')}}
-            <span v-if="totalDetectionsCount > 0" class="tl-list-counter">
-              — {{remarkableCount}} {{t('tl_of_total')}} {{totalDetectionsCount.toLocaleString()}} {{t('tl_detections')}}
+            <span v-if="totalDetectionsCount > 0" class="tl-list-counter" data-testid="tl-counter">
+              — {{t('tl_moments_n', {n: remarkableCount})}} · {{totalDetectionsCount.toLocaleString(lang)}} {{t('tl_detections')}}
             </span>
           </template>
         </h3>
@@ -216,17 +217,17 @@
         </div>
         <div v-for="ev in filteredEvents" :key="ev.id" class="tl-event-row" @click="openPopup(ev)">
           <div class="tl-er-time">{{ev.time}}</div>
-          <div class="tl-er-photo">
-            <img v-if="ev.photoUrl" :src="ev.photoUrl" :alt="spName(ev.commonName, ev.sciName)"
+          <div class="tl-er-photo" :style="{'--tc': TYPE_COLORS[ev.type] || '#8b949e'}">
+            <img v-if="ev.photoUrl" :src="ev.photoUrl" :alt="spName(ev.commonName, ev.sciName)" loading="lazy"
                  @error="$event.target.style.display='none'" />
-            <span v-if="!ev.photoUrl">{{ev.photoFallback}}</span>
+            <bird-icon v-else name="bird" :size="16"></bird-icon>
           </div>
-          <div>
+          <div class="tl-er-main">
             <span class="tl-er-name">{{spName(ev.commonName, ev.sciName)}}</span>
             <span class="tl-er-sci">{{ev.sciName}}</span>
           </div>
           <div class="tl-er-tags">
-            <span v-for="tag in ev.tags" :key="tag" class="tl-er-tag">{{t('tl_tag_'+tag) || tag}}</span>
+            <span v-for="tag in ev.tags" :key="tag" class="tl-er-tag" :style="{'--tc': TYPE_COLORS[tag] || '#8b949e'}"><bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="11"></bird-icon>{{t('tl_tag_'+tag)}}</span>
           </div>
           <div class="tl-er-conf">{{Math.round(ev.confidence * 100)}}%</div>
         </div>
@@ -234,33 +235,33 @@
     </template>
 
     <!-- Popup -->
-    <div class="tl-popup-overlay" v-if="popupEvent" @click.self="popupEvent = null" @keydown.escape="popupEvent = null" role="dialog" aria-modal="true">
+    <div class="tl-popup-overlay" v-if="popupEvent" @click.self="popupEvent = null" role="dialog" aria-modal="true" data-testid="tl-popup">
       <div class="tl-popup">
-        <button class="tl-popup-close" @click="popupEvent = null">✕</button>
+        <button class="tl-popup-close" @click="popupEvent = null" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="tl-popup-header">
           <div class="tl-popup-photo">
             <img v-if="popupEvent.photoUrl" :src="popupEvent.photoUrl" :alt="spName(popupEvent.commonName, popupEvent.sciName)"
                  @error="$event.target.style.display='none'" />
-            <span v-if="!popupEvent.photoUrl">{{popupEvent.photoFallback}}</span>
+            <bird-icon v-else name="bird" :size="22"></bird-icon>
           </div>
           <div>
             <div class="tl-popup-name">{{spName(popupEvent.commonName, popupEvent.sciName)}}</div>
             <div class="tl-popup-sci">{{popupEvent.sciName}}</div>
-            <div class="tl-popup-time">🕐 {{popupEvent.time}}</div>
+            <div class="tl-popup-time"><bird-icon name="clock" :size="13"></bird-icon> {{popupEvent.timeFull || popupEvent.time}}
+              <span v-if="popupEvent.detectionCount" class="tl-popup-count">· {{t('tl_det_count', {n: popupEvent.detectionCount})}}</span></div>
           </div>
         </div>
         <div class="tl-popup-tags">
-          <span v-for="tag in popupEvent.tags" :key="tag" class="tl-popup-tag">
-            {{t('tl_tag_'+tag)}}
+          <span v-for="tag in popupEvent.tags" :key="tag" class="tl-popup-tag" :style="{'--tc': TYPE_COLORS[tag] || '#8b949e'}">
+            <bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="12"></bird-icon> {{t('tl_tag_'+tag)}}
           </span>
         </div>
         <div class="tl-popup-conf">{{t('tl_confidence')}} : <span>{{Math.round(popupEvent.confidence * 100)}}%</span></div>
         <div class="tl-popup-actions">
-          <button class="tl-popup-btn" @click="quickPlay(popupEvent.commonName)">▶ {{t('tl_listen')}}</button>
+          <button class="tl-popup-btn" @click="listen(popupEvent)" data-testid="tl-listen"><bird-icon name="play" :size="14"></bird-icon> {{t('tl_listen')}}</button>
           <button class="tl-popup-btn" @click="navigateTo('species.html',{species:popupEvent.commonName})"><bird-icon name="microscope" :size="14" ></bird-icon> {{t('tl_see_species')}}</button>
-          <button v-if="popupEvent.confidence >= 0.7" class="tl-popup-btn"
-                  @click="navigateTo(selectedDate === todayStr ? 'today.html' : 'calendar.html', {species:popupEvent.commonName, date:selectedDate})">
-            📅 {{t('tl_see_today')}}
+          <button class="tl-popup-btn" @click="navigateTo('today.html', {date:selectedDate})">
+            <bird-icon name="calendar" :size="14"></bird-icon> {{t('tl_see_today')}}
           </button>
         </div>
       </div>
@@ -282,6 +283,30 @@ function pxh() { return _vw / Math.max(0.05, _viewEnd - _viewStart); }
 function wx(h) { return h * pxh(); }                 // world-layer x (whole-day coords)
 function screenX(h) { return (h - _viewStart) * pxh(); } // viewport x
 
+// One colour and one icon per moment type, shared by the frise, the
+// filters, the legend, the list and the popup.
+const TYPE_ORDER = ['rare','out_of_season','nocturnal','firstyear','firstday','best','species_return','activity_spike','dawn_chorus','top_species'];
+const TYPE_COLORS = {
+  rare:'#f43f5e', out_of_season:'#f97316', nocturnal:'#818cf8', firstyear:'#fbbf24', firstday:'#34d399',
+  best:'#60a5fa', species_return:'#a78bfa', activity_spike:'#fb923c', dawn_chorus:'#2dd4bf', top_species:'#8b949e',
+};
+const TYPE_ICONS = {
+  rare:'star', out_of_season:'alert-triangle', nocturnal:'moon', firstyear:'calendar', firstday:'sunrise',
+  best:'award', species_return:'repeat', activity_spike:'trending-up', dawn_chorus:'music', top_species:'bird',
+};
+const BIRD_SVG = `<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(window.BIRDASH_ICONS || {}).bird || ''}</svg>`;
+const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Lit part of the moon as an SVG path centred on 0,0 (phase 0 = new, 0.5 = full).
+function moonPath(phase, r) {
+  if (phase == null) return '';
+  const rx = Math.abs(Math.cos(2 * Math.PI * phase)) * r;
+  const waxing = phase <= 0.5;
+  const limb = waxing ? `A${r} ${r} 0 0 1 0 ${r}` : `A${r} ${r} 0 0 0 0 ${r}`;
+  const sweep = waxing ? (phase < 0.25 ? 0 : 1) : (phase < 0.75 ? 0 : 1);
+  return `M0 ${-r} ${limb} A${rx.toFixed(2)} ${r} 0 0 ${sweep} 0 ${-r}Z`;
+}
+
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, navigateTo, photoUrl, quickPlaySpecies, localDateStr, birdQuery } = BIRDASH;
 
@@ -291,9 +316,10 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     useTheme();
 
-    const todayStr = localDateStr();
+    // A ref: the page moves to the new day by itself after midnight.
+    const todayStr = ref(localDateStr());
     const params = new URLSearchParams(window.location.search);
-    const selectedDate = ref(params.get('date') || todayStr);
+    const selectedDate = ref(/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : todayStr.value);
     const data = ref(null);
     const loading = ref(false);
     const viewStart = ref(0);
@@ -329,7 +355,7 @@ const app = createApp({
     function onSliderChange() { load(); }
     const popupEvent = ref(null);
     const activeFilters = ref([]);
-    const eventTypes = ['nocturnal','rare','firstyear','firstday','best','out_of_season','species_return','top_species'];
+    const eventTypes = TYPE_ORDER;
 
     // Phase 3 timeline : toggle assumé "Moments marquants / Toutes les détections".
     // - viewMode 'remarkable' (défaut) = pipeline éditorial backend uniquement.
@@ -359,13 +385,13 @@ const app = createApp({
         const mapped = detRows.map(r => {
           const h = parseInt(r.Time.substr(0,2)), m = parseInt(r.Time.substr(3,2));
           return {
-            id: 'raw_' + r.Time.replace(/:/g,'') + '_' + r.Sci_Name.replace(/ /g,'-'),
-            type: 'top_species', time: r.Time.substr(0,5),
-            timeDecimal: h + m/60,
+            id: 'raw_' + r.Time.replace(/:/g,'') + '_' + r.Sci_Name.replace(/ /g,'-') + '_' + Math.round(r.Confidence * 1000),
+            type: 'top_species', time: r.Time.substr(0,5), timeFull: r.Time.substr(0,8),
+            timeDecimal: h + m/60 + (parseInt(r.Time.substr(6,2)) || 0)/3600,
             commonName: r.Com_Name, sciName: r.Sci_Name,
             confidence: r.Confidence, tags: [], priority: 4,
             photoUrl: photoUrl(r.Sci_Name),
-            photoFallback: '🐦', audioFile: r.File_Name,
+            audioFile: r.File_Name,
             isRaw: true,
           };
         });
@@ -588,16 +614,7 @@ const app = createApp({
       const counts = {};
       const vs = viewStart.value, ve = viewEnd.value;
       for (const e of displayedEvents.value) {
-        if (e.isAstro) continue;
-        // Expand clusters into individual species
-        if (e.type === 'cluster' && e.species) {
-          for (const sp of e.species) {
-            if (sp.timeDecimal != null && (sp.timeDecimal < vs || sp.timeDecimal > ve)) continue;
-            const t = sp.type || 'top_species';
-            counts[t] = (counts[t] || 0) + 1;
-          }
-          continue;
-        }
+        if (e.isAstro || e.isRaw) continue;
         if (e.timeDecimal != null && (e.timeDecimal < vs || e.timeDecimal > ve)) continue;
         counts[e.type] = (counts[e.type] || 0) + 1;
       }
@@ -626,17 +643,7 @@ const app = createApp({
 
     const filteredEvents = computed(() => {
       if (!displayedEvents.value.length) return [];
-      // Flatten: include cluster species as standalone events
-      const all = [];
-      for (const e of displayedEvents.value) {
-        if (e.isAstro) continue;
-        if (e.type === 'cluster' && e.species) {
-          for (const sp of e.species) all.push({ ...sp, timeDecimal: sp.timeDecimal ?? e.timeDecimal });
-        } else {
-          all.push(e);
-        }
-      }
-      let evts = all;
+      let evts = displayedEvents.value.filter(e => !e.isAstro);
       // Mode 'all' au zoom complet : la liste reste éditoriale (les dots sur la
       // frise suffisent à raconter la densité brute). Le zoom est l'invitation
       // explicite à descendre dans le détail individuel — sans ça, on déroulait
@@ -664,23 +671,22 @@ const app = createApp({
     // entière, pas la sous-vue affichée.
     const remarkableCount = computed(() => {
       if (!data.value?.events) return 0;
-      return data.value.events.filter(e => !e.isAstro && e.tags && e.tags.length > 0).length;
+      return data.value.events.filter(e => !e.isAstro).length;
     });
     const totalDetectionsCount = computed(() => {
       if (!data.value?.density) return 0;
       return data.value.density.reduce((sum, s) => sum + (s.count || 0), 0);
     });
 
+    // 7.999 h → "08:00", never "07:60".
+    function fmtH(h) {
+      const m = Math.round(h * 60);
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
     function formatDate(d) {
       return new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     }
 
-    function moonEmoji(phaseName) {
-      const icons = { new_moon:'🌑', waxing_crescent:'🌒', first_quarter:'🌓',
-        waxing_gibbous:'🌔', full_moon:'🌕', waning_gibbous:'🌖',
-        last_quarter:'🌗', waning_crescent:'🌘' };
-      return icons[phaseName] || '🌕';
-    }
 
     // ── Sky rendering (same as prototype, parameterized) ──
     function hexLerp(c1, c2, t) {
@@ -781,8 +787,7 @@ const app = createApp({
     }
 
     function _moonIcon() {
-      if (data.value?.meta?.moonPhase == null) return null;
-      return data.value.meta.moonIcon || moonEmoji(data.value.meta.moonPhaseName);
+      return data.value?.meta?.moonPhase == null ? null : data.value.meta.moonPhase;
     }
 
     // Draw one day layer (sky blit + stars + moon) at a horizontal screen
@@ -807,31 +812,43 @@ const app = createApp({
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, s.y, s.r*3.5, 0, Math.PI*2); ctx.fill();
         }
       }
-      if (moonIcon && 22.5 >= vs && 22.5 <= ve) {
-        const mx = (22.5 - vs) * ppx + offset, my = SKY_H * .25;
+      // Moon, drawn from its phase (no emoji: some screens have no emoji font).
+      if (moonIcon != null && 22.5 >= vs && 22.5 <= ve) {
+        const mx = (22.5 - vs) * ppx + offset, my = SKY_H * .22, r = 10;
         ctx.save();
-        ctx.font = '20px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.translate(mx, my);
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fill();
         ctx.shadowColor = 'rgba(255,250,180,.6)'; ctx.shadowBlur = 12;
-        ctx.fillText(moonIcon, mx, my);
+        ctx.fillStyle = '#f5edd0';
+        try { ctx.fill(new Path2D(moonPath(moonIcon, r))); } catch { /* old browser */ }
         ctx.restore();
       }
     }
 
-    function repaint() {
+    // The canvas has as many pixels as the screen (×2 on most phones), so
+    // the sky and the stars stay sharp; drawing uses CSS pixels.
+    function canvasCtx() {
       const cv = skyRef.value;
-      if (!cv || !_skyOff) return;
-      if (cv.width !== _vw) cv.width = _vw;
-      if (cv.height !== SKY_H) cv.height = SKY_H;
+      if (!cv) return null;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const w = Math.round(_vw * dpr), h = Math.round(SKY_H * dpr);
+      if (cv.width !== w) cv.width = w;
+      if (cv.height !== h) cv.height = h;
       const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return ctx;
+    }
+    function repaint() {
+      if (!skyRef.value || !_skyOff) return;
+      const ctx = canvasCtx();
       ctx.clearRect(0, 0, _vw, SKY_H);
       paintLayer(ctx, _skyOff, _A, _viewStart, _viewEnd, 0, _moonIcon());
     }
 
     // Transition frame: old day sliding out, new day sliding in.
     function repaintDual(old, oOld, oNew) {
-      const cv = skyRef.value;
-      if (!cv) return;
-      const ctx = cv.getContext('2d');
+      const ctx = canvasCtx();
+      if (!ctx) return;
       ctx.clearRect(0, 0, _vw, SKY_H);
       paintLayer(ctx, old.off, old.A, old.vs, old.ve, oOld, old.moonIcon);
       paintLayer(ctx, _skyOff, _A, _viewStart, _viewEnd, oNew, _moonIcon());
@@ -885,187 +902,124 @@ const app = createApp({
       const bl = document.createElement('div');
       bl.className = 'tp-baseline'; bl.style.bottom = '72px'; inner.appendChild(bl);
 
-      // Couche densité : posée en fond, AVANT confidence lines / ticks / markers,
-      // donc rendue dessous dans l'ordre naturel d'empilement DOM.
+      // Couche densité : posée en fond, avant ticks et marqueurs.
       buildDensityLayer(inner);
 
-      // Compute confidence range — logarithmic scale to spread events toward center
-      const minBot = 90, maxBot = SKY_H - 100; // generous margins top & bottom
-      const realEvents = (events || []).filter(ev => !ev.isAstro && ev.type !== 'cluster' && ev.confidence);
-      const confs = realEvents.map(e => e.confidence).sort((a, b) => a - b);
-      const cMin = confs.length ? confs[0] : 0.5;
-      const cMax = confs.length ? confs[confs.length - 1] : 1;
-      const cRange = cMax - cMin;
-      const confToY = (c) => {
-        if (cRange < 0.01) return Math.round((minBot + maxBot) / 2);
-        const norm = (c - cMin) / cRange; // 0..1
-        // Logarithmic: compress extremes, spread the middle
-        const log = Math.log1p(norm * 9) / Math.log(10); // log1p(0)=0, log1p(9)=1
-        return Math.round(minBot + log * (maxBot - minBot));
-      };
-      // Guide lines at min, mid, max confidence
-      if (confs.length > 1) {
-        [cMin, confs[Math.floor(confs.length / 2)], cMax].forEach(c => {
-          const y = confToY(c);
-          const line = document.createElement('div');
-          line.className = 'tl-conf-line';
-          line.style.bottom = y + 'px';
-          line.innerHTML = `<span>${Math.round(c*100)}%</span>`;
-          inner.appendChild(line);
-        });
-      }
-
       const span = _viewEnd - _viewStart;
-      const isZoomed = span < 22;
       const isDeepZoom = span <= 6;
 
-      // Adaptive tick interval: 1h for 24h, 30min for <12h, 15min for <4h.
-      // Ticks cover the WHOLE day — the world layer is panned, not rebuilt,
-      // so everything outside the window must already exist.
-      const tickStep = span <= 4 ? 0.25 : span <= 12 ? 0.5 : 1;
-      for (let h = 0; h <= 24; h += tickStep) {
+      // Hour ticks: the step is chosen so that labels never touch (at least
+      // ~56 px apart): every hour on a wide screen, every 3 h on a phone,
+      // every 15 min when zoomed in. Ticks cover the WHOLE day, the world
+      // layer is panned, not rebuilt.
+      const STEPS = [0.25, 0.5, 1, 2, 3, 6];
+      const tickStep = STEPS.find(st => st * pxh() >= 56) || 6;
+      for (let h = 0; h <= 24 + 1e-9; h += tickStep) {
         const tick = document.createElement('div');
-        tick.className = 'tl-hour-tick';
-        const x = wx(h);
-        tick.style.left = x + 'px';
-        tick.style.bottom = '60px';
+        const edge = h < 1e-9 ? 'start' : h > 24 - 1e-9 ? 'end' : '';
+        tick.className = 'tl-hour-tick' + (edge ? ' edge-' + edge : '');
+        tick.style.left = wx(h) + 'px';
+        tick.style.bottom = '50px';
         const mins = Math.round((h % 1) * 60);
-        const label = `${String(Math.floor(h)%24).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
-        const isMajor = h === Math.floor(h);
-        tick.innerHTML = `<div class="tick-line" style="height:${isMajor ? '100%' : '50%'};opacity:${isMajor ? .6 : .25}"></div><div class="tick-label" style="opacity:${isMajor ? .9 : .5};font-size:${isMajor ? '.82rem' : '.68rem'};font-weight:${isMajor ? '600' : '400'}">${label}</div>`;
+        const label = `${String(Math.floor(h) % 24).padStart(2,'0')}:${String(mins).padStart(2,'0')}`;
+        const isMajor = Math.abs(h - Math.round(h)) < 1e-9;
+        // Edge labels (00:00, 24:00) are not centred on their tick: drop them
+        // when the neighbour label is too close to leave room.
+        const showLabel = !edge || tickStep * pxh() >= 80;
+        tick.innerHTML = `<div class="tick-line" style="opacity:${isMajor ? .6 : .3}"></div>` +
+          (showLabel ? `<div class="tick-label${isMajor ? '' : ' minor'}">${label}</div>` : '');
         inner.appendChild(tick);
       }
 
       // Now cursor
       if (data.value?.meta?.isToday) {
         const now = new Date();
-        const nowH = now.getHours() + now.getMinutes() / 60;
-        {
-          const cursor = document.createElement('div');
-          cursor.className = 'tl-now-cursor';
-          cursor.style.left = wx(nowH) + 'px';
-          cursor.style.bottom = '56px'; cursor.style.height = (SKY_H - 50) + 'px';
-          cursor.setAttribute('data-label', t('tl_now'));
-          inner.appendChild(cursor);
-        }
+        const cursor = document.createElement('div');
+        cursor.className = 'tl-now-cursor';
+        cursor.style.left = wx(now.getHours() + now.getMinutes() / 60) + 'px';
+        cursor.style.bottom = '46px'; cursor.style.height = (SKY_H - 60) + 'px';
+        cursor.setAttribute('data-label', t('tl_now'));
+        inner.appendChild(cursor);
       }
 
-      const typeColors = {
-        nocturnal:'#818cf8', rare:'#f43f5e', firstyear:'#fbbf24',
-        firstday:'#34d399', best:'#60a5fa', out_of_season:'#f97316',
-        species_return:'#a78bfa', activity_spike:'#fb923c', top_species:'#8b949e',
-      };
-
-      // Build the FULL day: panning is a transform, so off-window markers
-      // must exist (they are simply clipped by the viewport).
-      (events || []).forEach(ev => {
+      // Bird markers are stacked in lanes, from the top of the sky down:
+      // each one goes into the first lane where it does not touch the
+      // previous marker, so photos never cover each other. Lanes depend on
+      // the zoom (px per hour) and are recomputed at each render.
+      // Photo size follows the room per hour, so a phone (15 px per hour at
+      // 24 h) gets more, smaller lanes; the lowest lanes may sit over the
+      // translucent density bars.
+      const photoSize = isDeepZoom ? 48 : pxh() < 25 ? 24 : pxh() < 70 ? 32 : 38;
+      const laneH = photoSize + 10;
+      const TOP = SKY_H - 14 - photoSize;           // bottom offset of the top lane
+      const LOWEST = 84;                             // just above the baseline
+      const nLanes = Math.max(1, Math.floor((TOP - LOWEST) / laneH) + 1);
+      const laneEnd = new Array(nLanes).fill(-Infinity);
+      const gap = photoSize + 6;
+      const birds = (events || []).filter(ev => !ev.isAstro && !ev.isRaw).sort((a, b) => a.timeDecimal - b.timeDecimal);
+      for (const ev of birds) {
         const x = wx(ev.timeDecimal);
-
-        // Astro markers
-        if (ev.isAstro) {
-          const el = document.createElement('div');
-          const isSunrise = ev.timeDecimal < 12;
-          el.className = `tl-astro-marker ${isSunrise ? 'sunrise' : 'sunset'}`;
-          el.style.left = x + 'px';
-          // SVG sun with rays
-          const sunSvg = `<svg class="a-sun" viewBox="0 0 80 80" width="44" height="44">
-            <defs>
-              <radialGradient id="sg${isSunrise?'r':'s'}"><stop offset="0%" stop-color="${isSunrise?'#fff7cc':'#ffe0a0'}"/><stop offset="50%" stop-color="${isSunrise?'#fbbf24':'#fb923c'}"/><stop offset="100%" stop-color="${isSunrise?'#f59e0b':'#ea580c'}"/></radialGradient>
-            </defs>
-            ${Array.from({length:12},(_,i)=>{const a=i*30*Math.PI/180;const x1=40+Math.cos(a)*22,y1=40+Math.sin(a)*22,x2=40+Math.cos(a)*36,y2=40+Math.sin(a)*36;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isSunrise?'#fbbf24':'#fb923c'}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`}).join('')}
-            <circle cx="40" cy="40" r="18" fill="url(#sg${isSunrise?'r':'s'})"/>
-            <circle cx="40" cy="40" r="14" fill="${isSunrise?'#fde68a':'#fed7aa'}" opacity=".5"/>
-          </svg>`;
-          el.innerHTML = `${sunSvg}<div class="a-line"></div><div class="a-label">${ev.commonName}<br><strong>${ev.time}</strong></div>`;
-          inner.appendChild(el);
-          return;
-        }
-
-        // Clusters: always expand into individual markers
-        if (ev.type === 'cluster' && ev.species) {
-          ev.species.forEach((sp, idx) => {
-            const offsetH = idx * 0.08;
-            const sx = wx(ev.timeDecimal + offsetH);
-            const sel = document.createElement('div');
-            const scolor = typeColors[sp.type] || '#8b949e';
-            const spConf = sp.confidence || 0.5;
-            const spY = confToY(spConf);
-            const spLabel = spY > (maxBot - (maxBot - minBot) * 0.4) ? 'below' : 'above';
-            sel.className = `tl-event-marker ${spLabel}`;
-            sel.dataset.type = sp.type || '';
-            sel.style.color = scolor; sel.style.left = sx + 'px';
-            sel.style.bottom = spY + 'px';
-            const sPhotoContent = sp.photoUrl
-              ? `<img src="${sp.photoUrl}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><span style="display:none;align-items:center;justify-content:center;width:100%;height:100%">${sp.photoFallback||''}</span>`
-              : sp.photoFallback || '';
-            sel.innerHTML = `
-              <div class="tl-marker-photo">${sPhotoContent}</div>
-              <div class="tl-marker-connector"></div>
-              <div class="tl-marker-label">
-                <div class="tl-ml-name" style="color:${scolor}">${spName(sp.commonName, sp.sciName)}</div>
-                <div class="tl-ml-conf">${Math.round((sp.confidence||0)*100)}%</div>
-              </div>`;
-            sel.addEventListener('click', () => openPopup(sp));
-            inner.appendChild(sel);
-          });
-          return;
-        }
-
-        // Détections raw du mode 'all' : marqueur compact (point) sur la baseline
-        // — l'éditorial garde ses marqueurs riches photo+label, le brut est
-        // présent mais discret pour ne pas transformer la frise en table.
-        if (ev.isRaw) {
-          // À zoom complet (24h), la rangée de points devient bruit visuel et
-          // dit la même chose que la couche densité en plus dur. On ne révèle
-          // les détections individuelles qu'à partir d'un zoom partiel — c'est
-          // le même seuil que le basculement de la liste vers "Détections dans
-          // la fenêtre", donc frise et liste passent ensemble en mode inspection.
-          if (span >= 24) return;
-          const dot = document.createElement('div');
-          dot.className = 'tl-raw-dot';
-          dot.style.left = x + 'px';
-          dot.title = `${ev.time} — ${spName(ev.commonName, ev.sciName)} (${Math.round((ev.confidence||0)*100)}%)`;
-          dot.addEventListener('click', () => openPopup(ev));
-          inner.appendChild(dot);
-          return;
-        }
-
-        // Regular event markers — vertical position mapped to confidence
+        let lane = laneEnd.findIndex(end => x - end >= gap);
+        if (lane < 0) lane = laneEnd.indexOf(Math.min(...laneEnd)); // crowded: least overlap
+        laneEnd[lane] = x;
         const el = document.createElement('div');
-        const color = typeColors[ev.type] || '#8b949e';
-        const conf = ev.confidence || 0.5;
-        const confBot = confToY(conf);
-        // Label below if marker is in top 40%, above otherwise
-        const labelPos = confBot > (maxBot - (maxBot - minBot) * 0.4) ? 'below' : 'above';
-        el.className = `tl-event-marker ${labelPos}`;
+        const color = TYPE_COLORS[ev.type] || '#8b949e';
+        // Top lanes show their label below, the others above (the sky has no headroom).
+        el.className = `tl-event-marker ${lane < 2 ? 'below' : 'above'}`;
         el.dataset.type = ev.type;
+        el.dataset.lane = lane;
         el.style.color = color; el.style.left = x + 'px';
-        el.style.bottom = confBot + 'px';
-        const tagHtml = (ev.tags||[]).map(tag =>
-          `<span class="tl-ml-tag" style="background:${color}28;color:${color}">${t('tl_tag_'+tag) || tag}</span>`
+        el.style.bottom = (TOP - lane * laneH) + 'px';
+        const tagHtml = (ev.tags || []).map(tag =>
+          `<span class="tl-ml-tag" style="background:${TYPE_COLORS[tag] || color}28;color:${TYPE_COLORS[tag] || color}">${escHtml(t('tl_tag_' + tag))}</span>`
         ).join('');
-
-        // Larger photos when zoomed
-        const photoSize = isDeepZoom ? 48 : 36;
         const photoContent = ev.photoUrl
-          ? `<img src="${ev.photoUrl}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"><span style="display:none;align-items:center;justify-content:center;width:100%;height:100%">${ev.photoFallback||''}</span>`
-          : ev.photoFallback || '';
-
-        // Enriched label with confidence when deep zoomed
-        const confHtml = isDeepZoom && ev.confidence ? `<div class="tl-ml-conf">${Math.round(ev.confidence*100)}%</div>` : '';
-        const sciHtml = isDeepZoom && ev.sciName ? `<div class="tl-ml-sci">${ev.sciName}</div>` : '';
-
+          ? `<img src="${escHtml(ev.photoUrl)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="tl-marker-fallback" style="display:none">${BIRD_SVG}</span>`
+          : `<span class="tl-marker-fallback">${BIRD_SVG}</span>`;
+        const sciHtml = isDeepZoom && ev.sciName ? `<div class="tl-ml-sci">${escHtml(ev.sciName)}</div>` : '';
         el.innerHTML = `
           <div class="tl-marker-photo" style="width:${photoSize}px;height:${photoSize}px;">${photoContent}</div>
           <div class="tl-marker-connector"></div>
           <div class="tl-marker-label">
-            <div class="tl-ml-time">${ev.time}</div>
-            <div class="tl-ml-name" style="color:${color}">${spName(ev.commonName, ev.sciName)}</div>
-            ${sciHtml}${confHtml}
+            <div class="tl-ml-time">${escHtml(ev.timeFull || ev.time)} · ${Math.round((ev.confidence || 0) * 100)}%</div>
+            <div class="tl-ml-name" style="color:${color}">${escHtml(spName(ev.commonName, ev.sciName))}</div>
+            ${sciHtml}
             <div style="margin-top:3px">${tagHtml}</div>
           </div>`;
         el.addEventListener('click', () => openPopup(ev));
         inner.appendChild(el);
+      }
+
+      (events || []).forEach(ev => {
+        const x = wx(ev.timeDecimal);
+        // Sunrise / sunset: label translated here (the server sends a kind).
+        if (ev.isAstro) {
+          const el = document.createElement('div');
+          const isSunrise = ev.astroKind ? ev.astroKind === 'sunrise' : ev.timeDecimal < 12;
+          el.className = `tl-astro-marker ${isSunrise ? 'sunrise' : 'sunset'}`;
+          el.style.left = x + 'px';
+          const c1 = isSunrise ? '#fbbf24' : '#fb923c';
+          const rays = Array.from({ length: 12 }, (_, i) => {
+            const a = i * 30 * Math.PI / 180;
+            return `<line x1="${40 + Math.cos(a) * 22}" y1="${40 + Math.sin(a) * 22}" x2="${40 + Math.cos(a) * 36}" y2="${40 + Math.sin(a) * 36}" stroke="${c1}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+          }).join('');
+          el.innerHTML = `<svg class="a-sun" viewBox="0 0 80 80" width="40" height="40">${rays}<circle cx="40" cy="40" r="18" fill="${c1}"/><circle cx="40" cy="40" r="12" fill="${isSunrise ? '#fde68a' : '#fed7aa'}" opacity=".6"/></svg>` +
+            // On a phone at 24 h, sunrise and sunset are too close for both labels: time only.
+            `<div class="a-line"></div><div class="a-label">${pxh() < 30 ? '' : escHtml(t(isSunrise ? 'tl_sunrise_full' : 'tl_sunset_full')) + ' '}<strong>${escHtml(ev.time)}</strong></div>`;
+          inner.appendChild(el);
+          return;
+        }
+        // Raw detections ('all' mode): a small dot on the baseline, only when
+        // zoomed (at 24 h the density layer already says the same thing).
+        if (ev.isRaw) {
+          if (span >= 24) return;
+          const dot = document.createElement('div');
+          dot.className = 'tl-raw-dot';
+          dot.style.left = x + 'px';
+          dot.title = `${ev.time} — ${spName(ev.commonName, ev.sciName)} (${Math.round((ev.confidence || 0) * 100)}%)`;
+          dot.addEventListener('click', () => openPopup(ev));
+          inner.appendChild(dot);
+        }
       });
     }
 
@@ -1171,13 +1125,93 @@ const app = createApp({
 
     onMounted(() => load());
 
-    // Polling for today
-    let _timer = null;
+    // Polling for today; and at midnight, a page showing "today" moves to
+    // the new day by itself (todayStr used to stay frozen at page load).
+    let _timer = null, _dayTimer = null;
     onMounted(() => {
       _timer = setInterval(() => {
-        if (selectedDate.value === todayStr) load();
+        if (selectedDate.value === todayStr.value && !busy()) load();
       }, 3 * 60 * 1000);
+      _dayTimer = setInterval(() => {
+        const nowStr = localDateStr();
+        if (nowStr === todayStr.value) return;
+        const wasToday = selectedDate.value === todayStr.value;
+        todayStr.value = nowStr;
+        if (wasToday && !busy()) transitionToDay(1, nowStr, { keepSpan: false });
+      }, 60 * 1000);
     });
+
+    // « Écouter » opens THIS moment's own recording in the shared listening
+    // window (it used to open the species' best detection of all time).
+    function listen(ev) {
+      if (!ev) return;
+      popupEvent.value = null;
+      if (ev.audioFile && typeof BIRDASH.openSpectroModal === 'function') {
+        BIRDASH.openSpectroModal({ fileName: ev.audioFile, speciesName: ev.commonName, sciName: ev.sciName,
+          confidence: ev.confidence, date: selectedDate.value, time: ev.timeFull || ev.time });
+      } else {
+        quickPlaySpecies(ev.commonName);
+      }
+    }
+
+    // Touch: one finger sideways pans the zoomed window (or changes day at
+    // 24 h); two fingers pinch to zoom around their centre. Vertical
+    // swipes stay with the browser (touch-action: pan-y on the frise).
+    let _touch = null, _pinchTimer = null;
+    const _dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    function onTouchStart(e) {
+      if (busy() || !scrollRef.value) { _touch = null; return; }
+      const rect = scrollRef.value.getBoundingClientRect();
+      if (e.touches.length === 2) {
+        const [a, b] = e.touches;
+        const cx = (a.clientX + b.clientX) / 2 - rect.left;
+        const span = _viewEnd - _viewStart;
+        _touch = { mode: 'pinch', d0: _dist(a, b) || 1, span0: span, centerH: _viewStart + (cx / _vw) * span, rect };
+      } else if (e.touches.length === 1) {
+        const p = e.touches[0];
+        _touch = { mode: 'pan', x0: p.clientX, y0: p.clientY, vs0: _viewStart, span: _viewEnd - _viewStart, decided: false, horizontal: false, dx: 0 };
+      }
+    }
+    function onTouchMove(e) {
+      if (!_touch) return;
+      if (_touch.mode === 'pinch' && e.touches.length === 2) {
+        e.preventDefault();
+        const [a, b] = e.touches;
+        const cx = (a.clientX + b.clientX) / 2 - _touch.rect.left;
+        const span = Math.max(0.5, Math.min(24, _touch.span0 * _touch.d0 / (_dist(a, b) || 1)));
+        const start = Math.max(0, Math.min(24 - span, _touch.centerH - (cx / _vw) * span));
+        viewStart.value = start; viewEnd.value = start + span;
+        if (!_pinchTimer) _pinchTimer = setTimeout(() => { _pinchTimer = null; render(); }, 90);
+        return;
+      }
+      if (_touch.mode !== 'pan' || e.touches.length !== 1) return;
+      const p = e.touches[0], dx = p.clientX - _touch.x0, dy = p.clientY - _touch.y0;
+      if (!_touch.decided) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        _touch.decided = true; _touch.horizontal = Math.abs(dx) > Math.abs(dy);
+      }
+      if (!_touch.horizontal) { _touch = null; return; }
+      e.preventDefault();
+      _touch.dx = dx;
+      if (_touch.span < 24) {
+        _viewStart = Math.max(0, Math.min(24 - _touch.span, _touch.vs0 - dx / pxh()));
+        _viewEnd = _viewStart + _touch.span;
+        applyTransform(); repaint();
+      }
+    }
+    function onTouchEnd() {
+      const tch = _touch; _touch = null;
+      if (!tch) return;
+      if (tch.mode === 'pinch') {
+        if (_pinchTimer) { clearTimeout(_pinchTimer); _pinchTimer = null; }
+        if (viewEnd.value - viewStart.value > 23.5) { viewStart.value = 0; viewEnd.value = 24; }
+        render();
+        return;
+      }
+      if (!tch.horizontal) return;
+      if (tch.span < 24) { viewStart.value = _viewStart; viewEnd.value = _viewEnd; return; }
+      if (Math.abs(tch.dx) > 60) transitionToDay(tch.dx < 0 ? 1 : -1, null, { keepSpan: false });
+    }
 
     // Le canvas dépend de scrollRef.clientWidth pour la résolution pixel/heure.
     // Sans handler resize, la frise reste figée à la largeur du premier render
@@ -1191,6 +1225,7 @@ const app = createApp({
     // adjacent day otherwise). Skipped while typing in a field (date input,
     // confidence slider) or when a popup is open.
     function onPanKeydown(e) {
+      if (e.key === 'Escape' && popupEvent.value) { popupEvent.value = null; return; }
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       if (popupEvent.value) return;
       const tag = (e.target.tagName || '').toLowerCase();
@@ -1203,6 +1238,7 @@ const app = createApp({
     onMounted(() => window.addEventListener('resize', onWindowResize));
     onUnmounted(() => {
       if (_timer) clearInterval(_timer);
+      if (_dayTimer) clearInterval(_dayTimer);
       if (_resizeTimer) clearTimeout(_resizeTimer);
       window.removeEventListener('resize', onWindowResize);
       window.removeEventListener('keydown', onPanKeydown);
@@ -1213,12 +1249,12 @@ const app = createApp({
       popupEvent, openPopup, activeFilters, eventTypes, toggleFilter, typeCounts, filteredEvents,
       remarkableCount, totalDetectionsCount,
       viewMode, setViewMode, loadingRaw, displayedEvents, isZoomed,
-      formatDate, moonEmoji, navigateDay, load,
+      formatDate, fmtH, moonPath, navigateDay, load, listen, TYPE_COLORS, TYPE_ICONS,
+      onTouchStart, onTouchMove, onTouchEnd,
       viewStart, viewEnd, resetZoom, panView, onDatePicked, onZoneMousedown, dragSelect,
       confSlider, sliderLabel, sliderToConf, onSliderChange,
       scrollRef, innerRef, skyRef,
       navigateTo,
-      quickPlay(comName) { quickPlaySpecies(comName); },
     };
   }
 });

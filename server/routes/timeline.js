@@ -1,628 +1,319 @@
 'use strict';
 /**
- * Timeline route — /api/timeline
- * Complex route computing daily detection timelines with astronomy data.
- * Extracted from server.js for modularity.
+ * Timeline route — /api/timeline?date=YYYY-MM-DD
  *
- * Performance note: this route runs ~15 SQL queries per request, each
- * scoped to a single date. Originally they all went through the
- * active_detections view (NOT EXISTS anti-join over the validations
- * table) — measured 71 s cold-cache on the production DB because the
- * view's anti-join had to evaluate against the full ~436 k-row table
- * for every prepare(). Switched all of them to raw detections directly:
- * 24 rejected detections total across history are a negligible cost
- * for editorial event picking, and the cold-cache time drops back into
- * the 100-300 ms range. If a rejected detection ever sneaks into a
- * timeline event card, that's the deliberate trade-off.
+ * Picks the day's remarkable moments and adds astronomy (sun, twilights,
+ * moon) and a density of detections per half hour.
+ *
+ * Since 1.90.0:
+ * - one event per species, carrying all its tags (rare, first of the
+ *   year, return…); its time and recording come from the SAME detection:
+ *   the first one for "first" kinds (nocturnal, first diurnal, first of
+ *   the year, dawn chorus), the best one for the others. (Before, the time
+ *   was MIN(Time) and the file came from another row.)
+ * - rarity follows the home page rule (server/lib/local-rarity.js);
+ * - no server-side clusters: the page places every marker at its own time;
+ * - sunrise/sunset carry `astroKind`, the page translates the label.
+ *
+ * Every query is scoped to one date (indexed) or reads daily_stats; the
+ * whole route takes 20 to 30 ms on Bird.
  */
-const path = require('path');
-const fs = require('fs');
 const SunCalc = require('suncalc');
+const path = require('path');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
-
 const TIMELINE_TTL_TODAY = 60 * 1000;       // 1 min for today (cleared on mutation anyway)
-const TIMELINE_TTL_PAST  = 60 * 60 * 1000; // 60 min for past dates
+const TIMELINE_TTL_PAST  = 60 * 60 * 1000;  // 60 min for past dates
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const resultCache = require('../lib/result-cache');
+const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
 
-function handle(req, res, pathname, ctx) {
-  const { db, birdashDb, parseBirdnetConf, SONGS_DIR, readJsonFile, JSON_CT, ebirdFreq } = ctx;
+// Tag order: the first tag present is the event's main type (colour, filter).
+const TAG_ORDER = ['rare', 'out_of_season', 'nocturnal', 'firstyear', 'firstday', 'best',
+  'species_return', 'activity_spike', 'dawn_chorus', 'top_species'];
+const PRIORITY = { rare: 1, out_of_season: 1, nocturnal: 1, firstyear: 1, firstday: 1, best: 1,
+  species_return: 2, activity_spike: 3, dawn_chorus: 3, top_species: 3 };
 
-  // ══════════════════════════════════════════════════════════════════════════════
-  // ── Route : GET /api/timeline?date=YYYY-MM-DD ─────────────────────────────────
-  // ══════════════════════════════════════════════════════════════════════════════
-  if (req.method === 'GET' && pathname === '/api/timeline') {
-    (async () => {
-      try {
-        const params = new URL(req.url, 'http://localhost').searchParams;
-        const todayStr = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
-        const dateStr = params.get('date') || todayStr;
-        const isToday = dateStr === todayStr;
-        const minConf = require('../lib/config').confParam(params.get('minConf'));
-        const maxEvents = Math.min(999, parseInt(params.get('maxEvents') || '8'));
-
-        // ── Cache check ──
-        const cacheKey = `${dateStr}_${minConf}_${maxEvents}`;
-        const ttl = isToday ? TIMELINE_TTL_TODAY : TIMELINE_TTL_PAST;
-        const tlCached = resultCache.get('tl:' + cacheKey);
-        if (tlCached) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(tlCached));
-          return;
-        }
-
-        // ── Astronomy ──
-        const conf = await parseBirdnetConf();
-        const lat = parseFloat(conf.LATITUDE || conf.LAT || '0');
-        const lon = parseFloat(conf.LONGITUDE || conf.LON || '0');
-        const hasGPS = lat !== 0 || lon !== 0;
-
-        let astronomy = {};
-        if (hasGPS) {
-          const d = new Date(dateStr + 'T12:00:00Z');
-          const times = SunCalc.getTimes(d, lat, lon);
-          const moon = SunCalc.getMoonIllumination(d);
-          const toDecimal = dt => dt.getHours() + dt.getMinutes() / 60 + dt.getSeconds() / 3600;
-          const fmt = dt => dt.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
-          astronomy = {
-            astronomicalDawn: toDecimal(times.nightEnd),
-            nauticalDawn:     toDecimal(times.nauticalDawn),
-            civilDawn:        toDecimal(times.dawn),
-            sunrise:          toDecimal(times.sunrise),
-            solarNoon:        toDecimal(times.solarNoon),
-            sunset:           toDecimal(times.sunset),
-            civilDusk:        toDecimal(times.dusk),
-            nauticalDusk:     toDecimal(times.nauticalDusk),
-            astronomicalDusk: toDecimal(times.night),
-            moonPhase:        moon.phase,
-            moonIllumination: moon.fraction,
-            sunriseStr:       fmt(times.sunrise),
-            sunsetStr:        fmt(times.sunset),
-          };
-        }
-
-        // ── Detection rules ──
-        const DETECTION_RULES_PATH_TL = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
-        const rules = readJsonFile(DETECTION_RULES_PATH_TL) || {};
-        const nocturnalSpecies = (rules.rules?.nocturnal_day?.species) || [];
-        const outOfSeasonMap = (rules.rules?.out_of_season?.species_months) || {};
-
-        // ── Basic stats (confidence-filtered to match dashboard/overview) ──
-        const statsRow = db.prepare(`
-          SELECT COUNT(*) as totalDetections,
-                 COUNT(DISTINCT Com_Name) as totalSpecies
-          FROM active_detections WHERE Date = ? AND Confidence >= ?
-        `).get(dateStr, minConf);
-
-        // ── Density (48 half-hour slots, confidence-filtered) ──
-        const densityRows = db.prepare(`
-          SELECT
-            CAST(CAST(SUBSTR(Time,1,2) AS INT) * 2
-              + CASE WHEN CAST(SUBSTR(Time,4,2) AS INT) >= 30 THEN 1 ELSE 0 END
-            AS INT) as slot,
-            COUNT(*) as count
-          FROM active_detections WHERE Date = ? AND Confidence >= ?
-          GROUP BY slot ORDER BY slot
-        `).all(dateStr, minConf);
-
-        // ── Events selection ──
-        const events = [];
-        const sunriseTime = hasGPS ? astronomy.sunriseStr : '06:30';
-        const sunriseDecimal = hasGPS ? astronomy.sunrise : 6.5;
-        const sunsetDecimal = hasGPS ? astronomy.sunset : 19.5;
-
-        // 1. Nocturnal species
-        if (nocturnalSpecies.length > 0) {
-          const placeholders = nocturnalSpecies.map(() => '?').join(',');
-          const noctRows = db.prepare(`
-            SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
-                   MIN(Time) as Time, File_Name
-            FROM active_detections
-            WHERE Date = ?
-              AND (CAST(SUBSTR(Time,1,2) AS INT) < 6 OR CAST(SUBSTR(Time,1,2) AS INT) >= 21)
-              AND Confidence >= ?
-              AND Sci_Name IN (${placeholders})
-            GROUP BY Com_Name
-            ORDER BY MIN(Time) ASC
-          `).all(dateStr, minConf, ...nocturnalSpecies);
-          // Nocturnal species use the user's minConf directly (previously
-          // floored at 0.5 which was inconsistent with other event types).
-          for (const r of noctRows) {
-            const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-            events.push({
-              id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-              type: 'nocturnal', time: r.Time.substr(0, 5),
-              timeDecimal: h + m / 60,
-              commonName: r.Com_Name, sciName: r.Sci_Name,
-              confidence: r.Confidence,
-              tags: ['nocturnal'],
-              photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-              photoFallback: '🦉',
-              audioFile: r.File_Name,
-              priority: 1,
-            });
-          }
-        }
-
-        // 2. Out-of-season species
-        const currentMonth = new Date(dateStr).getMonth() + 1;
-        const oosSciNames = Object.keys(outOfSeasonMap).filter(sci => {
-          const months = outOfSeasonMap[sci];
-          return months && !months.includes(currentMonth);
-        });
-        if (oosSciNames.length > 0) {
-          const ph = oosSciNames.map(() => '?').join(',');
-          const oosRows = db.prepare(`
-            SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
-                   MIN(Time) as Time, File_Name
-            FROM active_detections
-            WHERE Date = ? AND Sci_Name IN (${ph}) AND Confidence >= ?
-            GROUP BY Com_Name ORDER BY Confidence DESC
-          `).all(dateStr, ...oosSciNames, minConf);
-          for (const r of oosRows) {
-            if (events.some(e => e.sciName === r.Sci_Name)) continue;
-            const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-            events.push({
-              id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-              type: 'out_of_season', time: r.Time.substr(0, 5),
-              timeDecimal: h + m / 60,
-              commonName: r.Com_Name, sciName: r.Sci_Name,
-              confidence: r.Confidence,
-              tags: ['out_of_season'],
-              photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-              photoFallback: '⚠️',
-              audioFile: r.File_Name,
-              priority: 1,
-            });
-          }
-        }
-
-        // 3. Rare species — uses eBird regional frequency when available,
-        // falls back to local "≤3 in past year" heuristic only after 30+
-        // days of data. On a fresh install, nothing is flagged as rare
-        // (better than calling every Blackbird "rare" for the first month).
-        const totalDays = db.prepare(
-          "SELECT COUNT(DISTINCT Date) as n FROM active_detections WHERE Date < ?"
-        ).get(dateStr)?.n || 0;
-
-        // historical_count from daily_stats (50 k rows pre-aggregated)
-        // instead of scanning detections (~436 k) for the 365-day window.
-        // count_07 already filters at confidence >= 0.7 — sensible for
-        // rarity (noise detections shouldn't make a species look common).
-        const rareRows = db.prepare(`
-          WITH hist AS (
-            SELECT com_name as Com_Name, SUM(count_07) as cnt
-            FROM daily_stats
-            WHERE date < ? AND date >= DATE(?, '-365 days')
-            GROUP BY com_name
-          ),
-          today AS (
-            SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
-                   MIN(Time) as Time, File_Name
-            FROM active_detections
-            WHERE Date = ? AND Confidence >= ?
-            GROUP BY Com_Name
-          )
-          SELECT t.Com_Name, t.Sci_Name, t.Confidence, t.Time, t.File_Name,
-                 COALESCE(h.cnt, 0) as historical_count
-          FROM today t
-          LEFT JOIN hist h ON t.Com_Name = h.Com_Name
-          ORDER BY t.Confidence DESC
-        `).all(dateStr, dateStr, dateStr, minConf);
-        let rareCount = 0;
-        for (const r of rareRows) {
-          if (rareCount >= maxEvents) break;
-          if (events.some(e => e.sciName === r.Sci_Name)) continue;
-          const rarity = ebirdFreq
-            ? ebirdFreq.checkRarity(r.Sci_Name, r.historical_count, totalDays)
-            : { isRare: false, source: 'unavailable' };
-          if (!rarity.isRare) continue;
-          const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-          events.push({
-            id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-            type: 'rare', time: r.Time.substr(0, 5),
-            timeDecimal: h + m / 60,
-            commonName: r.Com_Name, sciName: r.Sci_Name,
-            confidence: r.Confidence,
-            tags: ['rare'],
-            photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-            photoFallback: '⭐',
-            audioFile: r.File_Name,
-            priority: 1,
-            raritySource: rarity.source,
-          });
-          rareCount++;
-        }
-
-        // 4. First of the year
-        // Prior-this-year list from daily_stats — DISTINCT com_name over
-        // ~150 species × YTD days is still much faster than DISTINCT over
-        // ~150 k detections.
-        const yearStart = dateStr.substring(0, 4) + '-01-01';
-        const foyRows = db.prepare(`
-          WITH today AS (
-            SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
-                   MIN(Time) as Time, File_Name
-            FROM active_detections
-            WHERE Date = ? AND Confidence >= ?
-            GROUP BY Com_Name
-          ),
-          prior AS (
-            SELECT DISTINCT com_name as Com_Name FROM daily_stats
-            WHERE date >= ? AND date < ?
-          )
-          SELECT t.Com_Name, t.Sci_Name, t.Confidence, t.Time, t.File_Name
-          FROM today t
-          LEFT JOIN prior p ON t.Com_Name = p.Com_Name
-          WHERE p.Com_Name IS NULL
-          ORDER BY t.Time ASC
-          LIMIT ?
-        `).all(dateStr, minConf, yearStart, dateStr, maxEvents);
-        for (const r of foyRows) {
-          if (events.some(e => e.sciName === r.Sci_Name)) continue;
-          const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-          events.push({
-            id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-            type: 'firstyear', time: r.Time.substr(0, 5),
-            timeDecimal: h + m / 60,
-            commonName: r.Com_Name, sciName: r.Sci_Name,
-            confidence: r.Confidence,
-            tags: ['firstyear'],
-            photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-            photoFallback: '🪶',
-            audioFile: r.File_Name,
-            priority: 1,
-          });
-        }
-
-        // 5. First diurnal detection of the day
-        const firstDiurnal = db.prepare(`
-          SELECT Com_Name, Sci_Name, Confidence, Time, File_Name
-          FROM active_detections
-          WHERE Date = ? AND Time >= ? AND Confidence >= ?
-          ORDER BY Time ASC LIMIT 1
-        `).get(dateStr, sunriseTime, minConf);
-        if (firstDiurnal && !events.some(e => e.sciName === firstDiurnal.Sci_Name && e.time === firstDiurnal.Time.substr(0, 5))) {
-          const h = parseInt(firstDiurnal.Time.substr(0, 2)), m = parseInt(firstDiurnal.Time.substr(3, 2));
-          events.push({
-            id: `evt_${dateStr.replace(/-/g, '')}_${firstDiurnal.Time.replace(/:/g, '')}_${firstDiurnal.Sci_Name.replace(/ /g, '-')}`,
-            type: 'firstday', time: firstDiurnal.Time.substr(0, 5),
-            timeDecimal: h + m / 60,
-            commonName: firstDiurnal.Com_Name, sciName: firstDiurnal.Sci_Name,
-            confidence: firstDiurnal.Confidence,
-            tags: ['firstday'],
-            photoUrl: `/birds/api/photo?sci=${encodeURIComponent(firstDiurnal.Sci_Name)}`,
-            photoFallback: '🐦',
-            audioFile: firstDiurnal.File_Name,
-            priority: 1,
-          });
-        }
-
-        // 6. Best detection of the day
-        const bestDet = db.prepare(`
-          SELECT Com_Name, Sci_Name, Confidence, Time, File_Name
-          FROM active_detections
-          WHERE Date = ? ORDER BY Confidence DESC LIMIT 1
-        `).get(dateStr);
-        if (bestDet && !events.some(e => e.sciName === bestDet.Sci_Name && e.time === bestDet.Time.substr(0, 5))) {
-          const h = parseInt(bestDet.Time.substr(0, 2)), m = parseInt(bestDet.Time.substr(3, 2));
-          events.push({
-            id: `evt_${dateStr.replace(/-/g, '')}_${bestDet.Time.replace(/:/g, '')}_${bestDet.Sci_Name.replace(/ /g, '-')}`,
-            type: 'best', time: bestDet.Time.substr(0, 5),
-            timeDecimal: h + m / 60,
-            commonName: bestDet.Com_Name, sciName: bestDet.Sci_Name,
-            confidence: bestDet.Confidence,
-            tags: ['best'],
-            photoUrl: `/birds/api/photo?sci=${encodeURIComponent(bestDet.Sci_Name)}`,
-            photoFallback: '🎵',
-            audioFile: bestDet.File_Name,
-            priority: 1,
-          });
-        }
-
-        // 7. Species return (absent >= 10 days, back today)
-        try {
-          // last_date from daily_stats (MAX over per-day species rows).
-          // Measured 12× faster than scanning detections for the 90-day
-          // window.
-          const returnRows = db.prepare(`
-            WITH last AS (
-              SELECT com_name as Com_Name, MAX(date) as last_date
-              FROM daily_stats
-              WHERE date < ? AND date >= DATE(?, '-90 days')
-              GROUP BY com_name
-            ),
-            today AS (
-              SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
-                     MIN(Time) as Time, File_Name
-              FROM active_detections
-              WHERE Date = ? AND Confidence >= ?
-              GROUP BY Com_Name
-            )
-            SELECT t.Com_Name, t.Sci_Name, t.Confidence, t.Time, t.File_Name,
-                   l.last_date as last_seen
-            FROM today t
-            JOIN last l ON t.Com_Name = l.Com_Name
-            WHERE l.last_date <= DATE(?, '-10 days')
-            ORDER BY t.Confidence DESC
-            LIMIT 5
-          `).all(dateStr, dateStr, dateStr, minConf, dateStr);
-          for (const r of returnRows) {
-            if (events.some(e => e.sciName === r.Sci_Name)) continue;
-            const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-            const absentDays = r.last_seen ? Math.round((new Date(dateStr) - new Date(r.last_seen)) / 86400000) : 0;
-            events.push({
-              id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-              type: 'species_return', time: r.Time.substr(0, 5),
-              timeDecimal: h + m / 60,
-              commonName: r.Com_Name, sciName: r.Sci_Name,
-              confidence: r.Confidence,
-              tags: ['species_return'],
-              photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-              photoFallback: '🔄',
-              audioFile: r.File_Name,
-              priority: 2, absentDays,
-            });
-          }
-        } catch(e) { console.error('[timeline species_return]', e.message); }
-
-        // 8. Activity spike (species with 2x+ their daily average today)
-        try {
-          // baseline from daily_stats: sum of count_07 over the 30-day
-          // window divided by the number of days that species was seen.
-          const spikeRows = db.prepare(`
-            WITH today AS (
-              SELECT Com_Name, Sci_Name, COUNT(*) as today_count,
-                     MIN(Time) as Time, MAX(Confidence) as Confidence, File_Name
-              FROM active_detections
-              WHERE Date = ? AND Confidence >= ?
-              GROUP BY Com_Name
-            ),
-            baseline AS (
-              SELECT com_name as Com_Name,
-                     CAST(SUM(count_07) AS FLOAT) / COUNT(DISTINCT date) as avg_count
-              FROM daily_stats
-              WHERE date < ? AND date >= DATE(?, '-30 days') AND count_07 > 0
-              GROUP BY com_name
-            )
-            SELECT t.Com_Name, t.Sci_Name, t.today_count, b.avg_count,
-                   ROUND(CAST(t.today_count AS FLOAT) / b.avg_count, 1) as ratio,
-                   t.Time, t.Confidence, t.File_Name
-            FROM today t
-            JOIN baseline b ON t.Com_Name = b.Com_Name
-            WHERE b.avg_count >= 2 AND t.today_count >= b.avg_count * 2
-            ORDER BY ratio DESC
-            LIMIT 3
-          `).all(dateStr, minConf, dateStr, dateStr);
-          for (const r of spikeRows) {
-            if (events.some(e => e.sciName === r.Sci_Name)) continue;
-            const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-            events.push({
-              id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-              type: 'activity_spike', time: r.Time.substr(0, 5),
-              timeDecimal: h + m / 60,
-              commonName: r.Com_Name, sciName: r.Sci_Name,
-              confidence: r.Confidence,
-              tags: ['activity_spike'],
-              photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-              photoFallback: '📈',
-              audioFile: r.File_Name,
-              priority: 3, spikeRatio: r.ratio,
-            });
-          }
-        } catch(e) { console.error('[timeline activity_spike]', e.message); }
-
-        // 9. Dawn chorus — top species detected in first hour after sunrise
-        if (hasGPS) {
-          try {
-            const chorusEnd = `${String(Math.floor(sunriseDecimal + 1)).padStart(2, '0')}:${String(Math.round(((sunriseDecimal + 1) % 1) * 60)).padStart(2, '0')}`;
-            const chorusRows = db.prepare(`
-              SELECT Com_Name, Sci_Name, MAX(Confidence) as Confidence,
-                     MIN(Time) as Time, File_Name
-              FROM active_detections
-              WHERE Date = ? AND Time >= ? AND Time <= ? AND Confidence >= ?
-              GROUP BY Com_Name
-              ORDER BY MIN(Time) ASC
-              LIMIT 5
-            `).all(dateStr, sunriseTime, chorusEnd, minConf); // Use minConf param instead of hardcoded value
-            for (const r of chorusRows) {
-              if (events.some(e => e.sciName === r.Sci_Name)) continue;
-              const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-              events.push({
-                id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-                type: 'firstday', time: r.Time.substr(0, 5),
-                timeDecimal: h + m / 60,
-                commonName: r.Com_Name, sciName: r.Sci_Name,
-                confidence: r.Confidence,
-                tags: ['firstday'],
-                photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-                photoFallback: '🐦',
-                audioFile: r.File_Name,
-                priority: 3,
-              });
-            }
-          } catch(e) { console.error('[timeline dawn_chorus]', e.message); }
-        }
-
-        // 10. Top species — fill gaps with most-detected species of the day
-        const MAX_BIRD_EVENTS = Math.max(12, maxEvents * 2);
-        if (events.length < MAX_BIRD_EVENTS) {
-          try {
-            const topRows = db.prepare(`
-              SELECT Com_Name, Sci_Name, COUNT(*) as n, MIN(Time) as Time,
-                     MAX(Confidence) as Confidence, File_Name
-              FROM active_detections
-              WHERE Date = ? AND Confidence >= ?
-              GROUP BY Com_Name
-              ORDER BY COUNT(*) DESC
-              LIMIT ?
-            `).all(dateStr, minConf, MAX_BIRD_EVENTS);
-            for (const r of topRows) {
-              if (events.length >= MAX_BIRD_EVENTS) break;
-              if (events.some(e => e.sciName === r.Sci_Name)) continue;
-              const h = parseInt(r.Time.substr(0, 2)), m = parseInt(r.Time.substr(3, 2));
-              events.push({
-                id: `evt_${dateStr.replace(/-/g, '')}_${r.Time.replace(/:/g, '')}_${r.Sci_Name.replace(/ /g, '-')}`,
-                type: 'top_species', time: r.Time.substr(0, 5),
-                timeDecimal: h + m / 60,
-                commonName: r.Com_Name, sciName: r.Sci_Name,
-                confidence: r.Confidence,
-                tags: ['top_species'],
-                photoUrl: `/birds/api/photo?sci=${encodeURIComponent(r.Sci_Name)}`,
-                photoFallback: '🐦',
-                audioFile: r.File_Name,
-                priority: 3, detectionCount: r.n,
-              });
-            }
-          } catch(e) { console.error('[timeline top_species]', e.message); }
-        }
-
-        // ── Add astronomical events ──
-        if (hasGPS) {
-          events.push({
-            id: `evt_${dateStr.replace(/-/g, '')}_sunrise`,
-            type: 'astro', time: astronomy.sunriseStr,
-            timeDecimal: astronomy.sunrise,
-            commonName: 'Lever du soleil', sciName: '',
-            confidence: 1, tags: [], photoFallback: '🌅',
-            isAstro: true, priority: 0,
-          });
-          events.push({
-            id: `evt_${dateStr.replace(/-/g, '')}_sunset`,
-            type: 'astro', time: astronomy.sunsetStr,
-            timeDecimal: astronomy.sunset,
-            commonName: 'Coucher du soleil', sciName: '',
-            confidence: 1, tags: [], photoFallback: '🌇',
-            isAstro: true, priority: 0,
-          });
-        }
-
-        // ── Clustering: group ≥3 events within 30 min window ──
-        const sortedEvents = events.filter(e => !e.isAstro).sort((a, b) => a.timeDecimal - b.timeDecimal);
-        const clusters = [];
-        let i = 0;
-        while (i < sortedEvents.length) {
-          let j = i + 1;
-          while (j < sortedEvents.length && sortedEvents[j].timeDecimal - sortedEvents[i].timeDecimal < 0.5) {
-            j++;
-          }
-          const group = sortedEvents.slice(i, j);
-          // Only cluster non-P1 events
-          const p1Events = group.filter(e => e.priority === 1);
-          const clusterableEvents = group.filter(e => e.priority > 1);
-          if (clusterableEvents.length >= 3) {
-            // Keep P1 events standalone, cluster the rest
-            p1Events.forEach(e => clusters.push(e));
-            const avgTime = clusterableEvents.reduce((s, e) => s + e.timeDecimal, 0) / clusterableEvents.length;
-            const h = Math.floor(avgTime), m = Math.round((avgTime - h) * 60);
-            clusters.push({
-              id: `cluster_${dateStr.replace(/-/g, '')}_${String(h).padStart(2, '0')}${String(m).padStart(2, '0')}`,
-              type: 'cluster',
-              time: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
-              timeDecimal: avgTime,
-              count: clusterableEvents.length,
-              species: clusterableEvents.map(e => ({ commonName: e.commonName, sciName: e.sciName, type: e.type, photoFallback: e.photoFallback, photoUrl: e.photoUrl, confidence: e.confidence, time: e.time, tags: e.tags })),
-              colors: clusterableEvents.map(e => {
-                const typeColors = { nocturnal: '#818cf8', rare: '#f43f5e', firstyear: '#fbbf24', firstday: '#34d399', best: '#60a5fa' };
-                return typeColors[e.type] || '#8b949e';
-              }),
-              priority: 3,
-            });
-          } else {
-            group.forEach(e => clusters.push(e));
-          }
-          i = j;
-        }
-
-        // Re-add astro events
-        const astroEvents = events.filter(e => e.isAstro);
-        const allEvents = [...clusters, ...astroEvents].sort((a, b) => a.timeDecimal - b.timeDecimal);
-
-        // ── Assign above/below positions ──
-        let lastPos = 'below';
-        for (const ev of allEvents) {
-          if (ev.isAstro || ev.type === 'cluster') continue;
-          if (ev.priority === 1) {
-            ev.position = 'above';
-          } else {
-            ev.position = lastPos === 'above' ? 'below' : 'above';
-          }
-          lastPos = ev.position;
-          ev.vOff = 62 + Math.floor(Math.random() * 28);
-        }
-
-        // ── Notable count ──
-        const notableCount = allEvents.filter(e => !e.isAstro && e.type !== 'cluster' && e.priority <= 2).length;
-
-        // ── Navigation ──
-        const prevRow = db.prepare(`SELECT MAX(Date) as prev_date FROM active_detections WHERE Date < ?`).get(dateStr);
-        const nextRow = db.prepare(`SELECT MIN(Date) as next_date FROM active_detections WHERE Date > ?`).get(dateStr);
-
-        // ── Moon phase name + emoji icon ──
-        let moonPhaseName = '', moonIcon = '';
-        if (hasGPS) {
-          const p = astronomy.moonPhase;
-          // 8 standard Unicode moon phase emoji (U+1F311–1F318).
-          // Ranges divide the 0→1 cycle into 8 equal slices.
-          const MOON = [
-            { max: 0.0625, name: 'new_moon',         icon: '🌑' },
-            { max: 0.1875, name: 'waxing_crescent',  icon: '🌒' },
-            { max: 0.3125, name: 'first_quarter',    icon: '🌓' },
-            { max: 0.4375, name: 'waxing_gibbous',   icon: '🌔' },
-            { max: 0.5625, name: 'full_moon',        icon: '🌕' },
-            { max: 0.6875, name: 'waning_gibbous',   icon: '🌖' },
-            { max: 0.8125, name: 'last_quarter',     icon: '🌗' },
-            { max: 0.9375, name: 'waning_crescent',  icon: '🌘' },
-            { max: 1.01,   name: 'new_moon',         icon: '🌑' },
-          ];
-          const m = MOON.find(x => p < x.max) || MOON[0];
-          moonPhaseName = m.name;
-          moonIcon = m.icon;
-        }
-
-        const result = {
-          date: dateStr,
-          meta: {
-            totalDetections: statsRow?.totalDetections || 0,
-            totalSpecies: statsRow?.totalSpecies || 0,
-            notableCount,
-            sunrise: hasGPS ? astronomy.sunriseStr : null,
-            sunset: hasGPS ? astronomy.sunsetStr : null,
-            sunriseDecimal: hasGPS ? astronomy.sunrise : null,
-            sunsetDecimal: hasGPS ? astronomy.sunset : null,
-            moonPhase: hasGPS ? astronomy.moonPhase : null,
-            moonIllumination: hasGPS ? astronomy.moonIllumination : null,
-            moonPhaseName,
-            moonIcon,
-            isToday,
-            hasPrevDay: !!prevRow?.prev_date,
-            hasNextDay: !!nextRow?.next_date,
-            astronomy: hasGPS ? astronomy : null,
-          },
-          events: allEvents,
-          density: densityRows,
-          navigation: {
-            prevDate: prevRow?.prev_date || null,
-            nextDate: nextRow?.next_date || null,
-          },
-        };
-
-        resultCache.set('tl:' + cacheKey, result, ttl);
-
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(result));
-      } catch (e) {
-        console.error('[timeline] Error:', e.message);
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Failed to compute timeline data' }));
-      }
-    })();
-    return true;
-  }
-
-
-  return false;
+const hms = t => String(t || '').slice(0, 8);
+function decimal(t) {
+  const [h, m, s] = hms(t).split(':').map(Number);
+  return (h || 0) + (m || 0) / 60 + (s || 0) / 3600;
 }
 
-module.exports = { handle };
+function buildTimeline(db, dateStr, opts) {
+  const { minConf, maxEvents, lat, lon, ebirdFreq, rules, now } = opts;
+  const isToday = dateStr === (now || new Date()).toLocaleDateString('sv-SE');
+  const hasGPS = lat !== 0 || lon !== 0;
+
+  // ── Astronomy ──
+  let astronomy = null;
+  if (hasGPS) {
+    const d = new Date(dateStr + 'T12:00:00Z');
+    const times = SunCalc.getTimes(d, lat, lon);
+    const moon = SunCalc.getMoonIllumination(d);
+    const toDecimal = dt => (dt && !isNaN(dt)) ? dt.getHours() + dt.getMinutes() / 60 + dt.getSeconds() / 3600 : null;
+    const fmt = dt => (dt && !isNaN(dt)) ? dt.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' }) : null;
+    astronomy = {
+      astronomicalDawn: toDecimal(times.nightEnd), nauticalDawn: toDecimal(times.nauticalDawn),
+      civilDawn: toDecimal(times.dawn), sunrise: toDecimal(times.sunrise), solarNoon: toDecimal(times.solarNoon),
+      sunset: toDecimal(times.sunset), civilDusk: toDecimal(times.dusk), nauticalDusk: toDecimal(times.nauticalDusk),
+      astronomicalDusk: toDecimal(times.night), moonPhase: moon.phase, moonIllumination: moon.fraction,
+      sunriseStr: fmt(times.sunrise), sunsetStr: fmt(times.sunset),
+    };
+  }
+  const sunriseStr = astronomy ? astronomy.sunriseStr : '06:30';
+  const sunriseDec = astronomy ? astronomy.sunrise : 6.5;
+
+  // ── Day totals and density (48 half-hour slots) ──
+  const statsRow = db.prepare(`
+    SELECT COUNT(*) as totalDetections, COUNT(DISTINCT Com_Name) as totalSpecies
+    FROM active_detections WHERE Date = ? AND Confidence >= ?
+  `).get(dateStr, minConf);
+  const density = db.prepare(`
+    SELECT CAST(CAST(SUBSTR(Time,1,2) AS INT) * 2
+             + CASE WHEN CAST(SUBSTR(Time,4,2) AS INT) >= 30 THEN 1 ELSE 0 END AS INT) as slot,
+           COUNT(*) as count
+    FROM active_detections WHERE Date = ? AND Confidence >= ?
+    GROUP BY slot ORDER BY slot
+  `).all(dateStr, minConf);
+
+  // ── One line per species: its first and its best detection, and count ──
+  // The two ROW_NUMBER()s pick whole rows, so time and file always match.
+  const species = new Map();
+  for (const r of db.prepare(`
+    WITH d AS (
+      SELECT Com_Name, Sci_Name, Time, Confidence, File_Name,
+             ROW_NUMBER() OVER (PARTITION BY Com_Name ORDER BY Time ASC, Confidence DESC) AS rf,
+             ROW_NUMBER() OVER (PARTITION BY Com_Name ORDER BY Confidence DESC, Time ASC) AS rb,
+             COUNT(*) OVER (PARTITION BY Com_Name) AS n
+      FROM active_detections WHERE Date = ? AND Confidence >= ?
+    )
+    SELECT * FROM d WHERE rf = 1 OR rb = 1
+  `).all(dateStr, minConf)) {
+    const sp = species.get(r.Com_Name) || { com: r.Com_Name, sci: r.Sci_Name, n: r.n, tags: new Set(), anchor: {} };
+    const row = { time: hms(r.Time), conf: r.Confidence, file: r.File_Name };
+    if (r.rf === 1) sp.first = row;
+    if (r.rb === 1) sp.best = row;
+    species.set(r.Com_Name, sp);
+  }
+  const tag = (sp, t, extra) => { sp.tags.add(t); if (extra) Object.assign(sp, extra); };
+
+  // Earliest detection of each species inside a time range (whole row).
+  // `night` selects before 06:00 or from 21:00; otherwise [from, to].
+  const firstInRange = ({ night, from, to, onlySci }) => {
+    const range = night ? "(Time < '06:00:00' OR Time >= '21:00:00')" : '(Time >= ? AND Time <= ?)';
+    const ph = onlySci ? ` AND Sci_Name IN (${onlySci.map(() => '?').join(',')})` : '';
+    return db.prepare(`
+      WITH d AS (
+        SELECT Com_Name, Time, Confidence, File_Name,
+               ROW_NUMBER() OVER (PARTITION BY Com_Name ORDER BY Time ASC, Confidence DESC) AS rf
+        FROM active_detections
+        WHERE Date = ? AND Confidence >= ? AND ${range}${ph}
+      )
+      SELECT * FROM d WHERE rf = 1 ORDER BY Time
+    `).all(dateStr, minConf, ...(night ? [] : [from, to]), ...(onlySci || []));
+  };
+
+  // 1. Nocturnal species (detection rules): first detection at night
+  const nocturnal = (rules?.rules?.nocturnal_day?.species) || [];
+  if (nocturnal.length) {
+    for (const r of firstInRange({ night: true, onlySci: nocturnal })) {
+      const sp = species.get(r.Com_Name); if (!sp) continue;
+      tag(sp, 'nocturnal'); sp.anchor.nocturnal = { time: hms(r.Time), conf: r.Confidence, file: r.File_Name };
+    }
+  }
+
+  // 2. Out of season (detection rules)
+  const month = Number(dateStr.slice(5, 7));
+  const oos = (rules?.rules?.out_of_season?.species_months) || {};
+  for (const sp of species.values()) {
+    const months = oos[sp.sci];
+    if (months && !months.includes(month)) tag(sp, 'out_of_season');
+  }
+
+  // 3. Rare — same rule as the home page
+  const rc = rarityContext(db, dateStr, minConf);
+  let rareCount = 0;
+  for (const sp of [...species.values()].sort((a, b) => b.best.conf - a.best.conf)) {
+    if (rareCount >= maxEvents) break;
+    const check = checkLocalRarity(rc, ebirdFreq, sp.com, sp.sci);
+    if (check.isRare) { tag(sp, 'rare', { raritySource: check.source }); rareCount++; }
+  }
+
+  // 4. First of the year
+  const prior = new Set(db.prepare(`
+    SELECT DISTINCT com_name FROM daily_stats WHERE date >= ? AND date < ?
+  `).all(dateStr.slice(0, 4) + '-01-01', dateStr).map(r => r.com_name));
+  [...species.values()].filter(sp => !prior.has(sp.com))
+    .sort((a, b) => a.first.time.localeCompare(b.first.time))
+    .slice(0, maxEvents)
+    .forEach(sp => tag(sp, 'firstyear'));
+
+  // 5. First diurnal detection (first after sunrise, any species)
+  const fd = db.prepare(`
+    SELECT Com_Name, Time, Confidence, File_Name FROM active_detections
+    WHERE Date = ? AND Time >= ? AND Confidence >= ?
+    ORDER BY Time ASC, Confidence DESC LIMIT 1
+  `).get(dateStr, sunriseStr, minConf);
+  if (fd && species.get(fd.Com_Name)) {
+    const sp = species.get(fd.Com_Name);
+    tag(sp, 'firstday'); sp.anchor.firstday = { time: hms(fd.Time), conf: fd.Confidence, file: fd.File_Name };
+  }
+
+  // 6. Best detection of the day
+  const best = [...species.values()].sort((a, b) => b.best.conf - a.best.conf || a.best.time.localeCompare(b.best.time))[0];
+  if (best) tag(best, 'best');
+
+  // 7. Return after ≥ 10 days of absence (within the 90 days before)
+  for (const r of db.prepare(`
+    SELECT com_name, MAX(date) as last_date FROM daily_stats
+    WHERE date < ? AND date >= DATE(?, '-90 days') GROUP BY com_name
+    HAVING last_date <= DATE(?, '-10 days')
+  `).all(dateStr, dateStr, dateStr)) {
+    const sp = species.get(r.com_name); if (!sp) continue;
+    sp._absent = Math.round((new Date(dateStr) - new Date(r.last_date)) / 86400000);
+  }
+  [...species.values()].filter(sp => sp._absent).sort((a, b) => b.best.conf - a.best.conf).slice(0, 5)
+    .forEach(sp => tag(sp, 'species_return', { absentDays: sp._absent }));
+
+  // 8. Activity spike: today ≥ 2 × the average of the 30 days before
+  const baseline = {};
+  for (const r of db.prepare(`
+    SELECT com_name, CAST(SUM(count_07) AS FLOAT) / COUNT(DISTINCT date) as avg_count
+    FROM daily_stats WHERE date < ? AND date >= DATE(?, '-30 days') AND count_07 > 0
+    GROUP BY com_name
+  `).all(dateStr, dateStr)) baseline[r.com_name] = r.avg_count;
+  [...species.values()]
+    .filter(sp => baseline[sp.com] >= 2 && sp.n >= baseline[sp.com] * 2)
+    .map(sp => ({ sp, ratio: Math.round(sp.n / baseline[sp.com] * 10) / 10 }))
+    .sort((a, b) => b.ratio - a.ratio).slice(0, 3)
+    .forEach(({ sp, ratio }) => tag(sp, 'activity_spike', { spikeRatio: ratio }));
+
+  // 9. Dawn chorus: first species heard in the hour after sunrise
+  if (astronomy) {
+    const end = sunriseDec + 1;
+    const endStr = `${String(Math.floor(end)).padStart(2, '0')}:${String(Math.min(59, Math.floor((end % 1) * 60))).padStart(2, '0')}:59`;
+    for (const r of firstInRange({ from: sunriseStr, to: endStr }).slice(0, 5)) {
+      const sp = species.get(r.Com_Name); if (!sp) continue;
+      tag(sp, 'dawn_chorus'); sp.anchor.dawn_chorus = { time: hms(r.Time), conf: r.Confidence, file: r.File_Name };
+    }
+  }
+
+  // 10. Top species: fill with the most detected species of the day
+  const MAX_BIRD_EVENTS = Math.max(12, maxEvents * 2);
+  let tagged = [...species.values()].filter(sp => sp.tags.size).length;
+  for (const sp of [...species.values()].sort((a, b) => b.n - a.n)) {
+    if (tagged >= MAX_BIRD_EVENTS) break;
+    if (sp.tags.size) continue;
+    tag(sp, 'top_species'); tagged++;
+  }
+
+  // ── Events: one per species, anchored on the detection its main tag names ──
+  const FIRST_KINDS = { nocturnal: 'nocturnal', firstday: 'firstday', dawn_chorus: 'dawn_chorus', firstyear: null };
+  const events = [];
+  for (const sp of species.values()) {
+    if (!sp.tags.size) continue;
+    const tags = TAG_ORDER.filter(t => sp.tags.has(t));
+    const type = tags[0];
+    let row = sp.best;
+    if (type in FIRST_KINDS) row = (FIRST_KINDS[type] && sp.anchor[FIRST_KINDS[type]]) || sp.first;
+    const ev = {
+      id: `evt_${dateStr.replace(/-/g, '')}_${row.time.replace(/:/g, '')}_${sp.sci.replace(/ /g, '-')}`,
+      type, tags, priority: PRIORITY[type],
+      time: row.time.slice(0, 5), timeFull: row.time, timeDecimal: decimal(row.time),
+      commonName: sp.com, sciName: sp.sci, confidence: row.conf, audioFile: row.file,
+      photoUrl: `/birds/api/photo?sci=${encodeURIComponent(sp.sci)}`,
+      detectionCount: sp.n,
+    };
+    if (sp.raritySource) ev.raritySource = sp.raritySource;
+    if (sp.absentDays) ev.absentDays = sp.absentDays;
+    if (sp.spikeRatio) ev.spikeRatio = sp.spikeRatio;
+    events.push(ev);
+  }
+  if (astronomy && astronomy.sunrise != null) {
+    events.push({ id: `evt_${dateStr.replace(/-/g, '')}_sunrise`, type: 'astro', astroKind: 'sunrise', isAstro: true,
+      time: astronomy.sunriseStr, timeDecimal: astronomy.sunrise, commonName: '', sciName: '', tags: [], priority: 0 });
+  }
+  if (astronomy && astronomy.sunset != null) {
+    events.push({ id: `evt_${dateStr.replace(/-/g, '')}_sunset`, type: 'astro', astroKind: 'sunset', isAstro: true,
+      time: astronomy.sunsetStr, timeDecimal: astronomy.sunset, commonName: '', sciName: '', tags: [], priority: 0 });
+  }
+  events.sort((a, b) => a.timeDecimal - b.timeDecimal);
+
+  const prevRow = db.prepare(`SELECT MAX(Date) as d FROM active_detections WHERE Date < ?`).get(dateStr);
+  const nextRow = db.prepare(`SELECT MIN(Date) as d FROM active_detections WHERE Date > ?`).get(dateStr);
+
+  let moonPhaseName = '';
+  if (astronomy) {
+    const p = astronomy.moonPhase;
+    const NAMES = [[0.0625, 'new_moon'], [0.1875, 'waxing_crescent'], [0.3125, 'first_quarter'], [0.4375, 'waxing_gibbous'],
+      [0.5625, 'full_moon'], [0.6875, 'waning_gibbous'], [0.8125, 'last_quarter'], [0.9375, 'waning_crescent'], [1.01, 'new_moon']];
+    moonPhaseName = (NAMES.find(([max]) => p < max) || NAMES[0])[1];
+  }
+
+  return {
+    date: dateStr,
+    meta: {
+      totalDetections: statsRow?.totalDetections || 0,
+      totalSpecies: statsRow?.totalSpecies || 0,
+      notableCount: events.filter(e => !e.isAstro && e.priority <= 2).length,
+      momentCount: events.filter(e => !e.isAstro).length,
+      sunrise: astronomy ? astronomy.sunriseStr : null,
+      sunset: astronomy ? astronomy.sunsetStr : null,
+      sunriseDecimal: astronomy ? astronomy.sunrise : null,
+      sunsetDecimal: astronomy ? astronomy.sunset : null,
+      moonPhase: astronomy ? astronomy.moonPhase : null,
+      moonIllumination: astronomy ? astronomy.moonIllumination : null,
+      moonPhaseName,
+      isToday,
+      hasPrevDay: !!prevRow?.d,
+      hasNextDay: !!nextRow?.d,
+      astronomy,
+    },
+    events,
+    density,
+    navigation: { prevDate: prevRow?.d || null, nextDate: nextRow?.d || null },
+  };
+}
+
+function handle(req, res, pathname, ctx) {
+  const { db, parseBirdnetConf, readJsonFile, ebirdFreq } = ctx;
+  if (req.method !== 'GET' || pathname !== '/api/timeline') return false;
+  (async () => {
+    try {
+      const params = new URL(req.url, 'http://localhost').searchParams;
+      const todayStr = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD
+      const dateStr = params.get('date') || todayStr;
+      if (!DATE_RE.test(dateStr) || isNaN(new Date(dateStr + 'T12:00:00Z'))) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'date must be YYYY-MM-DD' }));
+        return;
+      }
+      const minConf = require('../lib/config').confParam(params.get('minConf'));
+      const maxEvents = Math.max(1, Math.min(999, parseInt(params.get('maxEvents') || '8') || 8));
+      const cacheKey = `tl:${dateStr}_${minConf}_${maxEvents}`;
+      const hit = resultCache.get(cacheKey);
+      if (hit) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(hit));
+        return;
+      }
+      const conf = await parseBirdnetConf();
+      const lat = parseFloat(conf.LATITUDE || conf.LAT || '0') || 0;
+      const lon = parseFloat(conf.LONGITUDE || conf.LON || '0') || 0;
+      const rules = readJsonFile(path.join(PROJECT_ROOT, 'config', 'detection_rules.json')) || {};
+      const result = buildTimeline(db, dateStr, { minConf, maxEvents, lat, lon, ebirdFreq, rules });
+      resultCache.set(cacheKey, result, dateStr === todayStr ? TIMELINE_TTL_TODAY : TIMELINE_TTL_PAST);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(result));
+    } catch (e) {
+      console.error('[timeline] Error:', e.message);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Failed to compute timeline data' }));
+    }
+  })();
+  return true;
+}
+
+module.exports = { handle, buildTimeline };

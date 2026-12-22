@@ -17,8 +17,7 @@ function clearQueryCache() { resultCache.clearAll(); }
 function handle(req, res, pathname, ctx) {
   const { requireAuth, db, dbWrite, readJsonFile, writeJsonFileAtomic, JSON_CT, validateQuery, photoCacheKey, PHOTO_CACHE_DIR, ebirdFreq, SONGS_DIR } = ctx;
 
-  // Seen on this many days of the past year: not rare at this station.
-  const RARE_LOCAL_DAYS = 10;
+  const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
 
   // ── Route : GET /api/rare-today ──────────────────────────────────────────
   // Returns species detected today that are genuinely rare in the region
@@ -42,13 +41,6 @@ function handle(req, res, pathname, ctx) {
           return;
         }
 
-        // daily_stats pre-aggregates per-species per-day counts; ~50 k rows
-        // vs 436 k in detections. Same answers, ~4× faster on the 365-d hist
-        // scan and ~12× faster on the totalDays count.
-        const totalDays = db.prepare(
-          "SELECT COUNT(DISTINCT date) as n FROM daily_stats WHERE date < ?"
-        ).get(dateStr)?.n || 0;
-
         // Today's species — small result set, VIEW cost is negligible
         const todaySpecies = db.prepare(`
           SELECT Com_Name, Sci_Name, COUNT(*) as n
@@ -57,35 +49,14 @@ function handle(req, res, pathname, ctx) {
           GROUP BY Com_Name
         `).all(dateStr, conf);
 
-        // Historical counts (past year) from daily_stats — count_07 already
-        // filters at confidence >= 0.7 (the threshold this endpoint uses
-        // for today), so the comparison stays consistent.
-        const histMap = {}, daysMap = {};
-        // count_07 is pre-aggregated at 0.7 only; any other threshold reads
-        // the detections themselves (slower, still well under a second).
-        const histRows = Math.abs(conf - 0.7) < 1e-9 ? db.prepare(`
-          SELECT com_name as Com_Name, SUM(count_07) as cnt, SUM(count_07 > 0) as days
-          FROM daily_stats
-          WHERE date < ? AND date >= DATE(?, '-365 days')
-          GROUP BY com_name
-        `).all(dateStr, dateStr) : db.prepare(`
-          SELECT Com_Name, COUNT(*) as cnt, COUNT(DISTINCT Date) as days
-          FROM active_detections
-          WHERE Date < ? AND Date >= DATE(?, '-365 days') AND Confidence >= ?
-          GROUP BY Com_Name
-        `).all(dateStr, dateStr, conf);
-        for (const h of histRows) { histMap[h.Com_Name] = h.cnt; daysMap[h.Com_Name] = h.days; }
+        // Past year at this threshold — shared with the timeline so both
+        // pages call the same species rare (server/lib/local-rarity.js).
+        const rc = rarityContext(db, dateStr, conf);
 
         const rares = [];
         for (const sp of todaySpecies) {
-          const hist = histMap[sp.Com_Name] || 0;
-          // A species this station hears on many days of the year is not rare
-          // here, whatever eBird shows: a rural area in winter has few eBird
-          // lists, and common residents went missing from them.
-          if ((daysMap[sp.Com_Name] || 0) >= RARE_LOCAL_DAYS) continue;
-          const check = ebirdFreq
-            ? ebirdFreq.checkRarity(sp.Sci_Name, hist, totalDays)
-            : { isRare: false, source: 'unavailable' };
+          const check = checkLocalRarity(rc, ebirdFreq, sp.Com_Name, sp.Sci_Name);
+          const hist = check.hist;
           if (check.isRare) {
             rares.push({
               Com_Name: sp.Com_Name,

@@ -538,7 +538,6 @@ birdash/
 │   │   ├── bird-spectro-modal.js # SpectroModal component (extracted)
 │   │   ├── bird-weather-chip.js   # &lt;weather-chip&gt; component + global cache
 │   │   ├── bird-setup-wizard.js   # &lt;setup-wizard&gt; 7-step onboarding modal
-│   │   ├── bird-timeline.js       # Timeline rendering (sky, stars, markers)
 │   │   ├── vue.global.prod.min.js # Vue 3 (vendored)
 │   │   ├── chart.umd.min.js      # Chart.js (vendored)
 │   │   └── echarts.min.js        # ECharts (vendored)
