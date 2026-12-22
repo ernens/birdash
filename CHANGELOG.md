@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.97.2] — 2026-12-22
+
+### Fixed — recordings
+
+- The large photos of 1.97.1 filled their frame and cut the head of birds photographed upright (Black and Green Woodpeckers). They are shown whole again, as every large photo of the site since 1.61.0, with bands at the sides of a tall photo.
+
 ## [1.97.1] — 2026-12-22
 
 ### Changed — recordings

@@ -162,8 +162,10 @@
   .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .9rem; }
   .rc-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; margin: 0; }
   .rc-card.active { border-color: var(--accent); }
-  .rc-hero { position: relative; display: block; height: 200px; background: var(--bg-deep, #0b1014); }
-  .rc-hero-img, .rc-hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rc-hero { position: relative; display: block; height: 210px; background: var(--bg-card2); }
+  /* The whole bird, never cropped (as every large photo since 1.61.0):
+     a tall photo gets bands at its sides rather than losing its head. */
+  .rc-hero-img, .rc-hero-img img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }
   .rc-hero-tags { position: absolute; left: .55rem; top: .55rem; display: flex; gap: .3rem; flex-wrap: wrap; }
   .rc-body { padding: .7rem .8rem .75rem; display: flex; flex-direction: column; gap: .55rem; }
   .rc-head { display: flex; align-items: flex-start; gap: .6rem; }

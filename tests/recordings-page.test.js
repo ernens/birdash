@@ -120,3 +120,9 @@ test("French: « d'avril », « 8 h »", () => {
   assert.equal('Surtout de avril à juin'.replace(/\bde ([aeiouéèêh])/gi, "d'$1"), "Surtout d'avril à juin");
   assert.equal('Surtout de mars à octobre'.replace(/\bde ([aeiouéèêh])/gi, "d'$1"), 'Surtout de mars à octobre');
 });
+
+test('1.97.2: the whole bird, never cropped', () => {
+  const html = read('public/recordings.html');
+  assert.match(html, /\.rc-hero-img, \.rc-hero-img img \{[^}]*object-fit: contain/);
+  assert.doesNotMatch(html, /\.rc-hero-img[^{]*\{[^}]*object-fit: cover/);
+});
