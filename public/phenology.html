@@ -22,213 +22,241 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .ph-photo-wrap { width: 180px; height: 180px; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: var(--bg-card2); }
+    .ph-photo-wrap .bird-img, .ph-photo-wrap img { width: 100%; height: 100%; object-fit: contain; }
+    .ph-status { margin-top: .45rem; font-size: .88rem; color: var(--text-main); }
+    /* Weekly ribbon */
+    .pb-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem 1rem; margin-bottom: 1rem; }
+    .pb-title { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: .6rem; }
+    .pb-scroll { overflow-x: auto; padding-bottom: .3rem; }
+    .pb-grid { min-width: 620px; }
+    .pb-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 8.4rem; gap: .55rem; align-items: center; padding-top: 11px; }
+    .pb-row--head { padding-top: 0; }
+    .pb-row--head .pb-lab { padding-top: 0; margin-top: 0; align-self: stretch; }
+    .pb-row--typ { margin-bottom: .45rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--border); }
+    .pb-lab { position: sticky; left: 0; z-index: 3; background: var(--bg-card); font-size: .78rem; color: var(--text-main); font-variant-numeric: tabular-nums; padding: 12px .2rem 7px 0; margin: -12px 0 -7px; }
+    .pb-row--typ .pb-lab { color: var(--text-muted); font-size: .74rem; }
+    .pb-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: .68rem; color: var(--text-muted); }
+    .pb-months span { white-space: nowrap; overflow: visible; }
+    .pb-cells { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
+    .pb-c { position: relative; height: 18px; min-width: 9px; border-radius: 2px; border: 0; padding: 0; background: var(--border); cursor: default; font: inherit; }
+    .pb-c.heard { cursor: pointer; }
+    .pb-c.heard:hover, .pb-c:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; z-index: 2; }
+    .pb-c.na { background: transparent; box-shadow: inset 0 0 0 1px var(--border); background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 22%, transparent) 3px 4px); }
+    .pb-c.future { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent); }
+    .pb-c.now { outline: 1.5px solid var(--accent); outline-offset: 1px; }
+    .pb-c.sel { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
+    .pb-perch { position: absolute; left: -1px; right: -1px; bottom: -5px; height: 2px; background: #4a7eb5; border-radius: 1px; pointer-events: none; }
+    .pb-mk { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-size: 9px; line-height: 1; color: var(--text-main); pointer-events: none; }
+    .pb-mk.unsure { color: var(--text-muted); }
+    .pb-dates { font-size: .72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
+    .pb-dates b { font-weight: 600; color: var(--text-main); }
+    .pb-dates .unsure { opacity: .65; }
+    .pb-dm { display: inline-block; margin-right: .45rem; white-space: nowrap; }
+    .pb-hint { font-size: .72rem; color: var(--text-muted); margin-top: .55rem; }
+    .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: .72rem; color: var(--text-muted); margin-top: .5rem; }
+    .pb-sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
+    .pb-sw.na { box-shadow: inset 0 0 0 1px var(--border); background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 30%, transparent) 3px 4px); }
+    .pb-sw.perch { height: 3px; width: 14px; background: #4a7eb5; vertical-align: 2px; }
+    .pb-scale { display: inline-flex; gap: 2px; margin-right: .3rem; vertical-align: -1px; }
+    /* Week zoom additions */
+    .ph-top-row .ph-top-play { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; padding: 0 .2rem; }
+    .ph-top-row .ph-top-play:hover { color: var(--accent); }
+    .ph-phase-value.small { font-size: .9rem; }
+    .ph-season-list { font-size: .76rem; color: var(--text-muted); margin-top: .3rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .ph-disclaimer .bird-icon { vertical-align: -2px; margin-right: .3rem; }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="phenology" :title="t('phenology_title')">
 
-    <!-- ── Species search bar ─────────────────────────────────── -->
+    <!-- ── Species picker and view ─────────────────────────────── -->
     <div class="ph-controls">
       <div class="ph-species-picker" v-click-outside="closeSpeciesDropdown">
-        <button class="ph-species-trigger" :class="{open: speciesDropdownOpen}"
-                @click="toggleSpeciesDropdown">
-          <span v-if="currentSpecies" class="ph-species-trigger-name">{{spName(currentSpecies, sciName)}}</span>
+        <button class="ph-species-trigger" :class="{open: speciesDropdownOpen}" @click="toggleSpeciesDropdown" data-testid="ph-species">
+          <span v-if="currentSci" class="ph-species-trigger-name">{{spName(currentCom, currentSci)}}</span>
           <span v-else class="ph-species-trigger-placeholder">{{t('pheno_pick_species')}}</span>
-          <span class="ph-species-trigger-caret">{{speciesDropdownOpen ? '▲' : '▼'}}</span>
+          <bird-icon :name="speciesDropdownOpen ? 'chevron-up' : 'chevron-down'" :size="14" class="ph-species-trigger-caret"></bird-icon>
         </button>
         <div v-if="speciesDropdownOpen" class="ph-species-dropdown">
-          <input ref="speciesSearchInput" type="text"
-                 v-model="speciesFilter"
-                 :placeholder="t('search_species_ph') || 'Rechercher...'"
-                 class="ph-species-filter"
-                 @click.stop
-                 @keydown.esc="closeSpeciesDropdown"
-                 @keydown.enter.prevent="pickFirstFiltered">
+          <input ref="speciesSearchInput" type="text" v-model="speciesFilter"
+                 :placeholder="t('search_species_ph')" class="ph-species-filter"
+                 @click.stop @keydown.esc="closeSpeciesDropdown" @keydown.enter.prevent="pickFirstFiltered">
           <div class="ph-species-list">
-            <button v-for="sp in filteredSpeciesList" :key="sp.Com_Name"
-                    class="ph-species-item"
-                    :class="{active: sp.Com_Name === currentSpecies}"
-                    @click.stop="pickSpeciesFromDropdown(sp)">
+            <button v-for="sp in filteredSpeciesList" :key="sp.Sci_Name" class="ph-species-item"
+                    :class="{active: sp.Sci_Name === currentSci}" @click.stop="pickSpecies(sp)">
               <div class="ph-species-item-row">
                 <span class="ph-species-item-name">{{spName(sp.Com_Name, sp.Sci_Name)}}</span>
-                <span v-if="sp.n != null" class="ph-species-item-count">{{sp.n}}</span>
+                <span v-if="sp.n != null" class="ph-species-item-count">{{fmtN(sp.n)}}</span>
               </div>
               <span class="ph-species-item-sci">{{sp.Sci_Name}}</span>
             </button>
-            <div v-if="!filteredSpeciesList.length" class="ph-species-empty">
-              {{t('no_species_match') || 'Aucune espèce'}}
-            </div>
+            <div v-if="!filteredSpeciesList.length" class="ph-species-empty">{{t('no_species_match')}}</div>
           </div>
         </div>
       </div>
-      <div v-if="currentSpecies" class="ph-mode-group">
-        <button class="ph-mode-btn" :class="{active: viewMode==='presence'}" @click="viewMode='presence'">{{t('pheno_view_presence')}}</button>
-        <button class="ph-mode-btn" :class="{active: viewMode==='abundance'}" @click="viewMode='abundance'">{{t('pheno_view_abundance')}}</button>
-        <button class="ph-mode-btn" :class="{active: viewMode==='hourly'}" @click="viewMode='hourly'">{{t('pheno_view_hourly')}}</button>
+      <div v-if="currentSci" class="ph-mode-group" role="group">
+        <button class="ph-mode-btn" :class="{active: viewMode==='presence'}" @click="viewMode='presence'" data-testid="ph-mode" data-mode="presence">{{t('pheno_view_presence')}}</button>
+        <button class="ph-mode-btn" :class="{active: viewMode==='abundance'}" @click="viewMode='abundance'" data-testid="ph-mode" data-mode="abundance">{{t('pheno_view_abundance')}}</button>
+        <button class="ph-mode-btn" :class="{active: viewMode==='hourly'}" @click="viewMode='hourly'" data-testid="ph-mode" data-mode="hourly">{{t('ph_view_time')}}</button>
       </div>
     </div>
 
-    <!-- ── Empty state with suggestions ─────────────────────── -->
-    <div v-if="!currentSpecies" class="ph-empty">
+    <div v-if="!currentSci && listLoaded" class="ph-empty">
       <div class="ph-empty-title">{{t('pheno_pick_species_title')}}</div>
       <div>{{t('pheno_pick_species_sub')}}</div>
-      <div v-if="topSpecies.length" style="margin-top:1.2rem;">
-        <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-faint);margin-bottom:.5rem;">Suggestions</div>
-        <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
-          <button v-for="sp in topSpecies" :key="sp" class="ph-suggestion-btn" @click="selectSpecies(sp)">
-            {{spName(sp, '')}}
-          </button>
-        </div>
-      </div>
     </div>
 
-    <!-- ── Hero (species info) ────────────────────────────────── -->
-    <template v-else-if="loaded">
+    <template v-else-if="data">
+      <!-- ── Species ─────────────────────────────────────────────── -->
       <div class="ph-hero">
-        <img class="ph-photo" :src="photoUrl(sciName)" :alt="currentSpecies"
-             @error="e=>e.target.src='img/robin-logo.svg'">
+        <div class="ph-photo-wrap"><bird-img :src="photoUrl(currentSci)" :alt="currentCom" blur-fill></bird-img></div>
         <div>
-          <div class="ph-title">{{spName(currentSpecies, sciName)}}</div>
-          <div class="ph-sci">{{sciName}}</div>
+          <div class="ph-title">{{spName(currentCom, currentSci)}}</div>
+          <div class="ph-sci">{{currentSci}}</div>
           <div class="ph-meta">
-            <span><strong>{{stats.total}}</strong> {{t('detections')}}</span>
-            <span v-if="stats.first_date"><strong>{{fmtDate(stats.first_date)}}</strong> → <strong>{{fmtDate(stats.last_date)}}</strong></span>
-            <span v-if="stats.activeWeeks"><strong>{{stats.activeWeeks}}</strong> {{t('pheno_active_weeks')}}</span>
+            <span><strong>{{fmtN(data.total)}}</strong> {{t('detections')}}</span>
+            <span><strong>{{data.heardWeeks}}</strong> {{t('ph_weeks_heard')}}</span>
           </div>
+          <div class="ph-status" data-testid="ph-status">{{statusText}}</div>
         </div>
       </div>
 
-      <!-- ── Weekly ribbon — one row per year (stacked) ───────── -->
-      <div class="ph-ribbon-wrap">
-        <div class="ph-ribbon-title">{{t('pheno_weekly_ribbon')}}</div>
-        <!-- Month header, offset by the year-label column width -->
-        <div class="ph-months-row">
-          <span class="ph-year-label"></span>
-          <div class="ph-months">
-            <span>Jan</span><span>Fév</span><span>Mar</span><span>Avr</span>
-            <span>Mai</span><span>Juin</span><span>Juil</span><span>Août</span>
-            <span>Sep</span><span>Oct</span><span>Nov</span><span>Déc</span>
+      <!-- ── Weekly ribbon ───────────────────────────────────────── -->
+      <div class="pb-card" data-testid="ph-ribbon">
+        <div class="pb-title">{{t('pheno_weekly_ribbon')}}</div>
+        <div class="pb-scroll" ref="scrollEl">
+          <div class="pb-grid">
+            <div class="pb-row pb-row--head">
+              <span class="pb-lab"></span>
+              <div class="pb-months"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div>
+              <span class="pb-dates">{{data.status==='seasonal' ? t('ph_arrival_departure') : ''}}</span>
+            </div>
+            <div class="pb-row pb-row--typ" data-testid="ph-typical">
+              <span class="pb-lab">{{t('ph_typical_year')}}</span>
+              <div class="pb-cells">
+                <div v-for="(c,w) in data.typical" :key="w" class="pb-c" :class="{na: !c}" :style="{background: c ? typColor(c) : null}" :title="typTip(c, w)"></div>
+              </div>
+              <span class="pb-dates"><template v-if="data.typicalArrival || data.typicalDeparture"><b>{{mmdd(data.typicalArrival)}}</b> → <b>{{mmdd(data.typicalDeparture)}}</b></template></span>
+            </div>
+            <div v-for="row in rows" :key="row.year" class="pb-row" data-testid="ph-year-row" :data-year="row.year">
+              <span class="pb-lab">{{row.year}}</span>
+              <div class="pb-cells">
+                <button v-for="(c,w) in row.weeks" :key="w" type="button" class="pb-c"
+                        :class="{na: c.state==='na', future: c.state==='future', heard: c.heard>0, now: row.year===thisYear && w===thisWeek, sel: sel && sel.year===row.year && sel.week===w}"
+                        :style="{background: cellColor(c)}" :title="cellTip(c)" :aria-label="cellTip(c)"
+                        :tabindex="c.heard>0 ? 0 : -1" :data-heard="c.heard" :data-state="c.state"
+                        @click="openWeek(row.year, w, c)">
+                  <span v-if="marks[row.year+'-'+w]" class="pb-mk" :class="{unsure: marks[row.year+'-'+w].unsure}">{{marks[row.year+'-'+w].sym}}</span>
+                  <span v-if="c.perch && hasPerch" class="pb-perch"></span>
+                </button>
+              </div>
+              <span class="pb-dates">
+                <span v-for="m in row.marks" :key="m.sym+m.date" class="pb-dm" :class="{unsure: m.unsure}">{{m.sym}}&nbsp;<b>{{shortDate(m.date)}}</b>{{m.unsure ? '?' : ''}}</span>
+              </span>
+            </div>
           </div>
         </div>
-        <div v-for="row in ribbonRows" :key="row.year" class="ph-year-row">
-          <span class="ph-year-label">{{row.year}}</span>
-          <div class="ph-ribbon">
-            <div v-for="cell in row.cells" :key="cell.week"
-                 class="ph-cell"
-                 :class="{future: cell.future, now: cell.isCurrent, 'has-data': cell.n > 0, selected: selectedYear === row.year && selectedWeek === cell.week}"
-                 :style="{background: cell.color}"
-                 :title="cell.tooltip"
-                 @click="selectCell(row.year, cell)"></div>
-          </div>
-        </div>
-        <div class="ph-ribbon-hint">{{t('pheno_week_zoom_hint')}}</div>
-        <div class="ph-legend">
-          <span v-if="viewMode==='presence'">
-            <span class="ph-legend-cell" :style="{background: 'var(--border)'}"></span> {{t('pheno_legend_absent')}}
-            &nbsp;
-            <span class="ph-legend-cell" :style="{background: 'var(--data-day)'}"></span> {{t('pheno_legend_present')}}
-          </span>
-          <span v-else-if="viewMode==='abundance'">
-            <span class="ph-legend-cell" :style="{background: 'var(--border)'}"></span> 0
-            <span class="ph-legend-cell" :style="{background: phenoColor(1)}"></span> 1-5
-            <span class="ph-legend-cell" :style="{background: phenoColor(8)}"></span> 6-20
-            <span class="ph-legend-cell" :style="{background: phenoColor(30)}"></span> 21-50
-            <span class="ph-legend-cell" :style="{background: phenoColor(80)}"></span> 50+
-          </span>
-          <span v-else-if="viewMode==='hourly'">
-            <span class="ph-legend-cell" :style="{background: 'var(--data-night)'}"></span> {{t('pheno_legend_night')}} (0-4h)
-            <span class="ph-legend-cell" :style="{background: 'var(--data-dawn)'}"></span> {{t('pheno_legend_dawn')}} (4-8h)
-            <span class="ph-legend-cell" :style="{background: 'var(--data-day)'}"></span> {{t('pheno_legend_day')}} (8-18h)
-            <span class="ph-legend-cell" :style="{background: 'var(--data-dusk)'}"></span> {{t('pheno_legend_dusk')}} (18-22h)
-          </span>
+        <div class="pb-hint">{{t('pheno_week_zoom_hint')}}</div>
+        <div class="pb-legend" data-testid="ph-legend">
+          <template v-if="viewMode==='presence'">
+            <span><span class="pb-scale"><i v-for="s in [0, 1/7, 3/7, 5/7, 1]" :key="s" class="pb-sw" :style="{background: presenceColor(s), marginRight: 0}"></i></span>{{t('ph_legend_presence')}}</span>
+          </template>
+          <template v-else-if="viewMode==='abundance'">
+            <span><span class="pb-scale"><i v-for="(l,i) in abundanceLegend" :key="i" class="pb-sw" :style="{background: l.color, marginRight: 0}"></i></span>{{abundanceLegendText}}</span>
+          </template>
+          <template v-else>
+            <span v-for="(s,i) in SLOTS" :key="s"><i class="pb-sw" :style="{background: slotColor(i)}"></i>{{t('pheno_legend_'+s)}} ({{SLOT_HOURS[i]}})</span>
+          </template>
+          <span><i class="pb-sw na"></i>{{t('ph_legend_na')}}</span>
+          <span v-if="hasPerch"><i class="pb-sw perch"></i>{{t('ph_legend_perch')}}</span>
+          <span v-if="data.status==='seasonal'">▼ {{t('ph_legend_arrival')}} · ▲ {{t('ph_legend_departure')}}</span>
         </div>
       </div>
 
-      <!-- ── Week zoom panel ─────────────────────────────────── -->
-      <div v-if="selectedWeek !== null" class="ph-week-zoom" ref="zoomEl">
+      <!-- ── Week zoom ───────────────────────────────────────────── -->
+      <div v-if="sel" class="ph-week-zoom" ref="zoomEl" data-testid="ph-week-zoom">
         <div class="ph-zoom-head">
           <div>
-            <div class="ph-zoom-title">{{t('pheno_week_title')}} {{selectedWeek}} · {{selectedYear}}</div>
-            <div v-if="weekDetails?.date_from" class="ph-zoom-dates">
-              {{fmtDate(weekDetails.date_from)}}
-              <span v-if="weekDetails.date_to !== weekDetails.date_from"> → {{fmtDate(weekDetails.date_to)}}</span>
-            </div>
+            <div class="ph-zoom-title">{{rangeLabel(sel.cell.from, sel.cell.to)}} {{sel.year}}</div>
+            <div class="ph-zoom-dates">{{detectorLabel(sel.cell)}}</div>
           </div>
-          <button class="ph-zoom-close" @click="closeWeek">✕ {{t('pheno_week_close')}}</button>
+          <button class="ph-zoom-close" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('pheno_week_close')}}</button>
         </div>
-
-        <div v-if="!weekDetails" style="text-align:center;padding:1.5rem;color:var(--text-muted);font-size:.85rem;">
-          {{t('pheno_week_loading')}}
+        <div class="ph-zoom-stats">
+          <div class="ph-zoom-stat"><div class="ph-zoom-stat-val">{{fmtN(sel.cell.n)}}</div><div class="ph-zoom-stat-lbl">{{t('detections')}}</div></div>
+          <div class="ph-zoom-stat"><div class="ph-zoom-stat-val">{{sel.cell.heard}} / {{sel.cell.rec}}</div><div class="ph-zoom-stat-lbl">{{t('ph_days_heard_recorded')}}</div></div>
+          <div class="ph-zoom-stat" v-if="zoom && zoom.first_time"><div class="ph-zoom-stat-val">{{zoom.first_time.substring(0,5)}} → {{zoom.last_time.substring(0,5)}}</div><div class="ph-zoom-stat-lbl">{{t('pheno_week_first_last')}}</div></div>
+          <div class="ph-zoom-stat" v-if="prevCell"><div class="ph-zoom-stat-val">{{prevCell.state==='ok' ? prevCell.heard + ' / ' + prevCell.rec : '–'}}</div><div class="ph-zoom-stat-lbl">{{t('ph_same_week_year', {y: sel.year - 1})}}</div></div>
         </div>
-
-        <template v-else>
-          <div class="ph-zoom-stats">
-            <div class="ph-zoom-stat">
-              <div class="ph-zoom-stat-val">{{weekDetails.n}}</div>
-              <div class="ph-zoom-stat-lbl">{{t('detections')}}</div>
-            </div>
-            <div class="ph-zoom-stat">
-              <div class="ph-zoom-stat-val">{{weekDetails.days}} / 7</div>
-              <div class="ph-zoom-stat-lbl">{{t('pheno_week_days_active')}}</div>
-            </div>
-            <div class="ph-zoom-stat" v-if="weekDetails.avg_hour != null">
-              <div class="ph-zoom-stat-val">{{weekDetails.avg_hour}}h</div>
-              <div class="ph-zoom-stat-lbl">{{t('pheno_week_avg_hour')}}</div>
-            </div>
-            <div class="ph-zoom-stat" v-if="weekDetails.first_time">
-              <div class="ph-zoom-stat-val">{{weekDetails.first_time?.substring(0,5)}} → {{weekDetails.last_time?.substring(0,5)}}</div>
-              <div class="ph-zoom-stat-lbl">{{t('pheno_week_first_last')}}</div>
-            </div>
-            <div class="ph-zoom-stat" v-if="weekPrevYearCount > 0">
-              <div class="ph-zoom-stat-val">{{weekPrevYearCount}}</div>
-              <div class="ph-zoom-stat-lbl">{{t('pheno_week_prev_year')}} {{selectedYear - 1}}</div>
-            </div>
-          </div>
-
-          <div class="ph-zoom-grid">
-            <div>
-              <div class="ph-zoom-section-title">{{t('pheno_week_hourly_dist')}}</div>
-              <div class="ph-hist">
-                <div v-for="h in 24" :key="'hb'+h" class="ph-hist-col">
-                  <div class="ph-hist-bar"
-                       :class="{empty: hourCount(h-1) === 0}"
-                       :style="{height: hourBarPct(h-1)+'%', background: hourCount(h-1) > 0 ? hourColor(h-1) : ''}"
-                       :title="(h-1)+'h : '+hourCount(h-1)"></div>
-                </div>
-              </div>
-              <div class="ph-hist-labels">
-                <span v-for="h in 24" :key="'hl'+h">{{(h-1)%4===0 ? (h-1)+'h' : ''}}</span>
+        <div v-if="!zoom" style="text-align:center;padding:1rem;color:var(--text-muted);font-size:.85rem;">{{t('pheno_week_loading')}}</div>
+        <div v-else class="ph-zoom-grid">
+          <div>
+            <div class="ph-zoom-section-title">{{t('pheno_week_hourly_dist')}}</div>
+            <div class="ph-hist">
+              <div v-for="h in 24" :key="'hb'+h" class="ph-hist-col">
+                <div class="ph-hist-bar" :class="{empty: hourCount(h-1)===0}"
+                     :style="{height: hourBarPct(h-1)+'%', background: hourCount(h-1) > 0 ? slotColor(slotOf(h-1)) : ''}"
+                     :title="(h-1)+' h : '+hourCount(h-1)"></div>
               </div>
             </div>
-
-            <div v-if="weekDetails.top?.length">
-              <div class="ph-zoom-section-title">{{t('pheno_week_top_detections')}}</div>
-              <div class="ph-top-list">
-                <div v-for="(d, i) in weekDetails.top" :key="'td'+i" class="ph-top-row">
-                  <span class="ph-top-date">{{fmtDate(d.Date)}} · {{d.Time?.substring(0,5)}}</span>
-                  <span class="ph-top-conf">{{d.conf}}%</span>
-                </div>
+            <div class="ph-hist-labels"><span v-for="h in 24" :key="'hl'+h">{{(h-1)%4===0 ? (h-1)+' h' : ''}}</span></div>
+          </div>
+          <div v-if="zoom.top.length">
+            <div class="ph-zoom-section-title">{{t('pheno_week_top_detections')}}</div>
+            <div class="ph-top-list">
+              <div v-for="(d,i) in zoom.top" :key="'td'+i" class="ph-top-row">
+                <span class="ph-top-date">{{fmtDate(d.Date)}} · {{d.Time.substring(0,5)}}</span>
+                <span>
+                  <span class="ph-top-conf">{{fmtDec(d.conf)}}&nbsp;%</span>
+                  <button v-if="d.File_Name" class="ph-top-play" :title="t('rr_listen_spectro')" @click="openSpectro(d)"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+                </span>
               </div>
             </div>
           </div>
-        </template>
-      </div>
-
-      <!-- ── Inferred phases ──────────────────────────────────── -->
-      <div v-if="phases.length" class="ph-phases">
-        <div v-for="ph in phases" :key="ph.id" class="ph-phase-card" :class="ph.kind">
-          <div class="ph-phase-label"><bird-icon :name="ph.icon" :size="14" class="ph-phase-icon" ></bird-icon>{{ph.label}}</div>
-          <div class="ph-phase-value">{{ph.value}}</div>
-          <div v-if="ph.sub" class="ph-phase-sub">{{ph.sub}}</div>
         </div>
       </div>
 
-      <!-- ── Honest disclaimer ────────────────────────────────── -->
-      <div class="ph-disclaimer">
-        ⚠ {{t('pheno_disclaimer')}}
+      <!-- ── What the weeks say ──────────────────────────────────── -->
+      <div class="ph-phases" data-testid="ph-phases">
+        <div class="ph-phase-card" :class="data.status==='seasonal' ? 'warn' : 'info'">
+          <div class="ph-phase-label"><bird-icon :name="data.status==='resident' ? 'home' : data.status==='seasonal' ? 'globe' : 'sparkles'" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_status')}}</div>
+          <div class="ph-phase-value small">{{t('ph_status_'+data.status)}}</div>
+          <div class="ph-phase-sub">{{statusSub}}</div>
+        </div>
+        <div v-if="data.status==='seasonal'" class="ph-phase-card info" data-testid="ph-arrivals">
+          <div class="ph-phase-label"><bird-icon name="plane-landing" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_arrival')}}</div>
+          <div class="ph-phase-value small">{{data.typicalArrival ? t('ph_typically', {date: longMd(data.typicalArrival)}) : '–'}}</div>
+          <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.arrival)" :key="'a'+s.label">{{s.label}}{{t('ph_season_sep')}}{{shortDate(s.arrival.date)}}{{s.arrival.unsure ? ' ?' : ''}}</div></div>
+        </div>
+        <div v-if="data.status==='seasonal'" class="ph-phase-card info">
+          <div class="ph-phase-label"><bird-icon name="plane-takeoff" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_departure')}}</div>
+          <div class="ph-phase-value small">{{data.typicalDeparture ? t('ph_typically', {date: longMd(data.typicalDeparture)}) : '–'}}</div>
+          <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.departure)" :key="'d'+s.label">{{s.label}}{{t('ph_season_sep')}}{{shortDate(s.departure.date)}}{{s.departure.unsure ? ' ?' : ''}}</div></div>
+        </div>
+        <div v-if="data.peak" class="ph-phase-card">
+          <div class="ph-phase-label"><bird-icon name="trending-up" :size="14" class="ph-phase-icon"></bird-icon>{{t('pheno_phase_peak')}}</div>
+          <div class="ph-phase-value small">{{rangeLabel(weekGeneric(data.peak.from).from, weekGeneric(data.peak.to).to)}}</div>
+          <div class="ph-phase-sub">{{t('ph_peak_sub')}}</div>
+        </div>
+        <div v-if="slotMain" class="ph-phase-card">
+          <div class="ph-phase-label"><bird-icon name="clock" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_time')}}</div>
+          <div class="ph-phase-value small">{{t('pheno_legend_'+SLOTS[slotMain.i])}} · {{slotMain.pct}}&nbsp;%</div>
+          <div class="ph-phase-sub">{{SLOTS.map((s,i) => t('pheno_legend_'+s) + ' ' + slotPct(i) + '\u00a0%').join(' · ')}}</div>
+        </div>
+        <div class="ph-phase-card info">
+          <div class="ph-phase-label"><bird-icon name="calendar" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_detections')}}</div>
+          <div class="ph-phase-value small">{{data.firstDet ? fmtDate(data.firstDet) + ' → ' + fmtDate(data.lastDet) : '–'}}</div>
+          <div class="ph-phase-sub">{{t('ph_detections_sub')}}</div>
+        </div>
       </div>
+
+      <div class="ph-disclaimer"><bird-icon name="info" :size="13"></bird-icon>{{t('ph_disclaimer')}}</div>
     </template>
 
+    <div v-else-if="failed" class="ph-empty">{{t('ph_failed')}}</div>
     <div v-else style="text-align:center;padding:2rem;color:var(--text-muted);">{{t('loading')}}…</div>
 
   </birdash-shell>
@@ -236,14 +264,10 @@
 
 <script>
 BIRDASH.ready.then(() => {
-  const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
-  const { useI18n, useSpeciesNames, registerComponents,
-          birdQuery, fmtDate, photoUrl } = BIRDASH;
+  const { createApp, ref, computed, onMounted, nextTick } = Vue;
+  const { useI18n, useSpeciesNames, registerComponents, birdQuery, fmtDate, photoUrl } = BIRDASH;
   const Q = BIRDASH_QUERIES;
 
-  // v-click-outside — closes the species dropdown when the user clicks
-  // anywhere outside the picker. Same shape as the directive used in
-  // detections.html so the behaviour is consistent across pages.
   const vClickOutside = {
     mounted(el, binding) {
       el._clickOutsideHandler = e => { if (!el.contains(e.target)) binding.value(e); };
@@ -252,409 +276,247 @@ BIRDASH.ready.then(() => {
     unmounted(el) { document.removeEventListener('click', el._clickOutsideHandler); },
   };
 
+  const SLOTS = ['night', 'dawn', 'day', 'dusk'];
+  const SLOT_HOURS = ['22–4 h', '4–8 h', '8–18 h', '18–22 h'];
+  const WEEKS = 52;
+  const pad = n => String(n).padStart(2, '0');
+  const doy = d => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(d.slice(0, 4) + '-01-01T12:00:00Z')) / 86400000) + 1;
+  const weekOf = d => Math.min(WEEKS - 1, Math.floor((doy(d) - 1) / 7));
+  const localToday = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
+
   const app = createApp({
     directives: { 'click-outside': vClickOutside },
     setup() {
-      const { t } = useI18n();
+      const { t, lang } = useI18n();
       const { spName } = useSpeciesNames();
 
-      // ── State ────────────────────────────────────────────────
-      const allSpecies     = ref([]);
-      const topSpecies = ref([]);
-      const currentSpecies = ref('');
-      const sciName        = ref('');
-      // Custom species picker (replaces the legacy datalist input that
-      // forced the user to manually clear the field before re-selecting).
-      const speciesDropdownOpen = ref(false);
-      const speciesFilter       = ref('');
-      const speciesSearchInput  = ref(null);
-      const availableYears = ref([]);
-      const selectedYear   = ref(new Date().getFullYear());
-      const viewMode       = ref('presence');
-      const loaded         = ref(false);
+      const allSpecies = ref([]), listLoaded = ref(false);
+      const currentSci = ref(''), currentCom = ref('');
+      const speciesDropdownOpen = ref(false), speciesFilter = ref(''), speciesSearchInput = ref(null);
+      const viewMode = ref('presence');
+      const data = ref(null), failed = ref(false);
+      const sel = ref(null), zoom = ref(null), zoomEl = ref(null), scrollEl = ref(null);
 
-      // Raw per-(year,week) data for the multi-year stacked ribbon.
-      const weeklyAllData = ref([]);  // [{year, week, n}]
-      const hourlyAllData = ref([]);  // [{year, week, avg_hour, dawn_n, n}]
-      // Aggregated across all years — feeds the inferred-phases panel (typical
-      // phenology) and the hero "active weeks" count.
-      const weeklyData = computed(() => {
-        const m = {};
-        for (const r of weeklyAllData.value) m[r.week] = (m[r.week] || 0) + r.n;
-        return Object.keys(m).map(w => ({ week: +w, n: m[w] })).sort((a, b) => a.week - b.week);
-      });
-      const hourlyData = computed(() => {
-        const acc = {};
-        for (const r of hourlyAllData.value) {
-          const a = acc[r.week] || (acc[r.week] = { week: r.week, sumHourN: 0, n: 0, dawn_n: 0 });
-          if (r.avg_hour != null) a.sumHourN += r.avg_hour * r.n;
-          a.n += r.n; a.dawn_n += r.dawn_n || 0;
+      const today = localToday();
+      const thisYear = Number(today.slice(0, 4)), thisWeek = weekOf(today);
+
+      const fmtN = n => (n == null ? '–' : Number(n).toLocaleString(lang.value));
+      const fmtDec = n => Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 });
+      const ms = () => t('months_short');
+      const shortDate = d => (d ? `${+d.slice(8, 10)} ${ms()[+d.slice(5, 7) - 1]}` : '–');
+      const mmdd = s => (s ? `${+s.slice(3, 5)} ${ms()[+s.slice(0, 2) - 1]}` : '–');
+      // In sentences: the month in full (lower case in French: « du 15 octobre au 25 mars »).
+      const longMd = s => {
+        if (!s) return '–';
+        const m = t('months_long')[+s.slice(0, 2) - 1];
+        return `${+s.slice(3, 5)} ${lang.value === 'fr' ? m.toLowerCase() : m}`;
+      };
+      function rangeLabel(from, to) {
+        if (!from) return '';
+        const m = ms(), [, m1, d1] = from.split('-').map(Number), [, m2, d2] = to.split('-').map(Number);
+        return m1 === m2 ? `${d1}–${d2} ${m[m1 - 1]}` : `${d1} ${m[m1 - 1]} – ${d2} ${m[m2 - 1]}`;
+      }
+      // A week in a plain (non-leap) year, for the typical year and the peak.
+      function weekGeneric(w) {
+        const f = new Date(Date.UTC(2023, 0, 1 + 7 * w));
+        const to = w === WEEKS - 1 ? new Date(Date.UTC(2023, 11, 31)) : new Date(Date.UTC(2023, 0, 7 + 7 * w));
+        const s = x => `2023-${pad(x.getUTCMonth() + 1)}-${pad(x.getUTCDate())}`;
+        return { from: s(f), to: s(to) };
+      }
+
+      // Month labels placed on the week where the month starts.
+      const monthCols = computed(() => {
+        const m = ms(), out = [];
+        for (let i = 0; i < 12; i++) {
+          const week = Math.floor((doy(`2023-${pad(i + 1)}-01`) - 1) / 7);
+          const next = i < 11 ? Math.floor((doy(`2023-${pad(i + 2)}-01`) - 1) / 7) : WEEKS;
+          out.push({ i, week, span: Math.max(1, next - week), label: m[i] });
         }
-        return Object.values(acc).map(a => ({
-          week: a.week, n: a.n, dawn_n: a.dawn_n,
-          avg_hour: a.n ? Math.round((a.sumHourN / a.n) * 10) / 10 : null,
-        })).sort((x, y) => x.week - y.week);
+        return out;
       });
-      const stats      = ref({ total: 0, first_date: null, last_date: null, activeWeeks: 0 });
 
-      // ── Week zoom state ──────────────────────────────────────
-      const selectedWeek    = ref(null);
-      const weekDetails     = ref(null);
-      const weekPrevYearCount = ref(0);
-      const zoomEl          = ref(null);
-
-      // ── Read URL param ───────────────────────────────────────
+      // ── Species list and choice ─────────────────────────────
       const url = new URL(window.location.href);
-      const initialSpecies = url.searchParams.get('species');
-
-      // ── Load species list ────────────────────────────────────
-      // Use the confidence-filtered query so species that exist in the
-      // database only at sub-threshold confidence (e.g. an "Aigrette
-      // garzette" with two 0.4 hits) don't appear in the picker — the
-      // phenology graphs filter the same way and would show empty.
+      const wantSci = url.searchParams.get('sci'), wantCom = url.searchParams.get('species');
       async function loadSpeciesList() {
         try {
           const rows = await birdQuery(...Q.speciesWithCounts());
           allSpecies.value = rows;
-          // Top 8 for the empty-state suggestions (already sorted by count).
-          topSpecies.value = rows.slice(0, 8).map(r => r.Com_Name);
-          // Open on the requested species, else on the most detected one
-          // (an empty page asking to pick a species was a dead end).
-          const match = (initialSpecies && rows.find(r => r.Com_Name === initialSpecies)) || rows[0];
-          if (match) await selectSpecies(match.Com_Name, match.Sci_Name);
-        } catch(e) { console.error('loadSpeciesList:', e); }
+          const match = (wantSci && rows.find(r => r.Sci_Name === wantSci))
+            || (wantCom && rows.find(r => r.Com_Name === wantCom || spName(r.Com_Name, r.Sci_Name) === wantCom)) || rows[0];
+          if (match) await selectSpecies(match);
+        } catch (e) { console.error('loadSpeciesList:', e); }
+        listLoaded.value = true;
       }
-
-      // ── Select a species ─────────────────────────────────────
-      async function selectSpecies(name, sci) {
-        currentSpecies.value = name;
-        sciName.value = sci || (allSpecies.value.find(s => s.Com_Name === name)?.Sci_Name || '');
-        loaded.value = false;
-
-        // Load available years
-        try {
-          const years = await birdQuery(...Q.phenologyYears(name));
-          availableYears.value = years.map(y => y.year);
-          if (availableYears.value.length && !availableYears.value.includes(selectedYear.value)) {
-            selectedYear.value = availableYears.value[0];
-          }
-        } catch(e) {}
-
-        await reloadData();
-
-        // Update URL
-        const u = new URL(window.location.href);
-        u.searchParams.set('species', name);
-        history.replaceState(null, '', u.toString());
-      }
-
-      // ── Species dropdown helpers ─────────────────────────────
-      // Filter list against the search input. We compare against BOTH
-      // the localized common name (what the user actually sees) and
-      // the scientific name, so a French user typing "moineau" finds
-      // the right rows even if Com_Name is in the database language.
+      const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const filteredSpeciesList = computed(() => {
-        const q = speciesFilter.value.trim().toLowerCase();
-        const list = allSpecies.value || [];
-        if (!q) return list;
-        return list.filter(s => {
-          const display = (spName(s.Com_Name, s.Sci_Name) || '').toLowerCase();
-          return display.includes(q)
-              || (s.Com_Name || '').toLowerCase().includes(q)
-              || (s.Sci_Name || '').toLowerCase().includes(q);
-        });
+        const q = fold(speciesFilter.value.trim());
+        if (!q) return allSpecies.value;
+        return allSpecies.value.filter(s => fold(spName(s.Com_Name, s.Sci_Name)).includes(q) || fold(s.Com_Name).includes(q) || fold(s.Sci_Name).includes(q));
       });
-
       function toggleSpeciesDropdown() {
         speciesDropdownOpen.value = !speciesDropdownOpen.value;
-        if (speciesDropdownOpen.value) {
-          // Reset the filter on open so the user always sees the full
-          // list — this is the whole point of the redesign.
-          speciesFilter.value = '';
-          // Auto-focus the search input.
-          nextTick(() => {
-            if (speciesSearchInput.value) speciesSearchInput.value.focus();
-          });
-        }
+        if (speciesDropdownOpen.value) { speciesFilter.value = ''; nextTick(() => speciesSearchInput.value && speciesSearchInput.value.focus()); }
       }
       function closeSpeciesDropdown() { speciesDropdownOpen.value = false; }
+      function pickSpecies(sp) { speciesDropdownOpen.value = false; speciesFilter.value = ''; selectSpecies(sp); }
+      function pickFirstFiltered() { const f = filteredSpeciesList.value[0]; if (f) pickSpecies(f); }
 
-      function pickSpeciesFromDropdown(sp) {
-        speciesDropdownOpen.value = false;
-        speciesFilter.value = '';
-        selectSpecies(sp.Com_Name, sp.Sci_Name);
-      }
-
-      function pickFirstFiltered() {
-        const first = filteredSpeciesList.value[0];
-        if (first) pickSpeciesFromDropdown(first);
-      }
-
-      // Concurrent triggers (species pick, year change) can race the three
-      // parallel queries below. Epoch keeps only the latest call's result.
-      let _reloadEpoch = 0;
-      async function reloadData() {
-        if (!currentSpecies.value) return;
-        const epoch = ++_reloadEpoch;
+      let _epoch = 0;
+      async function selectSpecies(sp) {
+        const epoch = ++_epoch;
+        currentSci.value = sp.Sci_Name; currentCom.value = sp.Com_Name;
+        closeWeek(); data.value = null; failed.value = false;
+        const u = new URL(window.location.href);
+        u.searchParams.set('species', sp.Com_Name); u.searchParams.set('sci', sp.Sci_Name);
+        history.replaceState(null, '', u.toString());
         try {
-          // Load every year at once (one grouped query each) so the stacked
-          // ribbon can show all years together — and all-time hero stats.
-          const [weekly, hourly, statsRow] = await Promise.all([
-            birdQuery(...Q.phenologyWeeklyAllYears(currentSpecies.value)),
-            birdQuery(...Q.phenologyHourlyAllYears(currentSpecies.value)),
-            birdQuery(...Q.phenologyFirstLastAllTime(currentSpecies.value)),
-          ]);
-          if (epoch !== _reloadEpoch) return;
-          weeklyAllData.value = weekly;
-          hourlyAllData.value = hourly;
-          const s = statsRow[0] || {};
-          stats.value = {
-            total: s.total || 0,
-            first_date: s.first_date,
-            last_date: s.last_date,
-            activeWeeks: new Set(weekly.map(w => w.week)).size,
-          };
-          loaded.value = true;
-        } catch(e) { console.error('reloadData:', e); if (epoch === _reloadEpoch) loaded.value = true; }
-      }
-
-      // ── Color scale (abundance / heatmap) ────────────────────
-      // All colors come from CSS custom properties so they re-theme automatically.
-      function phenoColor(n) {
-        if (!n || n <= 0) return 'var(--border)';
-        if (n <= 5)  return 'var(--data-abundance-0)';
-        if (n <= 20) return 'var(--data-abundance-1)';
-        if (n <= 50) return 'var(--data-abundance-2)';
-        return 'var(--data-abundance-3)';
-      }
-      function hourColor(h) {
-        if (h == null) return 'var(--border)';
-        if (h < 4)  return 'var(--data-night)';
-        if (h < 8)  return 'var(--data-dawn)';
-        if (h < 18) return 'var(--data-day)';
-        if (h < 22) return 'var(--data-dusk)';
-        return 'var(--data-night)';
-      }
-
-      // ── Build one ribbon row per year (stacked multi-year view) ──
-      // The colour scales (presence / abundance thresholds / hour-of-day) are
-      // ABSOLUTE, so cells are directly comparable from one year-row to the next
-      // — arrival/departure shifts show up as the coloured band moving left or
-      // right between rows.
-      function cellColor(n, avgHour) {
-        if (viewMode.value === 'presence') return n > 0 ? '#4caf50' : 'var(--border)';
-        if (viewMode.value === 'abundance') return phenoColor(n);
-        if (viewMode.value === 'hourly') return n > 0 ? hourColor(avgHour) : 'var(--border)';
-        return 'var(--border)';
-      }
-      const ribbonRows = computed(() => {
-        const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentWeek = isoWeekOfYear(now);
-        // Index raw data by year → week.
-        const byYear = {}, hByYear = {};
-        for (const r of weeklyAllData.value) (byYear[r.year] || (byYear[r.year] = {}))[r.week] = r.n;
-        for (const r of hourlyAllData.value) (hByYear[r.year] || (hByYear[r.year] = {}))[r.week] = r.avg_hour;
-
-        return availableYears.value.map(year => {
-          const wm = byYear[year] || {}, hm = hByYear[year] || {};
-          const isCurrentYear = parseInt(year) === currentYear;
-          const cells = [];
-          for (let w = 0; w <= 52; w++) {
-            const n = wm[w] || 0;
-            const avgHour = hm[w];
-            const future = (year > currentYear) || (isCurrentYear && w > currentWeek);
-            const isCurrent = isCurrentYear && w === currentWeek;
-            let tooltip = year + ' · Sem. ' + w;
-            if (n > 0) tooltip += ' — ' + n + ' détection' + (n > 1 ? 's' : '');
-            if (avgHour != null && viewMode.value === 'hourly') tooltip += ' · ~' + avgHour + 'h';
-            cells.push({ week: w, n, color: cellColor(n, avgHour), future, isCurrent, tooltip });
-          }
-          return { year, cells };
-        });
-      });
-
-      // ── Week zoom: select / close / fetch ────────────────────
-      // Same epoch pattern as reloadData — clicking ribbon cells fast can have
-      // an older week's details land after the user moved to another week.
-      // Click a cell in any year-row: focus that year (so the zoom queries hit
-      // the right year) then open the week zoom. Re-clicking the same cell toggles.
-      function selectCell(year, cell) {
-        if (cell.future || !cell.n) return;
-        if (selectedYear.value === year && selectedWeek.value === cell.week) {
-          closeWeek();
-          return;
-        }
-        selectedYear.value = year;
-        selectedWeek.value = null; // avoid selectWeek's same-week early return
-        selectWeek(cell);
-      }
-
-      let _weekEpoch = 0;
-      async function selectWeek(cell) {
-        if (cell.future || !cell.n) return;
-        if (selectedWeek.value === cell.week) {
-          closeWeek();
-          return;
-        }
-        const epoch = ++_weekEpoch;
-        selectedWeek.value = cell.week;
-        weekDetails.value = null;
-        weekPrevYearCount.value = 0;
-        try {
-          const [details, hourly, top, prev] = await Promise.all([
-            birdQuery(...Q.phenologyWeekDetails(currentSpecies.value, selectedYear.value, cell.week)),
-            birdQuery(...Q.phenologyWeekHourly(currentSpecies.value, selectedYear.value, cell.week)),
-            birdQuery(...Q.phenologyWeekTopDetections(currentSpecies.value, selectedYear.value, cell.week, 5)),
-            birdQuery(...Q.phenologyWeekPrevYear(currentSpecies.value, selectedYear.value, cell.week)),
-          ]);
-          if (epoch !== _weekEpoch) return;
-          weekDetails.value = {
-            ...(details[0] || {}),
-            hourly,
-            top,
-          };
-          weekPrevYearCount.value = (prev[0] && prev[0].n) || 0;
+          const qs = new URLSearchParams({ sci: sp.Sci_Name, conf: BIRD_CONFIG.defaultConfidence || 0.7 });
+          const r = await fetch(`${BIRD_CONFIG.apiUrl}/phenology?${qs}`);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const json = await r.json();
+          if (epoch !== _epoch) return;
+          if (json.com) currentCom.value = json.com;
+          data.value = json;
+          // Phones: bring the current weeks into view.
           await nextTick();
-          if (zoomEl.value) {
-            zoomEl.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }
-        } catch (e) {
-          console.error('selectWeek:', e);
-          if (epoch === _weekEpoch) weekDetails.value = { n: 0, days: 0, hourly: [], top: [] };
+          const el = scrollEl.value;
+          if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth - el.clientWidth) * (thisWeek / WEEKS);
+        } catch (e) { console.error('phenology:', e); if (epoch === _epoch) failed.value = true; }
+      }
+
+      // ── Ribbon ──────────────────────────────────────────────
+      const hasPerch = computed(() => !!(data.value && data.value.years.some(y => y.weeks.some(c => c.perch))));
+      // Arrival (▼) and departure (▲) marks by year and week, and listed by year.
+      const marks = computed(() => {
+        const m = {};
+        for (const s of (data.value ? data.value.seasons : [])) {
+          if (s.arrival) m[s.arrival.year + '-' + s.arrival.week] = { sym: '▼', unsure: s.arrival.unsure };
+          if (s.departure) m[s.departure.year + '-' + s.departure.week] = { sym: '▲', unsure: s.departure.unsure };
         }
-      }
-
-      function closeWeek() {
-        selectedWeek.value = null;
-        weekDetails.value = null;
-        weekPrevYearCount.value = 0;
-      }
-
-      function hourCount(h) {
-        if (!weekDetails.value?.hourly) return 0;
-        const row = weekDetails.value.hourly.find(r => r.h === h);
-        return row ? row.n : 0;
-      }
-      function hourBarPct(h) {
-        if (!weekDetails.value?.hourly?.length) return 0;
-        const max = Math.max(1, ...weekDetails.value.hourly.map(r => r.n));
-        const n = hourCount(h);
-        return n > 0 ? Math.max(4, (n / max) * 100) : 0;
-      }
-
-      // Reset zoom when the species changes (year now changes on cell click,
-      // which must NOT close the zoom we're about to open).
-      watch(currentSpecies, closeWeek);
-
-      function isoWeekOfYear(d) {
-        const onejan = new Date(d.getFullYear(), 0, 1);
-        return Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-      }
-
-      // ── Inferred phases (computed from observed data) ────────
-      const phases = computed(() => {
-        if (!weeklyData.value.length) return [];
-        const out = [];
-        const counts = weeklyData.value.map(w => w.n);
-        const total = counts.reduce((s, n) => s + n, 0);
-        const max = Math.max(...counts);
-        const weeks = weeklyData.value.map(w => w.week);
-        const minWeek = Math.min(...weeks);
-        const maxWeek = Math.max(...weeks);
-
-        // Active period (first to last week with any detection)
-        out.push({
-          id: 'active', kind: '', icon: 'calendar',
-          label: t('pheno_phase_active'),
-          value: 'Sem. ' + minWeek + ' → Sem. ' + maxWeek,
-          sub: weeks.length + ' / 53 ' + t('pheno_active_weeks_sub'),
-        });
-
-        // First / last observation
-        if (stats.value.first_date) {
-          out.push({
-            id: 'first', kind: 'info', icon: 'plane-landing',
-            label: t('pheno_first_obs'),
-            value: fmtDate(stats.value.first_date),
-          });
-          out.push({
-            id: 'last', kind: 'info', icon: 'plane-takeoff',
-            label: t('pheno_last_obs'),
-            value: fmtDate(stats.value.last_date),
-          });
-        }
-
-        // Peak weeks (top quartile)
-        if (max > 1) {
-          const sorted = [...counts].sort((a, b) => b - a);
-          const q1 = sorted[Math.floor(sorted.length * 0.25)] || max;
-          const peakWeeks = weeklyData.value.filter(w => w.n >= q1).map(w => w.week);
-          if (peakWeeks.length) {
-            const pk1 = Math.min(...peakWeeks);
-            const pk2 = Math.max(...peakWeeks);
-            out.push({
-              id: 'peak', kind: '', icon: 'trending-up',
-              label: t('pheno_phase_peak'),
-              value: 'Sem. ' + pk1 + ' → Sem. ' + pk2,
-              sub: peakWeeks.length + ' ' + t('pheno_peak_weeks_sub'),
-            });
+        return m;
+      });
+      const markList = computed(() => {
+        const out = {};
+        for (const s of (data.value ? data.value.seasons : [])) {
+          for (const [k, sym] of [['arrival', '▼'], ['departure', '▲']]) {
+            const x = s[k]; if (!x) continue;
+            (out[x.year] = out[x.year] || []).push({ sym, date: x.date, unsure: x.unsure });
           }
         }
-
-        // Dawn chorus dominance (>70% detections in 4-8h)
-        if (hourlyData.value.length) {
-          const dawnWeeks = hourlyData.value.filter(h => h.n > 2 && h.dawn_n / h.n > 0.7);
-          if (dawnWeeks.length >= 3) {
-            const dw = dawnWeeks.map(w => w.week);
-            out.push({
-              id: 'dawn', kind: '', icon: 'music',
-              label: t('pheno_phase_dawn_chorus'),
-              value: 'Sem. ' + Math.min(...dw) + ' → Sem. ' + Math.max(...dw),
-              sub: t('pheno_dawn_chorus_sub'),
-            });
-          }
-        }
-
-        // Continuous absence > 4 weeks → likely migrant
-        const presentSet = new Set(weeks);
-        let maxGap = 0;
-        for (let i = 1; i < 53; i++) {
-          let gap = 0;
-          while (i + gap < 53 && !presentSet.has(i + gap)) gap++;
-          if (gap > maxGap) maxGap = gap;
-          i += gap;
-        }
-        if (maxGap >= 4) {
-          out.push({
-            id: 'migrant', kind: 'warn', icon: 'globe',
-            label: t('pheno_migrant_likely'),
-            value: maxGap + ' ' + t('pheno_gap_weeks_sub'),
-            sub: t('pheno_migrant_sub'),
-          });
-        } else if (weeks.length >= 40) {
-          out.push({
-            id: 'resident', kind: 'info', icon: 'home',
-            label: t('pheno_resident_likely'),
-            value: weeks.length + ' / 53 ' + t('pheno_active_weeks_sub'),
-          });
-        }
-
         return out;
       });
+      const rows = computed(() => (data.value ? data.value.years.slice().reverse().map(y => ({
+        ...y, marks: (markList.value[y.year] || []).slice().sort((a, b) => a.date.localeCompare(b.date)),
+      })) : []));
+
+      const presenceColor = s => (s <= 0 ? 'var(--border)' : `rgba(90,158,58,${(0.32 + 0.68 * s).toFixed(2)})`);
+      const slotColor = i => ['var(--data-night)', 'var(--data-dawn)', 'var(--data-day)', 'var(--data-dusk)'][i];
+      const slotOf = h => (h < 4 || h >= 22 ? 0 : h < 8 ? 1 : h < 18 ? 2 : 3);
+      const ABUND = ['var(--data-abundance-0)', 'var(--data-abundance-1)', 'var(--data-abundance-2)', 'var(--data-abundance-3)'];
+      function abundanceLevel(perDay) {
+        const q = data.value.abundance;
+        return perDay <= q[0] ? 0 : perDay <= q[1] ? 1 : perDay <= q[2] ? 2 : 3;
+      }
+      function cellColor(c) {
+        if (c.state !== 'ok') return null;
+        if (!c.heard) return 'var(--border)';
+        if (viewMode.value === 'presence') return presenceColor(c.heard / c.rec);
+        if (viewMode.value === 'abundance') return ABUND[abundanceLevel(c.n / c.rec)];
+        const tot = c.slots.reduce((s, n) => s + n, 0) || 1;
+        const i = c.slots.indexOf(Math.max(...c.slots));
+        return `color-mix(in srgb, ${slotColor(i)} ${Math.round(40 + 60 * c.slots[i] / tot)}%, transparent)`;
+      }
+      function typColor(c) {
+        if (viewMode.value === 'abundance') return c.perDay > 0 ? ABUND[abundanceLevel(c.perDay)] : 'var(--border)';
+        return presenceColor(c.share);
+      }
+      const abundanceLegend = computed(() => ABUND.map(color => ({ color })));
+      const abundanceLegendText = computed(() => {
+        if (!data.value) return '';
+        const q = data.value.abundance.map(fmtDec);
+        return t('ph_legend_abundance', { a: q[0], b: q[1], c: q[2] });
+      });
+      const detectorLabel = c => (c.rec ? (c.perch ? t('st_kind_birdnet_perch') : t('st_kind_birdnet')) : '');
+      function cellTip(c) {
+        const r = rangeLabel(c.from, c.to) + ' ' + c.from.slice(0, 4);
+        if (c.state === 'future') return r;
+        if (c.state === 'na') return r + ' · ' + t('ph_tip_na');
+        const parts = [r, t('ph_tip_heard', { h: c.heard, r: c.rec })];
+        if (c.heard) parts.push(t(c.n === 1 ? 'ph_tip_det_one' : 'ph_tip_det', { n: fmtN(c.n) }));
+        if (hasPerch.value) parts.push(detectorLabel(c));
+        return parts.join(' · ');
+      }
+      function typTip(c, w) {
+        const g = weekGeneric(w), r = rangeLabel(g.from, g.to);
+        if (!c) return r + ' · ' + t('ph_tip_na');
+        return r + ' · ' + t('ph_tip_typical', { p: Math.round(c.share * 100), y: c.years });
+      }
+
+      const statusText = computed(() => {
+        const d = data.value; if (!d) return '';
+        if (d.status === 'seasonal' && d.gap) {
+          const a = weekGeneric(d.gap.from), b = weekGeneric(d.gap.to);
+          return t('ph_status_seasonal_text', { from: longMd(a.from.slice(5)), to: longMd(b.to.slice(5)) });
+        }
+        return t('ph_status_' + d.status + '_text');
+      });
+      const statusSub = computed(() => (data.value ? t('ph_status_sub', { n: data.value.heardWeeks }) : ''));
+      const slotTotal = computed(() => (data.value ? data.value.slots.reduce((s, n) => s + n, 0) : 0));
+      const slotPct = i => (slotTotal.value ? Math.round(data.value.slots[i] / slotTotal.value * 100) : 0);
+      const slotMain = computed(() => {
+        if (!slotTotal.value) return null;
+        const i = data.value.slots.indexOf(Math.max(...data.value.slots));
+        return { i, pct: slotPct(i) };
+      });
+
+      // ── Week zoom ───────────────────────────────────────────
+      const prevCell = computed(() => {
+        if (!sel.value || !data.value) return null;
+        const y = data.value.years.find(x => x.year === sel.value.year - 1);
+        return y ? y.weeks[sel.value.week] : null;
+      });
+      let _wEpoch = 0;
+      async function openWeek(year, week, cell) {
+        if (!cell.heard) return;
+        if (sel.value && sel.value.year === year && sel.value.week === week) { closeWeek(); return; }
+        const epoch = ++_wEpoch;
+        sel.value = { year, week, cell }; zoom.value = null;
+        try {
+          const [hourly, times, top] = await Promise.all([
+            birdQuery(...Q.phenologyRangeHourly(currentSci.value, cell.from, cell.to)),
+            birdQuery(...Q.phenologyRangeTimes(currentSci.value, cell.from, cell.to)),
+            birdQuery(...Q.phenologyRangeTop(currentSci.value, cell.from, cell.to, 5)),
+          ]);
+          if (epoch !== _wEpoch) return;
+          zoom.value = { hourly, top, ...(times[0] || {}) };
+          await nextTick();
+          if (zoomEl.value) zoomEl.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (e) { console.error('week:', e); if (epoch === _wEpoch) zoom.value = { hourly: [], top: [] }; }
+      }
+      function closeWeek() { sel.value = null; zoom.value = null; }
+      function hourCount(h) { const r = zoom.value && zoom.value.hourly.find(x => x.h === h); return r ? r.n : 0; }
+      function hourBarPct(h) {
+        if (!zoom.value || !zoom.value.hourly.length) return 0;
+        const max = Math.max(1, ...zoom.value.hourly.map(r => r.n)), n = hourCount(h);
+        return n > 0 ? Math.max(4, n / max * 100) : 0;
+      }
+      function openSpectro(d) {
+        BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: spName(d.Com_Name, d.Sci_Name), sciName: d.Sci_Name,
+          confidence: d.conf / 100, date: d.Date, time: d.Time });
+      }
 
       onMounted(loadSpeciesList);
 
       return {
-        t, spName, fmtDate, photoUrl, phenoColor, hourColor,
-        allSpecies, topSpecies, selectSpecies,
+        t, spName, fmtDate, fmtN, fmtDec, photoUrl, SLOTS, SLOT_HOURS,
+        allSpecies, listLoaded, currentSci, currentCom, viewMode, data, failed,
         speciesDropdownOpen, speciesFilter, speciesSearchInput, filteredSpeciesList,
-        toggleSpeciesDropdown, closeSpeciesDropdown, pickSpeciesFromDropdown, pickFirstFiltered,
-        currentSpecies, sciName, availableYears, selectedYear,
-        viewMode, loaded, stats, ribbonRows, phases,
-        reloadData,
-        selectedWeek, weekDetails, weekPrevYearCount, zoomEl,
-        selectWeek, selectCell, closeWeek, hourCount, hourBarPct,
+        toggleSpeciesDropdown, closeSpeciesDropdown, pickSpecies, pickFirstFiltered,
+        rows, marks, hasPerch, monthCols, thisYear, thisWeek, scrollEl,
+        cellColor, typColor, cellTip, typTip, presenceColor, slotColor, slotOf, abundanceLegend, abundanceLegendText,
+        shortDate, mmdd, longMd, rangeLabel, weekGeneric, detectorLabel, statusText, statusSub, slotMain, slotPct,
+        sel, zoom, zoomEl, prevCell, openWeek, closeWeek, hourCount, hourBarPct, openSpectro,
       };
     }
   });

@@ -1,6 +1,6 @@
 // @ts-check
-// Phenology multi-year stacked ribbon: one row per year (replaces the year
-// selector), shared absolute colour scale, click-to-zoom per (year, week).
+// Phenology ribbon: one row per year on calendar weeks, days heard over days
+// recorded, click-to-zoom per (year, week).
 const { test, expect } = require('@playwright/test');
 
 function trackErrors(page) {
@@ -10,22 +10,21 @@ function trackErrors(page) {
   return errors;
 }
 
+// The page opens on the most detected species.
 async function openFirstSpecies(page) {
   await page.goto('/birds/phenology.html', { waitUntil: 'networkidle', timeout: 45000 });
-  const sugg = page.locator('.ph-suggestion-btn').first();
-  await sugg.waitFor({ state: 'visible', timeout: 20000 });
-  await sugg.click();
-  await expect(page.locator('.ph-year-row').first()).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('[data-testid=ph-year-row]').first()).toBeVisible({ timeout: 20000 });
 }
 
 test('phenology: stacked year-rows, no year selector, no JS errors', async ({ page }) => {
   const errors = trackErrors(page);
   await openFirstSpecies(page);
 
-  // At least one year row, each carrying a 53-week ribbon.
-  const rows = await page.locator('.ph-year-row').count();
+  // At least one year row, each with its 52 weeks.
+  const rows = await page.locator('[data-testid=ph-year-row]').count();
   expect(rows).toBeGreaterThanOrEqual(1);
-  expect(await page.locator('.ph-year-row').first().locator('.ph-cell').count()).toBe(53);
+  // 52 calendar weeks (1.100.0): week 1 = 1–7 January every year.
+  expect(await page.locator('[data-testid=ph-year-row]').first().locator('.pb-c').count()).toBe(52);
 
   // The legacy year <select> is gone.
   await expect(page.locator('.ph-year-select')).toHaveCount(0);
@@ -35,8 +34,8 @@ test('phenology: stacked year-rows, no year selector, no JS errors', async ({ pa
 
 test('phenology: clicking a data cell opens the week zoom', async ({ page }) => {
   await openFirstSpecies(page);
-  const cell = page.locator('.ph-cell.has-data').first();
+  const cell = page.locator('.pb-c.heard').first();
   await cell.waitFor({ state: 'visible', timeout: 20000 });
   await cell.click();
-  await expect(page.locator('.ph-week-zoom')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('[data-testid=ph-week-zoom]')).toBeVisible({ timeout: 10000 });
 });

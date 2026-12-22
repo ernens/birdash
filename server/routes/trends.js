@@ -1,6 +1,6 @@
 'use strict';
 /**
- * GET /api/trends — the Statistics page in one call.
+ * GET /api/trends — the Statistics page in one call (and /api/phenology below).
  *
  *   ?from=YYYY-MM-DD&to=YYYY-MM-DD   the period (default: the last 12 months)
  *   &conf=0.7                         the threshold (default: the station's)
@@ -38,7 +38,40 @@ function rows(db, conf, today) {
   return past.concat(now);
 }
 
+/**
+ * GET /api/phenology?sci=&conf= — one species week by week (lib/phenology.js),
+ * against the days the station recorded and the detectors it used.
+ */
+function phenology(req, res, ctx) {
+  const { db, JSON_CT } = ctx;
+  try {
+    const qs = new URL(req.url, 'http://x').searchParams;
+    const conf = require('../lib/config').confParam(qs.get('conf'));
+    const sci = (qs.get('sci') || '').trim();
+    if (!sci || sci.length > 120) {
+      res.writeHead(400, JSON_CT);
+      res.end(JSON.stringify({ error: 'sci required' }));
+      return;
+    }
+    const today = localDateStr();
+    const idx = trends.index(rows(db, conf, today));
+    const sp = db.prepare(`
+      SELECT Date as d, CAST(SUBSTR(Time,1,2) AS INTEGER) as h, Model as m, COUNT(*) as n
+      FROM active_detections WHERE Sci_Name = ? AND Confidence >= ?
+      GROUP BY Date, h, Model`).all(sci, conf);
+    const out = require('../lib/phenology').build(idx, sp, today);
+    const known = idx.species.get(sci);
+    res.writeHead(200, JSON_CT);
+    res.end(JSON.stringify({ sci, com: known ? known.com : null, conf, changes: trends.history(idx).changes, ...out }));
+  } catch (e) {
+    console.error('[phenology]', e.message);
+    res.writeHead(500, JSON_CT);
+    res.end(JSON.stringify({ error: 'phenology failed' }));
+  }
+}
+
 function handle(req, res, pathname, ctx) {
+  if (req.method === 'GET' && pathname === '/api/phenology') { phenology(req, res, ctx); return true; }
   if (req.method !== 'GET' || pathname !== '/api/trends') return false;
   const { db, JSON_CT } = ctx;
   try {

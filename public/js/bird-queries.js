@@ -355,108 +355,31 @@
 
     // ═══════════════════════════════════════════════════════════
     //  PHENOLOGY (observed, derived from detections only)
+    //  The weekly ribbon comes from GET /api/phenology; these serve the
+    //  zoom on one week, by scientific name and date range.
     // ═══════════════════════════════════════════════════════════
 
-    /** Distinct years where the species was observed — phenology page */
-    phenologyYears(comName, c) {
+    /** Detections per hour of the day between two dates — phenology week zoom */
+    phenologyRangeHourly(sciName, from, to, c) {
       return [
-        "SELECT DISTINCT CAST(strftime('%Y', Date) AS INTEGER) as year FROM active_detections WHERE Com_Name=? AND Confidence>=? ORDER BY year DESC",
-        [comName, (c != null ? c : C())]
+        "SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Sci_Name=? AND Date>=? AND Date<=? AND Confidence>=? GROUP BY h ORDER BY h",
+        [sciName, from, to, (c != null ? c : C())]
       ];
     },
 
-    // Year filter is expressed as a half-open Date range (`Date >= 'YYYY-01-01'
-    // AND Date < '(YYYY+1)-01-01'`) instead of `strftime('%Y', Date) = ?` so the
-    // SQLite planner can pick up `idx_date_com (Date, Com_Name)` and avoid a
-    // full scan of every detection for the species. For a common species (e.g.
-    // Sylvia atricapilla with ~10k rows), this drops the cold-cache time from
-    // ~700 ms to ~30 ms on a Pi 4.
-
-    /** Weekly detection count for a given year — phenology presence/abundance modes */
-    phenologyWeekly(comName, year, c) {
-      const y = parseInt(year);
+    /** Earliest and latest time of day between two dates — phenology week zoom */
+    phenologyRangeTimes(sciName, from, to, c) {
       return [
-        "SELECT MIN(CAST(strftime('%W', Date) AS INTEGER), 52) as week, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND Confidence>=? GROUP BY week ORDER BY week",
-        [comName, y + '-01-01', (y + 1) + '-01-01', (c != null ? c : C())]
+        "SELECT MIN(Time) as first_time, MAX(Time) as last_time FROM active_detections WHERE Sci_Name=? AND Date>=? AND Date<=? AND Confidence>=?",
+        [sciName, from, to, (c != null ? c : C())]
       ];
     },
 
-    /** Average hour of detection per week — phenology hourly mode + dawn chorus inference */
-    phenologyHourlyByWeek(comName, year, c) {
-      const y = parseInt(year);
+    /** Most confident detections between two dates — phenology week zoom */
+    phenologyRangeTop(sciName, from, to, limit, c) {
       return [
-        "SELECT MIN(CAST(strftime('%W', Date) AS INTEGER), 52) as week, ROUND(AVG(CAST(SUBSTR(Time,1,2) AS REAL)),1) as avg_hour, SUM(CASE WHEN CAST(SUBSTR(Time,1,2) AS INTEGER) BETWEEN 4 AND 8 THEN 1 ELSE 0 END) as dawn_n, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND Confidence>=? GROUP BY week ORDER BY week",
-        [comName, y + '-01-01', (y + 1) + '-01-01', (c != null ? c : C())]
-      ];
-    },
-
-    /** Weekly counts grouped by year AND week — phenology multi-year stacked ribbon.
-     *  One query for the whole page (all years) instead of one per year. */
-    phenologyWeeklyAllYears(comName, c) {
-      return [
-        "SELECT CAST(strftime('%Y', Date) AS INTEGER) as year, MIN(CAST(strftime('%W', Date) AS INTEGER), 52) as week, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Confidence>=? GROUP BY year, week ORDER BY year, week",
-        [comName, (c != null ? c : C())]
-      ];
-    },
-
-    /** Avg hour + dawn share grouped by year AND week — multi-year hourly mode + phases */
-    phenologyHourlyAllYears(comName, c) {
-      return [
-        "SELECT CAST(strftime('%Y', Date) AS INTEGER) as year, MIN(CAST(strftime('%W', Date) AS INTEGER), 52) as week, ROUND(AVG(CAST(SUBSTR(Time,1,2) AS REAL)),1) as avg_hour, SUM(CASE WHEN CAST(SUBSTR(Time,1,2) AS INTEGER) BETWEEN 4 AND 8 THEN 1 ELSE 0 END) as dawn_n, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Confidence>=? GROUP BY year, week ORDER BY year, week",
-        [comName, (c != null ? c : C())]
-      ];
-    },
-
-    /** All-time first/last/total — phenology multi-year hero */
-    phenologyFirstLastAllTime(comName, c) {
-      return [
-        "SELECT MIN(Date) as first_date, MAX(Date) as last_date, COUNT(*) as total FROM active_detections WHERE Com_Name=? AND Confidence>=?",
-        [comName, (c != null ? c : C())]
-      ];
-    },
-
-    /** First and last observation dates for a year — phenology arrival/departure */
-    phenologyFirstLast(comName, year, c) {
-      const y = parseInt(year);
-      return [
-        "SELECT MIN(Date) as first_date, MAX(Date) as last_date, COUNT(*) as total FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND Confidence>=?",
-        [comName, y + '-01-01', (y + 1) + '-01-01', (c != null ? c : C())]
-      ];
-    },
-
-    /** Aggregate stats for one ISO week of a year — phenology week zoom */
-    phenologyWeekDetails(comName, year, week, c) {
-      const y = parseInt(year);
-      return [
-        "SELECT MIN(Date) as date_from, MAX(Date) as date_to, COUNT(*) as n, COUNT(DISTINCT Date) as days, MIN(Time) as first_time, MAX(Time) as last_time, ROUND(AVG(CAST(SUBSTR(Time,1,2) AS REAL)),1) as avg_hour FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND CAST(strftime('%W', Date) AS INTEGER)=? AND Confidence>=?",
-        [comName, y + '-01-01', (y + 1) + '-01-01', week, (c != null ? c : C())]
-      ];
-    },
-
-    /** Hourly histogram for one ISO week of a year — phenology week zoom */
-    phenologyWeekHourly(comName, year, week, c) {
-      const y = parseInt(year);
-      return [
-        "SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND CAST(strftime('%W', Date) AS INTEGER)=? AND Confidence>=? GROUP BY h ORDER BY h",
-        [comName, y + '-01-01', (y + 1) + '-01-01', week, (c != null ? c : C())]
-      ];
-    },
-
-    /** Top detections by confidence for one ISO week of a year — phenology week zoom */
-    phenologyWeekTopDetections(comName, year, week, limit, c) {
-      const y = parseInt(year);
-      return [
-        "SELECT Date, Time, ROUND(Confidence*100,1) as conf, File_Name, Model FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND CAST(strftime('%W', Date) AS INTEGER)=? AND Confidence>=? ORDER BY Confidence DESC LIMIT ?",
-        [comName, y + '-01-01', (y + 1) + '-01-01', week, (c != null ? c : C()), limit || 5]
-      ];
-    },
-
-    /** Same week of previous year — phenology week zoom (year-over-year) */
-    phenologyWeekPrevYear(comName, year, week, c) {
-      const y = parseInt(year) - 1;
-      return [
-        "SELECT COUNT(*) as n FROM active_detections WHERE Com_Name=? AND Date >= ? AND Date < ? AND CAST(strftime('%W', Date) AS INTEGER)=? AND Confidence>=?",
-        [comName, y + '-01-01', (y + 1) + '-01-01', week, (c != null ? c : C())]
+        "SELECT Date, Time, File_Name, Com_Name, Sci_Name, ROUND(Confidence*100,1) as conf FROM active_detections WHERE Sci_Name=? AND Date>=? AND Date<=? AND Confidence>=? ORDER BY Confidence DESC LIMIT ?",
+        [sciName, from, to, (c != null ? c : C()), limit || 5]
       ];
     },
 

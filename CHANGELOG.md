@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.100.0] — 2026-12-22
+
+### Fixed — phenology
+
+- Weeks before the station was installed and during an outage showed as absences; a species was called « migrant » on an outage (Tawny Owl, 8 weeks).
+- A single detection made a whole week « present » (Blackcap: 11 weeks with one day heard, coloured like full weeks); the first detection, often a mistake, stood for the arrival.
+- Weeks moved by up to 6 days from one year to the next (SQLite `%W`, a partial week 0); months, tooltips and colours were French or fixed; cells were 3 px wide on phones.
+- The species is followed by scientific name.
+
+### Changed — phenology
+
+- Weekly ribbon on calendar weeks (week 1 = 1–7 January): each week shows the days heard out of the days recorded, weeks not recorded are hatched, a blue line marks Perch, the current week is outlined; a typical year on top; arrivals (▼) and departures (▲) of each season on a settled presence (2 days two weeks running), dates beside each year, uncertain ones marked; seasons over the new year for winter visitors.
+- Abundance per day recorded on the species' own scale; time of day by dominant period (night, dawn, day, dusk) instead of an average hour.
+- Cards: presence (all year, part of the year with the usual gap, occasional), arrival and departure by season and typical, peak in dates, time of day, first and last detection; the week zoom compares with the same week a year before and opens the recordings.
+- Phones: the ribbon scrolls with the years kept on the left; photo on its blurred copy.
+- `GET /api/phenology`.
+
 ## [1.99.1] — 2026-12-22
 
 ### Fixed — statistics

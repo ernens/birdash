@@ -2846,7 +2846,6 @@
 
 /* ── phenology.html ──────────────────────────────────────────────────────── */
     .ph-hero { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
-    .ph-photo { width: 180px; height: 180px; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,.12); object-fit: contain; background: var(--bg-card2); flex-shrink: 0; }
     .ph-title { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
     .ph-sci { font-size: .85rem; color: var(--text-muted); font-style: italic; margin-top: .15rem; }
     .ph-meta { display: flex; gap: 1rem; margin-top: .5rem; font-size: .82rem; color: var(--text-muted); flex-wrap: wrap; }
@@ -2872,20 +2871,6 @@
       background: var(--accent); color: var(--on-accent); border-color: var(--accent);
       font-weight: 600;
     }
-    .ph-year-select {
-      padding: .35rem .55rem; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--bg-card2);
-      color: var(--text-main); font-size: .78rem;
-      font-family: inherit;
-    }
-    .ph-species-search {
-      flex: 1; min-width: 180px;
-      padding: .35rem .65rem; border-radius: 6px;
-      border: 1px solid var(--border); background: var(--bg-card2);
-      color: var(--text-main); font-size: .82rem;
-      font-family: inherit; outline: none;
-    }
-    .ph-species-search:focus { border-color: var(--accent); }
 
     /* ── Species picker (custom combobox) ──────────────────────── */
     .ph-species-picker { position: relative; flex: 1; min-width: 240px; max-width: 360px; }
@@ -2945,61 +2930,7 @@
     .ph-species-item-sci { font-size: .72rem; opacity: .55; font-style: italic; }
     .ph-species-empty { padding: 1rem; text-align: center; opacity: .55; font-size: .82rem; }
 
-    /* ── Weekly ribbon ─────────────────────────────────────────── */
-    .ph-ribbon-wrap {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-      margin-bottom: 1rem;
-    }
-    .ph-ribbon-title {
-      font-size: .68rem; text-transform: uppercase; letter-spacing: .08em;
-      color: var(--text-muted); margin-bottom: .65rem;
-    }
-    .ph-months {
-      display: grid; grid-template-columns: repeat(12, 1fr); gap: 0;
-      font-size: .68rem; color: var(--text-muted); margin-bottom: .35rem;
-      text-align: center;
-    }
-    .ph-ribbon {
-      display: grid; grid-template-columns: repeat(53, 1fr); gap: 2px;
-      position: relative;
-    }
-    .ph-cell {
-      aspect-ratio: 1;
-      background: var(--border);
-      border-radius: 2px;
-      transition: transform .15s, box-shadow .15s;
-      cursor: default;
-    }
-    .ph-cell:hover {
-      transform: scale(1.6);
-      box-shadow: 0 0 0 1px var(--accent), 0 2px 8px rgba(0,0,0,.3);
-      z-index: 5;
-    }
-    .ph-cell.future { opacity: .15; }
-    .ph-cell.now { box-shadow: 0 0 0 2px var(--accent); }
-    .ph-cell.has-data { cursor: pointer; }
-    .ph-cell.selected {
-      box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--accent);
-      transform: scale(1.4);
-      z-index: 6;
-    }
-    .ph-ribbon-hint {
-      font-size: .68rem; color: var(--text-muted);
-      margin-top: .35rem; font-style: italic;
-    }
-    /* ── Multi-year stacked ribbon: a year label column + the 53-week ribbon.
-       The month header uses the same grid so months line up over the cells. ── */
-    .ph-year-row, .ph-months-row {
-      display: grid; grid-template-columns: 2.6rem 1fr; gap: .5rem; align-items: center;
-    }
-    .ph-year-row { margin-bottom: 3px; }
-    .ph-year-label {
-      font-size: .72rem; color: var(--text-muted); text-align: right;
-      font-variant-numeric: tabular-nums; white-space: nowrap;
-    }
+    /* The weekly ribbon (.pb-*) is styled in phenology.html (1.100.0). */
 
     /* ── Week zoom panel ───────────────────────────────────────── */
     .ph-week-zoom {
@@ -3088,15 +3019,6 @@
     @media (max-width: 640px) {
       .ph-zoom-grid { grid-template-columns: 1fr; }
     }
-    .ph-legend {
-      display: flex; align-items: center; gap: .5rem;
-      margin-top: .8rem; font-size: .72rem; color: var(--text-muted);
-      flex-wrap: wrap;
-    }
-    .ph-legend-cell {
-      width: 14px; height: 14px; border-radius: 2px;
-      display: inline-block;
-    }
 
     /* ── Phases panel ──────────────────────────────────────────── */
     .ph-phases {
@@ -3142,15 +3064,6 @@
       color: var(--text-muted); font-size: .9rem;
     }
     .ph-empty-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: .5rem; }
-    .ph-suggestion-btn {
-      padding: .4rem .8rem; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg-card2);
-      color: var(--text-main); font-size: .82rem; cursor: pointer;
-      transition: border-color .15s, color .15s;
-    }
-    .ph-suggestion-btn:hover {
-      border-color: var(--accent); color: var(--accent);
-    }
 
 /* ── settings.html ───────────────────────────────────────────────────────── */
     .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }

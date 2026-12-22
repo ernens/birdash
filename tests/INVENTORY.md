@@ -560,16 +560,13 @@ suivantes :
   - Pills période « 30 j / 90 j / Saison / Année » → `compare-period` `:data-period`
 - **API au boot** : shell standard, `POST /api/query`.
 
-### 6.22 `phenology.html` — Calendrier phénologique
+### 6.22 `phenology.html` — Calendrier phénologique (1.100.0)
 
-- **Title** : `Heinsch, Belgium — Phénologie`
+- **Title** : `<station> — Phénologie`
 - **H1** : `Calendrier phénologique observé`
-- **Interactive** : 96 / 53 / 0 / 10
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Trigger picker espèce (`ph-species-trigger`) → `phenology-species-trigger`
-  - Boutons suggestions (`ph-suggestion-btn`) → `phenology-suggestion` `:data-species`
-- **API au boot** : shell standard, `POST /api/query` (lazy : pas de fetch dédié avant choix d'espèce).
+- **Adresse** : `?species=<nom commun>&sci=<nom scientifique>` (le nom scientifique l'emporte) ; sans espèce, la plus détectée.
+- **Testids spécifiques** : `ph-species`, `ph-mode` (`data-mode` = `presence|abundance|hourly`), `ph-status`, `ph-ribbon`, `ph-typical`, `ph-year-row` (`data-year`, 52 cases `.pb-c` avec `data-heard`, `data-state` = `ok|na|future`), `ph-legend`, `ph-phases`. Conditionnels : `ph-week-zoom`, `ph-arrivals` (espèce présente une partie de l'année).
+- **API au boot** : shell standard, `POST /api/query` (liste des espèces depuis `species_stats`), `GET /api/phenology?sci=&conf=` ; au clic sur une semaine, `POST /api/query` (heures, premières et dernières heures, meilleures détections, par nom scientifique et dates).
 
 ### 6.23 `settings.html` — Configuration
 

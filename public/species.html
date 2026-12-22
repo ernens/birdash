@@ -126,7 +126,7 @@
           </div>
 
           <div v-if="sp.name" class="sp-actions">
-            <a class="sp-action-card" :href="'phenology.html?species=' + encodeURIComponent(sp.name)">
+            <a class="sp-action-card" :href="'phenology.html?species=' + encodeURIComponent(sp.name) + (sp.sci ? '&sci=' + encodeURIComponent(sp.sci) : '')">
               <div class="sp-action-icon"><bird-icon name="calendar-days" :size="24"></bird-icon></div>
               <div class="sp-action-body">
                 <div class="sp-action-title">{{t('nav_phenology')}}</div>
