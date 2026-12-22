@@ -15,6 +15,7 @@ const { toEbird } = require('../lib/taxonomy-synonyms');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
 const { clipInUse } = require('../lib/clip-files');
+const { flagDetections, LABELS_FR: FLAG_LABELS } = require('../lib/flagging');
 
 // Use the centralized result cache (cleared on mutations via clearAll())
 function cached(key, ttlMs, fn) {
@@ -23,6 +24,24 @@ function cached(key, ttlMs, fn) {
   const data = fn();
   resultCache.set(key, data, ttlMs);
   return data;
+}
+
+// Days whose daily totals wait to be recomputed after a validation, one
+// per turn of the event loop so that requests keep being served.
+const _pendingDays = new Set();
+let _refreshing = false;
+function refreshDaysLater(days, dbWrite) {
+  for (const d of days) if (/^\d{4}-\d{2}-\d{2}$/.test(d || '')) _pendingDays.add(d);
+  if (_refreshing || !dbWrite) return;
+  _refreshing = true;
+  const step = () => {
+    const day = _pendingDays.values().next().value;
+    if (!day) { _refreshing = false; return; }
+    _pendingDays.delete(day);
+    try { aggregates.refreshToday(dbWrite, day); } catch (e) { console.warn('[bulk-validate] aggregates:', e.message); }
+    setImmediate(step);
+  };
+  setImmediate(step);
 }
 
 function handle(req, res, pathname, ctx) {
@@ -504,151 +523,109 @@ function handle(req, res, pathname, ctx) {
   const DETECTION_RULES_PATH = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
 
   // ── Route : GET /api/flagged-detections ─────────────────────────────────
-  // Returns detections that match flagging rules
+  // Detections that match the flagging rules (server/lib/flagging.js), with
+  // their validation. Filters: species (scientific or common name), status
+  // (unreviewed | doubtful | open = both, the default), reason (rule code),
+  // maxConf. Paging: offset, limit (≤ 2000). keys=1 returns only the keys of
+  // every match (for actions on a whole filter). `summary` counts by rule,
+  // species and group (with its three newest detections) after the species
+  // and status filters; `unreviewed` counts the whole range (menu badge).
   if (req.method === 'GET' && pathname === '/api/flagged-detections') {
     (async () => {
       try {
         const rules = readJsonFile(DETECTION_RULES_PATH) || {};
-        if (!rules.auto_flag || !rules.rules) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ flagged: [] }));
-          return;
-        }
-
         const qs = new URLSearchParams(req.url.split('?')[1] || '');
         const dateFrom = qs.get('dateFrom') || qs.get('date') || localDateStr();
         const dateTo = qs.get('dateTo') || dateFrom;
-        const limit = Math.min(parseInt(qs.get('limit') || '500'), 2000);
-
-        // Scan ALL detections in the date range — applying LIMIT here would
-        // silently drop the oldest detections of any day with >limit rows
-        // (busy spring days easily hit 4000+/day), making early-morning
-        // detections invisible to the flagging rules. We instead apply the
-        // limit after JS-side filtering so callers get up to N flagged
-        // results regardless of where in the range they fall.
-        const rows = db.prepare(`
-          SELECT Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model
-          FROM active_detections WHERE Date >= ? AND Date <= ? ORDER BY Date DESC, Time DESC
-        `).all(dateFrom, dateTo);
-
-        // Count per species per day (for isolated detection rule)
-        const speciesCounts = {};
-        for (const r of rows) {
-          const dayKey = `${r.Date}|${r.Sci_Name}`;
-          speciesCounts[dayKey] = (speciesCounts[dayKey] || 0) + 1;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateFrom) || !/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'dateFrom and dateTo must be YYYY-MM-DD' }));
+          return;
+        }
+        const limit = Math.max(1, Math.min(parseInt(qs.get('limit') || '500') || 500, 2000));
+        const offset = Math.max(0, parseInt(qs.get('offset') || '0') || 0);
+        const species = qs.get('species') || '';
+        const reason = qs.get('reason') || '';
+        const status = ['unreviewed', 'doubtful'].includes(qs.get('status')) ? qs.get('status') : 'open';
+        const maxConf = qs.has('maxConf') ? parseFloat(qs.get('maxConf')) : null;
+        if (!rules.auto_flag || !rules.rules) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ flagged: [], dateFrom, dateTo, total: 0, returned: 0, unreviewed: 0, summary: null }));
+          return;
         }
 
-        // Get existing validations for the range
-        const validations = {};
-        try {
-          const vals = birdashDb.prepare(`
-            SELECT date, time, sci_name, status FROM validations WHERE date >= ? AND date <= ?
-          `).all(dateFrom, dateTo);
-          for (const v of vals) validations[`${v.date}|${v.time}|${v.sci_name}`] = v.status;
-        } catch {}
-
-        // Phase 2: detections flagged unstable by the stability worker.
-        // Table may not exist yet on installs that never ran the migration —
-        // swallow the error so the flagging endpoint stays alive.
-        const unstableSet = new Set();
-        const stabilityByFile = new Map();
-        try {
-          const stab = db.prepare(`
-            SELECT file_name, stability_status FROM detection_stability_v1
-          `).all();
-          for (const s of stab) {
-            stabilityByFile.set(s.file_name, s.stability_status);
-            if (s.stability_status === 'unstable') unstableSet.add(s.file_name);
-          }
-        } catch {}
-
-        // Phase 1: bbox truncated flag — sourced from detection_bbox_v1.
-        // Same defensive load (table may be empty / missing on fresh installs).
-        const truncatedSet = new Set();
-        try {
-          const trunc = db.prepare(`
-            SELECT file_name FROM detection_bbox_v1 WHERE truncated = 1
-          `).all();
-          for (const t of trunc) truncatedSet.add(t.file_name);
-        } catch {}
-
-        const flagged = [];
-        const r = rules.rules;
-
-        for (const det of rows) {
-          const key = `${det.Date}|${det.Time}|${det.Sci_Name}`;
-          const existing = validations[key];
-          if (existing === 'confirmed' || existing === 'rejected') continue;
-
-          const hour = parseInt(det.Time.split(':')[0]);
-          const month = parseInt(det.Date.split('-')[1]);
-          const daySpeciesKey = `${det.Date}|${det.Sci_Name}`;
-          const reasons = [];
-
-          // Rule: nocturnal species during day
-          if (r.nocturnal_day?.enabled && r.nocturnal_day.species.includes(det.Sci_Name)) {
-            if (hour >= r.nocturnal_day.day_start_hour && hour < r.nocturnal_day.day_end_hour) {
-              reasons.push('Espece nocturne detectee de jour');
-            }
-          }
-
-          // Rule: diurnal species at night
-          if (r.diurnal_night?.enabled && r.diurnal_night.species.includes(det.Sci_Name)) {
-            if (hour >= r.diurnal_night.night_start_hour || hour < r.diurnal_night.night_end_hour) {
-              reasons.push('Espece diurne detectee de nuit');
-            }
-          }
-
-          // Rule: out of season
-          if (r.out_of_season?.enabled) {
-            const allowed = r.out_of_season.species_months[det.Sci_Name];
-            if (allowed && !allowed.includes(month)) {
-              reasons.push('Hors saison migratoire');
-            }
-          }
-
-          // Rule: isolated low confidence
-          if (r.isolated_low_confidence?.enabled) {
-            if (det.Confidence < r.isolated_low_confidence.max_confidence &&
-                (speciesCounts[daySpeciesKey] || 0) <= r.isolated_low_confidence.max_daily_count) {
-              reasons.push('Detection isolee a faible confiance');
-            }
-          }
-
-          // Rule: non-European species
-          if (r.non_european?.enabled && r.non_european.excluded_keywords) {
-            if (r.non_european.excluded_keywords.some(kw => det.Com_Name.includes(kw))) {
-              reasons.push('Espece non europeenne');
-            }
-          }
-
-          // Rule (Phase 2): unstable on recentering — confidence collapsed
-          // when the model was re-run on a window centered on the bbox peak.
-          if (r.recentering_unstable?.enabled && unstableSet.has(det.File_Name)) {
-            reasons.push(r.recentering_unstable.label || 'Detection instable au recentrage');
-          }
-
-          if (reasons.length > 0) {
-            flagged.push({
-              date: det.Date, time: det.Time,
-              sci_name: det.Sci_Name, com_name: det.Com_Name,
-              confidence: det.Confidence, file_name: det.File_Name,
-              model: det.Model,
-              reasons,
-              truncated: truncatedSet.has(det.File_Name) ? 1 : 0,
-              stability_status: stabilityByFile.get(det.File_Name) || null,
-              validation: existing || 'unreviewed',
-            });
-          }
+        // The list without validations, kept a minute (cleared by any
+        // validation through clearQueryCache).
+        let mtime = 0;
+        try { mtime = fs.statSync(DETECTION_RULES_PATH).mtimeMs; } catch {}
+        const cacheKey = `flagged:${dateFrom}:${dateTo}:${mtime}`;
+        let all = resultCache.get(cacheKey);
+        if (!all) {
+          const conf = await parseBirdnetConf();
+          const lat = parseFloat(conf.LATITUDE || conf.LAT), lon = parseFloat(conf.LONGITUDE || conf.LON);
+          all = flagDetections(db, rules, { dateFrom, dateTo, lat, lon });
+          resultCache.set(cacheKey, all, 60 * 1000);
         }
 
-        // Cap the response — callers expect ≤ limit flagged rows, but `total`
-        // exposes the true count so UI can show "showing 500 of 1247 flagged".
-        const truncated = flagged.slice(0, limit);
+        const validations = new Map();
+        try {
+          for (const v of birdashDb.prepare('SELECT date, time, sci_name, status FROM validations WHERE date >= ? AND date <= ?').all(dateFrom, dateTo)) {
+            validations.set(`${v.date}|${v.time}|${v.sci_name}`, v.status);
+          }
+        } catch {}
+        const open = [];
+        for (const d of all) {
+          const v = validations.get(`${d.date}|${d.time}|${d.sci_name}`);
+          if (v === 'confirmed' || v === 'rejected') continue;
+          open.push(Object.assign({}, d, { validation: v || 'unreviewed', reasons: d.reason_codes.map(c => FLAG_LABELS[c]) }));
+        }
+
+        // Species (scientific or common name, the Today page sends the
+        // latter) → status → counts by rule, species, group → rule →
+        // confidence.
+        const bySpecies = species ? open.filter(d => d.sci_name === species || d.com_name === species) : open;
+        const summary = { open: bySpecies.length, unreviewed: 0, doubtful: 0, reasons: {}, species: [], groups: [] };
+        for (const d of bySpecies) summary[d.validation === 'doubtful' ? 'doubtful' : 'unreviewed']++;
+        const byStatus = status === 'open' ? bySpecies : bySpecies.filter(d => d.validation === status);
+        const sp = new Map(), gr = new Map();
+        for (const d of byStatus) {
+          const s1 = sp.get(d.sci_name) || { sci_name: d.sci_name, com_name: d.com_name, count: 0 };
+          s1.count++; sp.set(d.sci_name, s1);
+          for (const c of d.reason_codes) {
+            summary.reasons[c] = (summary.reasons[c] || 0) + 1;
+            const k = d.sci_name + '|' + c;
+            const g = gr.get(k) || { sci_name: d.sci_name, com_name: d.com_name, reason: c, count: 0, min_conf: 1, max_conf: 0, first: d.date, last: d.date, samples: [] };
+            g.count++;
+            if (g.samples.length < 3) g.samples.push({ date: d.date, time: d.time, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, file_name: d.file_name }); g.min_conf = Math.min(g.min_conf, d.confidence); g.max_conf = Math.max(g.max_conf, d.confidence);
+            if (d.date < g.first) g.first = d.date;
+            if (d.date > g.last) g.last = d.date;
+            gr.set(k, g);
+          }
+        }
+        summary.species = [...sp.values()].sort((a, b) => b.count - a.count);
+        summary.groups = [...gr.values()].sort((a, b) => b.count - a.count);
+
+        let list = byStatus;
+        if (reason) list = list.filter(d => d.reason_codes.includes(reason));
+        summary.below = {};
+        for (const th of [30, 40, 50, 60, 70, 80]) summary.below[th] = list.filter(d => d.confidence < th / 100).length;
+        if (maxConf != null && !isNaN(maxConf)) list = list.filter(d => d.confidence < maxConf);
+        if (qs.get('sort') === 'conf') list = list.slice().sort((a, b) => a.confidence - b.confidence);
+
         res.writeHead(200, { 'Content-Type': 'application/json' });
+        if (qs.get('keys') === '1') {
+          res.end(JSON.stringify({
+            total: list.length,
+            keys: list.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, validation: d.validation })),
+          }));
+          return;
+        }
+        const page = list.slice(offset, offset + limit);
         res.end(JSON.stringify({
-          flagged: truncated, dateFrom, dateTo,
-          total: flagged.length, returned: truncated.length,
+          flagged: page, dateFrom, dateTo,
+          total: list.length, returned: page.length, offset,
+          unreviewed: open.filter(d => d.validation === 'unreviewed').length,
+          summary,
         }));
       } catch (e) {
         res.writeHead(500, { 'Content-Type': 'application/json' });
@@ -667,7 +644,7 @@ function handle(req, res, pathname, ctx) {
     req.on('end', () => {
       try {
         const { detections, status, notes } = JSON.parse(body);
-        if (!detections || !Array.isArray(detections) || !['confirmed', 'rejected', 'doubtful'].includes(status)) {
+        if (!detections || !Array.isArray(detections) || !['confirmed', 'rejected', 'doubtful', 'unreviewed'].includes(status)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'detections array and status required' }));
           return;
@@ -684,21 +661,23 @@ function handle(req, res, pathname, ctx) {
             updated_at = excluded.updated_at,
             notes      = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE validations.notes END
         `);
+        // 'unreviewed' removes the validation (undo on the review page).
+        const del = birdashDb.prepare('DELETE FROM validations WHERE date = ? AND time = ? AND sci_name = ?');
         const tx = birdashDb.transaction(() => {
           for (const d of detections) {
-            stmt.run(d.date, d.time, d.sci_name, status, noteVal);
+            if (status === 'unreviewed') del.run(d.date, d.time, d.sci_name);
+            else stmt.run(d.date, d.time, d.sci_name, status, noteVal);
           }
         });
         tx();
         refreshRejected();
         clearQueryCache();
-        // Recompute the days concerned so the totals follow at once.
-        const days = [...new Set(detections.map(d => d.date))].slice(0, 31);
-        for (const day of days) {
-          try { aggregates.refreshToday(dbWrite, day); } catch (e) { console.warn('[bulk-validate] aggregates:', e.message); }
-        }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, count: detections.length }));
+        // Daily totals of every day touched, after the answer and one day
+        // at a time (about 0.6 s a day on a Pi 5: a group spread over a
+        // season would otherwise hold the server for minutes).
+        refreshDaysLater(detections.map(d => d.date), dbWrite);
       } catch (e) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: e.message }));

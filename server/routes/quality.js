@@ -624,6 +624,8 @@ function handleRandomSample(req, res, db, birdashDb) {
         file_name: r.file_name,
         model: r.model,
         reasons: ['calibration_random'],
+        reason_codes: ['calibration'],
+        models: [{ model: r.model, confidence: r.confidence, file_name: r.file_name }],
         truncated: 0,
         stability_status: null,
         validation: r.validation_status || 'unreviewed',

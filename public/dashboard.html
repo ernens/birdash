@@ -461,7 +461,7 @@ BIRDASH.ready.then(() => {
         try{const today=U.localDateStr();
         const[statsR,reviewR]=await Promise.all([
           fetch(API+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sql:'SELECT COUNT(*)as total,COUNT(DISTINCT Com_Name)as species FROM active_detections WHERE Date=? AND Confidence>=?',params:[today,BIRD_CONFIG.defaultConfidence]})}),
-          fetch(API+'/flagged-detections?dateFrom='+BIRDASH_UTILS.daysAgo(6)+'&dateTo='+today+'&limit=2000'),
+          fetch(API+'/flagged-detections?dateFrom='+BIRDASH_UTILS.daysAgo(6)+'&dateTo='+today+'&limit=1'),
         ]);
         // status.value may not be loaded yet on the first tick — fall back to
         // {} so a missing analysis-status doesn't throw and zero out the KPIs.
@@ -477,7 +477,7 @@ BIRDASH.ready.then(() => {
         if(anlys.lagSecs>300){hL=t('dash_health_delayed');hS='color:#ff9800';hD=t('dash_lag')+': '+fmtLag(anlys.lagSecs);}
         else if(anlys.lagSecs>60){hL=t('dash_health_catching');hS='color:#ff9800';hD=t('dash_lag')+': '+fmtLag(anlys.lagSecs);}
         else{hL=t('dash_health_ok');hS='color:#4caf50';hD=anlys.backlog>0?(anlys.backlog+' '+t('dash_backlog')):'';}
-        const reviewUnreviewed = (review.flagged||[]).filter(d=>d.validation==='unreviewed').length;
+        const reviewUnreviewed = review.unreviewed || 0;
         kpi.value={total:nT,species:nS,review:reviewUnreviewed,healthLabel:hL,healthStyle:hS,healthDetail:hD};
         }catch(e){console.warn('[dashboard] fetchKpis failed:',e);}
       }

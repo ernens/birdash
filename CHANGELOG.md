@@ -2,6 +2,35 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.93.0] — 2026-12-22
+
+### Changed — review page
+
+- Rewritten. Two views: a list (pages of 50, filters by rule, status and species, sort by date or lowest confidence) and groups, one card per species and rule (e.g. "Magpie · day bird at night · 86") with three examples to listen to and an action on the whole group.
+- Actions on many detections show what will change before doing it (no more browser `confirm()`), and every validation can be undone for 10 seconds. The "Reject by rule" buttons are gone: rules are filters now.
+- Keyboard: ↑ ↓ (or J K) to move, Space to listen, C / D / R to confirm, mark doubtful or reject (the next detection is picked at once, the choices are saved one after the other), X to select, U to undo.
+- Selection by confidence and "Select all N" cover every page of the current filters.
+- Period, species, rule, view, status, sort and page are kept in the address.
+- The two models reporting the same second give one card (they share one validation), with both model tags.
+- Rule names translated (English, French, German, Dutch) with an explanation on hover; short coloured model names; confidence as « 52,8 % »; texts 12 to 15 px; icons with labels instead of ✓ ? ✗ ▶; compact cards on phones.
+
+### Changed — flagging rules
+
+- "Night bird by day" and "day bird at night" follow the sun when the station has coordinates: a night bird is flagged from one hour after sunrise to one hour before sunset, a day bird from one hour after sunset to one hour before sunrise (`margin_minutes`). The fixed hours flagged owls heard at 17:00 in December and missed day birds between dusk and 23:00. `"mode": "hours"` in `config/detection_rules.json` keeps the fixed hours.
+
+### Fixed — review page
+
+- With a species filter, selecting by confidence and rejecting by rule acted on every species (228 selected for 6 shown).
+- The selection bar said « {n} sélectionnées ».
+- "All" took 7 s and showed 2 000 suspects out of 5 771 without saying so. The server now reads only the rows a rule can flag and pages the list; the true total is shown.
+- Choosing dates in the custom period did nothing (wrong event name).
+- Validation recomputed the daily totals before answering, about 0.6 s per day touched on a Pi 5, holding the whole server (up to 20 s for 31 days; days after the 31st were skipped). The totals of every day touched are now recomputed after the answer, one day at a time, while other requests are served.
+
+### API
+
+- `GET /api/flagged-detections`: `offset`, `species` (scientific or common name), `reason` (rule code), `status`, `maxConf`, `sort=conf`, `keys=1`; items carry `reason_codes` and `models`; the response adds `summary` (counts by rule, species and group, with each group's three newest detections) and `unreviewed`. The menu badge, the bell and the dashboard read `unreviewed` instead of downloading 2 000 rows.
+- `POST /api/bulk-validate` accepts `status: "unreviewed"` (removes the validations: undo).
+
 ## [1.92.0] — 2026-12-22
 
 ### Fixed — clips

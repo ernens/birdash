@@ -30,7 +30,7 @@ Modern bird detection dashboard and engine for Raspberry Pi 5. Standalone dual-m
     <td align="center"><sub><b>Weather</b><br>leaderboards · heatmap · search</sub></td>
     <td align="center"><sub><b>Species</b><br>history + weather profile</sub></td>
     <td align="center"><sub><b>Recordings</b><br>library + best per species</sub></td>
-    <td align="center"><sub><b>Review</b><br>auto-flagged + bulk actions</sub></td>
+    <td align="center"><sub><b>Review</b><br>auto-flagged, by group or one by one</sub></td>
   </tr>
 </table>
 
@@ -181,7 +181,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/calendar-days.svg" width="16" align="top" alt=""> **Calendar** — monthly grid with per-day species count, detection count, activity heatmap, new species badges (★) and rare species badges (◆). Click a cell with badges to see a popover with species photos and names. Click any day to open the detail view
 - <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Timeline** — full-page interactive timeline with drag-to-zoom, unified bird density slider (0-100%), SVG sunrise/sunset/moon icons, type filter badges with blink highlight, confidence-mapped vertical layout
 - <img src="docs/icons/list.svg" width="16" align="top" alt=""> **Detections** — full filterable table with favorites, new species filter, per-detection delete, CSV/eBird export
-- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Review** — auto-flagged detections with spectro modal, bulk confirm/reject/delete with preview, purge rejected
+- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Review** — auto-flagged detections by group or one by one, keyboard triage, undo, spectro modal; rejected ones go to Purge
 
 **Species**
 - <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Species cards with photos (iNaturalist + Wikipedia), IUCN status, favorites (SQLite-backed), personal notes (per-species and per-detection), phenology calendar (12-month dot map), year-over-year monthly comparison, chart PNG export, Web Share API
@@ -211,10 +211,11 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/sparkles.svg" width="16" align="top" alt=""> **7-step hardware-aware modal** — auto-triggered on fresh install (no setup flag, lat/lon=0). Detects Pi model, RAM, sound cards, disks, internet via `/api/setup/hardware-profile` and proposes adapted defaults. Steps: Welcome (with detected hardware preview) → Location → Audio source (USB-recommended badge) → Model (Single/Dual based on hardware) → Pre-filters (privacy + dog) → Integrations (BirdWeather, Apprise) → Recap. **Applies config to disk without restarting any service** — ongoing detections never interrupted, user restarts the engine when ready. Re-runnable any time from Settings → Station → "Launch wizard". Auto-skipped after first successful completion via `config/setup-completed.json`. Available in 4 languages.
 
 ### Detection Review
-- <img src="docs/icons/search.svg" width="16" align="top" alt=""> **Auto-flagging** — nocturnal birds by day, out-of-season migrants, low confidence isolates, non-European species
-- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Bulk actions** — confirm/reject/delete by rule, per-selection, or purge all rejected
+- <img src="docs/icons/search.svg" width="16" align="top" alt=""> **Auto-flagging** — night birds by day and day birds at night (by sunrise and sunset), out-of-season migrants, isolated low-confidence detections, non-European species, detections unstable when recentred
+- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Groups** — one card per species and rule (e.g. "Magpie · day bird at night · 86"), with examples to listen to, then confirm or reject the whole group after a preview
+- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Fast triage** — keyboard (↑ ↓, Space to listen, C / D / R), filters by rule, status and species, selection by confidence across pages, undo for 10 seconds
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> Full spectrogram modal with gain/highpass/lowpass filters and loop selection for manual verification
-- <img src="docs/icons/trash-2.svg" width="16" align="top" alt=""> **Permanent deletion** — preview modal listing what will be deleted (DB + audio files), with result report
+- <img src="docs/icons/trash-2.svg" width="16" align="top" alt=""> Rejected detections are deleted from the Purge page (trash kept 90 days)
 
 ### Audio Configuration
 - <img src="docs/icons/mic.svg" width="16" align="top" alt=""> Microphone chosen in one click, with its volume, shared between recording and live listening

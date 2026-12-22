@@ -1535,9 +1535,9 @@
         const today = U.localDateStr();
         const weekAgo = U.daysAgo(6); // last 7 days, matching review.html default
         // Review queue (same date range + limit as review.html)
-        sharedJson(`/flagged-detections?dateFrom=${weekAgo}&dateTo=${today}&limit=2000`)
+        sharedJson(`/flagged-detections?dateFrom=${weekAgo}&dateTo=${today}&limit=1`)
           .then(d => {
-            const unreviewed = ((d && d.flagged) || []).filter(f => f.validation === 'unreviewed').length;
+            const unreviewed = (d && d.unreviewed) || 0;
             if (unreviewed > 0) {
               items.push({
                 icon: 'check-circle',
@@ -1872,10 +1872,10 @@
       // Review badge count
       const reviewCount = ref(0);
       function refreshReviewCount(e) {
-        sharedJson(`/flagged-detections?dateFrom=${U.daysAgo(6)}&dateTo=${U.localDateStr()}&limit=2000`, { fresh: !!e })
+        sharedJson(`/flagged-detections?dateFrom=${U.daysAgo(6)}&dateTo=${U.localDateStr()}&limit=1`, { fresh: !!e })
           .then(d => {
             if (!d) return;
-            reviewCount.value = (d.flagged || []).filter(f => f.validation === 'unreviewed').length;
+            reviewCount.value = d.unreviewed || 0;
           }).catch(() => {});
       }
       refreshReviewCount();

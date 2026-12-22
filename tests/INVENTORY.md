@@ -434,8 +434,8 @@ suivantes :
 - **Title** : `Heinsch, Belgium — À valider`
 - **H1** : `À valider`
 - **Interactive** : 494 / 71 / 43 / 10
-- **Testids spécifiques** : `review-action-confirm`, `review-action-doubtful`, `review-action-reject`, `review-confidence-filter`, `review-list`, `review-reject-by-reason`, `review-row`, `review-row-play`, `review-row-spectro`, `review-select-all`, `review-select-row`, `review-show-more`. Conditionnels (rendus quand un filtre est actif ou la bulk bar visible) : `filter-period-{1d|7d|30d|90d|all}`, `review-bulk-bar`, `review-bulk-{confirm|doubtful|reject}`, `review-species-filter-banner`, `review-clear-species-filter`, `review-go-purge`.
-- **Critical missing testids** : couverture déjà très bonne. À surveiller : que `review-bulk-bar` apparaisse bien quand ≥ 1 sélection — sinon poser `review-bulk-bar-placeholder`.
+- **Testids spécifiques** (1.93.0) : `review-toolbar`, `review-counts`, `review-unreviewed`, `review-view-{list|groups}`, `review-status`, `review-sort`, `review-hide-done`, `review-keys-btn`, `review-reason-all`, `review-reason` (`data-reason` = code de règle), `review-selbar`, `review-select-all`, `review-select-filter`, `review-confidence-filter`, `review-range`, `review-list`, `review-row`, `review-select-row`, `review-row-play`, `review-row-spectro`, `review-action-{confirm|doubtful|reject}`, `review-pager`, `review-{prev|next}`, `review-groups`, `review-group` (`data-sci`, `data-reason`), `review-group-{see|confirm|doubtful|reject}`, `review-sample-play`. Conditionnels : `review-bulk-bar`, `review-bulk-{confirm|doubtful|reject}`, `review-ask`, `review-ask-{cancel|go}`, `review-undo`, `review-undo-btn`, `review-keys`, `review-species-filter-banner`, `review-clear-species-filter`, `review-go-purge`, `review-empty`.
+- **Notes** : pas de `confirm()` du navigateur ; les actions de masse passent par `review-ask` (aperçu) puis `review-undo` (10 s).
 - **API au boot** : `GET /api/weather/range?from=&to=`, shell standard, `POST /api/query`.
 - **Notes** : Pas de polling automatique. Note du commit `b73b7da` (mai 2026) : la modal de suppression locale n'existe plus — la suppression se fait via `purge.html`.
 
