@@ -2380,5 +2380,7 @@
   "volume": "Volume",
   "spectro_mode": "Source du spectrogramme",
   "spectro_err_stream": "Le flux du micro ne répond pas. Vérifiez que l'enregistrement tourne, puis réessayez.",
-  "spectro_err_play": "Lecture impossible : {msg}"
+  "spectro_err_play": "Lecture impossible : {msg}",
+  "spectro_window": "Fenêtre",
+  "spectro_window_tip": "Durée affichée. Une détection n'est connue que 15 à 55 s après le chant : plus la fenêtre est large, plus son étiquette reste longtemps à l'écran."
 }

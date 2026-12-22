@@ -20,15 +20,25 @@ test('frequency rows follow the chosen max frequency and the real sample rate', 
   assert.doesNotMatch(script, /hsl\(280/, 'no second, BirdNET-Pi style renderer');
 });
 
-test('the picture scrolls with the clock over a 60 s window; the axis shows real times', () => {
-  assert.match(script, /const WINDOW_S {2}= 60;/);
+test('the picture scrolls with the clock over 1, 2 or 5 minutes (2 by default); the axis shows real times', () => {
+  assert.match(script, /const WINDOW_OPTIONS = \[60, 120, 300\];/);
+  assert.match(script, /WINDOW_OPTIONS\.includes\(v\) \? v : 120/);
+  assert.match(script, /\(nowX\.value - LEFT_AXIS\) \/ windowS\.value/);
   assert.match(script, /_acc \+= dt \* pps\.value;/);
-  assert.match(script, /label: hms\(new Date\(tms\)\)/);
+  assert.match(script, /hms\(new Date\(tms\)\)/);
   assert.doesNotMatch(html, /'-60s'/);
 });
 
+test('smooth scroll: a ring of 1-pixel columns, shifted by the fraction of a pixel; time moves every frame', () => {
+  assert.match(script, /_offCtx\.putImageData\(_col, _head, 0\);/);
+  assert.match(script, /const dx = nowX\.value - _offW - _acc;/);
+  assert.match(script, /blit\(\);\s*nowMs\.value = Date\.now\(\);/);
+  assert.doesNotMatch(script, /copyWithin/, 'no whole-picture copy per column');
+});
+
 test('labels at the detection time, looked up over 2 minutes, at the threshold', () => {
-  assert.match(script, /const LOOKBACK_S = 120;/);
+  assert.match(script, /const LOOKBACK_MIN_S = 120;/);
+  assert.match(script, /Math\.max\(LOOKBACK_MIN_S, windowS\.value\)/);
   assert.match(script, /for \(const r of rows\) addDet\(r, atOf\(r\)\);/);
   assert.match(script, /Confidence>=\? ORDER BY Time LIMIT 300/);
   assert.match(script, /x: xAt\(l\.at\)/);

@@ -2380,5 +2380,7 @@
   "volume": "Volume",
   "spectro_mode": "Bron van het spectrogram",
   "spectro_err_stream": "De microfoonstream reageert niet. Controleer of de opname loopt en probeer opnieuw.",
-  "spectro_err_play": "Afspelen mislukt: {msg}"
+  "spectro_err_play": "Afspelen mislukt: {msg}",
+  "spectro_window": "Venster",
+  "spectro_window_tip": "Getoonde tijdsduur. Een detectie is pas 15 tot 55 s na de roep bekend: hoe breder het venster, hoe langer het label in beeld blijft."
 }

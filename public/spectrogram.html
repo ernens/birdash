@@ -132,6 +132,13 @@
         </div>
         <div class="toolbar-sep"></div>
         <div class="toolbar-group">
+          <label :title="t('spectro_window_tip')">{{t('spectro_window')}}</label>
+          <div class="stb-pills" data-testid="sp-window">
+            <button v-for="w in windowOptions" :key="w" class="stb-pill" :class="{'stb-pill-active': windowS===w}" @click="setWindow(w)" :title="t('spectro_window_tip')">{{w/60}} min</button>
+          </div>
+        </div>
+        <div class="toolbar-sep"></div>
+        <div class="toolbar-group">
           <label><bird-icon name="volume-2" :size="16"></bird-icon></label>
           <input type="range" min="0" max="1" step="0.05" v-model.number="volume" :aria-label="t('volume')" style="width:60px;accent-color:var(--accent);" @input="applyGain">
         </div>
@@ -175,7 +182,7 @@
           <span class="colorbar-label">{{t('colorbar_min')}}</span>
         </div>
       </div>
-      <!-- Axe du temps : heures réelles ; la fenêtre fait WINDOW_S secondes -->
+      <!-- Axe du temps : heures réelles ; la fenêtre fait windowS secondes -->
       <div class="sp-taxis" data-testid="sp-taxis">
         <span v-for="tk in timeTicks" :key="'t'+tk.t" :style="{left: tk.x+'px'}">{{tk.label}}</span>
       </div>
@@ -233,15 +240,18 @@ function colorFor(name) {
 
 // ── Display geometry ─────────────────────────────────────────────────────────
 // The picture scrolls with the clock, not with the screen's refresh rate: the
-// plot always shows the last WINDOW_S seconds, whatever the screen.
+// plot always shows the last windowS seconds (1, 2 or 5 minutes), whatever
+// the screen. A detection is known 14 to 55 s after the call: the wider the
+// window, the longer its label stays on screen (2 min: visible about 85 s).
 const FFT_SIZE  = 2048;
-const WINDOW_S  = 60;
+const WINDOW_OPTIONS = [60, 120, 300];
+const LS_WINDOW = 'birdash_spectro_window_s';
 const LEFT_AXIS = 34;     // frequency axis overlay
 const RIGHT_PAD = 20;     // colour bar
 const TIME_AXIS = 18;     // time axis overlay at the bottom
 // Detections reach the database 14 to 55 s after the call (45 s recordings,
-// then analysis): look back further than the window to catch them all.
-const LOOKBACK_S = 120;
+// then analysis): look back at least 2 minutes to catch them all.
+const LOOKBACK_MIN_S = 120;
 
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, fmtConf, localDateStr, buildAudioUrl,
@@ -277,6 +287,15 @@ const app = createApp({
     const waitingForClips = ref(false);
     const labels      = ref([]);       // { id, at (ms, this browser's clock), name, conf, color }
     const nowMs       = ref(Date.now());
+    const windowOptions = WINDOW_OPTIONS;
+    const windowS = ref((() => { try { const v = Number(localStorage.getItem(LS_WINDOW)); return WINDOW_OPTIONS.includes(v) ? v : 120; } catch { return 120; } })());
+    function setWindow(w) {
+      if (!WINDOW_OPTIONS.includes(w) || w === windowS.value) return;
+      windowS.value = w;
+      try { localStorage.setItem(LS_WINDOW, String(w)); } catch { /* private mode */ }
+      // The picture already drawn belongs to the old scale: start it again.
+      if (status.value === 'live') initCanvas();
+    }
 
     // Filters: the same steps as every other player (BIRDASH.SPECTRO_FILTER_STEPS).
     const steps = BIRDASH.SPECTRO_FILTER_STEPS;
@@ -298,7 +317,7 @@ const app = createApp({
     const W = ref(800), H = ref(400);
     const plotH = computed(() => Math.max(50, H.value - TIME_AXIS));
     const nowX  = computed(() => W.value - RIGHT_PAD);
-    const pps   = computed(() => (nowX.value - LEFT_AXIS) / WINDOW_S);   // pixels per second
+    const pps   = computed(() => (nowX.value - LEFT_AXIS) / windowS.value);   // pixels per second
     const xAt = ms => nowX.value - (nowMs.value - ms) / 1000 * pps.value;
 
     const freqTicks = computed(() => {
@@ -308,10 +327,11 @@ const app = createApp({
         .filter(k => k.y >= 8 && k.y <= plotH.value - 14);
     });
     const timeTicks = computed(() => {
-      const out = [], step = 10000;
-      for (let tms = Math.floor(nowMs.value / step) * step; tms > nowMs.value - WINDOW_S * 1000; tms -= step) {
+      const out = [], step = { 60: 10000, 120: 20000, 300: 60000 }[windowS.value] || 20000;
+      for (let tms = Math.floor(nowMs.value / step) * step; tms > nowMs.value - windowS.value * 1000; tms -= step) {
         const x = xAt(tms);
-        if (x > LEFT_AXIS + 24 && x < nowX.value - 24) out.push({ t: tms, x, label: hms(new Date(tms)) });
+        if (x > LEFT_AXIS + 24 && x < nowX.value - 24)
+          out.push({ t: tms, x, label: windowS.value >= 300 ? hms(new Date(tms)).slice(0, 5) : hms(new Date(tms)) });
       }
       return out;
     });
@@ -347,7 +367,14 @@ const app = createApp({
     }
 
     // ── Canvas ────────────────────────────────────────────────────
-    let _img = null, _buf = null, _rowBin = null, _rafId = null, _lastFrame = 0, _acc = 0;
+    // The picture is kept in an off-screen ring of 1-pixel columns: each new
+    // column is written once (a few hundred bytes), and every screen frame
+    // copies the ring onto the visible canvas shifted by the fraction of a
+    // pixel elapsed since the last column. The scroll is smooth at any speed,
+    // and no frame rewrites the whole picture.
+    const BG = '#03070a';
+    let _off = null, _offCtx = null, _offW = 0, _head = 0, _col = null;
+    let _rowBin = null, _rafId = null, _lastFrame = 0, _acc = 0;
     let _dynFloor = -90, _dynCeil = -20;
     function initCanvas() {
       if (!mainCanvas.value || !canvasWrap.value) return;
@@ -357,12 +384,42 @@ const app = createApp({
       mainCanvas.value.width = W.value;
       mainCanvas.value.height = H.value;
       const c = mainCanvas.value.getContext('2d');
-      c.fillStyle = '#03070a';
+      c.fillStyle = BG;
       c.fillRect(0, 0, W.value, H.value);
-      _img = c.getImageData(0, 0, W.value, H.value);
-      _buf = _img.data;
+      _offW = Math.max(1, nowX.value);
+      _off = document.createElement('canvas');
+      _off.width = _offW; _off.height = plotH.value;
+      _offCtx = _off.getContext('2d');
+      _offCtx.fillStyle = BG;
+      _offCtx.fillRect(0, 0, _offW, plotH.value);
+      _col = _offCtx.createImageData(1, plotH.value);
+      _head = 0; _acc = 0;
       _rowBin = null;
       drawColorbar();
+    }
+    function writeColumn(freq, dark) {
+      const d = _col.data, rng = Math.max(1, _dynCeil - _dynFloor);
+      for (let py = 0; py < _rowBin.length; py++) {
+        const pi = py * 4;
+        if (dark) { d[pi] = 3; d[pi + 1] = 7; d[pi + 2] = 10; }
+        else {
+          const v = Math.max(0, Math.min(1, (freq[_rowBin[py]] - _dynFloor) / rng));
+          const ci = Math.floor(v * 255) * 3;
+          d[pi] = COLOR_LUT[ci]; d[pi + 1] = COLOR_LUT[ci + 1]; d[pi + 2] = COLOR_LUT[ci + 2];
+        }
+        d[pi + 3] = 255;
+      }
+      _offCtx.putImageData(_col, _head, 0);
+      _head = (_head + 1) % _offW;
+    }
+    // Oldest column (at _head) on the left, newest just before "now".
+    function blit() {
+      const c = mainCanvas.value.getContext('2d'), h = plotH.value;
+      const dx = nowX.value - _offW - _acc;
+      c.fillStyle = BG;
+      c.fillRect(0, 0, nowX.value, h);
+      if (_offW - _head > 0) c.drawImage(_off, _head, 0, _offW - _head, h, dx, 0, _offW - _head, h);
+      if (_head > 0) c.drawImage(_off, 0, 0, _head, h, dx + (_offW - _head), 0, _head, h);
     }
     function drawColorbar() {
       if (!colorbarCanvas.value) return;
@@ -392,42 +449,26 @@ const app = createApp({
       _lastFrame = performance.now(); _acc = 0;
       function frame(now) {
         _rafId = requestAnimationFrame(frame);
-        if (!_analyser || !_buf) return;
+        if (!_analyser || !_off) return;
         const dt = Math.min(5, (now - _lastFrame) / 1000);   // seconds since last frame
         _lastFrame = now;
         _acc += dt * pps.value;
         let n = Math.floor(_acc);
-        if (n < 1) return;
-        _acc -= n;
-        if (!_rowBin) _rowBin = rowBins(freq.length);
-        _analyser.getFloatFrequencyData(freq);
-        // Slowly adapting colour range, in dB
-        let lo = 0, hi = -200;
-        for (let i = 0; i < _rowBin.length; i++) { const v = freq[_rowBin[i]]; if (isFinite(v)) { if (v > hi) hi = v; if (v < lo) lo = v; } }
-        if (hi > lo) { _dynFloor = _dynFloor * 0.99 + lo * 0.01; _dynCeil = _dynCeil * 0.99 + hi * 0.01; }
-        const rng = Math.max(1, _dynCeil - _dynFloor);
-        const Wd = W.value, plot = _rowBin.length, nx = nowX.value;
-        n = Math.min(n, nx - 1);
-        // Shift the plot (not the colour bar strip) n pixels to the left…
-        for (let py = 0; py < plot; py++) {
-          const row = py * Wd * 4;
-          _buf.copyWithin(row, row + n * 4, row + nx * 4);
+        if (n >= 1) {
+          _acc -= n;
+          if (!_rowBin || _rowBin.length !== plotH.value) _rowBin = rowBins(freq.length);
+          _analyser.getFloatFrequencyData(freq);
+          // Slowly adapting colour range, in dB
+          let lo = 0, hi = -200;
+          for (let i = 0; i < _rowBin.length; i++) { const v = freq[_rowBin[i]]; if (isFinite(v)) { if (v > hi) hi = v; if (v < lo) lo = v; } }
+          if (hi > lo) { _dynFloor = _dynFloor * 0.99 + lo * 0.01; _dynCeil = _dynCeil * 0.99 + hi * 0.01; }
+          // After a pause (hidden tab), the missed seconds stay dark: time
+          // on the axis stays true.
+          n = Math.min(n, _offW);
+          for (let i = 0; i < n; i++) writeColumn(freq, i < n - 2);
         }
-        // …and draw the new columns at "now". After a pause (hidden tab),
-        // the missed seconds stay dark: time on the axis stays true.
-        for (let cx = nx - n; cx < nx; cx++) {
-          const fresh = cx >= nx - 2;
-          for (let py = 0; py < plot; py++) {
-            const pi = (py * Wd + cx) * 4;
-            if (fresh) {
-              const v = Math.max(0, Math.min(1, (freq[_rowBin[py]] - _dynFloor) / rng));
-              const ci = Math.floor(v * 255) * 3;
-              _buf[pi] = COLOR_LUT[ci]; _buf[pi + 1] = COLOR_LUT[ci + 1]; _buf[pi + 2] = COLOR_LUT[ci + 2];
-            } else { _buf[pi] = 3; _buf[pi + 1] = 7; _buf[pi + 2] = 10; }
-            _buf[pi + 3] = 255;
-          }
-        }
-        mainCanvas.value.getContext('2d').putImageData(_img, 0, 0);
+        blit();
+        nowMs.value = Date.now();          // labels and time axis move with the picture
       }
       _rafId = requestAnimationFrame(frame);
     }
@@ -545,7 +586,7 @@ const app = createApp({
       nowPlaying.value = { name: t('spectro_live'), conf: '', time: '', color: '#4caf50' };
       const poll = async () => {
         try {
-          const rows = await detectionsSince(Date.now() - LOOKBACK_S * 1000);
+          const rows = await detectionsSince(Date.now() - Math.max(LOOKBACK_MIN_S, windowS.value) * 1000);
           for (const r of rows) addDet(r, atOf(r));
           _lastPoll = Date.now();
         } catch { /* next round */ }
@@ -651,7 +692,7 @@ const app = createApp({
     onMounted(() => {
       tickClock();
       _clockTimer = setInterval(tickClock, 1000);
-      _tickTimer = setInterval(() => { nowMs.value = Date.now(); }, 100);   // moves labels and the time axis
+      _tickTimer = setInterval(() => { if (status.value !== 'live') nowMs.value = Date.now(); }, 100);   // the render loop moves time while live
       window.addEventListener('resize', onResize);
       document.addEventListener('keydown', onKeydown);
       nextTick(initCanvas);
@@ -664,7 +705,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, status, liveMode, errorMsg, maxHz, maxHzOptions, volume, clockStr, nowPlaying,
+      lang, t, status, liveMode, errorMsg, maxHz, maxHzOptions, volume, clockStr, nowPlaying, windowS, windowOptions, setWindow,
       mainCanvas, canvasWrap, colorbarCanvas, feedDets, detCount, lastPollAge, clipProgress, waitingForClips,
       visibleLabels, freqTicks, timeTicks, plotH, nowX,
       cleanMode, cleanStrength, processingClean, gainDb, highpassHz, lowpassHz, playbackSpeed,

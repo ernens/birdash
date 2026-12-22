@@ -2380,5 +2380,7 @@
   "volume": "Volume",
   "spectro_mode": "Spectrogram source",
   "spectro_err_stream": "The microphone stream is not responding. Check that recording is running, then try again.",
-  "spectro_err_play": "Playback failed: {msg}"
+  "spectro_err_play": "Playback failed: {msg}",
+  "spectro_window": "Window",
+  "spectro_window_tip": "Time shown. A detection is known only 15 to 55 s after the call: the wider the window, the longer its label stays on screen."
 }

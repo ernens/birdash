@@ -2,6 +2,13 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.88.1] — 2026-12-22
+
+### Changed — live spectrogram
+
+- Window of 1, 2 or 5 minutes, remembered; 2 minutes by default. A detection is known 15 to 55 s after the call, so with 1 minute its label stayed on screen about 20 s: on a morning with 40 detections an hour, a label was visible 22 % of the time; 57 % with 2 minutes, 88 % with 5.
+- Smooth scrolling: the picture is kept as a ring of 1-pixel columns and drawn shifted by the fraction of a pixel elapsed, instead of jumping one pixel every two or three frames and rewriting the whole picture (about 5 MB) at each step. Labels and the time axis now move at every frame, with the picture.
+
 ## [1.88.0] — 2026-12-22
 
 ### Fixed — live spectrogram

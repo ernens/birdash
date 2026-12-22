@@ -2380,5 +2380,7 @@
   "volume": "Lautstärke",
   "spectro_mode": "Quelle des Spektrogramms",
   "spectro_err_stream": "Der Mikrofon-Stream antwortet nicht. Prüfen Sie, ob die Aufnahme läuft, und versuchen Sie es erneut.",
-  "spectro_err_play": "Wiedergabe nicht möglich: {msg}"
+  "spectro_err_play": "Wiedergabe nicht möglich: {msg}",
+  "spectro_window": "Fenster",
+  "spectro_window_tip": "Angezeigte Zeitspanne. Eine Erkennung ist erst 15 bis 55 s nach dem Ruf bekannt: je breiter das Fenster, desto länger bleibt ihr Etikett sichtbar."
 }
