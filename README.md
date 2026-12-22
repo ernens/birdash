@@ -184,7 +184,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Review** — auto-flagged detections by group or one by one, keyboard triage, undo, spectro modal; rejected ones go to Purge
 
 **Species**
-- <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Species cards with photos (iNaturalist + Wikipedia), IUCN status, favorites (SQLite-backed), personal notes (per-species and per-detection), phenology calendar (12-month dot map), year-over-year monthly comparison, chart PNG export, Web Share API
+- <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Species cards with photos (iNaturalist + Wikipedia), length, wingspan and weight (Wikidata), IUCN status, favorites (SQLite-backed), personal notes (per-species and per-detection), best recordings to listen to, month × hour activity grid, monthly presence for every year, all at the station's confidence threshold, chart PNG export, Web Share API
 - <img src="docs/icons/star.svg" width="16" align="top" alt=""> **Favorites** — dedicated page with KPIs, search, sort; heart toggle on all species lists
 - <img src="docs/icons/gem.svg" width="16" align="top" alt=""> **Rarities** — full-width clickable KPI cards, filterable table (seen once / new this year), detailed species list with photos and confidence badges
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Recordings** — unified audio library with two tabs: "Library" (all recordings, sortable/filterable) and "Best" (top recordings grouped by species)

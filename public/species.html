@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Espèces</title>
+  <title>BirdStation</title>
   <meta property="og:title" content="BirdStation — Species">
   <meta property="og:description" content="Bird detection dashboard">
   <meta property="og:type" content="website">
@@ -27,498 +27,304 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="species" :title="t('nav_species')">
+  <div class="sp-page">
 
     <!-- Skeleton loading -->
-    <div v-if="mode==='loading'" style="padding:1.5rem;">
-      <div style="display:flex;gap:1.5rem;">
-        <div class="skeleton" style="width:340px;height:280px;border-radius:10px;flex-shrink:0;"></div>
-        <div style="flex:1;">
-          <div class="skeleton skeleton-title" style="width:50%;"></div>
-          <div class="skeleton skeleton-text" style="width:35%;"></div>
-          <div class="skeleton-grid" style="margin-top:1rem;">
-            <div class="skeleton skeleton-kpi"></div>
-            <div class="skeleton skeleton-kpi"></div>
-            <div class="skeleton skeleton-kpi"></div>
-            <div class="skeleton skeleton-kpi"></div>
-          </div>
-          <div class="skeleton skeleton-text" style="width:90%;margin-top:1.2rem;"></div>
-          <div class="skeleton skeleton-text" style="width:75%;"></div>
-          <div class="skeleton skeleton-text" style="width:80%;"></div>
+    <div v-if="mode==='loading'" class="sp-skeleton">
+      <div class="sp-skel-info">
+        <div class="skeleton skeleton-title" style="width:50%;"></div>
+        <div class="skeleton skeleton-text" style="width:35%;"></div>
+        <div class="skeleton-grid" style="margin-top:1rem;">
+          <div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div>
+          <div class="skeleton skeleton-kpi"></div><div class="skeleton skeleton-kpi"></div>
         </div>
       </div>
-      <div style="display:flex;gap:1rem;margin-top:1.5rem;">
-        <div class="skeleton skeleton-chart" style="flex:1;"></div>
-        <div class="skeleton skeleton-chart" style="flex:1;"></div>
-      </div>
+      <div class="skeleton sp-skel-photo"></div>
     </div>
 
-    <!-- Fiche espèce -->
     <div v-if="mode==='detail' || mode==='picker'">
 
-      <!-- Back button -->
-      <div style="margin-bottom:.6rem;">
-        <a href="javascript:history.back()" class="sp-back-link">
-          <span class="sp-back-link-arrow">←</span> {{t('nav_detections')}}
+      <div class="sp-topbar">
+        <a :href="backHref" class="sp-back-link" @click="goBack" data-testid="species-back">
+          <bird-icon name="arrow-left" :size="15"></bird-icon> {{t('sp_back')}}
         </a>
       </div>
 
-      <!-- ── Hero : Photo carousel + infos ──────────────────────── -->
+      <!-- ── Hero: info first on phones, photos beside on wide screens ── -->
       <div class="sp-hero">
-
-        <!-- Carousel photos -->
-        <div class="sp-carousel" v-swipe="{ left: nextPhoto, right: prevPhoto }">
-          <div class="sp-carousel-main">
-            <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="sp.name"
-                 class="sp-carousel-img"></bird-img>
-            <div v-else-if="photosLoading" class="sp-carousel-placeholder">
-              <div class="spinner"><div></div><div></div><div></div></div>
-            </div>
-            <div v-else class="sp-carousel-placeholder"><bird-icon name="bird" :size="16" ></bird-icon></div>
-            <!-- Navigation arrows -->
-            <button v-if="photos.length>1" class="sp-arrow sp-arrow-l" @click="prevPhoto">‹</button>
-            <button v-if="photos.length>1" class="sp-arrow sp-arrow-r" @click="nextPhoto">›</button>
-            <!-- Counter -->
-            <div v-if="photos.length>1" class="sp-photo-counter">
-              {{photoIdx+1}} / {{photos.length}}
-            </div>
-            <!-- Attribution -->
-            <div v-if="photos.length" style="display:flex;gap:.3rem;justify-content:center;margin:.3rem 0 .2rem;">
-              <!-- Photo management lives here, and only here: "use" makes this
-                   photo the species' photo on every page, "hide" removes it for good. -->
-              <template v-if="photos[photoIdx]?.orig">
-                <button class="sp-photo-btn" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="star" :size="12"></bird-icon> {{t('photo_set_preferred')}}</button>
-                <button class="sp-photo-btn sp-photo-btn--danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="12"></bird-icon> {{t('photo_ban')}}</button>
-              </template>
-              <span v-if="photoMsg" class="sp-photo-msg">{{photoMsg}}</span>
-            </div>
-            <div v-if="photos[photoIdx]?.attr" class="sp-photo-attr">
-              {{photos[photoIdx].attr}}
-            </div>
-          </div>
-          <!-- Thumbnails (+ bouton vidéo intégré) -->
-          <div v-if="photos.length>1 || videos.length" class="sp-thumbs">
-            <template v-if="photos.length>1">
-              <div v-for="(p,i) in photos" :key="i" class="sp-thumb" :class="{active:i===photoIdx}"
-                   @click="photoIdx=i">
-                <img :src="p.url + (p.url.includes('/api/photo') ? (p.url.includes('?') ? '&' : '?') + 'w=160' : '')" :alt="'photo '+(i+1)" loading="lazy">
-              </div>
-            </template>
-            <button v-if="videos.length" class="sp-video-thumb" @click="videoModalOpen = true"
-                    :title="t('sp_videos')">
-              <span class="sp-video-thumb-icon">▶</span>
-              <span class="sp-video-thumb-count">{{Math.min(videos.length, 4)}}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Info panel -->
         <div class="sp-info-panel" v-swipe="{ left: nextSpecies, right: prevSpecies }"
-             data-testid="species-detail-header"
-             :data-species="sp.name"
-             :data-sci="sp.sci">
-          <!-- Title + inline species picker -->
+             data-testid="species-detail-header" :data-species="sp.name" :data-sci="sp.sci">
           <div class="sp-title-row">
             <h1 class="sp-title" data-testid="species-detail-title">{{spName(sp.name, sp.sci)}}</h1>
-            <div class="sp-picker-inline" v-if="speciesList.length" style="display:flex;align-items:center;gap:.3rem;">
-              <button class="date-nav-btn" @click="prevSpecies" :disabled="!hasPrevSpecies" title="←" style="width:26px;height:26px;font-size:.8rem;" data-testid="species-prev">←</button>
-              <select class="bird-select sp-picker-select" v-model="pickerVal" @change="onPickerChange" data-testid="species-picker">
-                <option v-for="s in speciesList" :key="s.com" :value="s.com">{{spName(s.com, s.sci)}}</option>
-              </select>
-              <button class="date-nav-btn" @click="nextSpecies" :disabled="!hasNextSpecies" title="→" style="width:26px;height:26px;font-size:.8rem;" data-testid="species-next">→</button>
-            </div>
-            <button class="date-nav-btn" @click="onToggleFav" :title="isFav ? t('fav_remove') : t('fav_add')"
-                    style="width:30px;height:30px;font-size:1.1rem;margin-left:.3rem;"
+            <button class="sp-icon-btn sp-fav" :class="{on: isFav}" @click="onToggleFav"
+                    :title="isFav ? t('fav_remove') : t('fav_add')" :aria-label="isFav ? t('fav_remove') : t('fav_add')" :aria-pressed="isFav"
                     data-testid="species-favorite">
-              {{isFav ? '★' : '☆'}}
+              <bird-icon name="star" :size="18"></bird-icon>
             </button>
           </div>
           <div class="sp-sci">{{sp.sci}}</div>
-
-          <!-- Taxonomy + Conservation -->
-          <div class="sp-meta-badges">
-            <span v-if="speciesInfo.order" class="sp-taxo-badge" style="cursor:pointer;"
-                  @click="navigateTo('detections.html',{order:speciesInfo.order})">{{speciesInfo.order}}</span>
-            <span v-if="speciesInfo.family" class="sp-taxo-badge" style="cursor:pointer;"
-                  @click="navigateTo('detections.html',{family:speciesInfo.family})">
-              {{speciesInfo.familyCom || speciesInfo.family}}
-              <span v-if="speciesInfo.familyCom" style="font-size:.68rem;opacity:.7;"> ({{speciesInfo.family}})</span>
-            </span>
-            <span v-if="speciesInfo.size" class="sp-taxo-badge"><bird-icon name="ruler" :size="14" ></bird-icon> {{speciesInfo.size}}</span>
-            <span v-if="speciesInfo.wingspan" class="sp-taxo-badge"><bird-icon name="bird" :size="14" ></bird-icon> {{speciesInfo.wingspan}}</span>
-            <span v-if="conservation" class="sp-conservation" :class="'cons-'+conservationClass">
-              {{conservation}}
-            </span>
+          <div class="sp-picker-inline" v-if="sortedSpecies.length">
+            <button class="sp-icon-btn" @click="prevSpecies" :disabled="!hasPrevSpecies" :aria-label="t('sp_prev')" :title="t('sp_prev') + ' (←)'" data-testid="species-prev">
+              <bird-icon name="chevron-left" :size="16"></bird-icon>
+            </button>
+            <select class="bird-select sp-picker-select" v-model="pickerVal" @change="onPickerChange" data-testid="species-picker" :aria-label="t('nav_species')">
+              <option v-if="pickerVal && !sortedSpecies.some(s => s.com === pickerVal)" :value="pickerVal">{{spName(sp.name || pickerVal, sp.sci)}}</option>
+              <option v-for="s in sortedSpecies" :key="s.com" :value="s.com">{{s.label}}</option>
+            </select>
+            <button class="sp-icon-btn" @click="nextSpecies" :disabled="!hasNextSpecies" :aria-label="t('sp_next')" :title="t('sp_next') + ' (→)'" data-testid="species-next">
+              <bird-icon name="chevron-right" :size="16"></bird-icon>
+            </button>
           </div>
 
-          <!-- KPIs grid -->
-          <div class="sp-kpis">
+          <div class="sp-meta-badges">
+            <a v-if="speciesInfo.order" class="sp-taxo-badge" :href="'detections.html?order=' + encodeURIComponent(speciesInfo.order)">{{speciesInfo.order}}</a>
+            <a v-if="speciesInfo.family" class="sp-taxo-badge" :href="'detections.html?family=' + encodeURIComponent(speciesInfo.family)">
+              {{speciesInfo.familyCom || speciesInfo.family}}<span v-if="speciesInfo.familyCom" class="sp-faint"> ({{speciesInfo.family}})</span>
+            </a>
+            <span v-if="speciesInfo.size" class="sp-taxo-badge" data-testid="species-size"><bird-icon name="ruler" :size="14"></bird-icon> {{t('sp_size', {v: fmtMeasure(speciesInfo.size)})}}</span>
+            <span v-if="speciesInfo.wingspan" class="sp-taxo-badge" data-testid="species-wingspan"><bird-icon name="bird" :size="14"></bird-icon> {{t('sp_wingspan', {v: fmtMeasure(speciesInfo.wingspan)})}}</span>
+            <span v-if="speciesInfo.weight" class="sp-taxo-badge" data-testid="species-weight"><bird-icon name="scale" :size="14"></bird-icon> {{t('sp_weight', {v: fmtMeasure(speciesInfo.weight)})}}</span>
+            <span v-if="conservation" class="sp-conservation" :class="'cons-' + conservationClass">{{conservation}}</span>
+          </div>
+
+          <div v-if="sp.total" class="sp-kpis" data-testid="species-kpis">
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value">{{sp.total ? sp.total.toLocaleString() : '—'}}</div>
+              <div class="kpi-value">{{fmtN(sp.total)}}</div>
               <div class="kpi-label">{{t('total_detections')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value amber">{{sp.maxConf ? sp.maxConf+'%' : '—'}}</div>
+              <div class="kpi-value amber">{{fmtPct(sp.maxConf)}}</div>
               <div class="kpi-label">{{t('max_confidence')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value" style="color:var(--accent);">{{sp.avgConf ? sp.avgConf+'%' : '—'}}</div>
+              <div class="kpi-value" style="color:var(--accent);">{{fmtPct(sp.avgConf)}}</div>
               <div class="kpi-label">{{t('avg_conf_short')}}</div>
             </div>
-            <a class="kpi-card sp-kpi" :class="{'kpi-card--link': sp.first}" :title="t('first_detection')"
-               :href="sp.first ? 'calendar.html?species=' + encodeURIComponent(sp.name) + '&date=' + encodeURIComponent(sp.first) : null">
+            <a class="kpi-card sp-kpi kpi-card--link" :title="t('first_detection')" :href="'calendar.html?date=' + sp.first">
               <div class="kpi-value muted">{{fmtDate(sp.first)}}</div>
               <div class="kpi-label">{{t('first_detection')}}</div>
             </a>
-            <a class="kpi-card sp-kpi" :class="{'kpi-card--link': sp.last}" :title="t('last_seen')"
-               :href="sp.last ? 'calendar.html?species=' + encodeURIComponent(sp.name) + '&date=' + encodeURIComponent(sp.last) : null">
+            <a class="kpi-card sp-kpi kpi-card--link" :title="t('last_seen')" :href="'calendar.html?date=' + sp.last">
               <div class="kpi-value muted">{{fmtDate(sp.last)}}</div>
               <div class="kpi-label">{{t('last_seen')}}</div>
             </a>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value muted">{{sp.daysDetected || '—'}}</div>
+              <div class="kpi-value muted">{{fmtN(sp.daysDetected)}}</div>
               <div class="kpi-label">{{t('days_detected')}}</div>
             </div>
           </div>
+          <p v-if="sp.total && sp.below" class="sp-note" data-testid="species-below">{{t('sp_below_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
+          <p v-if="!sp.total && sp.below" class="sp-note sp-note-warn" data-testid="species-none-at-threshold">{{t('sp_none_at_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
 
-          <!-- Description (from Wikipedia) -->
-          <div v-if="wikiSummary" style="margin-top:.75rem;padding:.7rem .85rem;line-height:1.6;color:var(--text-main);font-size:.85rem;max-height:9rem;overflow-y:auto;background:var(--bg-card2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;">
-            {{wikiSummary}}
-          </div>
+          <div v-if="wikiSummary" class="sp-summary">{{wikiSummary}}</div>
 
-          <!-- External links (compact) -->
-          <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem;align-items:center;">
-            <a v-for="l in extLinks" :key="l.label" class="ext-link" :href="l.url" target="_blank" rel="noopener noreferrer"
-               :title="l.label" style="font-size:.75rem;padding:.2rem .5rem;">
-              {{l.icon}} {{l.label}}
+          <div class="sp-links">
+            <a v-for="l in extLinks" :key="l.label" class="ext-link" :href="l.url" target="_blank" rel="noopener noreferrer">
+              <bird-icon :name="l.icon" :size="14"></bird-icon> {{l.label}}
             </a>
-            <button class="ext-link" @click="shareSpecies" style="border:none;cursor:pointer;background:var(--bg-card);font-size:.75rem;padding:.2rem .5rem;">
-              🔗 {{t('share')}}
-            </button>
+            <button class="ext-link" @click="shareSpecies"><bird-icon name="link" :size="14"></bird-icon> {{t('share')}}</button>
           </div>
 
-          <!-- ── Action cards: deep tools ─────────────────────────── -->
           <div v-if="sp.name" class="sp-actions">
-            <a class="sp-action-card" :href="'phenology.html?species='+encodeURIComponent(sp.name)">
-              <div class="sp-action-icon"><bird-icon name="calendar-days" :size="24" ></bird-icon></div>
+            <a class="sp-action-card" :href="'phenology.html?species=' + encodeURIComponent(sp.name)">
+              <div class="sp-action-icon"><bird-icon name="calendar-days" :size="24"></bird-icon></div>
               <div class="sp-action-body">
                 <div class="sp-action-title">{{t('nav_phenology')}}</div>
                 <div class="sp-action-sub">{{t('sp_action_pheno_sub')}}</div>
               </div>
-              <div class="sp-action-arrow">→</div>
+              <bird-icon name="chevron-right" :size="18"></bird-icon>
             </a>
-            <a class="sp-action-card" :href="'analyses.html?species='+encodeURIComponent(sp.name)">
-              <div class="sp-action-icon"><bird-icon name="microscope" :size="24" ></bird-icon></div>
+            <a class="sp-action-card" :href="'analyses.html?species=' + encodeURIComponent(sp.name)">
+              <div class="sp-action-icon"><bird-icon name="microscope" :size="24"></bird-icon></div>
               <div class="sp-action-body">
                 <div class="sp-action-title">{{t('analyze_deep')}}</div>
                 <div class="sp-action-sub">{{t('sp_action_analyses_sub')}}</div>
               </div>
-              <div class="sp-action-arrow">→</div>
+              <bird-icon name="chevron-right" :size="18"></bird-icon>
             </a>
           </div>
         </div>
-      </div>
 
-      <!-- ── Personal notes ─────────────────────────────────────── -->
-      <div class="card">
-        <div class="card-title"><bird-icon name="file-text" :size="14" ></bird-icon> {{t('personal_notes')}}</div>
-        <textarea v-model="personalNote" @blur="savePersonalNote"
-                  :placeholder="t('personal_notes')+'...'"
-                  class="sp-personal-note"></textarea>
-        <div v-if="noteSaving" style="font-size:.72rem;opacity:.6;margin-top:.25rem;">…</div>
-        <div v-if="noteError" style="font-size:.75rem;color:var(--warning);margin-top:.25rem;">⚠ {{noteError}}</div>
-      </div>
-
-      <!-- ── Graphiques : hiérarchie analytique ───────────────────
-           Premier rôle : activité par heure (la question naturaliste #1).
-           Extension naturelle : heatmap jour×heure (même variable, enrichie).
-           Seconds rôles : présence mensuelle, activité 30j, distribution
-           de confiance — utiles mais pas centraux. -->
-      <div class="card">
-        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-          {{t('activity_by_hour')}}
-          <button class="dl-btn" @click="exportChart(canvasHourly, sp.name+'-hourly')" title="PNG" aria-label="Export PNG">⤓</button>
+        <!-- Photos -->
+        <div class="sp-carousel" v-swipe="{ left: nextPhoto, right: prevPhoto }">
+          <div class="sp-carousel-main">
+            <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img"></bird-img>
+            <div v-else-if="photosLoading" class="sp-carousel-placeholder"><div class="spinner"></div></div>
+            <div v-else class="sp-carousel-placeholder"><bird-icon name="bird" :size="32"></bird-icon></div>
+            <button v-if="photos.length>1" class="sp-arrow sp-arrow-l" @click="prevPhoto" :aria-label="t('sp_photo_prev')"><bird-icon name="chevron-left" :size="20"></bird-icon></button>
+            <button v-if="photos.length>1" class="sp-arrow sp-arrow-r" @click="nextPhoto" :aria-label="t('sp_photo_next')"><bird-icon name="chevron-right" :size="20"></bird-icon></button>
+            <div v-if="photos.length>1" class="sp-photo-counter">{{photoIdx+1}} / {{photos.length}}</div>
+            <div v-if="photos[photoIdx]?.attr" class="sp-photo-attr">{{photos[photoIdx].attr}}</div>
+          </div>
+          <!-- Photo management lives here, and only here: "use" makes this
+               photo the species' photo on every page, "hide" removes it for good. -->
+          <div v-if="photos[photoIdx]?.orig" class="sp-photo-tools">
+            <button class="sp-photo-btn" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="star" :size="13"></bird-icon> {{t('photo_set_preferred')}}</button>
+            <button class="sp-photo-btn sp-photo-btn--danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="13"></bird-icon> {{t('photo_ban')}}</button>
+            <span v-if="photoMsg" class="sp-photo-msg">{{photoMsg}}</span>
+          </div>
+          <div v-if="photos.length>1 || videos.length" class="sp-thumbs">
+            <template v-if="photos.length>1">
+              <button v-for="(p,i) in photos" :key="i" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-label="'photo ' + (i+1)">
+                <img :src="p.url + (p.url.includes('/api/photo') ? (p.url.includes('?') ? '&' : '?') + 'w=160' : '')" alt="" loading="lazy">
+              </button>
+            </template>
+            <button v-if="videos.length" class="sp-video-thumb" @click="videoModalOpen = true" :title="t('sp_videos')" :aria-label="t('sp_videos')">
+              <bird-icon name="play" :size="20"></bird-icon>
+              <span class="sp-video-thumb-count">{{Math.min(videos.length, 4)}}</span>
+            </button>
+          </div>
         </div>
-        <div class="chart-wrap-hero"><canvas ref="canvasHourly"></canvas></div>
       </div>
 
-      <!-- Heatmap : extension naturelle de l'activité par heure -->
-      <div class="card">
-        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-          {{t('activity_month_hour')}}
-          <button class="dl-btn" @click="exportChart(canvasDayHour, sp.name+'-heatmap')" title="PNG" aria-label="Export PNG">⤓</button>
+      <template v-if="sp.total">
+      <!-- ── Best recordings and latest ones ───────────────────── -->
+      <div class="sp-two">
+        <div class="card" data-testid="species-best">
+          <div class="card-title"><bird-icon name="award" :size="14"></bird-icon> {{t('sp_best')}}</div>
+          <p class="sp-card-sub">{{t('sp_best_sub')}}</p>
+          <div v-if="!best.length" class="hint-empty">{{t('no_data')}}</div>
+          <div v-for="d in best" :key="'b' + detKey(d)" class="sp-det" data-testid="species-best-row">
+            <button class="sp-icon-btn" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-best-play">
+              <bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon>
+            </button>
+            <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
+            <span class="sp-spacer"></span>
+            <span :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
+            <span class="sp-det-conf" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
+            <button class="sp-icon-btn" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
+          </div>
         </div>
-        <div class="chart-wrap"><canvas ref="canvasDayHour"></canvas></div>
+
+        <div class="card" data-testid="species-recent">
+          <div class="sp-card-head">
+            <div class="card-title"><bird-icon name="clock" :size="14"></bird-icon> {{t('recent_detections')}}</div>
+            <a :href="'purge.html?species=' + encodeURIComponent(sp.name)" class="sp-small-link" :title="t('del_manage')">
+              <bird-icon name="trash-2" :size="14"></bird-icon> {{t('del_manage_purge')}}
+            </a>
+          </div>
+          <div v-if="!feed.length" class="hint-empty">{{t('no_data')}}</div>
+          <div v-for="d in feed" :key="detKey(d)" class="sp-det-wrap" data-testid="species-detection-row" :data-date="d.Date" :data-time="d.Time">
+            <div class="sp-det">
+              <button v-if="d.File_Name" class="sp-icon-btn" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-detection-play">
+                <bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon>
+              </button>
+              <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
+              <weather-chip :date="d.Date" :time="d.Time"></weather-chip>
+              <span class="sp-spacer"></span>
+              <span :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
+              <span class="sp-det-conf" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
+              <button v-if="d.File_Name" class="sp-icon-btn" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
+              <button class="sp-icon-btn" :class="{on: detNoteMap[d.Date+'T'+d.Time]}" @click="toggleDetNote(d)" :title="t('personal_notes')" :aria-label="t('personal_notes')"><bird-icon name="file-text" :size="15"></bird-icon></button>
+            </div>
+            <div v-if="editingDetNote === d.Date+'T'+d.Time" class="sp-det-note">
+              <textarea v-model="detNoteText" @blur="saveDetNote(d)" rows="2" :placeholder="t('personal_notes') + '…'"></textarea>
+              <div v-if="detNoteMap[d.Date+'T'+d.Time]" style="text-align:right;margin-top:.2rem;">
+                <button class="btn-reject" style="font-size:.8rem;padding:.15rem .5rem;" @click="deleteDetNote(d)">{{t('gallery_delete')}}</button>
+              </div>
+            </div>
+          </div>
+          <a :href="'detections.html?sp=' + encodeURIComponent(sp.name)" class="btn btn-secondary sp-more">{{t('nav_detections')}} <bird-icon name="chevron-right" :size="14"></bird-icon></a>
+        </div>
       </div>
 
-      <!-- Seconds rôles : grille compacte 3 colonnes -->
-      <div class="grid-3">
+      <!-- ── Activity ───────────────────────────────────────────── -->
+      <div class="card">
+        <div class="sp-card-head">
+          <div class="card-title">{{t('activity_by_hour')}}</div>
+          <button class="sp-icon-btn" @click="exportChart(canvasHourly, sp.name+'-hourly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
+        </div>
+        <div class="chart-wrap-hero sp-hourly"><canvas ref="canvasHourly"></canvas></div>
+      </div>
+
+      <div class="card" data-testid="species-month-hour">
+        <div class="card-title">{{t('activity_month_hour')}}</div>
+        <div class="sp-grid-wrap">
+          <table class="sp-mh">
+            <thead><tr><th></th><th v-for="h in 24" :key="h" class="sp-mh-h">{{(h-1) % 3 === 0 ? String(h-1).padStart(2,'0') : ''}}</th></tr></thead>
+            <tbody>
+              <tr v-for="(row, m) in monthHour.rows" :key="m">
+                <th class="sp-mh-m">{{monthsShort[m]}}</th>
+                <td v-for="(n, h) in row" :key="h" :style="{background: n ? cellColor(n) : ''}"
+                    :title="t('sp_month_hour_tip', {month: monthsShort[m], hour: String(h).padStart(2,'0'), n: fmtN(n)})"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-3 sp-grid3">
         <div class="card">
-          <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-            {{t('monthly_presence')}}
-            <button class="dl-btn" @click="exportChart(canvasMonthly, sp.name+'-monthly')" title="PNG" aria-label="Export PNG">⤓</button>
+          <div class="sp-card-head">
+            <div class="card-title">{{t('monthly_presence')}}</div>
+            <button class="sp-icon-btn" @click="exportChart(canvasMonthly, sp.name+'-monthly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvasMonthly"></canvas></div>
+          <p v-if="perchNote" class="sp-card-sub" data-testid="species-perch-note">{{perchNote}}</p>
         </div>
         <div class="card">
-          <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-            {{t('activity_30d')}}
-            <button class="dl-btn" @click="exportChart(canvas30d, sp.name+'-30d')" title="PNG" aria-label="Export PNG">⤓</button>
+          <div class="sp-card-head">
+            <div class="card-title">{{t('activity_30d')}}</div>
+            <button class="sp-icon-btn" @click="exportChart(canvas30d, sp.name+'-30d')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvas30d"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-            {{t('conf_distribution')}}
-            <button class="dl-btn" @click="exportChart(canvasConf, sp.name+'-confidence')" title="PNG" aria-label="Export PNG">⤓</button>
+          <div class="sp-card-head">
+            <div class="card-title">{{t('conf_distribution')}}</div>
+            <button class="sp-icon-btn" @click="exportChart(canvasConf, sp.name+'-confidence')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvasConf"></canvas></div>
+          <p class="sp-card-sub">{{t('sp_conf_note', {th: thPct})}}</p>
         </div>
       </div>
 
-      <!-- ── Profil météo (phase C) ─────────────────────────────── -->
+      <!-- ── Weather profile ────────────────────────────────────── -->
       <div v-if="weatherProfile && weatherProfile.stats && weatherProfile.stats.total > 0" class="card">
-        <div class="card-title">
-          <bird-icon name="cloud-sun" :size="14"></bird-icon>
-          {{t('weather_profile_title')}}
+        <div class="card-title"><bird-icon name="cloud-sun" :size="14"></bird-icon> {{t('weather_profile_title')}}</div>
+        <div class="sp-wp-kpis">
+          <div class="kpi-card"><div class="kpi-value">{{fmtDec(weatherProfile.stats.avg_temp)}} °C</div><div class="kpi-label">{{t('weather_profile_avg_temp')}}</div></div>
+          <div class="kpi-card"><div class="kpi-value" style="font-size:1rem;">{{fmtDec(weatherProfile.stats.min_temp)}} … {{fmtDec(weatherProfile.stats.max_temp)}} °C</div><div class="kpi-label">{{t('weather_profile_temp_range')}}</div></div>
+          <div class="kpi-card"><div class="kpi-value">{{fmtN(Math.round(weatherProfile.stats.avg_wind))}} km/h</div><div class="kpi-label">{{t('weather_profile_avg_wind')}}</div></div>
+          <div class="kpi-card"><div class="kpi-value blue">{{fmtPct(weatherProfile.stats.pct_with_precip / 100)}}</div><div class="kpi-label">{{t('weather_profile_pct_precip')}}</div></div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.5rem;margin-bottom:.75rem;">
-          <div class="kpi-card">
-            <div class="kpi-value">{{weatherProfile.stats.avg_temp}}°C</div>
-            <div class="kpi-label">{{t('weather_profile_avg_temp')}}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-value" style="font-size:.95rem;">{{weatherProfile.stats.min_temp}}…{{weatherProfile.stats.max_temp}}°C</div>
-            <div class="kpi-label">{{t('weather_profile_temp_range')}}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-value">{{Math.round(weatherProfile.stats.avg_wind)}}km/h</div>
-            <div class="kpi-label">{{t('weather_profile_avg_wind')}}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-value blue">{{weatherProfile.stats.pct_with_precip}}%</div>
-            <div class="kpi-label">{{t('weather_profile_pct_precip')}}</div>
-          </div>
-        </div>
-        <!-- Conditions distribution (horizontal bars) -->
-        <div style="font-size:.8rem;font-weight:600;margin-bottom:.4rem;">{{t('weather_top_species')}}</div>
+        <div class="sp-wp-title">{{t('sp_weather_by_condition')}}</div>
         <div v-for="c in weatherProfile.conditions" :key="c.condition" class="wp-bar-row">
-          <span class="wp-bar-label">
-            <bird-icon :name="wpIcon(c.condition)" :size="13"></bird-icon>
-            {{wpLabel(c.condition)}}
-          </span>
-          <div class="wp-bar-track">
-            <div class="wp-bar-fill" :style="{width: (c.n / weatherProfile.maxCond * 100) + '%'}"></div>
-          </div>
-          <span class="wp-bar-val">{{c.n}}</span>
+          <span class="wp-bar-label"><bird-icon :name="wpIcon(c.condition)" :size="14"></bird-icon> {{wpLabel(c.condition)}}</span>
+          <div class="wp-bar-track"><div class="wp-bar-fill" :style="{width: (c.n / weatherProfile.maxCond * 100) + '%'}"></div></div>
+          <span class="wp-bar-val">{{fmtN(c.n)}}</span>
         </div>
-        <!-- Temperature histogram -->
-        <div style="font-size:.8rem;font-weight:600;margin:.75rem 0 .4rem;">{{t('temperature')}}</div>
+        <div class="sp-wp-title">{{t('temperature')}}</div>
         <div class="wp-temp-hist">
-          <div v-for="b in weatherProfile.temp_bins" :key="b.idx" class="wp-temp-col"
-               :title="b.label + ': ' + b.n + ' det.'">
+          <div v-for="b in weatherProfile.temp_bins" :key="b.idx" class="wp-temp-col" :title="b.label + ' °C : ' + fmtN(b.n)">
             <div class="wp-temp-bar" :style="{height: (b.n / weatherProfile.maxTemp * 100) + '%'}"></div>
             <div class="wp-temp-label">{{b.label.split('…')[0]}}°</div>
           </div>
         </div>
       </div>
+      </template>
 
-      <!-- ── Feed détections récentes ───────────────────────────── -->
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
-          <div class="card-title" style="margin:0;">{{t('recent_detections')}}</div>
-          <div style="display:flex;gap:.3rem;">
-            <a :href="'purge.html?species=' + encodeURIComponent(sp.name)" class="sp-edit-btn"
-               style="text-decoration:none;display:inline-flex;align-items:center;gap:.25rem;"
-               :title="t('del_manage')">
-              <bird-icon name="trash-2" :size="14"></bird-icon> {{t('del_manage_purge')}} →
-            </a>
-          </div>
-        </div>
-        <div v-if="!feed.length" class="hint-empty"><bird-icon name="search" :size="24"></bird-icon><div>{{t('no_data')}}</div></div>
-        <div v-else>
-          <div v-for="d in feed" :key="d.Date+d.Time" class="det-item"
-               data-testid="species-detection-row"
-               :data-date="d.Date"
-               :data-time="d.Time">
-            <button v-if="d.File_Name" class="play-btn"
-                    style="width:22px;height:22px;font-size:.6rem;"
-                    :class="{playing:playingFile===d.File_Name}"
-                    @click="toggleAudio(d.File_Name)">▶</button>
-            <span v-else style="width:22px;display:inline-block;"></span>
-            <div class="det-time">{{fmtDate(d.Date)}}</div>
-            <div class="det-time" style="min-width:44px;">{{fmtTime(d.Time)}}</div>
-            <button v-if="!deleteMode" class="det-note-btn" :class="{noted: detNoteMap[d.Date+'T'+d.Time]}"
-                    @click="toggleDetNote(d)" :title="t('personal_notes')"><bird-icon name="file-text" :size="16" ></bird-icon></button>
-            <div style="flex:1;"></div>
-            <span v-if="d.Model" class="model-tag" style="margin-right:.3rem;">{{shortModel(d.Model)}}</span>
-            <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':parseFloat(d.Confidence)>=0.6?'conf-mid':'conf-low')">
-              {{fmtConf(d.Confidence)}}
-            </span>
-            <div v-if="editingDetNote === d.Date+'T'+d.Time" style="width:100%;margin-top:.3rem;">
-              <textarea v-model="detNoteText" @blur="saveDetNote(d)" rows="2"
-                        :placeholder="t('personal_notes')+'...'"
-                        style="width:100%;box-sizing:border-box;padding:.4rem;font-size:.8rem;
-                               font-family:var(--font-body);line-height:1.4;resize:vertical;
-                               background:var(--bg-deep);color:var(--text-main);border:1px solid var(--border);
-                               border-radius:var(--radius);outline:none;"></textarea>
-              <div v-if="detNoteMap[d.Date+'T'+d.Time]" style="text-align:right;margin-top:.2rem;">
-                <button class="btn-reject" style="font-size:.7rem;padding:.15rem .4rem;" @click="deleteDetNote(d)">{{t('gallery_delete')}}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:.75rem;flex-wrap:wrap;gap:.5rem;">
-          <a :href="'detections.html?species='+encodeURIComponent(sp.name)" class="btn btn-secondary">
-            {{t('nav_detections')}} →
-          </a>
-          <button v-if="deleteMode" class="sp-danger-btn" @click="openBulkModal()">
-            🗑 {{t('del_all')}} ({{sp.total}})
-          </button>
-        </div>
-      </div>
-
-      <!-- ── Delete modal (confirmation + result) ─────────────────── -->
-      <div v-if="showBulkModal || deleteResult" class="sp-modal-overlay"
-           @click.self="deleteResult ? closeBulkModal() : null">
-        <div class="sp-modal">
-          <!-- ── Phase 1: Confirmation ── -->
-          <template v-if="!deleteResult">
-            <div style="font-size:1.1rem;font-weight:700;color:var(--danger,#ef4444);margin-bottom:.75rem;">
-              ⚠️ {{t('del_confirm_title')}}
-            </div>
-            <p style="font-size:.88rem;line-height:1.6;margin-bottom:1rem;">
-              {{t('del_confirm_body', {name: bulkTargetName, count: bulkTargetCount})}}
-            </p>
-            <label style="font-size:.82rem;color:var(--text-muted);display:block;margin-bottom:.3rem;">
-              {{t('del_type_name', {name: bulkTargetName})}}
-            </label>
-            <input v-model="bulkConfirmName" class="set-input" style="width:100%;box-sizing:border-box;margin-bottom:1rem;"
-                   :placeholder="bulkTargetName" autocomplete="off"
-                   @keyup.enter="bulkConfirmName===bulkTargetName && !bulkDeleting ? executeBulkDelete() : null">
-            <div style="display:flex;gap:.5rem;justify-content:flex-end;">
-              <button class="btn btn-secondary" @click="closeBulkModal()">
-                {{t('cancel')}}
-              </button>
-              <button class="sp-danger-btn" :disabled="bulkConfirmName!==bulkTargetName || bulkDeleting"
-                      @click="executeBulkDelete">
-                {{bulkDeleting ? '...' : t('del_permanently')}}
-              </button>
-            </div>
-            <div v-if="deleteError" class="error-msg" style="margin-top:.5rem;">{{deleteError}}</div>
-          </template>
-
-          <!-- ── Phase 2: Success result ── -->
-          <template v-else>
-            <div style="font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:.75rem;">
-              ✅ {{t('del_done_title')}}
-            </div>
-            <div class="del-result-card">
-              <div class="del-result-row">
-                <span class="del-result-icon"><bird-icon name="bird" :size="16" ></bird-icon></span>
-                <span class="del-result-label">{{t('species_name')}}</span>
-                <span class="del-result-val">{{deleteResult.name}}</span>
-              </div>
-              <div class="del-result-row">
-                <span class="del-result-icon">🗃️</span>
-                <span class="del-result-label">{{t('del_records_removed')}}</span>
-                <span class="del-result-val del-result-accent">{{deleteResult.deleted}}</span>
-              </div>
-              <div class="del-result-row">
-                <span class="del-result-icon"><bird-icon name="music" :size="16" ></bird-icon></span>
-                <span class="del-result-label">{{t('del_files_removed')}}</span>
-                <span class="del-result-val del-result-accent">{{deleteResult.filesDeleted}}</span>
-              </div>
-              <div v-if="deleteResult.fileErrors > 0" class="del-result-row" style="color:var(--danger,#ef4444);">
-                <span class="del-result-icon">⚠️</span>
-                <span class="del-result-label">{{t('del_file_errors')}}</span>
-                <span class="del-result-val">{{deleteResult.fileErrors}}</span>
-              </div>
-            </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:1rem;">
-              <button class="btn btn-secondary" @click="closeBulkModal()" style="font-weight:600;">
-                {{t('del_close')}}
-              </button>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- ── Single delete toast ──────────────────────────────────── -->
-      <div v-if="deleteToast" class="sp-toast" @click="deleteToast=null">
-        <span style="font-size:1rem;"><bird-icon name="check-circle" :size="16" ></bird-icon></span>
-        <div style="flex:1;">
-          <div style="font-weight:600;font-size:.85rem;">{{t('del_done_title')}}</div>
-          <div style="font-size:.78rem;color:var(--text-muted);">
-            {{deleteToast.species}} — {{deleteToast.date}} {{deleteToast.time}}
-          </div>
-        </div>
-        <span style="font-size:.7rem;color:var(--text-faint);cursor:pointer;">✕</span>
-      </div>
-
-    </div>
-
-    <!-- ── Manage detections modal ─────────────────────────────── -->
-    <div v-if="manageDets.open" class="tl-popup-overlay" @click.self="manageDets.open=false" @keydown.escape="manageDets.open=false" role="dialog" aria-modal="true">
-      <div class="tl-popup" style="max-width:650px;max-height:85vh;display:flex;flex-direction:column;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
-          <div style="font-weight:600;font-size:1rem;"><bird-icon name="trash-2" :size="14" ></bird-icon> {{t('del_manage')}} — {{sp.name}} ({{manageDets.items.length}})</div>
-          <button class="tl-popup-close" @click="manageDets.open=false">✕</button>
-        </div>
-
-        <!-- Select all + delete selected -->
-        <div style="display:flex;gap:.4rem;align-items:center;margin-bottom:.5rem;flex-wrap:wrap;">
-          <button class="rv-btn-outline" @click="manageSelectAll">
-            {{manageDets.selected.size === manageDets.items.length ? t('review_deselect') : t('review_select_all')}}
-          </button>
-          <button v-if="manageDets.selected.size" class="rv-btn rv-btn-no" @click="manageDeleteSelected">
-            🗑 {{t('review_purge_confirm')}} ({{manageDets.selected.size}})
-          </button>
-          <span style="flex:1;"></span>
-          <span style="font-size:.72rem;color:var(--text-muted);">{{manageDets.selected.size}} / {{manageDets.items.length}}</span>
-        </div>
-
-        <!-- Detection list -->
-        <div style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);">
-          <div v-for="d in manageDets.items" :key="d.Date+d.Time"
-               style="display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border-bottom:1px solid var(--border);font-size:.82rem;">
-            <input type="checkbox" :checked="manageDets.selected.has(d.Date+'|'+d.Time)"
-                   @change="manageToggle(d)">
-            <span style="color:var(--text-muted);min-width:70px;">{{d.Date}}</span>
-            <span style="min-width:40px;font-family:monospace;">{{fmtTime(d.Time)}}</span>
-            <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':parseFloat(d.Confidence)>=0.6?'conf-mid':'conf-low')"
-                  style="font-size:.7rem;">{{fmtConf(d.Confidence)}}</span>
-            <span style="font-size:.7rem;color:var(--text-faint);">{{d.Model ? shortModel(d.Model) : ''}}</span>
-            <span style="flex:1;"></span>
-            <button v-if="d.File_Name" class="rv-mini" @click="toggleAudio(d.File_Name)">{{playingFile===d.File_Name?'⏹':'▶'}}</button>
-            <button v-if="d.File_Name" class="rv-mini" @click="openManageSpectro(d)"><bird-icon name="maximize-2" :size="16" ></bird-icon></button>
-          </div>
-        </div>
-
-        <!-- Delete result -->
-        <div v-if="manageDets.result" style="margin-top:.5rem;padding:.5rem;background:var(--bg-deep);border-radius:var(--radius);">
-          <div style="font-weight:600;color:#38a169;margin-bottom:.3rem;">✓ {{t('review_delete_done')}}</div>
-          <div v-for="r in manageDets.result" :key="r.file" style="font-size:.75rem;display:flex;gap:.3rem;">
-            <span :style="{color:r.ok?'#38a169':'#e53e3e'}">{{r.ok?'✓':'✗'}}</span>
-            <span>{{r.name}}</span>
-            <span style="color:var(--text-faint);">{{r.file}}</span>
-          </div>
-        </div>
+      <!-- ── Personal notes ─────────────────────────────────────── -->
+      <div v-if="sp.name" class="card">
+        <div class="card-title"><bird-icon name="file-text" :size="14"></bird-icon> {{t('personal_notes')}}</div>
+        <textarea v-model="personalNote" @blur="savePersonalNote" :placeholder="t('personal_notes') + '…'" class="sp-personal-note"></textarea>
+        <div v-if="noteSaving" class="sp-card-sub">…</div>
+        <div v-if="noteError" class="sp-note sp-note-warn"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{noteError}}</div>
       </div>
     </div>
 
-    <!-- ── Video modal (Wikimedia Commons) ──────────────────────── -->
+    <!-- ── Videos (Wikimedia Commons) ──────────────────────────── -->
     <div v-if="videoModalOpen" class="sp-video-overlay-bd" @click.self="videoModalOpen = false">
-      <div class="sp-video-modal">
+      <div class="sp-video-modal" role="dialog" aria-modal="true">
         <div class="sp-video-modal-hdr">
           <div class="sp-video-modal-title">
-            <bird-icon name="play" :size="14"></bird-icon>
-            {{t('sp_videos')}}
+            <bird-icon name="play" :size="14"></bird-icon> {{t('sp_videos')}}
             <span style="color:var(--text-muted);font-weight:400;">({{Math.min(videos.length, 4)}})</span>
-            <span style="margin-left:.6rem;font-size:.72rem;color:var(--text-muted);font-weight:400;">
+            <span class="sp-faint" style="margin-left:.6rem;font-weight:400;">
               {{t('sp_videos_source')}} <a href="https://commons.wikimedia.org" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">Wikimedia Commons</a>
             </span>
           </div>
-          <button class="sp-video-modal-close" @click="videoModalOpen = false" aria-label="Close">✕</button>
+          <button class="sp-video-modal-close" @click="videoModalOpen = false" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         </div>
         <div class="sp-video-modal-body">
           <div class="sp-videos-grid">
@@ -535,8 +341,7 @@
                 <div class="sp-video-credit">
                   <span v-if="v.author">{{v.author}}</span>
                   <span v-if="v.license">· {{v.license}}</span>
-                  <a :href="'https://commons.wikimedia.org/wiki/' + encodeURIComponent(v.pageTitle)"
-                     target="_blank" rel="noopener" style="margin-left:auto;">↗</a>
+                  <a :href="'https://commons.wikimedia.org/wiki/' + encodeURIComponent(v.pageTitle)" target="_blank" rel="noopener" style="margin-left:auto;" aria-label="Wikimedia Commons"><bird-icon name="external-link" :size="13"></bird-icon></a>
                 </div>
               </div>
             </div>
@@ -545,90 +350,106 @@
       </div>
     </div>
 
-    <!-- ── Share modal ──────────────────────────────────────────── -->
+    <!-- ── Share ──────────────────────────────────────────────── -->
     <div v-if="shareModalOpen" class="share-modal-backdrop" @click.self="closeShareModal">
-      <div class="share-modal">
+      <div class="share-modal" role="dialog" aria-modal="true">
         <div class="share-modal-hdr">
-          <div class="share-modal-title">{{t('share') || 'Partager'}}</div>
-          <button class="share-modal-close" @click="closeShareModal" aria-label="Close">✕</button>
+          <div class="share-modal-title">{{t('share')}}</div>
+          <button class="share-modal-close" @click="closeShareModal" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         </div>
         <div class="share-modal-body">
-          <img v-if="displayPhotoUrl()" :src="displayPhotoUrl()" :alt="sp.name" class="share-modal-photo">
-          <textarea v-model="shareText" class="share-modal-text" rows="9" :aria-label="t('share') || 'Partager'"></textarea>
+          <img v-if="displayPhotoUrl()" :src="displayPhotoUrl()" :alt="spName(sp.name, sp.sci)" class="share-modal-photo">
+          <textarea v-model="shareText" class="share-modal-text" rows="9" :aria-label="t('share')"></textarea>
           <div v-if="shareToast" class="share-modal-toast">{{shareToast}}</div>
           <div class="share-modal-buttons">
-            <button class="share-btn share-btn-primary" @click="shareViaClipboard">📋 {{t('share_copy')}}</button>
-            <button class="share-btn" @click="shareViaNative">📲 {{t('share_native')}}</button>
-            <button class="share-btn" @click="shareViaSms">📱 SMS</button>
-            <button class="share-btn" @click="shareViaWhatsAppSmart">🟢 WhatsApp</button>
-            <button class="share-btn" @click="shareViaTwitter">🐦 X / Twitter</button>
-            <button class="share-btn" @click="shareViaMastodon">🐘 Mastodon</button>
-            <button class="share-btn" @click="shareViaEmail">📧 Email</button>
+            <button class="share-btn share-btn-primary" @click="shareViaClipboard"><bird-icon name="copy" :size="14"></bird-icon> {{t('share_copy')}}</button>
+            <button class="share-btn" @click="shareViaNative"><bird-icon name="external-link" :size="14"></bird-icon> {{t('share_native')}}</button>
+            <button class="share-btn" @click="shareViaSms">SMS</button>
+            <button class="share-btn" @click="shareViaWhatsAppSmart">WhatsApp</button>
+            <button class="share-btn" @click="shareViaTwitter">X</button>
+            <button class="share-btn" @click="shareViaMastodon">Mastodon</button>
+            <button class="share-btn" @click="shareViaEmail">E-mail</button>
           </div>
         </div>
       </div>
     </div>
 
+  </div>
   </birdash-shell>
 </div>
 
 <script>
 const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useChart, useAudio, useFavorites, useSpeciesNames, exportChart,
-        birdQuery, fmtDate, fmtTime, fmtConf,
-        daysAgo, getUrlParam, navigateTo,
-        buildSpeciesLinks, chartDefaults, shortModel, authHeaders } = BIRDASH;
-      const Q = BIRDASH_QUERIES;
+const { useI18n, useTheme, useNav, useChart, useFavorites, useSpeciesNames, exportChart,
+        birdQuery, fmtDate, fmtTime, daysAgo, getUrlParam,
+        buildSpeciesLinks, chartDefaults, shortModel, authHeaders, buildAudioUrl } = BIRDASH;
+const Q = BIRDASH_QUERIES;
+const LINK_ICONS = { xenocanto: 'audio-lines', ebird: 'globe', wikipedia: 'file-text', inaturalist: 'microscope', avibase: 'database' };
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
     useTheme();
-    useNav('species');
+    const { siteName } = useNav('species');
     const { spName } = useSpeciesNames();
-    const { playingFile, toggleAudio }= useAudio();
     const { toggleFavorite: _toggleFav, isFavorite: _isFav } = useFavorites();
     const isFav = computed(() => sp.value.name ? _isFav(sp.value.name) : false);
     function onToggleFav() { if (sp.value.name) _toggleFav(sp.value.name, sp.value.sci); }
     const { mountChart: mountHourly } = useChart();
-    const { mountChart: mountMonthly }= useChart();
-    const { mountChart: mount30d }    = useChart();
-    const { mountChart: mountConf }   = useChart();
-    const { mountChart: mountDayHour }= useChart();
+    const { mountChart: mountMonthly } = useChart();
+    const { mountChart: mount30d } = useChart();
+    const { mountChart: mountConf } = useChart();
 
-    const canvasHourly  = ref(null);
-    const canvasMonthly = ref(null);
-    const canvas30d     = ref(null);
-    const canvasConf    = ref(null);
-    const canvasDayHour = ref(null);
+    const canvasHourly = ref(null), canvasMonthly = ref(null), canvas30d = ref(null), canvasConf = ref(null);
 
-    const mode        = ref('loading');
+    // One threshold everywhere: the station's display threshold.
+    const C = () => BIRD_CONFIG.defaultConfidence;
+    const thPct = computed(() => Math.round(C() * 100));
+
+    const mode = ref('loading');
     const speciesList = ref([]);
-    const pickerVal   = ref('');
+    const pickerVal = ref('');
+    // In the reader's language, sorted in that language.
+    const sortedSpecies = computed(() => speciesList.value
+      .map(s => ({ ...s, label: spName(s.com, s.sci) }))
+      .sort((a, b) => a.label.localeCompare(b.label, lang.value)));
 
-    const sp      = ref({ name:'', sci:'', total:0, maxConf:0, avgConf:0, first:null, last:null, daysDetected:0 });
-    const feed    = ref([]);
-    const extLinks = computed(() => sp.value.name ? Object.values(buildSpeciesLinks(sp.value.name, sp.value.sci)) : []);
+    const sp = ref({ name: '', sci: '', total: 0, below: 0, maxConf: null, avgConf: null, first: null, last: null, daysDetected: 0 });
+    const feed = ref([]);
+    const best = ref([]);
+    const extLinks = computed(() => sp.value.name
+      ? Object.entries(buildSpeciesLinks(sp.value.name, sp.value.sci, lang.value)).map(([k, l]) => ({ ...l, icon: LINK_ICONS[k] || 'external-link' }))
+      : []);
 
-    // Photos carousel
-    const photos   = ref([]);
-    const photoIdx = ref(0);
-    const photosLoading = ref(false);
-    // Vidéos Wikimedia Commons (V1)
-    const videos = ref([]);
-    const videosLoading = ref(false);
-    const videoModalOpen = ref(false);
-    const wikiSummary    = ref('');
-    const conservationRaw = ref('');
-    const speciesInfo    = reactive({ order: '', family: '', familyCom: '', size: '', wingspan: '', diet: '' });
+    // ── Formats in the reader's language ───────────────────────────
+    const fmtN = n => n == null ? '—' : Number(n).toLocaleString(lang.value);
+    const fmtDec = n => n == null ? '—' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 });
+    const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }));
+    const fmtPct = c => c == null || c === '' ? '—' : pctFmt.value.format(c);
+    const fmtMeasure = s => String(s || '').replace(/\d+(\.\d+)?/g, x => Number(x).toLocaleString(lang.value));
+    const confClass = c => c >= 0.8 ? 'hi' : c >= 0.6 ? 'mid' : 'lo';
+    const detKey = d => `${d.Date}|${d.Time}|${d.Model || ''}`;
+    function modelKey(m) {
+      const s = shortModel(m);
+      if (/^perch/i.test(s)) return 'perch';
+      if (s === 'BirdNET') return 'v24';
+      if (s === 'BirdNET v1') return 'v1';
+      return 'other';
+    }
+    const monthsShort = computed(() => t('months_short'));
 
+    // ── Photos, videos, Wikipedia ──────────────────────────────────
+    const photos = ref([]), photoIdx = ref(0), photosLoading = ref(false);
+    const videos = ref([]), videoModalOpen = ref(false);
+    const wikiSummary = ref(''), conservationRaw = ref('');
+    const speciesInfo = reactive({ order: '', family: '', familyCom: '', size: '', wingspan: '', weight: '' });
     const _consTranslations = {
-      'Least Concern':         { fr:'Préoccupation mineure', en:'Least Concern', de:'Nicht gefährdet', nl:'Niet bedreigd' },
-      'Near Threatened':       { fr:'Quasi menacé', en:'Near Threatened', de:'Potenziell gefährdet', nl:'Kwetsbaar' },
-      'Vulnerable':            { fr:'Vulnérable', en:'Vulnerable', de:'Gefährdet', nl:'Kwetsbaar' },
-      'Endangered':            { fr:'En danger', en:'Endangered', de:'Stark gefährdet', nl:'Bedreigd' },
-      'Critically Endangered': { fr:'En danger critique', en:'Critically Endangered', de:'Vom Aussterben bedroht', nl:'Ernstig bedreigd' },
-      'Data Deficient':        { fr:'Données insuffisantes', en:'Data Deficient', de:'Unzureichende Datenlage', nl:'Onvoldoende data' },
+      'Least Concern':         { fr: 'Préoccupation mineure', en: 'Least Concern', de: 'Nicht gefährdet', nl: 'Niet bedreigd' },
+      'Near Threatened':       { fr: 'Quasi menacé', en: 'Near Threatened', de: 'Potenziell gefährdet', nl: 'Gevoelig' },
+      'Vulnerable':            { fr: 'Vulnérable', en: 'Vulnerable', de: 'Gefährdet', nl: 'Kwetsbaar' },
+      'Endangered':            { fr: 'En danger', en: 'Endangered', de: 'Stark gefährdet', nl: 'Bedreigd' },
+      'Critically Endangered': { fr: 'En danger critique', en: 'Critically Endangered', de: 'Vom Aussterben bedroht', nl: 'Ernstig bedreigd' },
+      'Data Deficient':        { fr: 'Données insuffisantes', en: 'Data Deficient', de: 'Unzureichende Datenlage', nl: 'Onvoldoende gegevens' },
     };
     const conservation = computed(() => {
       const raw = conservationRaw.value;
@@ -636,7 +457,6 @@ const app = createApp({
       const tr = _consTranslations[raw];
       return tr ? (tr[lang.value] || tr.en || raw) : raw;
     });
-
     const conservationClass = computed(() => {
       const s = conservationRaw.value.toLowerCase();
       if (s.includes('least concern')) return 'lc';
@@ -646,111 +466,61 @@ const app = createApp({
       if (s.includes('critical')) return 'cr';
       return 'dd';
     });
+    function prevPhoto() { photoIdx.value = (photoIdx.value - 1 + photos.value.length) % photos.value.length; }
+    function nextPhoto() { photoIdx.value = (photoIdx.value + 1) % photos.value.length; }
 
-    // Personal notes (DB-backed)
+    // ── Personal notes (DB-backed) ─────────────────────────────────
     const personalNote = ref('');
-    const speciesNotes = ref([]); // all notes for current species
-    let _speciesNoteId = null;    // id of the species-level note (date=null)
-
+    const speciesNotes = ref([]);
+    let _speciesNoteId = null;
     async function loadPersonalNote(sciName, epoch) {
-      personalNote.value = '';
-      speciesNotes.value = [];
-      _speciesNoteId = null;
+      personalNote.value = ''; speciesNotes.value = []; _speciesNoteId = null;
       if (!sp.value.name) return;
+      const stale = () => epoch !== undefined && epoch !== _loadEpoch;
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes?com_name=${encodeURIComponent(sp.value.name)}`);
-        if (epoch !== _loadEpoch) return;
-        if (!res.ok) return;
+        if (stale() || !res.ok) return;
         const rows = await res.json();
-        if (epoch !== _loadEpoch) return;
+        if (stale()) return;
         speciesNotes.value = rows;
         const global = rows.find(r => !r.date);
         if (global) { personalNote.value = global.note; _speciesNoteId = global.id; }
         else { personalNote.value = localStorage.getItem('birdash_note_' + sciName) || ''; }
-      } catch(e) {
-        if (epoch === _loadEpoch) personalNote.value = localStorage.getItem('birdash_note_' + (sciName || '')) || '';
+      } catch {
+        if (!stale()) personalNote.value = localStorage.getItem('birdash_note_' + (sciName || '')) || '';
       }
     }
-
-    // ── Phase C: weather profile for the selected species ───────────────────
-    const weatherProfile = ref(null);
-    async function loadWeatherProfile(speciesName, epoch) {
-      weatherProfile.value = null;
-      try {
-        const res = await fetch(`${BIRD_CONFIG.apiUrl}/weather/species-profile?species=${encodeURIComponent(speciesName)}`);
-        if (epoch !== _loadEpoch) return;
-        if (!res.ok) return;
-        const data = await res.json();
-        if (epoch !== _loadEpoch) return;
-        if (!data.stats || !data.stats.total) return;
-        // Pre-compute max values used by template for bar width normalization
-        data.maxCond = Math.max(1, ...data.conditions.map(c => c.n));
-        data.maxTemp = Math.max(1, ...data.temp_bins.map(b => b.n));
-        weatherProfile.value = data;
-      } catch { /* silent */ }
-    }
-    function wpIcon(condition) {
-      const m = { clear: 'sun', partly_cloudy: 'cloud-sun', cloudy: 'cloud',
-                  fog: 'cloud', drizzle: 'cloud-rain', rain: 'cloud-rain',
-                  snow: 'snowflake', storm: 'cloud-rain' };
-      return m[condition] || 'cloud';
-    }
-    function wpLabel(condition) {
-      const k = 'weather_' + condition;
-      const v = t(k);
-      return v && v !== k ? v : condition;
-    }
-
-    // Note save state — surfaces real success/failure to the user
-    // instead of silently swallowing errors and pretending it worked.
-    const noteSaving = ref(false);
-    const noteError  = ref('');
+    // Real success or failure is shown: errors are not swallowed.
+    const noteSaving = ref(false), noteError = ref('');
     async function savePersonalNote() {
       const name = sp.value.name;
       if (!name) return;
       const val = personalNote.value.trim();
       if (!val && !_speciesNoteId) return;
-      noteSaving.value = true;
-      noteError.value = '';
-      if (!val && _speciesNoteId) {
-        try {
+      noteSaving.value = true; noteError.value = '';
+      try {
+        if (!val && _speciesNoteId) {
           const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes?id=${_speciesNoteId}`, { method: 'DELETE', headers: authHeaders() });
           const data = await res.json().catch(() => ({}));
           if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
           _speciesNoteId = null;
-        } catch(e) {
-          noteError.value = e.message;
+        } else {
+          const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes`, { method: 'POST', headers: authHeaders(),
+            body: JSON.stringify({ id: _speciesNoteId, com_name: name, sci_name: sp.value.sci, note: val }) });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+          _speciesNoteId = data.id;
+          localStorage.removeItem('birdash_note_' + sp.value.sci);
         }
-        noteSaving.value = false;
-        return;
-      }
-      try {
-        const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes`, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ id: _speciesNoteId, com_name: name, sci_name: sp.value.sci, note: val }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-        _speciesNoteId = data.id;
-        localStorage.removeItem('birdash_note_' + sp.value.sci); // cleanup old
-      } catch(e) {
-        noteError.value = e.message;
-      }
+      } catch (e) { noteError.value = e.message; }
       noteSaving.value = false;
     }
-
-    // Detection-level notes
-    const editingDetNote = ref(null);
-    const detNoteText = ref('');
+    const editingDetNote = ref(null), detNoteText = ref('');
     const detNoteMap = computed(() => {
       const m = {};
-      for (const n of speciesNotes.value) {
-        if (n.date) m[n.date + 'T' + (n.time || '')] = n;
-      }
+      for (const n of speciesNotes.value) if (n.date) m[n.date + 'T' + (n.time || '')] = n;
       return m;
     });
-
     function toggleDetNote(d) {
       const key = d.Date + 'T' + d.Time;
       if (editingDetNote.value === key) { editingDetNote.value = null; return; }
@@ -758,491 +528,364 @@ const app = createApp({
       const existing = detNoteMap.value[key];
       detNoteText.value = existing ? existing.note : '';
     }
-
     async function saveDetNote(d) {
-      const key = d.Date + 'T' + d.Time;
       const val = detNoteText.value.trim();
-      const existing = detNoteMap.value[key];
+      const existing = detNoteMap.value[d.Date + 'T' + d.Time];
       if (!val && !existing) { editingDetNote.value = null; return; }
       if (!val && existing) { await deleteDetNote(d); return; }
-      noteSaving.value = true;
-      noteError.value = '';
+      noteSaving.value = true; noteError.value = '';
       try {
-        const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes`, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ id: existing?.id, com_name: sp.value.name, sci_name: sp.value.sci, date: d.Date, time: d.Time, note: val }),
-        });
+        const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes`, { method: 'POST', headers: authHeaders(),
+          body: JSON.stringify({ id: existing?.id, com_name: sp.value.name, sci_name: sp.value.sci, date: d.Date, time: d.Time, note: val }) });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         await loadPersonalNote(sp.value.sci);
         editingDetNote.value = null;
-      } catch(e) {
-        noteError.value = e.message;
-        // Keep the editor open so the user can retry instead of losing input.
-      }
+      } catch (e) { noteError.value = e.message; }   // the editor stays open to retry
       noteSaving.value = false;
     }
-
     async function deleteDetNote(d) {
-      const key = d.Date + 'T' + d.Time;
-      const existing = detNoteMap.value[key];
+      const existing = detNoteMap.value[d.Date + 'T' + d.Time];
       if (!existing) return;
-      noteSaving.value = true;
-      noteError.value = '';
+      noteSaving.value = true; noteError.value = '';
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/notes?id=${existing.id}`, { method: 'DELETE', headers: authHeaders() });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
         await loadPersonalNote(sp.value.sci);
         editingDetNote.value = null;
-      } catch(e) {
-        noteError.value = e.message;
-      }
+      } catch (e) { noteError.value = e.message; }
       noteSaving.value = false;
     }
 
-    // Chart data refs
-    const hourlyData  = ref(null);
-    const monthlyData = ref(null);
-    const data30d     = ref(null);
-    const confData    = ref(null);
-    const dayHourData = ref(null);
-
-    function prevPhoto() { photoIdx.value = (photoIdx.value - 1 + photos.value.length) % photos.value.length; }
-    function nextPhoto() { photoIdx.value = (photoIdx.value + 1) % photos.value.length; }
-    function photoErr()  {
-      if (photos.value.length > 1) {
-        photos.value.splice(photoIdx.value, 1);
-        if (photoIdx.value >= photos.value.length) photoIdx.value = 0;
-      } else {
-        photos.value = [];
-      }
+    // ── Weather profile ────────────────────────────────────────────
+    const weatherProfile = ref(null);
+    async function loadWeatherProfile(speciesName, epoch) {
+      weatherProfile.value = null;
+      try {
+        const res = await fetch(`${BIRD_CONFIG.apiUrl}/weather/species-profile?species=${encodeURIComponent(speciesName)}`);
+        if (epoch !== _loadEpoch || !res.ok) return;
+        const data = await res.json();
+        if (epoch !== _loadEpoch || !data.stats || !data.stats.total) return;
+        data.maxCond = Math.max(1, ...data.conditions.map(c => c.n));
+        data.maxTemp = Math.max(1, ...data.temp_bins.map(b => b.n));
+        weatherProfile.value = data;
+      } catch { /* optional panel */ }
     }
+    function wpIcon(condition) {
+      return { clear: 'sun', partly_cloudy: 'cloud-sun', cloudy: 'cloud', fog: 'cloud', drizzle: 'cloud-rain',
+               rain: 'cloud-rain', snow: 'snowflake', storm: 'cloud-rain' }[condition] || 'cloud';
+    }
+    function wpLabel(condition) { const k = 'weather_' + condition, v = t(k); return v && v !== k ? v : condition; }
 
-    // Species prev/next navigation
-    const currentSpeciesIdx = computed(() => speciesList.value.findIndex(s => s.com === pickerVal.value));
+    // ── Species navigation: each species is a step in the history ──
+    const currentSpeciesIdx = computed(() => sortedSpecies.value.findIndex(s => s.com === pickerVal.value));
     const hasPrevSpecies = computed(() => currentSpeciesIdx.value > 0);
-    const hasNextSpecies = computed(() => currentSpeciesIdx.value >= 0 && currentSpeciesIdx.value < speciesList.value.length - 1);
-    function prevSpecies() {
-      const idx = currentSpeciesIdx.value;
-      if (idx > 0) {
-        pickerVal.value = speciesList.value[idx - 1].com;
-        onPickerChange();
-      }
+    const hasNextSpecies = computed(() => currentSpeciesIdx.value >= 0 && currentSpeciesIdx.value < sortedSpecies.value.length - 1);
+    let _depth = 0;   // species steps this visit added to the history
+    function go(name) {
+      if (!name || name === sp.value.name) return;
+      pickerVal.value = name;
+      const url = new URL(location.href);
+      url.searchParams.set('species', name);
+      url.searchParams.delete('name');
+      history.pushState({ species: name, depth: _depth + 1 }, '', url);
+      _depth++;
+      loadDetail(name);
     }
-    function nextSpecies() {
-      const idx = currentSpeciesIdx.value;
-      if (idx >= 0 && idx < speciesList.value.length - 1) {
-        pickerVal.value = speciesList.value[idx + 1].com;
-        onPickerChange();
-      }
+    function prevSpecies() { if (hasPrevSpecies.value) go(sortedSpecies.value[currentSpeciesIdx.value - 1].com); }
+    function nextSpecies() { if (hasNextSpecies.value) go(sortedSpecies.value[currentSpeciesIdx.value + 1].com); }
+    function onPickerChange() { go(pickerVal.value); }
+    function onPopState(e) {
+      _depth = (e.state && e.state.depth) || 0;
+      const s = getUrlParam('species') || getUrlParam('name');
+      if (s && s !== sp.value.name) { pickerVal.value = s; loadDetail(s); }
+    }
+    // "Back" returns to the page of this site the reader came from, past
+    // the species visited here; otherwise to this species' detections.
+    const cameFromSite = (() => {
+      try { return !!document.referrer && new URL(document.referrer).origin === location.origin && !/species\.html/.test(document.referrer); }
+      catch { return false; }
+    })();
+    const backHref = computed(() => 'detections.html' + (sp.value.name ? '?sp=' + encodeURIComponent(sp.value.name) : ''));
+    function goBack(e) {
+      if (!cameFromSite) return;   // the link's own address
+      e.preventDefault();
+      history.go(-(_depth + 1));
     }
 
-    // Inline picker change handler
-    function onPickerChange() {
-      if (pickerVal.value) {
-        // Update URL without reload
-        const url = new URL(window.location);
-        url.searchParams.set('species', pickerVal.value);
-        window.history.replaceState({}, '', url);
-        loadDetail(pickerVal.value);
-      }
-    }
-
-    // Many entry points trigger loadDetail concurrently: URL param on mount,
-    // last-species fallback, picker dropdown, prev/next buttons, ←/→ keyboard
-    // shortcuts, watch(lang), and post-delete reloads. Each call spawns 10+
-    // parallel network/SQL queries (stats, info, videos, 5 charts, feed,
-    // note, weather). Without an epoch a stale response from the previous
-    // species can land after the new species is shown, painting the wrong
-    // data into the new chart/photo/note. Epoch is captured here and rechecked
-    // by every sub-loader before it writes to a ref.
+    // ── Loading ────────────────────────────────────────────────────
+    // Several entry points load a species (address, picker, ← →, language,
+    // history): a late answer for the previous one must not paint over it.
     let _loadEpoch = 0;
     async function loadDetail(speciesName) {
       if (!speciesName) return;
       const epoch = ++_loadEpoch;
       mode.value = 'loading';
-      photos.value = [];
-      photoIdx.value = 0;
-      photosLoading.value = true;
-      videos.value = [];
-      videoModalOpen.value = false;
-      wikiSummary.value = '';
-      conservationRaw.value = '';
-      Object.assign(speciesInfo, { order: '', family: '', familyCom: '', size: '', wingspan: '', diet: '' });
-
+      stopAudio();
+      photos.value = []; photoIdx.value = 0; photosLoading.value = true;
+      videos.value = []; videoModalOpen.value = false;
+      wikiSummary.value = ''; conservationRaw.value = '';
+      Object.assign(speciesInfo, { order: '', family: '', familyCom: '', size: '', wingspan: '', weight: '' });
+      feed.value = []; best.value = []; weatherProfile.value = null;
       try {
-        // Load species list in background if not loaded. Uses species_stats
-        // (pre-aggregated, ~0.4 ms) instead of DISTINCT/GROUP BY over raw
-        // detections (~573 ms cold). See Q.allSpeciesNames in bird-queries.js
-        // for the same migration applied to other pages.
-        if (!speciesList.value.length) {
-          birdQuery(`SELECT com_name as Com_Name, sci_name as Sci_Name FROM species_stats ORDER BY com_name ASC`)
-            .then(rows => {
-              speciesList.value = rows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name }));
-              pickerVal.value = speciesName;
-            }).catch(() => {});
-        } else {
-          pickerVal.value = speciesName;
-        }
-
-        const [stats] = await birdQuery(
-          `SELECT COUNT(*) as total,
-                  ROUND(MAX(Confidence)*100,1) as max_conf,
-                  ROUND(AVG(Confidence)*100,1) as avg_conf,
-                  MIN(Date) as first_date,
-                  MAX(Date) as last_date,
-                  MAX(Sci_Name) as sci,
-                  COUNT(DISTINCT Date) as days_detected
-           FROM active_detections WHERE Com_Name=?`,
-          [speciesName]);
+        const c = C();
+        const [s] = await birdQuery(
+          `SELECT SUM(Confidence >= ?) AS total, COUNT(*) AS everything,
+                  MAX(CASE WHEN Confidence >= ? THEN Confidence END) AS max_conf,
+                  AVG(CASE WHEN Confidence >= ? THEN Confidence END) AS avg_conf,
+                  MIN(CASE WHEN Confidence >= ? THEN Date END) AS first_date,
+                  MAX(CASE WHEN Confidence >= ? THEN Date END) AS last_date,
+                  COUNT(DISTINCT CASE WHEN Confidence >= ? THEN Date END) AS days,
+                  MAX(Sci_Name) AS sci
+           FROM active_detections WHERE Com_Name = ?`,
+          [c, c, c, c, c, c, speciesName]);
         if (epoch !== _loadEpoch) return;
-        if (!stats?.total) { mode.value='picker'; return; }
-
+        if (!s || !s.everything) { sp.value = { name: '', sci: '', total: 0, below: 0 }; mode.value = 'picker'; return; }
         sp.value = {
-          name: speciesName, sci: stats.sci||'',
-          total: stats.total, maxConf: stats.max_conf, avgConf: stats.avg_conf,
-          first: stats.first_date, last: stats.last_date,
-          daysDetected: stats.days_detected,
+          name: speciesName, sci: s.sci || '',
+          total: s.total || 0, below: s.everything - (s.total || 0),
+          maxConf: s.max_conf, avgConf: s.avg_conf,
+          first: s.first_date, last: s.last_date, daysDetected: s.days,
         };
-        document.title = `BIRDASH — ${speciesName}`;
+        document.title = `${siteName.value || 'BirdStation'} — ${spName(speciesName, s.sci)}`;
         mode.value = 'detail';
-        loadPersonalNote(stats.sci || speciesName, epoch);
-        loadWeatherProfile(stats.sci || speciesName, epoch);
-
-        // Pre-populate taxonomy from cached eBird data (instant)
-        const tax = BIRDASH_UTILS.getTaxonomy(stats.sci || speciesName);
+        const sci = s.sci || speciesName;
+        loadPersonalNote(sci, epoch);
+        const tax = BIRDASH_UTILS.getTaxonomy(sci);
         if (tax) {
           if (tax.order) speciesInfo.order = tax.order;
           if (tax.familySci) speciesInfo.family = tax.familySci;
           if (tax.familyCom) speciesInfo.familyCom = tax.familyCom;
         }
-
-        // Load photos FIRST (user sees them immediately), then charts in parallel
-        loadSpeciesInfo(stats.sci || speciesName, epoch);
-        loadVideos(stats.sci || speciesName, epoch);
+        loadSpeciesInfo(sci, epoch);
+        loadVideos(sci, epoch);
+        if (!sp.value.total) return;   // nothing at the threshold: no charts
+        loadWeatherProfile(sci, epoch);
         await Promise.all([
-          loadHourlyData(speciesName, epoch),
-          loadMonthlyData(speciesName, epoch),
-          load30dData(speciesName, epoch),
-          loadConfData(speciesName, epoch),
-          loadDayHourData(speciesName, epoch),
-          loadFeed(speciesName, epoch),
+          loadHourly(speciesName, epoch), loadMonthly(speciesName, epoch), load30d(speciesName, epoch),
+          loadConf(speciesName, epoch), loadMonthHour(speciesName, epoch), loadFeed(speciesName, epoch),
         ]);
-      } catch(e) {
+      } catch (e) {
         console.error('[species]', e);
-        if (epoch === _loadEpoch) mode.value='picker';
+        if (epoch === _loadEpoch) mode.value = 'picker';
       }
     }
 
     async function loadSpeciesInfo(sciName, epoch) {
+      const cachedUrl = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
       try {
-        const cachedUrl = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
         const res = await fetch(BIRD_CONFIG.apiUrl + '/species-info?sci=' + encodeURIComponent(sciName) + '&lang=' + lang.value);
         if (epoch !== _loadEpoch) return;
-        if (res.ok) {
-          const data = await res.json();
-          if (epoch !== _loadEpoch) return;
-          if (data.photos?.length) {
-            photos.value = data.photos;
-          } else {
-            photos.value = [{ url: cachedUrl, attr: '', src: 'cache' }];
-          }
-          // Pick the summary in the UI's language. data.summaryFr is the
-          // localized Wikipedia extract (FR/DE/NL — variable name is legacy).
-          // data.summary is always English. Backend may return both due to
-          // cross-lang cache reuse, so we must select explicitly.
-          if (lang.value === 'en') {
-            wikiSummary.value = data.summary || data.summaryFr || '';
-          } else {
-            wikiSummary.value = data.summaryFr || data.summary || '';
-          }
-          conservationRaw.value = data.conservation || '';
-          // Structured info
-          // Only override taxonomy if the API provides more specific data
-          // (avoid replacing 'Charadriiformes' with 'Aves' from iconic_taxon_name)
-          if (data.order && data.order !== 'Aves' && data.order !== 'Animalia')
-            speciesInfo.order = data.order;
-          if (data.family && !speciesInfo.family)
-            speciesInfo.family = data.family;
-          if (data.familyCom)
-            speciesInfo.familyCom = data.familyCom;
-          if (data.size)    speciesInfo.size = data.size;
-          if (data.wingspan) speciesInfo.wingspan = data.wingspan;
-        } else {
-          photos.value = [{ url: cachedUrl, attr: '', src: 'cache' }];
-        }
-      } catch(e) {
+        if (!res.ok) { photos.value = [{ url: cachedUrl, attr: '', src: 'cache' }]; return; }
+        const data = await res.json();
+        if (epoch !== _loadEpoch) return;
+        photos.value = data.photos?.length ? data.photos : [{ url: cachedUrl, attr: '', src: 'cache' }];
+        // summaryFr is the localized extract (FR/DE/NL, legacy name); summary is English.
+        wikiSummary.value = lang.value === 'en' ? (data.summary || data.summaryFr || '') : (data.summaryFr || data.summary || '');
+        conservationRaw.value = data.conservation || '';
+        // Keep the eBird order rather than "Aves" from iNaturalist's iconic taxon.
+        if (data.order && data.order !== 'Aves' && data.order !== 'Animalia') speciesInfo.order = data.order;
+        if (data.family && !speciesInfo.family) speciesInfo.family = data.family;
+        if (data.familyCom) speciesInfo.familyCom = data.familyCom;
+        speciesInfo.size = data.size || '';
+        speciesInfo.wingspan = data.wingspan || '';
+        speciesInfo.weight = data.weight || '';
+      } catch (e) {
         console.warn('[species-info]', e);
-        if (epoch === _loadEpoch) {
-          const cachedUrl = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
-          photos.value = [{ url: cachedUrl, attr: '', src: 'cache' }];
-        }
+        if (epoch === _loadEpoch) photos.value = [{ url: cachedUrl, attr: '', src: 'cache' }];
       } finally {
         if (epoch === _loadEpoch) photosLoading.value = false;
       }
     }
-
     async function loadVideos(sciName, epoch) {
-      if (!sciName) return;
-      videosLoading.value = true;
-      videos.value = [];
       try {
         const res = await fetch(BIRD_CONFIG.apiUrl + '/species-videos?sci=' + encodeURIComponent(sciName));
-        if (epoch !== _loadEpoch) return;
-        if (!res.ok) return;
+        if (epoch !== _loadEpoch || !res.ok) return;
         const data = await res.json();
         if (epoch !== _loadEpoch) return;
         videos.value = (data.videos || []).map(v => ({ ...v, _playing: false }));
-      } catch (e) {
-        console.warn('[species-videos]', e);
-      } finally {
-        if (epoch === _loadEpoch) videosLoading.value = false;
-      }
+      } catch (e) { console.warn('[species-videos]', e); }
     }
-    function fmtVideoDur(s) {
-      if (!s) return '';
-      const m = Math.floor(s / 60);
-      const sec = Math.round(s % 60);
-      return `${m}:${String(sec).padStart(2, '0')}`;
-    }
-    function cleanVideoTitle(title) {
-      return title.replace(/\.(webm|ogv|ogg|mp4|mov)$/i, '').replace(/_/g, ' ');
-    }
+    function fmtVideoDur(s) { return s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : ''; }
+    function cleanVideoTitle(title) { return title.replace(/\.(webm|ogv|ogg|mp4|mov)$/i, '').replace(/_/g, ' '); }
 
-    async function loadHourlyData(name, epoch) {
+    // ── Chart data ─────────────────────────────────────────────────
+    const hourlyData = ref(null), monthlyData = ref(null), data30d = ref(null), confData = ref(null);
+    const monthHour = ref({ rows: Array.from({ length: 12 }, () => Array(24).fill(0)), max: 0 });
+    const perchSince = ref(null);
+    // Said only when the chart shows a year before Perch came.
+    const perchNote = computed(() => {
+      const md = monthlyData.value;
+      if (!perchSince.value || !md || !md.years.some(y => y.year < perchSince.value.slice(0, 4))) return '';
+      return t('sp_perch_note', { date: fmtDate(perchSince.value) });
+    });
+
+    async function loadHourly(name, epoch) {
       try {
-        // Pre-aggregated hourly_stats with raw fallback for upgrade safety
-        const rows = await Q.withFallback(birdQuery,
-          Q.hourlyBySpecies(name),
-          Q.hourlyBySpeciesRaw(name)
-        );
+        // hourly_stats holds the 0.7 count; another threshold reads the rows.
+        const q = Math.abs(C() - 0.7) < 0.001 ? Q.hourlyBySpecies(name) : Q.hourlyBySpeciesRaw(name, C());
+        const rows = await birdQuery(...q);
         if (epoch !== _loadEpoch) return;
         const vals = Array(24).fill(0);
-        rows.forEach(r=>{vals[r.h]=r.n;});
+        rows.forEach(r => { vals[r.h] = r.n; });
         hourlyData.value = vals;
-      } catch(e) {}
+      } catch { /* chart left empty */ }
     }
-
-    async function loadMonthlyData(name, epoch) {
+    async function loadMonthly(name, epoch) {
       try {
         const rows = await birdQuery(
-          `SELECT SUBSTR(Date,1,4) as y, CAST(SUBSTR(Date,6,2) AS INTEGER) as m, COUNT(*) as n
-           FROM active_detections WHERE Com_Name=? GROUP BY y, m ORDER BY y, m`, [name]);
+          `SELECT SUBSTR(Date,1,4) AS y, CAST(SUBSTR(Date,6,2) AS INTEGER) AS m, COUNT(*) AS n
+           FROM active_detections WHERE Com_Name = ? AND Confidence >= ? GROUP BY y, m ORDER BY y, m`, [name, C()]);
         if (epoch !== _loadEpoch) return;
-        const thisYear = new Date().getFullYear().toString();
-        const lastYear = (new Date().getFullYear() - 1).toString();
-        const cur = Array(12).fill(0), prev = Array(12).fill(0), all = Array(12).fill(0);
+        const byYear = new Map();
         for (const r of rows) {
-          all[r.m - 1] += r.n;
-          if (r.y === thisYear) cur[r.m - 1] = r.n;
-          else if (r.y === lastYear) prev[r.m - 1] = r.n;
+          if (!byYear.has(r.y)) byYear.set(r.y, Array(12).fill(0));
+          byYear.get(r.y)[r.m - 1] = r.n;
         }
-        monthlyData.value = { all, cur, prev, hasYoY: prev.some(v => v > 0) };
-      } catch(e) {}
-    }
-
-    async function load30dData(name, epoch) {
-      try {
-        const from = daysAgo(29);
-        const rows = await birdQuery(...Q.dailyBySpecies(name, from));
+        if (perchSince.value === null) {
+          const [p] = await birdQuery("SELECT MIN(Date) AS d FROM detections WHERE Model LIKE 'perch%'");
+          perchSince.value = (p && p.d) || '';
+        }
         if (epoch !== _loadEpoch) return;
-        const map={};
-        rows.forEach(r=>{map[r.Date]=r.n;});
-        const vals=[];
-        for(let i=29;i>=0;i--) vals.push({ date:daysAgo(i), n:map[daysAgo(i)]||0 });
-        data30d.value = vals;
-      } catch(e) {}
+        monthlyData.value = { years: [...byYear].map(([year, months]) => ({ year, months })) };
+      } catch { /* chart left empty */ }
     }
-
-    async function loadConfData(name, epoch) {
+    async function load30d(name, epoch) {
       try {
+        const rows = await birdQuery(...Q.dailyBySpecies(name, daysAgo(29), C()));
+        if (epoch !== _loadEpoch) return;
+        const map = {};
+        rows.forEach(r => { map[r.Date] = r.n; });
+        const vals = [];
+        for (let i = 29; i >= 0; i--) vals.push({ date: daysAgo(i), n: map[daysAgo(i)] || 0 });
+        data30d.value = vals;
+      } catch { /* chart left empty */ }
+    }
+    async function loadConf(name, epoch) {
+      try {
+        // Every detection, by steps of 5 points: the part under the
+        // threshold is drawn grey, so what the page leaves out is seen.
         const rows = await birdQuery(
-          `SELECT
-            CASE
-              WHEN Confidence < 0.5 THEN '< 50%'
-              WHEN Confidence < 0.6 THEN '50-60%'
-              WHEN Confidence < 0.7 THEN '60-70%'
-              WHEN Confidence < 0.8 THEN '70-80%'
-              WHEN Confidence < 0.9 THEN '80-90%'
-              ELSE '90-100%'
-            END as bucket,
-            COUNT(*) as n
-           FROM active_detections WHERE Com_Name=?
-           GROUP BY bucket ORDER BY bucket ASC`, [name]);
+          `SELECT MIN(19, CAST(Confidence * 20 AS INTEGER)) AS b, COUNT(*) AS n
+           FROM active_detections WHERE Com_Name = ? GROUP BY b ORDER BY b`, [name]);
         if (epoch !== _loadEpoch) return;
         confData.value = rows;
-      } catch(e) {}
+      } catch { /* chart left empty */ }
     }
-
-    async function loadDayHourData(name, epoch) {
+    async function loadMonthHour(name, epoch) {
       try {
         const rows = await birdQuery(
-          `SELECT CAST(strftime('%m', Date) AS INTEGER) as mon,
-                  CAST(SUBSTR(Time,1,2) AS INTEGER) as h,
-                  COUNT(*) as n
-           FROM active_detections WHERE Com_Name=?
-           GROUP BY mon, h`, [name]);
+          `SELECT CAST(SUBSTR(Date,6,2) AS INTEGER) AS m, CAST(SUBSTR(Time,1,2) AS INTEGER) AS h, COUNT(*) AS n
+           FROM active_detections WHERE Com_Name = ? AND Confidence >= ? GROUP BY m, h`, [name, C()]);
         if (epoch !== _loadEpoch) return;
-        dayHourData.value = rows;
-      } catch(e) {}
+        const grid = Array.from({ length: 12 }, () => Array(24).fill(0));
+        let max = 0;
+        for (const r of rows) { grid[r.m - 1][r.h] = r.n; if (r.n > max) max = r.n; }
+        monthHour.value = { rows: grid, max };
+      } catch { /* grid left empty */ }
     }
-
+    // Square root: a few busy hours do not wash out the rest.
+    function cellColor(n) {
+      const a = 0.12 + 0.88 * Math.sqrt(n / (monthHour.value.max || 1));
+      return `color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, transparent)`;
+    }
     async function loadFeed(name, epoch) {
       try {
-        const rows = await birdQuery(...Q.speciesDetections(name, 15));
+        const [rows, top] = await Promise.all([
+          birdQuery(...Q.speciesDetections(name, 15, C())),
+          birdQuery(`SELECT Date, Time, Confidence, File_Name, Model FROM active_detections
+                     WHERE Com_Name = ? AND Confidence >= ? AND File_Name <> ''
+                     ORDER BY Confidence DESC, Date DESC, Time DESC LIMIT 5`, [name, C()]),
+        ]);
+        // The weather chips read a cache that is not reactive: fill it
+        // before the rows are drawn.
+        if (rows.length && BIRDASH.loadWeatherRange) await BIRDASH.loadWeatherRange(rows[rows.length - 1].Date, rows[0].Date).catch(() => {});
         if (epoch !== _loadEpoch) return;
         feed.value = rows;
-      } catch(e) { if (epoch === _loadEpoch) feed.value=[]; }
+        best.value = top;
+      } catch { if (epoch === _loadEpoch) { feed.value = []; best.value = []; } }
     }
 
-    // ── Chart watchers ──────────────────────────────────────────────
+    // ── Listening ──────────────────────────────────────────────────
+    let _audio = null;
+    const playingKey = ref(null);
+    function stopAudio() { if (_audio) { _audio.pause(); _audio = null; } playingKey.value = null; }
+    function playAudio(d) {
+      const key = detKey(d);
+      if (playingKey.value === key) { stopAudio(); return; }
+      stopAudio();
+      const url = buildAudioUrl(d.File_Name); if (!url) return;
+      _audio = new Audio(url);
+      _audio.onended = () => { playingKey.value = null; _audio = null; };
+      _audio.play().catch(() => { playingKey.value = null; });
+      playingKey.value = key;
+    }
+    function openSpectro(d) {
+      stopAudio();
+      BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: spName(sp.value.name, sp.value.sci), sciName: sp.value.sci, confidence: d.Confidence, date: d.Date, time: d.Time });
+    }
+
+    // ── Charts ─────────────────────────────────────────────────────
+    const tick12 = { font: { size: 12 } };
     watch([hourlyData, lang], async () => {
       await nextTick();
       if (!hourlyData.value || !canvasHourly.value) return;
       const base = chartDefaults();
       mountHourly(canvasHourly, () => ({
         type: 'bar',
-        data: {
-          labels: Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}h`),
-          datasets: [{
-            label: t('detections'), data: hourlyData.value,
-            backgroundColor: 'rgba(52,211,153,.55)', borderColor: '#34d399',
-            borderWidth: 1, borderRadius: 3
-          }]
-        },
-        options: {...base, plugins:{...base.plugins, legend:{display:false}},
-          scales:{x:{...base.scales.x, ticks:{font:{size:9}}}, y:{...base.scales.y, beginAtZero:true}}}
+        data: { labels: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')),
+          datasets: [{ label: t('detections'), data: hourlyData.value, backgroundColor: 'rgba(52,211,153,.55)', borderColor: '#34d399', borderWidth: 1, borderRadius: 3 }] },
+        options: { ...base, plugins: { ...base.plugins, legend: { display: false } },
+          scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12 } }, y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
-
     watch([monthlyData, lang], async () => {
       await nextTick();
       if (!monthlyData.value || !canvasMonthly.value) return;
       const base = chartDefaults();
-      const md = monthlyData.value;
-      const thisYear = new Date().getFullYear();
-      const datasets = [];
-      if (md.hasYoY) {
-        datasets.push({
-          label: String(thisYear), data: md.cur,
-          backgroundColor: 'rgba(251,191,36,.55)', borderColor: '#fbbf24', borderWidth: 1, borderRadius: 3
-        });
-        datasets.push({
-          label: String(thisYear - 1), data: md.prev,
-          backgroundColor: 'rgba(148,163,184,.35)', borderColor: '#94a3b8', borderWidth: 1, borderRadius: 3
-        });
-      } else {
-        datasets.push({
-          label: t('detections'), data: md.all,
-          backgroundColor: md.all.map(v => v > 0 ? 'rgba(251,191,36,.55)' : 'rgba(251,191,36,.1)'),
-          borderColor: '#fbbf24', borderWidth: 1, borderRadius: 3
-        });
-      }
+      const years = monthlyData.value.years, last = years.length - 1;
+      const greys = ['#475569', '#64748b', '#94a3b8', '#cbd5e1'];
+      const grey = i => greys[Math.max(0, greys.length - (last - i))];
+      const datasets = years.map((y, i) => ({
+        label: y.year, data: y.months, borderRadius: 3, borderWidth: 1,
+        backgroundColor: i === last ? 'rgba(251,191,36,.7)' : grey(i) + 'aa',
+        borderColor: i === last ? '#fbbf24' : grey(i),
+      }));
       mountMonthly(canvasMonthly, () => ({
-        type: 'bar',
-        data: { labels: t('months_short'), datasets },
-        options: {...base, plugins:{...base.plugins, legend:{display: md.hasYoY}},
-          scales:{x:{...base.scales.x, ticks:{font:{size:10}}}, y:{...base.scales.y, beginAtZero:true}}}
+        type: 'bar', data: { labels: t('months_short'), datasets },
+        options: { ...base, plugins: { ...base.plugins, legend: { display: years.length > 1, labels: { ...tick12, color: base.scales.x.ticks.color, boxWidth: 12 } } },
+          scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12 } }, y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
-
     watch([data30d, lang], async () => {
       await nextTick();
       if (!data30d.value || !canvas30d.value) return;
       const base = chartDefaults();
-      const labels = data30d.value.map(d => {
-        const mo = t('months_short')[new Date(d.date).getUTCMonth()];
-        return `${new Date(d.date).getUTCDate()} ${mo}`;
-      });
+      const labels = data30d.value.map(d => new Date(d.date + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }));
       mount30d(canvas30d, () => ({
         type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: t('detections'), data: data30d.value.map(d => d.n),
-            backgroundColor: 'rgba(34,211,238,.55)', borderColor: '#22d3ee',
-            borderWidth: 1, borderRadius: 3
-          }]
-        },
-        options: {...base, plugins:{...base.plugins, legend:{display:false}},
-          scales:{x:{...base.scales.x, ticks:{maxTicksLimit:10, font:{size:9}}}, y:{...base.scales.y, beginAtZero:true}}}
+        data: { labels, datasets: [{ label: t('detections'), data: data30d.value.map(d => d.n), backgroundColor: 'rgba(34,211,238,.55)', borderColor: '#22d3ee', borderWidth: 1, borderRadius: 3 }] },
+        options: { ...base, plugins: { ...base.plugins, legend: { display: false } },
+          scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: 6, ...tick12 } }, y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
-
     watch([confData, lang], async () => {
       await nextTick();
       if (!confData.value || !canvasConf.value) return;
       const base = chartDefaults();
-      const colors = ['#ef4444','#f97316','#eab308','#22c55e','#14b8a6','#06b6d4'];
+      const from = Math.min(10, ...confData.value.map(r => r.b));   // 50 %, or lower when there is data there
+      const steps = Array.from({ length: 20 - from }, (_, i) => from + i);
+      const counts = steps.map(b => (confData.value.find(r => r.b === b) || {}).n || 0);
+      const thStep = Math.round(C() * 20);
       mountConf(canvasConf, () => ({
-        type: 'doughnut',
-        data: {
-          labels: confData.value.map(r => r.bucket),
-          datasets: [{
-            data: confData.value.map(r => r.n),
-            backgroundColor: colors.slice(0, confData.value.length),
-            borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'right', labels: { font: { size: 11 }, color: base.scales.x.ticks.color, padding: 12 } }
-          }
-        }
-      }));
-    });
-
-    watch([dayHourData, lang], async () => {
-      await nextTick();
-      if (!dayHourData.value || !canvasDayHour.value) return;
-      const base = chartDefaults();
-      const ms = t('months_short') || ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
-      const hourLabels = Array.from({length:24}, (_,i) => `${String(i).padStart(2,'0')}h`);
-
-      // mon is 1-12 from SQL strftime('%m')
-      const matrix = Array.from({length:13}, () => Array(24).fill(0));
-      let maxVal = 0;
-      for (const r of dayHourData.value) {
-        matrix[r.mon][r.h] = r.n;
-        if (r.n > maxVal) maxVal = r.n;
-      }
-
-      const bubbleData = [];
-      for (let m = 1; m <= 12; m++) {
-        for (let h = 0; h < 24; h++) {
-          if (matrix[m][h] > 0) {
-            bubbleData.push({ x: h, y: m - 1, r: Math.max(2, Math.sqrt(matrix[m][h] / (maxVal||1)) * 14), v: matrix[m][h] });
-          }
-        }
-      }
-
-      mountDayHour(canvasDayHour, () => ({
-        type: 'bubble',
-        data: {
-          datasets: [{
-            data: bubbleData,
-            backgroundColor: 'rgba(52,211,153,.45)',
-            borderColor: '#34d399', borderWidth: 1
-          }]
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: ctx => `${ms[ctx.raw.y]} ${hourLabels[ctx.raw.x]} : ${ctx.raw.v} ${t('detections').toLowerCase()}`
-              }
-            }
-          },
-          scales: {
-            x: { ...base.scales.x, min: -0.5, max: 23.5, ticks: { callback: v => `${String(v).padStart(2,'0')}h`, stepSize: 1, font: { size: 9 } } },
-            y: { ...base.scales.y, min: -0.5, max: 11.5, reverse: false, ticks: { callback: v => ms[v] || '', stepSize: 1, font: { size: 10 } } }
-          }
-        }
+        type: 'bar',
+        data: { labels: steps.map(b => b * 5), datasets: [{ label: t('detections'), data: counts, borderRadius: 3,
+          backgroundColor: steps.map(b => b >= thStep ? 'rgba(52,211,153,.6)' : 'rgba(148,163,184,.35)') }] },
+        options: { ...base, plugins: { ...base.plugins, legend: { display: false },
+            tooltip: { callbacks: { title: items => `${items[0].label} – ${+items[0].label + 5} %` } } },
+          scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12, callback: (v, i) => steps[i] % 2 === 0 ? steps[i] * 5 + ' %' : '' } },
+                    y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
 
@@ -1251,361 +894,87 @@ const app = createApp({
       if (sp.value.name) loadDetail(sp.value.name);
     });
 
-
-    // ── Keyboard shortcuts ──────────────────────────────────────────
+    // ── Keyboard: ← → previous and next species ────────────────────
     function _onKeydown(e) {
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (document.documentElement.classList.contains('spectro-modal-open')) return;
       if (e.code === 'ArrowLeft' && hasPrevSpecies.value) { e.preventDefault(); prevSpecies(); }
       else if (e.code === 'ArrowRight' && hasNextSpecies.value) { e.preventDefault(); nextSpecies(); }
     }
 
     onMounted(async () => {
       document.addEventListener('keydown', _onKeydown);
-      // Pre-load taxonomy data (cached in sessionStorage)
+      window.addEventListener('popstate', onPopState);
       BIRDASH_UTILS.loadTaxonomy(lang.value);
-      // Always load species list for the inline picker
+      // Species with at least one detection at the threshold.
       try {
-        const rows = await birdQuery(...Q.allSpeciesNames());
-        speciesList.value = rows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name }));
-      } catch(e) {}
-
+        const rows = await birdQuery(...Q.speciesWithCounts(C()));
+        speciesList.value = rows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name, n: r.n }));
+      } catch { /* picker stays empty */ }
       const spParam = getUrlParam('species') || getUrlParam('name');
       if (spParam) {
-        pickerVal.value = decodeURIComponent(spParam);
-        await loadDetail(decodeURIComponent(spParam));
+        pickerVal.value = spParam;
+        await loadDetail(spParam);
       } else {
-        // No param → load the LAST detected species automatically
+        // No species asked: the last one heard.
         try {
-          const [last] = await birdQuery(
-            `SELECT Com_Name FROM active_detections ORDER BY Date DESC, Time DESC LIMIT 1`
-          );
-          if (last?.Com_Name) {
-            pickerVal.value = last.Com_Name;
-            await loadDetail(last.Com_Name);
-          } else {
-            pickerVal.value = (speciesList.value[0] && speciesList.value[0].com) || '';
-            mode.value = 'picker';
-          }
-        } catch(e) {
-          pickerVal.value = speciesList.value[0] || '';
-          mode.value = 'picker';
-        }
+          const [last] = await birdQuery('SELECT Com_Name FROM active_detections WHERE Confidence >= ? ORDER BY Date DESC, Time DESC LIMIT 1', [C()]);
+          if (last?.Com_Name) { pickerVal.value = last.Com_Name; await loadDetail(last.Com_Name); }
+          else mode.value = 'picker';
+        } catch { mode.value = 'picker'; }
       }
     });
+    onUnmounted(() => {
+      document.removeEventListener('keydown', _onKeydown);
+      window.removeEventListener('popstate', onPopState);
+      stopAudio();
+    });
 
-    onUnmounted(() => { document.removeEventListener('keydown', _onKeydown); });
-
-    // ── Delete management ─────────────────────────────────────────────────
-    const deleteMode      = ref(false);
-    const showBulkModal   = ref(false);
-    const bulkConfirmName = ref('');
-    const bulkDeleting    = ref(false);
-    const deleteError     = ref('');
-    const deleteResult    = ref(null);   // { name, deleted, filesDeleted, fileErrors }
-    const deleteToast     = ref(null);   // { species, date, time }
-    const bulkTargetName  = ref('');
-    const bulkTargetCount = ref(0);
-
-    function openBulkModal() {
-      bulkTargetName.value  = sp.value.name;
-      bulkTargetCount.value = sp.value.total;
-      bulkConfirmName.value = '';
-      deleteError.value     = '';
-      deleteResult.value    = null;
-      showBulkModal.value   = true;
-    }
-
-    function closeBulkModal() {
-      showBulkModal.value   = false;
-      bulkConfirmName.value = '';
-      deleteError.value     = '';
-      deleteResult.value    = null;
-    }
-
-    // ── Manage detections modal ─────────────────────────────────
-    const manageDets = ref({ open: false, items: [], selected: new Set(), result: null });
-
-    async function openManageDets() {
-      try {
-        const rows = await birdQuery(
-          `SELECT Date, Time, Confidence, File_Name, Model FROM active_detections WHERE Com_Name=? ORDER BY Date DESC, Time DESC`,
-          [sp.value.name]);
-        manageDets.value = { open: true, items: rows, selected: new Set(), result: null };
-      } catch(e) { console.error('openManageDets:', e); }
-    }
-
-    function manageToggle(d) {
-      const key = d.Date + '|' + d.Time;
-      const s = new Set(manageDets.value.selected);
-      s.has(key) ? s.delete(key) : s.add(key);
-      manageDets.value = { ...manageDets.value, selected: s };
-    }
-
-    function manageSelectAll() {
-      const items = manageDets.value.items;
-      const s = manageDets.value.selected;
-      if (s.size === items.length) {
-        manageDets.value = { ...manageDets.value, selected: new Set() };
-      } else {
-        manageDets.value = { ...manageDets.value, selected: new Set(items.map(d => d.Date + '|' + d.Time)) };
-      }
-    }
-
-    async function manageDeleteSelected() {
-      const items = manageDets.value.items.filter(d => manageDets.value.selected.has(d.Date + '|' + d.Time));
-      if (!items.length) return;
-      if (!confirm(`${t('review_purge_confirm')} ${items.length} ?`)) return;
-      const results = [];
-      for (const d of items) {
-        try {
-          const resp = await fetch(`${BIRD_CONFIG.apiUrl}/detections`, {
-            method: 'DELETE', headers: authHeaders(),
-            body: JSON.stringify({ date: d.Date, time: d.Time, comName: sp.value.name }),
-          });
-          const data = await resp.json();
-          results.push({ name: sp.value.name, file: d.File_Name, ok: !!data.ok });
-        } catch(e) { results.push({ name: sp.value.name, file: d.File_Name, ok: false }); }
-      }
-      manageDets.value.result = results;
-      // Check if species still has detections
-      const [check] = await birdQuery(...Q.speciesExists(sp.value.name));
-      if (!check || !check.n) {
-        // Species gone — close modal, load last detected species
-        manageDets.value = { open: false, items: [], selected: new Set(), result: null };
-        try {
-          const [last] = await birdQuery(...Q.latestDetectionRaw());
-          if (last) { await loadDetail(last.Com_Name); }
-          else { mode.value = 'picker'; }
-          // Refresh species list
-          const spRows = await birdQuery(...Q.allSpeciesNames());
-          speciesList.value = spRows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name }));
-        } catch(e) { mode.value = 'picker'; }
-        return;
-      }
-      // Species still exists — reload data and list
-      await loadDetail(sp.value.name);
-      const rows = await birdQuery(
-        `SELECT Date, Time, Confidence, File_Name, Model FROM active_detections WHERE Com_Name=? ORDER BY Date DESC, Time DESC`,
-        [sp.value.name]);
-      manageDets.value.items = rows;
-      manageDets.value.selected = new Set();
-    }
-
-    function openManageSpectro(d) {
-      BIRDASH.openSpectroModal({
-        fileName: d.File_Name, speciesName: sp.value.name, sciName: sp.value.sci,
-        confidence: d.Confidence, date: d.Date, time: d.Time,
-      });
-    }
-
-    async function confirmDeleteOne(d) {
-      const msg = t('del_one_confirm', {
-        date: fmtDate(d.Date), time: fmtTime(d.Time), conf: fmtConf(d.Confidence)
-      });
-      if (!confirm(msg)) return;
-      try {
-        const res = await fetch(`${BIRD_CONFIG.apiUrl}/detections`, {
-          method: 'DELETE',
-          headers: authHeaders(),
-          body: JSON.stringify({ date: d.Date, time: d.Time, comName: sp.value.name }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Error');
-
-        // Show toast
-        deleteToast.value = {
-          species: sp.value.name,
-          date: fmtDate(d.Date),
-          time: fmtTime(d.Time),
-        };
-        setTimeout(() => { deleteToast.value = null; }, 4000);
-
-        // Refresh
-        await loadDetail(sp.value.name);
-      } catch(e) { alert(t('error') + ': ' + e.message); }
-    }
-
-    async function executeBulkDelete() {
-      bulkDeleting.value = true;
-      deleteError.value  = '';
-      try {
-        const targetName = bulkTargetName.value;
-        const res = await fetch(`${BIRD_CONFIG.apiUrl}/detections/species`, {
-          method: 'DELETE',
-          headers: authHeaders(),
-          body: JSON.stringify({ comName: targetName, confirmName: bulkConfirmName.value }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Error');
-
-        // Show result in the same modal
-        deleteResult.value = {
-          name: targetName,
-          deleted: data.deleted || 0,
-          filesDeleted: data.filesDeleted || 0,
-          fileErrors: data.fileErrors?.length || 0,
-        };
-        showBulkModal.value   = false;  // hide confirmation, result stays via deleteResult
-        bulkConfirmName.value = '';
-        deleteMode.value      = false;
-
-        // Reload species list in background (post-bulk-delete). species_stats
-        // is rebuilt incrementally and will reflect the deletion within ~5 min.
-        const rows = await birdQuery(
-          'SELECT com_name as Com_Name FROM species_stats ORDER BY com_name ASC');
-        speciesList.value = rows.map(r => ({ com: r.Com_Name }));
-        if (rows.length) {
-          pickerVal.value = rows[0].Com_Name;
-          await loadDetail(rows[0].Com_Name);
-        } else {
-          mode.value = 'picker';
-        }
-      } catch(e) {
-        deleteError.value = e.message;
-      }
-      bulkDeleting.value = false;
-    }
-
-    // ── Share modal ──────────────────────────────────────────────
-    // Builds a localized, pre-formatted message including this species'
-    // stats from sp.value, the project link (soft Birdash promo), and a
-    // photo URL when one is available. Offers a few share targets:
-    // copy (text + image when supported), Web Share API, X, Mastodon,
-    // WhatsApp, email.
-    const shareModalOpen = ref(false);
-    const shareText      = ref('');
-    const shareToast     = ref('');
-    const PROJECT_URL    = 'https://github.com/ernens/birdash';
-
-    // Photo URL for the modal preview <img> — works with any source
-    // (LAN-only or public) because the user viewing the page IS on the
-    // LAN. Used in the modal display only.
-    function displayPhotoUrl() {
-      const p = photos.value[photoIdx.value];
-      return p && p.url ? p.url : null;
-    }
-
-    // Returns a publicly-reachable photo URL if we have one. iNaturalist /
-    // Wikipedia URLs qualify; the local /birds/api/photo-idx cache
-    // doesn't (recipients on the open internet can't reach it). We use
-    // this only for the inline "📷 https://..." line in the share text;
-    // for clipboard / Web Share API the actual image bytes are fetched
-    // from whatever URL we have, so the sharing path doesn't depend on
-    // the URL being public.
+    // ── Share ──────────────────────────────────────────────────────
+    // A message in the reader's language with this species' figures, the
+    // project link and, when public, the photo's address. Targets: copy
+    // (text and image), the system share sheet, SMS, WhatsApp, X,
+    // Mastodon, e-mail.
+    const shareModalOpen = ref(false), shareText = ref(''), shareToast = ref('');
+    const PROJECT_URL = 'https://github.com/ernens/birdash';
+    function displayPhotoUrl() { const p = photos.value[photoIdx.value]; return p && p.url ? p.url : null; }
+    // Only a public address can go in the text: the station's own photo
+    // cache cannot be reached from outside.
     function publicPhotoUrl() {
       const p = photos.value[photoIdx.value];
       if (!p || !p.url) return null;
-      if (/^https?:\/\//i.test(p.url) && !/\/birds\/(api\/)?photo/.test(p.url)) {
-        return p.url;
-      }
-      return null;
+      return /^https?:\/\//i.test(p.url) && !/\/birds\/(api\/)?photo/.test(p.url) ? p.url : null;
     }
-
-    // Fetch the current photo as a Blob, regardless of whether the URL
-    // is public. The browser is on the LAN so /birds/api/photo-idx?...
-    // resolves fine; the blob bytes can then be attached to a ClipboardItem
-    // or a Web Share API File and travel with the share without needing
-    // the recipient to have LAN access.
     async function fetchPhotoBlob() {
       const url = displayPhotoUrl();
       if (!url) return null;
-      try { return await fetch(url).then(r => r.ok ? r.blob() : null); }
-      catch { return null; }
+      try { return await fetch(url).then(r => r.ok ? r.blob() : null); } catch { return null; }
     }
-
     function _buildShareMessage() {
-      const name = spName(sp.value.name, sp.value.sci);
-      const sci  = sp.value.sci || '';
-      const total = sp.value.total || 0;
-      const days  = sp.value.daysDetected || 0;
-      const first = sp.value.first ? new Date(sp.value.first + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-      // i18n: localized stats line. We use t() so the message follows
-      // the user's UI language; falls back to a richer FR template
-      // that matches the new i18n version (kept here only as a safety
-      // net — t() should always find the key).
-      const tmpl = t('share_msg_template') || (
-        '🐦 {name}\n   {sci}\n\n🎤 Capté chez moi par mon dashboard Birdash !\n' +
-        '📊 {total} chants enregistrés sur {days} jours\n📆 Première écoute : {first}\n\n' +
-        'Birdash écoute les oiseaux 24/7 grâce à l\'IA, depuis un Raspberry Pi.\n→ {url}'
-      );
-      let out = tmpl
-        .replace('{name}', name)
-        .replace('{sci}', sci || '—')
-        .replace('{total}', total.toLocaleString(lang.value))
-        .replace('{days}', String(days))
-        .replace('{first}', first || '—')
+      const first = sp.value.first ? new Date(sp.value.first + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+      let out = t('share_msg_template')
+        .replace('{name}', spName(sp.value.name, sp.value.sci))
+        .replace('{sci}', sp.value.sci || '—')
+        .replace('{total}', fmtN(sp.value.total || 0))
+        .replace('{days}', fmtN(sp.value.daysDetected || 0))
+        .replace('{first}', first)
         .replace('{url}', PROJECT_URL);
-      // Inline photo URL only when public — recipients on the open
-      // internet can't load /birds/api/photo-idx?... LAN URLs.
       const photo = publicPhotoUrl();
-      if (photo) out += '\n\n📷 ' + photo;
+      if (photo) out += '\n\n' + photo;
       return out;
     }
-
-    function shareSpecies() {
-      shareText.value = _buildShareMessage();
-      shareToast.value = '';
-      shareModalOpen.value = true;
-    }
-
+    function shareSpecies() { shareText.value = _buildShareMessage(); shareToast.value = ''; shareModalOpen.value = true; }
     function closeShareModal() { shareModalOpen.value = false; }
-
-    function _showShareToast(msg) {
-      shareToast.value = msg;
-      setTimeout(() => { if (shareToast.value === msg) shareToast.value = ''; }, 2000);
-    }
-
-    async function shareViaClipboard() {
-      const text = shareText.value;
-      // Try to copy text + image as a single ClipboardItem so pasting
-      // into Twitter / WhatsApp / Discord attaches the photo directly.
-      // We fetch the image bytes from whatever URL we have (LAN or
-      // public), then re-encode to PNG (Chromium clipboard rejects
-      // most other MIMEs), then write both to the clipboard.
-      try {
-        if (window.ClipboardItem && navigator.clipboard?.write) {
-          const blob = await fetchPhotoBlob();
-          if (blob) {
-            try {
-              const pngBlob = blob.type === 'image/png' ? blob : await _convertToPng(blob);
-              await navigator.clipboard.write([
-                new ClipboardItem({
-                  [pngBlob.type]: pngBlob,
-                  'text/plain': new Blob([text], { type: 'text/plain' }),
-                }),
-              ]);
-              _showShareToast(t('share_copied_with_image') || '✓ Texte + image copiés');
-              return;
-            } catch (e) { /* fall through to text-only */ }
-          }
-        }
-        if (navigator.clipboard) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta); ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-        }
-        _showShareToast(t('share_copied') || '✓ Copié');
-      } catch (e) {
-        _showShareToast('✗ ' + e.message);
-      }
-    }
-
+    function _showShareToast(msg) { shareToast.value = msg; setTimeout(() => { if (shareToast.value === msg) shareToast.value = ''; }, 2500); }
+    // ClipboardItem accepts few image types in Chromium: re-encode as PNG.
     async function _convertToPng(blob) {
-      // Decode → draw to canvas → re-encode as PNG. Used for
-      // ClipboardItem which only accepts a narrow MIME whitelist on
-      // Chromium and friends.
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth;
-          canvas.height = img.naturalHeight;
+          canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
           canvas.getContext('2d').drawImage(img, 0, 0);
           canvas.toBlob(b => b ? resolve(b) : reject(new Error('canvas toBlob failed')), 'image/png');
         };
@@ -1613,126 +982,77 @@ const app = createApp({
         img.src = URL.createObjectURL(blob);
       });
     }
-
-    async function shareViaNative() {
+    async function shareViaClipboard() {
       const text = shareText.value;
-      const name = spName(sp.value.name, sp.value.sci);
-      // Web Share API Level 2 supports a `files` field, which gives the
-      // best UX on mobile (the system share sheet attaches the image
-      // directly so it lands as a real image post on every target,
-      // including SMS/MMS, WhatsApp, Messenger, etc.).
       try {
-        if (navigator.canShare) {
+        if (window.ClipboardItem && navigator.clipboard?.write) {
           const blob = await fetchPhotoBlob();
           if (blob) {
             try {
-              const ext = (blob.type && blob.type.split('/')[1]) || 'jpg';
-              const file = new File([blob], `${name}.${ext}`, { type: blob.type || 'image/jpeg' });
-              if (navigator.canShare({ files: [file] })) {
-                await navigator.share({ title: name, text, files: [file] });
-                return;
-              }
-            } catch { /* fall through to text-only */ }
+              const png = blob.type === 'image/png' ? blob : await _convertToPng(blob);
+              await navigator.clipboard.write([new ClipboardItem({ [png.type]: png, 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+              _showShareToast(t('share_copied_with_image'));
+              return;
+            } catch { /* text only below */ }
           }
         }
-        if (navigator.share) {
-          await navigator.share({ title: name, text });
-          return;
+        if (navigator.clipboard) await navigator.clipboard.writeText(text);
+        else {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
         }
-        _showShareToast(t('share_native_unavailable') || 'Partage natif non disponible');
-      } catch (e) {
-        if (e.name !== 'AbortError') _showShareToast('✗ ' + e.message);
-      }
+        _showShareToast(t('share_copied'));
+      } catch (e) { _showShareToast(e.message); }
     }
-
-    // Shared "smart" path for the messaging buttons (SMS / WhatsApp /
-    // Email). On mobile / Safari, navigator.share with a File attaches
-    // the photo as real media; the user picks the target app from the
-    // system share sheet. On desktop (no Web Share API), each caller
-    // falls back to its own URL scheme — text only + a toast pointing
-    // at 📋 Copier / 📲 Partager for the photo.
+    // The system share sheet with the photo attached (phones, Safari).
     async function _tryNativeFileShare() {
       if (!navigator.canShare) return false;
       const blob = await fetchPhotoBlob();
       if (!blob) return false;
       try {
-        const ext = (blob.type && blob.type.split('/')[1]) || 'jpg';
-        const file = new File(
-          [blob],
-          `${spName(sp.value.name, sp.value.sci)}.${ext}`,
-          { type: blob.type || 'image/jpeg' }
-        );
+        const name = spName(sp.value.name, sp.value.sci);
+        const file = new File([blob], `${name}.${(blob.type && blob.type.split('/')[1]) || 'jpg'}`, { type: blob.type || 'image/jpeg' });
         if (!navigator.canShare({ files: [file] })) return false;
-        await navigator.share({
-          title: spName(sp.value.name, sp.value.sci),
-          text: shareText.value,
-          files: [file],
-        });
+        await navigator.share({ title: name, text: shareText.value, files: [file] });
         return true;
-      } catch (e) {
-        if (e.name === 'AbortError') return true;  // user cancelled, don't fall back
-        return false;
-      }
+      } catch (e) { return e.name === 'AbortError'; }
     }
-
+    async function shareViaNative() {
+      if (await _tryNativeFileShare()) return;
+      try {
+        if (navigator.share) { await navigator.share({ title: spName(sp.value.name, sp.value.sci), text: shareText.value }); return; }
+        _showShareToast(t('share_native_unavailable'));
+      } catch (e) { if (e.name !== 'AbortError') _showShareToast(e.message); }
+    }
     async function shareViaSms() {
-      // Try the system share sheet first so the photo can attach as
-      // MMS via the Messages app. Falls back to plain sms:?body= when
-      // the Web Share API isn't available (most desktop browsers).
       if (await _tryNativeFileShare()) return;
       window.location.href = `sms:?body=${encodeURIComponent(shareText.value)}`;
-      _showShareToast(t('share_text_only_hint') || 'SMS texte seul. Pour la photo : 📋 Copier ou 📲 Partager.');
+      _showShareToast(t('share_text_only_hint'));
     }
-
     async function shareViaWhatsAppSmart() {
-      // Try the system share sheet first so the photo attaches as a
-      // real WhatsApp media message. Falls back to wa.me text-only on
-      // desktop where the Web Share API isn't available.
       if (await _tryNativeFileShare()) return;
-      const url = `https://wa.me/?text=${encodeURIComponent(shareText.value)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-      _showShareToast(t('share_text_only_hint') || 'Texte seul. Pour la photo : 📋 Copier ou 📲 Partager.');
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText.value)}`, '_blank', 'noopener,noreferrer');
+      _showShareToast(t('share_text_only_hint'));
     }
-
     async function shareViaEmail() {
-      // Same pattern as SMS / WhatsApp: prefer the system share sheet
-      // so the email app receives the photo as a proper attachment.
-      // mailto: itself has no attachment field, so on desktop the user
-      // gets a text-only draft and a hint to use 📋 Copier instead.
       if (await _tryNativeFileShare()) return;
       const subject = `${spName(sp.value.name, sp.value.sci)} — Birdash`;
-      const url = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareText.value)}`;
-      window.location.href = url;
-      _showShareToast(t('share_text_only_hint') || 'Texte seul. Pour la photo : 📋 Copier ou 📲 Partager.');
+      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shareText.value)}`;
+      _showShareToast(t('share_text_only_hint'));
     }
+    function shareViaTwitter() { window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText.value)}`, '_blank', 'noopener,noreferrer'); }
+    // Mastodon needs the reader's own server: toot.kytta.dev lets them pick it.
+    function shareViaMastodon() { window.open(`https://toot.kytta.dev/?text=${encodeURIComponent(shareText.value)}`, '_blank', 'noopener,noreferrer'); }
 
-    function shareViaTwitter() {
-      const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText.value)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-    function shareViaMastodon() {
-      // Mastodon's share intent requires the user's instance — we use
-      // the official toot.kytta.dev redirect that lets the user pick.
-      const url = `https://toot.kytta.dev/?text=${encodeURIComponent(shareText.value)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    }
-
-    // Photo management (auth required server-side). photo_url = the photo's
-    // source URL (p.orig), so the choice survives cache refreshes.
-    const photoBusy = ref(false);
-    const photoMsg = ref('');
+    // ── Photo choice (sign-in required by the server) ──────────────
+    // photo_url is the photo's source (p.orig): the choice survives cache refreshes.
+    const photoBusy = ref(false), photoMsg = ref('');
     let _photoMsgTimer = null;
-    function _flashPhotoMsg(msg) {
-      photoMsg.value = msg;
-      clearTimeout(_photoMsgTimer);
-      _photoMsgTimer = setTimeout(() => { photoMsg.value = ''; }, 3500);
-    }
+    function _flashPhotoMsg(msg) { photoMsg.value = msg; clearTimeout(_photoMsgTimer); _photoMsgTimer = setTimeout(() => { photoMsg.value = ''; }, 3500); }
     async function _photoPref(body) {
-      const res = await fetch(BIRD_CONFIG.apiUrl + '/photo-pref', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
-        body: JSON.stringify({ sci_name: sp.value.sci, ...body }),
-      });
+      const res = await fetch(BIRD_CONFIG.apiUrl + '/photo-pref', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ sci_name: sp.value.sci, ...body }) });
       if (res.status === 401) throw new Error(t('photo_login_required'));
       if (!res.ok) throw new Error(t('photo_action_failed'));
       return res.json();
@@ -1743,12 +1063,12 @@ const app = createApp({
       photoBusy.value = true;
       try {
         await _photoPref({ action: 'use', photo_url: p.orig, attr: p.attr || '' });
-        // Browsers keep photos 5 minutes without asking: refresh this one's
-        // copies now, so the other pages show the new choice at once.
+        // Browsers keep photos 5 minutes: refresh this one's copies so the
+        // other pages show the new choice at once.
         const u = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sp.value.sci);
         for (const v of ['', '&size=large', '&w=160', '&w=320']) fetch(u + v, { cache: 'reload' }).catch(() => {});
         _flashPhotoMsg(t('photo_used'));
-      } catch(e) { _flashPhotoMsg(e.message); }
+      } catch (e) { _flashPhotoMsg(e.message); }
       photoBusy.value = false;
     }
     async function banCurrentPhoto() {
@@ -1760,35 +1080,22 @@ const app = createApp({
         photos.value = photos.value.filter((_, i) => i !== photoIdx.value);
         if (photoIdx.value >= photos.value.length) photoIdx.value = Math.max(0, photos.value.length - 1);
         _flashPhotoMsg(t('photo_banned'));
-      } catch(e) { _flashPhotoMsg(e.message); }
+      } catch (e) { _flashPhotoMsg(e.message); }
       photoBusy.value = false;
     }
 
-
     return {
-      lang, t, spName,
-      mode, speciesList, pickerVal, onPickerChange,
-      hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
-      sp, feed, extLinks, speciesInfo, personalNote, savePersonalNote, shareSpecies,
-      shareModalOpen, shareText, shareToast, closeShareModal,
-      shareViaClipboard, shareViaNative, shareViaSms,
-      shareViaTwitter, shareViaMastodon, shareViaWhatsAppSmart, shareViaEmail,
-      displayPhotoUrl, publicPhotoUrl,
-      speciesNotes, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
-      noteSaving, noteError,
-      isFav, onToggleFav, banCurrentPhoto, useCurrentPhoto, photoBusy, photoMsg,
-      photos, photoIdx, photosLoading, wikiSummary, conservation, conservationClass,
-      prevPhoto, nextPhoto, photoErr,
-      videos, videosLoading, videoModalOpen, fmtVideoDur, cleanVideoTitle,
-      playingFile, toggleAudio,
-      fmtDate, fmtTime, fmtConf, navigateTo, shortModel,
-      canvasHourly, canvasMonthly, canvas30d, canvasConf, canvasDayHour, exportChart,
-      loadDetail,
-      deleteMode, showBulkModal, bulkConfirmName, bulkDeleting, deleteError,
-      deleteResult, deleteToast, bulkTargetName, bulkTargetCount,
-      openBulkModal, closeBulkModal, confirmDeleteOne, executeBulkDelete,
-      manageDets, openManageDets, manageToggle, manageSelectAll, manageDeleteSelected, openManageSpectro,
+      lang, t, spName, mode, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
+      backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationClass, wikiSummary,
+      fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
+      photos, photoIdx, photosLoading, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
+      isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
+      personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       weatherProfile, wpIcon, wpLabel,
+      canvasHourly, canvasMonthly, canvas30d, canvasConf, exportChart, monthHour, cellColor, perchNote,
+      playingKey, playAudio, openSpectro,
+      shareSpecies, shareModalOpen, shareText, shareToast, closeShareModal, displayPhotoUrl,
+      shareViaClipboard, shareViaNative, shareViaSms, shareViaWhatsAppSmart, shareViaTwitter, shareViaMastodon, shareViaEmail,
     };
   }
 });

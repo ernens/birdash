@@ -2,6 +2,28 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.94.0] — 2026-12-22
+
+### Changed — species page
+
+- One confidence threshold, the station's display threshold, for every figure and chart. The totals, first and last detection and the monthly charts counted every detection while the hourly chart, the last 30 days and the weather profile counted from the threshold (House Sparrow: 71 648, 62 721, 62 357). The detections left below the threshold are named under the figures, and the confidence chart shows them in grey.
+- A species with no detection at the threshold is left out of the list; reached by its address, its page says so instead of showing empty charts.
+- New: the five best recordings to listen to; the latest detections with weather, spectrogram and coloured model tags.
+- Month × hour activity as a grid (the bubble chart had hours labelled « -0.5h, 0.5h… »); monthly presence for every year, with a note when Perch started analysing (detections rose sharply from then on).
+- Length, wingspan and weight, named, with their Wikidata unit: a House Sparrow showed a 239 cm wingspan (239 mm).
+- On phones, the name and the figures come first and the photo is smaller (it overflowed by 290 px).
+- The species list follows the reader's language and its order; previous and next species are steps in the browser history; « Back » returns to the page the reader came from.
+- Icons instead of emoji (links, favourite, share, video), texts of 12 px or more, numbers in the reader's format (« 88,6 % »), tab title with the station's name.
+- The delete code no button opened (about 300 lines) is gone; detections are deleted from the Purge page.
+
+### Fixed — weather chips
+
+- Weather chips stayed empty on the first display when the rows were drawn before the weather of their dates had arrived (review page since 1.93.0, species page, and at times favourites, rarities and recordings). A chip now fills in by itself when its weather arrives.
+
+### Changed — species information
+
+- A copy older than 7 days is served at once and refreshed behind it (iNaturalist, Wikipedia and Wikidata take 3 to 5 s); the cache is also written a few seconds after each change, not only every 5 minutes.
+
 ## [1.93.0] — 2026-12-22
 
 ### Changed — review page

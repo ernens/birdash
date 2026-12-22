@@ -2471,5 +2471,22 @@
   "rv_done_many": "{status}: {n} detecties",
   "rv_calib_banner": "Kalibratiemodus: {n} willekeurig gekozen detecties over 30 dagen. Uw keuzes worden als ‘kalibratie’ gemarkeerd en dienen als referentie voor de pagina Kwaliteit.",
   "rv_calib_exit": "Terug naar normale modus",
-  "rv_error_load": "De te beoordelen detecties konden niet worden geladen."
+  "rv_error_load": "De te beoordelen detecties konden niet worden geladen.",
+  "sp_back": "Terug",
+  "sp_prev": "Vorige soort",
+  "sp_next": "Volgende soort",
+  "sp_photo_prev": "Vorige foto",
+  "sp_photo_next": "Volgende foto",
+  "sp_size": "Lengte {v}",
+  "sp_wingspan": "Spanwijdte {v}",
+  "sp_weight": "Gewicht {v}",
+  "sp_below_threshold": "{n} detecties onder de drempel van {th}% worden niet meegeteld.",
+  "sp_none_at_threshold": "Geen detectie vanaf {th}%: {n} zwakkere detecties, niet getoond.",
+  "sp_best": "Beste opnamen",
+  "sp_best_sub": "De vijf zekerste detecties, om te beluisteren.",
+  "sp_export_png": "Opslaan als afbeelding (PNG)",
+  "sp_month_hour_tip": "{month}, {hour}:00 uur: {n} detecties",
+  "sp_perch_note": "Perch analyseert de opnamen ook sinds {date}: vanaf dan zijn er duidelijk meer detecties.",
+  "sp_conf_note": "Alle detecties; in grijs die onder de drempel van {th}%, elders op de pagina niet meegeteld.",
+  "sp_weather_by_condition": "Detecties per weertype"
 }

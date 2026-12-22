@@ -1824,6 +1824,92 @@
 
     @media (max-width: 500px) { .sp-kpis { flex-wrap:wrap; } .sp-kpi { flex: 1 1 calc(50% - .4rem); } }
 
+    /* ── species.html 1.94.0: layout, sizes, new blocks ─────────────── */
+    .sp-page { font-size: .9rem; }
+    .sp-skeleton { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.5rem; padding: .5rem 0; }
+    .sp-skel-photo { aspect-ratio: 4/3; border-radius: 10px; }
+    .sp-topbar { margin-bottom: .6rem; }
+    .sp-back-link { font-size: .88rem; }
+    /* The info panel comes first in the page: phones see the name and the
+       figures before the photo. On wide screens the photo sits left. */
+    .sp-hero { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .sp-hero > * { min-width: 0; }
+    .sp-hero .sp-carousel { order: -1; }
+    .sp-title-row { flex-wrap: nowrap; align-items: flex-start; }
+    .sp-title { font-size: 1.9rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sp-icon-btn { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: .45rem; border: 1px solid var(--border); background: var(--bg-card2); color: var(--text-main); cursor: pointer; padding: 0; }
+    .sp-icon-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .sp-icon-btn:disabled { opacity: .35; cursor: default; }
+    .sp-icon-btn.on { color: var(--amber, #fbbf24); border-color: var(--amber, #fbbf24); }
+    .sp-fav.on svg { fill: currentColor; }
+    .sp-picker-inline { display: flex; align-items: center; gap: .35rem; margin-bottom: .6rem; }
+    .sp-picker-select { font-size: .88rem !important; max-width: none; flex: 1; min-width: 0; color: var(--text-main) !important; }
+    .sp-taxo-badge { font-size: .8rem; display: inline-flex; align-items: center; gap: .25rem; text-decoration: none; }
+    a.sp-taxo-badge:hover { border-color: var(--accent); color: var(--accent); }
+    .sp-faint { opacity: .7; font-size: .9em; }
+    .sp-conservation { font-size: .8rem; }
+    .sp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .45rem; }
+    .sp-kpi .kpi-value { font-size: 1.15rem; }
+    .sp-kpi .kpi-value.muted { font-size: 1rem; }
+    .sp-kpi .kpi-label { font-size: .8rem; }
+    .sp-note { margin: .5rem 0 0; font-size: .84rem; color: var(--text-muted); }
+    .sp-note-warn { color: var(--warning); display: flex; align-items: center; gap: .35rem; }
+    .sp-summary { margin-top: .75rem; padding: .7rem .85rem; line-height: 1.6; color: var(--text-main); font-size: .9rem; max-height: 10rem; overflow-y: auto; background: var(--bg-card2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; }
+    .sp-links { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
+    .sp-links .ext-link { display: inline-flex; align-items: center; gap: .3rem; font-size: .84rem; padding: .25rem .6rem; cursor: pointer; }
+    .sp-links button.ext-link { border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); }
+    .sp-action-sub { font-size: .8rem; }
+    .sp-arrow { display: flex; align-items: center; justify-content: center; }
+    .sp-photo-tools { display: flex; gap: .35rem; flex-wrap: wrap; align-items: center; }
+    .sp-photo-btn { font-size: .8rem; display: inline-flex; align-items: center; gap: .25rem; }
+    .sp-photo-attr { font-size: .78rem; }
+    .sp-thumbs { overflow-x: auto; }
+    .sp-thumb { padding: 0; background: none; }
+    .sp-video-thumb-count { font-size: .8rem; }
+    .sp-two { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 1rem; margin-bottom: 1rem; }
+    .sp-two > .card { margin: 0; }
+    .sp-card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+    .sp-card-head .card-title { margin: 0; }
+    .sp-card-sub { margin: .2rem 0 .5rem; font-size: .82rem; color: var(--text-muted); }
+    .sp-small-link { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; color: var(--text-muted); text-decoration: none; }
+    .sp-small-link:hover { color: var(--accent); }
+    .sp-det-wrap { border-bottom: 1px solid var(--border); }
+    .sp-det-wrap:last-of-type { border-bottom: none; }
+    .sp-det { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; font-size: .88rem; flex-wrap: wrap; }
+    .sp-det .sp-icon-btn { width: 30px; height: 30px; }
+    .sp-det-when { font-variant-numeric: tabular-nums; }
+    .sp-det .model-tag { font-size: .8rem; }
+    .sp-det-conf { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.6em; text-align: right; }
+    .sp-det-conf.hi { color: var(--success); } .sp-det-conf.mid { color: var(--warning); } .sp-det-conf.lo { color: var(--danger); }
+    .sp-spacer { flex: 1; }
+    .sp-det-note textarea { width: 100%; box-sizing: border-box; padding: .4rem; font-size: .88rem; font-family: var(--font-body); line-height: 1.4; resize: vertical; background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); }
+    .sp-det-note { padding-bottom: .4rem; }
+    .sp-more { margin-top: .6rem; display: inline-flex; align-items: center; gap: .25rem; }
+    .sp-hourly { height: 300px; }
+    .sp-grid-wrap { overflow-x: auto; }
+    .sp-mh { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; min-width: 520px; }
+    .sp-mh td { height: 18px; border-radius: 3px; background: var(--bg-card2); }
+    .sp-mh-h { font-size: .78rem; font-weight: 500; color: var(--text-muted); text-align: left; }
+    .sp-mh-m { width: 3.2em; font-size: .8rem; font-weight: 500; color: var(--text-muted); text-align: right; padding-right: .35rem; }
+    .sp-wp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; margin-bottom: .75rem; }
+    .sp-wp-title { font-size: .88rem; font-weight: 600; margin: .75rem 0 .4rem; }
+    .sp-page .wp-bar-label, .sp-page .wp-bar-val { font-size: .84rem; }
+    .sp-page .wp-temp-label { font-size: .78rem; }
+    @media (max-width: 900px) {
+      .sp-hero { grid-template-columns: minmax(0,1fr); }
+      .sp-hero .sp-carousel { order: 0; }
+      .sp-carousel-main { aspect-ratio: 16/10; max-height: 300px; }
+      .sp-two { grid-template-columns: minmax(0,1fr); }
+      .sp-skeleton { grid-template-columns: minmax(0,1fr); }
+      .sp-skel-photo { display: none; }
+    }
+    @media (max-width: 500px) {
+      .sp-title { font-size: 1.5rem; }
+      .sp-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .sp-actions { grid-template-columns: minmax(0,1fr); }
+      .sp-det .weather-chip, .sp-det weather-chip { display: none; }
+    }
+
 /* ── spectrogram.html ────────────────────────────────────────────────── */
 
     /* ── Spectrogramme plein écran ──────────────────────────────── */

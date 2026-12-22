@@ -54,7 +54,7 @@ est respectée intégralement.
   Le titre passe de `BirdStation — <i18n_key>` à `<siteName> — <traduction>`
   ≈ 1–2 s après le `load` event. **Toujours attendre 3-5 s** ou
   `page.waitForFunction(() => document.title.includes('—'))` avant assertion.
-  Exception observée : `species.html` rend `BIRDASH — <espèce>` (cf. § 7).
+  `species.html` rend `<station> — <espèce>` (1.94.0).
 - **Service Worker** : `sw.js` actif en production. En dev local sur cert
   auto-signé l'enregistrement échoue (`SSL certificate error … sw.js`) — à ignorer.
 - **Auth interceptor** : un wrapper `fetch` redirige vers `login.html`
@@ -441,10 +441,10 @@ suivantes :
 
 ### 6.11 `species.html` — Détail espèce
 
-- **Title** : `BIRDASH — Fauvette à tête noire` ⚠ incohérent (cf. § 7)
+- **Title** : `<station> — Fauvette à tête noire` (1.94.0)
 - **H1** : `Espèces`
 - **Interactive** : 161 / 60 / 6 / 20
-- **Testids spécifiques** : `species-detail-header`, `species-detail-title`, `species-detection-row`, `species-favorite`, `species-next`, `species-picker`, `species-prev`.
+- **Testids spécifiques** (1.94.0) : `species-back`, `species-detail-header`, `species-detail-title`, `species-favorite`, `species-prev`, `species-picker`, `species-next`, `species-size`, `species-wingspan`, `species-weight`, `species-kpis`, `species-below`, `species-none-at-threshold`, `species-best`, `species-best-row`, `species-best-play`, `species-recent`, `species-detection-row`, `species-detection-play`, `species-month-hour`, `species-perch-note`.
 - **Critical missing testids** :
   - Arrows `‹` / `›` (`sp-arrow`) — déjà couvert par `species-prev`/`-next` mais pose à vérifier sur deux occurrences.
   - Boutons « Définir par défaut » / « Bannir » → `species-set-default`, `species-ban`

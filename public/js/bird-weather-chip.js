@@ -24,6 +24,9 @@
   const rangeFetchedAt = new Map();
   const RANGE_TTL_MS = 5 * 60 * 1000;
   const inFlight = new Map();  // dedupe parallel requests for the same range
+  // Bumped when snapshots arrive: chips drawn before their weather was
+  // loaded show it then (the Map itself is not reactive).
+  const cacheVersion = Vue.ref(0);
 
   async function loadWeatherRange(from, to) {
     if (!from) return;
@@ -43,6 +46,7 @@
             weatherCache.set(`${s.date}|${s.hour}`, s);
           }
           rangeFetchedAt.set(key, Date.now());
+          cacheVersion.value++;
         }
       } catch { /* silent — chips just won't render */ }
       finally { inFlight.delete(key); }
@@ -79,12 +83,10 @@
     },
     setup(props) {
       const { t } = useI18n();
-      // Recompute lookup whenever date/time change. The cache itself isn't
-      // reactive; pages call loadWeatherRange before rendering, so by render
-      // time the snapshot is in the Map. Live-refresh pages re-call
-      // loadWeatherRange and the chip will pick up the new entry on its
-      // next render tick (props change or parent re-render).
-      const snap = computed(() => lookup(props.date, props.time));
+      // Recomputed when date/time change and when new snapshots arrive
+      // (cacheVersion), so a chip drawn before its weather was loaded
+      // fills in by itself.
+      const snap = computed(() => (cacheVersion.value, lookup(props.date, props.time)));
       function wmoLabel(code) {
         if (code == null) return '';
         if (code === 0) return t('weather_clear');

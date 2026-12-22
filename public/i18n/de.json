@@ -2471,5 +2471,22 @@
   "rv_done_many": "{status}: {n} Erkennungen",
   "rv_calib_banner": "Kalibrierungsmodus: {n} zufällig gezogene Erkennungen aus 30 Tagen. Ihre Entscheidungen werden als „Kalibrierung“ markiert und dienen der Qualitätsseite als Referenz.",
   "rv_calib_exit": "Zurück zum normalen Modus",
-  "rv_error_load": "Die zu prüfenden Erkennungen konnten nicht geladen werden."
+  "rv_error_load": "Die zu prüfenden Erkennungen konnten nicht geladen werden.",
+  "sp_back": "Zurück",
+  "sp_prev": "Vorherige Art",
+  "sp_next": "Nächste Art",
+  "sp_photo_prev": "Vorheriges Foto",
+  "sp_photo_next": "Nächstes Foto",
+  "sp_size": "Länge {v}",
+  "sp_wingspan": "Spannweite {v}",
+  "sp_weight": "Gewicht {v}",
+  "sp_below_threshold": "{n} Erkennungen unter der Schwelle von {th} % werden nicht gezählt.",
+  "sp_none_at_threshold": "Keine Erkennung ab {th} %: {n} schwächere Erkennungen, nicht angezeigt.",
+  "sp_best": "Beste Aufnahmen",
+  "sp_best_sub": "Die fünf sichersten Erkennungen zum Anhören.",
+  "sp_export_png": "Als Bild speichern (PNG)",
+  "sp_month_hour_tip": "{month}, {hour} Uhr: {n} Erkennungen",
+  "sp_perch_note": "Perch analysiert die Aufnahmen seit dem {date} ebenfalls: Seitdem gibt es deutlich mehr Erkennungen.",
+  "sp_conf_note": "Alle Erkennungen; grau jene unter der Schwelle von {th} %, die sonst auf der Seite nicht zählen.",
+  "sp_weather_by_condition": "Erkennungen nach Wetter"
 }

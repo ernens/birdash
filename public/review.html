@@ -335,13 +335,14 @@ const app = createApp({
           const d = await (await fetch(`${API}/flagged-detections?${query({ offset: offset.value, limit: view.value === 'groups' ? 1 : PAGE })}`)).json();
           if (my !== epoch) return;
           if (d.error) throw new Error(d.error);
+          // The weather chips read a cache that is not reactive: fill it
+          // before the rows are drawn.
+          const dates = (d.flagged || []).map(x => x.date).sort();
+          if (dates.length && BIRDASH.loadWeatherRange) await BIRDASH.loadWeatherRange(dates[0], dates[dates.length - 1]).catch(() => {});
+          if (my !== epoch) return;
           items.value = d.flagged || [];
           total.value = d.total || 0;
           summary.value = d.summary;
-          if (items.value.length && BIRDASH.loadWeatherRange) {
-            const dates = items.value.map(x => x.date).sort();
-            BIRDASH.loadWeatherRange(dates[0], dates[dates.length - 1]);
-          }
         }
       } catch (e) {
         console.error('review load:', e);
