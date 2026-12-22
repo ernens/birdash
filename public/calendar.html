@@ -25,205 +25,198 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="calendar" :title="t('nav_calendar')">
+  <div class="cal-page">
 
-    <!-- Monthly KPIs -->
-    <div class="cal-kpis">
-      <div class="kpi-card">
-        <div class="kpi-value" style="color:var(--accent);">{{monthKpis.species}}</div>
-        <div class="kpi-label">{{t('species')}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value">{{monthKpis.detections}}</div>
-        <div class="kpi-label">{{t('detections')}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value amber">{{monthKpis.avgPerDay}}</div>
-        <div class="kpi-label">{{t('cal_avg_per_day')}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value blue">{{monthKpis.activeDays}}</div>
-        <div class="kpi-label">{{t('cal_active_days')}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value" style="color:#f59e0b;">{{monthKpis.newSpecies}}</div>
-        <div class="kpi-label">{{t('cal_new_species')}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value" style="color:var(--danger);">{{monthKpis.rareSpecies}}</div>
-        <div class="kpi-label">{{t('cal_rare_species')}}</div>
-      </div>
+    <!-- Month figures: one compact band -->
+    <div class="cal-strip" data-testid="cal-strip">
+      <span class="cal-stat"><span class="cal-stat-v accent">{{monthKpis.species}}</span><span class="cal-stat-l">{{t('species')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.detections}}</span><span class="cal-stat-l">{{t('detections')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v amber">{{monthKpis.avgPerDay}}</span><span class="cal-stat-l">{{t('cal_avg_per_day')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v blue">{{monthKpis.activeDays}}</span><span class="cal-stat-l">{{t('cal_active_days')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v amber">{{monthKpis.newSpecies}}</span><span class="cal-stat-l">{{t('cal_new_species')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v red">{{monthKpis.rareSpecies}}</span><span class="cal-stat-l">{{t('cal_rare_species')}}</span></span>
     </div>
 
-    <!-- Calendar header: ← Month Year → -->
-    <div class="cal-header">
-      <button class="btn btn-secondary" style="padding:.3rem .6rem;" @click="prevMonth">
-        <bird-icon name="chevron-left" :size="16"></bird-icon>
+    <!-- Header: ‹ [Month Year ▾] › · Today -->
+    <div class="cal-header" :title="t('cal_keys_hint')">
+      <button class="cal-nav-btn" @click="prevMonth" :disabled="!canPrev" :aria-label="t('cal_prev_month')" :title="t('cal_prev_month')" data-testid="cal-prev-month">
+        <bird-icon name="chevron-left" :size="18"></bird-icon>
       </button>
-      <div class="cal-title">{{monthLabel}}</div>
-      <button class="btn btn-secondary" style="padding:.3rem .6rem;" @click="nextMonth" :disabled="isCurrentMonth">
-        <bird-icon name="chevron-right" :size="16"></bird-icon>
+      <div class="cal-title-wrap">
+        <button class="cal-title" @click.stop="togglePicker" :aria-expanded="pickerOpen ? 'true' : 'false'" :title="t('cal_pick_month')" data-testid="cal-title">
+          {{monthLabel}} <bird-icon name="chevron-down" :size="18"></bird-icon>
+        </button>
+        <div v-if="pickerOpen" class="cal-picker" data-testid="cal-year-picker" @click.stop>
+          <div class="cal-picker-years">
+            <button v-for="y in pickerYears" :key="y" class="cal-py" :class="{active: y === pickerYear}" @click="pickerYear = y" :data-testid="'cal-py-' + y">{{y}}</button>
+          </div>
+          <div class="cal-picker-months">
+            <button v-for="pm in pickerMonths" :key="pm.m" class="cal-pm" :class="{current: pm.current}" :disabled="pm.disabled"
+                    :style="{'--heat': pm.heat}" @click="goMonth(pickerYear, pm.m)" :data-testid="'cal-pm-' + pm.m"
+                    :title="pm.sp ? t('cal_month_tip', {sp: pm.sp, det: fmtN(pm.det), days: pm.days}) : ''">
+              <span class="cal-pm-name">{{pm.label}}</span>
+              <span class="cal-pm-sp">{{pm.sp ? t('cal_sp_n', {n: pm.sp}) : '\u00a0'}}</span>
+            </button>
+          </div>
+          <div class="cal-picker-foot">{{t('cal_picker_note')}}</div>
+        </div>
+      </div>
+      <button class="cal-nav-btn" @click="nextMonth" :disabled="isCurrentMonth" :aria-label="t('cal_next_month')" :title="t('cal_next_month')" data-testid="cal-next-month">
+        <bird-icon name="chevron-right" :size="18"></bird-icon>
       </button>
-    </div>
-    <div class="cal-intensity-note">{{t('cal_intensity_note')}}</div>
-
-    <!-- Day-of-week headers -->
-    <div class="cal-grid">
-      <div v-for="d in dowLabels" :key="d" class="cal-dow">{{d}}</div>
+      <button class="btn btn-secondary cal-today-btn" @click="goToday" :disabled="isCurrentMonth && selectedDate === todayStr" data-testid="cal-today">{{t('today')}}</button>
     </div>
 
-    <!-- Calendar cells -->
-    <div v-if="loading && firstLoad" style="text-align:center;padding:3rem;"><div class="spinner"><div></div><div></div><div></div></div></div>
-    <div v-else :class="['cal-grid', { 'cal-grid-loading': loading }]">
-      <div v-for="(cell, i) in cells" :key="i"
-           class="cal-cell"
-           :class="{ empty: !cell.day, today: cell.isToday, future: cell.isFuture, selected: cell.date && cell.date === selectedDate }"
-           @click="selectDay(cell)">
-        <template v-if="cell.day">
-          <div class="cal-day">
-            <span>{{cell.day}}</span>
-            <span v-if="cell.isToday" class="cal-today-dot" :title="t('today')"></span>
-          </div>
-          <div v-if="cell.sp > 0" class="cal-sp">
-            <bird-icon name="bird" :size="12"></bird-icon> {{cell.sp}}
-          </div>
-          <div v-if="cell.det > 0" class="cal-det">{{cell.det.toLocaleString()}} det.</div>
-          <div v-else-if="!cell.isFuture" class="cal-det" style="opacity:.3;">—</div>
-          <div v-if="cellBadges(cell).length" class="cal-badges">
-            <span v-for="(b, i) in cellBadges(cell)" :key="i" class="cal-badge" :class="b.cls" :title="b.tip">{{b.sym}} {{b.n}}</span>
-          </div>
-          <div class="cal-bar" :style="{ background: cell.det > 0 ? barColor(cell.det) : 'transparent', width: barWidth(cell.det) + '%' }"></div>
-        </template>
-      </div>
-    </div>
+    <div class="cal-body">
+      <div class="cal-main">
+        <div class="cal-grid">
+          <div v-for="d in dowLabels" :key="d" class="cal-dow">{{d}}</div>
+        </div>
 
-    <!-- Legend -->
-    <div class="cal-legend">
-      <span style="display:flex;align-items:center;gap:.3rem;"><span class="cal-legend-swatch" style="background:rgba(52,211,153,.3);"></span> {{t('cal_few')}}</span>
-      <span style="display:flex;align-items:center;gap:.3rem;"><span class="cal-legend-swatch" style="background:rgba(52,211,153,.6);"></span> {{t('cal_moderate')}}</span>
-      <span style="display:flex;align-items:center;gap:.3rem;"><span class="cal-legend-swatch" style="background:rgba(52,211,153,1);"></span> {{t('cal_many')}}</span>
-      <span style="display:flex;align-items:center;gap:.3rem;"><span class="cal-badge cal-badge-veryrare" style="font-size:.65rem;">◆</span> {{t('cal_legend_very_rare')}}</span>
-      <span style="display:flex;align-items:center;gap:.3rem;"><span class="cal-badge cal-badge-rare" style="font-size:.65rem;">◆</span> {{t('cal_legend_rare')}}</span>
-      <span v-if="stationMatured" style="display:flex;align-items:center;gap:.3rem;"><span class="cal-badge cal-badge-new" style="font-size:.65rem;">★</span> {{t('cal_legend_new')}}</span>
-      <span style="display:flex;align-items:center;gap:.3rem;"><span class="cal-badge cal-badge-return" style="font-size:.65rem;">↺</span> {{t('cal_legend_return')}}</span>
-    </div>
-
-    <!-- Day panel: persistant, montre le jour sélectionné. Garde-fou : compact —
-         date longue, stats essentielles, top 3 espèces, 1 action principale.
-         Ne pas réintroduire ici une mini-page today ou une narration mensuelle. -->
-    <div v-if="selectedDate && selectedDayData" class="cal-day-panel">
-      <div class="cal-panel-header">
-        <div style="min-width:0;">
-          <div class="cal-panel-date">{{formattedSelectedDate}}</div>
-          <div class="cal-panel-stats">
-            <bird-icon name="bird" :size="13"></bird-icon>
-            <span>{{selectedDayData.sp}} {{t('species')}} · {{selectedDayData.det.toLocaleString()}} det.</span>
-            <span v-if="selectedDayData.very_rare_count > 0" class="cal-badge cal-badge-veryrare">◆ {{selectedDayData.very_rare_count}}</span>
-            <span v-if="selectedDayData.rare_count > 0" class="cal-badge cal-badge-rare">◆ {{selectedDayData.rare_count}}</span>
-            <span v-if="stationMatured && selectedDayData.new_count > 0" class="cal-badge cal-badge-new">★ {{selectedDayData.new_count}}</span>
-            <span v-if="selectedDayData.return_90_count > 0" class="cal-badge cal-badge-return-big">↺ {{selectedDayData.return_30_count + selectedDayData.return_90_count}}</span>
-            <span v-else-if="selectedDayData.return_30_count > 0" class="cal-badge cal-badge-return">↺ {{selectedDayData.return_30_count}}</span>
+        <div v-if="loading && firstLoad" style="text-align:center;padding:3rem;"><div class="spinner"><div></div><div></div><div></div></div></div>
+        <div v-else :class="['cal-grid', { 'cal-grid-loading': loading }]" data-testid="cal-grid"
+             @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+          <div v-for="(cell, i) in cells" :key="i"
+               class="cal-cell"
+               :class="{ empty: !cell.day, today: cell.isToday, future: cell.isFuture, nodata: cell.day && !cell.isFuture && !cell.det, selected: cell.date && cell.date === selectedDate }"
+               :style="cell.det ? {'--heat': heat(cell.det)} : null"
+               :tabindex="cell.day && !cell.isFuture ? 0 : -1"
+               :role="cell.day ? 'button' : null"
+               :aria-label="cell.day ? cellAria(cell) : null"
+               :data-date="cell.date || null"
+               @click="selectDay(cell)" @keydown.enter.prevent="selectDay(cell)" @keydown.space.prevent="selectDay(cell)">
+            <template v-if="cell.day">
+              <div class="cal-cell-top">
+                <span class="cal-day">{{cell.day}}</span>
+                <span v-if="cell.w && !cell.isFuture" class="cal-wx" :title="wxTitle(cell.w)">
+                  <bird-icon :name="wmoIcon(cell.w.code)" :size="16"></bird-icon>
+                  <span class="cal-wx-t" v-if="cell.w.tmin != null">{{cell.w.tmin}}° / {{cell.w.tmax}}°</span>
+                </span>
+              </div>
+              <div v-if="cell.sp > 0" class="cal-cell-mid">
+                <span class="cal-sp" :title="t('species')"><bird-icon name="bird" :size="15"></bird-icon>{{cell.sp}}</span>
+                <span class="cal-det">{{fmtN(cell.det)}} {{t('cal_det_short')}}</span>
+              </div>
+              <div v-else-if="!cell.isFuture" class="cal-none">—</div>
+              <div class="cal-cell-bottom" v-if="!cell.isFuture">
+                <div class="cal-thumbs" v-if="cell.top.length">
+                  <img v-for="s in cell.top" :key="s.sci" class="cal-thumb" :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)"
+                       :title="spName(s.com, s.sci) + ' · ' + s.n" loading="lazy" decoding="async" @error="$event.target.style.visibility='hidden'">
+                </div>
+                <span v-else></span>
+                <div v-if="cellBadges(cell).length" class="cal-badges">
+                  <span v-for="(b, k) in cellBadges(cell)" :key="k" class="cal-badge" :class="b.cls" :title="b.tip">{{b.sym}} {{b.n}}</span>
+                </div>
+                <span v-if="cellBadges(cell).length" class="cal-mark" :class="cellBadges(cell)[0].cls" :title="cellBadges(cell)[0].tip"></span>
+              </div>
+            </template>
           </div>
         </div>
-        <a :href="'today.html?date='+selectedDate" class="btn btn-primary" style="white-space:nowrap;display:inline-flex;align-items:center;gap:.3rem;">
-          {{t('cal_view_day')}} <bird-icon name="chevron-right" :size="14"></bird-icon>
-        </a>
-      </div>
-      <!-- Signaux remarquables (Phase 4 V1) — détail explicite de chaque catégorie.
-           Affiché uniquement si au moins une catégorie est non-vide.
-           Inclut "Peu fréquent" qui est calculé en data mais pas badgé en cellule. -->
-      <div v-if="hasRemarkableSignals" class="cal-panel-section cal-panel-signals">
-        <div class="cal-panel-section-title">{{t('cal_remarkable_signals')}}</div>
 
-        <div v-if="selectedDayData.very_rare_names.length" class="cal-signal-group">
-          <span class="cal-signal-label cal-signal-label-veryrare">◆ {{t('cal_label_very_rare')}}</span>
-          <a v-for="s in selectedDayData.very_rare_names" :key="'vr'+s.com"
-             class="cal-signal-chip" @click.prevent="navigateTo('species.html',{species:s.com})">
-            {{spName(s.com, s.sci)}}
-          </a>
-        </div>
-
-        <div v-if="selectedDayData.rare_names.length" class="cal-signal-group">
-          <span class="cal-signal-label cal-signal-label-rare">◆ {{t('cal_label_rare')}}</span>
-          <a v-for="s in selectedDayData.rare_names" :key="'r'+s.com"
-             class="cal-signal-chip" @click.prevent="navigateTo('species.html',{species:s.com})">
-            {{spName(s.com, s.sci)}}
-          </a>
-        </div>
-
-        <div v-if="selectedDayData.uncommon_names.length" class="cal-signal-group">
-          <span class="cal-signal-label cal-signal-label-uncommon">◇ {{t('cal_label_uncommon')}}</span>
-          <a v-for="s in selectedDayData.uncommon_names" :key="'uc'+s.com"
-             class="cal-signal-chip" @click.prevent="navigateTo('species.html',{species:s.com})">
-            {{spName(s.com, s.sci)}}
-          </a>
-        </div>
-
-        <div v-if="stationMatured && selectedDayData.new_names.length" class="cal-signal-group">
-          <span class="cal-signal-label cal-signal-label-new">★ {{t('cal_label_new')}}</span>
-          <a v-for="s in selectedDayData.new_names" :key="'n'+s.com"
-             class="cal-signal-chip" @click.prevent="navigateTo('species.html',{species:s.com})">
-            {{spName(s.com, s.sci)}}
-          </a>
-        </div>
-
-        <div v-if="selectedDayData.return_90_names.length" class="cal-signal-group">
-          <span class="cal-signal-label cal-signal-label-return-big">↺ {{t('cal_label_return_big')}}</span>
-          <a v-for="s in selectedDayData.return_90_names" :key="'r90'+s.com"
-             class="cal-signal-chip" @click.prevent="navigateTo('species.html',{species:s.com})"
-             :title="t('cal_tip_return_gap', {n:s.gap})">
-            {{spName(s.com, s.sci)}}
-          </a>
-        </div>
-
-        <div v-if="selectedDayData.return_30_names.length" class="cal-signal-group">
-          <span class="cal-signal-label cal-signal-label-return">↺ {{t('cal_label_return')}}</span>
-          <a v-for="s in selectedDayData.return_30_names" :key="'r30'+s.com"
-             class="cal-signal-chip" @click.prevent="navigateTo('species.html',{species:s.com})"
-             :title="t('cal_tip_return_gap', {n:s.gap})">
-            {{spName(s.com, s.sci)}}
-          </a>
+        <!-- Legend -->
+        <div class="cal-legend">
+          <span><span class="cal-legend-swatch" style="--heat:.3"></span> {{t('cal_few')}}</span>
+          <span><span class="cal-legend-swatch" style="--heat:.65"></span> {{t('cal_moderate')}}</span>
+          <span><span class="cal-legend-swatch" style="--heat:1"></span> {{t('cal_many')}}</span>
+          <span><span class="cal-badge cal-badge-veryrare">◆</span> {{t('cal_legend_very_rare')}}</span>
+          <span><span class="cal-badge cal-badge-rare">◆</span> {{t('cal_legend_rare')}}</span>
+          <span v-if="stationMatured"><span class="cal-badge cal-badge-new">★</span> {{t('cal_legend_new')}}</span>
+          <span><span class="cal-badge cal-badge-return">↺</span> {{t('cal_legend_return')}}</span>
+          <span class="cal-hint">{{t('cal_intensity_note')}}</span>
         </div>
       </div>
 
-      <!-- Section toujours rendue (hauteur réservée par .cal-panel-section min-height)
-           pour éviter tout shift de layout entre deux clics. -->
-      <div class="cal-panel-section">
-        <div class="cal-panel-section-title">{{t('cal_top_species')}}</div>
-        <template v-if="selectedDayDetailsState === 'loading'">
-          <div v-for="n in 3" :key="'skel-'+n" class="cal-panel-skel-row" aria-hidden="true">
-            <div class="cal-panel-skel-thumb"></div>
-            <div class="cal-panel-skel-info">
-              <div class="cal-panel-skel-line"></div>
-              <div class="cal-panel-skel-line short"></div>
+      <!-- Day panel: compact — long date, key figures, signals, top 3.
+           Do not turn it into a mini "today" page. -->
+      <aside class="cal-side">
+        <div v-if="selectedDate && selectedDayData" class="cal-day-panel" data-testid="cal-panel">
+          <div class="cal-panel-header">
+            <div style="min-width:0;">
+              <div class="cal-panel-date">{{formattedSelectedDate}}</div>
+              <div class="cal-panel-stats">
+                <bird-icon name="bird" :size="14"></bird-icon>
+                <span>{{selectedDayData.sp}} {{t('species')}} · {{fmtN(selectedDayData.det)}} {{t('cal_det_short')}}</span>
+                <span v-if="selectedDayData.very_rare_count > 0" class="cal-badge cal-badge-veryrare">◆ {{selectedDayData.very_rare_count}}</span>
+                <span v-if="selectedDayData.rare_count > 0" class="cal-badge cal-badge-rare">◆ {{selectedDayData.rare_count}}</span>
+                <span v-if="stationMatured && selectedDayData.new_count > 0" class="cal-badge cal-badge-new">★ {{selectedDayData.new_count}}</span>
+                <span v-if="selectedDayData.return_90_count > 0" class="cal-badge cal-badge-return-big">↺ {{selectedDayData.return_30_count + selectedDayData.return_90_count}}</span>
+                <span v-else-if="selectedDayData.return_30_count > 0" class="cal-badge cal-badge-return">↺ {{selectedDayData.return_30_count}}</span>
+              </div>
+              <div class="cal-panel-facts">
+                <span v-if="selectedWeather" data-testid="cal-panel-weather">
+                  <bird-icon :name="wmoIcon(selectedWeather.code)" :size="16"></bird-icon>
+                  {{wxTitle(selectedWeather)}}
+                </span>
+                <span v-if="selectedFirstTime" data-testid="cal-panel-first">
+                  <bird-icon name="sunrise" :size="16"></bird-icon>
+                  {{t('cal_first_detection', {t: selectedFirstTime})}}
+                </span>
+              </div>
+            </div>
+            <a :href="'today.html?date='+selectedDate" class="btn btn-primary" style="white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;">
+              {{t('cal_view_day')}} <bird-icon name="chevron-right" :size="14"></bird-icon>
+            </a>
+          </div>
+
+          <div v-if="hasRemarkableSignals" class="cal-panel-section cal-panel-signals">
+            <div class="cal-panel-section-title">{{t('cal_remarkable_signals')}}</div>
+            <div v-for="g in signalGroups" :key="g.key" class="cal-signal-group">
+              <span class="cal-signal-label" :class="g.cls">{{g.sym}} {{t(g.label)}}</span>
+              <a v-for="s in g.names" :key="g.key + s.com" class="cal-signal-chip" href="#" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
+                 @click.prevent="navigateTo('species.html',{species:s.com})"
+                 :title="s.gap ? t('cal_tip_return_gap', {n:s.gap}) : ''">{{spName(s.com, s.sci)}}</a>
             </div>
           </div>
-        </template>
-        <template v-else-if="selectedDayDetailsState === 'empty'">
-          <div class="cal-panel-no-data">{{t('cal_no_detections')}}</div>
-        </template>
-        <template v-else>
-          <div v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" @click="navigateTo('species.html',{species:s.com})">
-            <bird-img v-if="s.photo" :src="s.photo" class="cal-panel-thumb" :alt="s.com"></bird-img>
-            <div v-else class="cal-panel-thumb-ph"><bird-icon name="bird" :size="14"></bird-icon></div>
-            <div class="cal-panel-sp-info">
-              <div class="cal-panel-sp-name">{{spName(s.com, s.sci)}}</div>
-              <div class="cal-panel-sp-sci">{{s.sci}} · {{s.det}} det.</div>
-            </div>
-            <bird-icon name="chevron-right" :size="13" style="color:var(--text-faint);flex-shrink:0;"></bird-icon>
+
+          <div class="cal-panel-section">
+            <div class="cal-panel-section-title">{{t('cal_top_species')}}</div>
+            <template v-if="selectedDayDetailsState === 'loading'">
+              <div v-for="n in 3" :key="'skel-'+n" class="cal-panel-skel-row" aria-hidden="true">
+                <div class="cal-panel-skel-thumb"></div>
+                <div class="cal-panel-skel-info"><div class="cal-panel-skel-line"></div><div class="cal-panel-skel-line short"></div></div>
+              </div>
+            </template>
+            <template v-else-if="selectedDayDetailsState === 'empty'">
+              <div class="cal-panel-no-data">{{t('cal_no_detections')}}</div>
+            </template>
+            <template v-else>
+              <div v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" @click="navigateTo('species.html',{species:s.com})">
+                <bird-img v-if="s.photo" :src="s.photo" class="cal-panel-thumb" :alt="s.com"></bird-img>
+                <div v-else class="cal-panel-thumb-ph"><bird-icon name="bird" :size="14"></bird-icon></div>
+                <div class="cal-panel-sp-info">
+                  <div class="cal-panel-sp-name">{{spName(s.com, s.sci)}}</div>
+                  <div class="cal-panel-sp-sci">{{s.sci}} · {{s.det}} {{t('cal_det_short')}}</div>
+                </div>
+                <bird-icon name="chevron-right" :size="13" style="color:var(--text-faint);flex-shrink:0;"></bird-icon>
+              </div>
+            </template>
           </div>
-        </template>
-      </div>
-    </div>
-    <div v-else-if="!loading" class="cal-panel-empty">
-      {{t('cal_select_day_hint')}}
+        </div>
+        <div v-else-if="!loading" class="cal-panel-empty">{{t('cal_select_day_hint')}}</div>
+      </aside>
     </div>
 
+  </div>
   </birdash-shell>
 </div>
 
 <script>
-const { createApp, ref, computed, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, localDateStr, navigateTo, photoUrl } = BIRDASH;
+const { createApp, ref, computed, onMounted, onBeforeUnmount } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, localDateStr, navigateTo, photoUrl, wmoIcon, wmoKey } = BIRDASH;
+
+const pad2 = n => String(n).padStart(2, '0');
+const monthIdx = (y, m) => y * 12 + m;                    // m is 0-based
+const ymOf = s => ({ y: Number(s.slice(0, 4)), m: Number(s.slice(5, 7)) - 1 });
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH_RE = /^\d{4}-\d{2}$/;
+
+function emptyDay() {
+  return {
+    det: 0, sp: 0, top: [],
+    new_count: 0, very_rare_count: 0, rare_count: 0, uncommon_count: 0, return_30_count: 0, return_90_count: 0,
+    new_names: [], very_rare_names: [], rare_names: [], uncommon_names: [], return_30_names: [], return_90_names: [],
+  };
+}
 
 const app = createApp({
   setup() {
@@ -233,116 +226,113 @@ const app = createApp({
     const { spName } = useSpeciesNames();
 
     const todayStr = localDateStr();
+    const now = new Date();
     const loading = ref(false);
-    // Distingue le tout premier load (spinner OK) des navigations prev/next mois
-    // (où la grille existante reste visible et juste dimmed — plus fluide).
+    // First load shows a spinner; later months dim the existing grid instead.
     const firstLoad = ref(true);
 
-    // Jour sélectionné dans la grille — pilote le panneau persistant sous la légende.
-    // Auto-sélectionné sur "aujourd'hui" quand on est sur le mois courant ; sinon vide
-    // (pas de mémoire inter-mois : un jour invisible dans la grille ne doit jamais
-    // rester affiché dans le panneau).
+    const viewYear = ref(now.getFullYear());
+    const viewMonth = ref(now.getMonth());
+    const isCurrentMonth = computed(() => viewYear.value === now.getFullYear() && viewMonth.value === now.getMonth());
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+
+    // First month with detections: the ‹ arrow and the picker stop there.
+    const firstEverDate = ref(null);
+    const canPrev = computed(() => {
+      if (!firstEverDate.value) return true;
+      const f = ymOf(firstEverDate.value);
+      return monthIdx(viewYear.value, viewMonth.value) > monthIdx(f.y, f.m);
+    });
+
+    // ── Day selection and its panel ─────────────────────────────────────
+    // Selected day: today when the current month is shown, the day asked for
+    // in the address, or the day clicked. Never a day outside the grid.
     const selectedDate = ref(null);
-    // Cache top-3 espèces par date — chargé à la demande pour éviter de requêter
-    // 30 jours alors qu'on n'en regarde qu'un à la fois.
     const dayTopSpecies = ref({});
+    const dayFirstTime = ref({});
 
     function selectDay(cell) {
       if (!cell.day || cell.isFuture) return;
       selectedDate.value = cell.date;
-      // Pas de requête si la journée est vide — on tomberait sur 0 lignes.
-      // Le panneau affichera son état "pas de détection" sans faire d'I/O inutile.
+      writeUrl(false);
       if (cell.det > 0) loadDayDetails(cell.date);
     }
 
     async function loadDayDetails(date) {
+      const conf = BIRD_CONFIG.defaultConfidence;
+      if (dayFirstTime.value[date] === undefined) {
+        birdQuery(`SELECT MIN(Time) AS t FROM active_detections WHERE Date = ? AND Confidence >= ?`, [date, conf])
+          .then(r => { dayFirstTime.value[date] = (r[0] && r[0].t) || null; })
+          .catch(() => { dayFirstTime.value[date] = null; });
+      }
       if (dayTopSpecies.value[date]) return;
       try {
-        const conf = BIRD_CONFIG.defaultConfidence;
         const rows = await birdQuery(
           `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as det
            FROM active_detections WHERE Date = ? AND Confidence >= ?
            GROUP BY Com_Name ORDER BY det DESC LIMIT 3`,
           [date, conf]
         );
-        // Mutate the existing object instead of spreading: with two concurrent
-        // loadDayDetails (e.g. quick day-to-day clicks) the spread snapshots
-        // taken at call time would drop entries written by the other.
-        // Vue 3 deep reactivity catches the mutation just fine.
-        dayTopSpecies.value[date] = rows.map(r =>
-          ({ com: r.Com_Name, sci: r.Sci_Name, det: r.det, photo: photoUrl(r.Sci_Name) }));
+        // Mutate instead of spreading: two quick clicks must not drop each other's entry.
+        dayTopSpecies.value[date] = rows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name, det: r.det, photo: photoUrl(r.Sci_Name) }));
       } catch (e) { console.error('[calendar] loadDayDetails', e); }
     }
 
+    const dailyData = ref({});
+    const weatherData = ref({});
+    const monthMeta = ref({ totalSpecies: 0, newSpecies: 0, rareSpecies: 0 });
+    // Show ★ New only once the station has 30 days of detections.
+    const stationMatured = ref(true);
+    const maxDet = ref(1);
+
     const selectedDayData = computed(() => {
       if (!selectedDate.value) return null;
-      const data = dailyData.value[selectedDate.value] || {};
-      return {
-        date: selectedDate.value,
-        det: data.det || 0,
-        sp: data.sp || 0,
-        new_count:        data.new_count        || 0,
-        very_rare_count:  data.very_rare_count  || 0,
-        rare_count:       data.rare_count       || 0,
-        uncommon_count:   data.uncommon_count   || 0,
-        return_30_count:  data.return_30_count  || 0,
-        return_90_count:  data.return_90_count  || 0,
-        new_names:        data.new_names        || [],
-        very_rare_names:  data.very_rare_names  || [],
-        rare_names:       data.rare_names       || [],
-        uncommon_names:   data.uncommon_names   || [],
-        return_30_names:  data.return_30_names  || [],
-        return_90_names:  data.return_90_names  || [],
-      };
+      return { ...emptyDay(), ...(dailyData.value[selectedDate.value] || {}), date: selectedDate.value };
+    });
+    const selectedWeather = computed(() => selectedDate.value ? weatherData.value[selectedDate.value] || null : null);
+    const selectedFirstTime = computed(() => {
+      const v = selectedDate.value && dayFirstTime.value[selectedDate.value];
+      return v ? String(v).slice(0, 5) : null;
     });
     const selectedDayTopSpecies = computed(() => dayTopSpecies.value[selectedDate.value] || []);
-    // True dès qu'une catégorie remarquable a au moins un nom — pilote l'affichage
-    // de la nouvelle section "Signaux remarquables" du panneau (Phase 4 V1).
-    const hasRemarkableSignals = computed(() => {
+    const signalGroups = computed(() => {
       const d = selectedDayData.value;
-      if (!d) return false;
-      return (d.very_rare_names.length + d.rare_names.length + d.uncommon_names.length
-            + d.return_30_names.length + d.return_90_names.length
-            + (stationMatured.value ? d.new_names.length : 0)) > 0;
+      if (!d) return [];
+      return [
+        { key: 'vr',  cls: 'cal-signal-label-veryrare',   sym: '◆', label: 'cal_label_very_rare',  names: d.very_rare_names },
+        { key: 'r',   cls: 'cal-signal-label-rare',       sym: '◆', label: 'cal_label_rare',       names: d.rare_names },
+        { key: 'uc',  cls: 'cal-signal-label-uncommon',   sym: '◇', label: 'cal_label_uncommon',   names: d.uncommon_names },
+        { key: 'n',   cls: 'cal-signal-label-new',        sym: '★', label: 'cal_label_new',        names: stationMatured.value ? d.new_names : [] },
+        { key: 'r90', cls: 'cal-signal-label-return-big', sym: '↺', label: 'cal_label_return_big', names: d.return_90_names },
+        { key: 'r30', cls: 'cal-signal-label-return',     sym: '↺', label: 'cal_label_return',     names: d.return_30_names },
+      ].filter(g => g.names.length);
     });
-    // États possibles de la section "top espèces" :
-    //   'idle'    → aucun jour sélectionné (panneau caché)
-    //   'empty'   → jour sans détection (pas de fetch, message court)
-    //   'loading' → fetch en cours (skeleton 3 rows, hauteur stable)
-    //   'loaded'  → top espèces disponibles
-    // La hauteur de la section reste constante quel que soit l'état (min-height
-    // CSS) — ce qui empêche le clignotement de body-height entre deux clics.
+    const hasRemarkableSignals = computed(() => signalGroups.value.length > 0);
+    // 'loading' → skeleton rows (stable height), 'empty' → short message, 'loaded' → top species
     const selectedDayDetailsState = computed(() => {
       if (!selectedDate.value) return 'idle';
       if (selectedDayData.value && selectedDayData.value.det === 0) return 'empty';
       const cached = dayTopSpecies.value[selectedDate.value];
       if (cached === undefined) return 'loading';
-      if (cached.length === 0) return 'empty';
-      return 'loaded';
+      return cached.length ? 'loaded' : 'empty';
     });
-    const formattedSelectedDate = computed(() => {
-      if (!selectedDate.value) return '';
-      return new Date(selectedDate.value + 'T00:00:00').toLocaleDateString(lang.value, {
-        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-      });
-    });
+    const formattedSelectedDate = computed(() => selectedDate.value
+      ? new Date(selectedDate.value + 'T00:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      : '');
 
-    // Current viewed month (year, month 0-indexed)
-    const viewYear = ref(new Date().getFullYear());
-    const viewMonth = ref(new Date().getMonth());
+    function wxTitle(w) {
+      if (!w) return '';
+      const parts = [];
+      const k = wmoKey(w.code);
+      if (k) parts.push(t(k));
+      if (w.tmin != null) parts.push(`${w.tmin}° / ${w.tmax}°C`);
+      if (w.rain >= 0.1) parts.push(t('cal_rain_mm', { mm: Number(w.rain).toLocaleString(lang.value) }));
+      return parts.join(' · ');
+    }
 
-    const isCurrentMonth = computed(() =>
-      viewYear.value === new Date().getFullYear() && viewMonth.value === new Date().getMonth()
-    );
+    const monthLabel = computed(() => new Date(viewYear.value, viewMonth.value, 1).toLocaleDateString(lang.value, { month: 'long', year: 'numeric' }));
 
-    const monthLabel = computed(() => {
-      const d = new Date(viewYear.value, viewMonth.value, 1);
-      return d.toLocaleDateString(lang.value, { month: 'long', year: 'numeric' });
-    });
-
-    // Day-of-week labels — respect the user's "first day of week" preference.
-    // 2024-01-01 is a Monday; 2023-12-31 is a Sunday — we pick the anchor date
-    // so the 7-day walk starts on the preferred weekday.
+    // Day-of-week labels follow the "first day of week" preference.
     const dowLabels = computed(() => {
       const fd = BirdFmt.firstDayOfWeek(); // 0 = Sunday, 1 = Monday
       const anchor = fd === 0 ? new Date(2023, 11, 31) : new Date(2024, 0, 1);
@@ -354,132 +344,204 @@ const app = createApp({
       return labels;
     });
 
-    // Daily data from DB — schema enrichi en Phase 4 V1 :
-    //   { det, sp, new_count, very_rare_count, rare_count, uncommon_count,
-    //     return_30_count, return_90_count, *_names: [{com, sci}] }
-    const dailyData = ref({});
-    const monthMeta = ref({ totalSpecies: 0, newSpecies: 0, rareSpecies: 0 });
-    // Garde-fou Phase 4 : ne badger ★ Nouvelle que si la station a au moins
-    // 30j de détections — sinon en début de vie tous les jours sont "nouveaux"
-    // et le signal disparaît dans le bruit.
-    const stationMatured = ref(true);
-    let maxDet = 1;
-
-    // Build calendar cells
     const cells = computed(() => {
       const y = viewYear.value, m = viewMonth.value;
-      const firstDay = new Date(y, m, 1);
-      const lastDay = new Date(y, m + 1, 0);
-      const daysInMonth = lastDay.getDate();
-
-      // Compute leading blanks based on the preferred first day of week.
-      // JS Date.getDay(): 0=Sunday…6=Saturday. We want Mon-first → shift by 1.
-      const fd = BirdFmt.firstDayOfWeek();
-      let startDow = (firstDay.getDay() - fd + 7) % 7;
-
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const startDow = (new Date(y, m, 1).getDay() - BirdFmt.firstDayOfWeek() + 7) % 7;
       const result = [];
       for (let i = 0; i < startDow; i++) result.push({ day: 0 });
-
       for (let d = 1; d <= daysInMonth; d++) {
-        const date = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const data = dailyData.value[date] || {};
+        const date = `${y}-${pad2(m + 1)}-${pad2(d)}`;
         result.push({
-          day: d, date,
-          det: data.det || 0,
-          sp: data.sp || 0,
-          new_count:        data.new_count        || 0,
-          very_rare_count:  data.very_rare_count  || 0,
-          rare_count:       data.rare_count       || 0,
-          uncommon_count:   data.uncommon_count   || 0,
-          return_30_count:  data.return_30_count  || 0,
-          return_90_count:  data.return_90_count  || 0,
-          isToday: date === todayStr,
-          isFuture: date > todayStr,
+          ...emptyDay(), ...(dailyData.value[date] || {}),
+          day: d, date, w: weatherData.value[date] || null,
+          isToday: date === todayStr, isFuture: date > todayStr,
         });
       }
       return result;
     });
 
-    /**
-     * Badges affichés en cellule : top 3 par priorité.
-     * Priorité (Phase 4 V1) :
-     *   1. ◆ Très rare (lifetime = 1) — rouge fort
-     *   2. ◆ Rare      (lifetime 2-5) — rouge léger
-     *   3. ★ Nouvelle  (first_date == today, station ≥ 30j sinon masqué)
-     *   4. ↺ Retour    (un seul slot ; intensité plus forte si ≥ 1 grand retour 90j)
-     * "Peu fréquent" (lifetime 6-12) reste calculé en data mais visible
-     * uniquement dans le panneau du jour, pour ne pas saturer la grille.
-     */
+    // Cell tint, linear in the day's detections (relative to the busiest day
+    // of the month), with a floor so that a quiet day still shows some colour.
+    const heat = det => (0.12 + 0.88 * Math.min(1, det / (maxDet.value || 1))).toFixed(3);
+
+    /** Cell badges, top 3 by priority: ◆ very rare, ◆ rare, ★ new (station ≥ 30 d), ↺ return (one slot). */
     function cellBadges(cell) {
       const out = [];
-      if (cell.very_rare_count > 0) {
-        out.push({ cls:'cal-badge-veryrare', sym:'◆', n: cell.very_rare_count,
-                   tip: t('cal_tip_very_rare', {n: cell.very_rare_count}) });
-      }
-      if (cell.rare_count > 0) {
-        out.push({ cls:'cal-badge-rare', sym:'◆', n: cell.rare_count,
-                   tip: t('cal_tip_rare', {n: cell.rare_count}) });
-      }
-      if (stationMatured.value && cell.new_count > 0) {
-        out.push({ cls:'cal-badge-new', sym:'★', n: cell.new_count,
-                   tip: t('cal_tip_new', {n: cell.new_count}) });
-      }
-      const retTotal = cell.return_30_count + cell.return_90_count;
-      if (retTotal > 0) {
+      if (cell.very_rare_count > 0) out.push({ cls: 'cal-badge-veryrare', sym: '◆', n: cell.very_rare_count, tip: t('cal_tip_very_rare', { n: cell.very_rare_count }) });
+      if (cell.rare_count > 0) out.push({ cls: 'cal-badge-rare', sym: '◆', n: cell.rare_count, tip: t('cal_tip_rare', { n: cell.rare_count }) });
+      if (stationMatured.value && cell.new_count > 0) out.push({ cls: 'cal-badge-new', sym: '★', n: cell.new_count, tip: t('cal_tip_new', { n: cell.new_count }) });
+      const ret = cell.return_30_count + cell.return_90_count;
+      if (ret > 0) {
         const big = cell.return_90_count > 0;
-        out.push({
-          cls: big ? 'cal-badge-return-big' : 'cal-badge-return',
-          sym: '↺', n: retTotal,
-          tip: t(big ? 'cal_tip_return_big' : 'cal_tip_return', {n: retTotal}),
-        });
+        out.push({ cls: big ? 'cal-badge-return-big' : 'cal-badge-return', sym: '↺', n: ret, tip: t(big ? 'cal_tip_return_big' : 'cal_tip_return', { n: ret }) });
       }
       return out.slice(0, 3);
     }
+    function cellAria(cell) {
+      const d = new Date(cell.date + 'T00:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long' });
+      return cell.det ? `${d}, ${cell.sp} ${t('species')}, ${fmtN(cell.det)} ${t('detections')}` : d;
+    }
 
-    // Monthly KPIs
     const monthKpis = computed(() => {
-      const prefix = `${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}`;
+      const prefix = `${viewYear.value}-${pad2(viewMonth.value + 1)}`;
       const data = Object.entries(dailyData.value).filter(([d]) => d.startsWith(prefix));
       const totalDet = data.reduce((s, [, v]) => s + (v.det || 0), 0);
       const activeDays = data.filter(([, v]) => v.det > 0).length;
       return {
         species: monthMeta.value.totalSpecies || '—',
-        detections: totalDet ? totalDet.toLocaleString() : '—',
-        avgPerDay: activeDays > 0 ? Math.round(totalDet / activeDays).toLocaleString() : '—',
+        detections: totalDet ? fmtN(totalDet) : '—',
+        avgPerDay: activeDays > 0 ? fmtN(Math.round(totalDet / activeDays)) : '—',
         activeDays: activeDays || '—',
         newSpecies: monthMeta.value.newSpecies || 0,
         rareSpecies: monthMeta.value.rareSpecies || 0,
       };
     });
 
-    function barColor(det) {
-      const ratio = Math.min(det / maxDet, 1);
-      const a = 0.2 + ratio * 0.8;
-      return `rgba(52,211,153,${a.toFixed(2)})`;
+    // ── Month and year picker ───────────────────────────────────────────
+    const pickerOpen = ref(false);
+    const pickerYear = ref(now.getFullYear());
+    const monthsData = ref({});            // 'YYYY-MM' → { det, sp, days }
+    const monthsMax = ref(1);
+    const pickerYears = computed(() => {
+      const first = firstEverDate.value ? ymOf(firstEverDate.value).y : now.getFullYear();
+      const out = [];
+      for (let y = first; y <= now.getFullYear(); y++) out.push(y);
+      return out;
+    });
+    const pickerMonths = computed(() => {
+      const f = firstEverDate.value ? ymOf(firstEverDate.value) : null;
+      const out = [];
+      for (let m = 0; m < 12; m++) {
+        const key = `${pickerYear.value}-${pad2(m + 1)}`;
+        const md = monthsData.value[key] || null;
+        const idx = monthIdx(pickerYear.value, m);
+        out.push({
+          m, label: new Date(pickerYear.value, m, 1).toLocaleDateString(lang.value, { month: 'short' }).replace(/\.$/, ''),
+          det: md ? md.det : 0, sp: md ? md.sp : 0, days: md ? md.days : 0,
+          heat: md ? (0.12 + 0.88 * md.det / (monthsMax.value || 1)).toFixed(3) : 0,
+          disabled: idx > monthIdx(now.getFullYear(), now.getMonth()) || (f && idx < monthIdx(f.y, f.m)),
+          current: pickerYear.value === viewYear.value && m === viewMonth.value,
+        });
+      }
+      return out;
+    });
+    let _monthsLoaded = false;
+    async function loadMonths() {
+      if (_monthsLoaded) return;
+      _monthsLoaded = true;
+      const conf = BIRD_CONFIG.defaultConfidence;
+      let rows = null;
+      try {
+        if (Math.abs(conf - 0.7) < 0.001) {
+          const r = await fetch(`${BIRD_CONFIG.apiUrl}/calendar/months?conf=${conf}`);
+          if (r.ok) {
+            const data = await r.json();
+            rows = data.months;
+            if (data.firstEverDate) firstEverDate.value = data.firstEverDate;
+          }
+        }
+        if (!rows) {
+          rows = await birdQuery(
+            `SELECT substr(Date, 1, 7) AS month, COUNT(*) AS det, COUNT(DISTINCT Com_Name) AS sp, COUNT(DISTINCT Date) AS days
+             FROM active_detections WHERE Confidence >= ? GROUP BY month ORDER BY month`, [conf]);
+          if (rows.length && !firstEverDate.value) firstEverDate.value = rows[0].month + '-01';
+        }
+      } catch (e) { console.warn('[calendar] months', e); _monthsLoaded = false; return; }
+      const map = {}; let mx = 1;
+      for (const r of rows || []) { map[r.month] = { det: r.det, sp: r.sp, days: r.days }; if (r.det > mx) mx = r.det; }
+      monthsData.value = map; monthsMax.value = mx;
     }
-    function barWidth(det) {
-      if (!det || !maxDet) return 0;
-      return Math.max(10, Math.round((det / maxDet) * 100));
+    function togglePicker() {
+      pickerOpen.value = !pickerOpen.value;
+      if (pickerOpen.value) { pickerYear.value = viewYear.value; loadMonths(); }
     }
+    function closePicker() { pickerOpen.value = false; }
 
-    // prev/next can be clicked rapidly, each call spawns either a single
-    // fast-path fetch or 7 client-side SQL queries. Epoch lets us discard
-    // a slow legacy response that arrives after the user already navigated on.
+    // ── Navigation, address and history ─────────────────────────────────
+    // The address always holds what is shown (?date= or ?month=), so reload,
+    // the back button and shared links reopen the same month and day.
+    function writeUrl(push) {
+      const u = new URL(location.href);
+      u.searchParams.delete('date'); u.searchParams.delete('month');
+      if (selectedDate.value) u.searchParams.set('date', selectedDate.value);
+      else u.searchParams.set('month', `${viewYear.value}-${pad2(viewMonth.value + 1)}`);
+      if (u.href === location.href) return;
+      history[push ? 'pushState' : 'replaceState'](null, '', u.pathname + u.search + u.hash);
+    }
+    function goMonth(y, m, opts = {}) {
+      const idx = monthIdx(y, m);
+      if (idx > monthIdx(now.getFullYear(), now.getMonth())) return;
+      if (firstEverDate.value) { const f = ymOf(firstEverDate.value); if (idx < monthIdx(f.y, f.m)) return; }
+      closePicker();
+      const changed = y !== viewYear.value || m !== viewMonth.value;
+      viewYear.value = y; viewMonth.value = m;
+      const prefix = `${y}-${pad2(m + 1)}`;
+      selectedDate.value = opts.select && opts.select.startsWith(prefix) && opts.select <= todayStr ? opts.select
+        : (todayStr.startsWith(prefix) ? todayStr : null);
+      if (opts.push !== false && changed) writeUrl(true); else writeUrl(false);
+      loadMonth();
+    }
+    function prevMonth() { if (canPrev.value) goMonth(viewMonth.value === 0 ? viewYear.value - 1 : viewYear.value, (viewMonth.value + 11) % 12); }
+    function nextMonth() { if (!isCurrentMonth.value) goMonth(viewMonth.value === 11 ? viewYear.value + 1 : viewYear.value, (viewMonth.value + 1) % 12); }
+    function goToday() { goMonth(now.getFullYear(), now.getMonth(), { select: todayStr }); }
+
+    function readUrl() {
+      const q = new URLSearchParams(location.search);
+      const d = q.get('date'), mo = q.get('month');
+      if (d && DATE_RE.test(d) && d <= todayStr) { const p = ymOf(d); return { y: p.y, m: p.m, select: d }; }
+      if (mo && MONTH_RE.test(mo)) { const p = ymOf(mo + '-01'); if (monthIdx(p.y, p.m) <= monthIdx(now.getFullYear(), now.getMonth())) return { y: p.y, m: p.m }; }
+      return { y: now.getFullYear(), m: now.getMonth(), select: todayStr };
+    }
+    function onPopState() { const r = readUrl(); goMonth(r.y, r.m, { select: r.select, push: false }); }
+
+    // Keyboard: ← → change month, Esc closes the picker.
+    function onKey(e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const tag = (e.target && e.target.tagName) || '';
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
+      if (document.querySelector('.modal-overlay, .spectro-modal-overlay')) return;
+      if (e.key === 'Escape' && pickerOpen.value) { closePicker(); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { prevMonth(); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { nextMonth(); e.preventDefault(); }
+    }
+    // Swipe on the grid (phones): left = next month, right = previous.
+    let _tx = null, _ty = null;
+    function onTouchStart(e) { const p = e.changedTouches[0]; _tx = p.clientX; _ty = p.clientY; }
+    function onTouchEnd(e) {
+      if (_tx == null) return;
+      const p = e.changedTouches[0], dx = p.clientX - _tx, dy = p.clientY - _ty;
+      _tx = _ty = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) { if (dx < 0) nextMonth(); else prevMonth(); }
+    }
+    function onDocClick() { if (pickerOpen.value) closePicker(); }
+
+    // ── Data ────────────────────────────────────────────────────────────
+    // Quick clicks: an epoch discards answers for a month no longer shown.
     let _loadEpoch = 0;
+    async function loadWeather(from, to, epoch) {
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/calendar/weather?from=${from}&to=${to}`);
+        if (!r.ok || epoch !== _loadEpoch) return;
+        const data = await r.json();
+        if (epoch === _loadEpoch) weatherData.value = data.days || {};
+      } catch { /* weather is optional */ }
+    }
+    function afterLoad() {
+      const d = selectedDate.value;
+      if (d && dailyData.value[d] && dailyData.value[d].det > 0) loadDayDetails(d);
+    }
     async function loadMonth() {
       const epoch = ++_loadEpoch;
       loading.value = true;
       const y = viewYear.value, m = viewMonth.value;
-      const from = `${y}-${String(m + 1).padStart(2, '0')}-01`;
-      const to = `${y}-${String(m + 1).padStart(2, '0')}-${new Date(y, m + 1, 0).getDate()}`;
+      const from = `${y}-${pad2(m + 1)}-01`;
+      const to = `${y}-${pad2(m + 1)}-${new Date(y, m + 1, 0).getDate()}`;
+      weatherData.value = {};
+      loadWeather(from, to, epoch);
       try {
         const conf = BIRD_CONFIG.defaultConfidence;
-
-        // Fast path : single server endpoint backed by daily_stats /
-        // species_stats (~27k rows) instead of 7 client-side queries against
-        // the full detections table (~436k+). Falls back to the legacy
-        // per-query path on 400 — currently when conf differs from 0.7,
-        // since count_07 is the only pre-aggregated confidence bucket.
+        // Fast path: one server call on the daily aggregates (threshold 0.7).
         if (Math.abs(conf - 0.7) < 0.001) {
           try {
             const r = await fetch(`${BIRD_CONFIG.apiUrl}/calendar/month?from=${from}&to=${to}&conf=${conf}`);
@@ -489,210 +551,120 @@ const app = createApp({
               if (epoch !== _loadEpoch) return;
               dailyData.value = data.daily;
               monthMeta.value = data.meta;
-              maxDet = data.maxDet || 1;
-              const firstEverDate = data.firstEverDate;
-              const ageDays = firstEverDate
-                ? Math.floor((Date.now() - new Date(firstEverDate + 'T12:00:00').getTime()) / 86400000)
-                : 0;
-              stationMatured.value = ageDays >= 30;
-
-              const monthPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
-              if (todayStr.startsWith(monthPrefix)) {
-                selectedDate.value = todayStr;
-                loadDayDetails(todayStr);
-              } else {
-                selectedDate.value = null;
-              }
-              loading.value = false;
-              firstLoad.value = false;
+              maxDet.value = data.maxDet || 1;
+              if (data.firstEverDate) firstEverDate.value = data.firstEverDate;
+              stationMatured.value = ageDays(data.firstEverDate) >= 30;
+              loading.value = false; firstLoad.value = false;
+              afterLoad();
               return;
             }
             console.warn('[calendar] fast path returned', r.status, '— falling back to legacy queries');
-          } catch (e) {
-            console.warn('[calendar] fast path failed, falling back:', e);
-          }
+          } catch (e) { console.warn('[calendar] fast path failed, falling back:', e); }
         }
-
-        // 1. Daily counts
-        const rows = await birdQuery(
-          `SELECT Date as date, COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp
-           FROM active_detections WHERE Date >= ? AND Date <= ? AND Confidence >= ?
-           GROUP BY Date ORDER BY Date`,
-          [from, to, conf]
-        );
-        if (epoch !== _loadEpoch) return;
-        const map = {};
-        let mx = 1;
-        for (const r of rows) {
-          map[r.date] = {
-            det: r.det, sp: r.sp,
-            new_count: 0,
-            very_rare_count: 0, rare_count: 0, uncommon_count: 0,
-            return_30_count: 0, return_90_count: 0,
-            new_names: [],
-            very_rare_names: [], rare_names: [], uncommon_names: [],
-            return_30_names: [], return_90_names: [],
-          };
-          if (r.det > mx) mx = r.det;
-        }
-
-        // 2. New species : first detection lifetime tombée dans ce mois
-        const newRows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, MIN(Date) as first_date
-           FROM active_detections WHERE Confidence >= ?
-           GROUP BY Com_Name
-           HAVING first_date >= ? AND first_date <= ?`,
-          [conf, from, to]
-        );
-        const newSpeciesSet = new Set();
-        for (const r of newRows) {
-          if (map[r.first_date]) {
-            map[r.first_date].new_count++;
-            map[r.first_date].new_names.push({ com: r.Com_Name, sci: r.Sci_Name });
-          }
-          newSpeciesSet.add(r.Com_Name);
-        }
-
-        // 3. Lifetime counts par espèce — base de la gradation très rare/rare/peu fréquent.
-        //    Cette définition est LOCALE (sur cette station) — distincte du "rare régional"
-        //    d'overview.html qui s'appuie sur la fréquence eBird régionale.
-        const lifetimeRows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as lc
-           FROM active_detections WHERE Confidence >= ?
-           GROUP BY Com_Name`,
-          [conf]
-        );
-        const lifetimeMap = {};
-        for (const r of lifetimeRows) lifetimeMap[r.Com_Name] = { sci: r.Sci_Name, count: r.lc };
-
-        // 4. Détections (date, species) du mois, classées par bucket lifetime.
-        //    Très rare = 1, Rare = 2-5, Peu fréquent = 6-12. Au-delà de 12 → ignoré.
-        const detRows = await birdQuery(
-          `SELECT Date as date, Com_Name, MAX(Sci_Name) as Sci_Name
-           FROM active_detections WHERE Date >= ? AND Date <= ? AND Confidence >= ?
-           GROUP BY Date, Com_Name`,
-          [from, to, conf]
-        );
-        const veryRareSet = new Set(), rareSet = new Set();
-        for (const r of detRows) {
-          if (!map[r.date]) continue;
-          const lc = lifetimeMap[r.Com_Name]?.count || 0;
-          const item = { com: r.Com_Name, sci: r.Sci_Name };
-          if (lc === 1) {
-            map[r.date].very_rare_count++;
-            map[r.date].very_rare_names.push(item);
-            veryRareSet.add(r.Com_Name);
-          } else if (lc <= 5) {
-            map[r.date].rare_count++;
-            map[r.date].rare_names.push(item);
-            rareSet.add(r.Com_Name);
-          } else if (lc <= 12) {
-            map[r.date].uncommon_count++;
-            map[r.date].uncommon_names.push(item);
-          }
-        }
-
-        // 5. Retours après absence (≥30j ou ≥90j depuis la détection précédente).
-        //    LAG window function sur l'ensemble des détections par espèce, puis
-        //    on filtre sur le mois affiché. Performance OK pour SQLite jusqu'à
-        //    quelques 100k détections — instrumentation à mettre en place si on
-        //    voit le calendrier ralentir sur grosse station.
-        const returnRows = await birdQuery(
-          `WITH all_dets AS (
-             SELECT DISTINCT Date, Com_Name FROM active_detections WHERE Confidence >= ?
-           ),
-           ranked AS (
-             SELECT Date, Com_Name,
-                    LAG(Date) OVER (PARTITION BY Com_Name ORDER BY Date) AS prev_date
-             FROM all_dets
-           )
-           SELECT Date as date, Com_Name, prev_date,
-                  CAST(julianday(Date) - julianday(prev_date) AS INTEGER) as gap
-           FROM ranked
-           WHERE Date >= ? AND Date <= ?
-             AND prev_date IS NOT NULL
-             AND julianday(Date) - julianday(prev_date) >= 30`,
-          [conf, from, to]
-        );
-        for (const r of returnRows) {
-          if (!map[r.date]) continue;
-          const sci = lifetimeMap[r.Com_Name]?.sci || '';
-          const item = { com: r.Com_Name, sci, gap: r.gap, prev_date: r.prev_date };
-          if (r.gap >= 90) {
-            map[r.date].return_90_count++;
-            map[r.date].return_90_names.push(item);
-          } else {
-            map[r.date].return_30_count++;
-            map[r.date].return_30_names.push(item);
-          }
-        }
-
-        // 6. Distinct species du mois (KPI principal)
-        const spRows = await birdQuery(
-          `SELECT DISTINCT Com_Name FROM active_detections WHERE Date >= ? AND Date <= ? AND Confidence >= ?`,
-          [from, to, conf]
-        );
-
-        // 7. Âge de la station : on masque le badge ★ Nouvelle si <30j de détections,
-        //    pour éviter que le badge soit partout en début de vie de la station.
-        const ageRows = await birdQuery(
-          `SELECT MIN(Date) as first_date FROM active_detections WHERE Confidence >= ?`,
-          [conf]
-        );
-        if (epoch !== _loadEpoch) return;
-        const firstEverDate = ageRows.length ? ageRows[0].first_date : null;
-        const ageDays = firstEverDate
-          ? Math.floor((Date.now() - new Date(firstEverDate + 'T12:00:00').getTime()) / 86400000)
-          : 0;
-        stationMatured.value = ageDays >= 30;
-
-        monthMeta.value = {
-          totalSpecies: spRows.length,
-          newSpecies: newSpeciesSet.size,
-          // KPI "rare" du haut de page = très rare + rare (compat visuelle avec V0)
-          rareSpecies: veryRareSet.size + rareSet.size,
-        };
-        dailyData.value = map;
-        maxDet = mx;
-
-        // Sélection par défaut : aujourd'hui si visible dans le mois affiché,
-        // sinon rien (l'utilisateur pioche un jour pour peupler le panneau).
-        const monthPrefix = `${y}-${String(m + 1).padStart(2, '0')}`;
-        if (todayStr.startsWith(monthPrefix)) {
-          selectedDate.value = todayStr;
-          loadDayDetails(todayStr);
-        } else {
-          selectedDate.value = null;
-        }
+        await loadMonthLegacy(from, to, conf, epoch);
+        if (epoch === _loadEpoch) afterLoad();
       } catch (e) { console.error('[calendar]', e); }
-      if (epoch === _loadEpoch) {
-        loading.value = false;
-        firstLoad.value = false;
+      if (epoch === _loadEpoch) { loading.value = false; firstLoad.value = false; }
+    }
+    function ageDays(first) {
+      return first ? Math.floor((Date.now() - new Date(first + 'T12:00:00').getTime()) / 86400000) : 0;
+    }
+
+    // Other thresholds than 0.7: the same figures from the detections table.
+    async function loadMonthLegacy(from, to, conf, epoch) {
+      const rows = await birdQuery(
+        `SELECT Date as date, COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp
+         FROM active_detections WHERE Date >= ? AND Date <= ? AND Confidence >= ?
+         GROUP BY Date ORDER BY Date`, [from, to, conf]);
+      if (epoch !== _loadEpoch) return;
+      const map = {}; let mx = 1;
+      for (const r of rows) { map[r.date] = { ...emptyDay(), det: r.det, sp: r.sp }; if (r.det > mx) mx = r.det; }
+
+      // New species: first lifetime detection falls in this month
+      const newRows = await birdQuery(
+        `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, MIN(Date) as first_date
+         FROM active_detections WHERE Confidence >= ? GROUP BY Com_Name
+         HAVING first_date >= ? AND first_date <= ?`, [conf, from, to]);
+      const newSpeciesSet = new Set();
+      for (const r of newRows) {
+        if (map[r.first_date]) { map[r.first_date].new_count++; map[r.first_date].new_names.push({ com: r.Com_Name, sci: r.Sci_Name }); }
+        newSpeciesSet.add(r.Com_Name);
       }
+
+      // Lifetime counts: very rare = 1, rare = 2–5, uncommon = 6–12 (local to this station)
+      const lifetimeRows = await birdQuery(
+        `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as lc FROM active_detections WHERE Confidence >= ? GROUP BY Com_Name`, [conf]);
+      const lifetimeMap = {};
+      for (const r of lifetimeRows) lifetimeMap[r.Com_Name] = { sci: r.Sci_Name, count: r.lc };
+
+      // (date, species) pairs of the month, with their count: rarity buckets and top 3 per day
+      const detRows = await birdQuery(
+        `SELECT Date as date, Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as n
+         FROM active_detections WHERE Date >= ? AND Date <= ? AND Confidence >= ?
+         GROUP BY Date, Com_Name ORDER BY Date, n DESC`, [from, to, conf]);
+      const veryRareSet = new Set(), rareSet = new Set(), monthSpecies = new Set();
+      for (const r of detRows) {
+        if (!map[r.date]) continue;
+        monthSpecies.add(r.Com_Name);
+        const item = { com: r.Com_Name, sci: r.Sci_Name };
+        if (map[r.date].top.length < 3) map[r.date].top.push({ ...item, n: r.n });
+        const lc = lifetimeMap[r.Com_Name]?.count || 0;
+        if (lc === 1) { map[r.date].very_rare_count++; map[r.date].very_rare_names.push(item); veryRareSet.add(r.Com_Name); }
+        else if (lc <= 5) { map[r.date].rare_count++; map[r.date].rare_names.push(item); rareSet.add(r.Com_Name); }
+        else if (lc <= 12) { map[r.date].uncommon_count++; map[r.date].uncommon_names.push(item); }
+      }
+
+      // Returns after ≥30 or ≥90 days of absence
+      const returnRows = await birdQuery(
+        `WITH all_dets AS (SELECT DISTINCT Date, Com_Name FROM active_detections WHERE Confidence >= ?),
+         ranked AS (SELECT Date, Com_Name, LAG(Date) OVER (PARTITION BY Com_Name ORDER BY Date) AS prev_date FROM all_dets)
+         SELECT Date as date, Com_Name, prev_date, CAST(julianday(Date) - julianday(prev_date) AS INTEGER) as gap
+         FROM ranked WHERE Date >= ? AND Date <= ? AND prev_date IS NOT NULL AND julianday(Date) - julianday(prev_date) >= 30`,
+        [conf, from, to]);
+      for (const r of returnRows) {
+        if (!map[r.date]) continue;
+        const item = { com: r.Com_Name, sci: lifetimeMap[r.Com_Name]?.sci || '', gap: r.gap, prev_date: r.prev_date };
+        if (r.gap >= 90) { map[r.date].return_90_count++; map[r.date].return_90_names.push(item); }
+        else { map[r.date].return_30_count++; map[r.date].return_30_names.push(item); }
+      }
+
+      const ageRows = await birdQuery(`SELECT MIN(Date) as first_date FROM active_detections WHERE Confidence >= ?`, [conf]);
+      if (epoch !== _loadEpoch) return;
+      const first = ageRows.length ? ageRows[0].first_date : null;
+      if (first) firstEverDate.value = first;
+      stationMatured.value = ageDays(first) >= 30;
+      monthMeta.value = { totalSpecies: monthSpecies.size, newSpecies: newSpeciesSet.size, rareSpecies: veryRareSet.size + rareSet.size };
+      dailyData.value = map;
+      maxDet.value = mx;
     }
 
-    function prevMonth() {
-      if (viewMonth.value === 0) { viewMonth.value = 11; viewYear.value--; }
-      else viewMonth.value--;
+    onMounted(() => {
+      const r = readUrl();
+      viewYear.value = r.y; viewMonth.value = r.m;
+      const prefix = `${r.y}-${pad2(r.m + 1)}`;
+      selectedDate.value = r.select && r.select.startsWith(prefix) ? r.select : (todayStr.startsWith(prefix) ? todayStr : null);
+      writeUrl(false);
       loadMonth();
-    }
-    function nextMonth() {
-      if (isCurrentMonth.value) return;
-      if (viewMonth.value === 11) { viewMonth.value = 0; viewYear.value++; }
-      else viewMonth.value++;
-      loadMonth();
-    }
-
-    onMounted(loadMonth);
+      window.addEventListener('popstate', onPopState);
+      document.addEventListener('keydown', onKey);
+      document.addEventListener('click', onDocClick);
+    });
+    onBeforeUnmount(() => {
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onDocClick);
+    });
 
     return {
-      t, lang, loading, firstLoad,
-      viewYear, viewMonth, isCurrentMonth, monthLabel, dowLabels,
-      cells, monthKpis, monthMeta, dailyData,
-      barColor, barWidth,
-      prevMonth, nextMonth,
+      t, lang, loading, firstLoad, todayStr,
+      viewYear, viewMonth, isCurrentMonth, canPrev, monthLabel, dowLabels,
+      cells, monthKpis, monthMeta, dailyData, heat, fmtN,
+      prevMonth, nextMonth, goToday, goMonth,
+      pickerOpen, pickerYear, pickerYears, pickerMonths, togglePicker,
+      onTouchStart, onTouchEnd,
       selectedDate, selectDay, selectedDayData, selectedDayTopSpecies, selectedDayDetailsState, formattedSelectedDate,
-      cellBadges, stationMatured, hasRemarkableSignals,
+      selectedWeather, selectedFirstTime, wxTitle, wmoIcon,
+      cellBadges, cellAria, stationMatured, hasRemarkableSignals, signalGroups,
       spName, navigateTo, photoUrl,
     };
   }

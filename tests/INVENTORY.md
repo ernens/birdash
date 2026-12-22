@@ -264,6 +264,8 @@ suivantes :
 /api/backup-{config,history,progress,schedule,status}
 /api/birdweather/status          /api/bug-report/status
 /api/calendar/month?from=&to=&conf=
+/api/calendar/months?conf=
+/api/calendar/weather?from=&to=
 /api/detection-profiles          /api/detections/bbox?file=
 /api/favorites                   /api/favorites/stats
 /api/flagged-detections?dateFrom=&dateTo=&limit=
@@ -394,12 +396,9 @@ suivantes :
 - **Title** : `Heinsch, Belgium — Calendrier`
 - **H1** : `Calendrier`
 - **Interactive** : 95 / 53 / 3 / 11
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Navigation mois (boutons `‹` / `›`) → `cal-prev-month`, `cal-next-month`
-  - Sélecteur année / vue → `cal-year-picker`
-  - Chips espèce sur cellule (`cal-signal-chip`) → `cal-signal-chip` `:data-species` `:data-date`
-- **API au boot** : `GET /api/calendar/month?from=2026-05-01&to=2026-05-31&conf=0.7` (data driver), shell standard, `POST /api/query`.
+- **Testids spécifiques** (1.89.0) : `cal-strip`, `cal-prev-month`, `cal-next-month`, `cal-title` (ouvre le sélecteur), `cal-year-picker`, `cal-py-{année}`, `cal-pm-{0..11}`, `cal-today`, `cal-grid` (cellules `:data-date`), `cal-panel`, `cal-panel-weather`, `cal-panel-first`, `cal-signal-chip` `:data-species` `:data-date`.
+- **Adresse** : `?date=YYYY-MM-DD` (jour sélectionné) ou `?month=YYYY-MM`.
+- **API au boot** : `GET /api/calendar/month?from=2026-05-01&to=2026-05-31&conf=0.7` (data driver), `GET /api/calendar/weather?from=&to=`, shell standard, `POST /api/query`. Sélecteur : `GET /api/calendar/months?conf=0.7`.
 - **Notes** : Pas de polling actif.
 
 ### 6.8 `timeline.html` — Chronologie
@@ -677,7 +676,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 - [ ] **today.html** : `today-confidence-slider`, `today-sort`, `today-filter`, KPI buttons `kpi-{all|new|rare|robust|review}`, audio controls `audio-{play|gain|hp|lp|clean}` et `freq-toggle`, `spectro-expand`.
 - [ ] **dashboard.html** : KPI cards `dashboard-kpi-{detections|species|review|health}`.
 - [ ] **spectrogram.html** : `spec-source`, `spec-start` (avec note d'avertissement READ-ONLY), `spec-{gain|hp|lp}-*`, `spec-fmax`.
-- [ ] **calendar.html** : `cal-{prev|next}-month`, `cal-year-picker`, `cal-signal-chip` + `:data-species` `:data-date`.
+- [x] **calendar.html** : `cal-{prev|next}-month`, `cal-year-picker`, `cal-signal-chip` + `:data-species` `:data-date` (1.89.0).
 - [ ] **timeline.html** : `tl-{prev|next}-day`, `tl-date-input`, `tl-confidence`, `tl-mode`, `tl-filter` `:data-filter`.
 - [ ] **detections.html** : `detections-row-play` (avec `:data-id`), `detections-row-spectro`, `detections-row-select`.
 - [ ] **rarities.html** : `rarities-threshold`, `rarities-refresh`, `rarities-reset`, `rarities-kpi-*`.

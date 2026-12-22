@@ -2,6 +2,25 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.89.0] — 2026-12-22
+
+### Changed — calendar
+
+- Richer day cells: weather of the day (icon, min and max temperature), the three most seen species as thumbnails, species and detection counts in larger type, and a background tint by activity instead of a 4-pixel bar. On phones: day, weather icon, species count, tint and one coloured dot for a remarkable day.
+- Larger type throughout (legend, weekdays and badges about 13 px instead of 9 to 10.5 px; day number 20 px).
+- Badges readable on dark themes: their text colour follows the theme instead of fixed dark reds and blues.
+- Navigation: the month title opens a month and year picker (each month tinted by its activity, months without data greyed out), a Today button, ← → keys, swipe on phones; the arrows stop at the station's first month.
+- The address keeps the month and the selected day (`?month=` / `?date=`): reload, the back button and shared links reopen them.
+- Month figures in one compact band; on wide screens the day panel sits beside the grid and shows the day's weather and first detection time.
+
+### Fixed
+
+- `calendar.html?date=…` (used by the header search) was ignored: the page always opened the current month.
+
+### Added — server
+
+- `GET /api/calendar/months` (activity per month, for the picker) and `GET /api/calendar/weather` (one weather summary per day); `/api/calendar/month` now also returns the top three species of each day.
+
 ## [1.88.1] — 2026-12-22
 
 ### Changed — live spectrogram

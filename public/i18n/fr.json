@@ -711,7 +711,7 @@
   "cal_few": "Peu",
   "cal_moderate": "Modéré",
   "cal_many": "Beaucoup",
-  "cal_intensity_note": "Intensité des barres relative au mois affiché",
+  "cal_intensity_note": "Couleur des cases relative au mois affiché",
   "cal_top_species": "Top espèces du jour",
   "cal_select_day_hint": "Choisissez un jour dans la grille pour en voir le détail.",
   "cal_no_detections": "Aucune détection ce jour-là.",
@@ -2382,5 +2382,15 @@
   "spectro_err_stream": "Le flux du micro ne répond pas. Vérifiez que l'enregistrement tourne, puis réessayez.",
   "spectro_err_play": "Lecture impossible : {msg}",
   "spectro_window": "Fenêtre",
-  "spectro_window_tip": "Durée affichée. Une détection n'est connue que 15 à 55 s après le chant : plus la fenêtre est large, plus son étiquette reste longtemps à l'écran."
+  "spectro_window_tip": "Durée affichée. Une détection n'est connue que 15 à 55 s après le chant : plus la fenêtre est large, plus son étiquette reste longtemps à l'écran.",
+  "cal_keys_hint": "Flèches ← → du clavier : mois précédent ou suivant",
+  "cal_prev_month": "Mois précédent",
+  "cal_next_month": "Mois suivant",
+  "cal_pick_month": "Choisir le mois et l'année",
+  "cal_month_tip": "{sp} espèces · {det} détections · {days} jours actifs",
+  "cal_sp_n": "{n} esp.",
+  "cal_picker_note": "Couleur selon l'activité du mois",
+  "cal_det_short": "dét.",
+  "cal_rain_mm": "{mm} mm de pluie",
+  "cal_first_detection": "Première détection à {t}"
 }

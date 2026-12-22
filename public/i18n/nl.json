@@ -704,7 +704,7 @@
   "cal_few": "Weinig",
   "cal_moderate": "Matig",
   "cal_many": "Veel",
-  "cal_intensity_note": "Balkintensiteit relatief tot de getoonde maand",
+  "cal_intensity_note": "Kleur van de vakjes ten opzichte van de getoonde maand",
   "cal_top_species": "Top soorten van de dag",
   "cal_select_day_hint": "Kies een dag in het raster om de details te zien.",
   "cal_no_detections": "Geen detecties op die dag.",
@@ -2382,5 +2382,15 @@
   "spectro_err_stream": "De microfoonstream reageert niet. Controleer of de opname loopt en probeer opnieuw.",
   "spectro_err_play": "Afspelen mislukt: {msg}",
   "spectro_window": "Venster",
-  "spectro_window_tip": "Getoonde tijdsduur. Een detectie is pas 15 tot 55 s na de roep bekend: hoe breder het venster, hoe langer het label in beeld blijft."
+  "spectro_window_tip": "Getoonde tijdsduur. Een detectie is pas 15 tot 55 s na de roep bekend: hoe breder het venster, hoe langer het label in beeld blijft.",
+  "cal_keys_hint": "Pijltjestoetsen ← →: vorige of volgende maand",
+  "cal_prev_month": "Vorige maand",
+  "cal_next_month": "Volgende maand",
+  "cal_pick_month": "Maand en jaar kiezen",
+  "cal_month_tip": "{sp} soorten · {det} detecties · {days} actieve dagen",
+  "cal_sp_n": "{n} srt.",
+  "cal_picker_note": "Kleur volgens de activiteit van de maand",
+  "cal_det_short": "det.",
+  "cal_rain_mm": "{mm} mm regen",
+  "cal_first_detection": "Eerste detectie om {t}"
 }

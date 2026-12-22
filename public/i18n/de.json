@@ -704,7 +704,7 @@
   "cal_few": "Wenig",
   "cal_moderate": "Mäßig",
   "cal_many": "Viel",
-  "cal_intensity_note": "Balkenintensität relativ zum angezeigten Monat",
+  "cal_intensity_note": "Zellenfarbe relativ zum angezeigten Monat",
   "cal_top_species": "Top-Arten des Tages",
   "cal_select_day_hint": "Wählen Sie einen Tag im Raster, um die Details zu sehen.",
   "cal_no_detections": "Keine Erkennungen an diesem Tag.",
@@ -2382,5 +2382,15 @@
   "spectro_err_stream": "Der Mikrofon-Stream antwortet nicht. Prüfen Sie, ob die Aufnahme läuft, und versuchen Sie es erneut.",
   "spectro_err_play": "Wiedergabe nicht möglich: {msg}",
   "spectro_window": "Fenster",
-  "spectro_window_tip": "Angezeigte Zeitspanne. Eine Erkennung ist erst 15 bis 55 s nach dem Ruf bekannt: je breiter das Fenster, desto länger bleibt ihr Etikett sichtbar."
+  "spectro_window_tip": "Angezeigte Zeitspanne. Eine Erkennung ist erst 15 bis 55 s nach dem Ruf bekannt: je breiter das Fenster, desto länger bleibt ihr Etikett sichtbar.",
+  "cal_keys_hint": "Pfeiltasten ← →: vorheriger oder nächster Monat",
+  "cal_prev_month": "Vorheriger Monat",
+  "cal_next_month": "Nächster Monat",
+  "cal_pick_month": "Monat und Jahr wählen",
+  "cal_month_tip": "{sp} Arten · {det} Erkennungen · {days} aktive Tage",
+  "cal_sp_n": "{n} Arten",
+  "cal_picker_note": "Farbe nach Aktivität des Monats",
+  "cal_det_short": "Erk.",
+  "cal_rain_mm": "{mm} mm Regen",
+  "cal_first_detection": "Erste Erkennung um {t}"
 }

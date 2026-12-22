@@ -704,7 +704,7 @@
   "cal_few": "Few",
   "cal_moderate": "Moderate",
   "cal_many": "Many",
-  "cal_intensity_note": "Bar intensity is relative to the displayed month",
+  "cal_intensity_note": "Cell colour relative to the month shown",
   "cal_top_species": "Top species of the day",
   "cal_select_day_hint": "Pick a day in the grid above to see its detail.",
   "cal_no_detections": "No detections that day.",
@@ -2382,5 +2382,15 @@
   "spectro_err_stream": "The microphone stream is not responding. Check that recording is running, then try again.",
   "spectro_err_play": "Playback failed: {msg}",
   "spectro_window": "Window",
-  "spectro_window_tip": "Time shown. A detection is known only 15 to 55 s after the call: the wider the window, the longer its label stays on screen."
+  "spectro_window_tip": "Time shown. A detection is known only 15 to 55 s after the call: the wider the window, the longer its label stays on screen.",
+  "cal_keys_hint": "Keyboard arrows ← →: previous or next month",
+  "cal_prev_month": "Previous month",
+  "cal_next_month": "Next month",
+  "cal_pick_month": "Choose month and year",
+  "cal_month_tip": "{sp} species · {det} detections · {days} active days",
+  "cal_sp_n": "{n} sp.",
+  "cal_picker_note": "Colour by the month's activity",
+  "cal_det_short": "det.",
+  "cal_rain_mm": "{mm} mm rain",
+  "cal_first_detection": "First detection at {t}"
 }

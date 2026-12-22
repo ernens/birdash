@@ -139,6 +139,19 @@ function computeMonth(db, from, to) {
     }
   }
 
+  // 5b. Top 3 species per day (shown as thumbnails in the cell).
+  const byDay = {};
+  for (const r of db.prepare(`
+    SELECT date, sci_name, com_name, count_07 AS n
+    FROM daily_stats
+    WHERE date >= ? AND date <= ? AND count_07 > 0
+    ORDER BY date, count_07 DESC, com_name
+  `).all(from, to)) {
+    const list = byDay[r.date] || (byDay[r.date] = []);
+    if (list.length < 3) list.push({ com: r.com_name, sci: r.sci_name, n: r.n });
+  }
+  for (const [d, list] of Object.entries(byDay)) if (map[d]) map[d].top = list;
+
   // 6. Distinct species in the month — for the KPI bar.
   const totalSpecies = new Set();
   for (const r of detRows) totalSpecies.add(r.com_name);
@@ -161,8 +174,95 @@ function computeMonth(db, from, to) {
   };
 }
 
+// Activity of every month since the first detection — for the month picker.
+function computeMonths(db) {
+  const rows = db.prepare(`
+    SELECT substr(date, 1, 7) AS month,
+           SUM(count_07) AS det,
+           COUNT(DISTINCT CASE WHEN count_07 > 0 THEN sci_name END) AS sp,
+           COUNT(DISTINCT CASE WHEN count_07 > 0 THEN date END) AS days
+    FROM daily_stats
+    GROUP BY month
+    HAVING det > 0
+    ORDER BY month
+  `).all();
+  const ageRow = db.prepare(`SELECT MIN(date) AS first_date FROM daily_stats WHERE count_07 > 0`).get();
+  return { months: rows, firstEverDate: ageRow?.first_date || null };
+}
+
+// One weather summary per day from the hourly snapshots: min/max
+// temperature, total rain, and the most significant WMO code of the
+// daytime hours (7 h to 19 h), as weather services do for a daily icon.
+function dailyWeather(wdb, from, to) {
+  const rows = wdb.prepare(`
+    SELECT date,
+           MIN(temp_c) AS tmin, MAX(temp_c) AS tmax,
+           ROUND(SUM(COALESCE(precip_mm, 0)), 1) AS rain,
+           MAX(CASE WHEN hour BETWEEN 7 AND 19 THEN weather_code END) AS code_day,
+           MAX(weather_code) AS code_any,
+           COUNT(*) AS hours
+    FROM weather_hourly
+    WHERE date >= ? AND date <= ?
+    GROUP BY date
+    ORDER BY date
+  `).all(from, to);
+  const out = {};
+  for (const r of rows) {
+    out[r.date] = {
+      tmin: r.tmin == null ? null : Math.round(r.tmin),
+      tmax: r.tmax == null ? null : Math.round(r.tmax),
+      rain: r.rain || 0,
+      code: r.code_day != null ? r.code_day : r.code_any,
+      hours: r.hours,
+    };
+  }
+  return out;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function sendJson(res, code, body) {
+  res.writeHead(code, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(body));
+  return true;
+}
+
 function handle(req, res, pathname, ctx) {
   const { db } = ctx;
+
+  if (req.method === 'GET' && pathname === '/api/calendar/months') {
+    try {
+      const params = new URL(req.url, 'http://localhost').searchParams;
+      const conf = parseFloat(params.get('conf') || String(FAST_CONF));
+      if (Math.abs(conf - FAST_CONF) > CONF_EPS) return sendJson(res, 400, { error: 'fast path requires conf=0.7', fastConf: FAST_CONF });
+      const key = 'cal:months';
+      const hit = resultCache.get(key);
+      if (hit) return sendJson(res, 200, hit);
+      const result = computeMonths(db);
+      resultCache.set(key, result, CAL_TTL_TODAY);
+      return sendJson(res, 200, result);
+    } catch (e) {
+      console.error('[calendar/months] Error:', e.message);
+      return sendJson(res, 500, { error: 'Failed to compute months' });
+    }
+  }
+
+  if (req.method === 'GET' && pathname === '/api/calendar/weather') {
+    try {
+      if (!ctx.birdashDb) return sendJson(res, 503, { error: 'weather_unavailable' });
+      const params = new URL(req.url, 'http://localhost').searchParams;
+      const from = params.get('from'), to = params.get('to');
+      if (!DATE_RE.test(from || '') || !DATE_RE.test(to || '') || to < from) return sendJson(res, 400, { error: 'from/to must be YYYY-MM-DD' });
+      const key = `cal:weather:${from}:${to}`;
+      const hit = resultCache.get(key);
+      if (hit) return sendJson(res, 200, hit);
+      const result = { from, to, days: dailyWeather(ctx.birdashDb, from, to) };
+      resultCache.set(key, result, to >= isoDate(new Date()) ? CAL_TTL_TODAY : CAL_TTL_PAST);
+      return sendJson(res, 200, result);
+    } catch (e) {
+      console.error('[calendar/weather] Error:', e.message);
+      return sendJson(res, 500, { error: 'Failed to compute weather' });
+    }
+  }
 
   if (req.method === 'GET' && pathname === '/api/calendar/month') {
     try {
@@ -220,4 +320,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle };
+module.exports = { handle, computeMonth, computeMonths, dailyWeather };
