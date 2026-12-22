@@ -202,6 +202,11 @@ function refreshToday(dbWrite, dateStr) {
   const ym = dateStr.substring(0, 7);
 
   const tx = dbWrite.transaction(() => {
+    // Species the day held before this refresh: one whose last detection
+    // that day was rejected or deleted is gone from the day, and its
+    // lifetime figures must be recomputed too (or dropped).
+    const before = dbWrite.prepare('SELECT sci_name FROM daily_stats WHERE date = ?').all(dateStr).map(r => r.sci_name);
+
     // Refresh today's daily_stats (count + count_07)
     dbWrite.prepare('DELETE FROM daily_stats WHERE date = ?').run(dateStr);
     dbWrite.prepare(`
@@ -230,7 +235,7 @@ function refreshToday(dbWrite, dateStr) {
       GROUP BY Sci_Name
     `).run(ym, ym);
 
-    // Refresh species_stats for species seen today
+    // Refresh species_stats for the species seen that day, before or after
     const todaySpecies = dbWrite.prepare(
       'SELECT DISTINCT Sci_Name FROM active_detections WHERE Date = ? AND Confidence >= 0.5'
     ).all(dateStr);
@@ -245,8 +250,12 @@ function refreshToday(dbWrite, dateStr) {
       FROM active_detections WHERE Sci_Name = ? AND Confidence >= 0.5
       GROUP BY Sci_Name
     `);
-    for (const { Sci_Name } of todaySpecies) {
-      spUpdate.run(Sci_Name);
+    const spDrop = dbWrite.prepare('DELETE FROM species_stats WHERE sci_name = ?');
+    const names = new Set([...todaySpecies.map(r => r.Sci_Name), ...before]);
+    for (const name of names) {
+      // No detection left at all (every one rejected or deleted): the
+      // species leaves the life list, the calendar and the rarities.
+      if (spUpdate.run(name).changes === 0) spDrop.run(name);
     }
 
     // Refresh today's hourly_stats
@@ -265,6 +274,20 @@ function refreshToday(dbWrite, dateStr) {
   // DELETE, so grab the write lock up front under busy_timeout rather than
   // racing the engine's inserts mid-transaction.
   tx.immediate();
+}
+
+/**
+ * Drop the lifetime figures of species with no detection left (every one
+ * rejected or deleted before 1.95.0, when such rows were never removed).
+ * About 160 index lookups: run at start.
+ */
+function dropOrphanSpecies(dbWrite) {
+  const gone = dbWrite.prepare(`SELECT sci_name FROM species_stats s WHERE NOT EXISTS
+    (SELECT 1 FROM active_detections a WHERE a.Sci_Name = s.sci_name AND a.Confidence >= 0.5)`).all().map(r => r.sci_name);
+  const del = dbWrite.prepare('DELETE FROM species_stats WHERE sci_name = ?');
+  for (const name of gone) del.run(name);
+  if (gone.length) console.log(`[BIRDASH] species_stats: ${gone.length} species with no detection left removed`);
+  return gone;
 }
 
 /**
@@ -301,4 +324,4 @@ function stopPeriodicRefresh() {
 }
 
 module.exports = {
-  fillSpeciesIfNeeded, createTables, rebuildAll, refreshToday, refreshRecent, startPeriodicRefresh, stopPeriodicRefresh };
+  fillSpeciesIfNeeded, createTables, rebuildAll, refreshToday, dropOrphanSpecies, refreshRecent, startPeriodicRefresh, stopPeriodicRefresh };

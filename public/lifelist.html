@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/bird-styles.css">
   <link rel="stylesheet" href="css/bird-pages.css">
   <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/chart.umd.min.js"></script>
   <script src="js/birdash-local.js" onerror=""></script>
   <script src="js/bird-config.js"></script>
   <script src="js/bird-shared.js"></script>
@@ -28,39 +29,61 @@
 
     <p class="page-intro">{{t('ll_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
-    <div class="kpi-grid" style="margin-bottom:1rem;">
-      <div class="kpi-card">
-        <div class="kpi-value amber">{{rows.length || '—'}}</div>
+    <div class="kpi-grid ll-kpis">
+      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'all' }" @click="setFilter('all')" data-testid="ll-kpi-all">
+        <div class="kpi-value amber">{{loading ? '—' : fmtN(live.length)}}</div>
         <div class="kpi-label">{{t('ll_total')}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value" style="color:var(--accent);">{{newThisYear}}</div>
+        <div v-if="!loading" class="ll-kpi-sub">{{t('ll_confirmed_n', { n: fmtN(counts.confirmed) })}}</div>
+      </button>
+      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'new' }" @click="setFilter('new')" data-testid="ll-kpi-new">
+        <div class="kpi-value" style="color:var(--accent);">{{loading ? '—' : fmtN(counts.new)}}</div>
         <div class="kpi-label">{{t('ll_new_year', { year: thisYear })}}</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value blue">{{seenRecently}}</div>
+      </button>
+      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'recent' }" @click="setFilter('recent')" data-testid="ll-kpi-recent">
+        <div class="kpi-value blue">{{loading ? '—' : fmtN(counts.recent)}}</div>
         <div class="kpi-label">{{t('ll_recent')}}</div>
-      </div>
+      </button>
+      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'check' }" @click="setFilter('check')" data-testid="ll-kpi-check" :title="t('ll_to_check_tip', { n: FEW })">
+        <div class="kpi-value" style="color:var(--warning, #f59e0b);">{{loading ? '—' : fmtN(counts.check)}}</div>
+        <div class="kpi-label">{{t('ll_to_check')}}</div>
+      </button>
       <div class="kpi-card">
-        <div class="kpi-value" style="font-size:1.35rem;line-height:1.5;">{{firstDate ? fmtDate(firstDate) : '—'}}</div>
+        <div class="kpi-value ll-kpi-date">{{firstDate ? fmtDate(firstDate) : '—'}}</div>
         <div class="kpi-label">{{t('ll_since')}}</div>
       </div>
     </div>
 
+    <div v-if="!loading && live.length > 1" class="card ll-curve-card">
+      <div class="ll-curve-head">
+        <span class="card-title">{{t('ll_curve')}}</span>
+      </div>
+      <div class="ll-curve"><canvas ref="canvasCurve"></canvas></div>
+    </div>
+
     <div class="card" style="padding:0;overflow:hidden;">
       <div class="ll-toolbar">
-        <input type="text" v-model="q" class="bird-input" :placeholder="'🔍 ' + t('search_filter_ph')" style="flex:1;min-width:160px;">
-        <select v-model="sortKey" class="bird-input" :title="t('td_sort_by')">
+        <label class="ll-search">
+          <bird-icon name="search" :size="14"></bird-icon>
+          <input type="search" v-model="q" :placeholder="t('search_filter_ph')" data-testid="ll-search">
+        </label>
+        <select v-model="sortKey" class="bird-input" :title="t('td_sort_by')" data-testid="ll-sort">
           <option value="first_desc">{{t('ll_sort_first_desc')}}</option>
           <option value="first_asc">{{t('ll_sort_first_asc')}}</option>
           <option value="last_desc">{{t('ll_sort_last_desc')}}</option>
           <option value="n_desc">{{t('ll_sort_n_desc')}}</option>
           <option value="name">{{t('ll_sort_name')}}</option>
         </select>
-        <button class="btn btn-secondary" @click="exportCsv" :disabled="!rows.length" style="font-size:.78rem;">
+        <button class="btn btn-secondary" @click="exportCsv" :disabled="!shown.length" style="font-size:.78rem;">
           <bird-icon name="download" :size="13"></bird-icon> CSV
         </button>
       </div>
+      <div class="ll-chips" role="group">
+        <button v-for="f in FILTERS" :key="f" type="button" class="ll-chip" :class="{ on: filter === f, warn: f === 'check' }"
+                @click="setFilter(f)" :data-testid="'ll-chip-' + f">
+          {{chipLabel(f)}} <span class="ll-chip-n">{{fmtN(f === 'all' ? live.length : counts[f])}}</span>
+        </button>
+      </div>
+      <p v-if="filter === 'check' && !loading" class="ll-hint">{{t('ll_check_hint', { n: FEW })}}</p>
       <div v-if="loading" class="spinner" style="padding:2rem;"><div></div><div></div><div></div></div>
       <div v-else-if="!shown.length" class="hint-empty"><div>{{t('no_data')}}</div></div>
       <div v-else class="ll-table">
@@ -69,22 +92,65 @@
           <span>{{t('ll_first')}}</span><span>{{t('ll_last')}}</span>
           <span class="ll-num">{{t('detections')}}</span><span class="ll-num">{{t('ll_days')}}</span>
         </div>
-        <a v-for="(r, i) in shown" :key="r.Com_Name" class="ll-row"
-           :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">
-          <span class="ll-idx">{{ sortKey === 'first_asc' ? i + 1 : '' }}</span>
-          <span class="ll-sp">
-            <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name"></bird-img>
-            <span>
-              <span class="ll-name">{{spName(r.Com_Name, r.Sci_Name)}}</span>
-              <span v-if="r.first_date && r.first_date.startsWith(String(thisYear))" class="ll-new">{{thisYear}}</span>
-              <span class="ll-sci">{{r.Sci_Name}}</span>
+        <template v-for="(r, i) in shown" :key="r.Sci_Name">
+          <div class="ll-row" :class="{ gone: r._gone }" data-testid="ll-row" :data-sci="r.Sci_Name" :data-status="r.status">
+            <span class="ll-idx">{{ sortKey === 'first_asc' ? i + 1 : '' }}</span>
+            <span class="ll-sp">
+              <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name"></bird-img>
+              <span class="ll-sp-txt">
+                <a class="ll-name" :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">{{spName(r.Com_Name, r.Sci_Name)}}</a>
+                <span v-if="isNew(r)" class="ll-tag ll-new">{{thisYear}}</span>
+                <span v-if="r.status === 'confirmed' && !r._checked" class="ll-tag ll-ok" :title="t('ll_status_confirmed')">
+                  <bird-icon name="check" :size="11"></bird-icon>
+                </span>
+                <button v-else-if="r.status === 'check' || r._checked" type="button" class="ll-tag"
+                        :class="r.status === 'confirmed' ? 'll-ok' : 'll-warn'" @click="toggleCheck(r)"
+                        :title="t('ll_to_check_tip', { n: FEW })" data-testid="ll-check-btn">
+                  <bird-icon v-if="r.status === 'confirmed'" name="check" :size="11"></bird-icon>
+                  {{r.status === 'confirmed' ? t('ll_status_confirmed') : t('ll_status_check')}}
+                </button>
+                <span class="ll-sci">{{r.Sci_Name}}</span>
+                <span class="ll-first-m">{{t('ll_first_short', { date: fmtDate(r.first_date) })}}</span>
+              </span>
             </span>
-          </span>
-          <span>{{fmtDate(r.first_date)}}</span>
-          <span>{{fmtDate(r.last_date)}}</span>
-          <span class="ll-num">{{Number(r.n).toLocaleString()}}</span>
-          <span class="ll-num">{{r.days}}</span>
-        </a>
+            <span>
+              <button type="button" class="ll-date-btn" @click="listenFirst(r)" :title="t('ll_listen_first')" data-testid="ll-first">
+                {{fmtDate(r.first_date)}} <bird-icon name="play" :size="11"></bird-icon>
+              </button>
+            </span>
+            <span>{{fmtDate(r.last_date)}}</span>
+            <span class="ll-num">{{fmtN(r.n)}}</span>
+            <span class="ll-num">{{fmtN(r.days)}}</span>
+          </div>
+          <div v-if="openSci === r.Sci_Name" class="ll-check" data-testid="ll-check-panel">
+            <div class="ll-check-title">{{t('ll_check_title', { name: spName(r.Com_Name, r.Sci_Name) })}}</div>
+            <div v-if="check.loading" class="spinner" style="padding:.8rem;"><div></div><div></div><div></div></div>
+            <div v-for="d in check.items" :key="d.Date + d.Time" class="ll-check-row" :data-status="d.status || ''">
+              <span class="ll-check-when">{{fmtDate(d.Date)}} {{d.Time.slice(0, 5)}}</span>
+              <span class="ll-check-conf">{{fmtPct(d.Confidence)}}</span>
+              <span v-if="d.Model" class="model-tag">{{shortModel(d.Model)}}</span>
+              <button type="button" class="btn btn-secondary ll-btn" @click="listen(d, r)" :disabled="!d.File_Name">
+                <bird-icon name="play" :size="12"></bird-icon> {{t('play')}}
+              </button>
+              <template v-if="!d.status || d.status === 'unreviewed'">
+                <button type="button" class="btn btn-secondary ll-btn ok" @click="validate(r, d, 'confirmed')" :disabled="d._busy" data-testid="ll-confirm">
+                  <bird-icon name="check" :size="12"></bird-icon> {{t('review_confirm')}}
+                </button>
+                <button type="button" class="btn btn-secondary ll-btn ko" @click="validate(r, d, 'rejected')" :disabled="d._busy" data-testid="ll-reject">
+                  <bird-icon name="x" :size="12"></bird-icon> {{t('review_reject')}}
+                </button>
+              </template>
+              <template v-else>
+                <span class="ll-check-done" :class="d.status">{{t('validation_' + d.status)}}</span>
+                <button type="button" class="btn btn-secondary ll-btn" @click="validate(r, d, 'unreviewed')" :disabled="d._busy" data-testid="ll-undo">
+                  <bird-icon name="rotate-ccw" :size="12"></bird-icon> {{t('ll_undo')}}
+                </button>
+              </template>
+            </div>
+            <div v-if="r._gone" class="ll-check-gone">{{t('ll_nothing_left')}}</div>
+            <div v-if="check.error" class="ll-check-gone">{{check.error}}</div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -93,102 +159,298 @@
 
 <style>
   .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
+  .ll-kpis { margin-bottom: 1rem; }
+  button.ll-kpi { font: inherit; color: inherit; cursor: pointer; text-align: center; border: 1px solid var(--border); }
+  button.ll-kpi:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
+  button.ll-kpi.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .ll-kpi-sub { font-size: .68rem; color: var(--text-muted); margin-top: .2rem; }
+  .ll-kpi-date { font-size: 1.25rem; line-height: 1.6; white-space: nowrap; color: var(--accent); }
+  .ll-curve-card { margin-bottom: 1rem; }
+  .ll-curve-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+  .ll-curve { position: relative; height: 220px; }
   .ll-toolbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; padding: .7rem .8rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
+  .ll-search { flex: 1; min-width: 160px; display: flex; align-items: center; gap: .4rem; padding: 0 .55rem; border: 1px solid var(--border);
+               border-radius: 6px; background: var(--bg-deep, var(--bg-card)); color: var(--text-muted); }
+  .ll-search:focus-within { border-color: var(--accent); }
+  .ll-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-main); font: inherit; font-size: .85rem; padding: .45rem 0; }
+  .ll-chips { display: flex; gap: .35rem; flex-wrap: wrap; padding: .55rem .8rem; border-bottom: 1px solid var(--border); }
+  .ll-chip { font: inherit; font-size: .75rem; padding: .22rem .6rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+  .ll-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .ll-chip.warn.on { color: var(--warning, #f59e0b); border-color: var(--warning, #f59e0b); background: color-mix(in srgb, var(--warning, #f59e0b) 12%, transparent); }
+  .ll-chip-n { font-variant-numeric: tabular-nums; opacity: .8; margin-left: .2rem; }
+  .ll-hint { font-size: .78rem; color: var(--text-muted); margin: 0; padding: .55rem .8rem; border-bottom: 1px solid var(--border); }
   .ll-row { display: grid; grid-template-columns: 2.2rem minmax(0, 2.4fr) 1fr 1fr .8fr .6fr; gap: .6rem; align-items: center;
-            padding: .45rem .8rem; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: .82rem; }
-  a.ll-row:hover { background: var(--bg-hover); }
+            padding: .45rem .8rem; border-bottom: 1px solid var(--border); font-size: .82rem; }
+  .ll-row:not(.ll-head):hover { background: var(--bg-hover); }
+  .ll-row.gone { opacity: .45; }
+  .ll-row.gone .ll-name { text-decoration: line-through; }
   .ll-head { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); background: var(--bg-card2); }
   .ll-idx { color: var(--text-faint); font-size: .72rem; text-align: right; }
   .ll-sp { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  .ll-sp-txt { min-width: 0; }
   .ll-photo { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
-  .ll-name { font-weight: 600; }
+  .ll-name { font-weight: 600; color: inherit; text-decoration: none; }
+  .ll-name:hover { text-decoration: underline; }
   .ll-sci { display: block; font-style: italic; color: var(--text-muted); font-size: .72rem; }
-  .ll-new { font-size: .62rem; margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .ll-first-m { display: none; font-size: .72rem; color: var(--text-muted); }
+  .ll-tag { display: inline-flex; align-items: center; vertical-align: 1px; font: inherit; font-size: .62rem; margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; border: 0; }
+  .ll-new { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .ll-ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .ll-warn { cursor: pointer; background: color-mix(in srgb, var(--warning, #f59e0b) 20%, transparent); color: var(--warning, #f59e0b); }
+  .ll-warn:hover { background: color-mix(in srgb, var(--warning, #f59e0b) 32%, transparent); }
   .ll-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ll-date-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: .3rem; }
+  .ll-date-btn .bird-icon-wrap { opacity: 0; color: var(--accent); transition: opacity .15s; }
+  .ll-row:hover .ll-date-btn .bird-icon-wrap, .ll-date-btn:focus-visible .bird-icon-wrap { opacity: 1; }
+  .ll-check { padding: .6rem .8rem .8rem 3.4rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
+  .ll-check-title { font-size: .78rem; color: var(--text-muted); margin-bottom: .45rem; }
+  .ll-check-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding: .3rem 0; font-size: .8rem; }
+  .ll-check-when { font-variant-numeric: tabular-nums; min-width: 8.5rem; }
+  .ll-check-conf { font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 3rem; }
+  .ll-btn { font-size: .74rem; padding: .2rem .55rem; }
+  .ll-btn.ok:not(:disabled):hover { color: var(--accent); border-color: var(--accent); }
+  .ll-btn.ko:not(:disabled):hover { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
+  .ll-check-done { font-size: .74rem; font-weight: 600; }
+  .ll-check-done.confirmed { color: var(--accent); }
+  .ll-check-done.rejected { color: var(--danger, #ef4444); }
+  .ll-check-gone { font-size: .76rem; color: var(--text-muted); margin-top: .35rem; }
   @media (max-width: 700px) {
     .ll-row { grid-template-columns: minmax(0, 1fr) auto; }
-    .ll-row > :nth-child(1), .ll-row > :nth-child(4), .ll-row > :nth-child(6) { display: none; }
-    .ll-row > :nth-child(3) { display: none; }
+    .ll-row > :nth-child(1), .ll-row > :nth-child(3), .ll-row > :nth-child(4), .ll-row > :nth-child(6) { display: none; }
+    .ll-first-m { display: block; }
+    .ll-check { padding-left: .8rem; }
+    .ll-check-when { min-width: 0; }
+    .ll-curve { height: 180px; }
   }
 </style>
 
 <script>
-const { ref, computed } = Vue;
-const { photoUrl, birdQuery, fmtDate } = BIRDASH;
+const { ref, computed, watch, nextTick } = Vue;
+const { photoUrl, birdQuery, fmtDate, chartDefaults, shortModel, authHeaders } = BIRDASH;
+const U = BIRDASH_UTILS;
 
 const app = Vue.createApp({
   setup() {
-    const { t } = BIRDASH.useI18n();
+    const { lang, t } = BIRDASH.useI18n();
     BIRDASH.useTheme();
+    const { siteName } = BIRDASH.useNav('lifelist');
     const { spName } = BIRDASH.useSpeciesNames();
+    const { mountChart } = BIRDASH.useChart();
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
     const confNote = '≥ ' + Math.round(conf * 100) + ' %';
     const thisYear = new Date().getFullYear();
+    // A species is "to check" with this many detections or fewer at the
+    // threshold, none of them confirmed by hand.
+    const FEW = 3;
+    const FILTERS = ['all', 'new', 'recent', 'confirmed', 'check'];
 
     const loading = ref(true);
     const rows = ref([]);
-    const q = ref('');
-    const sortKey = ref('first_desc');
+    const canvasCurve = ref(null);
 
-    // Every species ever detected at the station (same confidence
-    // threshold as the rest of the pages; rejected detections excluded
-    // by the active_detections view).
+    // Filter, sort and search are kept in the address, for links and Back.
+    const url = new URLSearchParams(location.search);
+    const filter = ref(FILTERS.includes(url.get('f')) ? url.get('f') : 'all');
+    const sortKey = ref(['first_desc', 'first_asc', 'last_desc', 'n_desc', 'name'].includes(url.get('sort')) ? url.get('sort') : 'first_desc');
+    const q = ref(url.get('q') || '');
+    watch([filter, sortKey, q], () => {
+      const p = new URLSearchParams();
+      if (filter.value !== 'all') p.set('f', filter.value);
+      if (sortKey.value !== 'first_desc') p.set('sort', sortKey.value);
+      if (q.value.trim()) p.set('q', q.value.trim());
+      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+    });
+
+    const nf = computed(() => new Intl.NumberFormat(lang.value));
+    const fmtN = v => nf.value.format(Number(v) || 0);
+    const fmtPct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+
+    watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_lifelist')}`; }, { immediate: true });
+
+    // Every species ever detected at the station (same confidence threshold
+    // as the rest of the pages; rejected detections excluded by the
+    // active_detections view), with the number of detections confirmed by
+    // hand.
     async function load() {
       try {
         // One row per species (scientific name: a species once stored under
         // two spellings counts once). At the usual 0.7 threshold the figures
         // are kept per species in species_stats (refreshed every 5 min);
         // any other threshold reads the detections.
-        rows.value = Math.abs(conf - 0.7) < 0.001
-          ? await birdQuery(
-            `SELECT com_name AS Com_Name, sci_name AS Sci_Name, count_07 AS n,
-                    first_07 AS first_date, last_07 AS last_date, days_07 AS days
-             FROM species_stats WHERE count_07 > 0`)
-          : await birdQuery(
-            `SELECT MAX(Com_Name) AS Com_Name, Sci_Name, COUNT(*) AS n,
-                    MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
-             FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name`, [conf]);
+        const [list, confirmed] = await Promise.all([
+          Math.abs(conf - 0.7) < 0.001
+            ? birdQuery(
+              `SELECT com_name AS Com_Name, sci_name AS Sci_Name, count_07 AS n,
+                      first_07 AS first_date, last_07 AS last_date, days_07 AS days
+               FROM species_stats WHERE count_07 > 0`)
+            : birdQuery(
+              `SELECT MAX(Com_Name) AS Com_Name, Sci_Name, COUNT(*) AS n,
+                      MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
+               FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name`, [conf]),
+          birdQuery(`SELECT sci_name AS s, COUNT(*) AS c FROM validations WHERE status = 'confirmed' GROUP BY sci_name`).catch(() => []),
+        ]);
+        const ok = new Map(confirmed.map(r => [r.s, r.c]));
+        rows.value = list.map(r => ({ ...r, confirmed: ok.get(r.Sci_Name) || 0, _gone: false, _checked: false,
+          status: ok.get(r.Sci_Name) ? 'confirmed' : (r.n <= FEW ? 'check' : '') }));
       } catch (e) { console.error('[lifelist]', e); rows.value = []; }
       loading.value = false;
     }
     load();
 
+    // Rows still standing (a species rejected here stays on screen, struck
+    // through, until the page is left: it can be undone).
+    const live = computed(() => rows.value.filter(r => !r._gone));
+    const recentFrom = U.daysAgo(30);
+    const isNew = r => (r.first_date || '').startsWith(String(thisYear));
+    const TEST = {
+      all: () => true,
+      new: isNew,
+      recent: r => (r.last_date || '') >= recentFrom,
+      confirmed: r => r.status === 'confirmed',
+      check: r => r.status === 'check',
+    };
+    const counts = computed(() => {
+      const c = { new: 0, recent: 0, confirmed: 0, check: 0 };
+      for (const r of live.value) for (const k of Object.keys(c)) if (TEST[k](r)) c[k]++;
+      return c;
+    });
+    function setFilter(f) { filter.value = filter.value === f && f !== 'all' ? 'all' : f; }
+    function chipLabel(f) {
+      return { all: t('ll_filter_all'), new: t('ll_new_year', { year: thisYear }), recent: t('ll_recent'),
+               confirmed: t('ll_confirmed'), check: t('ll_to_check') }[f];
+    }
+
+    // Search without accents or case: "mesange" finds "Mésange".
+    const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
     const shown = computed(() => {
-      const needle = q.value.trim().toLowerCase();
-      let list = rows.value.filter(r => !needle
-        || r.Com_Name.toLowerCase().includes(needle)
-        || (r.Sci_Name || '').toLowerCase().includes(needle)
-        || spName(r.Com_Name, r.Sci_Name).toLowerCase().includes(needle));
+      const needle = fold(q.value.trim());
+      const pass = TEST[filter.value];
+      const list = rows.value.filter(r => (r.Sci_Name === openSci.value || (!r._gone && pass(r))) && (!needle
+        || fold(r.Com_Name).includes(needle) || fold(r.Sci_Name).includes(needle)
+        || fold(spName(r.Com_Name, r.Sci_Name)).includes(needle)));
       const by = {
         first_desc: (a, b) => (b.first_date || '').localeCompare(a.first_date || ''),
         first_asc:  (a, b) => (a.first_date || '').localeCompare(b.first_date || ''),
         last_desc:  (a, b) => (b.last_date || '').localeCompare(a.last_date || ''),
         n_desc:     (a, b) => b.n - a.n,
-        name:       (a, b) => spName(a.Com_Name, a.Sci_Name).localeCompare(spName(b.Com_Name, b.Sci_Name)),
+        name:       (a, b) => spName(a.Com_Name, a.Sci_Name).localeCompare(spName(b.Com_Name, b.Sci_Name), lang.value),
       }[sortKey.value];
-      return list.slice().sort(by);
+      return list.sort(by);
     });
-    const newThisYear = computed(() => rows.value.filter(r => (r.first_date || '').startsWith(String(thisYear))).length);
-    const seenRecently = computed(() => {
-      const d = new Date(); d.setDate(d.getDate() - 30);
-      const lim = d.toISOString().slice(0, 10);
-      return rows.value.filter(r => (r.last_date || '') >= lim).length;
+    const firstDate = computed(() => live.value.reduce((m, r) => (r.first_date && (!m || r.first_date < m) ? r.first_date : m), ''));
+
+    // ── Accumulation curve: species over time, all of them and without
+    // the ones still to check. Built from the first dates alone.
+    watch([live, lang, () => rows.value.map(r => r.status).join()], async () => {
+      await nextTick();
+      if (!canvasCurve.value || live.value.length < 2) return;
+      const base = chartDefaults();
+      const sorted = live.value.filter(r => r.first_date).slice().sort((a, b) => a.first_date.localeCompare(b.first_date));
+      const days = new Map();
+      for (const r of sorted) {
+        if (!days.has(r.first_date)) days.set(r.first_date, []);
+        days.get(r.first_date).push(r);
+      }
+      const ts = d => new Date(d + 'T12:00:00').getTime();
+      const all = [], sure = [];
+      let nAll = 0, nSure = 0;
+      for (const [d, list] of days) {
+        nAll += list.length; nSure += list.filter(r => r.status !== 'check').length;
+        all.push({ x: ts(d), y: nAll, d }); sure.push({ x: ts(d), y: nSure, d });
+      }
+      const today = U.localDateStr();
+      all.push({ x: ts(today), y: nAll, d: today }); sure.push({ x: ts(today), y: nSure, d: today });
+      const fmtMonth = v => new Date(v).toLocaleDateString(lang.value, { month: 'short', year: 'numeric' });
+      const tick12 = { font: { size: 12 } };
+      mountChart(canvasCurve, () => ({
+        type: 'line',
+        data: { datasets: [
+          { label: t('ll_curve_all'), data: all, stepped: true, borderColor: '#f5b041', backgroundColor: 'rgba(245,176,65,.12)', fill: true, pointRadius: 0, borderWidth: 2 },
+          { label: t('ll_curve_sure'), data: sure, stepped: true, borderColor: '#34d399', pointRadius: 0, borderWidth: 2 },
+        ] },
+        options: { ...base, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false },
+          plugins: { ...base.plugins, legend: { labels: { ...base.plugins.legend.labels, ...tick12 } },
+            tooltip: { ...base.plugins.tooltip, callbacks: {
+              title: items => fmtDate(items[0].raw.d),
+              afterBody: items => (days.get(items[0].raw.d) || []).slice(0, 6).map(r => '+ ' + spName(r.Com_Name, r.Sci_Name)),
+            } } },
+          scales: {
+            x: { ...base.scales.x, type: 'linear', min: all[0].x, max: all[all.length - 1].x,
+                 ticks: { ...base.scales.x.ticks, ...tick12, maxTicksLimit: innerWidth < 700 ? 4 : 8, maxRotation: 0, callback: fmtMonth } },
+            y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12, precision: 0 } },
+          } },
+      }));
     });
-    const firstDate = computed(() => rows.value.reduce((m, r) => (!m || r.first_date < m ? r.first_date : m), ''));
+
+    // ── The first recording of a species: the earliest detection at the
+    // threshold that kept its sound file.
+    async function listenFirst(r) {
+      try {
+        const [d] = await birdQuery(
+          `SELECT File_Name, Com_Name, Sci_Name, Confidence, Date, Time FROM active_detections
+           WHERE Sci_Name = ? AND Confidence >= ? AND File_Name IS NOT NULL AND File_Name <> ''
+           ORDER BY Date, Time LIMIT 1`, [r.Sci_Name, conf]);
+        if (d) listen(d, r);
+      } catch (e) { console.error('[lifelist] first', e); }
+    }
+    function listen(d, r) {
+      if (!d.File_Name) return;
+      BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: spName(r.Com_Name, r.Sci_Name), sciName: r.Sci_Name,
+        confidence: d.Confidence, date: d.Date, time: d.Time });
+    }
+
+    // ── Checking a species in place: its detections, to listen to and to
+    // confirm or reject. Rejecting every one takes the species out of the
+    // life list (the lifetime figures follow within a few seconds).
+    const openSci = ref('');
+    const check = ref({ loading: false, items: [], error: '' });
+    async function toggleCheck(r) {
+      if (openSci.value === r.Sci_Name) { openSci.value = ''; return; }
+      openSci.value = r.Sci_Name;
+      r._checked = true;
+      check.value = { loading: true, items: [], error: '' };
+      try {
+        const items = await birdQuery(
+          `SELECT Date, Time, Sci_Name, Confidence, Model, File_Name FROM active_detections
+           WHERE Sci_Name = ? AND Confidence >= ? ORDER BY Confidence DESC LIMIT 10`, [r.Sci_Name, conf]);
+        const st = await birdQuery(`SELECT date, time, status FROM validations WHERE sci_name = ?`, [r.Sci_Name]).catch(() => []);
+        const byKey = new Map(st.map(v => [v.date + ' ' + v.time, v.status]));
+        if (openSci.value !== r.Sci_Name) return;
+        check.value = { loading: false, error: '', items: items.map(d => ({ ...d, status: byKey.get(d.Date + ' ' + d.Time) || '', _busy: false })) };
+      } catch (e) { check.value = { loading: false, items: [], error: String(e.message || e) }; }
+    }
+    async function validate(r, d, status) {
+      d._busy = true; check.value.error = '';
+      try {
+        const resp = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: authHeaders(),
+          body: JSON.stringify({ detections: [{ date: d.Date, time: d.Time, sci_name: r.Sci_Name }], status }) });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
+        d.status = status === 'unreviewed' ? '' : status;
+        const items = check.value.items;
+        r.confirmed = items.filter(x => x.status === 'confirmed').length;
+        r.status = r.confirmed ? 'confirmed' : (r.n <= FEW ? 'check' : '');
+        // Every detection of the species rejected: it leaves the list.
+        r._gone = items.length === r.n && items.every(x => x.status === 'rejected');
+      } catch (e) { check.value.error = t('error') + ' : ' + (e.message || e); }
+      d._busy = false;
+    }
 
     function exportCsv() {
       const esc = v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-      const lines = [['species', 'scientific_name', 'first_date', 'last_date', 'detections', 'days'].join(',')]
-        .concat(shown.value.map(r => [spName(r.Com_Name, r.Sci_Name), r.Sci_Name, r.first_date, r.last_date, r.n, r.days].map(esc).join(',')));
+      const lines = [['species', 'scientific_name', 'first_date', 'last_date', 'detections', 'days', 'status'].join(',')]
+        .concat(shown.value.filter(r => !r._gone).map(r => [spName(r.Com_Name, r.Sci_Name), r.Sci_Name, r.first_date, r.last_date, r.n, r.days,
+          r.status === 'check' ? 'to_check' : r.status].map(esc).join(',')));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
-      a.download = `birdstation-life-list-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `birdstation-life-list-${U.localDateStr()}.csv`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
-    return { t, spName, photoUrl, fmtDate, confNote, thisYear, loading, rows, q, sortKey, shown,
-             newThisYear, seenRecently, firstDate, exportCsv };
+    return { t, spName, photoUrl, fmtDate, fmtN, fmtPct, shortModel, confNote, thisYear, FEW, FILTERS, loading, rows, live, q,
+             sortKey, filter, shown, counts, firstDate, canvasCurve, isNew, setFilter, chipLabel, listenFirst, listen,
+             openSci, check, toggleCheck, validate, exportCsv };
   }
 });
 BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });

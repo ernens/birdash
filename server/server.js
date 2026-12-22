@@ -229,6 +229,7 @@ setTimeout(() => {
       aggregates.fillSpeciesIfNeeded(dbWrite);
       // Just refresh the last days — fast, no event-loop block
       aggregates.refreshRecent(dbWrite);
+      aggregates.dropOrphanSpecies(dbWrite);
       console.log('[BIRDASH] Aggregates: recent days only (full rebuild skipped, ' + aggCount + ' rows already present)');
     }
   } catch(e) { console.error('[BIRDASH] Aggregate error:', e.message); }

@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.95.0] — 2026-12-22
+
+### Fixed — lifetime figures after a rejection
+
+- A species whose only detection was rejected (or deleted) stayed in the life list, the calendar and the rarities for good: the daily refresh only recomputed the species still present that day. It now also recomputes the species the day held before, and drops the ones with no detection left. At start, species left over by earlier rejections are dropped too.
+- One validation sent alone (`POST /api/validations`) now refreshes the day's totals as a bulk one does.
+
+### Changed — life list
+
+- Each species shows whether a detection of it was confirmed by hand; species with 3 detections or fewer and none confirmed are marked « to check » (28 of 160 on the test station). Not necessarily wrong: a rare or passing species may be heard only once. Their detections open under the row, to listen to and to confirm or reject one by one, with undo.
+- Filters: all, new this year, seen in the last 30 days, confirmed, to check; the figures at the top filter the list too. Filter, sort and search are kept in the address.
+- New: the number of species over time, all of them and without the ones to check; the first date of a species plays its first recording.
+- Search without accents (« mesange » found nothing); on phones the first detection shows under the name (it was hidden); icon instead of emoji, clearer sort labels, tab title with the station's name, « seen in the last 30 days » on the local date; the CSV carries the status.
+
 ## [1.94.0] — 2026-12-22
 
 ### Changed — species page

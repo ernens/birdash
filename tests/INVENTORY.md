@@ -453,6 +453,13 @@ suivantes :
   - Textarea note perso → `species-personal-note`
 - **API au boot** : `GET /api/notes?com_name=…`, `GET /api/species-info?sci=&lang=`, `GET /api/species-videos?sci=`, `GET /api/weather/species-profile?species=`, shell standard, `POST /api/query`.
 
+### 6.11b `lifelist.html` — Liste de vie (1.95.0)
+
+- **Title** : `<station> — Liste de vie`
+- **Testids spécifiques** : `ll-kpi-{all|new|recent|check}`, `ll-search`, `ll-sort`, `ll-chip-{all|new|recent|confirmed|check}`, `ll-row` (`data-sci`, `data-status` = `confirmed` / `check` / vide), `ll-first` (écoute de la première détection), `ll-check-btn`. Conditionnels : `ll-check-panel`, `ll-confirm`, `ll-reject`, `ll-undo`.
+- **Adresse** : `?f=new|recent|confirmed|check`, `?sort=`, `?q=`.
+- **API au boot** : shell standard, `POST /api/query` (species_stats, validations). Vérifier : `POST /api/bulk-validate`.
+
 ### 6.12 `rarities.html` — Raretés
 
 - **Title** : `Heinsch, Belgium — Raretés`
