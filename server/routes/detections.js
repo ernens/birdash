@@ -504,7 +504,19 @@ function handle(req, res, pathname, ctx) {
           GROUP BY Date, Model ORDER BY Date
         `).all(minDate, minConf);
 
-        const result = { models, stats, unique, overlap, daily, since: minDate };
+        // How each model spreads its confidence, every stored detection of the
+        // period (models score on different scales, so per model and in %).
+        const histogram = {};
+        for (const r of db.prepare(`
+          SELECT Model, MIN(CAST(Confidence * 10 AS INTEGER), 9) as b, COUNT(*) as n
+          FROM active_detections WHERE Date >= ?
+          GROUP BY Model, b
+        `).all(minDate)) {
+          if (!models.includes(r.Model)) continue;
+          (histogram[r.Model] = histogram[r.Model] || Array(10).fill(0))[r.b] = r.n;
+        }
+
+        const result = { models, stats, unique, overlap, daily, histogram, since: minDate };
         resultCache.set(cacheKey, result, 5 * 60 * 1000);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));

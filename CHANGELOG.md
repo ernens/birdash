@@ -2,6 +2,26 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.99.0] — 2026-12-22
+
+### Fixed — statistics
+
+- « Days recorded » was the span between the first and last day (1 192 instead of 1 147 over the whole history, 365 instead of 320 over a year, « 1 days » for one day): it is now the days the station recorded.
+- The confidence histogram and the highest confidence ignored the period; the daily records waited on three queries one after the other.
+- Species counted by scientific name (two spellings of one name made two species), with the newest common name.
+- On phones the filters were hidden: they now sit at the top of the page.
+- 8 queries through the page (3.6 to 3.9 s over a year or the whole history) replaced by one call, `GET /api/trends`, computed once on the days before today.
+
+### Changed — trends
+
+- The activity chart shows when the detectors changed (BirdNET alone, BirdNET + Perch) and when the station did not record, and can show detections per day recorded and species per day instead of raw totals; a note says when the period mixes setups or holds an outage.
+- Year by year: one curve per year, week by week (species per day or detections per day recorded), dashed where Perch was running, empty for weeks hardly recorded.
+- Species rising and falling: share of the days recorded on which each species was heard, last 12 months against the 12 before, with its monthly curve over 3 years; when the two years were not recorded with the same detectors, the page says so and when the comparison will rest on one setup.
+- Species per month against the range and average of the other complete years, and year lists (species added up since 1 January) with the species new for the station.
+- New KPIs: species new for the station, species per day, detections per day recorded; the period opens on the last 12 months; new species of the period listed.
+- The confidence histogram moved to the Models tab, per model and as a share of each model's detections.
+- Icons instead of emoji.
+
 ## [1.98.0] — 2026-12-22
 
 ### Fixed — favourites

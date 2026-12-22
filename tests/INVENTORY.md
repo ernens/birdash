@@ -506,18 +506,13 @@ suivantes :
   - Toggle on/off → `weather-toggle`
 - **API au boot** : `GET /api/weather?days=30`, `GET /api/weather/match-summary`, `GET /api/weather/species-by-condition` (×4 ; codes climatiques, précip, temp, vent), `GET /api/weather/species-heatmap?top=30`, shell standard, `POST /api/query`.
 
-### 6.17 `stats.html` — Statistiques
+### 6.17 `stats.html` — Statistiques (1.99.0)
 
-- **Title** : `Heinsch, Belgium — Statistiques`
+- **Title** : `<station> — Statistiques`
 - **H1** : `Statistiques`
-- **Interactive** : 164 / 64 / 27 / 11
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Tabs (`gallery-tab` : « Statistiques » / « Modèles ») → `stats-tab` `:data-tab` (déjà adressable via `?tab=models`)
-  - Bouton « Défaut » / « Actualiser » → `stats-reset`, `stats-refresh`
-  - Bouton export « ⬇ CSV » (`dl-btn`) → `stats-export-csv`
-  - Players audio inline `🔊 qplay-btn` → `stats-qplay` `:data-id`
-- **API au boot** : shell standard, `POST /api/query` (multiplexé pour tous les agrégats).
+- **Période par défaut** : 12 derniers mois ; filtres en tête de page sur téléphone.
+- **Testids spécifiques** : `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `st-kpi-{total|species|new|per-day|rich|days}`, `st-main-chart`, `st-main-metric` (`data-metric` = `perDay|totals`, semaines et mois), `st-yoy-metric` (`data-metric` = `rich|perDay`), `st-trends`, `st-trend` (`data-side` = `rising|falling`, `data-sci`), `st-month-year` (`data-year`), `st-new`. Conditionnels : `st-period-note` (changement de détecteurs ou panne dans la période), `st-trends-warn` (les deux années comparées n'ont pas les mêmes détecteurs).
+- **API au boot** : `GET /api/trends?from=&to=&conf=&fdow=` (un seul appel : phases des modèles et pannes, chiffres de la période, année par année, espèces par mois, listes de l'année, espèces en hausse ou en baisse), shell standard.
 
 ### 6.18 `stats.html?tab=models` — Modèles
 
@@ -525,7 +520,8 @@ suivantes :
 - **H1** : `Modèles`
 - **Interactive** : 225 / 64 / 27 / 72 (les 72 href en plus sont des liens espèce dans la table de classement)
 - **Testids spécifiques** : aucun.
-- **Critical missing testids** : idem `stats.html`, plus colonnes triables → `stats-models-col` `:data-col`.
+- **Critical missing testids** : colonnes triables → `stats-models-col` `:data-col`.
+- **Histogramme de confiance** (1.99.0) : par modèle, en part des détections de chaque modèle, sur la période (`histogram` dans `GET /api/model-comparison`).
 - **Notes** : C'est la même page Vue avec un onglet `models` actif — pas un autre HTML.
 
 ### 6.19 `analyses.html` — Analyses espèces

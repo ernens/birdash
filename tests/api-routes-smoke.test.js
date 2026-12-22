@@ -64,6 +64,7 @@ const ENDPOINTS = [
   '/api/ebird-regional',
   '/api/comparison/weekly',
   '/api/seasons/report',
+  '/api/trends',
   '/api/model-comparison',
   // Cockpit / quality
   '/api/quality',

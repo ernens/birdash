@@ -23,6 +23,59 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .st-busy { opacity: .6; transition: opacity .2s; }
+    .st-note { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .8rem; margin-bottom: .9rem; border-radius: var(--radius);
+               border: 1px solid color-mix(in srgb, #4a7eb5 45%, var(--border)); background: color-mix(in srgb, #4a7eb5 9%, var(--bg-card));
+               font-size: .84rem; line-height: 1.45; color: var(--text-main); }
+    .st-note .bird-icon { flex-shrink: 0; margin-top: .12rem; color: #4a7eb5; }
+    .st-note--warn { border-color: color-mix(in srgb, var(--warning, #f59e0b) 45%, var(--border)); background: color-mix(in srgb, var(--warning, #f59e0b) 8%, var(--bg-card)); margin: .2rem 0 .8rem; }
+    .st-note--warn .bird-icon { color: var(--warning, #f59e0b); }
+    .st-note--err .bird-icon { color: var(--danger, #e06c4a); }
+    .st-note-changes { color: var(--text-muted); margin-top: .15rem; }
+    .st-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem .8rem; flex-wrap: wrap; margin-bottom: .6rem; }
+    .st-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+    .ll-chips { display: flex; gap: .35rem; flex-wrap: wrap; }
+    .ll-chip { font: inherit; font-size: .75rem; padding: .22rem .6rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+    .ll-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .st-chips--wrap { margin-bottom: .5rem; }
+    .dl-btn { display: inline-flex; align-items: center; gap: .3rem; }
+    .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .75rem; color: var(--text-muted); margin-top: .5rem; }
+    .st-sw { display: inline-block; width: .85rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
+    .st-sw--perch { background: rgba(74,126,181,.35); }
+    .st-sw--off { background: rgba(150,150,150,.4); }
+    .st-empty { font-size: .82rem; color: var(--text-muted); padding: .4rem 0; }
+    .st-trends { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.6rem; }
+    @media (max-width: 760px) { .st-trends { grid-template-columns: minmax(0, 1fr); } }
+    .st-trends-h { display: flex; align-items: center; gap: .35rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; margin: .2rem 0 .35rem; }
+    .st-rising { color: var(--accent); stroke: var(--accent); }
+    .st-falling { color: #e0915a; stroke: #e0915a; }
+    .st-tr { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto 6.8rem; gap: .55rem; align-items: center; padding: .3rem 0;
+             border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: .83rem; }
+    .st-tr:hover .st-tr-name { color: var(--accent); }
+    .st-new .st-tr { grid-template-columns: 1.9rem minmax(0, 1fr) auto; }
+    .st-tr-img { width: 1.9rem; height: 1.9rem; border-radius: 50%; overflow: hidden; background: var(--bg-card2); }
+    .st-tr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-tr-rate { font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; font-size: .78rem; }
+    .st-tr-rate b { font-weight: 600; color: var(--text-main); }
+    .st-tr-rate b.st-rising { color: var(--accent); } .st-tr-rate b.st-falling { color: #e0915a; }
+    .st-spark { width: 6.8rem; height: 1.5rem; }
+    .st-spark-legend { font-size: .72rem; color: var(--text-faint, var(--text-muted)); margin-top: .5rem; }
+    @media (max-width: 480px) { .st-tr { grid-template-columns: 1.9rem minmax(0, 1fr) auto; } .st-tr .st-spark { grid-column: 2 / -1; width: 100%; } }
+    .st-rank { display: flex; align-items: center; gap: .6rem; margin-bottom: .45rem; cursor: pointer; }
+    .st-rank-i { font-size: .7rem; color: var(--text-faint); min-width: 18px; text-align: right; font-family: monospace; }
+    .st-rank-img { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: var(--bg-card2); }
+    .st-rank-body { flex: 1; min-width: 0; }
+    .st-rank-line { display: flex; align-items: center; justify-content: space-between; }
+    .st-rank-name { font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-rank-val { font-size: .78rem; color: var(--accent); margin-left: .5rem; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .st-bar { height: 3px; background: var(--bg-card2); border-radius: 2px; margin-top: 3px; }
+    .st-bar > div { height: 100%; border-radius: 2px; }
+    .qplay-btn .bird-icon { vertical-align: -2px; }
+    .st-records { display: flex; flex-direction: column; gap: .75rem; padding: .25rem 0; }
+    .st-records .det-item > .bird-icon { color: var(--text-muted); }
+    .st-rec-l { font-size: .78rem; color: var(--text-muted); }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
@@ -48,7 +101,7 @@
          TAB 1: STATISTIQUES
          ═══════════════════════════════════════════════════════════ -->
     <div v-show="tab==='stats'">
-      <div class="det-layout">
+      <div class="det-layout filters-open">
         <div class="filter-panel">
           <div>
             <span class="fp-label">{{t('period')}}</span>
@@ -67,54 +120,132 @@
               @update:conf-edit-val="v => fc.confEditVal.value = v">
             </filter-confidence>
           </div>
-          <button class="btn btn-secondary" style="width:100%;" @click="resetDefaults">{{t('default_btn')}}</button>
-          <button class="btn btn-secondary" style="width:100%;" @click="loadAll"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
+          <button class="btn btn-secondary" style="width:100%;" @click="resetDefaults" data-testid="stats-reset">{{t('default_btn')}}</button>
+          <button class="btn btn-secondary" style="width:100%;" @click="loadAll" data-testid="stats-refresh"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
         </div>
 
-        <div>
-          <div class="kpi-grid">
-            <div v-if="kpis.loading" style="grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem;">
-              <div class="skeleton skeleton-kpi" v-for="i in 6" :key="i"></div>
+        <div :class="{'st-busy': busy}">
+          <div v-if="failed" class="st-note st-note--err"><bird-icon name="alert-circle" :size="15"></bird-icon><span>{{t('st_failed')}}</span></div>
+
+          <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="st-note" data-testid="st-period-note">
+            <bird-icon name="info" :size="15"></bird-icon>
+            <div>
+              <template v-if="P.notes.changes.length">
+                <div>{{t('st_note_models')}}</div>
+                <div class="st-note-changes">{{P.notes.changes.map(c => t('st_note_change', {date: fmtDate(c.date), from: kindLabel(c.from), to: kindLabel(c.to)})).join(' · ')}}</div>
+              </template>
+              <div v-for="o in P.notes.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div>
             </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-6">
+            <template v-if="!P">
+              <div class="skeleton skeleton-kpi" v-for="i in 6" :key="i"></div>
+            </template>
             <template v-else>
-              <div class="kpi-card"><div class="kpi-value">{{kpis.total}}</div><div class="kpi-label">{{t('all_time')}} ({{t('detections')}})</div></div>
-              <div class="kpi-card"><div class="kpi-value amber">{{kpis.sp}}</div><div class="kpi-label">{{t('sys_species_distinct')}}</div></div>
-              <div v-if="!isMultiModel" class="kpi-card"><div class="kpi-value blue">{{kpis.avgConf}}%</div><div class="kpi-label">{{t('avg_confidence')}}</div></div>
-              <div class="kpi-card"><div class="kpi-value">{{kpis.perDay}}</div><div class="kpi-label">{{t('detections')}} {{t('per_day_avg')}}</div></div>
-              <div class="kpi-card"><div class="kpi-value">{{kpis.days}}</div><div class="kpi-label">{{t('sys_days_recorded')}}</div></div>
-              <div class="kpi-card"><div class="kpi-value amber">{{kpis.maxConf}}%</div><div class="kpi-label">{{t('max_confidence')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-total"><div class="kpi-value">{{fmtN(P.kpis.total)}}</div><div class="kpi-label">{{t('detections')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-species"><div class="kpi-value amber">{{P.kpis.species}}</div><div class="kpi-label">{{t('sys_species_distinct')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-new" :title="P.newSpecies.map(s => spName(s.com, s.sci)).join(', ')"><div class="kpi-value blue">{{P.kpis.newSpecies}}</div><div class="kpi-label">{{t(one(P.kpis.newSpecies) ? 'st_kpi_new_one' : 'st_kpi_new')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-per-day"><div class="kpi-value">{{fmtN(P.kpis.perDay)}}</div><div class="kpi-label">{{t('st_kpi_per_day')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-rich"><div class="kpi-value amber">{{fmtDec(P.kpis.rich)}}</div><div class="kpi-label">{{t('st_kpi_rich')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-days" :title="t('st_kpi_days_hint')"><div class="kpi-value">{{fmtN(P.kpis.days)}}</div><div class="kpi-label">{{t(one(P.kpis.days) ? 'st_kpi_day_one' : 'sys_days_recorded')}}</div></div>
             </template>
           </div>
 
+          <!-- Activity over the period, with model phases and outages -->
           <div class="card">
-            <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-              {{timeResLabel}}
-              <button @click="exportCsv" class="dl-btn" title="Export CSV">⬇ CSV</button>
+            <div class="st-head">
+              <div class="card-title" style="margin:0;">{{timeResLabel}}</div>
+              <div class="st-tools">
+                <div v-if="P && (P.resolution==='weekly' || P.resolution==='monthly')" class="ll-chips st-chips" role="group">
+                  <button class="ll-chip" :class="{on: mainMetric==='perDay'}" @click="mainMetric='perDay'" data-testid="st-main-metric" data-metric="perDay">{{t('st_metric_per_day')}}</button>
+                  <button class="ll-chip" :class="{on: mainMetric==='totals'}" @click="mainMetric='totals'" data-testid="st-main-metric" data-metric="totals">{{t('st_metric_totals')}}</button>
+                </div>
+                <button @click="exportCsv" class="dl-btn" data-testid="stats-export-csv" :title="t('st_csv')"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
+              </div>
             </div>
-            <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasMonthly"></canvas></div>
+            <div v-if="mainHint" class="card-hint">{{mainHint}}</div>
+            <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasMain" data-testid="st-main-chart"></canvas></div>
+            <div v-if="mainBands.length" class="st-legend">
+              <span v-if="mainBands.some(b => b.kind==='perch')"><i class="st-sw st-sw--perch"></i>{{t('st_band_perch')}}</span>
+              <span v-if="mainBands.some(b => b.kind==='off')"><i class="st-sw st-sw--off"></i>{{t('st_band_off')}}</span>
+            </div>
+          </div>
+
+          <!-- Year by year -->
+          <div class="card" v-if="L && L.yoy.length">
+            <div class="st-head">
+              <div class="card-title" style="margin:0;">{{t('st_yoy_title')}}</div>
+              <div class="ll-chips st-chips" role="group">
+                <button class="ll-chip" :class="{on: yoyMetric==='rich'}" @click="yoyMetric='rich'" data-testid="st-yoy-metric" data-metric="rich">{{t('st_kpi_rich')}}</button>
+                <button class="ll-chip" :class="{on: yoyMetric==='perDay'}" @click="yoyMetric='perDay'" data-testid="st-yoy-metric" data-metric="perDay">{{t('st_kpi_per_day')}}</button>
+              </div>
+            </div>
+            <div class="card-hint">{{t('st_yoy_hint')}}<template v-if="hasPerch">{{' ' + t('st_dashed_perch')}}</template>{{' '}}<a href="comparison.html">{{t('st_see_seasons')}}</a></div>
+            <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasYoy"></canvas></div>
+          </div>
+
+          <!-- Species rising and falling -->
+          <div class="card" v-if="L" data-testid="st-trends">
+            <div class="card-title">{{t('st_trends_title')}}</div>
+            <template v-if="L.trends.enough">
+              <div class="card-hint">{{t('st_trends_hint', {from: fmtDate(L.trends.from1), e1: L.trends.effort1, e0: L.trends.effort0})}}</div>
+              <div v-if="L.trends.crossesModelChange" class="st-note st-note--warn" data-testid="st-trends-warn">
+                <bird-icon name="alert-triangle" :size="15"></bird-icon>
+                <span>{{t('st_trends_warn')}}<template v-if="H && H.cleanFrom">{{' ' + t('st_trends_clean', {date: fmtDate(H.cleanFrom)})}}</template></span>
+              </div>
+              <div class="st-trends">
+                <div v-for="side in ['rising','falling']" :key="side">
+                  <div class="st-trends-h" :class="'st-'+side"><bird-icon :name="side==='rising' ? 'arrow-up' : 'arrow-down'" :size="14"></bird-icon> {{t('st_'+side)}}</div>
+                  <div v-if="!L.trends[side].length" class="st-empty">{{t('st_trends_none')}}</div>
+                  <a v-for="s in L.trends[side]" :key="s.sci" class="st-tr" :href="speciesHref(s)" data-testid="st-trend" :data-side="side" :data-sci="s.sci">
+                    <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
+                    <span class="st-tr-name">{{spName(s.com, s.sci)}}</span>
+                    <span class="st-tr-rate"><b>{{fmtPct(s.r0)}}</b> → <b :class="'st-'+side">{{fmtPct(s.r1)}}</b></span>
+                    <svg class="st-spark" viewBox="0 0 108 24" preserveAspectRatio="none" aria-hidden="true">
+                      <polyline v-for="(seg,j) in sparkSegs(s.spark)" :key="j" :points="seg" fill="none" stroke-width="1.6" :class="'st-'+side"></polyline>
+                    </svg>
+                  </a>
+                </div>
+              </div>
+              <div class="st-spark-legend">{{t('st_spark_legend', {from: monthLabel(L.trends.months[0]), to: monthLabel(L.trends.months[L.trends.months.length-1])})}}</div>
+            </template>
+            <div v-else class="st-empty">{{t('st_trends_not_enough')}}</div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Species per month compared with the other years -->
+            <div class="card" v-if="L && L.months.length">
+              <div class="card-title">{{t('st_months_title')}}</div>
+              <div class="ll-chips st-chips st-chips--wrap" role="group">
+                <button v-for="y in monthYears" :key="y" data-testid="st-month-year" :data-year="y" class="ll-chip" :class="{on: monthYear===y}" @click="monthYear=y">{{y}}</button>
+              </div>
+              <div class="card-hint">{{t('st_months_hint')}}</div>
+              <div class="chart-wrap"><canvas ref="canvasMonths"></canvas></div>
+            </div>
+            <!-- Year lists -->
+            <div class="card" v-if="L && L.yearLists.length">
+              <div class="card-title">{{t('st_yearlist_title')}}</div>
+              <div class="card-hint">{{t('st_yearlist_hint')}}</div>
+              <div class="chart-wrap"><canvas ref="canvasYearList"></canvas></div>
+            </div>
           </div>
 
           <div class="grid-2">
             <div class="card">
               <div class="card-title">{{t('top_by_count')}}</div>
-              <div v-if="topCount.loading" class="spinner"><div></div><div></div><div></div></div>
+              <div v-if="!P" class="spinner"><div></div><div></div><div></div></div>
+              <div v-else-if="!topCount.length" class="st-empty">{{t('no_data')}}</div>
               <div v-else>
-                <div v-for="(r,i) in topCount.rows" :key="r.Com_Name"
-                     style="display:flex;align-items:center;gap:.6rem;margin-bottom:.45rem;cursor:pointer;"
-                     @click="navigateTo('species.html',{species:r.Com_Name})">
-                  <div style="font-size:.7rem;color:var(--text-faint);min-width:18px;text-align:right;font-family:monospace;">{{i+1}}</div>
-                  <div style="width:28px;height:28px;border-radius:50%;overflow:hidden;flex-shrink:0;background:var(--bg-card2);">
-                    <bird-img v-if="r.photoUrl" :src="r.photoUrl" :alt="r.Com_Name" style="width:100%;height:100%;object-fit:cover;"></bird-img>
-                    <span v-else style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:.75rem;"><bird-icon name="bird" :size="16" ></bird-icon></span>
-                  </div>
-                  <div style="flex:1;min-width:0;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;">
-                      <span style="font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{spName(r.Com_Name, r.Sci_Name)}} <button class="qplay-btn" :title="t('quick_play')" @click.stop="quickPlay(r.Com_Name)">&#x1F50A;</button></span>
-                      <span style="font-size:.78rem;color:var(--accent);margin-left:.5rem;flex-shrink:0;">{{r.n.toLocaleString()}}</span>
+                <div v-for="(r,i) in topCount" :key="r.sci" class="st-rank" @click="goSpecies(r)">
+                  <div class="st-rank-i">{{i+1}}</div>
+                  <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="r.com"></bird-img>
+                  <div class="st-rank-body">
+                    <div class="st-rank-line">
+                      <span class="st-rank-name">{{spName(r.com, r.sci)}} <button class="qplay-btn" data-testid="stats-qplay" :title="t('quick_play')" @click.stop="quickPlay(r.com)"><bird-icon name="volume-2" :size="13"></bird-icon></button></span>
+                      <span class="st-rank-val">{{fmtN(r.n)}}</span>
                     </div>
-                    <div style="height:3px;background:var(--bg-card2);border-radius:2px;margin-top:3px;">
-                      <div :style="{height:'100%',width:Math.round(r.n/topCount.rows[0].n*100)+'%',background:chartColor(i),borderRadius:'2px'}"></div>
-                    </div>
+                    <div class="st-bar"><div :style="{width:Math.round(r.n/topCount[0].n*100)+'%',background:chartColor(i)}"></div></div>
                   </div>
                 </div>
               </div>
@@ -122,25 +253,19 @@
 
             <div class="card">
               <div class="card-title">{{t('top_by_confidence')}}</div>
-              <div class="card-hint">{{t('top_by_confidence_hint')}}<template v-if="isMultiModel"><br>{{t('avg_confidence_multimodel_short')}}</template></div>
-              <div v-if="topConf.loading" class="spinner"><div></div><div></div><div></div></div>
+              <div class="card-hint">{{t('top_by_confidence_hint')}}<template v-if="multiModel"><br>{{t('avg_confidence_multimodel_short')}}</template></div>
+              <div v-if="!P" class="spinner"><div></div><div></div><div></div></div>
+              <div v-else-if="!topConf.length" class="st-empty">{{t('no_data')}}</div>
               <div v-else>
-                <div v-for="(r,i) in topConf.rows" :key="r.Com_Name"
-                     style="display:flex;align-items:center;gap:.6rem;margin-bottom:.45rem;cursor:pointer;"
-                     @click="navigateTo('species.html',{species:r.Com_Name})">
-                  <div style="font-size:.7rem;color:var(--text-faint);min-width:18px;text-align:right;font-family:monospace;">{{i+1}}</div>
-                  <div style="width:28px;height:28px;border-radius:50%;overflow:hidden;flex-shrink:0;background:var(--bg-card2);">
-                    <bird-img v-if="r.photoUrl" :src="r.photoUrl" :alt="r.Com_Name" style="width:100%;height:100%;object-fit:cover;"></bird-img>
-                    <span v-else style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:.75rem;"><bird-icon name="bird" :size="16" ></bird-icon></span>
-                  </div>
-                  <div style="flex:1;min-width:0;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;">
-                      <span style="font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{spName(r.Com_Name, r.Sci_Name)}} <button class="qplay-btn" :title="t('quick_play')" @click.stop="quickPlay(r.Com_Name)">&#x1F50A;</button></span>
-                      <span style="font-size:.78rem;color:var(--accent);margin-left:.5rem;flex-shrink:0;">{{r.avg_conf}}%</span>
+                <div v-for="(r,i) in topConf" :key="r.sci" class="st-rank" @click="goSpecies(r)">
+                  <div class="st-rank-i">{{i+1}}</div>
+                  <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="r.com"></bird-img>
+                  <div class="st-rank-body">
+                    <div class="st-rank-line">
+                      <span class="st-rank-name">{{spName(r.com, r.sci)}} <button class="qplay-btn" data-testid="stats-qplay" :title="t('quick_play')" @click.stop="quickPlay(r.com)"><bird-icon name="volume-2" :size="13"></bird-icon></button></span>
+                      <span class="st-rank-val">{{fmtPct(r.avg)}}</span>
                     </div>
-                    <div style="height:3px;background:var(--bg-card2);border-radius:2px;margin-top:3px;">
-                      <div :style="{height:'100%',width:Math.round(r.avg_conf/topConf.rows[0].avg_conf*100)+'%',background:chartColor(i),borderRadius:'2px'}"></div>
-                    </div>
+                    <div class="st-bar"><div :style="{width:Math.round(r.avg/topConf[0].avg*100)+'%',background:chartColor(i)}"></div></div>
                   </div>
                 </div>
               </div>
@@ -149,43 +274,51 @@
 
           <div class="grid-2">
             <div class="card">
-              <div class="card-title">{{t('confidence_distrib')}}</div>
-              <div class="chart-wrap"><canvas ref="canvasConf"></canvas></div>
-            </div>
-            <div class="card">
               <div class="card-title">{{t('stats_daily_records')}}</div>
-              <div v-if="recordsLoadingVisible" class="spinner"><div></div><div></div><div></div></div>
-              <div v-else-if="!records.loading" style="display:flex;flex-direction:column;gap:.75rem;padding:.25rem 0;">
+              <div v-if="!P" class="spinner"><div></div><div></div><div></div></div>
+              <div v-else class="st-records">
                 <div class="det-item">
-                  <div style="font-size:1.5rem;"><bird-icon name="bar-chart-3" :size="16" ></bird-icon></div>
+                  <bird-icon name="bar-chart-3" :size="16"></bird-icon>
                   <div style="flex:1;">
-                    <div style="font-size:.82rem;color:var(--text-muted);">{{t('stats_record_most_det')}}</div>
-                    <div><strong>{{records.maxDet ? fmtDate(records.maxDet.Date) : '—'}}</strong></div>
+                    <div class="st-rec-l">{{t('stats_record_most_det')}}</div>
+                    <div><strong>{{P.records.maxDet ? fmtDate(P.records.maxDet.date) : '–'}}</strong></div>
                   </div>
-                  <div class="kpi-value" style="font-size:1.4rem;">{{records.maxDet ? records.maxDet.n.toLocaleString() : '—'}}</div>
+                  <div class="kpi-value" style="font-size:1.4rem;">{{P.records.maxDet ? fmtN(P.records.maxDet.n) : '–'}}</div>
                 </div>
                 <div class="det-item">
-                  <div style="font-size:1.5rem;"><bird-icon name="bird" :size="16" ></bird-icon></div>
+                  <bird-icon name="bird" :size="16"></bird-icon>
                   <div style="flex:1;">
-                    <div style="font-size:.82rem;color:var(--text-muted);">{{t('stats_record_most_sp')}}</div>
-                    <div><strong>{{records.maxSp ? fmtDate(records.maxSp.Date) : '—'}}</strong></div>
+                    <div class="st-rec-l">{{t('stats_record_most_sp')}}</div>
+                    <div><strong>{{P.records.maxSp ? fmtDate(P.records.maxSp.date) : '–'}}</strong></div>
                   </div>
-                  <div class="kpi-value amber" style="font-size:1.4rem;">{{records.maxSp ? records.maxSp.n : '—'}}</div>
+                  <div class="kpi-value amber" style="font-size:1.4rem;">{{P.records.maxSp ? P.records.maxSp.n : '–'}}</div>
                 </div>
                 <div class="det-item">
-                  <div style="font-size:1.5rem;"><bird-icon name="target" :size="16" ></bird-icon></div>
+                  <bird-icon name="target" :size="16"></bird-icon>
                   <div style="flex:1;">
-                    <div style="font-size:.82rem;color:var(--text-muted);">{{t('stats_record_max_conf')}}</div>
-                    <div style="font-size:.85rem;"><strong>{{records.maxConf ? spName(records.maxConf.Com_Name, records.maxConf.Sci_Name) : '—'}}</strong></div>
-                    <div style="font-size:.75rem;color:var(--text-muted);">{{records.maxConf ? fmtDate(records.maxConf.Date) : ''}}</div>
+                    <div class="st-rec-l">{{t('stats_record_max_conf')}}</div>
+                    <div style="font-size:.85rem;"><strong>{{P.records.maxConf ? spName(P.records.maxConf.com, P.records.maxConf.sci) : '–'}}</strong></div>
+                    <div class="st-rec-l">{{P.records.maxConf ? fmtDate(P.records.maxConf.date) : ''}}</div>
                   </div>
-                  <div class="conf-badge conf-high" style="font-size:.9rem;">{{records.maxConf ? records.maxConf.conf+'%' : '—'}}</div>
+                  <div class="conf-badge conf-high" style="font-size:.9rem;">{{P.records.maxConf ? fmtPct(P.records.maxConf.conf) : '–'}}</div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Annual evolution removed — merged into adaptive time chart -->
+            <div class="card" data-testid="st-new">
+              <div class="card-title">{{t('st_new_title')}}</div>
+              <div v-if="!P" class="spinner"><div></div><div></div><div></div></div>
+              <div v-else-if="!P.newSpecies.length" class="st-empty">{{t('st_new_none')}}</div>
+              <div v-else class="st-new">
+                <a v-for="s in newSpeciesRecent" :key="s.sci" class="st-tr" :href="speciesHref(s)">
+                  <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
+                  <span class="st-tr-name">{{spName(s.com, s.sci)}}</span>
+                  <span class="st-tr-rate">{{fmtDate(s.first)}}</span>
+                </a>
+                <div v-if="P.kpis.newSpecies > newSpeciesRecent.length" class="st-empty">{{t('st_new_more', {n: P.kpis.newSpecies - newSpeciesRecent.length})}}</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -227,6 +360,12 @@
         <div class="card" style="margin-bottom:1.2rem;">
           <div class="section-title">{{t('models_daily')}}</div>
           <div class="chart-wrap" style="height:180px;"><canvas ref="mDailyChart"></canvas></div>
+        </div>
+
+        <div class="card" style="margin-bottom:1.2rem;" v-if="mData.histogram && Object.keys(mData.histogram).length">
+          <div class="section-title">{{t('confidence_distrib')}}</div>
+          <div class="card-hint">{{t('st_hist_hint')}}</div>
+          <div class="chart-wrap" style="height:200px;"><canvas ref="mHistChart"></canvas></div>
         </div>
 
         <div class="cmp-grid" style="margin-bottom:1.2rem;">
@@ -302,9 +441,7 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence, useDelayedLoading, buildWhereClause,
-        birdQuery, fmtDate, chartDefaults, navigateTo, localDateStr, daysAgo, photoUrl, quickPlaySpecies } = BIRDASH;
-const Q = BIRDASH_QUERIES;
+        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies } = BIRDASH;
 
 const M_COLORS = ['#5a9e3a', '#4a7eb5', '#c8a84b', '#a85c3a'];
 
@@ -314,8 +451,6 @@ const app = createApp({
     useTheme();
     useNav('stats');
     const { spName } = useSpeciesNames();
-    const { mountChart: mountMonthly }= useChart();
-    const { mountChart: mountConf }   = useChart();
 
     // ── Tab management ───────────────────────────────────────────
     const urlTab = new URL(window.location.href).searchParams.get('tab');
@@ -331,105 +466,299 @@ const app = createApp({
     }
 
     // ══════════════════════════════════════════════════════════════
-    // STATS TAB
+    // STATS TAB: one call to /api/trends
     // ══════════════════════════════════════════════════════════════
-    const canvasMonthly = ref(null);
-    const canvasConf    = ref(null);
+    const canvasMain = ref(null), canvasYoy = ref(null), canvasMonths = ref(null), canvasYearList = ref(null);
+    const { mountChart: mountMain } = useChart();
+    const { mountChart: mountYoy } = useChart();
+    const { mountChart: mountMonths } = useChart();
+    const { mountChart: mountYearList } = useChart();
 
-    const fp = useFilterPeriod({ default:'1d', buttons:['1d','7d','30d','90d','6m','1y','all'], onChange:()=>loadAll() });
+    const fp = useFilterPeriod({ default:'1y', buttons:['1d','7d','30d','90d','6m','1y','all'], onChange:()=>loadAll() });
     const fc = useFilterConfidence({ onChange:()=>loadAll() });
+    function resetDefaults() { fc.confidence.value = BIRD_CONFIG.defaultConfidence; fp.setPeriod('1y'); }
 
-    function resetDefaults() { fc.confidence.value = BIRD_CONFIG.defaultConfidence; fp.setPeriod('1d'); }
+    const data = ref(null), busy = ref(false), failed = ref(false);
+    const P = computed(() => data.value && data.value.period);
+    const H = computed(() => data.value && data.value.history);
+    const L = computed(() => data.value && data.value.long);
+    const mainMetric = ref('perDay'), yoyMetric = ref('rich'), monthYear = ref(null);
 
-    let _w='', _wp=[];
-    function buildWhere() {
-      const {where,params} = Q.buildWhere({dateFrom:fp.dateFrom.value, dateTo:fp.dateTo.value, conf:fc.confidence.value});
-      _w=where; _wp=params;
+    const fmtN = n => (n == null ? '–' : Number(n).toLocaleString(lang.value));
+    const fmtDec = n => (n == null ? '–' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 }));
+    const fmtPct = n => fmtDec(n) + '\u00a0%';
+    // Singular labels: French takes the singular for 0 and 1.
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const sep = () => (lang.value === 'fr' ? '\u00a0: ' : ': ');
+    const kindLabel = k => t('st_kind_' + String(k).replace('+', '_'));
+    const chartColor = i => BIRD_CONFIG.chartColors[i % BIRD_CONFIG.chartColors.length];
+    const speciesHref = s => 'species.html?species=' + encodeURIComponent(s.com);
+    const goSpecies = s => navigateTo('species.html', { species: s.com });
+    const monthLabel = ym => { if (!ym) return ''; const [y, m] = ym.split('-'); return t('months_short')[+m - 1] + ' ' + y; };
+
+    const topCount = computed(() => P.value ? P.value.species.slice(0, 15) : []);
+    const topConf = computed(() => P.value ? P.value.species.filter(s => s.n >= 10).sort((a, b) => b.avg - a.avg).slice(0, 15) : []);
+    const newSpeciesRecent = computed(() => P.value ? P.value.newSpecies.slice().reverse().slice(0, 12) : []);
+    const multiModel = computed(() => !!(H.value && H.value.phases.some(p => p.kind.includes('+'))));
+    const hasPerch = computed(() => !!(H.value && H.value.phases.some(p => p.kind.includes('perch'))));
+    const monthYears = computed(() => L.value ? [...new Set(L.value.months.map(m => m.ym.slice(0, 4)))].reverse() : []);
+
+    const timeResLabel = computed(() => {
+      const r = P.value && P.value.resolution;
+      if (perDayMode.value) return t(r === 'weekly' ? 'st_activity_weekly' : 'st_activity_monthly');
+      return ({ hourly: t('stats_hourly_totals'), daily: t('stats_daily_totals'), weekly: t('stats_weekly_totals'), monthly: t('monthly_totals') })[r] || t('monthly_totals');
+    });
+    const perDayMode = computed(() => P.value && (P.value.resolution === 'weekly' || P.value.resolution === 'monthly') && mainMetric.value === 'perDay');
+    const mainHint = computed(() => perDayMode.value ? t('st_per_day_hint') : '');
+
+    // Bands on the activity chart: buckets mostly recorded with Perch, and
+    // buckets the station mostly did not record.
+    const mainBands = computed(() => {
+      const s = P.value && P.value.resolution !== 'hourly' ? P.value.series : [];
+      const bands = [];
+      const push = (kind, i) => {
+        const last = bands[bands.length - 1];
+        if (last && last.kind === kind && last.to === i - 1) last.to = i; else bands.push({ kind, from: i, to: i });
+      };
+      s.forEach((b, i) => {
+        if (b.days < b.cal / 2) push('off', i);
+        else if (b.perch >= 0.5 && P.value.notes.changes.length) push('perch', i);
+      });
+      return bands;
+    });
+
+    const bandsPlugin = {
+      id: 'stBands',
+      beforeDatasetsDraw(chart, args, opts) {
+        const bands = opts && opts.bands;
+        if (!bands || !bands.length) return;
+        const { ctx, chartArea: a, scales: { x } } = chart;
+        const n = chart.data.labels.length;
+        const step = n > 1 ? Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)) : a.right - a.left;
+        ctx.save();
+        for (const b of bands) {
+          const x0 = Math.max(a.left, x.getPixelForValue(b.from) - step / 2);
+          const x1 = Math.min(a.right, x.getPixelForValue(b.to) + step / 2);
+          ctx.fillStyle = b.kind === 'off' ? 'rgba(150,150,150,.18)' : 'rgba(74,126,181,.14)';
+          ctx.fillRect(x0, a.top, x1 - x0, a.bottom - a.top);
+        }
+        ctx.restore();
+      },
+    };
+
+    function bucketLabel(b, res) {
+      const ms = t('months_short');
+      if (res === 'hourly') return b.key + ' h';
+      if (res === 'monthly') { const [y, m] = b.key.split('-'); return ms[+m - 1] + ' ' + y.slice(2); }
+      const [, m, d] = b.key.split('-');
+      return (+d) + ' ' + ms[+m - 1];
     }
 
-    const kpis     = ref({loading:true});
-    const topCount = ref({loading:true, rows:[]});
-    const topConf  = ref({loading:true, rows:[]});
-    const records  = ref({loading:true, maxDet:null, maxSp:null, maxConf:null});
-
-    // Delayed-loading wrapper for the "records" bouncing-balls spinner.
-    // The kpis card uses skeletons (stable layout) so an additional delay
-    // there would only blank out the placeholder; we leave it as-is.
-    const { visible: recordsLoadingVisible } = useDelayedLoading(computed(() => records.value.loading));
-    const timeData = ref(null), timeRes = ref('daily'), confData = ref(null);
-    const timeResLabel = computed(() => {
-      const labels = { hourly: t('stats_hourly_totals') || 'Hourly totals', daily: t('stats_daily_totals') || 'Daily totals', weekly: t('stats_weekly_totals') || 'Weekly totals', monthly: t('monthly_totals') };
-      return labels[timeRes.value] || t('monthly_totals');
-    });
-    const chartColor = i => BIRD_CONFIG.chartColors[i % BIRD_CONFIG.chartColors.length];
-
-    // fp/fc onChange both fire loadAll. With 6 parallel queries each,
-    // rapid filter changes had a stale Promise.all painting old data into
-    // a fresh KPI / chart layout. Epoch keeps the latest winner.
     let _loadEpoch = 0;
     async function loadAll() {
       const epoch = ++_loadEpoch;
-      await Promise.all([loadKpis(epoch),loadTimeData(epoch),loadTopCount(epoch),loadTopConf(epoch),loadConfData(epoch),loadRecords(epoch)]);
-    }
-
-    const isMultiModel = ref(false);
-
-    async function loadKpis(epoch) {
-      kpis.value.loading = true;
+      busy.value = true; failed.value = false;
       try {
-        buildWhere();
-        const [g] = await birdQuery(`SELECT COUNT(*) as total, COUNT(DISTINCT Com_Name) as sp, ROUND(AVG(Confidence)*100,1) as avg_conf, ROUND(MAX(Confidence)*100,1) as max_conf, MIN(Date) as first, MAX(Date) as last, COUNT(DISTINCT Model) as model_count FROM active_detections WHERE ${_w}`,_wp);
-        const [pd] = await birdQuery(`SELECT ROUND(AVG(n),0) as avg FROM (SELECT COUNT(*) as n FROM active_detections WHERE ${_w} GROUP BY Date)`,_wp);
+        const fdow = (window.BirdFmt && window.BirdFmt.firstDayOfWeek) ? window.BirdFmt.firstDayOfWeek() : 1;
+        const qs = new URLSearchParams({ from: fp.dateFrom.value, to: fp.dateTo.value, conf: fc.confidence.value, fdow });
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/trends?${qs}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const json = await r.json();
         if (epoch !== _loadEpoch) return;
-        const days = Math.round((new Date(g.last)-new Date(g.first))/86400000)+1;
-        isMultiModel.value = (g.model_count || 1) > 1;
-        kpis.value = {loading:false, total:g.total.toLocaleString(), sp:g.sp, avgConf:g.avg_conf, maxConf:g.max_conf, perDay:Math.round(pd.avg||0).toLocaleString(), days:days.toLocaleString()};
-      } catch(e) { if (epoch === _loadEpoch) kpis.value = {loading:false}; }
+        data.value = json;
+        if (!monthYear.value || !json.long.months.some(m => m.ym.startsWith(monthYear.value))) {
+          monthYear.value = json.long.months.length ? json.long.months[json.long.months.length - 1].ym.slice(0, 4) : null;
+        }
+      } catch (e) {
+        console.error('[trends]', e);
+        if (epoch === _loadEpoch) failed.value = true;
+      } finally {
+        if (epoch === _loadEpoch) busy.value = false;
+      }
     }
 
-    async function loadTimeData(epoch) {
-      try {
-        const ats = Q.adaptiveTimeSeries(fp.dateFrom.value, fp.dateTo.value, fc.confidence.value);
-        let rows = await birdQuery(ats.sql, ats.params);
-        if (epoch !== _loadEpoch) return;
-        timeRes.value = ats.resolution;
-        if (ats.resolution === 'weekly' && ats.days > 90) rows = Q.aggregateWeekly(rows);
-        timeData.value = { rows, labelFn: ats.labelFn, resolution: ats.resolution };
-      } catch(e) { console.error('[loadTimeData]', e); }
-    }
-    function loadPhotosFor(r,rows) { rows.forEach(r=>{r.photoUrl=photoUrl(r.Sci_Name);}); r.value={...r.value,rows:[...rows]}; }
-    async function loadTopCount(epoch) { topCount.value.loading=true; try { buildWhere(); const rows=await birdQuery(`SELECT Com_Name,Sci_Name,COUNT(*) as n FROM active_detections WHERE ${_w} GROUP BY Com_Name,Sci_Name ORDER BY n DESC LIMIT 15`,_wp); if (epoch !== _loadEpoch) return; topCount.value={loading:false,rows}; loadPhotosFor(topCount,rows); } catch(e){ if (epoch === _loadEpoch) topCount.value={loading:false,rows:[]};} }
-    async function loadTopConf(epoch) { topConf.value.loading=true; try { buildWhere(); const rows=await birdQuery(`SELECT Com_Name,Sci_Name,ROUND(AVG(Confidence)*100,1) as avg_conf FROM active_detections WHERE ${_w} GROUP BY Com_Name,Sci_Name HAVING COUNT(*)>=10 ORDER BY avg_conf DESC LIMIT 15`,_wp); if (epoch !== _loadEpoch) return; topConf.value={loading:false,rows}; loadPhotosFor(topConf,rows); } catch(e){ if (epoch === _loadEpoch) topConf.value={loading:false,rows:[]};} }
-    async function loadConfData(epoch) { try { const rows = await birdQuery(...Q.confidenceHistogram()); if (epoch !== _loadEpoch) return; confData.value = rows; } catch(e){} }
-    async function loadRecords(epoch) { records.value.loading=true; try { buildWhere(); const [maxDet]=await birdQuery(`SELECT Date,COUNT(*) as n FROM active_detections WHERE ${_w} GROUP BY Date ORDER BY n DESC LIMIT 1`,_wp); const [maxSp]=await birdQuery(`SELECT Date,COUNT(DISTINCT Com_Name) as n FROM active_detections WHERE ${_w} GROUP BY Date ORDER BY n DESC LIMIT 1`,_wp); const [maxConf]=await birdQuery(...Q.recordConfidence()); if (epoch !== _loadEpoch) return; records.value={loading:false,maxDet,maxSp,maxConf}; } catch(e){ if (epoch === _loadEpoch) records.value={loading:false,maxDet:null,maxSp:null,maxConf:null};} }
-    // loadYearlyData removed — merged into adaptive loadTimeData
-
-    watch([timeData,lang], async()=>{
+    // ── Activity chart ──
+    watch([P, lang, mainMetric], async () => {
       await nextTick();
-      const td=timeData.value; if(!td||!td.rows.length||!canvasMonthly.value) return;
-      const rows=td.rows, lFn=td.labelFn, n=rows.length;
-      const labels=rows.map(r=>lFn(r,t));
-      const base=chartDefaults();
-      const useLine=n>30;
-      const detDs=useLine
-        ? {label:t('detections'),data:rows.map(r=>r.det),borderColor:'#5a9e3a',backgroundColor:'rgba(90,158,58,.15)',fill:true,pointRadius:n>60?0:2,tension:0.3}
-        : {label:t('detections'),data:rows.map(r=>r.det),backgroundColor:'rgba(90,158,58,.55)',borderColor:'#5a9e3a',borderWidth:1,borderRadius:3,maxBarThickness:40};
-      mountMonthly(canvasMonthly,()=>({
-        type:useLine?'line':'bar',
-        data:{labels,datasets:[detDs,
-          {label:t('species'),data:rows.map(r=>r.sp),type:'line',borderColor:'#c8a84b',backgroundColor:'transparent',pointRadius:n>60?0:2,tension:0.3,yAxisID:'y2'}
-        ]},
-        options:{...base,scales:{...base.scales,
-          x:{...base.scales.x,ticks:{maxTicksLimit:20,font:{size:9}}},
-          y:{...base.scales.y,beginAtZero:true},
-          y2:{position:'right',beginAtZero:true,ticks:{color:'#c8a84b'},grid:{drawOnChartArea:false}}
-        }}
+      const p = P.value; if (!p || !canvasMain.value) return;
+      const rows = p.series, n = rows.length, res = p.resolution, perDay = perDayMode.value;
+      const labels = rows.map(b => bucketLabel(b, res));
+      const base = chartDefaults();
+      const useLine = n > 30;
+      const main = rows.map(b => perDay ? b.perDay : b.det);
+      const second = rows.map(b => perDay ? b.rich : b.sp);
+      const detDs = useLine
+        ? { label: perDay ? t('st_kpi_per_day') : t('detections'), data: main, borderColor: '#5a9e3a', backgroundColor: 'rgba(90,158,58,.15)', fill: true, pointRadius: n > 60 ? 0 : 2, tension: 0.3, spanGaps: false }
+        : { label: perDay ? t('st_kpi_per_day') : t('detections'), data: main, backgroundColor: 'rgba(90,158,58,.55)', borderColor: '#5a9e3a', borderWidth: 1, borderRadius: 3, maxBarThickness: 40 };
+      mountMain(canvasMain, () => ({
+        type: useLine ? 'line' : 'bar',
+        data: { labels, datasets: [detDs,
+          { label: perDay ? t('st_kpi_rich') : t('species'), data: second, type: 'line', borderColor: '#c8a84b', backgroundColor: 'transparent', pointRadius: n > 60 ? 0 : 2, tension: 0.3, yAxisID: 'y2', spanGaps: false },
+        ] },
+        plugins: [bandsPlugin],
+        options: { ...base,
+          plugins: { ...base.plugins, stBands: { bands: mainBands.value },
+            tooltip: { ...base.plugins.tooltip, callbacks: {
+              afterBody: items => {
+                const b = rows[items[0].dataIndex];
+                if (!b || res === 'hourly') return '';
+                const lines = [t('st_tip_days', { n: b.days, cal: b.cal })];
+                if (multiModel.value && b.days) lines.push(b.perch >= 0.5 ? t('st_band_perch') : t('st_kind_birdnet'));
+                return lines;
+              },
+            } } },
+          scales: { ...base.scales,
+            x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: 20, font: { size: 9 } } },
+            y: { ...base.scales.y, beginAtZero: true },
+            y2: { position: 'right', beginAtZero: true, ticks: { color: '#c8a84b' }, grid: { drawOnChartArea: false }, border: { display: false } },
+          } },
       }));
     });
-    watch([confData,lang], async()=>{ await nextTick(); const d=confData.value; if(!d||!canvasConf.value) return; const base=chartDefaults(); mountConf(canvasConf,()=>({type:'bar',data:{labels:d.map(r=>r.bucket),datasets:[{label:t('detections'),data:d.map(r=>r.n),backgroundColor:d.map(r=>r.pct>=80?'rgba(90,158,58,.75)':r.pct>=60?'rgba(200,168,75,.65)':'rgba(224,108,74,.5)'),borderWidth:1,borderRadius:2}]},options:{...base,plugins:{...base.plugins,legend:{display:false}},scales:{...base.scales,y:{...base.scales.y,beginAtZero:true}}}})); });
-    // yearlyData watcher removed — merged into adaptive timeData
 
-    async function exportCsv() { try { buildWhere(); const rows=await birdQuery(`SELECT Com_Name,Sci_Name,COUNT(*) as n,ROUND(AVG(Confidence)*100,1) as avg_conf,MIN(Date) as first_date,MAX(Date) as last_date,COUNT(DISTINCT Date) as days FROM active_detections WHERE ${_w} GROUP BY Com_Name,Sci_Name ORDER BY n DESC`,_wp); if(!rows.length) return; const h=['Species','Scientific_Name','Detections','Avg_Confidence','First_Date','Last_Date','Days_Detected']; const csv=[h.join(',')]; for(const r of rows) csv.push(['"'+(r.Com_Name||'').replace(/"/g,'""')+'"','"'+(r.Sci_Name||'').replace(/"/g,'""')+'"',r.n,r.avg_conf+'%',r.first_date,r.last_date,r.days].join(',')); const blob=new Blob([csv.join('\n')],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='birdash-stats-'+localDateStr()+'.csv'; a.click(); URL.revokeObjectURL(url); } catch(e){console.error('[export]',e);} }
+    // ── Year by year ──
+    const YEAR_COLORS = ['#7a8a8e', '#a85c3a', '#4a7eb5', '#c8a84b', '#5a9e3a', '#34d399'];
+    watch([L, lang, yoyMetric], async () => {
+      await nextTick();
+      const l = L.value; if (!l || !canvasYoy.value) return;
+      const ms = t('months_short');
+      // Week w starts on day 7w+1 of the year: name the month where it begins.
+      const labels = Array.from({ length: 53 }, (_, w) => {
+        const d = new Date(Date.UTC(2023, 0, 1 + w * 7));
+        return d.getUTCDate() <= 7 ? ms[d.getUTCMonth()] : '';
+      });
+      const years = l.yoy, last = years.length - 1, base = chartDefaults();
+      mountYoy(canvasYoy, () => ({
+        type: 'line',
+        data: { labels, datasets: years.map((y, i) => {
+          const col = YEAR_COLORS[(YEAR_COLORS.length - (last - i) - 1 + YEAR_COLORS.length) % YEAR_COLORS.length];
+          return {
+            label: y.year, data: y[yoyMetric.value], borderColor: col, backgroundColor: col,
+            borderWidth: i === last ? 2.6 : 1.4, pointRadius: 0, pointHitRadius: 6, tension: 0.3, spanGaps: false,
+            segment: { borderDash: c => (y.perch[c.p1DataIndex] ? [5, 4] : undefined) },
+          };
+        }) },
+        options: { ...base, interaction: { mode: 'index', intersect: false },
+          plugins: { ...base.plugins, tooltip: { ...base.plugins.tooltip, callbacks: {
+            title: items => t('st_week_n', { n: items[0].dataIndex + 1 }),
+          } } },
+          scales: { ...base.scales,
+            x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, autoSkip: false, maxRotation: 0, font: { size: 9 }, callback: (v, i) => labels[i] } },
+            y: { ...base.scales.y, beginAtZero: true },
+          } },
+      }));
+    });
+
+    // ── Species per month against the other years ──
+    watch([L, lang, monthYear], async () => {
+      await nextTick();
+      const l = L.value; if (!l || !canvasMonths.value || !monthYear.value) return;
+      const FULL = 20; // days recorded for a month to count as complete
+      const by = new Map(l.months.map(m => [m.ym, m]));
+      const years = [...new Set(l.months.map(m => m.ym.slice(0, 4)))];
+      const sel = monthYear.value, base = chartDefaults();
+      const cur = [], range = [], avg = [], meta = [];
+      for (let mo = 1; mo <= 12; mo++) {
+        const mm = String(mo).padStart(2, '0');
+        const m = by.get(sel + '-' + mm);
+        meta.push(m || null);
+        cur.push(m ? m.sp : null);
+        const others = years.filter(y => y !== sel).map(y => by.get(y + '-' + mm)).filter(x => x && x.days >= FULL);
+        range.push(others.length ? [Math.min(...others.map(x => x.sp)), Math.max(...others.map(x => x.sp))] : null);
+        avg.push(others.length ? Math.round(others.reduce((s, x) => s + x.sp, 0) / others.length) : null);
+      }
+      // Green: BirdNET alone, blue: mostly with Perch; pale: month not fully recorded.
+      const barColor = c => {
+        const m = meta[c.dataIndex]; if (!m) return 'transparent';
+        const a = m.days < FULL ? .35 : .8;
+        return multiModel.value && m.perch >= 0.5 ? `rgba(74,126,181,${a})` : `rgba(90,158,58,${a})`;
+      };
+      mountMonths(canvasMonths, () => ({
+        type: 'bar',
+        data: { labels: t('months_short'), datasets: [
+          { label: t('st_other_years'), data: range, backgroundColor: 'rgba(150,150,150,.28)', borderRadius: 3 },
+          { label: sel, data: cur, backgroundColor: barColor, borderRadius: 3 },
+          { label: t('st_other_years_avg'), data: avg, type: 'line', showLine: false, pointRadius: 6, pointStyle: 'line', borderColor: '#c8a84b', borderWidth: 2, backgroundColor: '#c8a84b' },
+        ] },
+        options: { ...base,
+          plugins: { ...base.plugins, tooltip: { ...base.plugins.tooltip, callbacks: {
+            label: c => {
+              const v = c.raw;
+              if (Array.isArray(v)) return `${c.dataset.label}${sep()}${v[0]}–${v[1]}`;
+              return v == null ? null : `${c.dataset.label}${sep()}${v}`;
+            },
+            afterBody: items => {
+              const m = meta[items[0].dataIndex]; if (!m) return '';
+              const lines = [t('st_tip_days', { n: m.days, cal: m.cal })];
+              if (multiModel.value) lines.push(m.perch >= 0.5 ? t('st_band_perch') : t('st_kind_birdnet'));
+              return lines;
+            },
+          } } },
+          scales: { ...base.scales, y: { ...base.scales.y, beginAtZero: true } },
+        },
+      }));
+    });
+
+    // ── Year lists ──
+    watch([L, H, lang], async () => {
+      await nextTick();
+      const l = L.value, h = H.value; if (!l || !h || !canvasYearList.value) return;
+      const ms = t('months_short'), base = chartDefaults(), last = l.yearLists.length - 1;
+      const perchPhases = h.phases.filter(p => p.kind.includes('perch'));
+      const isPerch = (year, d) => {
+        const x = new Date(Date.UTC(+year, 0, d));
+        const date = `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}-${String(x.getUTCDate()).padStart(2, '0')}`;
+        return perchPhases.some(p => date >= p.from && date <= p.to);
+      };
+      const monthStart = Array.from({ length: 12 }, (_, m) => Math.round((Date.UTC(2023, m, 1) - Date.UTC(2023, 0, 1)) / 86400000) + 1);
+      mountYearList(canvasYearList, () => ({
+        type: 'line',
+        data: { datasets: l.yearLists.map((y, i) => {
+          const col = YEAR_COLORS[(YEAR_COLORS.length - (last - i) - 1 + YEAR_COLORS.length) % YEAR_COLORS.length];
+          const pts = [{ x: y.firstDoy, y: 0 }, ...y.steps.map(([x, v]) => ({ x, y: v })), { x: y.lastDoy, y: y.total }];
+          const partial = y.firstDoy > 7 ? ' ' + t('st_since', { date: fmtDate(y.startDate) }) : '';
+          return {
+            label: `${y.year} · ${t('st_yearlist_n', { n: y.total, k: y.newForStation })}${partial}`,
+            data: pts, borderColor: col, backgroundColor: col, stepped: 'before',
+            borderWidth: i === last ? 2.6 : 1.4, pointRadius: 0, pointHitRadius: 6,
+            segment: { borderDash: c => (multiModel.value && isPerch(y.year, c.p1.parsed.x) ? [5, 4] : undefined) },
+          };
+        }) },
+        options: { ...base,
+          plugins: { ...base.plugins, legend: { ...base.plugins.legend, labels: { ...base.plugins.legend.labels, font: { size: 10 } } },
+            tooltip: { ...base.plugins.tooltip, callbacks: {
+              title: items => { const d = new Date(Date.UTC(2023, 0, items[0].parsed.x)); return d.getUTCDate() + ' ' + ms[d.getUTCMonth()]; },
+            } } },
+          scales: { ...base.scales,
+            x: { ...base.scales.x, type: 'linear', min: 1, max: 366,
+              afterBuildTicks: ax => { ax.ticks = monthStart.map(v => ({ value: v })); },
+              ticks: { ...base.scales.x.ticks, autoSkip: false, maxRotation: 0, font: { size: 9 }, callback: v => ms[monthStart.indexOf(v)] || '' } },
+            y: { ...base.scales.y, beginAtZero: true },
+          } },
+      }));
+    });
+
+    // Sparkline: 36 monthly values (0–100) as polylines broken where a month was not recorded.
+    function sparkSegs(vals) {
+      const n = vals.length, segs = [];
+      let cur = [];
+      vals.forEach((v, i) => {
+        if (v == null) { if (cur.length) segs.push(cur); cur = []; return; }
+        cur.push(`${(i / (n - 1) * 106 + 1).toFixed(1)},${(22 - v / 100 * 20).toFixed(1)}`);
+      });
+      if (cur.length) segs.push(cur);
+      return segs.map(s => (s.length === 1 ? [s[0], s[0].replace(/^([\d.]+)/, m => (+m + 1).toFixed(1))] : s).join(' '));
+    }
+
+    function exportCsv() {
+      const p = P.value; if (!p || !p.species.length) return;
+      const q = s => '"' + String(s || '').replace(/"/g, '""') + '"';
+      const csv = [['Species', 'Scientific_Name', 'Detections', 'Avg_Confidence', 'First_Date', 'Last_Date', 'Days_Detected'].join(',')];
+      for (const r of p.species) csv.push([q(r.com), q(r.sci), r.n, r.avg + '%', r.first, r.last, r.days].join(','));
+      const url = URL.createObjectURL(new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = `birdash-stats-${p.from}-${p.to}.csv`; a.click();
+      URL.revokeObjectURL(url);
+    }
 
     // ══════════════════════════════════════════════════════════════
     // MODELS TAB
@@ -467,7 +796,31 @@ const app = createApp({
       } catch(e) { console.error('model-comparison:',e); if (epoch === _mLoadEpoch) mLoading.value = false; }
     }
 
+    const mHistChart = ref(null);
+    let mHistInstance = null;
+    function drawModelHist() {
+      const h = mData.value && mData.value.histogram;
+      if (!mHistChart.value || !h) return;
+      if (mHistInstance) mHistInstance.destroy();
+      const base = chartDefaults();
+      const models = mData.value.models.filter(m => h[m]);
+      // Start at the lowest band any model stored (detections are kept from a minimum score).
+      const lo = Math.min(...models.map(m => Math.max(0, h[m].findIndex(n => n > 0))));
+      mHistInstance = new Chart(mHistChart.value, { type: 'bar',
+        data: { labels: Array.from({ length: 10 - lo }, (_, i) => (i + lo) * 10 + '–' + (i + lo + 1) * 10 + '\u00a0%'),
+          datasets: models.map(m => {
+            const tot = h[m].reduce((s, n) => s + n, 0) || 1;
+            const i = mData.value.models.indexOf(m);
+            return { label: modelLabel(m), data: h[m].slice(lo).map(n => Math.round(n / tot * 1000) / 10), backgroundColor: M_COLORS[i % M_COLORS.length] + 'cc', borderRadius: 2 };
+          }) },
+        options: { ...base,
+          plugins: { ...base.plugins, tooltip: { ...base.plugins.tooltip, callbacks: { label: c => `${c.dataset.label}${lang.value === 'fr' ? '\u00a0: ' : ': '}${c.raw}\u00a0%` } } },
+          scales: { ...base.scales, x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, font: { size: 9 } } },
+            y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, callback: v => v + '\u00a0%' } } } } });
+    }
+
     function drawModelChart() {
+      drawModelHist();
       if (!mDailyChart.value || !mData.value?.daily?.length) return;
       if (mChartInstance) mChartInstance.destroy();
       const models = mData.value.models;
@@ -490,12 +843,14 @@ const app = createApp({
     return {
       lang, t, spName, tab, switchTab,
       // Stats
-      fp, fc, kpis, topCount, topConf, records, recordsLoadingVisible, isMultiModel,
-      canvasMonthly, canvasConf, timeResLabel,
-      fmtDate, navigateTo, chartColor, loadAll, resetDefaults, exportCsv,
+      fp, fc, resetDefaults, loadAll, busy, failed, P, H, L,
+      mainMetric, yoyMetric, monthYear, monthYears, timeResLabel, mainHint, mainBands,
+      canvasMain, canvasYoy, canvasMonths, canvasYearList,
+      topCount, topConf, newSpeciesRecent, multiModel, hasPerch,
+      fmtDate, fmtN, fmtDec, fmtPct, one, kindLabel, chartColor, speciesHref, goSpecies, monthLabel, photoUrl, sparkSegs, exportCsv,
       quickPlay(comName) { quickPlaySpecies(comName); },
       // Models
-      mfp, mData, mLoading, mDailyChart, modelLabel,
+      mfp, mData, mLoading, mDailyChart, mHistChart, modelLabel,
     };
   }
 });
