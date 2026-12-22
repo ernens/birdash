@@ -468,19 +468,13 @@ suivantes :
 - **Adresse** : `?p=1d|7d|30d|90d|1y`, `?from=&to=`, `?max=`, `?f=once|new|check`, `?sort=`.
 - **API au boot** : shell standard, `POST /api/query` (species_stats, validations, daily_stats), `GET /api/ebird-regional`, `GET /api/weather/range`. Vérifier : `POST /api/bulk-validate`.
 
-### 6.13 `recordings.html` — Meilleurs enregistrements
+### 6.13 `recordings.html` — Meilleurs enregistrements (1.97.0)
 
-- **Title** : `Heinsch, Belgium — Meilleurs enregistrements`
-- **H1** : `Enregistrements`
-- **Interactive** : 255 / 63 / 8 / 118
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Tabs « Bibliothèque audio » / « Meilleures » (`gallery-tab`) → `recordings-tab` `:data-tab`
-  - Tri `<select>` (Confiance / Date / Espèce) → `recordings-sort`
-  - Search input (`bf-sp-search`) → `recordings-search`
-  - Toggle « Tout sélect. » (`bf-sp-toggle-btn`) → `recordings-select-all`
-  - Boutons play/spectro par ligne → `recordings-row-{play|spectro}` `:data-id`
-- **API au boot** : `GET /api/weather/range`, shell standard, `POST /api/query`.
+- **Title** : `<station> — Meilleurs enregistrements`
+- **Règle** : un extrait par espèce (nom scientifique) : confirmé à la main, puis trouvé par les deux modèles à ±3 s (les deux au-dessus du seuil), puis la confiance, puis le plus récent ; seuls les 40 extraits les plus sûrs d'une espèce et ses extraits confirmés sont comparés.
+- **Testids spécifiques** : `rc-filters-toggle` (téléphone), `rc-count`, `rc-sort`, `rc-card` (`data-sci`, `data-ok`, `data-agree`), `rc-play`, `rc-spectro`, `rc-download`, `rc-more`.
+- **Adresse** : `?p=1d|7d|90d|1y|all`, `?from=&to=`, `?sort=date|conf|n|species`.
+- **API au boot** : shell standard, `POST /api/query` (une requête `WITH`), `GET /api/weather/range`.
 
 ### 6.14 `favorites.html` — Favoris
 

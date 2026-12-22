@@ -29,7 +29,7 @@ Modern bird detection dashboard and engine for Raspberry Pi 5. Standalone dual-m
     <td align="center"><sub><b>Spectrogram</b><br>full-screen + weather chip</sub></td>
     <td align="center"><sub><b>Weather</b><br>leaderboards · heatmap · search</sub></td>
     <td align="center"><sub><b>Species</b><br>history + weather profile</sub></td>
-    <td align="center"><sub><b>Recordings</b><br>library + best per species</sub></td>
+    <td align="center"><sub><b>Recordings</b><br>best per species</sub></td>
     <td align="center"><sub><b>Review</b><br>auto-flagged, by group or one by one</sub></td>
   </tr>
 </table>
@@ -184,7 +184,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Review** — auto-flagged detections by group or one by one, keyboard triage, undo, spectro modal; rejected ones go to Purge
 
 **Species**
-- <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Species cards with photos (iNaturalist + Wikipedia), length, wingspan and weight (Wikidata), IUCN status, favorites (SQLite-backed), personal notes (per-species and per-detection), best recordings to listen to, month × hour activity grid, monthly presence for every year, all at the station's confidence threshold, chart PNG export, Web Share API; a life list with each species' first recording to listen to, the species still to check (few detections, none confirmed) checked in place, and the number of species over time; rarities measured over the station's whole history (a period only picks the rare species heard then), marked when eBird observers reported them nearby
+- <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Species cards with photos (iNaturalist + Wikipedia), length, wingspan and weight (Wikidata), IUCN status, favorites (SQLite-backed), personal notes (per-species and per-detection), best recordings to listen to, month × hour activity grid, monthly presence for every year, all at the station's confidence threshold, chart PNG export, Web Share API; a life list with each species' first recording to listen to, the species still to check (few detections, none confirmed) checked in place, and the number of species over time; rarities measured over the station's whole history (a period only picks the rare species heard then), marked when eBird observers reported them nearby; the best recording of each species, preferring one confirmed by hand or heard by both models
 - <img src="docs/icons/star.svg" width="16" align="top" alt=""> **Favorites** — dedicated page with KPIs, search, sort; heart toggle on all species lists
 - <img src="docs/icons/gem.svg" width="16" align="top" alt=""> **Rarities** — full-width clickable KPI cards, filterable table (seen once / new this year), detailed species list with photos and confidence badges
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Recordings** — unified audio library with two tabs: "Library" (all recordings, sortable/filterable) and "Best" (top recordings grouped by species)

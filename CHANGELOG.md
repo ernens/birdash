@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.97.0] — 2026-12-22
+
+### Changed — recordings
+
+- The best recording of each species is chosen: confirmed by hand first, then heard by both models at the same moment (within 3 s, both above the threshold), then the highest confidence, then the most recent. The confidence alone hardly told them apart: Perch gives 95 % or more to two detections out of three, 69 species had several recordings within 0.2 point of their best, and only 6 of the 161 chosen were heard by both models. Badges « confirmed » and « both models » say why.
+- One view instead of two tabs that showed the same recordings (« Audio library » was one recording per species, « 71 recordings » for 71 species); a link leads to the species' 5 best on its page, every detection stays on the Detections page.
+- One row per scientific name: the Golden Oriole, stored under two spellings, counted twice.
+- The card's own spectrogram, cleaning, filters and file information (about 300 lines) are gone: the button opens the site's shared spectrogram view, which has all of them and more. Quick listening stays in the card.
+- On phones the filters fold behind one button (the first card started 854 px down) and the cards are compact.
+- Icons instead of emoji, dates and percentages in the reader's format, « Minimum confidence » instead of « Average confidence », period and sort kept in the address, tab title with the station's name.
+
 ## [1.96.0] — 2026-12-22
 
 ### Fixed — rarities

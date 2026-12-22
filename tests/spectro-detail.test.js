@@ -95,7 +95,9 @@ test('opening the view resets every field, settings handed over included', () =>
   const core = pub('js/bird-vue-core.js');
   assert.match(core, /fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null,\s*\}, opts \|\| \{\}, \{ open: true \}\);/);
   assert.match(pub('today.html'), /initial: \{\s*filters: \{ gain: filters\.gain/);
-  assert.match(pub('recordings.html'), /@click="openSpectroModal\(group\.best\)"/);
+  // Recordings (1.97.0): no player of its own, the card opens the shared view.
+  assert.match(pub('recordings.html'), /@click="openSpectro\(r\)"/);
+  assert.match(pub('recordings.html'), /BIRDASH\.openSpectroModal\(\{ fileName: r\.File_Name/);
   const modal = pub('js/bird-spectro-modal.js');
   for (const k of ['@pointerdown="onPointerDown"', '@wheel="onWheel"', 'playbackRate.value = speed.value', 'U.filterPcmOffline', '/birds/api/audio/denoise'])
     assert.ok(modal.includes(k), k);

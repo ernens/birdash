@@ -42,7 +42,8 @@ test('one set of filter steps, used by every spectrogram player', () => {
   assert.deepEqual([...U.SPECTRO_FILTER_STEPS.lowpass], [0, 3000, 6000, 9000, 12000]);
   assert.match(pub('js/bird-vue-core.js'), /SPECTRO_FILTER_STEPS:\s*U\.SPECTRO_FILTER_STEPS/);
   assert.match(pub('js/bird-spectro-modal.js'), /U\.SPECTRO_FILTER_STEPS/);
-  assert.match(pub('recordings.html'), /gainOptions\s*=\s*BIRDASH\.SPECTRO_FILTER_STEPS\.gain/);
+  // Recordings (1.97.0) has no filters of its own any more: the shared view.
+  assert.doesNotMatch(pub('recordings.html'), /gainOptions|createBiquadFilter/);
   const today = pub('today.html');
   assert.match(today, /v-for="g in filterSteps\.gain"/);
   assert.doesNotMatch(today, /v-for="[ghl] in \[/);

@@ -12,17 +12,6 @@
   <meta property="og:image" content="/birds/img/robin-logo.svg">
   <link rel="stylesheet" href="css/bird-styles.css">
   <link rel="stylesheet" href="css/bird-pages.css">
-  <style>
-    /* Species name link in card header — accent on hover/focus.
-       Replaces a @mouseenter/@mouseleave inline-style hack that wasn't
-       keyboard-reachable. */
-    a.rec-com-name--link {
-      text-decoration: none; color: inherit;
-    }
-    a.rec-com-name--link:hover, a.rec-com-name--link:focus-visible {
-      color: var(--accent);
-    }
-  </style>
   <script src="js/vue.global.prod.min.js"></script>
   <script src="js/birdash-local.js" onerror=""></script>
   <script src="js/bird-config.js"></script>
@@ -37,825 +26,349 @@
 <div id="app" v-cloak>
   <birdash-shell page="recordings" :title="t('nav_recordings')">
 
-    <!-- ── Tab switcher (in-page, no page reload) ──────────────────── -->
-    <div class="gallery-tabs">
-      <button class="gallery-tab" :class="{active: viewTab==='library'}" @click="viewTab='library'">
-        <bird-icon name="headphones" :size="14"></bird-icon> {{t('gallery_tab_library')}}
-      </button>
-      <button class="gallery-tab" :class="{active: viewTab==='best'}" @click="viewTab='best'">
-        <bird-icon name="trophy" :size="14"></bird-icon> {{t('gallery_tab_best')}}
-      </button>
-    </div>
+    <p class="page-intro">{{t('rc_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
-    <!-- ══ BEST VIEW (grouped by species, top 3 per species) ═══════ -->
-    <div v-if="viewTab==='best'">
-      <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;">
-        <h2 style="margin:0;font-size:1.1rem;"><bird-icon name="trophy" :size="14"></bird-icon> {{t('gallery_tab_best')}}</h2>
-        <span style="font-size:.78rem;color:var(--text-faint);">{{bestBySpecies.length}} {{t('species').toLowerCase()}}</span>
+    <button type="button" class="btn btn-secondary rc-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" data-testid="rc-filters-toggle">
+      <bird-icon name="sliders-horizontal" :size="14"></bird-icon>
+      <span>{{t('rr_filters')}}</span>
+      <span class="rc-filters-sum">{{periodLabel}}<template v-if="fs.selectedSpecies.value.length"> · {{fs.selectedSpecies.value.length}}</template></span>
+      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="14"></bird-icon>
+    </button>
+
+    <div class="rc-layout" :class="{ 'filters-open': filtersOpen }">
+
+      <!-- ── Filtres ─────────────────────────────────────────────── -->
+      <div class="filter-panel">
+        <div>
+          <span class="fp-label">{{t('period')}}</span>
+          <filter-period
+            :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
+            :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
+            @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
+          </filter-period>
+        </div>
+        <div>
+          <span class="fp-label">{{t('filter_confidence')}}</span>
+          <filter-confidence locked
+            :confidence="fc.confidence.value" :conf-editing="fc.confEditing.value" :conf-edit-val="fc.confEditVal.value"
+            @update:confidence="v => { fc.confidence.value = v; }"
+            @start-edit="fc.startEdit()" @commit-edit="fc.commitEdit()"
+            @update:conf-edit-val="v => fc.confEditVal.value = v">
+          </filter-confidence>
+        </div>
+        <div>
+          <span class="fp-label">{{t('species')}}</span>
+          <filter-species
+            :source="availableSpecies"
+            :selected-species="fs.selectedSpecies.value"
+            :filtered-list="fs.filteredList.value"
+            :species-search="fs.speciesSearch.value"
+            :all-selected="fs.allSelected.value"
+            :sp-name="spName"
+            @toggle-species="fs.toggleSpecies"
+            @toggle-all="fs.toggleAll"
+            @update:species-search="v => fs.speciesSearch.value = v">
+          </filter-species>
+        </div>
       </div>
-      <div v-if="loading" style="text-align:center;padding:3rem;"><div class="spinner"><div></div><div></div><div></div></div></div>
-      <div v-else-if="!bestBySpecies.length" class="hint-empty"><bird-icon name="music" :size="24"></bird-icon><div>{{t('no_data')}}</div></div>
-      <div v-else style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem;">
-        <div v-for="group in bestBySpecies" :key="group.name" class="card" style="padding:.8rem;">
-          <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;">
-            <bird-img :src="group.imgUrl" :alt="group.name" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;"></bird-img>
-            <div style="flex:1;min-width:0;">
-              <a :href="'species.html?species='+encodeURIComponent(group.name)" style="font-size:.88rem;font-weight:600;text-decoration:none;color:var(--text-main);">{{spName(group.name, group.sci)}}</a>
-              <div style="font-size:.72rem;color:var(--text-muted);font-style:italic;">{{group.sci}}</div>
+
+      <!-- ── Cartes ──────────────────────────────────────────────── -->
+      <div class="rc-main">
+        <div class="rc-toolbar">
+          <span class="rc-count" data-testid="rc-count">{{loading ? '' : t('rc_count', { n: fmtN(filtered.length) })}}</span>
+          <span v-if="!loading && filtered.length" class="rc-why">{{t('rc_why')}}</span>
+          <select v-model="sortBy" class="fp-select rc-sort" :title="t('td_sort_by')" data-testid="rc-sort">
+            <option value="quality">{{t('rc_sort_quality')}}</option>
+            <option value="date">{{t('rc_sort_date')}}</option>
+            <option value="conf">{{t('rc_sort_conf')}}</option>
+            <option value="n">{{t('rc_sort_n')}}</option>
+            <option value="species">{{t('ll_sort_name')}}</option>
+          </select>
+        </div>
+
+        <div v-if="loading" style="text-align:center;padding:2rem;"><div class="spinner"><div></div><div></div><div></div></div></div>
+        <div v-else-if="!paged.length" class="hint-empty"><bird-icon name="music" :size="24"></bird-icon><div>{{t('no_recordings')}}</div></div>
+        <div v-else class="rc-grid">
+          <div v-for="r in paged" :key="r.Sci_Name" class="card rc-card" :class="{ active: activeSci === r.Sci_Name }"
+               data-testid="rc-card" :data-sci="r.Sci_Name" :data-ok="r.ok" :data-agree="r.agree">
+            <div class="rc-head">
+              <a :href="speciesHref(r)" class="rc-photo-link"><bird-img :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name" class="rc-photo"></bird-img></a>
+              <div class="rc-names">
+                <a :href="speciesHref(r)" class="rc-name">{{spName(r.Com_Name, r.Sci_Name)}}</a>
+                <div class="rc-sci">{{r.Sci_Name}}</div>
+                <div class="rc-tags">
+                  <span v-if="r.ok" class="rc-tag ok" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
+                  <span v-if="r.agree" class="rc-tag two" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>
+                  <span v-if="r.Model" class="model-tag">{{shortModel(r.Model)}}</span>
+                </div>
+              </div>
+              <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>
             </div>
+            <div class="rc-meta">
+              <span><bird-icon name="calendar-days" :size="12"></bird-icon> {{fmtDate(r.Date)}} {{r.Time.slice(0, 5)}}</span>
+              <weather-chip :date="r.Date" :time="r.Time"></weather-chip>
+              <span class="rc-n">{{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</span>
+            </div>
+            <div class="rc-controls">
+              <button type="button" class="rc-play" :class="{ playing: playingSci === r.Sci_Name }" @click="togglePlay(r)"
+                      :aria-label="playingSci === r.Sci_Name ? t('rc_stop') : t('play')" data-testid="rc-play">
+                <bird-icon :name="playingSci === r.Sci_Name ? 'square' : 'play'" :size="14"></bird-icon>
+              </button>
+              <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress : 0) + '%' }"></div></div>
+              <span class="rc-duration">{{durations[r.Sci_Name] || ''}}</span>
+              <button type="button" class="rc-icon-btn" @click="openSpectro(r)" :title="t('rr_listen_spectro')" data-testid="rc-spectro">
+                <bird-icon name="audio-lines" :size="14"></bird-icon>
+              </button>
+              <a :href="buildAudioUrl(r.File_Name)" :download="dlName(r)" class="rc-icon-btn" :title="t('download')" data-testid="rc-download">
+                <bird-icon name="download" :size="14"></bird-icon>
+              </a>
+            </div>
+            <a :href="speciesHref(r)" class="rc-more">{{t('rc_more_on_species')}} <bird-icon name="chevron-right" :size="12"></bird-icon></a>
           </div>
-          <div style="display:flex;align-items:center;gap:.5rem;padding:.3rem 0;border-top:1px solid var(--border);">
-            <button class="play-btn" style="width:28px;height:28px;font-size:.6rem;"
-                    :aria-label="t('play')" @click="togglePlay(group.best)">{{playingUid===group.best.uid?'⏹':'▶'}}</button>
-            <span :class="'conf-badge '+(group.best.conf>=80?'conf-high':group.best.conf>=60?'conf-mid':'conf-low')" style="font-size:.72rem;">{{group.best.conf.toFixed(1)}}%</span>
-            <span style="font-size:.72rem;color:var(--text-muted);flex:1;">{{group.best.Date}} {{group.best.Time.substring(0,5)}}</span>
-            <weather-chip :date="group.best.Date" :time="group.best.Time"></weather-chip>
-            <button class="dl-btn" :aria-label="t('spectro_expand')||'Spectrogramme'"
-                    @click="openSpectroModal(group.best)"><bird-icon name="maximize-2" :size="13"></bird-icon></button>
-          </div>
+        </div>
+        <div v-if="hasMore" class="rc-load-more">
+          <button class="btn btn-secondary" @click="page++" data-testid="rc-more">{{t('load_more')}} ({{fmtN(filtered.length - paged.length)}})</button>
         </div>
       </div>
     </div>
-
-    <!-- ══ LIBRARY VIEW (all recordings, sortable, filterable) ═══ -->
-    <div v-if="viewTab==='library'">
-    <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem;">
-      <h2 style="margin:0;font-size:1.1rem;"><bird-icon name="headphones" :size="14"></bird-icon> {{t('gallery_tab_library')}}</h2>
-      <div class="filter-sort" style="margin-left:auto;">
-        <label>{{t('sort_by')}}</label>
-        <select class="bird-select" v-model="sortBy" style="padding:.3rem .6rem;font-size:.78rem;">
-          <option value="conf">{{t('sort_conf_desc')}}</option>
-          <option value="date">{{t('sort_date_desc')}}</option>
-          <option value="species">{{t('sort_species_az')}}</option>
-        </select>
-      </div>
-      <span style="font-size:.78rem;color:var(--text-faint);">
-        {{filteredRecs.length}} {{t('nav_recordings').toLowerCase()}}
-      </span>
-    </div>
-
-    <div class="rec-layout">
-
-      <!-- ── Panneau filtres (gauche) ──────────────────────────── -->
-      <div class="filter-panel">
-        <span class="fp-label">{{t('period')||'Période'}}</span>
-        <filter-period
-          :period="fp.period.value"
-          :quick-buttons="fp.quickButtons.value"
-          :date-from="fp.dateFrom.value"
-          :date-to="fp.dateTo.value"
-          @set-period="fp.setPeriod"
-          @set-custom="fp.setCustomRange">
-        </filter-period>
-
-        <span class="fp-label" style="margin-top:.6rem;">{{t('avg_confidence')||'Confiance'}}</span>
-        <filter-confidence locked
-          :confidence="fc.confidence.value"
-          :conf-editing="fc.confEditing.value"
-          :conf-edit-val="fc.confEditVal.value"
-          @update:confidence="v => { fc.confidence.value = v; loadDataDebounced(); }"
-          @start-edit="fc.startEdit()"
-          @commit-edit="fc.commitEdit(); loadData();"
-          @update:conf-edit-val="v => fc.confEditVal.value = v">
-        </filter-confidence>
-
-        <span class="fp-label" style="margin-top:.6rem;">{{t('species')||'Espèces'}}</span>
-        <filter-species
-          :source="availableSpecies"
-          :selected-species="fs.selectedSpecies.value"
-          :filtered-list="fs.filteredList.value"
-          :species-search="fs.speciesSearch.value"
-          :all-selected="fs.allSelected.value"
-          :sp-name="spName"
-          @toggle-species="fs.toggleSpecies"
-          @toggle-all="fs.toggleAll"
-          @update:species-search="v => fs.speciesSearch.value = v">
-        </filter-species>
-      </div>
-
-      <!-- ── Grille enregistrements ─────────────────────────────── -->
-      <div>
-        <div class="rec-grid">
-          <div v-if="loading" style="text-align:center;padding:2rem;grid-column:1/-1;"><div class="spinner"><div></div><div></div><div></div></div></div>
-          <div v-else-if="!pagedRecs.length" class="rec-empty">
-            {{t('no_recordings')}}
-          </div>
-
-          <div v-for="rec in pagedRecs" :key="rec.uid"
-               class="rec-card" :class="{active: activeUid===rec.uid}">
-
-            <!-- Photo espèce (cliquable → fiche espèce) -->
-            <a :href="'species.html?species='+encodeURIComponent(rec.Com_Name)" class="rec-photo" style="position:relative;display:block;">
-              <bird-img v-if="rec.imgUrl" :src="rec.imgUrl" class="rec-photo-img"
-                   :alt="rec.Com_Name"></bird-img>
-              <div v-else class="rec-photo-placeholder"><bird-icon name="bird" :size="16" ></bird-icon></div>
-            </a>
-
-            <!-- Noms + confiance -->
-            <div class="rec-header">
-              <div class="rec-names">
-                <a class="rec-com-name rec-com-name--link"
-                   :href="'species.html?species='+encodeURIComponent(rec.Com_Name)">{{spName(rec.Com_Name, rec.Sci_Name)}}</a>
-                <div class="rec-sci-name">{{rec.Sci_Name}}</div>
-              </div>
-              <div class="rec-badges">
-                <span v-if="rec.Model" class="model-tag">{{shortModel(rec.Model)}}</span>
-                <span :class="'conf-badge '+(rec.conf>=80?'conf-high':rec.conf>=60?'conf-mid':'conf-low')">
-                  {{rec.conf.toFixed(1)}}%
-                </span>
-              </div>
-            </div>
-
-            <!-- Meta -->
-            <div class="rec-meta">
-              <span class="rec-meta-item"><bird-icon name="calendar-days" :size="14" ></bird-icon> {{rec.Date}}</span>
-              <span class="rec-meta-item">🕐 {{rec.Time.substring(0,5)}}</span>
-            </div>
-
-            <!-- Contrôles audio -->
-            <div class="rec-controls">
-              <button class="rec-play-btn" :class="{playing: playingUid===rec.uid}"
-                      @click="togglePlay(rec)">
-                {{playingUid===rec.uid ? '⏹' : '▶'}}
-              </button>
-              <div class="rec-progress">
-                <div class="rec-progress-bar"
-                     :style="{width: playingUid===rec.uid ? progress+'%' : '0%'}"></div>
-              </div>
-              <span class="rec-duration">{{rec.durationStr||''}}</span>
-              <a v-if="rec.File_Name"
-                 :href="dlUrl(rec)"
-                 :download="dlName(rec)"
-                 class="dl-btn" :title="t('download_audio')">⬇</a>
-              <button class="rec-spectro-btn"
-                      :class="{open: spectroUid===rec.uid}"
-                      :title="spectroUid===rec.uid ? t('spectro_close') : t('spectro_show')"
-                      @click="toggleSpectro(rec)">
-                📊
-              </button>
-            </div>
-
-            <!-- Spectrogramme inline -->
-            <div v-show="spectroUid===rec.uid" class="rec-spectro">
-              <div class="rec-spectro-freqs">
-                <span class="rec-spectro-freq">12k</span>
-                <span class="rec-spectro-freq">8k</span>
-                <span class="rec-spectro-freq">4k</span>
-                <span class="rec-spectro-freq">0</span>
-              </div>
-              <canvas :ref="el => { if(el) spectroCanvases[rec.uid]=el }"
-                      :width="600" :height="140" style="padding-left:28px;box-sizing:border-box;"></canvas>
-              <div v-if="spectroLoading===rec.uid" class="rec-spectro-loading">
-                ⏳ {{t('fft_analysis')}}
-              </div>
-              <!-- Bouton ouvrir spectro-modal — masqué uniquement quand
-                   CETTE carte charge ; v-if="!spectroLoading" cachait
-                   bizarrement le bouton sur toutes les autres cartes
-                   pendant le chargement d'une seule. -->
-              <button v-if="spectroLoading !== rec.uid" class="spectro-expand-btn"
-                      @click.stop="openSpectroModal(rec)"
-                      :title="t('spectro_expand')||'Agrandir le spectrogramme'"><bird-icon name="maximize-2" :size="16" ></bird-icon></button>
-              <!-- Badge CLEAN sur le spectrogramme -->
-              <div v-if="cleanState[rec.uid]?.mode"
-                   style="position:absolute;top:5px;right:36px;z-index:3;
-                          background:var(--success);color:#fff;font-size:.6rem;
-                          font-weight:700;padding:.12rem .4rem;border-radius:3px;
-                          letter-spacing:.06em;pointer-events:none;">
-                ✨ CLEAN
-              </div>
-            </div>
-
-            <!-- Barre outils spectro : Clean + Filtres + Info -->
-            <div v-if="spectroUid===rec.uid && cleanState[rec.uid]" class="rec-spectro-toolbar">
-
-              <!-- Ligne 1 : Clean + Force slider -->
-              <div class="rstb-row">
-                <button @click="toggleClean(rec)"
-                        :disabled="cleanState[rec.uid]?.processing"
-                        class="stb-pill" style="font-weight:600;padding:.14rem .5rem;"
-                        :class="{'stb-pill-active': cleanState[rec.uid]?.mode}">
-                  <span v-if="cleanState[rec.uid]?.processing">⏳</span>
-                  <span v-else-if="cleanState[rec.uid]?.mode"><bird-icon name="sparkles" :size="14" ></bird-icon> {{t('cleaned')}}</span>
-                  <span v-else><bird-icon name="sliders-horizontal" :size="14" ></bird-icon> {{t('clean_audio')}}</span>
-                </button>
-                <template v-if="cleanState[rec.uid]?.mode && !cleanState[rec.uid]?.processing">
-                  <input type="range" min="0.2" max="1.0" step="0.05"
-                         :value="cleanState[rec.uid]?.strength ?? 0.75" aria-label="Clean strength"
-                         @change="e => { cleanState[rec.uid].strength=parseFloat(e.target.value); reapplyClean(rec); }"
-                         style="flex:1;min-width:50px;accent-color:var(--accent);">
-                  <span class="rstb-val">{{Math.round((cleanState[rec.uid]?.strength ?? 0.75)*100)}}%</span>
-                </template>
-                <span v-else-if="!cleanState[rec.uid]?.mode" class="rstb-hint">{{t('spectral_sub')}}</span>
-
-                <!-- Boutons Info à droite -->
-                <div style="margin-left:auto;">
-                  <button class="stb-pill" style="font-weight:600;padding:.14rem .5rem;"
-                          :class="{'stb-pill-active': fileInfoUid===rec.uid}"
-                          @click="toggleFileInfo(rec)">ℹ️</button>
-                </div>
-              </div>
-
-              <!-- Ligne 2 : Filtres — grille compacte label:pills -->
-              <div class="rstb-filters">
-                <span class="rstb-flabel">{{t('af_gain')}}</span>
-                <div class="stb-pills">
-                  <button v-for="g in gainOptions" :key="g"
-                          class="stb-pill stb-pill-sm" :class="{'stb-pill-active': audioFilters[rec.uid]?.gain===g}"
-                          @click="setFilter(rec,'gain',g)">{{g===0 ? t('af_off') : '+'+g}}</button>
-                </div>
-                <span class="rstb-flabel">{{t('af_highpass')}}</span>
-                <div class="stb-pills">
-                  <button v-for="h in hpOptions" :key="h"
-                          class="stb-pill stb-pill-sm" :class="{'stb-pill-active': audioFilters[rec.uid]?.highpass===h}"
-                          @click="setFilter(rec,'highpass',h)">{{h===0 ? t('af_off') : (h>=1000 ? (h/1000)+'k' : h)}}</button>
-                </div>
-                <span class="rstb-flabel">{{t('af_lowpass')}}</span>
-                <div class="stb-pills">
-                  <button v-for="l in lpOptions" :key="l"
-                          class="stb-pill stb-pill-sm" :class="{'stb-pill-active': audioFilters[rec.uid]?.lowpass===l}"
-                          @click="setFilter(rec,'lowpass',l)">{{l===0 ? t('af_off') : (l>=1000 ? (l/1000)+'k' : l)}}</button>
-                </div>
-              </div>
-
-              <!-- Panneau info fichier (dépliable) -->
-              <div v-if="fileInfoUid===rec.uid" class="rstb-info">
-                <div v-if="fileInfoData[rec.uid]" class="rstb-info-grid">
-                  <template v-if="fileInfoData[rec.uid].duration != null">
-                    <span class="rstb-ik">{{t('af_duration')}}</span><span class="rstb-iv">{{fileInfoData[rec.uid].duration.toFixed(2)}}s</span>
-                  </template>
-                  <span class="rstb-ik">{{t('af_type')}}</span><span class="rstb-iv">{{fileInfoData[rec.uid].type}}</span>
-                  <span class="rstb-ik">{{t('af_size')}}</span><span class="rstb-iv">{{fmtSize(fileInfoData[rec.uid].size)}}</span>
-                  <template v-if="fileInfoData[rec.uid].sample_rate">
-                    <span class="rstb-ik">{{t('af_sample_rate')}}</span><span class="rstb-iv">{{fileInfoData[rec.uid].sample_rate}} Hz</span>
-                  </template>
-                  <template v-if="fileInfoData[rec.uid].channels">
-                    <span class="rstb-ik">{{t('af_channels')}}</span><span class="rstb-iv">{{fileInfoData[rec.uid].channels === 1 ? t('af_mono') : t('af_stereo')}} ({{fileInfoData[rec.uid].channels}})</span>
-                  </template>
-                  <span class="rstb-ik">{{t('af_file_path')}}</span><span class="rstb-iv rstb-iv-path">{{fileInfoData[rec.uid].path}}</span>
-                </div>
-                <span v-else style="font-size:.7rem;color:var(--text-faint);">⏳</span>
-              </div>
-
-            </div>
-
-            <!-- Pied de carte : bouton Détails + liens externes -->
-            <div class="rec-footer">
-              <a :href="'species.html?species='+encodeURIComponent(rec.Com_Name)"
-                 class="btn-details">
-                🔍 {{t('species_detail')}}
-              </a>
-              <div class="rec-links">
-                <a v-for="(lnk,key) in rec.links"
-                   :key="key" :href="lnk.url" target="_blank" rel="noopener noreferrer" class="rec-link"
-                   :title="lnk.label">
-                  {{lnk.icon}}
-                </a>
-              </div>
-            </div>
-
-          </div><!-- /rec-card -->
-
-          <!-- Charger plus -->
-          <div v-if="hasMore" class="rec-load-more">
-            <button class="btn btn-secondary" @click="loadMore">
-              {{t('load_more')}}
-            </button>
-          </div>
-
-        </div><!-- /rec-grid -->
-      </div>
-
-    </div><!-- /rec-layout -->
-    </div><!-- /library view -->
   </birdash-shell>
 </div>
 
+<style>
+  .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
+  .rc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1rem; align-items: start; }
+  .rc-layout .filter-panel { position: sticky; top: 1rem; }
+  .rc-filters-toggle { display: none; width: 100%; margin-bottom: .8rem; align-items: center; gap: .5rem; font-size: .85rem; }
+  .rc-filters-sum { margin-left: auto; color: var(--text-muted); font-size: .78rem; }
+  .rc-main { min-width: 0; }
+  .rc-toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .rc-count { font-weight: 600; font-size: .9rem; }
+  .rc-why { font-size: .74rem; color: var(--text-faint); flex: 1; min-width: 12rem; }
+  .rc-sort { width: auto; margin-left: auto; }
+  .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .8rem; }
+  .rc-card { padding: .75rem; display: flex; flex-direction: column; gap: .5rem; margin: 0; }
+  .rc-card.active { border-color: var(--accent); }
+  .rc-head { display: flex; align-items: flex-start; gap: .65rem; }
+  .rc-photo-link { flex-shrink: 0; }
+  .rc-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block; }
+  .rc-names { flex: 1; min-width: 0; }
+  .rc-name { font-weight: 600; font-size: .9rem; color: inherit; text-decoration: none; }
+  .rc-name:hover, .rc-name:focus-visible { color: var(--accent); }
+  .rc-sci { font-style: italic; font-size: .72rem; color: var(--text-muted); }
+  .rc-tags { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .25rem; }
+  .rc-tag { display: inline-flex; align-items: center; gap: .2rem; font-size: .64rem; padding: .05rem .35rem; border-radius: 3px; }
+  .rc-tag.ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .rc-tag.two { background: color-mix(in srgb, var(--info, #4a8ab5) 22%, transparent); color: var(--info, #6aa7d8); }
+  .rc-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .rc-meta > span:first-child { display: inline-flex; align-items: center; gap: .25rem; }
+  .rc-n { margin-left: auto; }
+  .rc-controls { display: flex; align-items: center; gap: .5rem; }
+  .rc-play { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--bg-deep, #0b1014);
+             display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .rc-play.playing { background: var(--danger, #ef4444); color: #fff; }
+  .rc-progress { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+  .rc-progress-bar { height: 100%; background: var(--accent); transition: width .1s linear; }
+  .rc-duration { font-size: .72rem; color: var(--text-muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+  .rc-icon-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+                 display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; flex-shrink: 0; }
+  .rc-icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .rc-more { font-size: .74rem; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: .15rem; align-self: flex-start; }
+  .rc-more:hover { text-decoration: underline; }
+  .rc-load-more { text-align: center; margin: 1rem 0; }
+  @media (max-width: 860px) {
+    .rc-layout { grid-template-columns: minmax(0, 1fr); }
+    .rc-filters-toggle { display: flex; }
+    .rc-layout:not(.filters-open) .filter-panel { display: none; }
+    .rc-layout .filter-panel { position: static; }
+  }
+  @media (max-width: 500px) {
+    .rc-grid { grid-template-columns: minmax(0, 1fr); }
+    .rc-photo { width: 44px; height: 44px; }
+    .rc-why { display: none; }
+  }
+</style>
+
 <script>
-// ── Vue 3 App ─────────────────────────────────────────────────────────────────
 const { createApp, ref, computed, watch, onMounted, onUnmounted } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, fmtConf, localDateStr,
-        buildAudioUrl, buildSpeciesLinks, shortModel, photoUrl,
-        useFilterPeriod, useFilterConfidence, useFilterSpecies, buildWhereClause,
-        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, useFilterPeriod, useFilterConfidence, useFilterSpecies,
+        birdQuery, fmtDate, buildAudioUrl, shortModel, photoUrl, localDateStr } = BIRDASH;
 
 const PAGE_SIZE = 12;
 
+// The best recording of each species. Ranked: confirmed by hand first, then
+// heard by both models at the same moment (±3 s, both above the threshold), then the confidence, then
+// the most recent. Perch gives 95 % or more to two detections out of three,
+// so the confidence alone hardly tells them apart. Only the 40 surest
+// detections of a species (and its confirmed ones) are compared: past that
+// the search for the other model costs seconds on the whole history.
+const BEST_SQL = (f, fd) => `WITH m AS (
+  SELECT Sci_Name AS s, MAX(Confidence) AS mx, COUNT(*) AS n, MAX(Com_Name) AS com
+  FROM active_detections WHERE ${f} GROUP BY Sci_Name),
+top AS (
+  SELECT * FROM (
+    SELECT d.Date, d.Time, d.Sci_Name, d.Confidence, d.Model, d.File_Name,
+           ROW_NUMBER() OVER (PARTITION BY d.Sci_Name ORDER BY d.Confidence DESC, d.Date DESC, d.Time DESC) AS t
+    FROM active_detections d JOIN m ON m.s = d.Sci_Name WHERE ${fd} AND d.Confidence >= m.mx - 0.02)
+  WHERE t <= 40),
+c AS (
+  SELECT Date, Time, Sci_Name, Confidence, Model, File_Name FROM top
+  UNION
+  SELECT d.Date, d.Time, d.Sci_Name, d.Confidence, d.Model, d.File_Name
+  FROM validations v JOIN active_detections d ON d.Date = v.date AND d.Time = v.time AND d.Sci_Name = v.sci_name
+  WHERE v.status = 'confirmed' AND ${fd}),
+r AS (
+  SELECT c.*,
+    EXISTS (SELECT 1 FROM validations v WHERE v.date = c.Date AND v.time = c.Time AND v.sci_name = c.Sci_Name AND v.status = 'confirmed') AS ok,
+    EXISTS (SELECT 1 FROM active_detections o WHERE o.Date = c.Date AND o.Sci_Name = c.Sci_Name
+            AND (o.Model LIKE 'perch%') <> (c.Model LIKE 'perch%')
+            AND o.Time BETWEEN time(c.Time, '-3 seconds') AND time(c.Time, '+3 seconds') AND o.Confidence >= ?) AS agree
+  FROM c),
+k AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY Sci_Name ORDER BY ok DESC, agree DESC, Confidence DESC, Date DESC, Time DESC) AS rk FROM r)
+SELECT m.com AS Com_Name, k.Sci_Name, k.Date, k.Time, k.Confidence, k.Model, k.File_Name, k.ok, k.agree, m.n
+FROM k JOIN m ON m.s = k.Sci_Name WHERE k.rk = 1 ORDER BY m.com`;
+
 const app = createApp({
   setup() {
-    const { lang, t, setLang, langs } = useI18n();
-    const { theme, themes, setTheme } = useTheme();
-    const { navItems, siteName } = useNav('recordings');
+    const { lang, t } = useI18n();
+    useTheme();
+    const { siteName } = useNav('recordings');
     const { spName } = useSpeciesNames();
 
-    // ── Données ────────────────────────────────────────────────────
-    const allRecs           = ref([]);
-    const availableSpecies  = ref([]);   // [{name, sci, count}]
-    const loading           = ref(true);
-    const sortBy            = ref('conf');
-    const page              = ref(1);
-
-    // Debounced loadData — the confidence slider emits @input on every
-    // pixel of drag (via FilterConfidence component), which used to fire
-    // a SQL query per event. 250 ms catches a fast drag without making
-    // a deliberate single-step click feel sluggish.
-    let _loadTimer = null;
-    function loadDataDebounced() {
-      if (_loadTimer) clearTimeout(_loadTimer);
-      _loadTimer = setTimeout(() => { _loadTimer = null; loadData(); }, 250);
+    // Period and sort are kept in the address.
+    const url = new URLSearchParams(location.search);
+    const PERIODS = ['1d', '7d', '30d', '90d', '1y', 'all'];
+    const DATE = /^\d{4}-\d{2}-\d{2}$/;
+    const SORTS = ['quality', 'date', 'conf', 'n', 'species'];
+    const sortBy = ref(SORTS.includes(url.get('sort')) ? url.get('sort') : 'quality');
+    const fp = useFilterPeriod({ default: PERIODS.includes(url.get('p')) ? url.get('p') : '30d', buttons: PERIODS, onChange: () => load() });
+    if (DATE.test(url.get('from') || '') && DATE.test(url.get('to') || '')) {
+      fp.period.value = 'custom'; fp.dateFrom.value = url.get('from'); fp.dateTo.value = url.get('to');
     }
-
-    // ── Filtres (composables partagés) ────────────────────────────
-    const fp = useFilterPeriod({
-      default: '30d',
-      buttons: ['1d','7d','30d','90d','1y','all'],
-      onChange: () => loadData()
-    });
-    const fc = useFilterConfidence({
-      onChange: () => loadData()
-    });
-    const fs = useFilterSpecies({
-      source: availableSpecies,
-      spName,
-      onChange: () => { page.value = 1; }
+    const fc = useFilterConfidence({ onChange: () => load() });
+    const availableSpecies = ref([]);
+    const page = ref(1);
+    const fs = useFilterSpecies({ source: availableSpecies, spName, onChange: () => { page.value = 1; } });
+    watch([sortBy, () => fp.period.value, () => fp.dateFrom.value, () => fp.dateTo.value], () => {
+      const p = new URLSearchParams();
+      if (fp.period.value === 'custom') { p.set('from', fp.dateFrom.value); p.set('to', fp.dateTo.value); }
+      else if (fp.period.value !== '30d') p.set('p', fp.period.value);
+      if (sortBy.value !== 'quality') p.set('sort', sortBy.value);
+      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+      page.value = 1;
     });
 
-    // ── Audio ──────────────────────────────────────────────────────
-    const playingUid  = ref(null);
-    const progress    = ref(0);
-    let   _audio      = null;
-    let   _rafProg    = null;
-    let   _audioCtx   = null;
-    let   _sourceNode = null;
-    let   _gainNode   = null;
-    let   _hpNode     = null;
-    let   _lpNode     = null;
+    const filtersOpen = ref(false);
+    const confNote = computed(() => '≥ ' + Math.round(fc.confidence.value * 100) + ' %');
+    const periodLabel = computed(() => fp.period.value === 'custom'
+      ? `${fmtDate(fp.dateFrom.value)} – ${fmtDate(fp.dateTo.value)}`
+      : (fp.quickButtons.value.find(b => b.key === fp.period.value) || {}).label || '');
+    watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_recordings')}`; }, { immediate: true });
+    const nfCache = {};
+    const fmtN = v => (nfCache[lang.value] = nfCache[lang.value] || new Intl.NumberFormat(lang.value)).format(Number(v) || 0);
+    const fmtPct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }).format(Number(v) || 0);
 
-    // ── Spectrogramme ──────────────────────────────────────────────
-    const spectroUid      = ref(null);
-    const spectroLoading  = ref(null);
-    const spectroCanvases = {};
-    const activeUid       = ref(null);
-
-    // ── Clean audio ────────────────────────────────────────────────
-    const cleanState   = ref({});
-    const _pcmStore    = {};
-    const _cleanBlobs  = {};
-
-    // ── Audio filters ───────────────────────────────────────────────
-    const audioFilters = ref({});
-    // Same steps as the spectrogram modal and the Today player.
-    const gainOptions  = BIRDASH.SPECTRO_FILTER_STEPS.gain;
-    const hpOptions    = BIRDASH.SPECTRO_FILTER_STEPS.highpass;
-    const lpOptions    = BIRDASH.SPECTRO_FILTER_STEPS.lowpass;
-
-    // ── File info ───────────────────────────────────────────────────
-    const fileInfoUid  = ref(null);
-    const fileInfoData = ref({});
-
-    const filteredRecs = computed(() => {
-      let recs = allRecs.value;
-      if (fs.selectedSpecies.value.length)
-        recs = recs.filter(r => fs.selectedSpecies.value.includes(r.Com_Name));
-      // Tri
-      if (sortBy.value === 'conf')
-        recs = [...recs].sort((a,b) => b.conf - a.conf);
-      else if (sortBy.value === 'date')
-        recs = [...recs].sort((a,b) => (b.Date+b.Time).localeCompare(a.Date+a.Time));
-      else
-        recs = [...recs].sort((a,b) => a.Com_Name.localeCompare(b.Com_Name));
-      return recs;
-    });
-
-    const pagedRecs = computed(() => filteredRecs.value.slice(0, page.value * PAGE_SIZE));
-    const hasMore   = computed(() => pagedRecs.value.length < filteredRecs.value.length);
-
-    // ── Chargement ─────────────────────────────────────────────────
-    async function loadData() {
+    const loading = ref(true);
+    const rows = ref([]);
+    let _epoch = 0;
+    async function load() {
+      const epoch = ++_epoch;
       loading.value = true;
-      // Pre-load weather snapshots for the visible date range so each chip
-      // can resolve from the in-memory cache without N round-trips.
-      if (BIRDASH.loadWeatherRange && fp.dateFrom.value) {
-        BIRDASH.loadWeatherRange(fp.dateFrom.value, fp.dateTo.value || fp.dateFrom.value);
-      }
+      const from = fp.dateFrom.value || '1900-01-01', to = fp.dateTo.value || localDateStr(), c = fc.confidence.value;
+      if (BIRDASH.loadWeatherRange && fp.period.value !== 'all') BIRDASH.loadWeatherRange(from, to);
+      const f = "Confidence >= ? AND Date >= ? AND Date <= ? AND File_Name != ''";
+      const fd = "d.Confidence >= ? AND d.Date >= ? AND d.Date <= ? AND d.File_Name != ''";
       try {
-        // Build WHERE using shared helper + confidence & date from composables
-        const wc = buildWhereClause({
-          dateFrom: fp.dateFrom.value,
-          dateTo:   fp.dateTo.value,
-          confidence: fc.confidence.value,
-          extraWhere: ["File_Name != ''"],
-        });
-        const where = 'WHERE ' + wc.where;
-        const params = wc.params;
-
-        // Fetch one row per species (the best detection) + count, in a single
-        // aggregate query. SQLite's MAX() bare-column trick returns Date/Time/
-        // File_Name/Model from the row that has the max Confidence, so we get
-        // the "best recording" without dragging every detection over the wire
-        // (which used to blow past the server's 10 000-row safety limit).
-        const best = await birdQuery(
-          `SELECT Com_Name, Sci_Name,
-                  Date, Time, File_Name, Model,
-                  MAX(Confidence) AS Confidence,
-                  COUNT(*)        AS rec_count
-           FROM active_detections
-           ${where}
-           GROUP BY Com_Name
-           ORDER BY Com_Name ASC`,
-          params
-        );
-
-        // Enrichir
-        const enriched = best.map(r => ({
-          ...r,
-          uid:         r.Date + '_' + r.Com_Name,
-          conf:        parseFloat(r.Confidence) * 100,
-          imgUrl:      photoUrl(r.Sci_Name, 'large'),
-          durationStr: null,
-          // Pre-compute external links once per row (Wikipedia/iNat/eBird)
-          // — recomputing in the v-for ran the helper for every render of
-          // every card, churning new object refs and re-rendering the <a>s.
-          links:       buildSpeciesLinks(r.Com_Name, r.Sci_Name),
-        }));
-        // Charger les données dans allRecs
-        allRecs.value = enriched;
-
-        // Liste espèces pour le filtre — déjà groupée par Com_Name
-        availableSpecies.value = best
-          .map(r => ({ name: r.Com_Name, sci: r.Sci_Name, count: r.rec_count }))
-          .sort((a,b) => spName(a.name, a.sci).localeCompare(spName(b.name, b.sci)));
-
-      } catch(e) {
-        console.error('[recordings] load error', e);
-      }
-      loading.value = false;
-    }
-
-    // ── Filtres ────────────────────────────────────────────────────
-    function loadMore() { page.value++; }
-
-    // ── Lecture audio (Web Audio API avec filtres) ─────────────────
-    // Play epoch — incremented every time we start a new playback. The
-    // `ended` listener on the previous Audio element checks the epoch
-    // before calling stopAudio, so a stale onended from track A can't
-    // pause track B that the user just started.
-    let _playEpoch = 0;
-    function togglePlay(rec) {
-      if (playingUid.value === rec.uid) {
-        stopAudio(); return;
-      }
-      stopAudio();
-      const epoch = ++_playEpoch;
-      // Utiliser le blob clean si disponible et mode clean actif
-      const cs  = cleanState.value[rec.uid];
-      const url = (cs?.mode && _cleanBlobs[rec.uid])
-        ? _cleanBlobs[rec.uid]
-        : buildAudioUrl(rec.File_Name);
-      if (!url) return;
-
-      const audio = new Audio(url);
-      audio.crossOrigin = 'anonymous';
-      _audio = audio;
-      playingUid.value = rec.uid;
-      activeUid.value  = rec.uid;
-      progress.value   = 0;
-
-      // Ensure filter defaults exist
-      if (!audioFilters.value[rec.uid]) {
-        audioFilters.value = { ...audioFilters.value, [rec.uid]: { gain: 0, highpass: 0, lowpass: 0 } };
-      }
-
-      // Setup Web Audio API chain: source → highpass → lowpass → gain → destination
-      try {
-        _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        _sourceNode = _audioCtx.createMediaElementSource(audio);
-
-        _hpNode = _audioCtx.createBiquadFilter();
-        _hpNode.type = 'highpass';
-        _lpNode = _audioCtx.createBiquadFilter();
-        _lpNode.type = 'lowpass';
-        _gainNode = _audioCtx.createGain();
-
-        // Apply current filter values
-        const af = audioFilters.value[rec.uid];
-        applyFilterValues(af);
-
-        _sourceNode.connect(_hpNode);
-        _hpNode.connect(_lpNode);
-        _lpNode.connect(_gainNode);
-        _gainNode.connect(_audioCtx.destination);
-      } catch(e) {
-        console.warn('[audio] Web Audio API not available, playing without filters', e);
-        // Fallback: no filters
-        _audioCtx = null;
-      }
-
-      audio.play().catch(e => { console.warn('[audio]', e); stopAudio(); });
-
-      // Progression rAF
-      function updateProgress() {
-        if (!_audio || _audio.paused) return;
-        progress.value = _audio.duration
-          ? (_audio.currentTime / _audio.duration * 100) : 0;
-        _rafProg = requestAnimationFrame(updateProgress);
-      }
-      _rafProg = requestAnimationFrame(updateProgress);
-
-      audio.addEventListener('loadedmetadata', () => {
-        rec.durationStr = formatDuration(audio.duration);
-      });
-      audio.addEventListener('ended', () => {
-        // Only act on `ended` if this is still the current track.
-        if (epoch === _playEpoch) stopAudio();
-      });
-    }
-
-    function applyFilterValues(af) {
-      if (!af) return;
-      // Gain: convert dB to linear
-      if (_gainNode) {
-        _gainNode.gain.value = af.gain > 0 ? Math.pow(10, af.gain / 20) : 1;
-      }
-      // HighPass
-      if (_hpNode) {
-        if (af.highpass > 0) {
-          _hpNode.frequency.value = af.highpass;
-          _hpNode.Q.value = 0.707;
-        } else {
-          _hpNode.frequency.value = 1; // effectively off
-          _hpNode.Q.value = 0.001;
+        const res = await birdQuery(BEST_SQL(f, fd), [c, from, to, c, from, to, c, from, to, c]);
+        if (epoch !== _epoch) return;
+        rows.value = res;
+        availableSpecies.value = res.map(r => ({ name: r.Com_Name, sci: r.Sci_Name, count: r.n }))
+          .sort((a, b) => spName(a.name, a.sci).localeCompare(spName(b.name, b.sci), lang.value));
+        page.value = 1;
+        // The weather of the dates shown (the whole history would be too much).
+        if (BIRDASH.loadWeatherRange && fp.period.value === 'all' && res.length) {
+          const recent = res.map(r => r.Date).sort().slice(-60);
+          BIRDASH.loadWeatherRange(recent[0], recent[recent.length - 1]);
         }
+      } catch (e) {
+        console.error('[recordings]', e);
+        if (epoch === _epoch) rows.value = [];
       }
-      // LowPass
-      if (_lpNode) {
-        if (af.lowpass > 0) {
-          _lpNode.frequency.value = af.lowpass;
-          _lpNode.Q.value = 0.707;
-        } else {
-          _lpNode.frequency.value = 24000; // effectively off
-          _lpNode.Q.value = 0.001;
-        }
-      }
+      if (epoch === _epoch) loading.value = false;
     }
 
-    function setFilter(rec, key, value) {
-      const uid = rec.uid;
-      const current = audioFilters.value[uid] || { gain: 0, highpass: 0, lowpass: 0 };
-      const updated = { ...current, [key]: value };
-      audioFilters.value = { ...audioFilters.value, [uid]: updated };
-
-      // Apply in real-time if this rec is playing
-      if (playingUid.value === uid && _audioCtx) {
-        applyFilterValues(updated);
-      }
-    }
-
-    function stopAudio() {
-      if (_audio) { _audio.pause(); _audio = null; }
-      if (_rafProg) { cancelAnimationFrame(_rafProg); _rafProg = null; }
-      if (_audioCtx) {
-        try { _audioCtx.close(); } catch(e) { console.error(e); }
-        _audioCtx = null; _sourceNode = null; _gainNode = null; _hpNode = null; _lpNode = null;
-      }
-      playingUid.value = null;
-      progress.value   = 0;
-    }
-
-    function formatDuration(s) {
-      if (!isFinite(s)) return '';
-      const m = Math.floor(s/60), sec = Math.floor(s%60);
-      return `${m}:${sec.toString().padStart(2,'0')}`;
-    }
-
-    // ── Spectrogramme inline ───────────────────────────────────────
-    async function toggleSpectro(rec) {
-      if (spectroUid.value === rec.uid) {
-        spectroUid.value = null; return;
-      }
-      spectroUid.value     = rec.uid;
-      spectroLoading.value = rec.uid;
-      activeUid.value      = rec.uid;
-
-      await Vue.nextTick();
-
-      const canvas = spectroCanvases[rec.uid];
-      if (!canvas) { spectroLoading.value = null; return; }
-
-      const url = buildAudioUrl(rec.File_Name);
-      if (!url) { spectroLoading.value = null; return; }
-
-      // Initialiser l'état clean si absent
-      if (!cleanState.value[rec.uid]) {
-        cleanState.value = {
-          ...cleanState.value,
-          [rec.uid]: { mode: false, strength: 0.75, processing: false },
-        };
-      }
-      // Initialiser les filtres audio si absent
-      if (!audioFilters.value[rec.uid]) {
-        audioFilters.value = {
-          ...audioFilters.value,
-          [rec.uid]: { gain: 0, highpass: 0, lowpass: 0 },
-        };
-      }
-
-      try {
-        const { duration, pcm, sr } = await fetchAndDecodeAudio(url);
-        drawSpectrogramFromPcm(pcm, sr, canvas);
-        _pcmStore[rec.uid] = { pcm, sr };                          // stocker le PCM
-        if (!rec.durationStr) rec.durationStr = formatDuration(duration);
-      } catch(e) {
-        console.error('[spectro]', rec.File_Name, e.message);
-      }
-      spectroLoading.value = null;
-    }
-
-    // ── Clean audio par carte ──────────────────────────────────────
-    async function toggleClean(rec) {
-      const cs = cleanState.value[rec.uid];
-      if (!cs) return;
-      const pcmData = _pcmStore[rec.uid];
-      if (!pcmData) return;
-
-      const newMode = !cs.mode;
-      cleanState.value = { ...cleanState.value, [rec.uid]: { ...cs, mode: newMode, processing: true } };
-
-      // Arrêter lecture en cours si c'est cette carte
-      if (playingUid.value === rec.uid) stopAudio();
-
-      const canvas = spectroCanvases[rec.uid];
-
-      if (newMode) {
-        // Appliquer le clean
-        await new Promise(r => setTimeout(r, 20)); // cède le thread → spinner
-        try {
-          const cleaned = cleanAudioPipeline(pcmData.pcm, pcmData.sr, cs.strength);
-          if (canvas) {
-            // Redessiner spectrogramme nettoyé
-            drawCleanSpectro(cleaned, pcmData.sr, canvas);
-          }
-          // Créer blob WAV pour la lecture
-          if (_cleanBlobs[rec.uid]) URL.revokeObjectURL(_cleanBlobs[rec.uid]);
-          _cleanBlobs[rec.uid] = URL.createObjectURL(encodeWav(cleaned, pcmData.sr));
-        } catch(e) {
-          console.error('[clean]', e);
-          cleanState.value = { ...cleanState.value, [rec.uid]: { ...cs, mode: false, processing: false } };
-          return;
-        }
-      } else {
-        // Restaurer spectrogramme original
-        if (canvas && pcmData) drawCleanSpectro(pcmData.pcm, pcmData.sr, canvas);
-        if (_cleanBlobs[rec.uid]) { URL.revokeObjectURL(_cleanBlobs[rec.uid]); delete _cleanBlobs[rec.uid]; }
-      }
-
-      cleanState.value = { ...cleanState.value, [rec.uid]: { ...cs, mode: newMode, processing: false } };
-    }
-
-    async function reapplyClean(rec) {
-      const cs = cleanState.value[rec.uid];
-      if (!cs || !cs.mode) return;
-      const pcmData = _pcmStore[rec.uid];
-      if (!pcmData) return;
-
-      cleanState.value = { ...cleanState.value, [rec.uid]: { ...cs, processing: true } };
-      if (playingUid.value === rec.uid) stopAudio();
-
-      await new Promise(r => setTimeout(r, 20));
-      try {
-        const cleaned = cleanAudioPipeline(pcmData.pcm, pcmData.sr, cs.strength);
-        const canvas  = spectroCanvases[rec.uid];
-        if (canvas) drawCleanSpectro(cleaned, pcmData.sr, canvas);
-        if (_cleanBlobs[rec.uid]) URL.revokeObjectURL(_cleanBlobs[rec.uid]);
-        _cleanBlobs[rec.uid] = URL.createObjectURL(encodeWav(cleaned, pcmData.sr));
-      } catch(e) { console.error('[clean]', e); }
-
-      cleanState.value = { ...cleanState.value, [rec.uid]: { ...cs, processing: false } };
-    }
-
-    // Redessiner spectrogramme nettoyé
-    function drawCleanSpectro(pcm, sr, canvas) {
-      drawSpectrogramFromPcm(pcm, sr, canvas);
-    }
-
-    // ── File info ────────────────────────────────────────────────────
-    async function toggleFileInfo(rec) {
-      if (fileInfoUid.value === rec.uid) { fileInfoUid.value = null; return; }
-      fileInfoUid.value = rec.uid;
-      if (fileInfoData.value[rec.uid]) return; // already loaded
-
-      try {
-        const resp = await fetch(`${BIRD_CONFIG.apiUrl}/audio-info?file=${encodeURIComponent(rec.File_Name)}`);
-        if (resp.ok) {
-          const data = await resp.json();
-          fileInfoData.value = { ...fileInfoData.value, [rec.uid]: data };
-        }
-      } catch(e) {
-        console.warn('[file-info]', e);
-      }
-    }
-
-    function fmtSize(bytes) {
-      if (!bytes) return '—';
-      if (bytes < 1024) return bytes + ' B';
-      if (bytes < 1048576) return (bytes/1024).toFixed(2) + ' KB';
-      return (bytes/1048576).toFixed(2) + ' MB';
-    }
-
-    // Templates helpers (évite les regex literals dans les bindings Vue)
-    function dlUrl(rec) {
-      const cs = cleanState.value[rec.uid];
-      return (cs && cs.mode && _cleanBlobs[rec.uid])
-        ? _cleanBlobs[rec.uid]
-        : buildAudioUrl(rec.File_Name);
-    }
-    function dlName(rec) {
-      const cs  = cleanState.value[rec.uid];
-      const ext = (cs && cs.mode && _cleanBlobs[rec.uid]) ? '.wav' : '.mp3';
-      return (rec.Com_Name + '_' + rec.Date + ext).replace(/[^a-zA-Z0-9._-]/g, '_');
-    }
-
-    watch([sortBy], () => { page.value = 1; });
-
-    // ── Keyboard shortcuts ──────────────────────────────────────────
-    function _onKeydown(e) {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        const recs = pagedRecs.value;
-        if (!recs.length) return;
-        const active = recs.find(r => r.uid === activeUid.value) || recs[0];
-        togglePlay(active);
-      }
-    }
-
-    // ── Lifecycle ──────────────────────────────────────────────────
-    onMounted(() => { document.addEventListener('keydown', _onKeydown); loadData(); });
-    onUnmounted(() => {
-      document.removeEventListener('keydown', _onKeydown);
-      stopAudio();
-      if (_loadTimer) { clearTimeout(_loadTimer); _loadTimer = null; }
-      Object.values(_cleanBlobs).forEach(u => URL.revokeObjectURL(u));
+    const filtered = computed(() => {
+      const sel = fs.selectedSpecies.value;
+      const list = sel.length ? rows.value.filter(r => sel.includes(r.Com_Name)) : rows.value.slice();
+      const by = {
+        quality: (a, b) => b.ok - a.ok || b.agree - a.agree || b.Confidence - a.Confidence || (b.Date + b.Time).localeCompare(a.Date + a.Time),
+        date:    (a, b) => (b.Date + b.Time).localeCompare(a.Date + a.Time),
+        conf:    (a, b) => b.Confidence - a.Confidence,
+        n:       (a, b) => b.n - a.n,
+        species: (a, b) => spName(a.Com_Name, a.Sci_Name).localeCompare(spName(b.Com_Name, b.Sci_Name), lang.value),
+      }[sortBy.value];
+      return list.sort(by);
     });
+    const paged = computed(() => filtered.value.slice(0, page.value * PAGE_SIZE));
+    const hasMore = computed(() => paged.value.length < filtered.value.length);
 
-    // The detailed view starts with the listening settings of this player.
-    function openSpectroModal(rec) {
-      const f = audioFilters.value[rec.uid] || {};
-      const c = cleanState.value[rec.uid] || {};
-      BIRDASH.openSpectroModal({
-        fileName: rec.File_Name,
-        speciesName: rec.Com_Name,
-        sciName: rec.Sci_Name,
-        confidence: rec.conf != null ? rec.conf / 100 : rec.Confidence,
-        date: rec.Date,
-        time: rec.Time,
-        initial: {
-          filters: { gain: f.gain || 0, highpass: f.highpass || 0, lowpass: f.lowpass || 0 },
-          clean: c.mode ? 'quick' : 'off',
-          cleanStrength: c.strength ?? 0.75,
-        },
-      });
+    // ── Quick listening in the card; the detailed view is the site's
+    // shared spectrogram player.
+    const playingSci = ref('');
+    const activeSci = ref('');
+    const progress = ref(0);
+    const durations = ref({});
+    let _audio = null, _raf = null;
+    function stop() {
+      if (_audio) { _audio.pause(); _audio.src = ''; _audio = null; }
+      if (_raf) cancelAnimationFrame(_raf);
+      _raf = null; playingSci.value = ''; progress.value = 0;
     }
+    function togglePlay(r) {
+      if (playingSci.value === r.Sci_Name) { stop(); return; }
+      stop();
+      const src = buildAudioUrl(r.File_Name);
+      if (!src) return;
+      const audio = new Audio(src);
+      _audio = audio;
+      playingSci.value = activeSci.value = r.Sci_Name;
+      audio.addEventListener('loadedmetadata', () => {
+        const s = Math.round(audio.duration || 0);
+        durations.value = { ...durations.value, [r.Sci_Name]: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
+      });
+      audio.addEventListener('ended', () => { if (_audio === audio) stop(); });
+      audio.play().catch(e => { console.warn('[recordings] play', e); if (_audio === audio) stop(); });
+      const tick = () => {
+        if (_audio !== audio) return;
+        progress.value = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
+        _raf = requestAnimationFrame(tick);
+      };
+      _raf = requestAnimationFrame(tick);
+    }
+    function openSpectro(r) {
+      stop();
+      activeSci.value = r.Sci_Name;
+      BIRDASH.openSpectroModal({ fileName: r.File_Name, speciesName: spName(r.Com_Name, r.Sci_Name), sciName: r.Sci_Name,
+        confidence: r.Confidence, date: r.Date, time: r.Time });
+    }
+    // Space plays or stops the card last played (or the first one).
+    function onKey(e) {
+      const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+      if (['input', 'textarea', 'select', 'button', 'a'].includes(tag) || e.code !== 'Space') return;
+      if (document.querySelector('.spectro-modal-overlay, [class*=spectro-modal]')) return;
+      const list = paged.value;
+      if (!list.length) return;
+      e.preventDefault();
+      togglePlay(list.find(r => r.Sci_Name === activeSci.value) || list[0]);
+    }
+    onMounted(() => { document.addEventListener('keydown', onKey); load(); });
+    onUnmounted(() => { document.removeEventListener('keydown', onKey); stop(); });
 
-    const viewTab = ref('library');
+    const speciesHref = r => 'species.html?species=' + encodeURIComponent(r.Com_Name);
+    const dlName = r => `${r.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${r.Date}_${r.Time.replace(/:/g, '')}.mp3`;
 
-    // "Best" view — best recording per species. The SQL upstream already
-    // does GROUP BY Com_Name + MAX(Confidence) so allRecs has exactly one
-    // row per species (the best). This computed sorts by confidence so
-    // the most-convincing species lead. The previous version pretended
-    // to group "top 3 detections per species" but allRecs never had more
-    // than one row per species — slice(0,3) was a no-op. Realigned to
-    // what the data actually represents.
-    const bestBySpecies = computed(() =>
-      filteredRecs.value
-        .slice()
-        .sort((a, b) => b.Confidence - a.Confidence)
-        .map(r => ({
-          name: r.Com_Name,
-          sci:  r.Sci_Name,
-          imgUrl: r.imgUrl,
-          best: r,
-        }))
-    );
-
-    return {
-      lang, t, spName, viewTab, bestBySpecies,
-      // Filter composables (exposed as objects for template)
-      fp, fc, fs,
-      allRecs, availableSpecies,
-      filteredRecs, pagedRecs, hasMore, loading,
-      sortBy, page, PAGE_SIZE,
-      playingUid, progress, activeUid,
-      spectroUid, spectroLoading, spectroCanvases,
-      cleanState, _cleanBlobs,
-      audioFilters, gainOptions, hpOptions, lpOptions,
-      fileInfoUid, fileInfoData,
-      dlUrl, dlName,
-      loadData, loadMore, togglePlay, toggleClean, reapplyClean,
-      toggleSpectro, buildSpeciesLinks,
-      setFilter, toggleFileInfo, fmtSize, shortModel,
-      openSpectroModal,
-    };
+    return { t, spName, fmtDate, fmtN, fmtPct, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
+             filtersOpen, confNote, periodLabel, sortBy, loading, filtered, paged, hasMore, page,
+             playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };
   }
 });
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
