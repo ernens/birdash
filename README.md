@@ -27,7 +27,7 @@ Modern bird detection dashboard and engine for Raspberry Pi 5. Standalone dual-m
     <td align="center"><sub><b>Overview</b><br>KPIs &amp; bird of the day</sub></td>
     <td align="center"><sub><b>Today</b><br>live detections + filters</sub></td>
     <td align="center"><sub><b>Spectrogram</b><br>full-screen + weather chip</sub></td>
-    <td align="center"><sub><b>Weather</b><br>leaderboards · heatmap · search</sub></td>
+    <td align="center"><sub><b>Weather</b><br>effects · species · search</sub></td>
     <td align="center"><sub><b>Species</b><br>history + weather profile</sub></td>
     <td align="center"><sub><b>Recordings</b><br>best per species</sub></td>
     <td align="center"><sub><b>Review</b><br>auto-flagged, by group or one by one</sub></td>
@@ -190,7 +190,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Recordings** — unified audio library with two tabs: "Library" (all recordings, sortable/filterable) and "Best" (top recordings grouped by species)
 
 **Indicators**
-- <img src="docs/icons/cloud-sun.svg" width="16" align="top" alt=""> **Weather** — Open-Meteo correlation analysis (Pearson r), tomorrow's forecast, plus full ornithological analytics: 4 leaderboards (cold tolerance · storm singers · heavy rain · strong wind), species × temperature heatmap (top 30, -15…+35 °C bins), and a live custom-search card with 6 filterable dimensions (temp, precip, wind, hour-of-day, date range, conditions) — answers "which species are still active when it's freezing?" in one click. URL-shareable filters and CSV export
+- <img src="docs/icons/cloud-sun.svg" width="16" align="top" alt=""> **Weather** — Open-Meteo weather compared like with like: each hour of frost, heat, rain, wind or fog against the other hours of the same month at the same time of day, for the station (rain and wind cover the songs) and for each species (heard more or less than usual), species × temperature at the same season, today hour by hour and tomorrow's rain and wind with their measured effect, and a custom search (temperature, rain, wind, hour, dates, conditions) with the ratio to the usual, URL-shareable and exported as CSV
 - <img src="docs/icons/thermometer.svg" width="16" align="top" alt=""> **Per-detection weather context** — every detection is tagged with hourly weather snapshot (temp, humidity, wind, precip, cloud, pressure, WMO code) via background `weather-watcher` polling Open-Meteo. Compact weather chips appear on `today`, `overview`, `recordings`, `rarities`, `review`, `favorites`, and inside the spectrogram modal. Per-species "Weather profile" panel on `species.html` shows the species' typical conditions (avg temp, range, % during precip) plus distribution histograms. Backfilled to the oldest detection in the DB via Open-Meteo's free archive API (no key required)
 - <img src="docs/icons/trending-up.svg" width="16" align="top" alt=""> **Statistics** — activity per day recorded with the detector changes and outages marked, year by year, species rising and falling by presence, species per month against other years, year lists, rankings and records; integrated **Models** tab for dual-model comparison (daily chart, confidence per model, exclusive species, overlap analysis)
 - <img src="docs/icons/microscope.svg" width="16" align="top" alt=""> Advanced analyses (polar charts, heatmaps, time series, narrative)

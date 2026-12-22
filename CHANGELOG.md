@@ -2,6 +2,26 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.101.0] — 2026-12-22
+
+### Fixed — weather
+
+- « Expected activity x % » for tomorrow came from a formula without basis (correlation × temperature gap × 5): gone.
+- The 30-day correlation was shown from |r| ≥ 0.2 (significant only from 0.36 with 30 days) and its « best conditions » were the mean of the busiest days.
+- « Cold tolerance », « heavy rain », « strong wind » ranked raw detections: always the commonest species. « Storm singers » stayed empty (no storm hour in three years).
+- Species × temperature showed the last 30 days with fixed −15…35 °C columns (6 of 10 empty): the climate of the month, not a preference.
+- Today's « 4 °C » was the mean of the forecast minimum and maximum, and the rain included the hours still to come.
+- Labels: « < 0°C » for ≤ 0 °C, metric units even in imperial, French words in the search in every language; no feedback when copying the link.
+
+### Changed — weather
+
+- Effect of the weather on the station: each hour of frost, heat, rain (≥ 1 mm/h), strong wind (≥ 30 km/h), fog or storm against the other hours of the same month at the same time of day (Bird: rain −37 %, wind −44 %, frost as usual), with the note that rain and wind cover the songs.
+- Species heard more or less than usual in each condition (hours heard against hours expected, at least 10 expected).
+- Species × temperature over the whole history at the same season, only temperatures met for at least 50 hours, blue less and orange more than usual, the station on the first row.
+- Today: temperature now with minimum and maximum, rain so far and to come, wind now and maximum. Tomorrow: rain hours and strong wind hours with their measured effect.
+- Search over the whole history by default, with the hours matched and, per species, the ratio to the usual; temperatures and winds in the reader's units; « link copied ».
+- `GET /api/weather/effects`, `GET /api/weather/search`; the weather service also gives today and tomorrow hour by hour.
+
 ## [1.100.0] — 2026-12-22
 
 ### Fixed — phenology

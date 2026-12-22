@@ -494,17 +494,13 @@ suivantes :
   - CTAs « Voir les espèces à surveiller » / « Voir la timeline » (`qa-pilot-cta`) → `quality-cta` `:data-target`
 - **API au boot** : `GET /api/quality?days=30`, shell standard, `POST /api/query`.
 
-### 6.16 `weather.html` — Météo & Oiseaux
+### 6.16 `weather.html` — Météo & Oiseaux (1.101.0)
 
-- **Title** : `Heinsch, Belgium — Météo & Oiseaux`
+- **Title** : `<station> — Météo & Oiseaux`
 - **H1** : `Météo & Oiseaux`
-- **Interactive** : 118 / 53 / 0 / 10
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Presets « Grand froid », « Pluie soutenue », « Aube dégagée », « Pluie/Orage », « Réinitialiser » (`ws-preset`) → `weather-preset` `:data-preset`
-  - Inputs température / vent / précip (`<input>` sans label visible) → `weather-{temp|wind|precip}-min/max`
-  - Toggle on/off → `weather-toggle`
-- **API au boot** : `GET /api/weather?days=30`, `GET /api/weather/match-summary`, `GET /api/weather/species-by-condition` (×4 ; codes climatiques, précip, temp, vent), `GET /api/weather/species-heatmap?top=30`, shell standard, `POST /api/query`.
+- **Testids spécifiques** : `wx-today`, `wx-forecast`, `wx-effects`, `wx-effect` (`data-cond` = `frost|heat|rain|wind|fog|storm`, `data-ratio`), `wx-species`, `wx-lb` (`data-cond`), `wx-temp`, `wx-search`, `wx-search-summary`.
+- **Adresse** : `?temp_min=&temp_max=&precip_min=&precip_max=&wind_min=&wind_max=&hour_min=&hour_max=&date_from=&date_to=&codes=` (unités de l'API : °C, mm/h, km/h ; la page convertit en °F et mph si besoin).
+- **API au boot** : `GET /api/weather?days=30` (journalier sur 30 jours, horaire aujourd'hui et demain), `POST /api/query` (détections par jour), `GET /api/weather/effects?conf=` (effets à saison et heure égales, espèces, espèce × température), `GET /api/weather/search?…&conf=` (recherche), shell standard.
 
 ### 6.17 `stats.html` — Statistiques (1.99.0)
 

@@ -66,6 +66,8 @@ const ENDPOINTS = [
   '/api/seasons/report',
   '/api/trends',
   '/api/phenology?sci=Turdus%20merula',
+  '/api/weather/effects',
+  '/api/weather/search?temp_max=0',
   '/api/model-comparison',
   // Cockpit / quality
   '/api/quality',

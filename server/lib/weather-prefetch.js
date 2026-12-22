@@ -44,6 +44,14 @@ function fetchJson(url) {
   });
 }
 
+function trimHourly(h) {
+  if (!h || !Array.isArray(h.time)) return {};
+  const keep = Math.min(48, h.time.length), from = h.time.length - keep;
+  const out = {};
+  for (const k of Object.keys(h)) if (Array.isArray(h[k])) out[k] = h[k].slice(from);
+  return out;
+}
+
 async function refresh(days) {
   if (_inFlight) return _inFlight;
   const window = days || DEFAULT_DAYS;
@@ -54,13 +62,16 @@ async function refresh(days) {
       const lon = conf.LONGITUDE || conf.LON || '4.35';
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}` +
         `&longitude=${lon}&daily=temperature_2m_max,temperature_2m_min,` +
-        `precipitation_sum,windspeed_10m_max&past_days=${window}` +
-        `&forecast_days=2&timezone=auto`;
+        `precipitation_sum,windspeed_10m_max&hourly=temperature_2m,precipitation,windspeed_10m` +
+        `&past_days=${window}&forecast_days=2&timezone=auto`;
       const data = await fetchJson(url);
       if (data.error) throw new Error(data.reason || data.error);
       const result = {
         daily: data.daily || {},
         daily_units: data.daily_units || {},
+        // Today and tomorrow hour by hour (the last 48 hours of the answer),
+        // for the weather page's figures of the day and its forecast.
+        hourly: trimHourly(data.hourly),
         latitude: data.latitude,
         longitude: data.longitude,
         timezone: data.timezone,
@@ -105,4 +116,4 @@ function stop() {
   if (_timer) { clearInterval(_timer); _timer = null; }
 }
 
-module.exports = { start, stop, refresh, read, CACHE_PATH, DEFAULT_DAYS };
+module.exports = { start, stop, refresh, read, CACHE_PATH, DEFAULT_DAYS, _trimHourly: trimHourly };

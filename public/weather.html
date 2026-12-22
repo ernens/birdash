@@ -22,256 +22,215 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .wx-sub { font-size: .72rem; color: var(--text-muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
+    .wx-fc { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; align-items: baseline; }
+    .wx-fc-main { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .wx-fc-item { color: var(--text-muted); font-size: .85rem; }
+    .wx-fc-note { margin-top: .55rem; font-size: .84rem; color: var(--text-main); line-height: 1.5; }
+    .wx-fc-note .bird-icon { vertical-align: -2px; margin-right: .3rem; color: var(--text-muted); }
+    .wx-hint { font-size: .78rem; color: var(--text-muted); margin: -.2rem 0 .8rem; line-height: 1.5; }
+    /* Station effect */
+    .wx-eff { display: flex; flex-direction: column; gap: .45rem; font-size: .84rem; }
+    .wx-eff-row { display: grid; grid-template-columns: minmax(9rem, 13rem) 4.5rem minmax(0, 1fr) 8.6rem; grid-template-areas: "name hours bar pct"; gap: .3rem .8rem; align-items: center; }
+    .wx-eff-name { grid-area: name; display: flex; align-items: center; gap: .4rem; }
+    .wx-eff-name small { color: var(--text-muted); font-size: .72rem; }
+    .wx-eff-h { grid-area: hours; color: var(--text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; text-align: right; }
+    .wx-eff-bar { grid-area: bar; position: relative; height: 10px; background: var(--bg-deep); border-radius: 5px; }
+    .wx-eff-bar::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); opacity: .5; }
+    .wx-eff-fill { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+    .wx-eff-pct { grid-area: pct; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
+    .wx-less { color: #6fa8dc; } .wx-more { color: #e0915a; }
+    @media (max-width: 620px) {
+      .wx-eff-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pct" "bar bar"; }
+      .wx-eff-h { display: none; }
+    }
+    /* Species by condition */
+    .wx-lb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; }
+    .wx-lb-sec { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: .35rem 0 .15rem; display: flex; align-items: center; gap: .25rem; }
+    .weather-lb-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .wx-ratio { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .74rem; }
+    .wx-hrs { font-variant-numeric: tabular-nums; font-size: .68rem; color: var(--text-muted); min-width: 4.8rem; text-align: right; }
+    .wx-none { font-size: .74rem; color: var(--text-muted); padding: .2rem 0 .3rem; }
+    /* Species × temperature */
+    .weather-heatmap td.hm-cell { font-size: .68rem; }
+    .weather-heatmap tr.hm-station td { font-weight: 600; border-bottom: 2px solid var(--border); }
+    .wx-legend { display: flex; align-items: center; gap: .5rem; font-size: .72rem; color: var(--text-muted); margin-top: .5rem; flex-wrap: wrap; }
+    .wx-legend i { display: inline-block; width: 1.4rem; height: .7rem; border-radius: 2px; }
+    /* Search */
+    .ws-result-row { grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; }
+    .ws-ratio { font-variant-numeric: tabular-nums; font-size: .78rem; text-align: right; font-weight: 600; }
+    .ws-head { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; gap: .75rem; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); padding: 0 .4rem .2rem; }
+    .ws-head span:nth-child(n+4) { text-align: right; }
+    @media (max-width: 640px) { .ws-result-row, .ws-head { grid-template-columns: 1.4rem minmax(0, 1fr) 4rem 3.6rem; } .ws-sci, .ws-conf, .ws-head span:nth-child(3), .ws-head span:nth-child(6) { display: none; } }
+    .ws-copied { font-size: .74rem; color: var(--accent); align-self: center; }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="weather" :title="t('nav_weather')">
 
-    <!-- Today + Tomorrow KPIs -->
-    <div class="kpi-strip" v-if="todayWeather">
+    <!-- Today -->
+    <div class="kpi-strip" v-if="now" data-testid="wx-today">
       <div class="kpi-card">
-        <div class="kpi-value">{{fmtTemp(todayWeather.temp)}}</div>
-        <div class="kpi-label">{{t('temperature')}}</div>
+        <div class="kpi-value">{{fmtTemp(now.temp)}}</div>
+        <div class="kpi-label">{{t(now.hourly ? 'wx_temp_now' : 'temperature')}}</div>
+        <div class="wx-sub" v-if="now.min != null">{{t('wx_min_max', {min: fmtTemp(now.min), max: fmtTemp(now.max)})}}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value blue">{{todayWeather.precip}} mm</div>
-        <div class="kpi-label">{{t('precipitation')}}</div>
+        <div class="kpi-value blue">{{fmtNum(now.rainSoFar, 1)}} mm</div>
+        <div class="kpi-label">{{t(now.hourly ? 'wx_rain_so_far' : 'precipitation')}}</div>
+        <div class="wx-sub" v-if="now.hourly">{{t('wx_rain_to_come', {mm: fmtNum(now.rainToCome, 1)})}}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value">{{fmtWind(todayWeather.wind)}}</div>
-        <div class="kpi-label">{{t('wind')}}</div>
+        <div class="kpi-value">{{fmtWind(now.wind)}}</div>
+        <div class="kpi-label">{{t(now.hourly ? 'wx_wind_now' : 'wind')}}</div>
+        <div class="wx-sub" v-if="now.windMax != null">{{t('wx_wind_max', {v: fmtWind(now.windMax)})}}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value" :style="{color: todayWeather.detToday > 0 ? 'var(--accent)' : 'var(--text-muted)'}">{{todayWeather.detToday}}</div>
+        <div class="kpi-value" :style="{color: now.detToday > 0 ? 'var(--accent)' : 'var(--text-muted)'}">{{fmtNum(now.detToday)}}</div>
         <div class="kpi-label">{{t('detections')}} {{t('today_label')}}<span class="conf-note">{{confNote}}</span></div>
       </div>
     </div>
 
-    <!-- Tomorrow forecast -->
-    <div class="card" v-if="forecast">
+    <!-- Tomorrow -->
+    <div class="card" v-if="forecast" data-testid="wx-forecast">
       <div class="card-title">{{t('weather_forecast')}}</div>
-      <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
-        <div>
-          <span style="font-size:1.4rem;font-weight:700;">{{fmtTemp(forecast.temp)}}</span>
-          <span style="margin-left:.5rem;color:var(--text-muted);">{{forecast.precip}} mm</span>
-          <span style="margin-left:.5rem;color:var(--text-muted);">{{fmtWind(forecast.wind)}}</span>
-        </div>
-        <div style="font-size:.85rem;" :style="{color: forecast.trend > 0 ? '#5a9e3a' : forecast.trend < -15 ? '#e53e3e' : 'var(--text-muted)'}">
-          {{forecast.trend > 0 ? '↑' : '↓'}} {{t('weather_trend', {pct: Math.abs(forecast.trend)})}}
-        </div>
+      <div class="wx-fc">
+        <span class="wx-fc-main">{{fmtTemp(forecast.min)}} → {{fmtTemp(forecast.max)}}</span>
+        <span class="wx-fc-item">{{t('wx_fc_rain', {mm: fmtNum(forecast.rain, 1)})}}</span>
+        <span class="wx-fc-item" v-if="forecast.rainHours != null">{{t('wx_fc_rain_hours', {n: forecast.rainHours})}}</span>
+        <span class="wx-fc-item">{{t('wx_fc_wind', {v: fmtWind(forecast.windMax)})}}</span>
       </div>
+      <div class="wx-fc-note" v-for="n in forecastNotes" :key="n"><bird-icon name="info" :size="13"></bird-icon>{{n}}</div>
     </div>
 
-    <!-- 30-day chart — activity × weather time series -->
+    <!-- 30 days -->
     <div class="card">
       <div class="card-title" :title="t('activity_tooltip')">{{t('weather_activity')}}</div>
-      <!-- Canvas stays mounted via v-show so Chart.js doesn't lose its
-           ref on every filter change (the previous v-if pattern caused a
-           destroy → DOM rebuild → re-mount flicker, ~150 ms each). The
-           overlay (spinner / error) is absolutely positioned, so the
-           reserved 320 px height stays stable across all three states. -->
       <div class="chart-wrap chart-wrap-tall" style="position:relative;">
         <canvas ref="canvasWeather" v-show="!loading && !error"></canvas>
         <div v-show="loading" class="spinner chart-state-overlay"><div></div><div></div><div></div></div>
         <div v-show="error" class="error-msg chart-state-overlay">{{error}}</div>
       </div>
-      <!-- Correlation — shown only when at least one r crosses the |0.2|
-           significance floor. With 30 days of data this is rare, so we
-           hide the whole block rather than surface an "no significant
-           correlation" placeholder. -->
-      <div v-if="corr && corrHasSignal" style="margin-top:.75rem;padding:.5rem;background:var(--bg-deep);border-radius:var(--radius);font-size:.82rem;">
-        <div style="font-weight:600;margin-bottom:.4rem;">{{t('weather_correlation')}}</div>
-        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;">
-          <span v-if="Math.abs(corr.temp) >= 0.2"><bird-icon name="thermometer" :size="14" ></bird-icon> {{t('temperature')}} : <strong :style="{color: corr.temp > 0.3 ? '#5a9e3a' : corr.temp < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.temp.toFixed(2)}}</strong></span>
-          <span v-if="Math.abs(corr.precip) >= 0.2"><bird-icon name="cloud-rain" :size="14" ></bird-icon> {{t('precipitation')}} : <strong :style="{color: corr.precip > 0.3 ? '#5a9e3a' : corr.precip < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.precip.toFixed(2)}}</strong></span>
-          <span v-if="Math.abs(corr.wind) >= 0.2"><bird-icon name="wind" :size="14" ></bird-icon> {{t('wind')}} : <strong :style="{color: corr.wind > 0.3 ? '#5a9e3a' : corr.wind < -0.3 ? '#e53e3e' : 'var(--text-muted)'}">r = {{corr.wind.toFixed(2)}}</strong></span>
-        </div>
-        <div v-if="corr.bestConditions" style="margin-top:.4rem;color:var(--text-muted);">
-          {{corr.bestConditions}}
-        </div>
-        <div style="margin-top:.35rem;font-size:.72rem;opacity:.5;">
-          {{t('weather_corr_caveat')}}
-        </div>
-      </div>
     </div>
 
-    <!-- ── Phase C analytics: activity × weather conditions ───────────── -->
-    <div class="card" style="margin-top:1rem;">
-      <div class="card-title">{{t('weather_analytics_title')}}</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.75rem;">
-        <div v-for="lb in leaderboards" :key="lb.key" class="weather-lb">
+    <!-- Station effect, like with like -->
+    <div class="card" style="margin-top:1rem;" data-testid="wx-effects">
+      <div class="card-title">{{t('wx_effect_title')}}</div>
+      <div class="wx-hint">{{t('wx_effect_hint', {n: fmtNum(eff ? eff.hours : 0), from: eff && eff.from ? fmtDate(eff.from) : '…'})}}</div>
+      <div v-if="!eff" class="hint-empty" style="padding:1rem;"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
+      <div v-else class="wx-eff">
+        <div v-for="c in shownConditions" :key="c.key" class="wx-eff-row">
+          <span class="wx-eff-name"><bird-icon :name="COND[c.key].icon" :size="14"></bird-icon>{{t('wx_cond_'+c.key)}} <small>{{condLabel(c.key)}}</small></span>
+          <span class="wx-eff-h">{{t('wx_hours', {n: fmtNum(c.hours)})}}</span>
+          <span class="wx-eff-bar"><span class="wx-eff-fill" :style="effBar(c.station.ratio)"></span></span>
+          <span class="wx-eff-pct" :class="effClass(c.station.ratio)" data-testid="wx-effect" :data-cond="c.key" :data-ratio="c.station.ratio">{{effText(c.station.ratio)}}</span>
+        </div>
+      </div>
+      <div class="wx-hint" style="margin:.8rem 0 0;" v-if="eff">{{t('wx_effect_note')}}</div>
+    </div>
+
+    <!-- Species more or less heard than usual -->
+    <div class="card" style="margin-top:1rem;" v-if="eff" data-testid="wx-species">
+      <div class="card-title">{{t('wx_species_title')}}</div>
+      <div class="wx-hint">{{t('wx_species_hint')}}</div>
+      <div class="wx-lb-grid">
+        <div v-for="c in shownConditions" :key="c.key" class="weather-lb" data-testid="wx-lb" :data-cond="c.key">
           <div class="weather-lb-title">
-            <bird-icon :name="lb.icon" :size="14"></bird-icon>
-            {{t(lb.title)}}
-            <span class="weather-lb-cond">{{lb.label}}</span>
+            <bird-icon :name="COND[c.key].icon" :size="14"></bird-icon>{{t('wx_cond_'+c.key)}}
+            <span class="weather-lb-cond">{{condLabel(c.key)}}</span>
           </div>
-          <div v-if="lb.loading" class="hint-empty" style="padding:1rem;">
-            <span class="spinner-inline"><i></i><i></i><i></i></span>
-          </div>
-          <div v-else-if="!lb.rows.length" class="hint-empty" style="padding:1rem;font-size:.75rem;">{{t('weather_no_match')}}</div>
-          <ol v-else class="weather-lb-list">
-            <li v-for="(sp, i) in lb.rows" :key="sp.sci_name"
-                style="cursor:pointer;" @click="navigateTo('species.html',{species:sp.com_name})">
-              <span class="weather-lb-rank">{{i + 1}}</span>
-              <span class="weather-lb-name">{{spName(sp.com_name, sp.sci_name)}}</span>
-              <span class="weather-lb-count">{{sp.detections}}</span>
-            </li>
-          </ol>
+          <template v-for="side in ['more','less']" :key="side">
+            <div class="wx-lb-sec" :class="side==='more' ? 'wx-more' : 'wx-less'"><bird-icon :name="side==='more' ? 'arrow-up' : 'arrow-down'" :size="11"></bird-icon>{{t('wx_'+side)}}</div>
+            <div v-if="!c[side].length" class="wx-none">{{t('wx_none_'+side)}}</div>
+            <ol v-else class="weather-lb-list">
+              <li v-for="sp in c[side].slice(0,5)" :key="sp.sci" style="cursor:pointer;" @click="goSpecies(sp.com)" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">
+                <span class="weather-lb-name">{{spName(sp.com, sp.sci)}}</span>
+                <span class="wx-hrs">{{t('wx_heard_short', {h: sp.heard, e: fmtNum(sp.expected, 0)})}}</span>
+                <span class="wx-ratio" :class="side==='more' ? 'wx-more' : 'wx-less'">×{{fmtNum(sp.ratio, 2)}}</span>
+              </li>
+            </ol>
+          </template>
         </div>
       </div>
     </div>
 
-    <!-- Heatmap species × temperature — grouped with the leaderboards
-         above, both are "reading" analytics before the interactive tool. -->
-    <div class="card" style="margin-top:1rem;">
-      <div class="card-title">{{t('weather_heatmap_title')}}</div>
-      <div v-if="heatmap.loading" class="hint-empty" style="padding:2rem;">
-        <span class="spinner-inline"><i></i><i></i><i></i></span>
-      </div>
-      <div v-else-if="!heatmap.species.length" class="hint-empty" style="padding:2rem;">{{t('no_data')}}</div>
+    <!-- Species × temperature -->
+    <div class="card" style="margin-top:1rem;" data-testid="wx-temp">
+      <div class="card-title">{{t('wx_temp_title')}}</div>
+      <div class="wx-hint">{{t('wx_temp_hint')}}</div>
+      <div v-if="!eff" class="hint-empty" style="padding:2rem;"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
+      <div v-else-if="!eff.temperature.species.length" class="hint-empty" style="padding:2rem;">{{t('no_data')}}</div>
       <div v-else class="weather-heatmap-wrap">
         <table class="weather-heatmap">
           <thead>
             <tr>
               <th class="hm-sp"></th>
-              <th v-for="b in heatmap.bins" :key="b.idx" class="hm-h">{{b.lo}}…{{b.hi}}°</th>
-              <th class="hm-tot">Σ</th>
+              <th v-for="b in eff.temperature.bins" :key="b.lo" class="hm-h" :title="t('wx_hours', {n: fmtNum(b.hours)})">{{binLabel(b)}}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="sp in heatmap.species" :key="sp.sci_name">
-              <td class="hm-sp" style="cursor:pointer;" @click="navigateTo('species.html',{species:sp.com_name})">
-                {{spName(sp.com_name, sp.sci_name)}}
-              </td>
-              <td v-for="(c, i) in sp.counts" :key="i" class="hm-cell"
-                  :style="{background: heatColor(c, sp.maxC), color: c > sp.maxC * 0.6 ? '#fff' : 'inherit'}"
-                  :title="sp.com_name + ' · ' + heatmap.bins[i].lo + '…' + heatmap.bins[i].hi + '°C: ' + c + ' det.'">
-                {{c || ''}}
-              </td>
-              <td class="hm-tot">{{sp.total}}</td>
+            <tr class="hm-station">
+              <td class="hm-sp">{{t('wx_whole_station')}}</td>
+              <td v-for="b in eff.temperature.bins" :key="'s'+b.lo" class="hm-cell" :style="ratioCell(b.station)">{{ratioShort(b.station)}}</td>
+            </tr>
+            <tr v-for="sp in eff.temperature.species" :key="sp.sci">
+              <td class="hm-sp" style="cursor:pointer;" @click="goSpecies(sp.com)">{{spName(sp.com, sp.sci)}}</td>
+              <td v-for="(c, i) in sp.cells" :key="i" class="hm-cell" :style="c ? ratioCell(c.ratio) : null"
+                  :title="c ? spName(sp.com, sp.sci) + ' · ' + binLabel(eff.temperature.bins[i]) + ' · ' + t('wx_heard_vs', {h: c.heard, e: fmtNum(c.expected, 1)}) : t('wx_too_few')">{{c ? ratioShort(c.ratio) : ''}}</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <div class="wx-legend" v-if="eff && eff.temperature.species.length">
+        <i :style="ratioCell(0.4)"></i>{{t('wx_less')}} <i :style="ratioCell(1)"></i>{{t('wx_as_usual')}} <i :style="ratioCell(2.2)"></i>{{t('wx_more')}}
+      </div>
     </div>
 
-    <!-- ── Phase B: custom-search card ─────────────────────────────────── -->
-    <div class="card" style="margin-top:1rem;">
+    <!-- Search -->
+    <div class="card" style="margin-top:1rem;" data-testid="wx-search">
       <div class="card-title">
         {{t('weather_search_title')}}
         <span v-if="searchSummary" class="ws-title-tag">· {{searchSummary}}</span>
       </div>
-      <!-- Preset buttons -->
       <div class="ws-presets">
-        <button v-for="p in presets" :key="p.key" class="ws-preset"
-                :class="{active: activePreset===p.key}"
-                @click="applyPreset(p)">{{t(p.label)}}</button>
+        <button v-for="p in presets" :key="p.key" class="ws-preset" :class="{active: activePreset===p.key}" @click="applyPreset(p)">{{t(p.label)}}</button>
         <button class="ws-preset" @click="resetFilters">{{t('weather_search_reset')}}</button>
       </div>
 
       <div class="ws-filters">
-        <!-- Temperature -->
-        <div class="ws-row" :class="{'ws-row-off': !filters.temp.on}">
+        <div v-for="r in RANGE_ROWS" :key="r.key" class="ws-row" :class="{'ws-row-off': !filters[r.key].on}">
           <label class="ws-toggle">
-            <input type="checkbox" v-model="filters.temp.on" @change="onFilterChange">
-            <span>{{t('temperature')}}</span>
+            <input type="checkbox" v-model="filters[r.key].on" @change="onFilterChange">
+            <span>{{t(r.label)}}</span>
           </label>
           <div class="ws-inputs">
             <span class="ws-grp">
-              <span class="ws-grp-lbl">Min</span>
-              <input type="number" v-model.number="filters.temp.min" min="-15" max="35" step="1"
-                     :disabled="!filters.temp.on" @input="onFilterChange">
-              <span class="ws-unit">°C</span>
+              <span class="ws-grp-lbl">{{t(r.key==='hour' ? 'wx_from_h' : 'wx_min')}}</span>
+              <input type="number" v-model.number="filters[r.key].min" :step="r.step" :disabled="!filters[r.key].on" @input="onFilterChange">
+              <span class="ws-unit">{{unitOf(r.key)}}</span>
             </span>
             <span class="ws-grp">
-              <span class="ws-grp-lbl">Max</span>
-              <input type="number" v-model.number="filters.temp.max" min="-15" max="35" step="1"
-                     :disabled="!filters.temp.on" @input="onFilterChange">
-              <span class="ws-unit">°C</span>
+              <span class="ws-grp-lbl">{{t(r.key==='hour' ? 'wx_to_h' : 'wx_max')}}</span>
+              <input type="number" v-model.number="filters[r.key].max" :step="r.step" :disabled="!filters[r.key].on" @input="onFilterChange">
+              <span class="ws-unit">{{unitOf(r.key)}}</span>
             </span>
           </div>
         </div>
-        <!-- Precipitation -->
-        <div class="ws-row" :class="{'ws-row-off': !filters.precip.on}">
-          <label class="ws-toggle">
-            <input type="checkbox" v-model="filters.precip.on" @change="onFilterChange">
-            <span>{{t('precipitation')}}</span>
-          </label>
-          <div class="ws-inputs">
-            <span class="ws-grp">
-              <span class="ws-grp-lbl">Min</span>
-              <input type="number" v-model.number="filters.precip.min" min="0" max="20" step="0.5"
-                     :disabled="!filters.precip.on" @input="onFilterChange">
-              <span class="ws-unit">mm/h</span>
-            </span>
-            <span class="ws-grp">
-              <span class="ws-grp-lbl">Max</span>
-              <input type="number" v-model.number="filters.precip.max" min="0" max="20" step="0.5"
-                     :disabled="!filters.precip.on" @input="onFilterChange">
-              <span class="ws-unit">mm/h</span>
-            </span>
-          </div>
-        </div>
-        <!-- Wind -->
-        <div class="ws-row" :class="{'ws-row-off': !filters.wind.on}">
-          <label class="ws-toggle">
-            <input type="checkbox" v-model="filters.wind.on" @change="onFilterChange">
-            <span>{{t('wind')}}</span>
-          </label>
-          <div class="ws-inputs">
-            <span class="ws-grp">
-              <span class="ws-grp-lbl">Min</span>
-              <input type="number" v-model.number="filters.wind.min" min="0" max="100" step="1"
-                     :disabled="!filters.wind.on" @input="onFilterChange">
-              <span class="ws-unit">km/h</span>
-            </span>
-            <span class="ws-grp">
-              <span class="ws-grp-lbl">Max</span>
-              <input type="number" v-model.number="filters.wind.max" min="0" max="100" step="1"
-                     :disabled="!filters.wind.on" @input="onFilterChange">
-              <span class="ws-unit">km/h</span>
-            </span>
-          </div>
-        </div>
-        <!-- Hour of day -->
-        <div class="ws-row" :class="{'ws-row-off': !filters.hour.on}">
-          <label class="ws-toggle">
-            <input type="checkbox" v-model="filters.hour.on" @change="onFilterChange">
-            <span>{{t('weather_search_hour')}}</span>
-          </label>
-          <div class="ws-inputs">
-            <span class="ws-grp">
-              <span class="ws-grp-lbl">De</span>
-              <input type="number" v-model.number="filters.hour.min" min="0" max="23" step="1"
-                     :disabled="!filters.hour.on" @input="onFilterChange">
-              <span class="ws-unit">h</span>
-            </span>
-            <span class="ws-grp">
-              <span class="ws-grp-lbl">À</span>
-              <input type="number" v-model.number="filters.hour.max" min="0" max="23" step="1"
-                     :disabled="!filters.hour.on" @input="onFilterChange">
-              <span class="ws-unit">h</span>
-            </span>
-          </div>
-        </div>
-        <!-- Conditions -->
         <div class="ws-row ws-row-cond" :class="{'ws-row-off': !filters.codes.on}">
           <label class="ws-toggle">
             <input type="checkbox" v-model="filters.codes.on" @change="onFilterChange">
             <span>{{t('weather_search_conditions')}}</span>
           </label>
           <div class="ws-cond-pills">
-            <label v-for="c in conditionOptions" :key="c.key" class="ws-cond-pill"
-                   :class="{active: filters.codes.set.has(c.key), disabled: !filters.codes.on}">
-              <input type="checkbox" :checked="filters.codes.set.has(c.key)"
-                     :disabled="!filters.codes.on"
-                     @change="toggleCondition(c.key, $event.target.checked)">
+            <label v-for="c in conditionOptions" :key="c.key" class="ws-cond-pill" :class="{active: filters.codes.set.has(c.key), disabled: !filters.codes.on}">
+              <input type="checkbox" :checked="filters.codes.set.has(c.key)" :disabled="!filters.codes.on" @change="toggleCondition(c.key, $event.target.checked)">
               <bird-icon :name="c.icon" :size="12"></bird-icon>
               <span>{{t(c.label)}}</span>
             </label>
           </div>
         </div>
-        <!-- Date range -->
         <div class="ws-row" :class="{'ws-row-off': !filters.date.on}">
           <label class="ws-toggle">
             <input type="checkbox" v-model="filters.date.on" @change="onFilterChange">
@@ -279,50 +238,39 @@
           </label>
           <div class="ws-inputs">
             <span class="ws-grp">
-              <span class="ws-grp-lbl">Du</span>
+              <span class="ws-grp-lbl">{{t('wx_from_d')}}</span>
               <input type="date" v-model="filters.date.from" :disabled="!filters.date.on" @change="onFilterChange" class="ws-date">
             </span>
             <span class="ws-grp">
-              <span class="ws-grp-lbl">Au</span>
+              <span class="ws-grp-lbl">{{t('wx_to_d')}}</span>
               <input type="date" v-model="filters.date.to" :disabled="!filters.date.on" @change="onFilterChange" class="ws-date">
             </span>
           </div>
         </div>
       </div>
 
-      <!-- Live counter + actions -->
       <div class="ws-summary">
-        <span v-if="search.loading" class="spinner-inline" :aria-label="t('loading')">
-          <i></i><i></i><i></i>
-        </span>
-        <span v-else>
-          <strong>{{search.detections.toLocaleString()}}</strong> {{t('detections').toLowerCase()}} ·
-          <strong>{{search.species}}</strong> {{t('weather_search_species_count')}}
-        </span>
+        <span v-if="search.loading" class="spinner-inline" :aria-label="t('loading')"><i></i><i></i><i></i></span>
+        <span v-else data-testid="wx-search-summary">{{t('wx_search_summary', {h: fmtNum(search.hours), d: fmtNum(search.detections), s: search.species})}}</span>
         <div style="margin-left:auto;display:flex;gap:.4rem;">
-          <button class="ws-btn" @click="copyShareLink" :title="t('weather_search_share_tip')">
-            <bird-icon name="link" :size="12"></bird-icon> {{t('weather_search_share')}}
-          </button>
-          <button class="ws-btn" @click="exportCsv" :disabled="!search.rows.length">
-            <bird-icon name="download" :size="12"></bird-icon> CSV
-          </button>
+          <span v-if="copied" class="ws-copied">{{t('wx_link_copied')}}</span>
+          <button class="ws-btn" @click="copyShareLink" :title="t('weather_search_share_tip')"><bird-icon name="link" :size="12"></bird-icon> {{t('weather_search_share')}}</button>
+          <button class="ws-btn" @click="exportCsv" :disabled="!search.rows.length"><bird-icon name="download" :size="12"></bird-icon> CSV</button>
         </div>
       </div>
 
-      <!-- Results -->
       <div v-if="search.rows.length" class="ws-results">
-        <div v-for="(sp, i) in search.rows" :key="sp.sci_name" class="ws-result-row"
-             style="cursor:pointer;" @click="navigateTo('species.html',{species:sp.com_name})">
+        <div class="ws-head"><span></span><span>{{t('species')}}</span><span></span><span>{{t('detections')}}</span><span :title="t('wx_ratio_tip')">{{t('wx_vs_usual')}}</span><span>{{t('wx_conf')}}</span></div>
+        <div v-for="(sp, i) in search.rows" :key="sp.sci_name" class="ws-result-row" style="cursor:pointer;" @click="goSpecies(sp.com_name)">
           <span class="ws-rank">{{i + 1}}</span>
           <span class="ws-name">{{spName(sp.com_name, sp.sci_name)}}</span>
           <span class="ws-sci">{{sp.sci_name}}</span>
-          <span class="ws-count">{{sp.detections.toLocaleString()}}</span>
-          <span class="ws-conf">{{sp.avg_conf}}%</span>
+          <span class="ws-count">{{fmtNum(sp.detections)}}</span>
+          <span class="ws-ratio" :class="effClass(sp.ratio)" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">{{sp.ratio == null ? '–' : '×' + fmtNum(sp.ratio, 2)}}</span>
+          <span class="ws-conf">{{fmtNum(sp.avg_conf, 1)}}&nbsp;%</span>
         </div>
       </div>
-      <div v-else-if="!search.loading" class="hint-empty" style="padding:1.5rem;">
-        {{t('weather_no_match')}}
-      </div>
+      <div v-else-if="!search.loading" class="hint-empty" style="padding:1.5rem;">{{t('weather_no_match')}}</div>
     </div>
 
   </birdash-shell>
@@ -331,7 +279,7 @@
 <script>
 const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        birdQuery, localDateStr, daysAgo, navigateTo, photoUrl, chartDefaults } = BIRDASH;
+        birdQuery, localDateStr, daysAgo, navigateTo, chartDefaults, fmtDate } = BIRDASH;
 
 const app = createApp({
   setup() {
@@ -341,453 +289,308 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const { mountChart: mountWeather } = useChart();
 
-    const loading = ref(true);
-    const error = ref(null);
-    const todayWeather = ref(null);
-    const forecast = ref(null);
-    const corr = ref(null);
+    const loading = ref(true), error = ref(null);
+    const now = ref(null), forecast = ref(null), eff = ref(null);
     const canvasWeather = ref(null);
-    // True when at least one of temp/precip/wind has a Pearson |r|
-    // that crosses the 0.2 significance floor. Used to hide the
-    // entire correlation block when nothing is significant (common
-    // with only 30 days of data).
-    const corrHasSignal = computed(() => {
-      const c = corr.value;
-      if (!c) return false;
-      return Math.abs(c.temp) >= 0.2 || Math.abs(c.precip) >= 0.2 || Math.abs(c.wind) >= 0.2;
+    const conf = BIRD_CONFIG.defaultConfidence || 0.7;
+
+    // Units: the API speaks °C, mm and km/h; the reader may prefer °F and mph.
+    const imperial = () => BirdFmt.effUnits.value === 'imperial';
+    const fmtTemp = v => (v == null ? '–' : BirdFmt.fmtTemp(v));
+    const fmtWind = v => (v == null ? '–' : BirdFmt.fmtWind(v));
+    const fmtNum = (v, d) => (v == null ? '–' : BirdFmt.fmtNumber(v, d || 0));
+    const toApi = { temp: v => (imperial() ? (v - 32) * 5 / 9 : v), wind: v => (imperial() ? v * 1.60934 : v), precip: v => v, hour: v => v };
+    const fromApi = { temp: v => (imperial() ? v * 9 / 5 + 32 : v), wind: v => (imperial() ? v / 1.60934 : v), precip: v => v, hour: v => v };
+    const r1 = v => Math.round(v * 10) / 10;
+    const unitOf = k => (k === 'temp' ? BirdFmt.unitLabel('temp') : k === 'wind' ? BirdFmt.unitLabel('wind') : k === 'precip' ? 'mm/h' : 'h');
+
+    // Conditions of the effects, with their icon and threshold.
+    const COND = {
+      frost: { icon: 'snowflake', label: () => '≤ ' + fmtTemp(0) },
+      heat:  { icon: 'sun',       label: () => '≥ ' + fmtTemp(25) },
+      rain:  { icon: 'cloud-rain', label: () => '≥ 1 mm/h' },
+      wind:  { icon: 'wind',      label: () => '≥ ' + fmtWind(30) },
+      fog:   { icon: 'cloud',     label: () => '' },
+      storm: { icon: 'zap',       label: () => '' },
+    };
+    const condLabel = k => COND[k].label();
+    const shownConditions = computed(() => (eff.value ? eff.value.conditions.filter(c => c.station) : []));
+    const effText = r => {
+      if (r == null) return '–';
+      if (Math.abs(r - 1) < 0.1) return t('wx_as_usual');
+      const p = Math.round((r - 1) * 100);
+      return (p > 0 ? '+' : '−') + Math.abs(p) + '\u00a0%';
+    };
+    const effClass = r => (r == null || Math.abs(r - 1) < 0.1 ? '' : r < 1 ? 'wx-less' : 'wx-more');
+    function effBar(r) {
+      if (r == null || Math.abs(r - 1) < 0.1) return {};
+      const p = Math.max(-1, Math.min(1, r - 1)) * 50; // ±100 % fills half the bar
+      return p < 0 ? { left: (50 + p) + '%', width: -p + '%', background: '#6fa8dc' } : { left: '50%', width: p + '%', background: '#e0915a' };
+    }
+    // Ratio colours: blue below usual, orange above, on a log scale.
+    function ratioCell(r) {
+      if (r == null) return {};
+      const x = Math.max(-1, Math.min(1, Math.log2(r)));
+      const a = Math.abs(x) * 0.75;
+      return { background: x < 0 ? `rgba(111,168,220,${a.toFixed(2)})` : `rgba(224,145,90,${a.toFixed(2)})`, color: a > 0.5 ? '#fff' : 'inherit' };
+    }
+    // Only the cells that differ get a number; the colour carries the rest.
+    const ratioShort = r => (r == null || Math.abs(r - 1) < 0.15 ? '' : '×' + fmtNum(r, 1));
+    const binLabel = b => `${Math.round(fromApi.temp(b.lo))}…${Math.round(fromApi.temp(b.hi))}${BirdFmt.unitLabel('temp')}`;
+    const goSpecies = com => navigateTo('species.html', { species: com });
+
+    // ── Today, tomorrow and the 30-day chart ─────────────────
+    const forecastNotes = computed(() => {
+      const f = forecast.value, e = eff.value;
+      if (!f || !e) return [];
+      const notes = [];
+      const c = k => e.conditions.find(x => x.key === k);
+      const rain = c('rain'), wind = c('wind');
+      if (f.rainHours && rain && rain.station && rain.station.ratio < 0.9) {
+        notes.push(t('wx_fc_note_rain', { n: f.rainHours, p: Math.round((1 - rain.station.ratio) * 100) }));
+      }
+      if (f.windHours && wind && wind.station && wind.station.ratio < 0.9) {
+        notes.push(t('wx_fc_note_wind', { n: f.windHours, v: fmtWind(30), p: Math.round((1 - wind.station.ratio) * 100) }));
+      }
+      if (!notes.length && (f.rainHours === 0 && f.windHours === 0)) notes.push(t('wx_fc_note_calm'));
+      return notes;
     });
-
-    // ── Phase C analytics state ─────────────────────────────────────────
-    const leaderboards = ref([
-      { key: 'cold',  icon: 'snowflake',  title: 'weather_cold_tolerance', label: '< 0°C',
-        loading: true, rows: [], query: 'temp_max=0' },
-      { key: 'storm', icon: 'cloud-rain', title: 'weather_storm_singers',  label: t('weather_storm'),
-        loading: true, rows: [], query: 'codes=95,96,99' },
-      { key: 'rain',  icon: 'cloud-rain', title: 'weather_heavy_rain',     label: '≥ 5mm/h',
-        loading: true, rows: [], query: 'precip_min=5' },
-      { key: 'wind',  icon: 'wind',       title: 'weather_strong_wind',    label: '≥ 30km/h',
-        loading: true, rows: [], query: 'wind_min=30' },
-    ]);
-    const heatmap = ref({ loading: true, bins: [], species: [] });
-
-    // ── Custom search (phase B) ─────────────────────────────────────────
-    // Filter model — each row has its own on/off toggle so an empty filter
-    // means "no constraint" rather than relying on default magic numbers.
-    const filters = reactive({
-      temp:   { on: false, min: -10, max: 25 },
-      precip: { on: false, min: 0,   max: 20 },
-      wind:   { on: false, min: 0,   max: 60 },
-      hour:   { on: false, min: 6,   max: 20 },
-      date:   { on: false, from: '', to: '' },
-      codes:  { on: false, set: new Set() },
-    });
-    const search = ref({ loading: false, detections: 0, species: 0, rows: [] });
-    const activePreset = ref(null);
-
-    // WMO category → numeric codes mapping (mirrors backend WMO_CASE bucket).
-    const conditionOptions = [
-      { key: 'clear',         label: 'weather_clear',         icon: 'sun',        codes: [0] },
-      { key: 'partly_cloudy', label: 'weather_partly_cloudy', icon: 'cloud-sun',  codes: [1, 2] },
-      { key: 'cloudy',        label: 'weather_cloudy',        icon: 'cloud',      codes: [3] },
-      { key: 'fog',           label: 'weather_fog',           icon: 'cloud',      codes: [45, 48] },
-      { key: 'drizzle',       label: 'weather_drizzle',       icon: 'cloud-rain', codes: [51, 53, 55, 56, 57] },
-      { key: 'rain',          label: 'weather_rain',          icon: 'cloud-rain', codes: [61, 63, 65, 66, 67, 80, 81, 82] },
-      { key: 'snow',          label: 'weather_snow',          icon: 'snowflake',  codes: [71, 73, 75, 77, 85, 86] },
-      { key: 'storm',         label: 'weather_storm',         icon: 'cloud-rain', codes: [95, 96, 99] },
-    ];
-
-    // Quick-start presets — answer common ornithological questions in 1 click.
-    const presets = [
-      { key: 'cold',     label: 'weather_search_preset_cold',
-        apply: () => { Object.assign(filters.temp, { on: true, min: -15, max: 0 }); } },
-      { key: 'rain',     label: 'weather_search_preset_rain',
-        apply: () => { Object.assign(filters.precip, { on: true, min: 2, max: 20 }); } },
-      { key: 'dawn',     label: 'weather_search_preset_dawn',
-        apply: () => {
-          Object.assign(filters.hour, { on: true, min: 5, max: 9 });
-          filters.codes.on = true; filters.codes.set = new Set(['clear', 'partly_cloudy']);
-        } },
-      { key: 'storm',    label: 'weather_search_preset_storm',
-        apply: () => { filters.codes.on = true; filters.codes.set = new Set(['storm', 'rain']); } },
-    ];
-
-    function resetFilters() {
-      filters.temp.on = filters.precip.on = filters.wind.on = false;
-      filters.hour.on = filters.date.on = filters.codes.on = false;
-      filters.codes.set = new Set();
-      activePreset.value = null;
-      writeUrlParams();
-      scheduleSearch();
-    }
-    function applyPreset(p) {
-      resetFilters();
-      p.apply();
-      activePreset.value = p.key;
-      writeUrlParams();
-      scheduleSearch();
-    }
-    function toggleCondition(key, checked) {
-      // Vue's checkbox+Set binding is awkward; we manage the Set ourselves.
-      const next = new Set(filters.codes.set);
-      if (checked) next.add(key); else next.delete(key);
-      filters.codes.set = next;
-      activePreset.value = null;
-      onFilterChange();
-    }
-    function onFilterChange() {
-      activePreset.value = null;
-      writeUrlParams();
-      scheduleSearch();
-    }
-
-    // Build query string from active filters (used by URL + by API call)
-    function buildQuery() {
-      const p = new URLSearchParams();
-      if (filters.temp.on)   { p.set('temp_min', filters.temp.min); p.set('temp_max', filters.temp.max); }
-      if (filters.precip.on) { p.set('precip_min', filters.precip.min); p.set('precip_max', filters.precip.max); }
-      if (filters.wind.on)   { p.set('wind_min', filters.wind.min); p.set('wind_max', filters.wind.max); }
-      if (filters.hour.on)   { p.set('hour_min', filters.hour.min); p.set('hour_max', filters.hour.max); }
-      if (filters.date.on)   {
-        if (filters.date.from) p.set('date_from', filters.date.from);
-        if (filters.date.to)   p.set('date_to',   filters.date.to);
-      }
-      if (filters.codes.on && filters.codes.set.size) {
-        const codes = [];
-        for (const k of filters.codes.set) {
-          const opt = conditionOptions.find(o => o.key === k);
-          if (opt) codes.push(...opt.codes);
-        }
-        if (codes.length) p.set('codes', codes.join(','));
-      }
-      return p;
-    }
-
-    function writeUrlParams() {
-      const p = buildQuery();
-      const qs = p.toString();
-      const url = qs ? `?${qs}` : window.location.pathname;
-      history.replaceState(null, '', url);
-    }
-    function readUrlParams() {
-      const p = new URLSearchParams(window.location.search);
-      const num = (k) => p.has(k) ? parseFloat(p.get(k)) : null;
-      const tMin = num('temp_min'), tMax = num('temp_max');
-      if (tMin != null && tMax != null) { filters.temp = { on: true, min: tMin, max: tMax }; }
-      const pMin = num('precip_min'), pMax = num('precip_max');
-      if (pMin != null && pMax != null) { filters.precip = { on: true, min: pMin, max: pMax }; }
-      const wMin = num('wind_min'), wMax = num('wind_max');
-      if (wMin != null && wMax != null) { filters.wind = { on: true, min: wMin, max: wMax }; }
-      const hMin = num('hour_min'), hMax = num('hour_max');
-      if (hMin != null && hMax != null) { filters.hour = { on: true, min: hMin, max: hMax }; }
-      if (p.get('date_from') || p.get('date_to')) {
-        filters.date = { on: true, from: p.get('date_from') || '', to: p.get('date_to') || '' };
-      }
-      if (p.get('codes')) {
-        const codeNums = new Set(p.get('codes').split(',').map(Number));
-        const matched = new Set();
-        for (const o of conditionOptions) {
-          if (o.codes.some(c => codeNums.has(c))) matched.add(o.key);
-        }
-        if (matched.size) filters.codes = { on: true, set: matched };
-      }
-    }
-
-    let _searchTimer = null, _searchSeq = 0;
-    function scheduleSearch() {
-      if (_searchTimer) clearTimeout(_searchTimer);
-      _searchTimer = setTimeout(runSearch, 300);
-    }
-    async function runSearch() {
-      const seq = ++_searchSeq;
-      search.value.loading = true;
-      try {
-        const qs = buildQuery();
-        // Without a period, the last 30 days, for the list as for its header
-        // (the list used to cover all the history, the header 30 days).
-        if (!qs.get('date_from')) qs.set('date_from', daysAgo(30));
-        // Two parallel calls: list (top 20) + summary (full counts)
-        const [listRes, sumRes] = await Promise.all([
-          fetch(`${BIRD_CONFIG.apiUrl}/weather/species-by-condition?${qs.toString()}&limit=20`),
-          fetch(`${BIRD_CONFIG.apiUrl}/weather/match-summary?${qs.toString()}`),
-        ]);
-        if (seq !== _searchSeq) return;  // a newer search started while we awaited
-        const listJ = listRes.ok ? await listRes.json() : { rows: [] };
-        const sumJ  = sumRes.ok  ? await sumRes.json()  : { detections: 0, species: 0 };
-        search.value = {
-          loading: false,
-          detections: sumJ.detections || 0,
-          species: sumJ.species || 0,
-          rows: listJ.rows || [],
-        };
-      } catch {
-        if (seq === _searchSeq) search.value = { loading: false, detections: 0, species: 0, rows: [] };
-      }
-    }
-
-    // Adaptive title — summarizes active filters into a short tag string
-    // shown next to the card title. Lets the user see at a glance what
-    // their current selection actually represents.
-    const searchSummary = computed(() => {
-      // Active preset takes precedence — show its label if any preset matches
-      if (activePreset.value) {
-        const p = presets.find(x => x.key === activePreset.value);
-        if (p) return t(p.label) + (filters.date.on && filters.date.from ? '' : ' · ' + t('weather_last_30d'));
-      }
-      const tags = [];
-      if (filters.temp.on) {
-        const lo = filters.temp.min, hi = filters.temp.max;
-        tags.push(`${lo}°…${hi}°C`);
-      }
-      if (filters.precip.on) {
-        const lo = filters.precip.min, hi = filters.precip.max;
-        tags.push(lo > 0 && hi >= 20 ? `≥${lo}mm` : hi < 20 && lo === 0 ? `≤${hi}mm` : `${lo}–${hi}mm`);
-      }
-      if (filters.wind.on) {
-        const lo = filters.wind.min, hi = filters.wind.max;
-        tags.push(lo > 0 && hi >= 60 ? `≥${lo}km/h` : hi < 60 && lo === 0 ? `≤${hi}km/h` : `${lo}–${hi}km/h`);
-      }
-      if (filters.hour.on) tags.push(`${filters.hour.min}–${filters.hour.max}h`);
-      if (filters.codes.on && filters.codes.set.size) {
-        if (filters.codes.set.size <= 2) {
-          tags.push([...filters.codes.set].map(k => {
-            const o = conditionOptions.find(x => x.key === k);
-            return o ? t(o.label) : k;
-          }).join(' + '));
-        } else {
-          tags.push(`${filters.codes.set.size} ${t('weather_search_conditions').toLowerCase()}`);
-        }
-      }
-      if (filters.date.on && (filters.date.from || filters.date.to)) {
-        tags.push(`${filters.date.from || '…'} → ${filters.date.to || '…'}`);
-      }
-      if (!(filters.date.on && filters.date.from)) tags.push(t('weather_last_30d'));
-      return tags.join(' · ');
-    });
-
-    function copyShareLink() {
-      const url = window.location.href;
-      navigator.clipboard?.writeText(url).then(
-        () => { /* could toast — keeping it silent for now */ },
-        () => {}
-      );
-    }
-    function exportCsv() {
-      const lines = ['rank,common_name,scientific_name,detections,avg_confidence_pct'];
-      for (let i = 0; i < search.value.rows.length; i++) {
-        const r = search.value.rows[i];
-        lines.push([i+1, JSON.stringify(r.com_name), JSON.stringify(r.sci_name), r.detections, r.avg_conf].join(','));
-      }
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `birdash-weather-search-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    }
-
-    // Linear interpolation between transparent and accent green for cells.
-    // count==0 stays empty, max value gets the full accent color.
-    function heatColor(c, max) {
-      if (!c || !max) return 'transparent';
-      const r = Math.min(1, c / max);
-      // Green-yellow-red gradient (perceptually meaningful: low → high)
-      const stops = [
-        [220, 240, 220, 0.15],  // very low: pale green wash
-        [144, 198, 92,  0.50],  // low: green
-        [233, 196, 106, 0.70],  // mid: amber
-        [231, 111,  81, 0.85],  // high: red-orange
-      ];
-      const f = r * (stops.length - 1);
-      const i = Math.floor(f);
-      const t2 = f - i;
-      const a = stops[i], b = stops[Math.min(i + 1, stops.length - 1)];
-      const mix = (j) => Math.round(a[j] + (b[j] - a[j]) * t2);
-      return `rgba(${mix(0)},${mix(1)},${mix(2)},${(a[3] + (b[3] - a[3]) * t2).toFixed(2)})`;
-    }
-
-    async function loadAnalytics() {
-      // Fetch all 4 leaderboards in parallel
-      await Promise.all(leaderboards.value.map(async (lb) => {
-        try {
-          const r = await fetch(BIRD_CONFIG.apiUrl + '/weather/species-by-condition?' + lb.query + '&limit=10');
-          const j = await r.json();
-          lb.rows = j.rows || [];
-        } catch { lb.rows = []; }
-        lb.loading = false;
-      }));
-      // Heatmap (top 30 species × temperature bins)
-      try {
-        const r = await fetch(BIRD_CONFIG.apiUrl + '/weather/species-heatmap?top=30');
-        const j = await r.json();
-        const species = (j.species || []).map(s => ({
-          ...s, maxC: Math.max(1, ...s.counts),
-        }));
-        heatmap.value = { loading: false, bins: j.bins || [], species };
-      } catch {
-        heatmap.value = { loading: false, bins: [], species: [] };
-      }
-    }
-
-    function pearson(x, y) {
-      const n = x.length;
-      // Minimum 10 data points for a meaningful correlation.
-      // With n<10, Pearson r is too sensitive to outliers to be
-      // interpretable (even r=0.5 is not significant at p<0.05).
-      if (n < 10) return 0;
-      let sx=0,sy=0,sxx=0,syy=0,sxy=0;
-      for (let i=0;i<n;i++) { sx+=x[i]; sy+=y[i]; sxx+=x[i]*x[i]; syy+=y[i]*y[i]; sxy+=x[i]*y[i]; }
-      const d = Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy));
-      return d===0 ? 0 : (n*sxy-sx*sy)/d;
-    }
 
     async function loadAll() {
-      loading.value = true;
-      error.value = null;
+      loading.value = true; error.value = null;
       try {
-        const weatherRes = await fetch(BIRD_CONFIG.apiUrl + '/weather?days=30');
-        if (!weatherRes.ok) throw new Error('weather API ' + weatherRes.status);
-        const weatherData = await weatherRes.json();
-        if (weatherData.error) throw new Error(weatherData.error);
-
-        const daily = weatherData.daily || {};
-        const dates = daily.time || [];
-        const tempMax = daily.temperature_2m_max || [];
-        const tempMin = daily.temperature_2m_min || [];
-        const precip = daily.precipitation_sum || [];
-        const wind = daily.windspeed_10m_max || [];
-
-        // Detection counts per day
+        const res = await fetch(BIRD_CONFIG.apiUrl + '/weather?days=30');
+        if (!res.ok) throw new Error('weather API ' + res.status);
+        const w = await res.json();
+        if (w.error) throw new Error(w.error);
+        const daily = w.daily || {}, dates = daily.time || [];
+        const tMax = daily.temperature_2m_max || [], tMin = daily.temperature_2m_min || [];
+        const precip = daily.precipitation_sum || [], wind = daily.windspeed_10m_max || [];
         const detRows = await birdQuery(
-          `SELECT Date, COUNT(*) as n FROM active_detections WHERE Date >= ? AND Confidence >= ? GROUP BY Date`,
-          [daysAgo(30), BIRD_CONFIG.defaultConfidence || 0.7]);
-        const detMap = {};
-        detRows.forEach(r => { detMap[r.Date] = r.n; });
-
+          'SELECT Date, COUNT(*) as n FROM active_detections WHERE Date >= ? AND Confidence >= ? GROUP BY Date', [daysAgo(30), conf]);
+        const detMap = {}; detRows.forEach(r => { detMap[r.Date] = r.n; });
         const today = localDateStr();
-        const todayIdx = dates.indexOf(today);
-        const tomorrowIdx = todayIdx >= 0 ? todayIdx + 1 : -1;
+        const ti = dates.indexOf(today);
+        const tomorrow = ti >= 0 && ti + 1 < dates.length ? dates[ti + 1] : null;
 
-        // Today's weather
-        if (todayIdx >= 0) {
-          const avgT = Math.round(((tempMax[todayIdx]||0)+(tempMin[todayIdx]||0))/2);
-          todayWeather.value = {
-            temp: avgT, precip: Math.round((precip[todayIdx]||0)*10)/10,
-            wind: Math.round(wind[todayIdx]||0), detToday: detMap[today] || 0
+        // Hour by hour when the weather service gave it (today and tomorrow).
+        const h = w.hourly || {}, ht = h.time || [];
+        const hourNow = new Date().getHours();
+        const at = (d, k) => ht.map((x, i) => (x.startsWith(d) ? h[k][i] : undefined)).filter(v => v !== undefined);
+        if (ti >= 0) {
+          const temps = at(today, 'temperature_2m'), rains = at(today, 'precipitation'), winds = at(today, 'windspeed_10m');
+          const hasH = temps.length === 24;
+          now.value = hasH ? {
+            hourly: true, temp: r1(temps[hourNow]), min: r1(Math.min(...temps)), max: r1(Math.max(...temps)),
+            rainSoFar: r1(rains.slice(0, hourNow + 1).reduce((s, v) => s + (v || 0), 0)),
+            rainToCome: r1(rains.slice(hourNow + 1).reduce((s, v) => s + (v || 0), 0)),
+            wind: Math.round(winds[hourNow]), windMax: Math.round(Math.max(...winds)), detToday: detMap[today] || 0,
+          } : {
+            hourly: false, temp: r1(((tMax[ti] || 0) + (tMin[ti] || 0)) / 2), min: tMin[ti], max: tMax[ti],
+            rainSoFar: r1(precip[ti] || 0), wind: Math.round(wind[ti] || 0), windMax: null, detToday: detMap[today] || 0,
           };
         }
-
-        // Tomorrow's forecast
-        if (tomorrowIdx >= 0 && tomorrowIdx < dates.length) {
-          const avgT = Math.round(((tempMax[tomorrowIdx]||0)+(tempMin[tomorrowIdx]||0))/2);
-          // Estimate activity trend based on correlation
-          const pastDets = dates.slice(0, todayIdx+1).map(d => detMap[d] || 0);
-          const avgDet = pastDets.length ? pastDets.reduce((a,b)=>a+b,0)/pastDets.length : 0;
-          const pastTemps = dates.slice(0, todayIdx+1).map((_,i) => ((tempMax[i]||0)+(tempMin[i]||0))/2);
-          const rT = pearson(pastTemps, pastDets);
-          const tempDiff = avgT - (todayWeather.value?.temp || avgT);
-          const trend = Math.round(rT * tempDiff * 5);
+        if (tomorrow) {
+          const rains = at(tomorrow, 'precipitation'), winds = at(tomorrow, 'windspeed_10m');
+          const hasH = rains.length === 24;
           forecast.value = {
-            temp: avgT, precip: Math.round((precip[tomorrowIdx]||0)*10)/10,
-            wind: Math.round(wind[tomorrowIdx]||0), trend
+            min: tMin[ti + 1], max: tMax[ti + 1], rain: r1(precip[ti + 1] || 0), windMax: Math.round(wind[ti + 1] || 0),
+            rainHours: hasH ? rains.filter(v => v >= 1).length : null,
+            windHours: hasH ? winds.filter(v => v >= 30).length : null,
           };
         }
 
-        // Build chart (past 30 days only, exclude forecast)
-        const chartEnd = todayIdx >= 0 ? todayIdx + 1 : dates.length;
-        const chartDates = dates.slice(0, chartEnd);
-        const labels = chartDates.map(d => {
-          const dt = new Date(d);
-          return dt.getUTCDate() + ' ' + (t('months_short')||[])[dt.getUTCMonth()];
-        });
-        const detData = chartDates.map(d => detMap[d] || 0);
-        const tempData = chartDates.map((_,i) => {
-          const hi = tempMax[i], lo = tempMin[i];
-          return (hi!=null && lo!=null) ? Math.round((hi+lo)/2*10)/10 : null;
-        });
-        const precipData = chartDates.map((_,i) => precip[i] || 0);
-        const windData = chartDates.map((_,i) => wind[i] || 0);
-
-        // Correlations
-        const validIdx = tempData.map((v,i) => v!=null ? i : -1).filter(i=>i>=0);
-        const cT = validIdx.map(i=>tempData[i]), cD = validIdx.map(i=>detData[i]);
-        const cP = validIdx.map(i=>precipData[i]), cW = validIdx.map(i=>windData[i]);
-        const rT = pearson(cT, cD), rP = pearson(cP, cD), rW = pearson(cW, cD);
-
-        const sorted = validIdx.map(i=>({det:detData[i],temp:tempData[i],precip:precipData[i],wind:windData[i]}))
-          .sort((a,b)=>b.det-a.det);
-        const top = sorted.slice(0, Math.max(3, Math.floor(sorted.length*.2)));
-        let bestText = '';
-        if (top.length >= 3) {
-          const avgT2 = Math.round(top.reduce((s,d)=>s+d.temp,0)/top.length);
-          const avgP2 = Math.round(top.reduce((s,d)=>s+d.precip,0)/top.length*10)/10;
-          const avgW2 = Math.round(top.reduce((s,d)=>s+d.wind,0)/top.length);
-          bestText = t('weather_best_full', {temp: BirdFmt.fmtTemp(avgT2), precip: avgP2, wind: BirdFmt.fmtWind(avgW2)});
-        }
-        corr.value = { temp: rT, precip: rP, wind: rW, bestConditions: bestText };
-
-        // Note: the old "top species by weather" card was removed in favor
-        // of the phase C leaderboards (cold/storm/rain/wind) + the custom
-        // search card below, which cover the same need with per-hour weather
-        // precision and arbitrary filters instead of 30-day daily aggregates.
-
-        // Render chart — convert temp/wind to display units at render time.
-        // (Chart.js captures labels at build; a preference change requires a reload.)
+        const end = ti >= 0 ? ti + 1 : dates.length;
+        const cd = dates.slice(0, end);
+        const labels = cd.map(d => +d.slice(8, 10) + ' ' + (t('months_short') || [])[+d.slice(5, 7) - 1]);
+        const detData = cd.map(d => detMap[d] || 0);
+        const tempData = cd.map((_, i) => (tMax[i] != null && tMin[i] != null ? r1(fromApi.temp((tMax[i] + tMin[i]) / 2)) : null));
+        const precipData = cd.map((_, i) => precip[i] || 0);
+        const windData = cd.map((_, i) => (wind[i] == null ? null : r1(fromApi.wind(wind[i]))));
         loading.value = false;
         await nextTick();
         if (!canvasWeather.value) return;
         const base = chartDefaults();
-        const imperial = BirdFmt.effUnits.value === 'imperial';
-        const tempChart = tempData.map(v => v == null ? null : (imperial ? Math.round((v * 9/5 + 32) * 10) / 10 : v));
-        const windChart = windData.map(v => v == null ? null : (imperial ? Math.round(v / 1.60934 * 10) / 10 : v));
-        const tempUnit = BirdFmt.unitLabel('temp');
-        const windUnit = BirdFmt.unitLabel('wind');
+        const tempUnit = BirdFmt.unitLabel('temp'), windUnit = BirdFmt.unitLabel('wind');
         mountWeather(canvasWeather, () => ({
           type: 'bar',
           data: { labels, datasets: [
-            { label: t('precipitation')+' (mm)', data: precipData, backgroundColor:'rgba(100,180,255,.35)', borderColor:'rgba(100,180,255,.6)', borderWidth:1, borderRadius:2, yAxisID:'yPrecip', order:3 },
-            { label: t('detections'), data: detData, backgroundColor:'rgba(90,158,58,.6)', borderColor:'#5a9e3a', borderWidth:1, borderRadius:2, yAxisID:'y', order:1 },
-            { label: t('temperature')+' ('+tempUnit+')', data: tempChart, type:'line', borderColor:'#e6a23c', backgroundColor:'transparent', pointRadius:1.5, tension:.3, borderWidth:2, yAxisID:'yTemp', order:0 },
-            { label: t('wind')+' ('+windUnit+')', data: windChart, type:'line', borderColor:'#94a3b8', backgroundColor:'transparent', pointRadius:0, tension:.3, borderWidth:1.5, borderDash:[4,3], yAxisID:'yWind', order:2 },
-          ]},
+            { label: t('precipitation') + ' (mm)', data: precipData, backgroundColor: 'rgba(100,180,255,.35)', borderColor: 'rgba(100,180,255,.6)', borderWidth: 1, borderRadius: 2, yAxisID: 'yPrecip', order: 3 },
+            { label: t('detections'), data: detData, backgroundColor: 'rgba(90,158,58,.6)', borderColor: '#5a9e3a', borderWidth: 1, borderRadius: 2, yAxisID: 'y', order: 1 },
+            { label: t('wx_temp_mean') + ' (' + tempUnit + ')', data: tempData, type: 'line', borderColor: '#e6a23c', backgroundColor: 'transparent', pointRadius: 1.5, tension: .3, borderWidth: 2, yAxisID: 'yTemp', order: 0 },
+            { label: t('wx_wind_max_day') + ' (' + windUnit + ')', data: windData, type: 'line', borderColor: '#94a3b8', backgroundColor: 'transparent', pointRadius: 0, tension: .3, borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'yWind', order: 2 },
+          ] },
           options: { ...base, scales: {
-            x: { ...base.scales.x, ticks:{maxTicksLimit:15,font:{size:9}} },
-            y: { ...base.scales.y, beginAtZero:true, position:'left', title:{display:true,text:t('detections'),color:'#5a9e3a',font:{size:10}} },
-            yTemp: { position:'right', beginAtZero:false, ticks:{color:'#e6a23c',font:{size:9}}, grid:{drawOnChartArea:false}, title:{display:true,text:tempUnit,color:'#e6a23c',font:{size:10}} },
-            yPrecip: { position:'right', beginAtZero:true, ticks:{color:'rgba(100,180,255,.7)',font:{size:9}}, grid:{drawOnChartArea:false}, title:{display:true,text:'mm',color:'rgba(100,180,255,.7)',font:{size:10}} },
-            yWind: { display:false, beginAtZero:true },
-          }},
+            x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: 15, font: { size: 9 } } },
+            y: { ...base.scales.y, beginAtZero: true, position: 'left', title: { display: true, text: t('detections'), color: '#5a9e3a', font: { size: 10 } } },
+            yTemp: { position: 'right', beginAtZero: false, ticks: { color: '#e6a23c', font: { size: 9 } }, grid: { drawOnChartArea: false }, title: { display: true, text: tempUnit, color: '#e6a23c', font: { size: 10 } } },
+            yPrecip: { position: 'right', beginAtZero: true, ticks: { color: 'rgba(100,180,255,.7)', font: { size: 9 } }, grid: { drawOnChartArea: false }, title: { display: true, text: 'mm', color: 'rgba(100,180,255,.7)', font: { size: 10 } } },
+            yWind: { display: false, beginAtZero: true },
+          } },
         }));
-
-      } catch(e) {
+      } catch (e) {
         console.error('[weather]', e);
-        error.value = e.message;
-        loading.value = false;
+        error.value = e.message; loading.value = false;
       }
+    }
+
+    async function loadEffects() {
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/weather/effects?conf=${conf}`);
+        if (r.ok) eff.value = await r.json();
+      } catch (e) { console.error('[weather effects]', e); }
+    }
+
+    // ── Search ────────────────────────────────────────────────
+    const RANGE_ROWS = [
+      { key: 'temp', label: 'temperature', step: 1 },
+      { key: 'precip', label: 'precipitation', step: 0.5 },
+      { key: 'wind', label: 'wind', step: 1 },
+      { key: 'hour', label: 'weather_search_hour', step: 1 },
+    ];
+    const defaults = () => ({
+      temp: { on: false, min: Math.round(fromApi.temp(-10)), max: Math.round(fromApi.temp(25)) },
+      precip: { on: false, min: 0, max: 20 },
+      wind: { on: false, min: 0, max: Math.round(fromApi.wind(60)) },
+      hour: { on: false, min: 6, max: 20 },
+      date: { on: false, from: '', to: '' },
+      codes: { on: false, set: new Set() },
+    });
+    const filters = reactive(defaults());
+    const search = ref({ loading: false, hours: 0, detections: 0, species: 0, rows: [] });
+    const activePreset = ref(null), copied = ref(false);
+    const conditionOptions = [
+      { key: 'clear', label: 'weather_clear', icon: 'sun', codes: [0] },
+      { key: 'partly_cloudy', label: 'weather_partly_cloudy', icon: 'cloud-sun', codes: [1, 2] },
+      { key: 'cloudy', label: 'weather_cloudy', icon: 'cloud', codes: [3] },
+      { key: 'fog', label: 'weather_fog', icon: 'cloud', codes: [45, 48] },
+      { key: 'drizzle', label: 'weather_drizzle', icon: 'cloud-rain', codes: [51, 53, 55, 56, 57] },
+      { key: 'rain', label: 'weather_rain', icon: 'cloud-rain', codes: [61, 63, 65, 66, 67, 80, 81, 82] },
+      { key: 'snow', label: 'weather_snow', icon: 'snowflake', codes: [71, 73, 75, 77, 85, 86] },
+      { key: 'storm', label: 'weather_storm', icon: 'zap', codes: [95, 96, 99] },
+    ];
+    const presets = [
+      { key: 'cold', label: 'weather_search_preset_cold', apply: () => Object.assign(filters.temp, { on: true, min: Math.round(fromApi.temp(-15)), max: Math.round(fromApi.temp(0)) }) },
+      { key: 'rain', label: 'weather_search_preset_rain', apply: () => Object.assign(filters.precip, { on: true, min: 2, max: 20 }) },
+      { key: 'dawn', label: 'weather_search_preset_dawn', apply: () => { Object.assign(filters.hour, { on: true, min: 5, max: 9 }); filters.codes.on = true; filters.codes.set = new Set(['clear', 'partly_cloudy']); } },
+      { key: 'storm', label: 'weather_search_preset_storm', apply: () => { filters.codes.on = true; filters.codes.set = new Set(['storm', 'rain']); } },
+    ];
+    function resetFilters() {
+      Object.assign(filters, defaults());
+      activePreset.value = null;
+      writeUrlParams(); scheduleSearch();
+    }
+    function applyPreset(p) { resetFilters(); p.apply(); activePreset.value = p.key; writeUrlParams(); scheduleSearch(); }
+    function toggleCondition(key, checked) {
+      const next = new Set(filters.codes.set);
+      if (checked) next.add(key); else next.delete(key);
+      filters.codes.set = next;
+      onFilterChange();
+    }
+    function onFilterChange() { activePreset.value = null; writeUrlParams(); scheduleSearch(); }
+
+    // Query in the API's units (°C, km/h).
+    function buildQuery() {
+      const p = new URLSearchParams();
+      for (const r of RANGE_ROWS) {
+        const f = filters[r.key];
+        if (!f.on) continue;
+        const conv = toApi[r.key], d = r.key === 'hour' ? 0 : 1;
+        if (f.min !== '' && f.min != null) p.set(r.key + '_min', +conv(f.min).toFixed(d));
+        if (f.max !== '' && f.max != null) p.set(r.key + '_max', +conv(f.max).toFixed(d));
+      }
+      if (filters.date.on) {
+        if (filters.date.from) p.set('date_from', filters.date.from);
+        if (filters.date.to) p.set('date_to', filters.date.to);
+      }
+      if (filters.codes.on && filters.codes.set.size) {
+        const codes = [];
+        for (const k of filters.codes.set) { const o = conditionOptions.find(x => x.key === k); if (o) codes.push(...o.codes); }
+        if (codes.length) p.set('codes', codes.join(','));
+      }
+      return p;
+    }
+    function writeUrlParams() {
+      const qs = buildQuery().toString();
+      history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
+    }
+    function readUrlParams() {
+      const p = new URLSearchParams(window.location.search);
+      const num = k => (p.has(k) ? parseFloat(p.get(k)) : null);
+      for (const r of RANGE_ROWS) {
+        const lo = num(r.key + '_min'), hi = num(r.key + '_max');
+        if (lo == null && hi == null) continue;
+        const conv = v => (v == null ? '' : Math.round(fromApi[r.key](v) * 10) / 10);
+        filters[r.key] = { on: true, min: conv(lo), max: conv(hi) };
+      }
+      if (p.get('date_from') || p.get('date_to')) filters.date = { on: true, from: p.get('date_from') || '', to: p.get('date_to') || '' };
+      if (p.get('codes')) {
+        const nums = new Set(p.get('codes').split(',').map(Number)), matched = new Set();
+        for (const o of conditionOptions) if (o.codes.some(c => nums.has(c))) matched.add(o.key);
+        if (matched.size) filters.codes = { on: true, set: matched };
+      }
+    }
+    let _timer = null, _seq = 0;
+    function scheduleSearch() { clearTimeout(_timer); _timer = setTimeout(runSearch, 300); }
+    async function runSearch() {
+      const seq = ++_seq;
+      search.value = { ...search.value, loading: true };
+      try {
+        const qs = buildQuery(); qs.set('conf', conf); qs.set('limit', 20);
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/weather/search?${qs}`);
+        const j = r.ok ? await r.json() : null;
+        if (seq !== _seq) return;
+        search.value = j ? { loading: false, hours: j.hours, detections: j.detections, species: j.species, rows: j.rows, from: j.from }
+          : { loading: false, hours: 0, detections: 0, species: 0, rows: [] };
+      } catch {
+        if (seq === _seq) search.value = { loading: false, hours: 0, detections: 0, species: 0, rows: [] };
+      }
+    }
+    const searchSummary = computed(() => {
+      if (activePreset.value) {
+        const p = presets.find(x => x.key === activePreset.value);
+        if (p) return t(p.label);
+      }
+      const tags = [];
+      const range = (k, u) => { const f = filters[k]; if (f.on) tags.push(`${f.min}…${f.max} ${u}`); };
+      range('temp', unitOf('temp')); range('precip', 'mm/h'); range('wind', unitOf('wind'));
+      if (filters.hour.on) tags.push(`${filters.hour.min}–${filters.hour.max} h`);
+      if (filters.codes.on && filters.codes.set.size) {
+        tags.push(filters.codes.set.size <= 2
+          ? [...filters.codes.set].map(k => t(conditionOptions.find(x => x.key === k).label)).join(' + ')
+          : `${filters.codes.set.size} ${t('weather_search_conditions').toLowerCase()}`);
+      }
+      if (filters.date.on && (filters.date.from || filters.date.to)) tags.push(`${filters.date.from ? fmtDate(filters.date.from) : '…'} → ${filters.date.to ? fmtDate(filters.date.to) : '…'}`);
+      else if (search.value.from) tags.push(t('wx_since', { date: fmtDate(search.value.from) }));
+      return tags.join(' · ');
+    });
+    function copyShareLink() {
+      const done = () => { copied.value = true; setTimeout(() => { copied.value = false; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(window.location.href).then(done, () => {});
+    }
+    function exportCsv() {
+      const lines = ['rank,common_name,scientific_name,detections,hours_heard,hours_expected,ratio,avg_confidence_pct'];
+      search.value.rows.forEach((r, i) => lines.push([i + 1, JSON.stringify(r.com_name), JSON.stringify(r.sci_name), r.detections, r.heard, r.expected, r.ratio == null ? '' : r.ratio, r.avg_conf].join(',')));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+      a.download = `birdash-weather-search-${localDateStr()}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
     onMounted(() => {
       loadAll();
-      // Defer analytics + custom-search until after the main chart's first
-      // paint. The 6 API calls below all hit better-sqlite3 (synchronous),
-      // so leaving them in parallel with loadAll serialises them anyway and
-      // delays first contentful paint. requestIdleCallback yields to the
-      // browser's paint cycle; the 200 ms fallback covers older Safari.
-      const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 200));
-      idle(() => {
-        loadAnalytics();
-        readUrlParams();
-        runSearch();    // initial load with whatever URL params provided (or empty)
-      });
+      const idle = window.requestIdleCallback || (cb => setTimeout(cb, 200));
+      idle(() => { loadEffects(); readUrlParams(); runSearch(); });
     });
 
     return {
-      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
-      lang, t, spName, navigateTo, photoUrl,
-      loading, error, todayWeather, forecast, corr, corrHasSignal, canvasWeather,
-      leaderboards, heatmap, heatColor,
-      filters, search, presets, activePreset, conditionOptions, searchSummary,
-      onFilterChange, toggleCondition, applyPreset, resetFilters,
-      copyShareLink, exportCsv,
+      confNote: '≥ ' + Math.round(conf * 100) + '\u00a0%',
+      lang, t, spName, fmtDate, fmtTemp, fmtWind, fmtNum, unitOf,
+      loading, error, now, forecast, forecastNotes, eff, canvasWeather,
+      COND, condLabel, shownConditions, effText, effClass, effBar, ratioCell, ratioShort, binLabel, goSpecies,
+      RANGE_ROWS, filters, search, presets, activePreset, copied, conditionOptions, searchSummary,
+      onFilterChange, toggleCondition, applyPreset, resetFilters, copyShareLink, exportCsv,
     };
   }
 });
