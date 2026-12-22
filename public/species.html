@@ -148,7 +148,7 @@
         <!-- Photos -->
         <div class="sp-carousel" v-swipe="{ left: nextPhoto, right: prevPhoto }">
           <div class="sp-carousel-main">
-            <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img"></bird-img>
+            <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img" blur-fill></bird-img>
             <div v-else-if="photosLoading" class="sp-carousel-placeholder"><div class="spinner"></div></div>
             <div v-else class="sp-carousel-placeholder"><bird-icon name="bird" :size="32"></bird-icon></div>
             <button v-if="photos.length>1" class="sp-arrow sp-arrow-l" @click="prevPhoto" :aria-label="t('sp_photo_prev')"><bird-icon name="chevron-left" :size="20"></bird-icon></button>

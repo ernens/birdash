@@ -2707,6 +2707,7 @@
   // Image avec animation de chargement (3 dots wave).
   // Usage : <bird-img :src="url" :alt="text" class="my-class" />
   //         :src should be "/birds/api/photo?sci=Pica+pica" (server handles caching)
+  //         blur-fill → bands of a whole photo filled with it, blurred.
   //         credit-sci="Pica pica" → shows the photo's credit, small and
   //         translucent in the bottom-right corner (large photos only).
   // Photos are managed in one place, the species page (use / hide).
@@ -2723,6 +2724,10 @@
       src:   { type: String, default: '' },
       alt:   { type: String, default: '' },
       creditSci: { type: String, default: '' },
+      // blur-fill: the bands left by a whole photo (object-fit: contain) are
+      // filled with the same photo, blurred and dimmed (1.97.3). Same file,
+      // already in the browser's cache: nothing more is downloaded.
+      blurFill: { type: Boolean, default: false },
     },
     setup(props) {
       const loaded = ref(false);
@@ -2765,7 +2770,8 @@
       return { loaded, errored, imgSrc, instant, imgEl, credit, onLoad, onError };
     },
     template: `
-      <div class="img-wrap">
+      <div class="img-wrap" :class="{ 'img-wrap--fill': blurFill }">
+        <img v-if="blurFill && imgSrc && !errored && loaded" class="img-fill" :src="imgSrc" alt="" aria-hidden="true">
         <div v-if="!instant" class="img-loader" :class="{ hidden: loaded }">
           <span></span><span></span><span></span>
         </div>

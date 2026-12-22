@@ -149,7 +149,7 @@
       <button type="button" class="d-last" :class="{'d-flash': flash}" data-testid="lb-last"
               :disabled="!lastDet.fileName" @click="openLast" :title="lastDet.fileName ? t('lb_listen_tip') : ''">
         <span class="d-last-photo">
-          <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName"></bird-img>
+          <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName" blur-fill></bird-img>
           <bird-icon v-else name="bird" :size="80" style="opacity:.2;"></bird-icon>
         </span>
         <span class="d-last-name">{{lastDet.comName ? spName(lastDet.comName, lastDet.sciName) : '—'}}</span>

@@ -242,7 +242,7 @@
     <div class="k-main">
       <div class="k-last" :class="{flash: flash}">
         <div class="k-last-photo">
-          <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName"></bird-img>
+          <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName" blur-fill></bird-img>
           <bird-icon v-else name="bird" :size="90" style="opacity:.2;"></bird-icon>
         </div>
         <div class="k-last-name">{{spName(lastDet.comName, lastDet.sciName)}}</div>
@@ -259,7 +259,7 @@
         <div class="k-wall-title">{{t('kiosk_last_ten')}}</div>
         <TransitionGroup name="flip" tag="div" class="k-wall-grid">
           <div v-for="tile in tiles" :key="tile.id" class="k-tile">
-            <bird-img v-if="tile.photoUrl" :src="tile.photoUrl" :alt="tile.comName"></bird-img>
+            <bird-img v-if="tile.photoUrl" :src="tile.photoUrl" :alt="tile.comName" blur-fill></bird-img>
             <bird-icon v-else name="bird" :size="40" style="opacity:.25;margin:auto;display:block;"></bird-icon>
             <div v-if="tile.isNew" class="k-tile-new">NEW</div>
             <div class="k-tile-label">

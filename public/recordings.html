@@ -92,7 +92,7 @@
           <div v-for="r in paged" :key="r.Sci_Name" class="card rc-card" :class="{ active: activeSci === r.Sci_Name }"
                data-testid="rc-card" :data-sci="r.Sci_Name" :data-ok="r.ok" :data-agree="r.agree">
             <a :href="speciesHref(r)" class="rc-hero">
-              <bird-img :src="photoUrl(r.Sci_Name, 'large')" :alt="r.Com_Name" :credit-sci="r.Sci_Name" class="rc-hero-img"></bird-img>
+              <bird-img :src="photoUrl(r.Sci_Name, 'large')" :alt="r.Com_Name" :credit-sci="r.Sci_Name" class="rc-hero-img" blur-fill></bird-img>
               <span class="rc-hero-tags">
                 <span v-if="r.ok" class="rc-tag ok" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
                 <span v-if="r.agree" class="rc-tag two" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>
@@ -167,7 +167,11 @@
      a tall photo gets bands at its sides rather than losing its head. */
   .rc-hero-img, .rc-hero-img img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }
   .rc-hero-tags { position: absolute; left: .55rem; top: .55rem; display: flex; gap: .3rem; flex-wrap: wrap; }
-  .rc-body { padding: .7rem .8rem .75rem; display: flex; flex-direction: column; gap: .55rem; }
+  /* The body takes the card's whole height and the spectrogram, player and
+     date sit at its foot: they line up across a row even when a name or
+     the season text runs on two lines. */
+  .rc-body { padding: .7rem .8rem .75rem; display: flex; flex-direction: column; gap: .55rem; flex: 1; }
+  .rc-body .rc-spectro { margin-top: auto; }
   .rc-head { display: flex; align-items: flex-start; gap: .6rem; }
   .rc-names { flex: 1; min-width: 0; }
   .rc-name { font-weight: 600; font-size: .95rem; color: inherit; text-decoration: none; }

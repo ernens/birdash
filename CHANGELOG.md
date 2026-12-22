@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.97.3] — 2026-12-22
+
+### Changed — photos
+
+- A whole photo leaves bands at its sides or above it; they are filled with the same photo, blurred and dimmed, instead of a flat colour. On the recordings, the species page's photos, the Liveboard and the Mosaic (pages redone so far). The same file is reused: nothing more is downloaded.
+
+### Fixed — recordings
+
+- The spectrograms, players and dates of a row of cards no longer move down when a season text runs on two lines: they sit at the foot of the card.
+
 ## [1.97.2] — 2026-12-22
 
 ### Fixed — recordings

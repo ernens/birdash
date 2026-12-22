@@ -126,3 +126,16 @@ test('1.97.2: the whole bird, never cropped', () => {
   assert.match(html, /\.rc-hero-img, \.rc-hero-img img \{[^}]*object-fit: contain/);
   assert.doesNotMatch(html, /\.rc-hero-img[^{]*\{[^}]*object-fit: cover/);
 });
+
+test('1.97.3: bands filled with the same photo blurred, on the pages already redone; spectrograms lined up', () => {
+  const core = read('public/js/bird-vue-core.js');
+  assert.match(core, /blurFill: \{ type: Boolean, default: false \}/);
+  assert.match(core, /<img v-if="blurFill && imgSrc && !errored && loaded" class="img-fill" :src="imgSrc" alt="" aria-hidden="true">/);
+  const css = read('public/css/bird-styles.css');
+  assert.match(css, /\.img-wrap--fill \{ isolation: isolate; \}/);
+  assert.match(css, /\.img-wrap--fill img\.img-fill \{[^}]*z-index: -1;[^}]*filter: blur\(18px\)/);
+  for (const [page, n] of [['recordings.html', 1], ['species.html', 1], ['liveboard.html', 1], ['dashboard-kiosk.html', 2]]) {
+    assert.equal((read('public/' + page).match(/<bird-img [^>]*blur-fill>/g) || []).length, n, page);
+  }
+  assert.match(read('public/recordings.html'), /\.rc-body \.rc-spectro \{ margin-top: auto; \}/);
+});
