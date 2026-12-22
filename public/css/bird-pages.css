@@ -659,6 +659,86 @@
     .det-thumb-ph { width:36px; height:36px; border-radius:5px; background:var(--bg-card2); display:flex; align-items:center; justify-content:center; font-size:1rem; }
     .det-count-badge { font-size:.65rem; font-family:monospace; font-weight:700; background:var(--bg-card2); color:var(--text-muted); padding:.1rem .35rem; border-radius:10px; margin-left:.4rem; }
 
+    /* ── detections.html (1.91.0): readable sizes, toolbar, day headings,
+       filters folded on narrow screens, cards on phones. Scoped to the
+       page so the other filter panels (Review, Purge) do not change. ── */
+    .det-layout .fp-section-title { font-size:.8rem; letter-spacing:.06em; }
+    .det-layout .fp-label { font-size:.8rem; letter-spacing:.04em; }
+    .det-layout .fp-select, .det-layout .ms-trigger, .det-layout .ms-item, .det-layout .ms-search { font-size:.9rem; }
+    .det-layout .fp-toggle-sub { font-size:.78rem; }
+    .fp-checks { display:flex; flex-direction:column; gap:.45rem; }
+    .fp-check { display:inline-flex; align-items:center; gap:.4rem; cursor:pointer; font-size:.88rem; color:var(--text-main); }
+    .fp-check input { accent-color:var(--accent); }
+    .fp-check .bird-icon { color:var(--text-muted); }
+    .det-toolbar { display:flex; justify-content:space-between; align-items:center; gap:.6rem 1rem; flex-wrap:wrap; margin-bottom:.6rem; font-size:.9rem; color:var(--text-muted); }
+    .det-toolbar-right { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+    .det-count [data-testid=detections-result-count] { color:var(--text-main); font-weight:600; }
+    .det-unique-badge { display:inline-flex; align-items:center; gap:.25rem; font-size:.8rem; color:var(--accent); margin-left:.4rem; }
+    .det-sort { display:inline-flex; align-items:center; gap:.35rem; font-size:.85rem; }
+    .det-sort select { background:var(--bg-card); border:1px solid var(--border); color:var(--text-main); border-radius:6px; padding:.25rem .4rem; font-size:.85rem; }
+    .det-toolbar .det-export { display:inline-flex; align-items:center; gap:.25rem; font-size:.82rem; padding:.25rem .55rem; width:auto; height:auto; min-width:0; white-space:nowrap; }
+    .det-toolbar .det-export:disabled { opacity:.5; cursor:wait; }
+    .det-chip { font-size:.84rem; }
+    .det-chip .bird-icon { color:var(--text-muted); }
+    .det-table { font-size:.92rem; }
+    .det-table th { font-size:.78rem; }
+    .det-table .det-c-photo { width:52px; padding:.3rem .4rem; }
+    .det-table .det-c-actions { width:78px; white-space:nowrap; }
+    .det-table .det-c-actions .dl-btn { margin-left:.3rem; display:inline-flex; align-items:center; vertical-align:middle; }
+    .det-table .det-c-date { width:104px; white-space:nowrap; }
+    .det-table .det-c-time { width:96px; white-space:nowrap; }
+    .det-table td.det-c-date { font-size:.86rem; color:var(--text-muted); }
+    .det-table td.det-c-time { font-family:monospace; font-size:.88rem; }
+    .det-table td.det-c-sci { font-style:italic; font-size:.86rem; color:var(--text-muted); }
+    .det-table .det-c-conf { width:96px; }
+    .det-table .det-c-model { width:84px; }
+    .det-table .species-link { font-weight:600; }
+    .det-table .model-tag { font-size:.74rem; }
+    .det-table .conf-badge { font-size:.82rem; }
+    .det-table .det-count-badge { font-size:.76rem; }
+    .det-table .det-thumb, .det-table .det-thumb-ph { width:40px; height:40px; }
+    .det-day-row td { background:var(--bg-card2); padding:.45rem .75rem; border-bottom:1px solid var(--border); }
+    .det-day-row:hover td { background:var(--bg-card2); }
+    .det-day-label { font-weight:600; font-size:.88rem; color:var(--text-main); }
+    .det-filters-toggle { display:none; }
+
+    @media (max-width:860px) {
+      .det-filters-toggle {
+        display:flex; align-items:center; gap:.45rem; width:100%; margin-bottom:.7rem;
+        padding:.6rem .8rem; border-radius:var(--radius); border:1px solid var(--border);
+        background:var(--bg-card); color:var(--text-main); font-size:.95rem; cursor:pointer;
+      }
+      .det-filters-count { background:var(--accent); color:var(--bg-deep); border-radius:999px; font-size:.75rem; font-weight:700; padding:0 .45rem; margin-left:.2rem; }
+      .det-filters-caret { margin-left:auto; }
+      .det-layout:not(.filters-open) .filter-panel { display:none; }
+    }
+    @media (max-width:1100px) {
+      .det-table .det-c-sci, .det-table .det-c-model { display:none; }
+    }
+    /* Phones: each detection is a card (photo, name, time and confidence,
+       play and download), no sideways scrolling. */
+    @media (max-width:640px) {
+      .det-table thead { display:none; }
+      .det-table, .det-table tbody { display:block; }
+      .det-table tr.det-row-main {
+        display:grid; grid-template-columns:44px minmax(0,1fr) auto;
+        grid-template-areas:"photo name conf" "photo time actions";
+        align-items:center; gap:.1rem .6rem; padding:.55rem .6rem; border-bottom:1px solid var(--border);
+      }
+      .det-table tr.det-row-main td { display:block; padding:0; border:0; width:auto; background:none; }
+      .det-table tr.det-day-row { display:block; }
+      .det-table tr.det-day-row td { display:block; }
+      .det-table .det-c-photo { grid-area:photo; }
+      .det-table .det-c-name { grid-area:name; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .det-table .det-c-time { grid-area:time; font-size:.84rem; color:var(--text-muted); }
+      .det-table .det-c-conf { grid-area:conf; justify-self:end; }
+      .det-table .det-c-actions { grid-area:actions; justify-self:end; }
+      .det-table tr.det-row-main td.det-c-date,
+      .det-table tr.det-row-main td.det-c-sci,
+      .det-table tr.det-row-main td.det-c-model { display:none; }
+      .det-toolbar-right { width:100%; justify-content:space-between; }
+    }
+
     /* ── Multi-select espèces ─────────────────────────────────────── */
     .ms-wrap { position:relative; }
     .ms-trigger {
@@ -1900,6 +1980,7 @@
     @media (max-width: 640px) {
       .det-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
       .bird-table { min-width: 600px; }
+      .bird-table.det-table { min-width: 0; }   /* detections: cards, no sideways scrolling */
     }
 
     /* ── Touch targets: minimum 44px ───────────────────────────────── */

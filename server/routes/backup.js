@@ -238,7 +238,7 @@ function handle(req, res, pathname, ctx) {
           '"' + (r.Com_Name || '').replace(/"/g, '""') + '"',
           '"' + genus.replace(/"/g, '""') + '"',
           '"' + species.replace(/"/g, '""') + '"',
-          r.cnt,
+          'X', // present: an acoustic station counts detections, not birds
           dateFmt,
           '',
           '',

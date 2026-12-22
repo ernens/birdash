@@ -26,24 +26,29 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="detections" :title="t('nav_detections')">
-    <div class="det-layout">
+    <!-- Phones and narrow screens: the filters fold behind a button so the
+         detections come first; the button counts the active filters. -->
+    <button class="det-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen ? 'true' : 'false'" data-testid="filters-toggle">
+      <bird-icon name="sliders-horizontal" :size="16"></bird-icon>
+      {{t('det_filters')}}<span v-if="activeChips.length" class="det-filters-count">{{activeChips.length}}</span>
+      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="16" class="det-filters-caret"></bird-icon>
+    </button>
 
-      <!-- Panneau filtres : 3 sections regroupées thématiquement
-           (Taxonomie / Statut / Temps & confiance), puis le mode Unique à part
-           en pied (cas spécial — sort à trancher en Phase 4), puis les actions. -->
+    <div class="det-layout" :class="{'filters-open': filtersOpen}">
+
+      <!-- Panneau filtres : Taxonomie / Statut / Temps & confiance, mode Unique, Réinitialiser. -->
       <div class="filter-panel">
         <!-- ── TAXONOMIE ── -->
         <div class="fp-group">
           <h4 class="fp-section-title">{{t('det_section_taxonomy')}}</h4>
-          <!-- Ecological guild filter -->
           <div v-if="taxonomyOrders.length">
             <span class="fp-label">{{t('guild_filter')}}</span>
+            <!-- No emoji in the options: they show as empty squares on screens without an emoji font. -->
             <select class="fp-select" v-model="fGuild" @change="onGuildChange" :aria-label="t('guild_filter')" data-testid="filter-guild">
               <option value="">{{t('guild_all')}}</option>
-              <option v-for="g in guildOptions" :key="g.key" :value="g.key">{{g.icon}} {{g.label}}</option>
+              <option v-for="g in guildOptions" :key="g.key" :value="g.key">{{g.label}}</option>
             </select>
           </div>
-          <!-- Taxonomy cascade -->
           <div v-if="taxonomyOrders.length">
             <span class="fp-label">{{t('filter_order')}}</span>
             <select class="fp-select" v-model="fOrder" @change="onOrderChange" :aria-label="t('filter_order')" data-testid="filter-order">
@@ -58,7 +63,7 @@
               <option v-for="f in taxonomyAllFamilies" :key="f.sci" :value="f.sci">{{f.com}}</option>
             </select>
           </div>
-          <!-- Species picker filtered by taxonomy -->
+          <!-- Species picker: names in the chosen language; the value stays the stored name. -->
           <div>
             <span class="fp-label">{{t('filter_species')}}</span>
             <div class="ms-wrap" v-click-outside="closeSpDropdown" data-testid="filter-species">
@@ -67,10 +72,10 @@
                    data-testid="filter-species-trigger">
                 <span v-if="!fSpecies.length" class="ms-placeholder" data-testid="filter-species-placeholder">{{t('all_species_placeholder')}}</span>
                 <span v-for="s in fSpecies" :key="s" class="ms-tag" data-testid="filter-species-tag" :data-species="s">
-                  {{s}}
-                  <button class="ms-tag-x" @click.stop="removeSpecies(s)" data-testid="filter-species-tag-remove">×</button>
+                  {{label(s)}}
+                  <button class="ms-tag-x" @click.stop="removeSpecies(s)" :aria-label="t('det_chip_aria_remove')" data-testid="filter-species-tag-remove">×</button>
                 </span>
-                <span class="ms-caret">{{spDropdownOpen?'▲':'▼'}}</span>
+                <bird-icon class="ms-caret" :name="spDropdownOpen ? 'chevron-up' : 'chevron-down'" :size="14"></bird-icon>
               </div>
               <div v-if="spDropdownOpen" class="ms-dropdown" data-testid="filter-species-dropdown">
                 <div class="ms-search-wrap">
@@ -81,18 +86,18 @@
                 </div>
                 <div class="ms-actions">
                   <button class="ms-action-btn" :class="{'is-active': allSpeciesSelected}"
-                          @click.stop="allSpeciesSelected ? (fSpecies=[]) : (fSpecies=filteredSpeciesList.map(s=>s))"
+                          @click.stop="allSpeciesSelected ? (fSpecies=[]) : (fSpecies=filteredSpeciesList.map(s=>s.com))"
                           data-testid="filter-species-toggle-all">
                     {{allSpeciesSelected ? t('deselect_all') : t('select_all')+' ('+filteredSpeciesList.length+')'}}
                   </button>
                 </div>
                 <div class="ms-list" data-testid="filter-species-list">
-                  <label v-for="s in filteredSpeciesList" :key="s"
-                         class="ms-item" :class="{checked:fSpecies.includes(s)}"
+                  <label v-for="s in filteredSpeciesList" :key="s.com"
+                         class="ms-item" :class="{checked:fSpecies.includes(s.com)}"
                          @click.stop
-                         data-testid="filter-species-option" :data-species="s">
-                    <input type="checkbox" :value="s" v-model="fSpecies">
-                    {{s}}
+                         data-testid="filter-species-option" :data-species="s.com">
+                    <input type="checkbox" :value="s.com" v-model="fSpecies">
+                    {{s.label}}
                   </label>
                 </div>
               </div>
@@ -103,14 +108,14 @@
         <!-- ── STATUT ── -->
         <div class="fp-group">
           <h4 class="fp-section-title">{{t('det_section_status')}}</h4>
-          <div style="display:flex;gap:.8rem;flex-wrap:wrap;">
-            <label class="fp-label" style="cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;margin-bottom:0;">
-              <input type="checkbox" v-model="favOnly" @change="applyFilters" style="accent-color:var(--accent);" data-testid="filter-favorites-only">
-              ★ {{t('fav_only')}}
+          <div class="fp-checks">
+            <label class="fp-check">
+              <input type="checkbox" v-model="favOnly" @change="applyFilters" data-testid="filter-favorites-only">
+              <bird-icon name="star" :size="14"></bird-icon> {{t('fav_only')}}
             </label>
-            <label class="fp-label" style="cursor:pointer;display:inline-flex;align-items:center;gap:.3rem;margin-bottom:0;">
-              <input type="checkbox" v-model="newSpOnly" @change="applyFilters" style="accent-color:var(--danger);" data-testid="filter-new-species-only">
-              <bird-icon name="sparkles" :size="12"></bird-icon> {{t('new_species')}}
+            <label class="fp-check">
+              <input type="checkbox" v-model="newSpOnly" @change="applyFilters" data-testid="filter-new-species-only">
+              <bird-icon name="sparkles" :size="14"></bird-icon> {{t('new_species')}}
             </label>
           </div>
         </div>
@@ -137,11 +142,11 @@
           </div>
         </div>
 
-        <!-- Mode Unique : kept en pied du panneau, hors groupe — c'est un mode
-             spécial de présentation, pas un filtre. Sort à trancher en Phase 4. -->
+        <!-- Mode Unique : un mode de présentation, pas un filtre. -->
         <div>
           <span class="fp-label">{{t('mode')}}</span>
-          <div class="fp-toggle-row" @click="uniqueMode=!uniqueMode">
+          <div class="fp-toggle-row" role="switch" :aria-checked="uniqueMode ? 'true' : 'false'" tabindex="0"
+               @click="uniqueMode=!uniqueMode" @keydown.enter.prevent="uniqueMode=!uniqueMode" @keydown.space.prevent="uniqueMode=!uniqueMode" data-testid="filter-unique">
             <div>
               <div class="fp-toggle-label">{{t('unique_mode')}}</div>
               <div class="fp-toggle-sub">{{t('unique_desc')}}</div>
@@ -150,34 +155,37 @@
           </div>
         </div>
 
-        <!-- Auto-apply partout : chaque changement déclenche immédiatement la
-             requête (slider confiance debounced ~250 ms, multiselect espèces
-             à la fermeture du dropdown). Plus de bouton Appliquer — Réinitialiser
-             reste comme reset global clair. -->
         <div class="fp-actions">
           <button class="btn btn-secondary fp-reset-btn" @click="resetFilters" data-testid="filter-reset">{{t('reset_filter')}}</button>
         </div>
       </div>
 
       <!-- Contenu -->
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;font-size:.82rem;color:var(--text-muted);">
-          <span>
-            <span data-testid="detections-result-count" :data-count="displayTotal">{{displayTotal.toLocaleString()}}</span> {{t('results')}}
-            <span v-if="uniqueMode" style="font-size:.72rem;color:var(--accent);margin-left:.4rem;">✦ Unique</span>
+      <div class="det-main">
+        <div class="det-toolbar">
+          <span class="det-count">
+            <span data-testid="detections-result-count" :data-count="displayTotal">{{displayTotal.toLocaleString(lang)}}</span>
+            {{uniqueMode ? t('det_groups') : t('results')}}
+            <span v-if="uniqueMode" class="det-unique-badge"><bird-icon name="layers" :size="12"></bird-icon> {{t('unique_mode')}}</span>
           </span>
-          <span style="display:flex;align-items:center;gap:.6rem;">
-            <button @click="exportCsv" class="dl-btn" title="Export CSV" style="font-size:.72rem;" data-testid="detections-export-csv">⬇ CSV</button>
-            <button @click="exportEbird" class="dl-btn" :title="t('ebird_export')" style="font-size:.72rem;" data-testid="detections-export-ebird">⬇ eBird</button>
-            <span v-if="!uniqueMode" data-testid="detections-pagination">{{t('page')}} {{page}} {{t('of')}} {{totalPages}}</span>
+          <span class="det-toolbar-right">
+            <label v-if="!uniqueMode" class="det-sort">
+              <span>{{t('det_sort')}}</span>
+              <select v-model="sort" @change="applyFilters" data-testid="detections-sort">
+                <option value="new">{{t('det_sort_new')}}</option>
+                <option value="old">{{t('det_sort_old')}}</option>
+                <option value="conf">{{t('det_sort_conf')}}</option>
+              </select>
+            </label>
+            <button @click="exportCsv" class="dl-btn det-export" :title="t('det_export_csv_tip')" :disabled="exporting" data-testid="detections-export-csv"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
+            <button @click="exportEbird" class="dl-btn det-export" :title="t('ebird_export')" :disabled="exporting" data-testid="detections-export-ebird"><bird-icon name="download" :size="13"></bird-icon> eBird</button>
+            <span data-testid="detections-pagination">{{t('page')}} {{page}} {{t('of')}} {{Math.max(1, totalPages)}}</span>
           </span>
         </div>
 
-        <!-- Bandeau de filtres actifs : visible uniquement quand au moins un
-             filtre s'écarte de l'état par défaut. Chaque chip est cliquable pour
-             retirer ce filtre seul. "Tout effacer" n'apparaît qu'à partir de 2. -->
         <div v-if="activeChips.length" class="det-active-chips" data-testid="filter-active-chips">
           <span v-for="c in activeChips" :key="c.key" class="det-chip" data-testid="filter-active-chip" :data-chip="c.key">
+            <bird-icon v-if="c.icon" :name="c.icon" :size="12"></bird-icon>
             <span class="det-chip-label">{{c.label}}</span>
             <button class="det-chip-x" :aria-label="t('det_chip_aria_remove')" @click="c.clear()" data-testid="filter-active-chip-remove">×</button>
           </span>
@@ -189,7 +197,6 @@
             <div v-for="i in 8" :key="i" class="skeleton-row" style="border-bottom:1px solid var(--border);">
               <div class="skeleton" style="width:48px;height:48px;border-radius:4px;flex-shrink:0;"></div>
               <div class="skeleton" style="width:70px;height:.85rem;"></div>
-              <div class="skeleton" style="width:50px;height:.85rem;"></div>
               <div style="flex:1"><div class="skeleton skeleton-text" style="width:45%;"></div></div>
               <div class="skeleton" style="width:55px;height:1.1rem;border-radius:10px;"></div>
             </div>
@@ -199,63 +206,64 @@
             <div>{{t('no_data')}}</div>
           </div>
           <div v-else class="det-table-wrap" data-testid="detections-list">
-          <table class="bird-table">
+          <table class="bird-table det-table">
             <thead><tr>
-              <th style="width:44px;"></th>
-              <th style="width:36px;"></th>
-              <th style="width:28px;"></th>
-              <th style="width:100px;">{{t('date')}}</th>
-              <th style="width:70px;">{{t('time')}}</th>
-              <th>{{t('species_name')}}</th>
-              <th class="hide-sm">{{t('scientific_name')}}</th>
-              <th style="width:90px;">{{t('confidence')}}</th>
-              <th class="hide-sm" style="width:70px;">{{t('set_model_choice')}}</th>
+              <th class="det-c-photo"></th>
+              <th class="det-c-actions"></th>
+              <th v-if="!daySeparators" class="det-c-date">{{t('date')}}</th>
+              <th class="det-c-time">{{t('time')}}</th>
+              <th class="det-c-name">{{t('species_name')}}</th>
+              <th class="det-c-sci">{{t('scientific_name')}}</th>
+              <th class="det-c-conf">{{t('confidence')}}</th>
+              <th class="det-c-model">{{t('set_model_choice')}}</th>
             </tr></thead>
             <tbody>
-              <tr v-for="d in displayRows" :key="d._key"
-                  data-testid="detections-row"
-                  :data-sci="d.Sci_Name" :data-species="d.Com_Name"
-                  :data-date="d.Date" :data-time="d.Time"
-                  :data-confidence="d.Confidence">
-                <td style="padding:.3rem .4rem;">
-                  <bird-img v-if="d.photoUrl" :src="d.photoUrl" class="det-thumb" :alt="d.Com_Name" ></bird-img>
-                  <div v-else class="det-thumb-ph"><bird-icon name="bird" :size="16" ></bird-icon></div>
-                </td>
-                <td style="white-space:nowrap;">
-                  <button v-if="d.File_Name" class="play-btn" @click="openSpectro(d)" :title="t('play')">▶</button>
-                  <span v-else style="width:28px;display:inline-block;"></span>
-                </td>
-                <!-- Download -->
-                <td>
-                  <a v-if="d.File_Name"
-                     :href="buildAudioUrl(d.File_Name)"
-                     :download="d.Com_Name.replace(/[^a-zA-Z0-9]/g,'_')+'_'+d.Date+'_'+d.Time.substring(0,5).replace(':','')+'.mp3'"
-                     class="dl-btn" :title="t('download')" @click.stop>⬇</a>
-                </td>
-                <td style="font-size:.8rem;color:var(--text-muted);">{{fmtDate(d.Date)}}</td>
-                <td style="font-family:monospace;font-size:.8rem;">{{fmtTime(d.Time)}}</td>
-                <td>
-                  <a class="species-link" :href="'species.html?species='+encodeURIComponent(d.Com_Name)">{{spName(d.Com_Name, d.Sci_Name)}}</a>
-                  <!-- Signaux de ligne : favori, nouvelle espèce, et compteur Unique. -->
-                  <span v-if="isFavorite(d.Com_Name)" class="row-mark row-mark-fav" :title="t('det_row_fav')">★</span>
-                  <span v-if="isNewSpecies(d.Sci_Name)" class="row-mark row-mark-new" :title="t('det_row_new')">✨</span>
-                  <span v-if="uniqueMode && d._count>1" class="det-count-badge">×{{d._count}}</span>
-                </td>
-                <td class="hide-sm" style="font-style:italic;font-size:.8rem;color:var(--text-muted);">{{d.Sci_Name}}</td>
-                <td>
-                  <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':parseFloat(d.Confidence)>=0.6?'conf-mid':'conf-low')">
-                    {{fmtConf(d.Confidence)}}
-                  </span>
-                </td>
-                <td class="hide-sm">
-                  <span v-if="d.Model" :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
-                </td>
-              </tr>
+              <template v-for="d in displayRows" :key="d._key">
+                <!-- One heading per day when the list is in time order. -->
+                <tr v-if="daySeparators && d._dayStart" class="det-day-row" data-testid="detections-day">
+                  <td colspan="7"><span class="det-day-label">{{fmtDay(d.Date)}}</span></td>
+                </tr>
+                <tr class="det-row-main" data-testid="detections-row"
+                    :data-sci="d.Sci_Name" :data-species="d.Com_Name"
+                    :data-date="d.Date" :data-time="d.Time"
+                    :data-confidence="d.Confidence">
+                  <td class="det-c-photo">
+                    <bird-img v-if="d.photoUrl" :src="d.photoUrl" class="det-thumb" :alt="spName(d.Com_Name, d.Sci_Name)" ></bird-img>
+                    <div v-else class="det-thumb-ph"><bird-icon name="bird" :size="16" ></bird-icon></div>
+                  </td>
+                  <td class="det-c-actions">
+                    <button v-if="d.File_Name" class="play-btn" @click="openSpectro(d)" :title="t('play')" :aria-label="t('play')" data-testid="detections-play"><bird-icon name="play" :size="13"></bird-icon></button>
+                    <a v-if="d.File_Name" :href="buildAudioUrl(d.File_Name)" :download="downloadName(d)"
+                       class="dl-btn" :title="t('download')" :aria-label="t('download')" @click.stop><bird-icon name="download" :size="13"></bird-icon></a>
+                  </td>
+                  <td v-if="!daySeparators" class="det-c-date">{{fmtDate(d.Date)}}</td>
+                  <td class="det-c-time">
+                    <template v-if="uniqueMode && d.count > 1">{{fmtTime(d.firstTime)}}–{{fmtTime(d.lastTime)}}</template>
+                    <template v-else>{{fmtTime(d.Time)}}</template>
+                  </td>
+                  <td class="det-c-name">
+                    <a class="species-link" :href="'species.html?species='+encodeURIComponent(d.Com_Name)">{{spName(d.Com_Name, d.Sci_Name)}}</a>
+                    <span v-if="isFavorite(d.Com_Name)" class="row-mark row-mark-fav" :title="t('det_row_fav')"><bird-icon name="star" :size="12"></bird-icon></span>
+                    <span v-if="isNewSpecies(d.Sci_Name)" class="row-mark row-mark-new" :title="t('det_row_new')"><bird-icon name="sparkles" :size="12"></bird-icon></span>
+                    <span v-if="uniqueMode && d.count>1" class="det-count-badge" :title="t('det_group_tip', {n: d.count})">×{{d.count}}</span>
+                  </td>
+                  <td class="det-c-sci">{{d.Sci_Name}}</td>
+                  <td class="det-c-conf">
+                    <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':parseFloat(d.Confidence)>=0.6?'conf-mid':'conf-low')"
+                          :title="uniqueMode && d.count > 1 ? t('det_group_best', {time: fmtTime(d.Time)}) : null">
+                      {{fmtConf(d.Confidence)}}
+                    </span>
+                  </td>
+                  <td class="det-c-model">
+                    <span v-if="d.Model" :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
           </div>
         </div>
-        <div class="pagination" v-if="!uniqueMode && totalPages>1">
+        <div class="pagination" v-if="totalPages>1">
           <button class="btn btn-secondary" :disabled="page<=1" @click="goPage(page-1)">{{t('prev_page')}}</button>
           <template v-for="p in paginationPages" :key="p">
             <span v-if="p==='…'" style="color:var(--text-faint)">…</span>
@@ -267,7 +275,6 @@
     </div>
   </birdash-shell>
 </div>
-
 <script>
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useFavorites, useSpeciesNames,
@@ -275,7 +282,7 @@ const { useI18n, useTheme, useNav, useFavorites, useSpeciesNames,
         birdQuery, fmtDate, fmtTime, fmtConf,
         localDateStr, getUrlParam,
         photoUrl, buildAudioUrl, shortModel } = BIRDASH;
-      const Q = BIRDASH_QUERIES;
+const Q = BIRDASH_QUERIES;
 
 // Directive v-click-outside pour fermer le dropdown
 const vClickOutside = {
@@ -286,84 +293,74 @@ const vClickOutside = {
   unmounted(el) { document.removeEventListener('click', el._clickOutsideHandler); },
 };
 
+const QUICK_PERIODS = ['1d','7d','30d','90d','1y','all'];
+const SORTS = {
+  new:  'Date DESC, Time DESC',
+  old:  'Date ASC, Time ASC',
+  conf: 'Confidence DESC, Date DESC, Time DESC',
+};
+
 const app = createApp({
   directives: { 'click-outside': vClickOutside },
   setup() {
-    const { lang, t, setLang, langs } = useI18n();
-    const { theme, themes, setTheme } = useTheme();
-    const { navItems, siteName } = useNav('detections');
+    const { lang, t } = useI18n();
+    useTheme();
+    useNav('detections');
     const { spName } = useSpeciesNames();
     const { favorites, isFavorite } = useFavorites();
     const favOnly = ref(false);
     const newSpOnly = ref(false);
-    const newSpeciesSet = ref(new Set());
+    const filtersOpen = ref(false);
+    const sort = ref('new');
+    const exporting = ref(false);
 
     const PS = BIRD_CONFIG.pageSize;
 
     // ── Filtres (composables partagés) ────────────────────────────
-    const fp = useFilterPeriod({
-      default: '7d',
-      buttons: ['1d','7d','30d','90d','1y','all'],
-      onChange: () => applyFilters()
-    });
+    const fp = useFilterPeriod({ default: '7d', buttons: QUICK_PERIODS, onChange: () => applyFilters() });
     const fc = useFilterConfidence({ onChange: () => applyFilters() });
 
-    const fSpecies    = ref([]);
+    const fSpecies    = ref([]);   // stored names (Com_Name), the values the database holds
     const uniqueMode  = ref(false);
-    const speciesList = ref([]);
+    const speciesList = ref([]);   // [{ com, sci }]
+    const sciOf = computed(() => { const m = {}; for (const s of speciesList.value) m[s.com] = s.sci; return m; });
+    // A species in the reader's language (the stored name is French on Bird).
+    const label = com => spName(com, sciOf.value[com]);
 
     // Taxonomy filters
     const fOrder  = ref('');
     const fFamily = ref('');
     const fGuild  = ref('');
     const taxonomyData = ref([]);  // [{sciName, comName, order, familySci, familyCom}]
-    const taxonomyOrders = computed(() => {
-      const set = new Set(taxonomyData.value.map(s => s.order).filter(Boolean));
-      return [...set].sort();
-    });
+    const taxonomyOrders = computed(() => [...new Set(taxonomyData.value.map(s => s.order).filter(Boolean))].sort());
     const taxonomyAllFamilies = computed(() => {
       const map = {};
       for (const s of taxonomyData.value) {
-        if (s.familySci && !map[s.familySci] && (!fOrder.value || s.order === fOrder.value)) {
-          map[s.familySci] = { sci: s.familySci, com: s.familyCom };
-        }
+        if (s.familySci && !map[s.familySci] && (!fOrder.value || s.order === fOrder.value)) map[s.familySci] = { sci: s.familySci, com: s.familyCom };
       }
       return Object.values(map).sort((a, b) => a.com.localeCompare(b.com));
     });
 
-    // Guild options for dropdown
     const GUILDS = BIRDASH_UTILS.ECOLOGICAL_GUILDS;
-    const guildOptions = computed(() => {
-      return Object.keys(GUILDS).filter(k => k !== 'other').concat(['other']).map(key => ({
-        key, icon: GUILDS[key].icon, label: t('guild_' + key)
-      }));
-    });
+    const guildOptions = computed(() => Object.keys(GUILDS).filter(k => k !== 'other').concat(['other'])
+      .map(key => ({ key, label: t('guild_' + key) })));
 
     function onOrderChange()  { fFamily.value = ''; applyFilters(); }
     function onFamilyChange() { applyFilters(); }
     function onGuildChange()  { fOrder.value = ''; fFamily.value = ''; applyFilters(); }
 
-    // Set of species allowed by taxonomy + guild filters
+    // Species allowed by taxonomy + guild filters (stored names)
     const taxonomyAllowed = computed(() => {
       if (!fOrder.value && !fFamily.value && !fGuild.value) return null;
       const set = new Set();
       for (const s of taxonomyData.value) {
         if (fOrder.value && s.order !== fOrder.value) continue;
         if (fFamily.value && s.familySci !== fFamily.value) continue;
-        if (fGuild.value) {
-          const guild = BIRDASH_UTILS.getSpeciesGuild(s.order, s.familySci);
-          if (guild !== fGuild.value) continue;
-        }
+        if (fGuild.value && BIRDASH_UTILS.getSpeciesGuild(s.order, s.familySci) !== fGuild.value) continue;
         set.add(s.comName);
       }
       return set;
     });
-
-    // Get species names matching current order/family filter (for SQL query)
-    function taxonomyFilteredSpecies() {
-      if (!taxonomyAllowed.value) return null;
-      return [...taxonomyAllowed.value];
-    }
 
     // Multi-select state
     const spSearch       = ref('');
@@ -371,304 +368,255 @@ const app = createApp({
     function closeSpDropdown() { spDropdownOpen.value = false; }
     function removeSpecies(s) { fSpecies.value = fSpecies.value.filter(x => x !== s); applyFilters(); }
 
-    // Phase 3 — signaux de ligne.
-    // isNewSpecies : "espèce dont la première détection est dans la fenêtre".
-    // newSpeciesSet est rechargé seulement quand dateFrom change (cache mémoïsé).
-    let _newSpCache = { dateFrom: null, set: null };
+    // New species: first detection inside the chosen period. Kept by
+    // scientific name (row marks) AND by stored name (the filter, which
+    // compares with Com_Name — it used to compare scientific names with
+    // common names and never found anything).
+    const newSciSet = ref(new Set());
+    const newComSet = ref(new Set());
+    let _newSpCache = { dateFrom: null };
     async function ensureNewSpeciesSet() {
-      const df = fp.dateFrom.value || '2000-01-01';
-      if (_newSpCache.dateFrom === df && _newSpCache.set) {
-        newSpeciesSet.value = _newSpCache.set;
-        return;
-      }
+      const df = fp.dateFrom.value || '1900-01-01';
+      if (_newSpCache.dateFrom === df) return;
       try {
-        // species_stats: one row per species with its first date (refreshed
-        // every 5 min), instead of grouping every detection (~0.7 s).
-        const ns = await birdQuery(
-          `SELECT sci_name FROM species_stats WHERE first_date >= ?`,
-          [df]
-        );
-        // By scientific name: a species stored under two spellings is not
-        // "new" because its second spelling is.
-        const set = new Set(ns.map(r => r.sci_name));
-        _newSpCache = { dateFrom: df, set };
-        newSpeciesSet.value = set;
-      } catch(e) { console.error('[newSpeciesSet]', e); }
+        const ns = await birdQuery('SELECT sci_name, com_name FROM species_stats WHERE first_date >= ?', [df]);
+        newSciSet.value = new Set(ns.map(r => r.sci_name));
+        newComSet.value = new Set(ns.map(r => r.com_name));
+        _newSpCache = { dateFrom: df };
+      } catch (e) { console.error('[newSpecies]', e); }
     }
-    function isNewSpecies(name) { return newSpeciesSet.value.has(name); }
+    function isNewSpecies(sci) { return newSciSet.value.has(sci); }
 
-    // modelKey : map vers un suffixe court pour la pastille colorée.
+    // Model colour: every Perch version ("Perch", "Perch v2") is Perch.
     function modelKey(m) {
       const s = shortModel(m);
+      if (/^perch/i.test(s)) return 'perch';
       if (s === 'BirdNET')    return 'v24';
       if (s === 'BirdNET v1') return 'v1';
-      if (s === 'Perch')      return 'perch';
       return 'other';
     }
 
+    // Species picker, in the reader's language, sorted by the name shown.
     const filteredSpeciesList = computed(() => {
-      let list = speciesList.value;
-      // Apply taxonomy filter
+      let list = speciesList.value.map(s => ({ ...s, label: spName(s.com, s.sci) }));
       const allowed = taxonomyAllowed.value;
-      if (allowed) list = list.filter(s => allowed.has(s));
-      // Apply text search
-      const q = spSearch.value.toLowerCase();
-      if (q) list = list.filter(s => s.toLowerCase().includes(q));
-      return list;
+      if (allowed) list = list.filter(s => allowed.has(s.com));
+      const q = spSearch.value.trim().toLowerCase();
+      if (q) list = list.filter(s => s.label.toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || (s.sci || '').toLowerCase().includes(q));
+      return list.sort((a, b) => a.label.localeCompare(b.label, lang.value));
     });
-
     const allSpeciesSelected = computed(() => filteredSpeciesList.value.length > 0 && fSpecies.value.length === filteredSpeciesList.value.length);
 
     const page    = ref(1);
     const total   = ref(0);
     const rows    = ref([]);
     const loading = ref(true);
-    const allUniqueRows = ref([]);
 
     const totalPages = computed(() => Math.ceil(total.value / PS));
-
     const paginationPages = computed(() => {
-      const tp=totalPages.value, p=page.value;
-      const set=new Set([1,tp,p]);
-      for(let i=Math.max(1,p-2);i<=Math.min(tp,p+2);i++) set.add(i);
-      const sorted=[...set].sort((a,b)=>a-b);
-      const result=[]; let prev=0;
-      sorted.forEach(n=>{if(n-prev>1)result.push('…');result.push(n);prev=n;});
+      const tp = totalPages.value, p = page.value;
+      const set = new Set([1, tp, p]);
+      for (let i = Math.max(1, p - 2); i <= Math.min(tp, p + 2); i++) set.add(i);
+      const sorted = [...set].filter(n => n >= 1).sort((a, b) => a - b);
+      const result = []; let prev = 0;
+      sorted.forEach(n => { if (n - prev > 1) result.push('…'); result.push(n); prev = n; });
       return result;
     });
 
-    const uniqueRows = computed(() => {
-      const src = allUniqueRows.value;
-      if (!src.length) return [];
-      const out = [];
-      let cur = { ...src[0], _count:1, _key:src[0].Date+src[0].Time+src[0].Com_Name+'0' };
-      for (let i=1; i<src.length; i++) {
-        if (src[i].Com_Name === cur.Com_Name) {
-          cur._count++;
-          if (parseFloat(src[i].Confidence) > parseFloat(cur.Confidence)) {
-            cur.Confidence = src[i].Confidence;
-            cur.File_Name  = src[i].File_Name;
-          }
-        } else {
-          out.push(cur);
-          cur = { ...src[i], _count:1, _key:src[i].Date+src[i].Time+src[i].Com_Name+out.length };
-        }
-      }
-      out.push(cur);
-      return out;
+    // Day headings when the list is in time order (the date is then not
+    // repeated on every row).
+    const daySeparators = computed(() => uniqueMode.value || sort.value !== 'conf');
+    const displayRows = computed(() => {
+      let prev = null;
+      return rows.value.map(r => { const o = { ...r, _dayStart: r.Date !== prev }; prev = r.Date; return o; });
     });
+    const displayTotal = computed(() => total.value);
+    function fmtDay(d) {
+      const s = new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
 
-    const displayRows  = computed(() => uniqueMode.value ? uniqueRows.value : rows.value);
-    const displayTotal = computed(() => uniqueMode.value ? uniqueRows.value.length : total.value);
-
-    // Chips de filtres actifs — un seulement si l'état diffère du défaut. Le
-    // bandeau ne se rend pas si la liste est vide. Chaque clear() ré-applique.
     const activeChips = computed(() => {
       const out = [];
       if (fGuild.value) {
-        const g = guildOptions.value.find(x => x.key === fGuild.value);
-        out.push({ key:'guild',  label: g ? (g.icon + ' ' + g.label) : fGuild.value,
-                   clear: () => { fGuild.value=''; applyFilters(); } });
+        out.push({ key: 'guild', label: t('guild_' + fGuild.value), clear: () => { fGuild.value = ''; applyFilters(); } });
       }
-      if (fOrder.value) {
-        out.push({ key:'order',  label: fOrder.value,
-                   clear: () => { fOrder.value=''; applyFilters(); } });
-      }
+      if (fOrder.value) out.push({ key: 'order', label: fOrder.value, clear: () => { fOrder.value = ''; applyFilters(); } });
       if (fFamily.value) {
         const f = taxonomyAllFamilies.value.find(x => x.sci === fFamily.value);
-        out.push({ key:'family', label: f ? f.com : fFamily.value,
-                   clear: () => { fFamily.value=''; applyFilters(); } });
+        out.push({ key: 'family', label: f ? f.com : fFamily.value, clear: () => { fFamily.value = ''; applyFilters(); } });
       }
       if (fSpecies.value.length) {
-        out.push({ key:'species', label: t('det_chip_species_count', {n: fSpecies.value.length}),
-                   clear: () => { fSpecies.value=[]; applyFilters(); } });
+        out.push({ key: 'species', label: fSpecies.value.length === 1 ? label(fSpecies.value[0]) : t('det_chip_species_count', { n: fSpecies.value.length }),
+                   clear: () => { fSpecies.value = []; applyFilters(); } });
       }
-      if (favOnly.value) {
-        out.push({ key:'fav',    label: '★ ' + t('fav_only'),
-                   clear: () => { favOnly.value=false; applyFilters(); } });
-      }
-      if (newSpOnly.value) {
-        out.push({ key:'new',    label: '✨ ' + t('new_species'),
-                   clear: () => { newSpOnly.value=false; applyFilters(); } });
-      }
+      if (favOnly.value) out.push({ key: 'fav', icon: 'star', label: t('fav_only'), clear: () => { favOnly.value = false; applyFilters(); } });
+      if (newSpOnly.value) out.push({ key: 'new', icon: 'sparkles', label: t('new_species'), clear: () => { newSpOnly.value = false; applyFilters(); } });
       if (fp.period.value !== '7d') {
-        const lbl = fp.period.value === 'custom'
-          ? (fp.dateFrom.value + ' → ' + fp.dateTo.value)
-          : t('quick_' + fp.period.value);
-        out.push({ key:'period', label: lbl,
-                   clear: () => { fp.setPeriod('7d'); } });
+        const lbl = fp.period.value === 'custom' ? (fp.dateFrom.value + ' → ' + fp.dateTo.value) : t('quick_' + fp.period.value);
+        out.push({ key: 'period', label: lbl, clear: () => { fp.setPeriod('7d'); } });
       }
       const defaultConf = BIRD_CONFIG.defaultConfidence;
       if (Math.abs(fc.confidence.value - defaultConf) > 0.001) {
-        out.push({ key:'conf',   label: '≥ ' + Math.round(fc.confidence.value*100) + '%',
-                   clear: () => { fc.confidence.value = defaultConf; applyFilters(); } });
+        out.push({ key: 'conf', label: '≥ ' + Math.round(fc.confidence.value * 100) + '%', clear: () => { fc.confidence.value = defaultConf; applyFilters(); } });
       }
       return out;
     });
 
     async function loadSpecies() {
       try {
-        const r = await birdQuery(...Q.allCommonNames());
-        speciesList.value = r.map(x => x.Com_Name);
-      } catch(e) { console.error(e); }
+        const r = await birdQuery('SELECT com_name, sci_name FROM species_stats ORDER BY com_name ASC');
+        speciesList.value = r.map(x => ({ com: x.com_name, sci: x.sci_name }));
+      } catch (e) { console.error(e); }
     }
 
-    function buildWhere() {
+    // The page's filters, as sent to the server routes (groups, exports).
+    // species: null = no constraint; [] = nothing matches.
+    function currentFilters() {
+      let eff = null;
+      if (fSpecies.value.length) eff = [...fSpecies.value];
+      const tax = taxonomyAllowed.value;
+      if (tax) eff = eff ? eff.filter(s => tax.has(s)) : [...tax];
+      if (favOnly.value) { const fav = favorites.value || []; eff = eff ? eff.filter(s => fav.includes(s)) : [...fav]; }
+      if (newSpOnly.value) { const ns = newComSet.value; eff = eff ? eff.filter(s => ns.has(s)) : [...ns]; }
+      const conf = fc.confidence.value > 0 ? fc.confidence.value : Q.confidence();
+      return { from: fp.dateFrom.value || null, to: fp.dateTo.value || null, conf, species: eff };
+    }
+    function buildWhere(f) {
       const wheres = ['1=1'], params = [];
-
-      // effectiveSpecies est l'intersection des filtres "qui contraignent
-      // Com_Name" : sélection manuelle ∩ taxonomie/guild ∩ favoris ∩ nouvelles.
-      // null = aucune contrainte. [] = intersection vide → forcer 1=0.
-      let effectiveSpecies = null;
-
-      if (fSpecies.value.length) effectiveSpecies = [...fSpecies.value];
-
-      const taxSpecies = taxonomyFilteredSpecies();
-      if (taxSpecies) {
-        effectiveSpecies = effectiveSpecies
-          ? effectiveSpecies.filter(s => taxSpecies.includes(s))
-          : taxSpecies;
+      if (f.species !== null) {
+        if (!f.species.length) wheres.push('1=0');
+        else if (f.species.length === 1) { wheres.push('Com_Name=?'); params.push(f.species[0]); }
+        else { wheres.push(`Com_Name IN (${f.species.map(() => '?').join(',')})`); params.push(...f.species); }
       }
-
-      if (favOnly.value) {
-        const favList = favorites.value || [];
-        effectiveSpecies = effectiveSpecies
-          ? effectiveSpecies.filter(s => favList.includes(s))
-          : [...favList];
-      }
-
-      if (newSpOnly.value) {
-        const nsSet = newSpeciesSet.value;
-        effectiveSpecies = effectiveSpecies
-          ? effectiveSpecies.filter(s => nsSet.has(s))
-          : [...nsSet];
-      }
-
-      if (effectiveSpecies !== null) {
-        if (!effectiveSpecies.length) {
-          wheres.push('1=0');
-        } else if (effectiveSpecies.length === 1) {
-          wheres.push('Com_Name=?'); params.push(effectiveSpecies[0]);
-        } else {
-          wheres.push(`Com_Name IN (${effectiveSpecies.map(()=>'?').join(',')})`);
-          params.push(...effectiveSpecies);
-        }
-      }
-
-      if (fp.dateFrom.value) { wheres.push('Date>=?'); params.push(fp.dateFrom.value); }
-      if (fp.dateTo.value)   { wheres.push('Date<=?'); params.push(fp.dateTo.value); }
-      const c = fc.confidence.value > 0 ? fc.confidence.value : Q.confidence();
-      wheres.push('Confidence>=?'); params.push(c);
+      if (f.from) { wheres.push('Date>=?'); params.push(f.from); }
+      if (f.to)   { wheres.push('Date<=?'); params.push(f.to); }
+      wheres.push('Confidence>=?'); params.push(f.conf);
       return { where: wheres.join(' AND '), params };
     }
 
-    // Plusieurs déclencheurs peuvent lancer loadDetections en parallèle (slider
-    // confiance debounced, watch lang, goPage, multiselect…). Epoch monotone :
-    // toute réponse qui revient avec un epoch périmé est ignorée — la dernière
-    // demande gagne, indépendamment de l'ordre d'arrivée des réponses.
+    async function postJson(path, body) {
+      const r = await fetch(BIRD_CONFIG.apiUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(path + ' ' + r.status);
+      return r;
+    }
+
+    // Several triggers may start a load; only the latest one lands.
     let _loadEpoch = 0;
     async function loadDetections() {
       const epoch = ++_loadEpoch;
       loading.value = true;
       spDropdownOpen.value = false;
-      // Charge le set "nouvelles espèces" — toujours, pour les pastilles ✨
-      // de chaque ligne. Mémoïsé par dateFrom : ne se relance que si la
-      // période change.
       await ensureNewSpeciesSet();
       if (epoch !== _loadEpoch) return;
       try {
-        const { where, params } = buildWhere();
+        const f = currentFilters();
         if (uniqueMode.value) {
-          const data = await birdQuery(
-            `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name,Model
-             FROM active_detections WHERE ${where} ORDER BY Date DESC,Time DESC LIMIT 5000`,
-            params
-          );
+          // Groups are made by the server over the whole period, one page at a time.
+          const data = await (await postJson('/detections/groups', { ...f, page: page.value, pageSize: PS })).json();
           if (epoch !== _loadEpoch) return;
-          data.forEach((r,i) => { r._key=r.Date+r.Time+r.Com_Name+'_'+i; r._count=1; });
-          allUniqueRows.value = data;
-          total.value = data.length;
-          loadPhotos(data);
+          total.value = data.total || 0;
+          rows.value = (data.groups || []).map((g, i) => ({ ...g, photoUrl: photoUrl(g.Sci_Name), _key: 'g' + g.Date + g.lastTime + g.Com_Name + '_' + i }));
         } else {
+          const { where, params } = buildWhere(f);
           const [cnt] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE ${where}`, params);
           if (epoch !== _loadEpoch) return;
           total.value = cnt ? cnt.n : 0;
           const data = await birdQuery(
             `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name,Model
-             FROM active_detections WHERE ${where} ORDER BY Date DESC,Time DESC LIMIT ? OFFSET ?`,
-            [...params, PS, (page.value-1)*PS]
+             FROM active_detections WHERE ${where} ORDER BY ${SORTS[sort.value] || SORTS.new} LIMIT ? OFFSET ?`,
+            [...params, PS, (page.value - 1) * PS]
           );
           if (epoch !== _loadEpoch) return;
-          data.forEach((r,i) => { r._key = r.Date+r.Time+r.Com_Name+'_'+i; });
-          rows.value = data;
-          loadPhotos(data);
+          rows.value = data.map((r, i) => ({ ...r, photoUrl: photoUrl(r.Sci_Name), _key: r.Date + r.Time + r.Com_Name + '_' + i }));
         }
-      } catch(e) {
+      } catch (e) {
         console.error('[loadDetections]', e);
-        rows.value=[]; allUniqueRows.value=[];
+        rows.value = []; total.value = 0;
       }
-      if (epoch === _loadEpoch) loading.value = false;
+      if (epoch === _loadEpoch) { loading.value = false; writeUrl(); }
     }
 
-    function loadPhotos(data) {
-      data.forEach(r => { r.photoUrl = photoUrl(r.Sci_Name); });
-      if (uniqueMode.value) {
-        allUniqueRows.value = [...allUniqueRows.value];
-      }
+    // ── Address: what is shown can be reloaded and shared ───────────
+    function writeUrl() {
+      const q = new URLSearchParams();
+      if (fp.period.value === 'custom') { q.set('from', fp.dateFrom.value); q.set('to', fp.dateTo.value); }
+      else if (fp.period.value !== '7d') q.set('p', fp.period.value);
+      if (Math.abs(fc.confidence.value - BIRD_CONFIG.defaultConfidence) > 0.001) q.set('conf', String(Math.round(fc.confidence.value * 100)));
+      fSpecies.value.forEach(s => q.append('sp', s));
+      if (fGuild.value) q.set('guild', fGuild.value);
+      if (fOrder.value) q.set('order', fOrder.value);
+      if (fFamily.value) q.set('family', fFamily.value);
+      if (favOnly.value) q.set('fav', '1');
+      if (newSpOnly.value) q.set('new', '1');
+      if (uniqueMode.value) q.set('unique', '1');
+      if (sort.value !== 'new') q.set('sort', sort.value);
+      if (page.value > 1) q.set('page', String(page.value));
+      const s = q.toString();
+      const url = location.pathname + (s ? '?' + s : '') + location.hash;
+      if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+    }
+    function readUrl() {
+      const q = new URLSearchParams(location.search);
+      const sp = q.getAll('sp'); const legacySp = q.get('species');
+      if (sp.length) fSpecies.value = sp; else if (legacySp) fSpecies.value = [legacySp];
+      const DATE = /^\d{4}-\d{2}-\d{2}$/;
+      const from = q.get('from'), to = q.get('to'), dt = q.get('date'), p = q.get('p');
+      if (dt && DATE.test(dt)) fp.setCustomRange(dt, dt);
+      else if (from && to && DATE.test(from) && DATE.test(to)) fp.setCustomRange(from, to);
+      else if (p && QUICK_PERIODS.includes(p)) fp.setPeriod(p);
+      const conf = parseInt(q.get('conf'));
+      if (conf >= 0 && conf <= 100) fc.confidence.value = conf / 100;
+      if (q.get('guild')) fGuild.value = q.get('guild');
+      if (q.get('order')) fOrder.value = q.get('order');
+      if (q.get('family')) fFamily.value = q.get('family');
+      favOnly.value = q.get('fav') === '1';
+      newSpOnly.value = q.get('new') === '1';
+      uniqueMode.value = q.get('unique') === '1';
+      if (SORTS[q.get('sort')]) sort.value = q.get('sort');
+      const pg = parseInt(q.get('page'));
+      if (pg > 1) page.value = pg;
     }
 
+    // ── Exports: everything the filters select, not only the page ─────
+    function downloadBlob(blob, name) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
     async function exportCsv() {
+      exporting.value = true;
       try {
-        const { where, params } = buildWhere();
-        const data = await birdQuery(
-          `SELECT Date, Time, Com_Name, Sci_Name, ROUND(Confidence*100,1) as Confidence FROM active_detections WHERE ${where} ORDER BY Date DESC, Time DESC LIMIT 10000`,
-          params
-        );
-        if (!data.length) return;
-        const headers = ['Date','Time','Species','Scientific_Name','Confidence'];
-        const csvRows = [headers.join(',')];
-        for (const r of data) {
-          csvRows.push([
-            r.Date,
-            r.Time,
-            '"' + (r.Com_Name || '').replace(/"/g, '""') + '"',
-            '"' + (r.Sci_Name || '').replace(/"/g, '""') + '"',
-            r.Confidence + '%'
-          ].join(','));
-        }
-        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'birdash-detections-' + localDateStr() + '.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      } catch(e) { console.error('[export]', e); }
+        await ensureNewSpeciesSet();
+        const r = await postJson('/export/detections', currentFilters());
+        downloadBlob(await r.blob(), 'birdash-detections-' + localDateStr() + '.csv');
+      } catch (e) { console.error('[export csv]', e); }
+      exporting.value = false;
     }
-
-    function exportEbird() {
-      const url = BIRD_CONFIG.apiUrl + '/export/ebird?from=' + encodeURIComponent(fp.dateFrom.value) + '&to=' + encodeURIComponent(fp.dateTo.value) + '&conf=' + encodeURIComponent(fc.confidence.value);
-      window.open(url, '_blank');
+    async function exportEbird() {
+      exporting.value = true;
+      try {
+        await ensureNewSpeciesSet();
+        const f = currentFilters();
+        const r = await postJson('/export/ebird', f);
+        downloadBlob(await r.blob(), `birdash-ebird-${f.from || 'all'}-${f.to || localDateStr()}.csv`);
+      } catch (e) { console.error('[export ebird]', e); }
+      exporting.value = false;
+    }
+    // Downloaded clip name keeps the accents (only characters no file system accepts are replaced).
+    function downloadName(d) {
+      const name = spName(d.Com_Name, d.Sci_Name).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
+      return `${name}_${d.Date}_${String(d.Time).substring(0, 5).replace(':', '')}.mp3`;
     }
 
     // ── Auto-apply ────────────────────────────────────────────────────
-    // Tous les filtres déclenchent immédiatement la requête. Le slider de
-    // confiance est debounced (~250 ms) pour ne pas spammer pendant le drag,
-    // et le multiselect d'espèces s'applique à la fermeture du dropdown
-    // (un seul refresh même après plusieurs cases cochées).
-    //
-    // _suppressAuto coupe court à toutes les auto-applications pendant un
-    // reset global — sinon resetFilters() déclencherait N requêtes en chaîne
-    // (une par champ remis à zéro). Les watchers sont en flush:'sync' pour
-    // que le drapeau soit lu *avant* le tick suivant.
     let _suppressAuto = false;
     let _confTimer = null;
     let _spSnapshotOnOpen = null;
 
     function applyFilters() {
       if (_suppressAuto) return;
-      // Annule un éventuel debounce de confiance en attente — sinon un clic
-      // explicite + un timer en cours produiraient deux requêtes.
       if (_confTimer) { clearTimeout(_confTimer); _confTimer = null; }
       page.value = 1;
       loadDetections();
@@ -679,26 +627,21 @@ const app = createApp({
       fSpecies.value = [];
       fc.confidence.value = BIRD_CONFIG.defaultConfidence;
       fOrder.value = ''; fFamily.value = ''; fGuild.value = '';
-      uniqueMode.value = false; spSearch.value = '';
-      fp.setPeriod('7d');   // suppressed — pas de requête supplémentaire
+      favOnly.value = false; newSpOnly.value = false;
+      uniqueMode.value = false; spSearch.value = ''; sort.value = 'new';
+      fp.setPeriod('7d');
       page.value = 1;
       _suppressAuto = false;
-      loadDetections();     // une seule requête finale
+      loadDetections();
     }
-    function goPage(p) { page.value=p; window.scrollTo(0,0); loadDetections(); }
+    function goPage(p) { page.value = p; window.scrollTo(0, 0); loadDetections(); }
 
-    // Confidence slider : debounce sur le drag, applique à l'arrêt.
     watch(() => fc.confidence.value, () => {
       if (_suppressAuto) return;
       if (_confTimer) clearTimeout(_confTimer);
       _confTimer = setTimeout(() => { _confTimer = null; applyFilters(); }, 250);
     }, { flush: 'sync' });
-
-    // Mode Unique : applique au toggle (page=1 + reload).
     watch(uniqueMode, () => applyFilters(), { flush: 'sync' });
-
-    // Multiselect espèces : snapshot à l'ouverture, comparaison à la fermeture
-    // — un seul applyFilters() même si l'utilisateur a coché 5 cases.
     watch(spDropdownOpen, (open, wasOpen) => {
       if (open && !wasOpen) {
         _spSnapshotOnOpen = [...fSpecies.value].sort().join('|');
@@ -709,16 +652,17 @@ const app = createApp({
       }
     }, { flush: 'sync' });
 
+    // Language: only the taxonomy labels change; names are translated on display.
     watch(lang, async () => {
       const tax = await BIRDASH_UTILS.loadTaxonomy(lang.value);
       taxonomyData.value = tax.species || [];
-      loadDetections();
     });
 
     const spSearchInput = ref(null);
     function onKeydown(e) {
-      if (e.key === '/' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'TEXTAREA') {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
         e.preventDefault();
+        filtersOpen.value = true;
         spDropdownOpen.value = true;
         nextTick(() => { if (spSearchInput.value) spSearchInput.value.focus(); });
       }
@@ -726,15 +670,10 @@ const app = createApp({
 
     onMounted(async () => {
       document.addEventListener('keydown', onKeydown);
-      const sp=getUrlParam('species'), dt=getUrlParam('date');
-      const orderParam=getUrlParam('order'), familyParam=getUrlParam('family');
-      // Navigation depuis une autre page → pré-sélectionner l'espèce
-      if (sp) fSpecies.value=[decodeURIComponent(sp)];
-      if (dt) { fp.dateFrom.value=dt; fp.dateTo.value=dt; fp.period.value='custom'; }
-      if (orderParam) fOrder.value=decodeURIComponent(orderParam);
-      if (familyParam) fFamily.value=decodeURIComponent(familyParam);
+      _suppressAuto = true;
+      readUrl();
+      _suppressAuto = false;
       await loadSpecies();
-      // Load taxonomy data (cached in sessionStorage)
       const tax = await BIRDASH_UTILS.loadTaxonomy(lang.value);
       taxonomyData.value = tax.species || [];
       await loadDetections();
@@ -750,19 +689,18 @@ const app = createApp({
     onUnmounted(() => { document.removeEventListener('keydown', onKeydown); });
 
     return {
-      lang,t,
-      fp,fc,
-      fSpecies,uniqueMode,favOnly,newSpOnly,
-      fOrder,fFamily,fGuild,guildOptions,onGuildChange,taxonomyOrders,taxonomyAllFamilies,onOrderChange,onFamilyChange,spSearchInput,
-      speciesList,
-      spSearch,spDropdownOpen,filteredSpeciesList,allSpeciesSelected,
-      closeSpDropdown,removeSpecies,
-      page,total,rows,loading,totalPages,paginationPages,
-      displayRows,displayTotal,activeChips,
-      buildAudioUrl,
-      fmtDate,fmtTime,fmtConf,spName,shortModel,modelKey,
-      isFavorite,isNewSpecies,
-      applyFilters,resetFilters,goPage,exportCsv,exportEbird,openSpectro,
+      lang, t, fp, fc,
+      fSpecies, uniqueMode, favOnly, newSpOnly, filtersOpen, sort, exporting,
+      fOrder, fFamily, fGuild, guildOptions, onGuildChange, taxonomyOrders, taxonomyAllFamilies, onOrderChange, onFamilyChange, spSearchInput,
+      speciesList, label,
+      spSearch, spDropdownOpen, filteredSpeciesList, allSpeciesSelected,
+      closeSpDropdown, removeSpecies,
+      page, total, rows, loading, totalPages, paginationPages,
+      displayRows, displayTotal, activeChips, daySeparators, fmtDay,
+      buildAudioUrl, downloadName,
+      fmtDate, fmtTime, fmtConf, spName, shortModel, modelKey,
+      isFavorite, isNewSpecies,
+      applyFilters, resetFilters, goPage, exportCsv, exportEbird, openSpectro,
     };
   }
 });

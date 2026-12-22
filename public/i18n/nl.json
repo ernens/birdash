@@ -1156,7 +1156,7 @@
   "date_range": "Datumbereik",
   "mode": "Modus",
   "unique_mode": "Uniek",
-  "unique_desc": "Groepeert opeenvolgende sequenties",
+  "unique_desc": "Groepeert opeenvolgende detecties van dezelfde soort, over de hele periode",
   "all_species_placeholder": "— Alle soorten —",
   "today_label": "Vandaag",
   "yesterday": "Gisteren",
@@ -2401,5 +2401,14 @@
   "tl_det_count": "{n} detecties die dag",
   "tl_sunrise_full": "Zonsopkomst",
   "tl_sunset_full": "Zonsondergang",
-  "tl_tag_dawn_chorus": "Ochtendkoor"
+  "tl_tag_dawn_chorus": "Ochtendkoor",
+  "det_filters": "Filters",
+  "det_groups": "groepen",
+  "det_sort": "Sorteren",
+  "det_sort_new": "Nieuwste eerst",
+  "det_sort_old": "Oudste eerst",
+  "det_sort_conf": "Hoogste betrouwbaarheid",
+  "det_export_csv_tip": "Alle gefilterde detecties, met model en audiobestand",
+  "det_group_tip": "{n} opeenvolgende detecties",
+  "det_group_best": "Beste detectie van de groep om {time}"
 }

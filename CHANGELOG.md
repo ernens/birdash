@@ -2,6 +2,28 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.91.0] — 2026-12-22
+
+### Fixed — detections
+
+- « New species » found nothing (0 instead of 837 over a year): the list of new species is kept by scientific name and was compared with common names.
+- « Unique » mode read only the last 5 000 detections (on « All » it stopped on 7 December without saying so), showed everything on one page (6.4 s, 77 000 elements) and mixed the first detection's time with the best one's clip. Groups are now made by the server over the whole period (`POST /api/detections/groups`), one page at a time; each shows its time range and size, and its time, confidence, clip and model come from the same detection.
+- Perch lost its colour after 1.87.0 renamed it « Perch v2 ».
+- The species picker and its tags are in the reader's language, like the rows.
+- Filters, period, sort and page are kept in the address: reload and shared links show the same list.
+- Exports follow every filter: the CSV holds all filtered detections (it stopped at 10 000), with model and audio file (`POST /api/export/detections`); the eBird file follows species, taxonomy, favourites and new-species filters (`POST /api/export/ebird`) and reports species as present (« X ») instead of the number of detections, which is not a number of birds (also in the older `GET` export).
+- Downloaded clips keep accents in their name; « Reset » also clears favourites and new species.
+- Emoji replaced by icons (they showed as empty squares).
+
+### Changed — detections
+
+- Larger type (filters 12 px instead of 9.75 to 10.5 px, table 13 to 14 px); a heading per day instead of the date on every row; sort by newest, oldest or highest confidence.
+- Phones: the filters fold behind a « Filters » button that counts the active ones; each detection is a card (photo, name, time, confidence, play, download) with no sideways scrolling.
+
+### Fixed — tests
+
+- `tests/timeline-route.test.js` failed on GitHub's CI, which runs in UTC (sun times are computed in the server's time zone); it now pins the station's time zone.
+
 ## [1.90.0] — 2026-12-22
 
 ### Fixed — timeline

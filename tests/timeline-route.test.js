@@ -1,6 +1,9 @@
 'use strict';
 // Timeline (1.90.0): one event per species, time and recording from the
 // same detection, home-page rarity rule, no clusters, translated astro.
+// Sun times are computed in the server's time zone (the station's); pin it
+// so the test gives the same answer on CI (UTC) and on the Pi.
+process.env.TZ = 'Europe/Brussels';
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Database = require('better-sqlite3');
@@ -21,7 +24,8 @@ function stationDb() {
   det('08:40:00', 'Erithacus rubecula', 'Rougegorge familier', 0.85);
   det('08:45:12', 'Erithacus rubecula', 'Rougegorge familier', 0.97);
   det('09:25:00', 'Calidris alpina', 'Bécasseau variable', 0.90);
-  det('07:33:00', 'Emberiza citrinella', 'Bruant jaune', 1.0);
+  // before sunrise in any time zone the tests may run in (07:32 UTC, 08:32 Brussels)
+  det('06:30:00', 'Emberiza citrinella', 'Bruant jaune', 1.0);
   det('21:22:05', 'Strix aluco', 'Chouette hulotte', 0.98);
   det('03:10:00', 'Strix aluco', 'Chouette hulotte', 0.75);
   // history: Bruant jaune heard on 120 days of the past year, Pie bavarde everywhere

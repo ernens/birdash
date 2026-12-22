@@ -1163,7 +1163,7 @@
   "date_range": "Plage de dates",
   "mode": "Mode",
   "unique_mode": "Unique",
-  "unique_desc": "Regroupe les séquences consécutives",
+  "unique_desc": "Regroupe les détections consécutives d'une même espèce, sur toute la période",
   "all_species_placeholder": "— Toutes espèces —",
   "today_label": "Aujourd'hui",
   "yesterday": "Hier",
@@ -2401,5 +2401,14 @@
   "tl_det_count": "{n} détections ce jour",
   "tl_sunrise_full": "Lever du soleil",
   "tl_sunset_full": "Coucher du soleil",
-  "tl_tag_dawn_chorus": "Chœur de l'aube"
+  "tl_tag_dawn_chorus": "Chœur de l'aube",
+  "det_filters": "Filtres",
+  "det_groups": "groupes",
+  "det_sort": "Trier",
+  "det_sort_new": "Plus récentes",
+  "det_sort_old": "Plus anciennes",
+  "det_sort_conf": "Confiance la plus haute",
+  "det_export_csv_tip": "Toutes les détections filtrées, avec le modèle et le fichier audio",
+  "det_group_tip": "{n} détections consécutives",
+  "det_group_best": "Meilleure détection du groupe à {time}"
 }

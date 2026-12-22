@@ -1156,7 +1156,7 @@
   "date_range": "Zeitraum",
   "mode": "Modus",
   "unique_mode": "Einzigartig",
-  "unique_desc": "Gruppiert aufeinanderfolgende Sequenzen",
+  "unique_desc": "Fasst aufeinanderfolgende Erkennungen derselben Art zusammen, über den ganzen Zeitraum",
   "all_species_placeholder": "— Alle Arten —",
   "today_label": "Heute",
   "yesterday": "Gestern",
@@ -2401,5 +2401,14 @@
   "tl_det_count": "{n} Erkennungen an diesem Tag",
   "tl_sunrise_full": "Sonnenaufgang",
   "tl_sunset_full": "Sonnenuntergang",
-  "tl_tag_dawn_chorus": "Morgenchor"
+  "tl_tag_dawn_chorus": "Morgenchor",
+  "det_filters": "Filter",
+  "det_groups": "Gruppen",
+  "det_sort": "Sortieren",
+  "det_sort_new": "Neueste zuerst",
+  "det_sort_old": "Älteste zuerst",
+  "det_sort_conf": "Höchste Konfidenz",
+  "det_export_csv_tip": "Alle gefilterten Erkennungen, mit Modell und Audiodatei",
+  "det_group_tip": "{n} aufeinanderfolgende Erkennungen",
+  "det_group_best": "Beste Erkennung der Gruppe um {time}"
 }

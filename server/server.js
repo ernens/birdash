@@ -22,6 +22,7 @@ const _systemRoutes  = require('./routes/system');
 const _whatsNewRoutes = require('./routes/whats-new');
 const _dataRoutes    = require('./routes/data');
 const _detectionRoutes = require('./routes/detections');
+const _detectionListRoutes = require('./routes/detections-list');
 const _audioRoutes   = require('./routes/audio');
 const _notificationRoutes = require('./routes/notifications');
 const _photoRoutes   = require('./routes/photos');
@@ -360,6 +361,7 @@ const server = http.createServer((req, res) => {
   if (_whatsNewRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_dataRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_detectionRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_detectionListRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_externalRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_purgeRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_qualityRoutes.handle(req, res, pathname, _routeCtx)) return;

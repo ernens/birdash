@@ -1156,7 +1156,7 @@
   "date_range": "Date range",
   "mode": "Mode",
   "unique_mode": "Unique",
-  "unique_desc": "Groups consecutive sequences",
+  "unique_desc": "Groups consecutive detections of the same species, over the whole period",
   "all_species_placeholder": "— All species —",
   "today_label": "Today",
   "yesterday": "Yesterday",
@@ -2401,5 +2401,14 @@
   "tl_det_count": "{n} detections that day",
   "tl_sunrise_full": "Sunrise",
   "tl_sunset_full": "Sunset",
-  "tl_tag_dawn_chorus": "Dawn chorus"
+  "tl_tag_dawn_chorus": "Dawn chorus",
+  "det_filters": "Filters",
+  "det_groups": "groups",
+  "det_sort": "Sort",
+  "det_sort_new": "Newest first",
+  "det_sort_old": "Oldest first",
+  "det_sort_conf": "Highest confidence",
+  "det_export_csv_tip": "Every filtered detection, with model and audio file",
+  "det_group_tip": "{n} consecutive detections",
+  "det_group_best": "Best detection of the group at {time}"
 }
