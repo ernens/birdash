@@ -15,7 +15,7 @@ const MAX_QUERY_ROWS = 10000;
 function clearQueryCache() { resultCache.clearAll(); }
 
 function handle(req, res, pathname, ctx) {
-  const { requireAuth, db, dbWrite, readJsonFile, writeJsonFileAtomic, JSON_CT, validateQuery, photoCacheKey, PHOTO_CACHE_DIR, ebirdFreq, SONGS_DIR } = ctx;
+  const { requireAuth, db, dbWrite, readJsonFile, writeJsonFileAtomic, JSON_CT, validateQuery, photoCacheKey, PHOTO_CACHE_DIR, ebirdFreq, SONGS_DIR, parseBirdnetConf } = ctx;
 
   const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
 
@@ -91,74 +91,58 @@ function handle(req, res, pathname, ctx) {
   // /api/photo-pref (GET/POST) now lives in routes/photos.js with the rest
   // of the photo logic, behind requireAuth for writes.
 
-  // ── Route : GET /api/favorites/stats ─────────────────────────────────────
+  // ── Route : GET /api/favorites/stats?conf=0.7 ───────────────────────────
+  // Each favourite with its figures at the station's threshold, by
+  // scientific name: total, first and last detection (date AND time, the
+  // detection itself: it was the latest hour of any day, and the last date
+  // counted detections under the threshold), today's count. Plus whether
+  // the « favourite back today » alert is on.
   if (req.method === 'GET' && pathname === '/api/favorites/stats') {
+    (async () => {
     try {
+      const qs = new URL(req.url, 'http://x').searchParams;
+      let conf = parseFloat(qs.get('conf'));
+      if (!(conf >= 0 && conf <= 1)) conf = 0.7;
+      const at07 = Math.abs(conf - 0.7) < 1e-9;
+      let notify = false;
+      try { const c = await parseBirdnetConf(); notify = String(c.NOTIFY_FAVORITES || '0') === '1'; } catch { /* no birdnet.conf */ }
       const favs = db.prepare('SELECT com_name, sci_name, added_at FROM favorites ORDER BY added_at DESC').all();
-      if (!favs.length) {
-        res.writeHead(200, JSON_CT);
-        res.end(JSON.stringify({ favorites: [], stats: { total: 0 } }));
-        return;
-      }
-      const names = favs.map(f => f.com_name);
-      const placeholders = names.map(() => '?').join(',');
-
-      // Per-species lifetime stats from the pre-aggregated species_stats
-      // table (sub-millisecond) instead of GROUP BY over active_detections
-      // (the NOT EXISTS view was the dominant cost: measured 2.5 s for the
-      // full endpoint, of which ~2.3 s was the view's anti-join scan).
-      // last_time isn't pre-aggregated, so a small dedicated query against
-      // detections (idx_com_name) still gathers it — ~50 ms for 10 favs.
-      const lifetime = db.prepare(
-        `SELECT com_name, count_07 as n, first_date, last_date, avg_conf
-         FROM species_stats WHERE com_name IN (${placeholders})`
-      ).all(...names);
-      const lifetimeMap = {};
-      for (const r of lifetime) lifetimeMap[r.com_name] = r;
-
-      const lastTimeRows = db.prepare(
-        `SELECT Com_Name, MAX(Time) as last_time
-         FROM active_detections WHERE Com_Name IN (${placeholders}) GROUP BY Com_Name`
-      ).all(...names);
-      const lastTimeMap = {};
-      for (const r of lastTimeRows) lastTimeMap[r.Com_Name] = r.last_time;
-
       const { localDateStr } = require('../lib/local-date');
-      const todayStr = localDateStr();
-      // Today's counts from daily_stats (also pre-aggregated). count_07 is
-      // the standard 0.7 bucket, matching what the favorites UI displays.
-      const todayCounts = db.prepare(
-        `SELECT com_name, SUM(count_07) as n FROM daily_stats
-         WHERE com_name IN (${placeholders}) AND date=? GROUP BY com_name`
-      ).all(...names, todayStr);
-      const todayMap = {};
-      for (const r of todayCounts) todayMap[r.com_name] = r.n;
-
-      const enriched = favs.map(f => ({
-        com_name: f.com_name,
-        sci_name: f.sci_name,
-        added_at: f.added_at,
-        total_detections: lifetimeMap[f.com_name]?.n || 0,
-        today_detections: todayMap[f.com_name] || 0,
-        last_date: lifetimeMap[f.com_name]?.last_date || null,
-        last_time: lastTimeMap[f.com_name] || null,
-        first_date: lifetimeMap[f.com_name]?.first_date || null,
-        avg_conf: lifetimeMap[f.com_name]?.avg_conf || 0,
-      }));
-
-      const totalDets = enriched.reduce((s, f) => s + f.total_detections, 0);
-      const todayDets = enriched.reduce((s, f) => s + f.today_detections, 0);
-      const activeFavs = enriched.filter(f => f.today_detections > 0).length;
-
+      const today = localDateStr();
+      // A favourite saved without its scientific name (older versions):
+      // found through its common name.
+      const sciOf = db.prepare('SELECT Sci_Name FROM detections WHERE Com_Name = ? LIMIT 1');
+      const totals = at07
+        ? db.prepare('SELECT count_07 AS n, first_07 AS first_date, last_07 AS last_date FROM species_stats WHERE sci_name = ?')
+        : db.prepare('SELECT COUNT(*) AS n, MIN(Date) AS first_date, MAX(Date) AS last_date FROM active_detections WHERE Sci_Name = ? AND Confidence >= ?');
+      const lastOf = db.prepare(`SELECT Date, Time, Confidence, File_Name, Model FROM active_detections
+        WHERE Date = ? AND Sci_Name = ? AND Confidence >= ? ORDER BY Time DESC LIMIT 1`);
+      const todayOf = db.prepare('SELECT COUNT(*) AS n FROM active_detections WHERE Date = ? AND Sci_Name = ? AND Confidence >= ?');
+      const out = favs.map(f => {
+        const sci = f.sci_name || (sciOf.get(f.com_name) || {}).Sci_Name || '';
+        const tot = sci ? (at07 ? totals.get(sci) : totals.get(sci, conf)) || {} : {};
+        const n = tot.n || 0;
+        const last = n && tot.last_date ? lastOf.get(tot.last_date, sci, conf) : null;
+        return {
+          com_name: f.com_name, sci_name: sci, added_at: f.added_at,
+          total_detections: n,
+          first_date: n ? tot.first_date : null,
+          last_date: last ? last.Date : null, last_time: last ? last.Time : null,
+          last_conf: last ? last.Confidence : null, last_file: last ? last.File_Name : null, last_model: last ? last.Model : null,
+          today_detections: sci ? todayOf.get(today, sci, conf).n : 0,
+        };
+      });
       res.writeHead(200, JSON_CT);
       res.end(JSON.stringify({
-        favorites: enriched,
-        stats: { total: favs.length, total_detections: totalDets, today_detections: todayDets, active_today: activeFavs }
+        favorites: out, conf, notify_favorites: notify,
+        stats: { total: out.length, today_detections: out.reduce((s, f) => s + f.today_detections, 0),
+                 active_today: out.filter(f => f.today_detections > 0).length },
       }));
     } catch(e) {
       res.writeHead(500, JSON_CT);
       res.end(JSON.stringify({ error: e.message }));
     }
+    })();
     return true;
   }
 

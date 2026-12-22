@@ -2,6 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.98.0] — 2026-12-22
+
+### Fixed — favourites
+
+- The time of the last detection was the latest hour of any day (Robin « 23:59 » for 17:19): the weather chip showed the weather of the wrong hour, at times one still to come. It is now the detection itself.
+- The last date counted detections under the threshold while the total did not (5 favourites of 10 on the test station, Bullfinch « yesterday » for five days ago): groups and « seen N days ago » were wrong.
+- Figures at the station's threshold instead of a fixed 70 %, linked by scientific name; a favourite saved without it is found through its common name.
+
+### Changed — favourites
+
+- Cards in the spirit of the recordings: large photo (whole, on its blurred copy) with its credit, state (« Today · 45 », « 5 days ago »), season by month, last detection with its time, weather, listening and the spectrogram view, first detection.
+- A favourite can be added from the page, among the species heard; removing one leaves 8 seconds to undo (it is still removed when the page is left).
+- The page says whether the « favourite heard for the first time today » alert is on, and leads to its setting.
+- Figures: today's detections of the favourites instead of « last activity »; search without accents; icons; the resync of favourites kept by older versions signs its requests and speaks the reader's language.
+- The season of a species (bars and words) is shared by the recordings and the favourites (`bird-season.js`).
+
 ## [1.97.3] — 2026-12-22
 
 ### Changed — photos

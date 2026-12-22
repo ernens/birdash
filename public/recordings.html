@@ -20,6 +20,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-season.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
 </head>
 <body>
@@ -109,14 +110,9 @@
                   <span v-if="r.Model" class="model-tag">{{shortModel(r.Model)}}</span>
                 </div>
               </div>
-              <div v-if="season[r.Sci_Name]" class="rc-season" :title="t('rc_season_tip')" data-testid="rc-season">
-                <div class="rc-bars" role="img" :aria-label="seasonLine(r.Sci_Name)">
-                  <span v-for="(v, i) in season[r.Sci_Name].bars" :key="i" class="rc-bar" :class="{ on: season[r.Sci_Name].on[i] }" :style="{ height: Math.max(8, v) + '%' }"></span>
-                </div>
-                <div class="rc-months"><span v-for="m in monthInitials" :key="m.i">{{m.l}}</span></div>
-                <div class="rc-season-line">{{seasonLine(r.Sci_Name)}} · {{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</div>
-              </div>
-              <div v-else class="rc-season-line">{{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</div>
+              <season-bars v-if="season[r.Sci_Name]" :season="season[r.Sci_Name]" data-testid="rc-season"
+                           :extra="r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })"></season-bars>
+              <div v-else class="ss-line">{{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</div>
               <button type="button" class="rc-spectro" @click="openSpectro(r)" :title="t('rr_listen_spectro')" data-testid="rc-spectro">
                 <canvas v-mini-spectro="r.File_Name" width="600" height="90" role="img" :aria-label="t('rr_listen_spectro')"></canvas>
                 <span class="rc-spectro-freq">12 kHz</span>
@@ -181,13 +177,6 @@
   .rc-tag { display: inline-flex; align-items: center; gap: .2rem; font-size: .66rem; padding: .1rem .4rem; border-radius: 4px; backdrop-filter: blur(2px); }
   .rc-tag.ok { background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
   .rc-tag.two { background: color-mix(in srgb, var(--info, #4a8ab5) 85%, #000); color: #fff; }
-  .rc-season { display: flex; flex-direction: column; gap: .15rem; }
-  .rc-bars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
-  .rc-bar { flex: 1; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
-  .rc-bar.on { background: var(--accent); }
-  .rc-months { display: flex; gap: 3px; font-size: .62rem; color: var(--text-faint); }
-  .rc-months span { flex: 1; text-align: center; }
-  .rc-season-line { font-size: .74rem; color: var(--text-muted); }
   .rc-spectro { position: relative; display: block; width: 100%; height: 52px; padding: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
                 background: var(--bg-deep, #0b1014); cursor: zoom-in; }
   .rc-spectro canvas { width: 100%; height: 100%; display: block; }
@@ -329,60 +318,11 @@ const app = createApp({
       if (epoch === _epoch) loading.value = false;
     }
 
-    // ── When the species is heard: detections of each month and each hour,
-    // every year together, at the threshold. Read once for every species
-    // (0.2 s from the monthly and hourly totals at 0.7).
+    // ── When the species is heard (shared with the favourites,
+    // bird-season.js).
     const season = ref({});
-    async function loadSeason() {
-      const c = fc.confidence.value, at07 = Math.abs(c - 0.7) < 0.001;
-      try {
-        const [months, hours] = await Promise.all([
-          at07 ? birdQuery(`SELECT sci_name AS s, CAST(SUBSTR(year_month, 6, 2) AS INTEGER) AS m, SUM(count_07) AS n
-                            FROM monthly_stats WHERE count_07 > 0 GROUP BY sci_name, m`)
-               : birdQuery(`SELECT Sci_Name AS s, CAST(SUBSTR(Date, 6, 2) AS INTEGER) AS m, COUNT(*) AS n
-                            FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name, m`, [c]),
-          at07 ? birdQuery(`SELECT sci_name AS s, hour AS h, SUM(count_07) AS n
-                            FROM hourly_stats WHERE count_07 > 0 GROUP BY sci_name, hour`)
-               : birdQuery(`SELECT Sci_Name AS s, CAST(SUBSTR(Time, 1, 2) AS INTEGER) AS h, COUNT(*) AS n
-                            FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name, h`, [c]),
-        ]);
-        const out = {};
-        for (const r of months) (out[r.s] = out[r.s] || { m: Array(12).fill(0), h: Array(24).fill(0) }).m[r.m - 1] += r.n;
-        for (const r of hours) if (out[r.s]) out[r.s].h[r.h] += r.n;
-        for (const k of Object.keys(out)) out[k] = describeSeason(out[k].m, out[k].h);
-        season.value = out;
-      } catch (e) { console.warn('[recordings] season', e); }
-    }
-    // Months with at least a fifth of the busiest month's detections are the
-    // season; it is told as the shortest run of months (across the new year)
-    // holding all of them.
-    function describeSeason(m, h) {
-      const max = Math.max(...m) || 1;
-      const on = m.map(v => v >= max / 5);
-      const active = on.reduce((a, x, i) => (x ? a.concat(i) : a), []);
-      let best = null;
-      for (const start of active) {
-        let len = 0;
-        for (const i of active) len = Math.max(len, (i - start + 12) % 12);
-        if (!best || len < best.len) best = { start, len };
-      }
-      const peak = h.indexOf(Math.max(...h));
-      return { bars: m.map(v => Math.round(v / max * 100)), on, start: best.start, len: best.len, peak: Math.max(...h) > 0 ? peak : null };
-    }
-    const monthName = i => new Date(2000, i, 1).toLocaleDateString(lang.value, { month: 'long' });
-    const monthInitials = computed(() => Array.from({ length: 12 }, (_, i) =>
-      ({ i, l: new Date(2000, i, 1).toLocaleDateString(lang.value, { month: 'narrow' }) })));
-    function seasonLine(sci) {
-      const s = season.value[sci];
-      if (!s) return '';
-      let when = s.len >= 10 ? t('rc_all_year')
-        : s.len === 0 ? t('rc_season_one', { month: monthName(s.start) })
-        : t('rc_season_range', { from: monthName(s.start), to: monthName((s.start + s.len) % 12) });
-      // French elides « de » before a vowel: « d'avril », « d'octobre ».
-      if (/^fr/.test(lang.value)) when = when.replace(/\bde ([aeiouéèêh])/gi, "d'$1");
-      if (s.peak == null) return when;
-      const hour = new Date(2000, 0, 1, s.peak).toLocaleTimeString(lang.value, { hour: 'numeric' }).replace(/^0(\d)/, '$1');
-      return `${when} · ${t('rc_peak', { hour })}`;
+    function loadSeason() {
+      BIRDASH.loadSeasons(fc.confidence.value).then(v => { season.value = v; }).catch(e => console.warn('[recordings] season', e));
     }
 
     const filtered = computed(() => {
@@ -457,7 +397,7 @@ const app = createApp({
     const dlName = r => `${r.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${r.Date}_${r.Time.replace(/:/g, '')}.mp3`;
 
     return { t, spName, fmtDate, fmtN, fmtPct, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
-             season, seasonLine, monthInitials,
+             season,
              filtersOpen, confNote, periodLabel, sortBy, loading, filtered, paged, hasMore, page,
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };
   }

@@ -476,16 +476,11 @@ suivantes :
 - **Adresse** : `?p=1d|7d|90d|1y|all`, `?from=&to=`, `?sort=date|conf|n|species`.
 - **API au boot** : shell standard, `POST /api/query` (une requête `WITH`, puis `monthly_stats` et `hourly_stats`), `GET /api/weather/range` ; les sons des cartes visibles pour leur spectrogramme.
 
-### 6.14 `favorites.html` — Favoris
+### 6.14 `favorites.html` — Favoris (1.98.0)
 
-- **Title** : `Heinsch, Belgium — Favoris`
-- **H1** : `Favoris`
-- **Interactive** : 116 / 55 / 8 / 10
-- **Testids spécifiques** : `favorites-remove`, `species-card` (4 buckets × N, `data-bucket="{active|recent|dormant|never}"`).
-- **Critical missing testids** :
-  - Search/filter input → `favorites-filter-input`
-  - Bandeau de désync + bouton de re-sync → `favorites-resync-banner`, `favorites-resync`
-- **API au boot** : `GET /api/favorites`, `GET /api/favorites/stats`, `GET /api/weather/range`, shell standard, `POST /api/query`.
+- **Title** : `<station> — Favoris`
+- **Testids spécifiques** : `fv-kpi-{total|active|today|dormant}`, `fv-notify` (`data-on`), `fv-search`, `fv-add-btn`, `species-card` (`data-species`, `data-group` = `active|recent|dormant|never`), `fv-state`, `fv-season`, `fv-last`, `fv-play`, `fv-spectro`, `favorites-remove`. Conditionnels : `fv-sync`, `fv-add`, `fv-add-search`, `fv-add-item` (`data-sci`), `fv-undo`, `fv-undo-btn`, `fv-empty`.
+- **API au boot** : `GET /api/favorites`, `GET /api/favorites/stats?conf=` (dernière détection date et heure, totaux au seuil, par nom scientifique ; `notify_favorites`), `POST /api/query` (saisonnalité, espèces entendues pour l'ajout), `GET /api/weather/range`, shell standard.
 
 ### 6.15 `quality.html` — Qualité de détection
 

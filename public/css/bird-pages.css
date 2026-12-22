@@ -4399,3 +4399,12 @@
 .sc-note { font-size: .76rem; color: var(--text-muted); margin-top: .35rem; }
 .sc-err { color: var(--danger, #ef4444); }
 @media (max-width: 700px) { .sc-when { min-width: 0; } }
+
+/* ── season-bars (1.98.0): when a species is heard, recordings and favourites ── */
+.ss-season { display: flex; flex-direction: column; gap: .15rem; }
+.ss-bars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+.ss-bar { flex: 1; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+.ss-bar.on { background: var(--accent); }
+.ss-months { display: flex; gap: 3px; font-size: .62rem; color: var(--text-faint); }
+.ss-months span { flex: 1; text-align: center; }
+.ss-line { font-size: .74rem; color: var(--text-muted); }

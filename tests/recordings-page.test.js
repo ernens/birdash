@@ -88,8 +88,11 @@ test('recordings strings exist in the four languages', () => {
 test('1.97.1: large photo with its credit, the season, a small spectrogram drawn for the cards on screen', () => {
   const html = read('public/recordings.html');
   assert.match(html, /photoUrl\(r\.Sci_Name, 'large'\)" :alt="r\.Com_Name" :credit-sci="r\.Sci_Name"/);
-  assert.match(html, /FROM monthly_stats WHERE count_07 > 0 GROUP BY sci_name, m/);
-  assert.match(html, /FROM hourly_stats WHERE count_07 > 0 GROUP BY sci_name, hour/);
+  // The season lives in bird-season.js since 1.98.0 (shared with the favourites).
+  const season = read('public/js/bird-season.js');
+  assert.match(season, /FROM monthly_stats WHERE count_07 > 0 GROUP BY sci_name, m/);
+  assert.match(season, /FROM hourly_stats WHERE count_07 > 0 GROUP BY sci_name, hour/);
+  assert.match(html, /<season-bars v-if="season\[r\.Sci_Name\]"/);
   assert.match(html, /v-mini-spectro="r\.File_Name"/);
   assert.match(html, /new IntersectionObserver/);
   // Not BirdNET-Pi's 870 KB pictures.
@@ -97,10 +100,9 @@ test('1.97.1: large photo with its credit, the season, a small spectrogram drawn
 });
 
 test('the season is told as the shortest run of months holding the busy ones', () => {
-  const html = read('public/recordings.html');
-  const src = html.slice(html.indexOf('    function describeSeason'), html.indexOf('    const monthName'));
-  const ctx = {};
-  vm.runInNewContext(src.replace('function describeSeason', 'this.describeSeason = function'), ctx);
+  const BIRDASH = { registerComponents: a => a, useI18n: () => ({}) };
+  vm.runInNewContext(read('public/js/bird-season.js'), { window: { Vue: { computed() {} }, BIRDASH } });
+  const ctx = { describeSeason: BIRDASH.describeSeason };
   const h = Array(24).fill(0); h[6] = 5;
   // A summer migrant: April to September.
   let s = ctx.describeSeason([0, 0, 2, 40, 90, 100, 80, 60, 30, 5, 0, 0], h);
@@ -114,9 +116,10 @@ test('the season is told as the shortest run of months holding the busy ones', (
 });
 
 test("French: « d'avril », « 8 h »", () => {
-  const html = read('public/recordings.html');
-  assert.match(html, /when\.replace\(\/\\bde \(\[aeiouéèêh\]\)\/gi, "d'\$1"\)/);
-  assert.match(html, /\.replace\(\/\^0\(\\d\)\/, '\$1'\)/);
+  const BIRDASH = { registerComponents: a => a };
+  vm.runInNewContext(read('public/js/bird-season.js'), { window: { Vue: { computed() {} }, BIRDASH } });
+  const t = (k, p) => ({ rc_season_range: 'Surtout de {from} à {to}', rc_peak: 'pic vers {hour}' }[k] || k).replace(/\{(\w+)\}/g, (_, x) => p[x]);
+  assert.equal(BIRDASH.seasonLine({ start: 3, len: 2, peak: 8 }, 'fr-FR', t), "Surtout d'avril à juin · pic vers 8 h");
   assert.equal('Surtout de avril à juin'.replace(/\bde ([aeiouéèêh])/gi, "d'$1"), "Surtout d'avril à juin");
   assert.equal('Surtout de mars à octobre'.replace(/\bde ([aeiouéèêh])/gi, "d'$1"), 'Surtout de mars à octobre');
 });
