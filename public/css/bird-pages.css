@@ -3451,25 +3451,32 @@
     .cal-stat-v.blue   { color:#60a5fa; }
     .cal-stat-v.red    { color:var(--danger); }
 
-    /* Header: ‹ [Month Year ▾] › … Today */
-    .cal-header { display:flex; align-items:center; gap:.5rem; margin-bottom:.7rem; }
-    .cal-title-wrap { flex:1; display:flex; justify-content:center; position:relative; min-width:0; }
+    /* Header: ‹ [Month Year ▾] › as one centred block; Today on the right.
+       The title has a fixed width (longest month name, measured in JS). */
+    .cal-header { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:.5rem; margin-bottom:.8rem; }
+    .cal-nav-group { grid-column:2; display:flex; align-items:stretch; }
+    .cal-title-wrap { position:relative; display:flex; }
     .cal-title {
-      font-family:var(--font-display); font-size:1.5rem; font-weight:700; text-transform:capitalize;
-      background:none; border:1px solid transparent; border-radius:var(--radius); color:var(--text-main);
-      padding:.25rem .75rem; cursor:pointer; display:inline-flex; align-items:center; gap:.4rem;
-      transition:border-color .15s, background .15s;
+      font-family:var(--font-display); font-size:1.5rem; font-weight:700; text-transform:capitalize; line-height:1.2;
+      height:2.9rem; padding:0 .9rem; display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+      background:var(--bg-card); color:var(--text-main); cursor:pointer; white-space:nowrap;
+      border:1px solid var(--border); border-left:none; border-right:none; border-radius:0;
+      transition:background .15s;
     }
-    .cal-title:hover, .cal-title[aria-expanded="true"] { border-color:var(--border); background:var(--bg-card); }
-    .cal-title .bird-icon { color:var(--text-faint); transition:transform .15s; }
+    .cal-title:hover, .cal-title[aria-expanded="true"] { background:var(--bg-card2); }
+    .cal-title .bird-icon { color:var(--text-muted); transition:transform .15s; }
     .cal-title[aria-expanded="true"] .bird-icon { transform:rotate(180deg); }
     .cal-nav-btn {
-      width:2.4rem; height:2.4rem; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
-      background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); color:var(--text-main); cursor:pointer;
+      width:2.9rem; height:2.9rem; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+      background:var(--bg-card2); border:1px solid var(--border); color:var(--text-main); cursor:pointer;
+      transition:color .15s, background .15s, border-color .15s;
     }
-    .cal-nav-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
-    .cal-nav-btn:disabled { opacity:.35; cursor:default; }
-    .cal-today-btn { flex-shrink:0; font-size:.9rem; }
+    .cal-nav-prev { border-radius:var(--radius) 0 0 var(--radius); }
+    .cal-nav-next { border-radius:0 var(--radius) var(--radius) 0; }
+    .cal-nav-btn:hover:not(:disabled) { color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--bg-card2)); }
+    .cal-nav-btn:disabled { color:var(--text-faint); cursor:default; }
+    .cal-nav-btn:disabled .bird-icon { opacity:.4; }
+    .cal-today-btn { grid-column:3; justify-self:end; flex-shrink:0; font-size:.9rem; display:inline-flex; align-items:center; gap:.35rem; }
 
     /* Month and year picker */
     .cal-picker {
@@ -3486,7 +3493,7 @@
     .cal-py.active { background:var(--accent); border-color:var(--accent); color:var(--bg-deep); }
     .cal-picker-months { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; }
     .cal-pm {
-      --heat:0;
+      --heat:0; position:relative;
       display:flex; flex-direction:column; align-items:center; gap:.1rem; padding:.55rem .2rem; cursor:pointer;
       border:1px solid var(--border); border-radius:var(--radius); color:var(--text-main);
       background:var(--bg-card2);
@@ -3497,6 +3504,9 @@
     .cal-pm:disabled { opacity:.3; cursor:default; }
     .cal-pm-name { font-size:.95rem; font-weight:600; text-transform:capitalize; }
     .cal-pm-sp { font-size:.78rem; color:var(--text-muted); }
+    .cal-pm-dot { position:absolute; top:.35rem; right:.4rem; width:.5rem; height:.5rem; border-radius:50%; }
+    .cal-pm-dot.rare { background:#ef4444; }
+    .cal-pm-dot.new  { background:#f59e0b; }
     .cal-picker-foot { margin-top:.6rem; font-size:.78rem; color:var(--text-faint); text-align:center; }
 
     /* Body: grid, then the day panel (beside it on wide screens) */
@@ -3550,7 +3560,22 @@
     }
     .cal-thumb + .cal-thumb { margin-left:-.45rem; }
     .cal-badges { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.2rem; }
-    .cal-mark { display:none; width:.55rem; height:.55rem; border-radius:50%; }
+    .cal-mark { width:.55rem; height:.55rem; border-radius:50%; }
+    .cal-cell-bottom .cal-mark { display:none; }   /* phones only; beats .cal-pulse's inline-block */
+    .cal-thumbs.cal-thumbs-2 .cal-thumb:nth-child(n+3) { display:none; }
+
+    /* Remarkable days (rare or very rare species: red; new species: amber):
+       a coloured frame and tint, and their badge icon pulses gently. Only
+       about 3 days a month on Bird, so the eye finds them at once. */
+    .cal-cell.remark-rare { border:2px solid #ef4444; background:color-mix(in srgb, #ef4444 calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
+    .cal-cell.remark-new  { border:2px solid #f59e0b; background:color-mix(in srgb, #f59e0b calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
+    .cal-cell.remark-rare:hover { border-color:#ef4444; }
+    .cal-cell.remark-new:hover  { border-color:#f59e0b; }
+    .cal-pulse { display:inline-block; animation:cal-pulse 2s ease-in-out infinite; }
+    @keyframes cal-pulse { 0%, 100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.35); opacity:.6; } }
+    .cal-legend-frame { width:12px; height:12px; border-radius:3px; display:inline-block; }
+    .cal-legend-frame.rare { border:2px solid #ef4444; }
+    .cal-legend-frame.new  { border:2px solid #f59e0b; margin-left:-.15rem; }
 
     /* Badges: the text colour is mixed with the theme's text colour, so it is
        light on dark themes and dark on light themes (the old fixed dark reds
@@ -3622,8 +3647,13 @@
       .cal-strip { gap:.2rem 1rem; padding:.45rem .6rem; }
       .cal-stat-v { font-size:1.15rem; }
       .cal-stat-l { font-size:.78rem; }
-      .cal-title { font-size:1.2rem; padding:.2rem .4rem; }
-      .cal-today-btn { padding:.35rem .55rem; font-size:.82rem; }
+      .cal-header { display:flex; }
+      .cal-nav-group { flex:1; justify-content:center; min-width:0; }
+      .cal-title { font-size:1.15rem; padding:0 .5rem; height:2.6rem; }
+      .cal-nav-btn { width:2.5rem; height:2.6rem; }
+      .cal-today-btn { padding:0; width:2.6rem; height:2.6rem; justify-content:center; }
+      .cal-today-label { display:none; }
+      .cal-cell.remark-rare, .cal-cell.remark-new { border-width:2px; }
       .cal-grid { gap:3px; }
       .cal-dow { font-size:.72rem; letter-spacing:0; }
       .cal-cell { min-height:4.6rem; padding:.25rem .2rem; gap:.1rem; align-items:center; }
@@ -3634,11 +3664,12 @@
       .cal-sp { font-size:.95rem; }
       .cal-sp .bird-icon, .cal-det, .cal-thumbs, .cal-badges { display:none; }
       .cal-cell-bottom { min-height:.6rem; justify-content:center; }
-      .cal-mark { display:block; }
+      .cal-cell-bottom .cal-mark { display:block; }
       .cal-panel-header { flex-direction:column; align-items:stretch; gap:.6rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .cal-pulse { animation:none; }
       .cal-cell { transition:border-color .15s, box-shadow .15s; }
       .cal-cell:hover { transform:none; }
     }

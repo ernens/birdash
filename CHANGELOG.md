@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.89.1] — 2026-12-22
+
+### Changed — calendar
+
+- The ‹ and › arrows are joined to the month title as one centred block, larger and easier to see; Today stays on the right (an icon on phones).
+- The month title keeps one width, that of the longest month name in the chosen language: the arrows no longer move when the month changes.
+- Remarkable days stand out: a red frame and tint for a rare or very rare species, amber for a new species, and their ◆ or ★ icon pulses gently (still when the system asks for reduced motion). Returns after absence keep their plain badge: they happen on about a third of days.
+- The month picker marks months that hold such days with a small red or amber dot (`/api/calendar/months` now returns `rare_days` and `new_days`).
+
 ## [1.89.0] — 2026-12-22
 
 ### Changed — calendar

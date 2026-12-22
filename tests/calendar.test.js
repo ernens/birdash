@@ -42,6 +42,9 @@ test('months summary: activity per month and the first day of the station', () =
   const r = cal.computeMonths(stationDb());
   assert.equal(r.firstEverDate, '2026-11-30');
   assert.deepEqual(r.months.map(m => [m.month, m.det, m.sp, m.days]), [['2026-11', 5, 1, 1], ['2026-12', 56, 4, 2]]);
+  // remarkable days: Sittelle (3 detections in all) on 1 December; no new
+  // species counted, the station being younger than 30 days at the time
+  assert.deepEqual(r.months.map(m => [m.month, m.rare_days, m.new_days]), [['2026-11', 0, 0], ['2026-12', 1, 0]]);
 });
 
 test('daily weather: min, max, rain and the most significant daytime code', () => {
@@ -89,4 +92,20 @@ test('route answers: bad dates refused, weather needs its database', () => {
   cal.handle({ method: 'GET', url: '/api/calendar/weather?from=2026-12-01&to=2026-12-31' }, res, '/api/calendar/weather', { db: stationDb(), birdashDb: null });
   cal.handle({ method: 'GET', url: '/api/calendar/months?conf=0.5' }, res, '/api/calendar/months', { db: stationDb() });
   assert.deepEqual(calls, [400, 503, 400]);
+});
+
+test('remarkable days: coloured frame, pulsing icon (rare and new only), still for reduced motion', () => {
+  assert.match(script, /return 'remark-rare';/);
+  assert.match(script, /return 'remark-new';/);
+  assert.match(html, /:class="\{'cal-pulse': b\.strong\}"/);
+  assert.doesNotMatch(script, /cls: big \? 'cal-badge-return-big' : 'cal-badge-return', strong/, 'returns do not pulse');
+  assert.match(calCss, /\.cal-cell\.remark-rare \{ border:2px solid #ef4444;/);
+  assert.match(calCss, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cal-pulse \{ animation:none; \}/);
+  assert.match(html, /data-testid="cal-pm-dot"/);
+});
+
+test('month header: arrows joined to a title of fixed width (longest month name)', () => {
+  assert.match(html, /<div class="cal-nav-group">\s*<button class="cal-nav-btn cal-nav-prev"/);
+  assert.match(html, /:style="titleWidth \? \{width: titleWidth \+ 'px'\} : null"/);
+  assert.match(script, /for \(let m = 0; m < 12; m\+\+\) \{\s*const label = new Date\(2026, m, 1\)/);
 });

@@ -2392,5 +2392,7 @@
   "cal_picker_note": "Colour by the month's activity",
   "cal_det_short": "det.",
   "cal_rain_mm": "{mm} mm rain",
-  "cal_first_detection": "First detection at {t}"
+  "cal_first_detection": "First detection at {t}",
+  "cal_month_marks": "{n} remarkable day(s)",
+  "cal_legend_frame": "Frame: rare species (red) or new species (amber)"
 }

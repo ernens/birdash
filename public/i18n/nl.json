@@ -2392,5 +2392,7 @@
   "cal_picker_note": "Kleur volgens de activiteit van de maand",
   "cal_det_short": "det.",
   "cal_rain_mm": "{mm} mm regen",
-  "cal_first_detection": "Eerste detectie om {t}"
+  "cal_first_detection": "Eerste detectie om {t}",
+  "cal_month_marks": "{n} opvallende dag(en)",
+  "cal_legend_frame": "Kader: zeldzame soort (rood) of nieuwe soort (oranje)"
 }

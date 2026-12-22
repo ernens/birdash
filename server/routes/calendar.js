@@ -187,7 +187,27 @@ function computeMonths(db) {
     ORDER BY month
   `).all();
   const ageRow = db.prepare(`SELECT MIN(date) AS first_date FROM daily_stats WHERE count_07 > 0`).get();
-  return { months: rows, firstEverDate: ageRow?.first_date || null };
+  const first = ageRow?.first_date || null;
+  // Remarkable days per month, as marked in the cells: a very rare or rare
+  // species (1 to 5 detections in all), or a new species once the station
+  // is 30 days old. Returns are left out: they happen on a third of days.
+  const rare = db.prepare(`
+    SELECT substr(ds.date, 1, 7) AS month, COUNT(DISTINCT ds.date) AS n
+    FROM daily_stats ds JOIN species_stats ss ON ss.sci_name = ds.sci_name
+    WHERE ds.count_07 > 0 AND ss.count_07 BETWEEN 1 AND 5
+    GROUP BY month
+  `).all();
+  const fresh = first ? db.prepare(`
+    SELECT substr(fd, 1, 7) AS month, COUNT(DISTINCT fd) AS n FROM (
+      SELECT MIN(date) AS fd FROM daily_stats WHERE count_07 > 0 GROUP BY sci_name
+    ) WHERE fd >= date(?, '+30 day')
+    GROUP BY month
+  `).all(first) : [];
+  const byMonth = {};
+  for (const r of rows) byMonth[r.month] = Object.assign(r, { rare_days: 0, new_days: 0 });
+  for (const r of rare) if (byMonth[r.month]) byMonth[r.month].rare_days = r.n;
+  for (const r of fresh) if (byMonth[r.month]) byMonth[r.month].new_days = r.n;
+  return { months: rows, firstEverDate: first };
 }
 
 // One weather summary per day from the hourly snapshots: min/max

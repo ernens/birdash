@@ -2392,5 +2392,7 @@
   "cal_picker_note": "Farbe nach Aktivität des Monats",
   "cal_det_short": "Erk.",
   "cal_rain_mm": "{mm} mm Regen",
-  "cal_first_detection": "Erste Erkennung um {t}"
+  "cal_first_detection": "Erste Erkennung um {t}",
+  "cal_month_marks": "{n} bemerkenswerte(r) Tag(e)",
+  "cal_legend_frame": "Rahmen: seltene Art (rot) oder neue Art (gelb)"
 }

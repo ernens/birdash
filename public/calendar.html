@@ -37,34 +37,40 @@
       <span class="cal-stat"><span class="cal-stat-v red">{{monthKpis.rareSpecies}}</span><span class="cal-stat-l">{{t('cal_rare_species')}}</span></span>
     </div>
 
-    <!-- Header: ‹ [Month Year ▾] › · Today -->
+    <!-- Header: ‹ [Month Year ▾] › as one centred block, Today on the right -->
     <div class="cal-header" :title="t('cal_keys_hint')">
-      <button class="cal-nav-btn" @click="prevMonth" :disabled="!canPrev" :aria-label="t('cal_prev_month')" :title="t('cal_prev_month')" data-testid="cal-prev-month">
-        <bird-icon name="chevron-left" :size="18"></bird-icon>
-      </button>
-      <div class="cal-title-wrap">
-        <button class="cal-title" @click.stop="togglePicker" :aria-expanded="pickerOpen ? 'true' : 'false'" :title="t('cal_pick_month')" data-testid="cal-title">
-          {{monthLabel}} <bird-icon name="chevron-down" :size="18"></bird-icon>
+      <div class="cal-nav-group">
+        <button class="cal-nav-btn cal-nav-prev" @click="prevMonth" :disabled="!canPrev" :aria-label="t('cal_prev_month')" :title="t('cal_prev_month')" data-testid="cal-prev-month">
+          <bird-icon name="chevron-left" :size="22"></bird-icon>
         </button>
-        <div v-if="pickerOpen" class="cal-picker" data-testid="cal-year-picker" @click.stop>
-          <div class="cal-picker-years">
-            <button v-for="y in pickerYears" :key="y" class="cal-py" :class="{active: y === pickerYear}" @click="pickerYear = y" :data-testid="'cal-py-' + y">{{y}}</button>
+        <div class="cal-title-wrap">
+          <button ref="titleBtn" class="cal-title" :style="titleWidth ? {width: titleWidth + 'px'} : null" @click.stop="togglePicker"
+                  :aria-expanded="pickerOpen ? 'true' : 'false'" :title="t('cal_pick_month')" data-testid="cal-title">
+            <span ref="titleText" class="cal-title-text">{{monthLabel}}</span> <bird-icon name="chevron-down" :size="18"></bird-icon>
+          </button>
+          <div v-if="pickerOpen" class="cal-picker" data-testid="cal-year-picker" @click.stop>
+            <div class="cal-picker-years">
+              <button v-for="y in pickerYears" :key="y" class="cal-py" :class="{active: y === pickerYear}" @click="pickerYear = y" :data-testid="'cal-py-' + y">{{y}}</button>
+            </div>
+            <div class="cal-picker-months">
+              <button v-for="pm in pickerMonths" :key="pm.m" class="cal-pm" :class="{current: pm.current}" :disabled="pm.disabled"
+                      :style="{'--heat': pm.heat}" @click="goMonth(pickerYear, pm.m)" :data-testid="'cal-pm-' + pm.m"
+                      :title="pm.sp ? t('cal_month_tip', {sp: pm.sp, det: fmtN(pm.det), days: pm.days}) + (pm.marks ? ' · ' + t('cal_month_marks', {n: pm.marks}) : '') : ''">
+                <span v-if="pm.marks" class="cal-pm-dot" :class="pm.rare ? 'rare' : 'new'" data-testid="cal-pm-dot"></span>
+                <span class="cal-pm-name">{{pm.label}}</span>
+                <span class="cal-pm-sp">{{pm.sp ? t('cal_sp_n', {n: pm.sp}) : '\u00a0'}}</span>
+              </button>
+            </div>
+            <div class="cal-picker-foot">{{t('cal_picker_note')}}</div>
           </div>
-          <div class="cal-picker-months">
-            <button v-for="pm in pickerMonths" :key="pm.m" class="cal-pm" :class="{current: pm.current}" :disabled="pm.disabled"
-                    :style="{'--heat': pm.heat}" @click="goMonth(pickerYear, pm.m)" :data-testid="'cal-pm-' + pm.m"
-                    :title="pm.sp ? t('cal_month_tip', {sp: pm.sp, det: fmtN(pm.det), days: pm.days}) : ''">
-              <span class="cal-pm-name">{{pm.label}}</span>
-              <span class="cal-pm-sp">{{pm.sp ? t('cal_sp_n', {n: pm.sp}) : '\u00a0'}}</span>
-            </button>
-          </div>
-          <div class="cal-picker-foot">{{t('cal_picker_note')}}</div>
         </div>
+        <button class="cal-nav-btn cal-nav-next" @click="nextMonth" :disabled="isCurrentMonth" :aria-label="t('cal_next_month')" :title="t('cal_next_month')" data-testid="cal-next-month">
+          <bird-icon name="chevron-right" :size="22"></bird-icon>
+        </button>
       </div>
-      <button class="cal-nav-btn" @click="nextMonth" :disabled="isCurrentMonth" :aria-label="t('cal_next_month')" :title="t('cal_next_month')" data-testid="cal-next-month">
-        <bird-icon name="chevron-right" :size="18"></bird-icon>
+      <button class="btn btn-secondary cal-today-btn" @click="goToday" :disabled="isCurrentMonth && selectedDate === todayStr" :aria-label="t('today')" :title="t('today')" data-testid="cal-today">
+        <bird-icon name="calendar" :size="16"></bird-icon><span class="cal-today-label">{{t('today')}}</span>
       </button>
-      <button class="btn btn-secondary cal-today-btn" @click="goToday" :disabled="isCurrentMonth && selectedDate === todayStr" data-testid="cal-today">{{t('today')}}</button>
     </div>
 
     <div class="cal-body">
@@ -78,7 +84,7 @@
              @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
           <div v-for="(cell, i) in cells" :key="i"
                class="cal-cell"
-               :class="{ empty: !cell.day, today: cell.isToday, future: cell.isFuture, nodata: cell.day && !cell.isFuture && !cell.det, selected: cell.date && cell.date === selectedDate }"
+               :class="[{ empty: !cell.day, today: cell.isToday, future: cell.isFuture, nodata: cell.day && !cell.isFuture && !cell.det, selected: cell.date && cell.date === selectedDate }, remarkClass(cell)]"
                :style="cell.det ? {'--heat': heat(cell.det)} : null"
                :tabindex="cell.day && !cell.isFuture ? 0 : -1"
                :role="cell.day ? 'button' : null"
@@ -99,15 +105,15 @@
               </div>
               <div v-else-if="!cell.isFuture" class="cal-none">—</div>
               <div class="cal-cell-bottom" v-if="!cell.isFuture">
-                <div class="cal-thumbs" v-if="cell.top.length">
+                <div class="cal-thumbs" :class="{'cal-thumbs-2': cellBadges(cell).length > 1}" v-if="cell.top.length">
                   <img v-for="s in cell.top" :key="s.sci" class="cal-thumb" :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)"
                        :title="spName(s.com, s.sci) + ' · ' + s.n" loading="lazy" decoding="async" @error="$event.target.style.visibility='hidden'">
                 </div>
                 <span v-else></span>
                 <div v-if="cellBadges(cell).length" class="cal-badges">
-                  <span v-for="(b, k) in cellBadges(cell)" :key="k" class="cal-badge" :class="b.cls" :title="b.tip">{{b.sym}} {{b.n}}</span>
+                  <span v-for="(b, k) in cellBadges(cell)" :key="k" class="cal-badge" :class="b.cls" :title="b.tip"><span :class="{'cal-pulse': b.strong}">{{b.sym}}</span> {{b.n}}</span>
                 </div>
-                <span v-if="cellBadges(cell).length" class="cal-mark" :class="cellBadges(cell)[0].cls" :title="cellBadges(cell)[0].tip"></span>
+                <span v-if="cellBadges(cell).length" class="cal-mark" :class="[cellBadges(cell)[0].cls, {'cal-pulse': cellBadges(cell)[0].strong}]" :title="cellBadges(cell)[0].tip"></span>
               </div>
             </template>
           </div>
@@ -122,6 +128,7 @@
           <span><span class="cal-badge cal-badge-rare">◆</span> {{t('cal_legend_rare')}}</span>
           <span v-if="stationMatured"><span class="cal-badge cal-badge-new">★</span> {{t('cal_legend_new')}}</span>
           <span><span class="cal-badge cal-badge-return">↺</span> {{t('cal_legend_return')}}</span>
+          <span><span class="cal-legend-frame rare"></span><span class="cal-legend-frame new"></span> {{t('cal_legend_frame')}}</span>
           <span class="cal-hint">{{t('cal_intensity_note')}}</span>
         </div>
       </div>
@@ -201,7 +208,7 @@
 </div>
 
 <script>
-const { createApp, ref, computed, onMounted, onBeforeUnmount } = Vue;
+const { createApp, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, localDateStr, navigateTo, photoUrl, wmoIcon, wmoKey } = BIRDASH;
 
 const pad2 = n => String(n).padStart(2, '0');
@@ -330,6 +337,27 @@ const app = createApp({
       return parts.join(' · ');
     }
 
+    // The month title keeps one width: that of the longest month name of
+    // the language (measured once, again when the language or size changes),
+    // so the arrows never move when the month changes.
+    const titleBtn = ref(null), titleText = ref(null), titleWidth = ref(0);
+    let _measureCtx = null;
+    function measureTitle() {
+      const btn = titleBtn.value, span = titleText.value;
+      if (!btn || !span) return;
+      const cs = getComputedStyle(span);
+      _measureCtx = _measureCtx || document.createElement('canvas').getContext('2d');
+      _measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      let max = 0;
+      for (let m = 0; m < 12; m++) {
+        const label = new Date(2026, m, 1).toLocaleDateString(lang.value, { month: 'long', year: 'numeric' });
+        max = Math.max(max, _measureCtx.measureText(label.charAt(0).toUpperCase() + label.slice(1)).width);
+      }
+      const chrome = btn.getBoundingClientRect().width - span.getBoundingClientRect().width;
+      titleWidth.value = Math.ceil(max + chrome + 4);
+    }
+    function remeasure() { titleWidth.value = 0; nextTick(measureTitle); }
+    watch(lang, remeasure);
     const monthLabel = computed(() => new Date(viewYear.value, viewMonth.value, 1).toLocaleDateString(lang.value, { month: 'long', year: 'numeric' }));
 
     // Day-of-week labels follow the "first day of week" preference.
@@ -368,15 +396,23 @@ const app = createApp({
     /** Cell badges, top 3 by priority: ◆ very rare, ◆ rare, ★ new (station ≥ 30 d), ↺ return (one slot). */
     function cellBadges(cell) {
       const out = [];
-      if (cell.very_rare_count > 0) out.push({ cls: 'cal-badge-veryrare', sym: '◆', n: cell.very_rare_count, tip: t('cal_tip_very_rare', { n: cell.very_rare_count }) });
-      if (cell.rare_count > 0) out.push({ cls: 'cal-badge-rare', sym: '◆', n: cell.rare_count, tip: t('cal_tip_rare', { n: cell.rare_count }) });
-      if (stationMatured.value && cell.new_count > 0) out.push({ cls: 'cal-badge-new', sym: '★', n: cell.new_count, tip: t('cal_tip_new', { n: cell.new_count }) });
+      if (cell.very_rare_count > 0) out.push({ cls: 'cal-badge-veryrare', strong: true, sym: '◆', n: cell.very_rare_count, tip: t('cal_tip_very_rare', { n: cell.very_rare_count }) });
+      if (cell.rare_count > 0) out.push({ cls: 'cal-badge-rare', strong: true, sym: '◆', n: cell.rare_count, tip: t('cal_tip_rare', { n: cell.rare_count }) });
+      if (stationMatured.value && cell.new_count > 0) out.push({ cls: 'cal-badge-new', strong: true, sym: '★', n: cell.new_count, tip: t('cal_tip_new', { n: cell.new_count }) });
       const ret = cell.return_30_count + cell.return_90_count;
       if (ret > 0) {
         const big = cell.return_90_count > 0;
         out.push({ cls: big ? 'cal-badge-return-big' : 'cal-badge-return', sym: '↺', n: ret, tip: t(big ? 'cal_tip_return_big' : 'cal_tip_return', { n: ret }) });
       }
       return out.slice(0, 3);
+    }
+    // Remarkable day: coloured frame. Rare or very rare species (red) wins
+    // over a new species (amber). Returns are not marked: a third of days.
+    function remarkClass(cell) {
+      if (!cell.day || cell.isFuture) return '';
+      if (cell.very_rare_count + cell.rare_count > 0) return 'remark-rare';
+      if (stationMatured.value && cell.new_count > 0) return 'remark-new';
+      return '';
     }
     function cellAria(cell) {
       const d = new Date(cell.date + 'T00:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -419,6 +455,7 @@ const app = createApp({
         out.push({
           m, label: new Date(pickerYear.value, m, 1).toLocaleDateString(lang.value, { month: 'short' }).replace(/\.$/, ''),
           det: md ? md.det : 0, sp: md ? md.sp : 0, days: md ? md.days : 0,
+          marks: md ? (md.rare_days || 0) + (md.new_days || 0) : 0, rare: !!(md && md.rare_days),
           heat: md ? (0.12 + 0.88 * md.det / (monthsMax.value || 1)).toFixed(3) : 0,
           disabled: idx > monthIdx(now.getFullYear(), now.getMonth()) || (f && idx < monthIdx(f.y, f.m)),
           current: pickerYear.value === viewYear.value && m === viewMonth.value,
@@ -449,7 +486,7 @@ const app = createApp({
         }
       } catch (e) { console.warn('[calendar] months', e); _monthsLoaded = false; return; }
       const map = {}; let mx = 1;
-      for (const r of rows || []) { map[r.month] = { det: r.det, sp: r.sp, days: r.days }; if (r.det > mx) mx = r.det; }
+      for (const r of rows || []) { map[r.month] = { det: r.det, sp: r.sp, days: r.days, rare_days: r.rare_days || 0, new_days: r.new_days || 0 }; if (r.det > mx) mx = r.det; }
       monthsData.value = map; monthsMax.value = mx;
     }
     function togglePicker() {
@@ -648,11 +685,22 @@ const app = createApp({
       window.addEventListener('popstate', onPopState);
       document.addEventListener('keydown', onKey);
       document.addEventListener('click', onDocClick);
+      window.addEventListener('resize', onResize);
+      // Fonts may arrive after mount: measure once they are ready.
+      nextTick(measureTitle);
+      if (document.fonts) {
+        if (document.fonts.ready) document.fonts.ready.then(remeasure);
+        if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', remeasure);
+      }
     });
+    let _rz = null;
+    function onResize() { clearTimeout(_rz); _rz = setTimeout(remeasure, 150); }
     onBeforeUnmount(() => {
       window.removeEventListener('popstate', onPopState);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('click', onDocClick);
+      window.removeEventListener('resize', onResize);
+      if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', remeasure);
     });
 
     return {
@@ -660,11 +708,11 @@ const app = createApp({
       viewYear, viewMonth, isCurrentMonth, canPrev, monthLabel, dowLabels,
       cells, monthKpis, monthMeta, dailyData, heat, fmtN,
       prevMonth, nextMonth, goToday, goMonth,
-      pickerOpen, pickerYear, pickerYears, pickerMonths, togglePicker,
+      pickerOpen, pickerYear, pickerYears, pickerMonths, togglePicker, titleBtn, titleText, titleWidth,
       onTouchStart, onTouchEnd,
       selectedDate, selectDay, selectedDayData, selectedDayTopSpecies, selectedDayDetailsState, formattedSelectedDate,
       selectedWeather, selectedFirstTime, wxTitle, wmoIcon,
-      cellBadges, cellAria, stationMatured, hasRemarkableSignals, signalGroups,
+      cellBadges, cellAria, remarkClass, stationMatured, hasRemarkableSignals, signalGroups,
       spName, navigateTo, photoUrl,
     };
   }

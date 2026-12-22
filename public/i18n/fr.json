@@ -2392,5 +2392,7 @@
   "cal_picker_note": "Couleur selon l'activité du mois",
   "cal_det_short": "dét.",
   "cal_rain_mm": "{mm} mm de pluie",
-  "cal_first_detection": "Première détection à {t}"
+  "cal_first_detection": "Première détection à {t}",
+  "cal_month_marks": "{n} jour(s) remarquable(s)",
+  "cal_legend_frame": "Cadre : espèce rare (rouge) ou nouvelle (ambre)"
 }
