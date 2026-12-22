@@ -651,8 +651,8 @@
   "models_ratio": "Verhältnis",
   "models_none": "Keine exklusiven Arten",
   "terminal_desc": "Bash — unterstützt Claude Code",
-  "spectro_live": "Live Mikro",
-  "spectro_clips": "Erkennungen abspielen",
+  "spectro_live": "Live-Mikrofon",
+  "spectro_clips": "Erkennungen nachhören",
   "spectro_waiting_clips": "Warte auf neue Erkennungen...",
   "audio_cleaning": "Audio wird bereinigt…",
   "audio_analyzing": "Audio wird analysiert…",
@@ -2376,5 +2376,9 @@
   "lb_more": "+ {n} weitere Arten heute",
   "lb_more_one": "+ 1 weitere Art heute",
   "lb_min_max": "min {min} · max {max}",
-  "lb_rain_today": "Regen heute {mm} mm"
+  "lb_rain_today": "Regen heute {mm} mm",
+  "volume": "Lautstärke",
+  "spectro_mode": "Quelle des Spektrogramms",
+  "spectro_err_stream": "Der Mikrofon-Stream antwortet nicht. Prüfen Sie, ob die Aufnahme läuft, und versuchen Sie es erneut.",
+  "spectro_err_play": "Wiedergabe nicht möglich: {msg}"
 }

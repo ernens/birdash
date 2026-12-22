@@ -658,8 +658,8 @@
   "models_ratio": "Ratio",
   "models_none": "Aucune espèce exclusive",
   "terminal_desc": "Bash — supporte Claude Code",
-  "spectro_live": "Live Micro",
-  "spectro_clips": "Réécoute détections",
+  "spectro_live": "Micro en direct",
+  "spectro_clips": "Réécoute des détections",
   "spectro_waiting_clips": "En attente de nouvelles détections...",
   "audio_cleaning": "Nettoyage audio…",
   "audio_analyzing": "Analyse audio…",
@@ -2376,5 +2376,9 @@
   "lb_more": "+ {n} autres espèces aujourd'hui",
   "lb_more_one": "+ 1 autre espèce aujourd'hui",
   "lb_min_max": "min {min} · max {max}",
-  "lb_rain_today": "pluie du jour {mm} mm"
+  "lb_rain_today": "pluie du jour {mm} mm",
+  "volume": "Volume",
+  "spectro_mode": "Source du spectrogramme",
+  "spectro_err_stream": "Le flux du micro ne répond pas. Vérifiez que l'enregistrement tourne, puis réessayez.",
+  "spectro_err_play": "Lecture impossible : {msg}"
 }

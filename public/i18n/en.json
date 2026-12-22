@@ -651,8 +651,8 @@
   "models_ratio": "Ratio",
   "models_none": "No exclusive species",
   "terminal_desc": "Bash — supports Claude Code",
-  "spectro_live": "Live Mic",
-  "spectro_clips": "Detection replay",
+  "spectro_live": "Live microphone",
+  "spectro_clips": "Replay detections",
   "spectro_waiting_clips": "Waiting for new detections...",
   "audio_cleaning": "Cleaning audio…",
   "audio_analyzing": "Analyzing audio…",
@@ -2376,5 +2376,9 @@
   "lb_more": "+ {n} more species today",
   "lb_more_one": "+ 1 more species today",
   "lb_min_max": "min {min} · max {max}",
-  "lb_rain_today": "rain today {mm} mm"
+  "lb_rain_today": "rain today {mm} mm",
+  "volume": "Volume",
+  "spectro_mode": "Spectrogram source",
+  "spectro_err_stream": "The microphone stream is not responding. Check that recording is running, then try again.",
+  "spectro_err_play": "Playback failed: {msg}"
 }

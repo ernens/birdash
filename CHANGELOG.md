@@ -2,6 +2,25 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.88.0] — 2026-12-22
+
+### Fixed — live spectrogram
+
+- Microphone mode showed 0 to 24 kHz under a scale reading 0 to 12 kHz: a call at 4 kHz sat at the "2k" mark, and "Max freq." did nothing. Both modes now draw the same way, on a scale computed from the real sample rate and the chosen top frequency.
+- The time axis read "−60 s" while the screen held about 22 s (microphone) or 11 s (replay), twice less on a 120 Hz screen, and its clock froze at start. The picture now scrolls with the clock: always the last 60 s, graduated in real times that move. A hidden tab leaves a dark gap instead of squeezing time.
+- Microphone mode looked for detections of the last 30 s only, while a detection reaches the database 14 to 55 s after the call (median 36 s): more than half never showed, and the others were placed at "now", far from their sound. Each detection is now placed at its own time, looked up over 2 minutes, at the display threshold.
+- Replay mode: the clip being played had no label, and labels did not move with the picture. They now do.
+- Space always started the replay and, in microphone mode, left the stream open (the microphone kept being read until the page closed). Space and Stop now start or stop the chosen mode and close the stream.
+
+### Changed
+
+- Filters change the picture in both modes; gain and volume change loudness only. Same filter steps as every other player.
+- Cleaning and speed only in replay mode, where they apply.
+- Replay asks only for new detections instead of the whole day every 5 s.
+- Icons instead of emoji (shown as empty boxes on some systems), translated messages.
+- Touching a detection in the list on the right opens the detailed view, to listen.
+- The link preview of 18 pages no longer names a place: every installation announced the author's station location.
+
 ## [1.87.0] — 2026-12-22
 
 ### Fixed — wall screen (Live board, and the Mosaic where it shares the code)

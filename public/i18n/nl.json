@@ -651,8 +651,8 @@
   "models_ratio": "Verhouding",
   "models_none": "Geen exclusieve soorten",
   "terminal_desc": "Bash — ondersteunt Claude Code",
-  "spectro_live": "Live Microfoon",
-  "spectro_clips": "Detecties afspelen",
+  "spectro_live": "Live microfoon",
+  "spectro_clips": "Detecties herbeluisteren",
   "spectro_waiting_clips": "Wachten op nieuwe detecties...",
   "audio_cleaning": "Audio opschonen…",
   "audio_analyzing": "Audio analyseren…",
@@ -2376,5 +2376,9 @@
   "lb_more": "+ {n} andere soorten vandaag",
   "lb_more_one": "+ 1 andere soort vandaag",
   "lb_min_max": "min {min} · max {max}",
-  "lb_rain_today": "regen vandaag {mm} mm"
+  "lb_rain_today": "regen vandaag {mm} mm",
+  "volume": "Volume",
+  "spectro_mode": "Bron van het spectrogram",
+  "spectro_err_stream": "De microfoonstream reageert niet. Controleer of de opname loopt en probeer opnieuw.",
+  "spectro_err_play": "Afspelen mislukt: {msg}"
 }

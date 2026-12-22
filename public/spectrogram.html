@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Spectrogramme live</title>
+  <title>BirdStation — Spectrogramme en direct</title>
   <meta property="og:title" content="BirdStation — Spectrogram">
-  <meta property="og:description" content="Bird detection dashboard — Heinsch, Belgium">
+  <meta property="og:description" content="Bird detection dashboard">
   <meta property="og:type" content="website">
   <meta property="og:image" content="/birds/img/robin-logo.svg">
   <link rel="stylesheet" href="css/bird-styles.css">
@@ -21,6 +21,25 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    /* 1.88.0 — axes placed by time and frequency, labels that move with the picture */
+    .sp-faxis { position: absolute; left: 0; top: 0; width: 34px; pointer-events: none; background: rgba(0,0,0,.6); border-right: 1px solid var(--border); z-index: 5; }
+    .sp-faxis span { position: absolute; left: 4px; transform: translateY(-50%); font-size: .66rem; font-family: monospace; color: var(--text-spectro); line-height: 1; }
+    .sp-faxis .sp-unit { top: auto; bottom: 4px; transform: none; opacity: .7; }
+    .sp-taxis { position: absolute; bottom: 0; left: 0; right: 0; height: 18px; pointer-events: none; background: rgba(0,0,0,.55); border-top: 1px solid var(--border); z-index: 5; }
+    .sp-taxis span { position: absolute; top: 2px; transform: translateX(-50%); font-size: .64rem; font-family: monospace; color: var(--text-spectro); white-space: nowrap; }
+    .sp-now { position: absolute; top: 0; bottom: 18px; width: 1px; background: rgba(255,255,255,.35); pointer-events: none; z-index: 4; }
+    .det-label { bottom: 18px; }
+    .det-label.flip .det-label-text { left: auto; right: 4px; align-items: flex-end; }
+    .det-feed { pointer-events: none; }
+    .det-feed-item { pointer-events: auto; cursor: pointer; border-top: 0; border-right: 0; border-bottom: 0; text-align: left; width: 100%; font: inherit; color: inherit; }
+    .det-feed-item:hover, .det-feed-item:focus-visible { background: rgba(20,20,20,.95); outline: 1px solid rgba(255,255,255,.25); }
+    .sp-btn-icon { display: inline-flex; align-items: center; gap: .35rem; }
+    @media (max-width: 600px) {
+      .det-feed { width: 170px; right: 22px; }
+      .sp-taxis span:nth-child(even) { display: none; }   /* fewer time labels on a phone */
+    }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
@@ -32,8 +51,7 @@
 
       <!-- Ligne 1 : Transport + affichage -->
       <div class="stbar-row">
-        <!-- Indicateur live -->
-        <div class="live-indicator">
+        <div class="live-indicator" data-testid="sp-status">
           <div class="live-dot" :class="{active:status==='live', error:status==='error'}"></div>
           <span v-if="status==='idle'">{{t('idle')}}</span>
           <span v-else-if="status==='connecting'">{{t('connecting')}}</span>
@@ -43,20 +61,18 @@
 
         <div class="toolbar-sep"></div>
 
-        <!-- Mode selector + Start/Stop -->
-        <select v-model="liveMode" style="padding:.2rem .4rem;font-size:.75rem;border-radius:.3rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);">
-          <option value="mic">{{t('spectro_live') || 'Live Micro'}}</option>
-          <option value="clips">{{t('spectro_clips') || 'Clips détections'}}</option>
+        <select v-model="liveMode" :disabled="status==='live' || status==='connecting'" data-testid="sp-mode" :aria-label="t('spectro_mode')"
+                style="padding:.2rem .4rem;font-size:.75rem;border-radius:.3rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);">
+          <option value="mic">{{t('spectro_live')}}</option>
+          <option value="clips">{{t('spectro_clips')}}</option>
         </select>
-        <button v-if="status!=='live'" class="btn btn-primary"
-                style="padding:.25rem .7rem;font-size:.78rem;"
-                @click="liveMode === 'mic' ? startLiveMic() : startLive()" :disabled="status==='connecting'">
-          ▶ {{t('start')}}
+        <button v-if="status!=='live'" class="btn btn-primary sp-btn-icon" data-testid="sp-start"
+                style="padding:.25rem .7rem;font-size:.78rem;" @click="start" :disabled="status==='connecting'">
+          <bird-icon name="play" :size="13"></bird-icon> {{t('start')}}
         </button>
-        <button v-else class="btn btn-secondary"
-                style="padding:.25rem .7rem;font-size:.78rem;"
-                @click="liveMode === 'mic' ? stopLiveMic() : stopLive()">
-          ⏹ {{t('stop')}}
+        <button v-else class="btn btn-secondary sp-btn-icon" data-testid="sp-stop"
+                style="padding:.25rem .7rem;font-size:.78rem;" @click="stop">
+          <bird-icon name="square" :size="12"></bird-icon> {{t('stop')}}
         </button>
 
         <div class="toolbar-sep"></div>
@@ -64,15 +80,9 @@
         <!-- Espèce en cours / attente -->
         <div v-if="nowPlaying" class="toolbar-group" style="gap:.35rem;">
           <div class="live-dot active" style="width:6px;height:6px;"></div>
-          <span :style="{color:nowPlaying.color, fontWeight:600, fontSize:'.78rem'}">
-            {{nowPlaying.name}}
-          </span>
-          <span style="font-size:.7rem;font-family:monospace;color:var(--text-faint);">
-            {{nowPlaying.conf}} · {{nowPlaying.time}}
-          </span>
-          <span v-if="clipProgress" style="font-size:.65rem;color:var(--text-faint);font-family:monospace;">
-            ({{clipProgress}})
-          </span>
+          <span :style="{color:nowPlaying.color, fontWeight:600, fontSize:'.78rem'}">{{nowPlaying.name}}</span>
+          <span style="font-size:.7rem;font-family:monospace;color:var(--text-faint);">{{nowPlaying.conf}}<template v-if="nowPlaying.time"> · {{nowPlaying.time}}</template></span>
+          <span v-if="clipProgress" style="font-size:.65rem;color:var(--text-faint);font-family:monospace;">({{clipProgress}})</span>
         </div>
         <div v-else-if="status==='live' && waitingForClips && liveMode==='clips'" class="toolbar-group" style="gap:.35rem;">
           <span style="font-size:.75rem;color:var(--text-muted);">{{t('spectro_waiting_clips')}}</span>
@@ -80,138 +90,83 @@
 
         <div class="toolbar-sep"></div>
 
-        <!-- Détections -->
+        <!-- Détections du jour -->
         <div class="toolbar-group">
           <label>{{t('detections')}}</label>
-          <span style="font-size:.75rem;color:var(--text-muted);">
-            {{recentDets.length > 0 ? recentDets.length+' '+t('today_count') : '—'}}
-          </span>
-          <span v-if="lastPollAge" style="font-size:.66rem;color:var(--text-faint);">
-            ({{lastPollAge}})
-          </span>
+          <span style="font-size:.75rem;color:var(--text-muted);" data-testid="sp-count">{{detCount != null ? detCount+' '+t('today_count') : '—'}}</span>
+          <span v-if="lastPollAge" style="font-size:.66rem;color:var(--text-faint);">({{lastPollAge}})</span>
         </div>
 
-        <!-- Spacer -->
         <div style="flex:1;"></div>
-
-        <!-- Heure -->
-        <div style="font-size:.78rem;font-family:monospace;color:var(--text-muted);">
-          {{clockStr}}
-        </div>
+        <div style="font-size:.78rem;font-family:monospace;color:var(--text-muted);">{{clockStr}}</div>
       </div>
 
       <!-- Ligne 2 : Contrôles audio et filtres -->
       <div class="stbar-row">
-
-        <!-- Gain dB (pilules) -->
         <div class="toolbar-group">
           <label>{{t('af_gain')}}</label>
           <div class="stb-pills">
-            <button v-for="g in gainOptions" :key="g"
-                    class="stb-pill" :class="{'stb-pill-active': gainDb===g}"
-                    @click="setGainDb(g)">
-              {{g===0 ? t('af_off') : '+'+g}}
-            </button>
+            <button v-for="g in gainOptions" :key="g" class="stb-pill" :class="{'stb-pill-active': gainDb===g}" @click="setGainDb(g)">{{g===0 ? t('af_off') : '+'+g}}</button>
           </div>
         </div>
-
         <div class="toolbar-sep"></div>
-
-        <!-- HighPass Hz (pilules) -->
         <div class="toolbar-group">
           <label>{{t('af_highpass')}}</label>
           <div class="stb-pills">
-            <button v-for="h in hpOptions" :key="h"
-                    class="stb-pill" :class="{'stb-pill-active': highpassHz===h}"
-                    @click="setHighpass(h)">
-              {{h===0 ? t('af_off') : (h>=1000 ? (h/1000)+'k' : h)}}
-            </button>
+            <button v-for="h in hpOptions" :key="h" class="stb-pill" :class="{'stb-pill-active': highpassHz===h}" @click="setHighpass(h)">{{h===0 ? t('af_off') : (h>=1000 ? (h/1000)+'k' : h)}}</button>
           </div>
         </div>
-
         <div class="toolbar-sep"></div>
-
-        <!-- LowPass Hz (pilules) -->
         <div class="toolbar-group">
           <label>{{t('af_lowpass')}}</label>
           <div class="stb-pills">
-            <button v-for="l in lpOptions" :key="l"
-                    class="stb-pill" :class="{'stb-pill-active': lowpassHz===l}"
-                    @click="setLowpass(l)">
-              {{l===0 ? t('af_off') : (l>=1000 ? (l/1000)+'k' : l)}}
-            </button>
+            <button v-for="l in lpOptions" :key="l" class="stb-pill" :class="{'stb-pill-active': lowpassHz===l}" @click="setLowpass(l)">{{l===0 ? t('af_off') : (l>=1000 ? (l/1000)+'k' : l)}}</button>
           </div>
         </div>
-
         <div class="toolbar-sep"></div>
-
-        <!-- Fréq max spectro -->
         <div class="toolbar-group">
           <label>{{t('freq_max')}}</label>
-          <select class="bird-select" v-model.number="maxHz"
-                  style="padding:.18rem .35rem;font-size:.73rem;">
-            <option :value="8000">8 kHz</option>
-            <option :value="12000">12 kHz</option>
-            <option :value="16000">16 kHz</option>
-            <option :value="22000">22 kHz</option>
+          <select class="bird-select" v-model.number="maxHz" data-testid="sp-maxhz" style="padding:.18rem .35rem;font-size:.73rem;">
+            <option v-for="f in maxHzOptions" :key="f" :value="f">{{f/1000}} kHz</option>
           </select>
         </div>
-
         <div class="toolbar-sep"></div>
-
-        <!-- Volume -->
         <div class="toolbar-group">
-          <label><bird-icon name="volume-2" :size="16" ></bird-icon></label>
-          <input type="range" min="0" max="1" step="0.05" v-model.number="volume"
-                 aria-label="Volume"
-                 style="width:60px;accent-color:var(--accent);"
-                 @input="setVolume">
+          <label><bird-icon name="volume-2" :size="16"></bird-icon></label>
+          <input type="range" min="0" max="1" step="0.05" v-model.number="volume" :aria-label="t('volume')" style="width:60px;accent-color:var(--accent);" @input="applyGain">
         </div>
 
-        <div class="toolbar-sep"></div>
-
-        <!-- Nettoyage audio -->
-        <div class="toolbar-group" style="gap:.35rem;">
-          <button @click="cleanMode=!cleanMode" :disabled="processingClean"
-                  class="stb-pill" :class="{'stb-pill-active': cleanMode}"
-                  style="font-weight:600;padding:.15rem .5rem;">
-            <span v-if="processingClean">⏳</span>
-            <span v-else-if="cleanMode"><bird-icon name="sparkles" :size="14" ></bird-icon> {{t('clean')}}</span>
-            <span v-else><bird-icon name="sliders-horizontal" :size="14" ></bird-icon> {{t('clean')}}</span>
-          </button>
-          <template v-if="cleanMode">
-            <input type="range" min="0.2" max="1.0" step="0.05"
-                   v-model.number="cleanStrength" aria-label="Clean strength"
-                   style="width:55px;accent-color:var(--accent);">
-            <span style="font-size:.68rem;font-family:monospace;color:var(--accent);min-width:28px;">
-              {{Math.round(cleanStrength*100)}}%
-            </span>
-          </template>
-        </div>
-
-        <!-- Vitesse de lecture -->
-        <div v-if="liveMode !== 'mic'" class="toolbar-sep"></div>
-        <div v-if="liveMode !== 'mic'" class="toolbar-group">
-          <label>⏩</label>
-          <div class="stb-pills">
-            <button v-for="s in speedOptions" :key="s"
-                    class="stb-pill" :class="{'stb-pill-active': playbackSpeed===s}"
-                    @click="setSpeed(s)">
-              {{s}}x
+        <!-- Nettoyage et vitesse : réécoute seulement -->
+        <template v-if="liveMode === 'clips'">
+          <div class="toolbar-sep"></div>
+          <div class="toolbar-group" style="gap:.35rem;">
+            <button @click="cleanMode=!cleanMode" :disabled="processingClean" class="stb-pill" :class="{'stb-pill-active': cleanMode}" style="font-weight:600;padding:.15rem .5rem;">
+              <bird-icon :name="processingClean ? 'loader' : (cleanMode ? 'sparkles' : 'sliders-horizontal')" :size="14"></bird-icon> {{t('clean')}}
             </button>
+            <template v-if="cleanMode">
+              <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" :aria-label="t('spectro_clean_strength')" style="width:55px;accent-color:var(--accent);">
+              <span style="font-size:.68rem;font-family:monospace;color:var(--accent);min-width:28px;">{{Math.round(cleanStrength*100)}}%</span>
+            </template>
           </div>
-        </div>
-
+          <div class="toolbar-sep"></div>
+          <div class="toolbar-group">
+            <label :title="t('spectro_speed')"><bird-icon name="fast-forward" :size="14"></bird-icon></label>
+            <div class="stb-pills">
+              <button v-for="s in speedOptions" :key="s" class="stb-pill" :class="{'stb-pill-active': playbackSpeed===s}" @click="setSpeed(s)">{{s}}×</button>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
 
     <!-- ── Canvas spectrogramme ────────────────────────────────── -->
-    <div class="canvas-wrap" ref="canvasWrap">
+    <div class="canvas-wrap" ref="canvasWrap" data-testid="sp-canvas-wrap">
       <canvas id="spectroCanvas" ref="mainCanvas"></canvas>
 
-      <!-- Axes -->
-      <div class="freq-axis">
-        <span v-for="fl in freqLabels" :key="fl" class="freq-label">{{fl}}</span>
+      <!-- Axe des fréquences : placé selon la fréquence max choisie -->
+      <div class="sp-faxis" :style="{height: plotH+'px'}" data-testid="sp-faxis">
+        <span v-for="tk in freqTicks" :key="'f'+tk.v" :style="{top: tk.y+'px'}">{{tk.label}}</span>
+        <span class="sp-unit">kHz</span>
       </div>
       <div class="colorbar-wrap">
         <canvas ref="colorbarCanvas" class="colorbar-canvas" width="12"></canvas>
@@ -220,58 +175,45 @@
           <span class="colorbar-label">{{t('colorbar_min')}}</span>
         </div>
       </div>
-      <div class="time-axis">
-        <span v-for="tl in timeLabels" :key="tl" class="time-label">{{tl}}</span>
+      <!-- Axe du temps : heures réelles ; la fenêtre fait WINDOW_S secondes -->
+      <div class="sp-taxis" data-testid="sp-taxis">
+        <span v-for="tk in timeTicks" :key="'t'+tk.t" :style="{left: tk.x+'px'}">{{tk.label}}</span>
       </div>
-      <div class="now-line"></div>
+      <div class="sp-now" :style="{left: nowX+'px'}"></div>
 
-      <!-- Labels détections sur le spectrogramme — ligne pleine hauteur -->
-      <div v-for="dl in visibleDetLabels" :key="dl.id"
-           class="det-label"
-           :style="{ left: dl.x + 'px' }">
+      <!-- Étiquettes : chaque détection à son heure -->
+      <div v-for="dl in visibleLabels" :key="dl.id" class="det-label" :class="{flip: dl.flip}" :style="{ left: dl.x + 'px' }" data-testid="sp-label">
         <div class="det-label-line" :style="{ background: dl.color }"></div>
         <div class="det-label-text">
-          <span class="det-label-name"
-                :style="{ color: dl.color, borderColor: dl.color }">
-            {{dl.name}}
-          </span>
-          <span class="det-label-conf" :style="{ color: dl.color }">
-            {{dl.conf}}
-          </span>
+          <span class="det-label-name" :style="{ color: dl.color, borderColor: dl.color }">{{dl.name}}</span>
+          <span class="det-label-conf" :style="{ color: dl.color }">{{dl.conf}}</span>
         </div>
       </div>
 
-      <!-- Feed détections (coin haut droit) -->
+      <!-- Flux des détections (coin haut droit) : toucher pour écouter -->
       <div class="det-feed">
         <transition-group name="feed">
-          <div v-for="d in feedDets" :key="d.id"
-               class="det-feed-item"
-               :style="{ borderColor: d.color }">
+          <button v-for="d in feedDets" :key="d.id" type="button" class="det-feed-item" :style="{ borderColor: d.color }"
+                  @click="openDet(d)" :title="t('lb_listen_tip')" data-testid="sp-feed-item">
             <span class="det-feed-name" :style="{ color: d.color }">{{d.displayName}}</span>
             <span class="det-feed-conf" :style="{ color: d.color }">{{d.confStr}}</span>
             <span class="det-feed-time">{{d.Time.substring(0,5)}}</span>
-          </div>
+          </button>
         </transition-group>
       </div>
 
       <!-- Overlay démarrage / erreur -->
       <div v-if="status !== 'live'" class="spectro-overlay">
         <div class="overlay-icon">
-          <span v-if="status==='idle'"><bird-icon name="radio" :size="16" ></bird-icon></span>
-          <span v-else-if="status==='connecting'">⏳</span>
-          <span v-else><bird-icon name="ban" :size="16" ></bird-icon></span>
+          <bird-icon :name="status==='connecting' ? 'loader' : status==='error' ? 'ban' : 'radio'" :size="32"></bird-icon>
         </div>
         <p v-if="status==='idle'">
           {{t('spectro_idle_msg')}}<br>
           <template v-if="liveMode==='clips'">{{t('spectro_idle_desc')}}<br>{{t('spectro_idle_overlay')}}</template>
           <template v-else>{{t('spectro_idle_mic_desc')}}</template>
         </p>
-        <p v-else-if="status==='connecting'">
-          {{t('spectro_connecting_msg')}}
-        </p>
-        <p v-else style="color:var(--danger);">
-          {{errorMsg}}
-        </p>
+        <p v-else-if="status==='connecting'">{{t('spectro_connecting_msg')}}</p>
+        <p v-else style="color:var(--danger);" data-testid="sp-error">{{errorMsg}}</p>
       </div>
     </div>
 
@@ -279,14 +221,9 @@
   </birdash-shell>
 </div>
 
-
 <script>
 const COLOR_LUT = BIRDASH_UTILS.COLOR_LUT;
-
-const LABEL_COLORS = [
-  '#5ac85a','#c8d44c','#4ab5e8','#e87a4a','#c84adc',
-  '#4adcc8','#e8c84a','#7ad45a','#e84a7a','#4a7ae8',
-];
+const LABEL_COLORS = ['#5ac85a','#c8d44c','#4ab5e8','#e87a4a','#c84adc','#4adcc8','#e8c84a','#7ad45a','#e84a7a','#4a7ae8'];
 let _labelIdx = 0;
 const _speciesColors = {};
 function colorFor(name) {
@@ -294,14 +231,23 @@ function colorFor(name) {
   return _speciesColors[name];
 }
 
-// ── Constantes DSP ────────────────────────────────────────────────────────────
-const FFT_SIZE = 2048;
-const COL_W    = 2;   // pixels par frame FFT
+// ── Display geometry ─────────────────────────────────────────────────────────
+// The picture scrolls with the clock, not with the screen's refresh rate: the
+// plot always shows the last WINDOW_S seconds, whatever the screen.
+const FFT_SIZE  = 2048;
+const WINDOW_S  = 60;
+const LEFT_AXIS = 34;     // frequency axis overlay
+const RIGHT_PAD = 20;     // colour bar
+const TIME_AXIS = 18;     // time axis overlay at the bottom
+// Detections reach the database 14 to 55 s after the call (45 s recordings,
+// then analysis): look back further than the window to catch them all.
+const LOOKBACK_S = 120;
 
-// ── Vue 3 App ─────────────────────────────────────────────────────────────────
-const { createApp, ref, computed, onMounted, onUnmounted, nextTick } = Vue;
+const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, fmtConf, localDateStr, buildAudioUrl,
-        fftInPlace, cleanAudioPipeline } = BIRDASH;
+        cleanAudioPipeline, detectionMoment, axisTicks } = BIRDASH;
+const pad2 = n => String(n).padStart(2, '0');
+const hms = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 
 const app = createApp({
   setup() {
@@ -309,685 +255,421 @@ const app = createApp({
     useTheme();
     useNav('spectrogram');
     const { spName } = useSpeciesNames();
+    const API = BIRD_CONFIG.apiUrl;
+    const CONF = BIRD_CONFIG.defaultConfidence;
 
     const status    = ref('idle');
     const liveMode  = ref('mic');
     const errorMsg  = ref('');
-    const gain      = ref(1.5);
     const maxHz     = ref(12000);
+    const nyquist   = ref(24000);
+    const maxHzOptions = computed(() => [8000, 12000, 16000, 22000].filter(f => f <= nyquist.value));
     const volume    = ref(0.8);
     const clockStr  = ref('');
-    const nowPlaying= ref(null);   // { name, conf, time, color }
-
+    const nowPlaying= ref(null);
     const mainCanvas     = ref(null);
     const canvasWrap     = ref(null);
     const colorbarCanvas = ref(null);
-
-    const recentDets  = ref([]);
     const feedDets    = ref([]);
+    const detCount    = ref(null);
     const lastPollAge = ref('');
-    const clipProgress = ref('');  // "3/12" — current clip / total pending
+    const clipProgress = ref('');
     const waitingForClips = ref(false);
-    const detLabels   = ref([]);   // { id, name, conf, color, insertedAtCol }
+    const labels      = ref([]);       // { id, at (ms, this browser's clock), name, conf, color }
+    const nowMs       = ref(Date.now());
 
-    // Web Audio (non réactif)
-    let _audioCtx   = null;
-    let _analyser   = null;
-    let _gainNode   = null;
-    let _hpFilter   = null;    // BiquadFilterNode highpass
-    let _lpFilter   = null;    // BiquadFilterNode lowpass
-    let _source     = null;   // BufferSourceNode en cours
+    // Filters: the same steps as every other player (BIRDASH.SPECTRO_FILTER_STEPS).
+    const steps = BIRDASH.SPECTRO_FILTER_STEPS;
+    const gainOptions = steps.gain, hpOptions = steps.highpass, lpOptions = steps.lowpass;
+    const speedOptions = [0.5, 1, 1.5, 2];
+    const gainDb = ref(0), highpassHz = ref(0), lowpassHz = ref(0), playbackSpeed = ref(1);
+    const cleanMode = ref(false), cleanStrength = ref(0.75), processingClean = ref(false);
 
-    // Clean audio (non réactif — PCM courant)
-    let _currentPcm     = null;
-    let _currentSr      = 22050;
-    let _currentAudioBuf= null;   // buffer original (avant clean)
+    // Web Audio graph: source → high-pass → low-pass → analyser → gain → speakers.
+    // The picture follows the filters; gain and volume change loudness only.
+    let _ctx = null, _analyser = null, _hp = null, _lp = null, _out = null;
+    let _source = null, _micAudio = null, _micNode = null;
+    let _stopped = true;
+    // Difference between the station's clock and this browser's, so a
+    // detection's time lands at the right place on the picture.
+    let _serverOffset = 0;
 
-    // Clean audio (réactif)
-    const cleanMode      = ref(false);
-    const cleanStrength  = ref(0.75);
-    const processingClean= ref(false);
+    // ── Geometry ──────────────────────────────────────────────────
+    const W = ref(800), H = ref(400);
+    const plotH = computed(() => Math.max(50, H.value - TIME_AXIS));
+    const nowX  = computed(() => W.value - RIGHT_PAD);
+    const pps   = computed(() => (nowX.value - LEFT_AXIS) / WINDOW_S);   // pixels per second
+    const xAt = ms => nowX.value - (nowMs.value - ms) / 1000 * pps.value;
 
-    // Audio filters (réactif)
-    const gainDb      = ref(0);
-    const highpassHz  = ref(0);
-    const lowpassHz   = ref(0);
-    const playbackSpeed = ref(1);
-    const gainOptions   = [0, 6, 12, 18, 24, 30];
-    const hpOptions     = [0, 250, 500, 1000, 1500];
-    const lpOptions     = [0, 2000, 4000, 8000];
-    const speedOptions  = [0.5, 1, 1.5, 2];
-
-    // Rendu canvas (non réactif)
-    let _W = 800, _H = 400;
-    let _imgData = null, _imgBuf = null;
-    let _rafId   = null;
-    let _colsDrawn  = 0;           // compteur absolu de colonnes — base du positionnement labels
-    let _dynFloor = -80, _dynCeil = -20;
-
-    // Boucle lecture (non réactif)
-    let _playbackStopped = false;
-    let _playedFiles     = new Set();
-
-    // Timers
-    let _clockTimer = null;
-    let _pollTimer  = null;
-    let _lastPoll   = null;
-
-    // ── Computed ──────────────────────────────────────────────────
-    const freqLabels = computed(() => {
-      const hz = maxHz.value;
-      return [hz, hz*.75, hz*.5, hz*.25, 0]
-        .map(v => v >= 1000 ? (v/1000).toFixed(0)+'k' : String(v));
+    const freqTicks = computed(() => {
+      const top = Math.min(maxHz.value, nyquist.value);
+      return axisTicks(0, top, 6, [500, 1000, 2000, 4000, 5000])
+        .map(v => ({ v, y: (1 - v / top) * plotH.value, label: String(v / 1000) }))
+        .filter(k => k.y >= 8 && k.y <= plotH.value - 14);
     });
-
-    const timeLabels = computed(() => {
-      const now = new Date();
-      return ['-60s','-45s','-30s','-15s', now.toTimeString().substring(0,8)];
+    const timeTicks = computed(() => {
+      const out = [], step = 10000;
+      for (let tms = Math.floor(nowMs.value / step) * step; tms > nowMs.value - WINDOW_S * 1000; tms -= step) {
+        const x = xAt(tms);
+        if (x > LEFT_AXIS + 24 && x < nowX.value - 24) out.push({ t: tms, x, label: hms(new Date(tms)) });
+      }
+      return out;
     });
+    const visibleLabels = computed(() => labels.value
+      .map(l => ({ ...l, x: xAt(l.at) }))
+      .filter(l => l.x >= LEFT_AXIS && l.x <= nowX.value)
+      .map(l => ({ ...l, flip: l.x > nowX.value - 170 })));
 
-    // Position des labels : basée sur le nb de colonnes écoulées depuis l'insertion
-    const visibleDetLabels = computed(() => {
-      return detLabels.value
-        .map(dl => {
-          const colsAgo = _colsDrawn - dl.insertedAtCol;
-          const x       = _W - 40 - colsAgo * COL_W;
-          return { ...dl, x };
-        })
-        .filter(dl => dl.x > 40 && dl.x < _W - 40);
-    });
-
-    // ── Horloge ───────────────────────────────────────────────────
+    // ── Clock ─────────────────────────────────────────────────────
+    let _clockTimer = null, _tickTimer = null, _lastPoll = null;
     function tickClock() {
-      clockStr.value = new Date().toTimeString().substring(0,8);
+      clockStr.value = new Date().toTimeString().substring(0, 8);
       if (_lastPoll) {
         const s = Math.round((Date.now() - _lastPoll) / 1000);
-        lastPollAge.value = s < 60 ? `${s}s` : `${Math.floor(s/60)}m`;
+        lastPollAge.value = s < 60 ? `${s}s` : `${Math.floor(s / 60)}m`;
       }
     }
 
-    // ── Volume ────────────────────────────────────────────────────
-    function setVolume() {
-      if (_gainNode) _gainNode.gain.value = volume.value * gain.value;
-    }
-
-    // ── Filtres audio temps réel ─────────────────────────────────
-    function setGainDb(db) {
-      gainDb.value = db;
-      gain.value = db > 0 ? Math.pow(10, db / 20) : 1;
-      // Also boost audio gain for live mic mode
-      if (_gainNode) _gainNode.gain.value = volume.value * gain.value;
-    }
-
+    // ── Gain, filters, speed ──────────────────────────────────────
+    function applyGain() { if (_out) _out.gain.value = volume.value * Math.pow(10, gainDb.value / 20); }
+    function setGainDb(db) { gainDb.value = db; applyGain(); }
     function setHighpass(hz) {
       highpassHz.value = hz;
-      if (_hpFilter) {
-        if (hz > 0) {
-          _hpFilter.frequency.value = hz;
-          _hpFilter.Q.value = 0.707;
-        } else {
-          _hpFilter.frequency.value = 1;
-          _hpFilter.Q.value = 0.001;
-        }
-      }
+      if (_hp) { _hp.frequency.value = hz > 0 ? hz : 1; _hp.Q.value = hz > 0 ? 0.707 : 0.001; }
     }
-
     function setLowpass(hz) {
       lowpassHz.value = hz;
-      if (_lpFilter) {
-        if (hz > 0) {
-          _lpFilter.frequency.value = hz;
-          _lpFilter.Q.value = 0.707;
-        } else {
-          _lpFilter.frequency.value = 24000;
-          _lpFilter.Q.value = 0.001;
-        }
-      }
+      if (_lp) { _lp.frequency.value = hz > 0 ? hz : nyquist.value; _lp.Q.value = hz > 0 ? 0.707 : 0.001; }
     }
-
     function setSpeed(s) {
       playbackSpeed.value = s;
-      if (_source) {
-        try { _source.playbackRate.value = s; } catch(e) {}
-      }
+      if (_source) { try { _source.playbackRate.value = s; } catch (e) { /* ended */ } }
     }
 
-    // ── Init canvas ───────────────────────────────────────────────
+    // ── Canvas ────────────────────────────────────────────────────
+    let _img = null, _buf = null, _rowBin = null, _rafId = null, _lastFrame = 0, _acc = 0;
+    let _dynFloor = -90, _dynCeil = -20;
     function initCanvas() {
       if (!mainCanvas.value || !canvasWrap.value) return;
       const rect = canvasWrap.value.getBoundingClientRect();
-      _W = Math.max(400, Math.floor(rect.width));
-      _H = Math.max(200, Math.floor(rect.height));
-      mainCanvas.value.width  = _W;
-      mainCanvas.value.height = _H;
-      const ctx = mainCanvas.value.getContext('2d');
-      ctx.fillStyle = '#03070a';
-      ctx.fillRect(0, 0, _W, _H);
-      _imgData  = ctx.getImageData(0, 0, _W, _H);
-      _imgBuf   = _imgData.data;
-      _dynFloor = -90; _dynCeil = -20;   // valeurs dBFS typiques pour de l'audio naturel
+      W.value = Math.max(200, Math.floor(rect.width));
+      H.value = Math.max(150, Math.floor(rect.height));
+      mainCanvas.value.width = W.value;
+      mainCanvas.value.height = H.value;
+      const c = mainCanvas.value.getContext('2d');
+      c.fillStyle = '#03070a';
+      c.fillRect(0, 0, W.value, H.value);
+      _img = c.getImageData(0, 0, W.value, H.value);
+      _buf = _img.data;
+      _rowBin = null;
       drawColorbar();
     }
-
     function drawColorbar() {
       if (!colorbarCanvas.value) return;
-      const cb  = colorbarCanvas.value;
+      const cb = colorbarCanvas.value;
       cb.height = cb.offsetHeight || 300;
-      const ctx = cb.getContext('2d');
-      const H   = cb.height;
-      const img = ctx.createImageData(1, H);
-      for (let py = 0; py < H; py++) {
-        const ci = Math.min(255, Math.floor((1 - py/H) * 255)) * 3;
-        img.data[py*4]=COLOR_LUT[ci]; img.data[py*4+1]=COLOR_LUT[ci+1];
-        img.data[py*4+2]=COLOR_LUT[ci+2]; img.data[py*4+3]=255;
+      const c = cb.getContext('2d'), h = cb.height, img = c.createImageData(1, h);
+      for (let py = 0; py < h; py++) {
+        const ci = Math.min(255, Math.floor((1 - py / h) * 255)) * 3;
+        img.data[py * 4] = COLOR_LUT[ci]; img.data[py * 4 + 1] = COLOR_LUT[ci + 1];
+        img.data[py * 4 + 2] = COLOR_LUT[ci + 2]; img.data[py * 4 + 3] = 255;
       }
-      ctx.putImageData(img, 0, 0);
+      c.putImageData(img, 0, 0);
+    }
+    // Which analyser bin each row shows: rows cover 0 → max frequency.
+    function rowBins(binCount) {
+      const top = Math.min(maxHz.value, nyquist.value), rows = new Int32Array(plotH.value);
+      for (let py = 0; py < rows.length; py++) {
+        const f = (1 - (py + 0.5) / rows.length) * top;
+        rows[py] = Math.min(binCount - 1, Math.max(1, Math.floor(f / nyquist.value * binCount)));
+      }
+      return rows;
+    }
+    watch([maxHz, plotH], () => { _rowBin = null; });
+
+    function startRender() {
+      const freq = new Float32Array(_analyser.frequencyBinCount);
+      _lastFrame = performance.now(); _acc = 0;
+      function frame(now) {
+        _rafId = requestAnimationFrame(frame);
+        if (!_analyser || !_buf) return;
+        const dt = Math.min(5, (now - _lastFrame) / 1000);   // seconds since last frame
+        _lastFrame = now;
+        _acc += dt * pps.value;
+        let n = Math.floor(_acc);
+        if (n < 1) return;
+        _acc -= n;
+        if (!_rowBin) _rowBin = rowBins(freq.length);
+        _analyser.getFloatFrequencyData(freq);
+        // Slowly adapting colour range, in dB
+        let lo = 0, hi = -200;
+        for (let i = 0; i < _rowBin.length; i++) { const v = freq[_rowBin[i]]; if (isFinite(v)) { if (v > hi) hi = v; if (v < lo) lo = v; } }
+        if (hi > lo) { _dynFloor = _dynFloor * 0.99 + lo * 0.01; _dynCeil = _dynCeil * 0.99 + hi * 0.01; }
+        const rng = Math.max(1, _dynCeil - _dynFloor);
+        const Wd = W.value, plot = _rowBin.length, nx = nowX.value;
+        n = Math.min(n, nx - 1);
+        // Shift the plot (not the colour bar strip) n pixels to the left…
+        for (let py = 0; py < plot; py++) {
+          const row = py * Wd * 4;
+          _buf.copyWithin(row, row + n * 4, row + nx * 4);
+        }
+        // …and draw the new columns at "now". After a pause (hidden tab),
+        // the missed seconds stay dark: time on the axis stays true.
+        for (let cx = nx - n; cx < nx; cx++) {
+          const fresh = cx >= nx - 2;
+          for (let py = 0; py < plot; py++) {
+            const pi = (py * Wd + cx) * 4;
+            if (fresh) {
+              const v = Math.max(0, Math.min(1, (freq[_rowBin[py]] - _dynFloor) / rng));
+              const ci = Math.floor(v * 255) * 3;
+              _buf[pi] = COLOR_LUT[ci]; _buf[pi + 1] = COLOR_LUT[ci + 1]; _buf[pi + 2] = COLOR_LUT[ci + 2];
+            } else { _buf[pi] = 3; _buf[pi + 1] = 7; _buf[pi + 2] = 10; }
+            _buf[pi + 3] = 255;
+          }
+        }
+        mainCanvas.value.getContext('2d').putImageData(_img, 0, 0);
+      }
+      _rafId = requestAnimationFrame(frame);
     }
 
-    // ── Démarrage ─────────────────────────────────────────────────
-    async function startLive() {
-      status.value        = 'connecting';
-      errorMsg.value      = '';
-      _playbackStopped    = false;
-      _colsDrawn          = 0;
-      detLabels.value     = [];
-      nowPlaying.value    = null;
+    // ── Audio graph ───────────────────────────────────────────────
+    async function openGraph() {
+      _ctx = new (window.AudioContext || window.webkitAudioContext)();
+      await _ctx.resume();
+      nyquist.value = _ctx.sampleRate / 2;
+      if (maxHz.value > nyquist.value) maxHz.value = 12000;
+      _hp = _ctx.createBiquadFilter(); _hp.type = 'highpass';
+      _lp = _ctx.createBiquadFilter(); _lp.type = 'lowpass';
+      _analyser = _ctx.createAnalyser(); _analyser.fftSize = FFT_SIZE; _analyser.smoothingTimeConstant = 0;
+      _out = _ctx.createGain();
+      _hp.connect(_lp); _lp.connect(_analyser); _analyser.connect(_out); _out.connect(_ctx.destination);
+      setHighpass(highpassHz.value); setLowpass(lowpassHz.value); applyGain();
+    }
 
+    async function syncClock() {
+      try {
+        const t0 = Date.now();
+        const r = await fetch(`${API}/audio/denoise/available`, { cache: 'no-store' });
+        const d = Date.parse(r.headers.get('date') || '');
+        if (Number.isFinite(d)) {
+          const off = d + 500 - (t0 + Date.now()) / 2;     // the header has a 1 s resolution
+          _serverOffset = Math.abs(off) > 2000 ? off : 0;
+        }
+      } catch { _serverOffset = 0; }
+    }
+    // A detection's time (station clock) on this browser's clock.
+    const atOf = det => { const m = detectionMoment(det.Date, det.Time); return m ? m.getTime() - _serverOffset : Date.now(); };
+
+    function addDet(det, at) {
+      const name = spName(det.Com_Name, det.Sci_Name), color = colorFor(det.Com_Name);
+      const id = det.File_Name || (det.Date + det.Time + det.Com_Name);
+      if (labels.value.some(l => l.id === id)) return;
+      labels.value = [{ id, at, name, conf: fmtConf(det.Confidence), color }, ...labels.value].slice(0, 40);
+      feedDets.value = [{ ...det, id, color, confStr: fmtConf(det.Confidence), displayName: name },
+                        ...feedDets.value.filter(f => f.id !== id)].slice(0, 6);
+    }
+
+    async function countToday() {
+      try {
+        const [r] = await birdQuery('SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Confidence>=?', [localDateStr(), CONF]);
+        detCount.value = r ? r.n : 0;
+        _lastPoll = Date.now();
+      } catch { /* keep the last count */ }
+    }
+
+    // Detections since `fromMs` (may start the day before), at the threshold.
+    async function detectionsSince(fromMs) {
+      const from = new Date(fromMs + _serverOffset), now = new Date(Date.now() + _serverOffset);
+      const d0 = localDateStr(from), d1 = localDateStr(now), t0 = hms(from);
+      const cols = 'Date, Time, Com_Name, Sci_Name, Confidence, File_Name';
+      return d0 === d1
+        ? birdQuery(`SELECT ${cols} FROM active_detections WHERE Date=? AND Time>=? AND Confidence>=? ORDER BY Time LIMIT 300`, [d1, t0, CONF])
+        : birdQuery(`SELECT ${cols} FROM active_detections WHERE ((Date=? AND Time>=?) OR Date=?) AND Confidence>=? ORDER BY Date, Time LIMIT 300`, [d0, t0, d1, CONF]);
+    }
+
+    // ── Start / stop ──────────────────────────────────────────────
+    let _pollTimer = null;
+    async function start() {
+      if (status.value === 'live' || status.value === 'connecting') return;
+      status.value = 'connecting'; errorMsg.value = '';
+      _stopped = false;
+      labels.value = []; feedDets.value = []; nowPlaying.value = null; clipProgress.value = '';
       await nextTick();
       initCanvas();
-
-      // Créer le contexte audio
-      _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      await _audioCtx.resume();
-
-      _analyser = _audioCtx.createAnalyser();
-      _analyser.fftSize             = FFT_SIZE;
-      _analyser.smoothingTimeConstant = 0.0;
-
-      // Filtres BiquadFilter
-      _hpFilter = _audioCtx.createBiquadFilter();
-      _hpFilter.type = 'highpass';
-      _hpFilter.frequency.value = highpassHz.value > 0 ? highpassHz.value : 1;
-      _hpFilter.Q.value = highpassHz.value > 0 ? 0.707 : 0.001;
-
-      _lpFilter = _audioCtx.createBiquadFilter();
-      _lpFilter.type = 'lowpass';
-      _lpFilter.frequency.value = lowpassHz.value > 0 ? lowpassHz.value : 24000;
-      _lpFilter.Q.value = lowpassHz.value > 0 ? 0.707 : 0.001;
-
-      _gainNode = _audioCtx.createGain();
-      _gainNode.gain.value = volume.value;
-
-      // Chaîne : source → analyser → highpass → lowpass → gain → sortie
-      _analyser.connect(_hpFilter);
-      _hpFilter.connect(_lpFilter);
-      _lpFilter.connect(_gainNode);
-      _gainNode.connect(_audioCtx.destination);
-
-      status.value = 'live';
-      startRenderLoop();
-      startPlaybackLoop();
+      try {
+        await syncClock();
+        await openGraph();
+        if (liveMode.value === 'mic') await startMic(); else await startClips();
+        if (_stopped) return;
+        status.value = 'live';
+        startRender();
+        countToday();
+      } catch (e) {
+        console.error('[spectro]', e);
+        const msg = errorMsg.value || t('spectro_err_play', { msg: e && e.message ? e.message : String(e) });
+        stop();
+        errorMsg.value = msg; status.value = 'error';
+      }
     }
 
-    function stopLive() {
-      _playbackStopped = true;
-      stopRenderLoop();
-      if (_source) { try { _source.stop(); } catch(e) {} _source = null; }
-      if (_audioCtx) { _audioCtx.close(); _audioCtx = null; }
-      _analyser = null; _gainNode = null; _hpFilter = null; _lpFilter = null;
-      nowPlaying.value = null;
+    function stop() {
+      _stopped = true;
+      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
+      clearInterval(_pollTimer); _pollTimer = null;
+      if (_source) { const s = _source; _source = null; try { s.onended = null; s.stop(); } catch (e) { /* ended */ } }
+      // Close the microphone stream for real: the server stops ffmpeg when
+      // the request ends.
+      if (_micAudio) { _micAudio.pause(); _micAudio.removeAttribute('src'); _micAudio.load(); _micAudio = null; }
+      _micNode = null;
+      if (_ctx) { _ctx.close().catch(() => {}); _ctx = null; }
+      _analyser = null; _hp = null; _lp = null; _out = null;
+      nowPlaying.value = null; clipProgress.value = ''; waitingForClips.value = false;
+      processingClean.value = false;
       status.value = 'idle';
     }
 
-    // ── Boucle de rendu FFT → canvas ──────────────────────────────
-    function startRenderLoop() {
-      const freqBuf = new Float32Array(FFT_SIZE >> 1);
-      const stride  = _W * 4;
-      const shift   = COL_W * 4;
-
-      function render() {
-        _rafId = requestAnimationFrame(render);
-        if (!_analyser || !_imgBuf) return;
-
-        _analyser.getFloatFrequencyData(freqBuf);
-
-        const sr  = _audioCtx ? _audioCtx.sampleRate : 48000;
-        const bMax = Math.min(
-          freqBuf.length,
-          Math.ceil(maxHz.value / (sr / 2) * freqBuf.length)
-        );
-
-        // Normalisation glissante — valeurs dBFS (toutes négatives, 0 = plein signal)
-        // lo/hi initialisés à des valeurs dBFS sensées
-        let lo = -120, hi = -120;
-        for (let k = 1; k < bMax; k++) {
-          const v = freqBuf[k];
-          if (!isFinite(v)) continue;
-          if (v > hi) hi = v;
-          if (v < lo) lo = v;
-        }
-        if (hi > lo) {
-          _dynFloor = _dynFloor * 0.990 + lo * 0.010;
-          _dynCeil  = _dynCeil  * 0.990 + hi * 0.010;
-        }
-        // Gain = offset additif en dB (ex: gain 2.5 → +20 dB de luminosité)
-        // La dynamique visible est réduite proportionnellement (plus de contraste)
-        const gainDB = (gain.value - 1) * 20;
-        const floor  = _dynFloor - gainDB;
-        const rng    = Math.max(1, _dynCeil - floor);
-
-        // Décaler l'image vers la gauche
-        for (let py = 0; py < _H; py++) {
-          const row = py * stride;
-          _imgBuf.copyWithin(row, row + shift, row + stride);
-        }
-
-        // Nouvelle colonne à droite
-        for (let py = 0; py < _H; py++) {
-          const bin = Math.min(Math.floor((1 - py / _H) * bMax), freqBuf.length - 1);
-          const v   = Math.max(0, Math.min(1, (freqBuf[bin] - floor) / rng));
-          const ci  = Math.floor(v * 255) * 3;
-          for (let cx = 0; cx < COL_W; cx++) {
-            const pi = (py * _W + (_W - COL_W + cx)) * 4;
-            _imgBuf[pi]   = COLOR_LUT[ci];
-            _imgBuf[pi+1] = COLOR_LUT[ci+1];
-            _imgBuf[pi+2] = COLOR_LUT[ci+2];
-            _imgBuf[pi+3] = 255;
-          }
-        }
-        _colsDrawn++;
-
-        mainCanvas.value.getContext('2d').putImageData(_imgData, 0, 0);
-      }
-      _rafId = requestAnimationFrame(render);
-    }
-
-    function stopRenderLoop() {
-      if (_rafId) { cancelAnimationFrame(_rafId); _rafId = null; }
-    }
-
-    // ── Boucle de lecture MP3 ─────────────────────────────────────
-    // Charge les détections triées par heure, joue chaque MP3 en temps réel.
-    // Le spectrogramme provient de l'AnalyserNode branché sur la source audio —
-    // vitesse naturellement correcte, son inclus.
-    async function startPlaybackLoop() {
-      // Initialiser le set des fichiers déjà joués :
-      // ignorer les détections > 10 min avant maintenant pour démarrer "récent"
-      const initCutoff = new Date(Date.now() - 10 * 60 * 1000)
-        .toTimeString().substring(0,8);
-
-      try {
-        const today   = localDateStr();
-        // Same 5000-row cap as the polling loop below — birdash's
-        // /api/query 400s above 10000 rows. We only need the older
-        // detections to mark them as "already played" so the live
-        // playback starts on recent activity. 5000 most-recent covers
-        // any realistic case (more than that is hours of audio behind us).
-        const allRows = await birdQuery(
-          `SELECT File_Name, Com_Name, Sci_Name, Time FROM active_detections
-           WHERE Date = ? AND Confidence >= ? AND File_Name != ''
-           ORDER BY Time DESC LIMIT 5000`,
-          [today, BIRD_CONFIG.defaultConfidence]
-        );
-        // Marquer les anciens comme joués (inclut toutes les détections nocturnes)
-        for (const r of allRows) {
-          if (r.Time && r.Time < initCutoff) _playedFiles.add(r.File_Name);
-        }
-        // Outside dawn-chorus there may be nothing in the last 10 min, which
-        // would leave pending empty forever and the user staring at an idle
-        // canvas. Always leave the most recent detection unplayed so the
-        // page has something to start with — once it drains, the polling
-        // loop picks up new arrivals normally.
-        if (allRows.length > 0 && allRows[0].File_Name) {
-          _playedFiles.delete(allRows[0].File_Name);
-        }
-        // playback init done
-      } catch(e) {
-        console.error('[playback] init query error', e);
-      }
-
-      // Boucle principale
-      while (!_playbackStopped) {
-        let pending = [];
+    // ── Microphone ────────────────────────────────────────────────
+    async function startMic() {
+      _micAudio = document.createElement('audio');
+      _micAudio.src = 'api/live-stream';
+      _micAudio.crossOrigin = 'anonymous';
+      _micAudio.preload = 'none';
+      _micAudio.addEventListener('error', () => {
+        if (_stopped) return;
+        stop();
+        errorMsg.value = t('spectro_err_stream'); status.value = 'error';
+      });
+      _micNode = _ctx.createMediaElementSource(_micAudio);
+      _micNode.connect(_hp);
+      await _micAudio.play();
+      nowPlaying.value = { name: t('spectro_live'), conf: '', time: '', color: '#4caf50' };
+      const poll = async () => {
         try {
-          const today = localDateStr();
-          // Cap at 5000 most-recent rows: birdash's /api/query returns
-          // 400 above 10000 rows, and busy days (5000+ detections) tip
-          // over. Fetch DESC + reverse so playback still goes
-          // chronologically through the most-recent window.
-          const rows  = await birdQuery(
-            `SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name
-             FROM active_detections
-             WHERE Date = ? AND Confidence >= ? AND File_Name != ''
-             ORDER BY Time DESC LIMIT 5000`,
-            [today, BIRD_CONFIG.defaultConfidence]
-          );
-          rows.reverse();
+          const rows = await detectionsSince(Date.now() - LOOKBACK_S * 1000);
+          for (const r of rows) addDet(r, atOf(r));
           _lastPoll = Date.now();
-          recentDets.value = rows;
+        } catch { /* next round */ }
+      };
+      poll();
+      _pollTimer = setInterval(() => { poll(); countToday(); }, 5000);
+    }
 
-          pending = rows.filter(r => r.File_Name && !_playedFiles.has(r.File_Name));
-        } catch(e) {
-          console.error('[playback] query error', e);
-          await sleep(3000);
-          continue;
-        }
+    // ── Replay of the day's detections ────────────────────────────
+    async function startClips() {
+      const played = new Set();
+      let lastSeen = Date.now() - 10 * 60 * 1000;    // start with the last 10 minutes
+      const queue = [];
+      async function poll(first) {
+        try {
+          let rows = await detectionsSince(lastSeen);
+          if (first && !rows.length) {
+            // Nothing in the last 10 minutes: start with the latest detection of the day.
+            rows = await birdQuery(`SELECT Date, Time, Com_Name, Sci_Name, Confidence, File_Name FROM active_detections
+                                    WHERE Date=? AND Confidence>=? AND File_Name != '' ORDER BY Time DESC LIMIT 1`, [localDateStr(), CONF]);
+          }
+          for (const r of rows) {
+            if (!r.File_Name || played.has(r.File_Name)) continue;
+            played.add(r.File_Name); queue.push(r);
+            lastSeen = Math.max(lastSeen, atOf(r));
+          }
+          _lastPoll = Date.now();
+        } catch (e) { console.error('[clips] poll', e); }
+      }
+      await poll(true);
+      _pollTimer = setInterval(() => { poll(false); countToday(); }, 5000);
+      playLoop(queue);
+    }
 
-        if (pending.length === 0) {
-          waitingForClips.value = true;
-          clipProgress.value = '';
-          await sleep(5000);
+    async function prepare(det) {
+      const url = buildAudioUrl(det.File_Name);
+      if (!url || !_ctx) return null;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const audioBuf = await _ctx.decodeAudioData(await resp.arrayBuffer());
+        if (!cleanMode.value) return audioBuf;
+        const pcm = cleanAudioPipeline(audioBuf.getChannelData(0).slice(), audioBuf.sampleRate, cleanStrength.value);
+        const out = _ctx.createBuffer(1, pcm.length, audioBuf.sampleRate);
+        out.copyToChannel(pcm, 0);
+        return out;
+      } catch (e) {
+        if (!_stopped) console.warn('[clips] decode', det.File_Name, e.message);
+        return null;
+      }
+    }
+
+    async function playLoop(queue) {
+      let next = null, nextDet = null;
+      while (!_stopped) {
+        if (!queue.length && !nextDet) {
+          waitingForClips.value = true; nowPlaying.value = null; clipProgress.value = '';
+          await sleep(1000);
           continue;
         }
         waitingForClips.value = false;
-
-        // ── Pipeline prefetch : fetch + decode + clean de N+1
-        //    pendant que N joue → zéro silence même avec clean actif
-        async function fetchAndPrepare(det) {
-          const url = buildAudioUrl(det.File_Name);
-          if (!url) return null;
-          try {
-            const resp = await fetch(url);
-            if (!resp.ok) { console.warn('[playback] 404:', url); return null; }
-            const arrayBuf = await resp.arrayBuffer();
-            const audioBuf = await _audioCtx.decodeAudioData(arrayBuf);
-
-            // Stocker le PCM brut (pour ré-application clean si slider change)
-            _currentPcm      = audioBuf.getChannelData(0).slice();
-            _currentSr       = audioBuf.sampleRate;
-            _currentAudioBuf = audioBuf;
-
-            // Appliquer le clean ICI — pendant que le fichier précédent joue
-            if (cleanMode.value) {
-              const cleaned = cleanAudioPipeline(_currentPcm, _currentSr, cleanStrength.value);
-              const cleanBuf = _audioCtx.createBuffer(1, cleaned.length, _currentSr);
-              cleanBuf.copyToChannel(cleaned, 0);
-              return cleanBuf;
-            }
-            return audioBuf;
-          } catch(e) {
-            if (!_playbackStopped) console.error('[playback] décodage:', det.File_Name, e.message);
-            return null;
-          }
-        }
-
-        // Pré-charger le premier fichier
-        if (cleanMode.value) processingClean.value = true;
-        let prefetchedBuf   = await fetchAndPrepare(pending[0]);
+        const fromPrefetch = !!nextDet;
+        const det = fromPrefetch ? nextDet : queue.shift();
+        if (cleanMode.value && !fromPrefetch) processingClean.value = true;
+        const buf = fromPrefetch ? await next : await prepare(det);
         processingClean.value = false;
-        let prefetchedDet   = pending[0];
-        let prefetchPromise = null;
-
-        for (let i = 0; i < pending.length; i++) {
-          if (_playbackStopped) break;
-
-          const det      = pending[i];
-          let   audioBuf = (det === prefetchedDet) ? prefetchedBuf : await fetchAndPrepare(det);
-
-          // Lancer le prefetch du fichier suivant EN PARALLÈLE dès maintenant
-          if (i + 1 < pending.length) {
-            prefetchedDet = pending[i + 1];
-            prefetchPromise = fetchAndPrepare(prefetchedDet).then(b => { prefetchedBuf = b; });
-          }
-
-          if (!audioBuf) continue;
-          if (_playbackStopped) break;
-          _playedFiles.add(det.File_Name);
-
-          // bufToPlay est déjà clean si cleanMode était actif dans fetchAndPrepare
-          const bufToPlay = audioBuf;
-
-          // ── Lecture imminente — insérer label maintenant ──────────
-          const color   = colorFor(det.Com_Name);
-          const labelId = det.Date + det.Time + det.Com_Name + Math.random();
-
-          _source = _audioCtx.createBufferSource();
-          _source.buffer = bufToPlay;
-          _source.playbackRate.value = playbackSpeed.value;
-          _source.connect(_analyser);
-
-          clipProgress.value = (i + 1) + '/' + pending.length;
-          nowPlaying.value = {
-            name:  spName(det.Com_Name, det.Sci_Name),
-            conf:  fmtConf(det.Confidence),
-            time:  det.Time.substring(0, 5),
-            color,
-          };
-
-          detLabels.value = [{
-            id:            labelId,
-            name:          spName(det.Com_Name, det.Sci_Name),
-            conf:          fmtConf(det.Confidence),
-            color,
-            insertedAtCol: _colsDrawn,
-          }, ...detLabels.value].slice(0, 30);
-
-          feedDets.value = [{
-            ...det, id: labelId, color, confStr: fmtConf(det.Confidence),
-            displayName: spName(det.Com_Name, det.Sci_Name),
-          }, ...feedDets.value].slice(0, 6);
-
-          _source.start();
-
-          // Attendre la fin de la lecture ET que le prefetch soit terminé
-          await Promise.all([
-            new Promise(resolve => { _source.onended = resolve; }),
-            prefetchPromise || Promise.resolve(),
-          ]);
-          _source = null;
-        }   // fin for
-      }     // fin while
-
-      nowPlaying.value = null;
-    }
-
-    function sleep(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    // ── Resize ────────────────────────────────────────────────────
-    function onResize() {
-      if (status.value === 'live') initCanvas();
-    }
-
-    // ── Lifecycle ─────────────────────────────────────────────────
-    // ── Keyboard shortcuts ──────────────────────────────────────────
-    function _onKeydown(e) {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (status.value === 'idle') startLive();
-        else stopLive();
+        nextDet = queue.length ? queue.shift() : null;
+        next = nextDet ? prepare(nextDet) : null;        // prefetch while this one plays
+        if (!buf || _stopped || !_ctx) continue;
+        const src = _ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = playbackSpeed.value;
+        src.connect(_hp);
+        _source = src;
+        const pending = queue.length + (nextDet ? 1 : 0);
+        clipProgress.value = pending ? `+${pending}` : '';
+        nowPlaying.value = { name: spName(det.Com_Name, det.Sci_Name), conf: fmtConf(det.Confidence), time: det.Time.substring(0, 5), color: colorFor(det.Com_Name) };
+        addDet(det, Date.now());          // the label marks the moment this clip starts
+        await new Promise(resolve => { src.onended = resolve; src.start(); });
+        if (_source === src) _source = null;
       }
     }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ── Detailed view of a detection ──────────────────────────────
+    function openDet(d) {
+      if (!d.File_Name) return;
+      BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: d.displayName, sciName: d.Sci_Name,
+        confidence: d.Confidence, date: d.Date, time: d.Time });
+    }
+
+    // ── Keyboard: Space starts the chosen mode, or stops the running one ──
+    function onKeydown(e) {
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
+      if (BIRDASH._spectroModal && BIRDASH._spectroModal.open) return;   // the detailed view has its own keys
+      if (e.code !== 'Space') return;
+      e.preventDefault();
+      if (status.value === 'live') stop(); else if (status.value !== 'connecting') start();
+    }
+    function onResize() { if (status.value === 'live') initCanvas(); }
 
     onMounted(() => {
       tickClock();
       _clockTimer = setInterval(tickClock, 1000);
+      _tickTimer = setInterval(() => { nowMs.value = Date.now(); }, 100);   // moves labels and the time axis
       window.addEventListener('resize', onResize);
-      document.addEventListener('keydown', _onKeydown);
+      document.addEventListener('keydown', onKeydown);
+      nextTick(initCanvas);
     });
-
     onUnmounted(() => {
-      stopLive();
-      if (_clockTimer) clearInterval(_clockTimer);
+      stop();
+      clearInterval(_clockTimer); clearInterval(_tickTimer);
       window.removeEventListener('resize', onResize);
-      document.removeEventListener('keydown', _onKeydown);
+      document.removeEventListener('keydown', onKeydown);
     });
-
-    // ── Live Mic mode ───────────────────────────────────────────────
-    let _liveMicAudio = null;
-    let _liveMicReader = null;
-    let _liveMicSource = null;
-    let _liveMicDetInterval = null;
-    let _liveRafId = null;
-
-    async function startLiveMic() {
-      status.value = 'connecting';
-      errorMsg.value = '';
-      _colsDrawn = 0;
-      detLabels.value = [];
-
-      await nextTick();
-      initCanvas();
-
-      // Same approach as BirdNET-Pi: <audio> element + MediaElementSource + AnalyserNode
-      _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      await _audioCtx.resume();
-
-      _analyser = _audioCtx.createAnalyser();
-      _analyser.fftSize = 2048;
-      _analyser.smoothingTimeConstant = 0;
-
-      _gainNode = _audioCtx.createGain();
-      _gainNode.gain.value = volume.value;
-
-      // Create audio element pointing to our MP3 live stream
-      _liveMicAudio = document.createElement('audio');
-      _liveMicAudio.src = 'api/live-stream';
-      _liveMicAudio.crossOrigin = 'anonymous';
-      _liveMicAudio.preload = 'none';
-
-      _hpFilter = _audioCtx.createBiquadFilter();
-      _hpFilter.type = 'highpass';
-      _hpFilter.frequency.value = highpassHz.value > 0 ? highpassHz.value : 1;
-      _hpFilter.Q.value = highpassHz.value > 0 ? 0.707 : 0.001;
-
-      _lpFilter = _audioCtx.createBiquadFilter();
-      _lpFilter.type = 'lowpass';
-      _lpFilter.frequency.value = lowpassHz.value > 0 ? lowpassHz.value : 24000;
-      _lpFilter.Q.value = lowpassHz.value > 0 ? 0.707 : 0.001;
-
-      _liveMicSource = _audioCtx.createMediaElementSource(_liveMicAudio);
-      // Chain: source → highpass → lowpass → gain → analyser + speakers
-      _liveMicSource.connect(_hpFilter);
-      _hpFilter.connect(_lpFilter);
-      _lpFilter.connect(_gainNode);
-      _gainNode.connect(_analyser);
-      _gainNode.connect(_audioCtx.destination);
-
-      // Wait for audio to start playing
-      _liveMicAudio.addEventListener('error', (e) => {
-        console.error('[live-mic] Audio error:', e);
-        errorMsg.value = 'Erreur audio stream';
-      });
-
-      try {
-        await _liveMicAudio.play();
-      } catch(e) {
-        console.error('[live-mic] Play failed:', e);
-        errorMsg.value = 'Lecture impossible: ' + e.message;
-        status.value = 'idle';
-        return;
-      }
-
-      status.value = 'live';
-      nowPlaying.value = { name: t('spectro_live') || 'Live Micro', conf: '', time: '', color: '#4caf50' };
-
-      // Render loop using AnalyserNode (same as BirdNET-Pi)
-      const CVS = mainCanvas.value;
-      const CTX = CVS.getContext('2d');
-      CTX.fillStyle = 'hsl(280, 100%, 10%)';
-      CTX.fillRect(0, 0, _W, _H);
-
-      const DATA = new Uint8Array(_analyser.frequencyBinCount);
-      const LEN = DATA.length;
-      const h = _H / LEN + 0.9;
-
-      function liveLoop() {
-        if (status.value !== 'live') return;
-        _liveRafId = requestAnimationFrame(liveLoop);
-
-        // Scroll canvas left
-        const imgData = CTX.getImageData(1, 0, _W - 1, _H);
-        CTX.fillStyle = 'hsl(280, 100%, 10%)';
-        CTX.fillRect(0, 0, _W, _H);
-        CTX.putImageData(imgData, 0, 0);
-
-        // Get frequency data and draw column
-        _analyser.getByteFrequencyData(DATA);
-        for (let i = 0; i < LEN; i++) {
-          const rat = DATA[i] / 255;
-          const hue = Math.round((rat * 120) + 280) % 360;
-          const lit = 10 + (70 * rat) + '%';
-          CTX.beginPath();
-          CTX.strokeStyle = `hsl(${hue}, 100%, ${lit})`;
-          CTX.moveTo(_W - 1, _H - (i * h));
-          CTX.lineTo(_W - 1, _H - (i * h + h));
-          CTX.stroke();
-        }
-        _colsDrawn++;
-
-        // Draw detection labels overlay
-        CTX.textAlign = 'center';
-        CTX.font = '300 13px system-ui, sans-serif';
-        for (const dl of detLabels.value) {
-          const age = _colsDrawn - dl.col;
-          if (age < 0 || age > _W) continue;
-          const x = _W - age;
-          const opacity = Math.max(0.3, 1 - age / _W);
-          CTX.fillStyle = `rgba(255, 255, 255, ${opacity})`;
-          CTX.fillText(dl.text, x, dl.row);
-        }
-        // Remove old labels
-        detLabels.value = detLabels.value.filter(dl => (_colsDrawn - dl.col) < _W);
-      }
-      _liveRafId = requestAnimationFrame(liveLoop);
-
-      // Poll detections every 5s for overlay labels
-      _liveMicDetInterval = setInterval(async () => {
-        try {
-          const today = localDateStr();
-          const tenSecAgo = new Date(Date.now() - 30000).toTimeString().substring(0, 8);
-          const rows = await birdQuery(
-            'SELECT Com_Name, Sci_Name, Confidence, Time FROM active_detections WHERE Date = ? AND Time >= ? ORDER BY Time DESC LIMIT 5',
-            [today, tenSecAgo]
-          );
-          for (const r of rows) {
-            const label = spName(r.Com_Name, r.Sci_Name) + ' ' + Math.round(r.Confidence * 100) + '%';
-            const exists = detLabels.value.some(d => d.text === label && d.col > _colsDrawn - 100);
-            if (!exists) {
-              detLabels.value.push({
-                text: label,
-                col: _colsDrawn,
-                row: Math.floor(Math.random() * _H * 0.5) + 20,
-              });
-            }
-          }
-        } catch {}
-      }, 5000);
-
-      // (detection polling is already started above)
-    }
-
-    function stopLiveMic() {
-      if (_liveMicAudio) {
-        _liveMicAudio.pause();
-        _liveMicAudio.removeAttribute('src');
-        _liveMicAudio.load();
-        _liveMicAudio = null;
-      }
-      _liveMicSource = null;
-      if (_liveRafId) { cancelAnimationFrame(_liveRafId); _liveRafId = null; }
-      if (_liveMicDetInterval) { clearInterval(_liveMicDetInterval); _liveMicDetInterval = null; }
-      if (_audioCtx) { _audioCtx.close(); _audioCtx = null; }
-      _analyser = null; _gainNode = null; _hpFilter = null; _lpFilter = null;
-      nowPlaying.value = null;
-      status.value = 'idle';
-    }
 
     return {
-      lang, t,
-      status, liveMode, errorMsg, gain, maxHz, volume, clockStr, nowPlaying,
-      mainCanvas, canvasWrap, colorbarCanvas,
-      recentDets, feedDets, lastPollAge, clipProgress, waitingForClips,
-      detLabels, visibleDetLabels, freqLabels, timeLabels,
-      cleanMode, cleanStrength, processingClean,
-      gainDb, highpassHz, lowpassHz, playbackSpeed,
+      lang, t, status, liveMode, errorMsg, maxHz, maxHzOptions, volume, clockStr, nowPlaying,
+      mainCanvas, canvasWrap, colorbarCanvas, feedDets, detCount, lastPollAge, clipProgress, waitingForClips,
+      visibleLabels, freqTicks, timeTicks, plotH, nowX,
+      cleanMode, cleanStrength, processingClean, gainDb, highpassHz, lowpassHz, playbackSpeed,
       gainOptions, hpOptions, lpOptions, speedOptions,
-      startLive, stopLive, startLiveMic, stopLiveMic, setVolume,
-      setGainDb, setHighpass, setLowpass, setSpeed,
+      start, stop, applyGain, setGainDb, setHighpass, setLowpass, setSpeed, openDet,
     };
   }
 });
