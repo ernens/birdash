@@ -91,39 +91,53 @@
         <div v-else class="rc-grid">
           <div v-for="r in paged" :key="r.Sci_Name" class="card rc-card" :class="{ active: activeSci === r.Sci_Name }"
                data-testid="rc-card" :data-sci="r.Sci_Name" :data-ok="r.ok" :data-agree="r.agree">
-            <div class="rc-head">
-              <a :href="speciesHref(r)" class="rc-photo-link"><bird-img :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name" class="rc-photo"></bird-img></a>
-              <div class="rc-names">
-                <a :href="speciesHref(r)" class="rc-name">{{spName(r.Com_Name, r.Sci_Name)}}</a>
-                <div class="rc-sci">{{r.Sci_Name}}</div>
-                <div class="rc-tags">
-                  <span v-if="r.ok" class="rc-tag ok" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
-                  <span v-if="r.agree" class="rc-tag two" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>
+            <a :href="speciesHref(r)" class="rc-hero">
+              <bird-img :src="photoUrl(r.Sci_Name, 'large')" :alt="r.Com_Name" :credit-sci="r.Sci_Name" class="rc-hero-img"></bird-img>
+              <span class="rc-hero-tags">
+                <span v-if="r.ok" class="rc-tag ok" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
+                <span v-if="r.agree" class="rc-tag two" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>
+              </span>
+            </a>
+            <div class="rc-body">
+              <div class="rc-head">
+                <div class="rc-names">
+                  <a :href="speciesHref(r)" class="rc-name">{{spName(r.Com_Name, r.Sci_Name)}}</a>
+                  <div class="rc-sci">{{r.Sci_Name}}</div>
+                </div>
+                <div class="rc-side">
+                  <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>
                   <span v-if="r.Model" class="model-tag">{{shortModel(r.Model)}}</span>
                 </div>
               </div>
-              <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>
-            </div>
-            <div class="rc-meta">
-              <span><bird-icon name="calendar-days" :size="12"></bird-icon> {{fmtDate(r.Date)}} {{r.Time.slice(0, 5)}}</span>
-              <weather-chip :date="r.Date" :time="r.Time"></weather-chip>
-              <span class="rc-n">{{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</span>
-            </div>
-            <div class="rc-controls">
-              <button type="button" class="rc-play" :class="{ playing: playingSci === r.Sci_Name }" @click="togglePlay(r)"
-                      :aria-label="playingSci === r.Sci_Name ? t('rc_stop') : t('play')" data-testid="rc-play">
-                <bird-icon :name="playingSci === r.Sci_Name ? 'square' : 'play'" :size="14"></bird-icon>
+              <div v-if="season[r.Sci_Name]" class="rc-season" :title="t('rc_season_tip')" data-testid="rc-season">
+                <div class="rc-bars" role="img" :aria-label="seasonLine(r.Sci_Name)">
+                  <span v-for="(v, i) in season[r.Sci_Name].bars" :key="i" class="rc-bar" :class="{ on: season[r.Sci_Name].on[i] }" :style="{ height: Math.max(8, v) + '%' }"></span>
+                </div>
+                <div class="rc-months"><span v-for="m in monthInitials" :key="m.i">{{m.l}}</span></div>
+                <div class="rc-season-line">{{seasonLine(r.Sci_Name)}} · {{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</div>
+              </div>
+              <div v-else class="rc-season-line">{{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</div>
+              <button type="button" class="rc-spectro" @click="openSpectro(r)" :title="t('rr_listen_spectro')" data-testid="rc-spectro">
+                <canvas v-mini-spectro="r.File_Name" width="600" height="90" role="img" :aria-label="t('rr_listen_spectro')"></canvas>
+                <span class="rc-spectro-freq">12 kHz</span>
               </button>
-              <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress : 0) + '%' }"></div></div>
-              <span class="rc-duration">{{durations[r.Sci_Name] || ''}}</span>
-              <button type="button" class="rc-icon-btn" @click="openSpectro(r)" :title="t('rr_listen_spectro')" data-testid="rc-spectro">
-                <bird-icon name="audio-lines" :size="14"></bird-icon>
-              </button>
-              <a :href="buildAudioUrl(r.File_Name)" :download="dlName(r)" class="rc-icon-btn" :title="t('download')" data-testid="rc-download">
-                <bird-icon name="download" :size="14"></bird-icon>
-              </a>
+              <div class="rc-controls">
+                <button type="button" class="rc-play" :class="{ playing: playingSci === r.Sci_Name }" @click="togglePlay(r)"
+                        :aria-label="playingSci === r.Sci_Name ? t('rc_stop') : t('play')" data-testid="rc-play">
+                  <bird-icon :name="playingSci === r.Sci_Name ? 'square' : 'play'" :size="14"></bird-icon>
+                </button>
+                <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress : 0) + '%' }"></div></div>
+                <span class="rc-duration">{{durations[r.Sci_Name] || ''}}</span>
+                <a :href="buildAudioUrl(r.File_Name)" :download="dlName(r)" class="rc-icon-btn" :title="t('download')" data-testid="rc-download">
+                  <bird-icon name="download" :size="14"></bird-icon>
+                </a>
+              </div>
+              <div class="rc-meta">
+                <span><bird-icon name="calendar-days" :size="12"></bird-icon> {{fmtDate(r.Date)}} {{r.Time.slice(0, 5)}}</span>
+                <weather-chip :date="r.Date" :time="r.Time"></weather-chip>
+                <a :href="speciesHref(r)" class="rc-more">{{t('rc_more_on_species')}} <bird-icon name="chevron-right" :size="12"></bird-icon></a>
+              </div>
             </div>
-            <a :href="speciesHref(r)" class="rc-more">{{t('rc_more_on_species')}} <bird-icon name="chevron-right" :size="12"></bird-icon></a>
           </div>
         </div>
         <div v-if="hasMore" class="rc-load-more">
@@ -145,23 +159,36 @@
   .rc-count { font-weight: 600; font-size: .9rem; }
   .rc-why { font-size: .74rem; color: var(--text-faint); flex: 1; min-width: 12rem; }
   .rc-sort { width: auto; margin-left: auto; }
-  .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .8rem; }
-  .rc-card { padding: .75rem; display: flex; flex-direction: column; gap: .5rem; margin: 0; }
+  .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .9rem; }
+  .rc-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; margin: 0; }
   .rc-card.active { border-color: var(--accent); }
-  .rc-head { display: flex; align-items: flex-start; gap: .65rem; }
-  .rc-photo-link { flex-shrink: 0; }
-  .rc-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block; }
+  .rc-hero { position: relative; display: block; height: 200px; background: var(--bg-deep, #0b1014); }
+  .rc-hero-img, .rc-hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rc-hero-tags { position: absolute; left: .55rem; top: .55rem; display: flex; gap: .3rem; flex-wrap: wrap; }
+  .rc-body { padding: .7rem .8rem .75rem; display: flex; flex-direction: column; gap: .55rem; }
+  .rc-head { display: flex; align-items: flex-start; gap: .6rem; }
   .rc-names { flex: 1; min-width: 0; }
-  .rc-name { font-weight: 600; font-size: .9rem; color: inherit; text-decoration: none; }
+  .rc-name { font-weight: 600; font-size: .95rem; color: inherit; text-decoration: none; }
   .rc-name:hover, .rc-name:focus-visible { color: var(--accent); }
-  .rc-sci { font-style: italic; font-size: .72rem; color: var(--text-muted); }
-  .rc-tags { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .25rem; }
-  .rc-tag { display: inline-flex; align-items: center; gap: .2rem; font-size: .64rem; padding: .05rem .35rem; border-radius: 3px; }
-  .rc-tag.ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-  .rc-tag.two { background: color-mix(in srgb, var(--info, #4a8ab5) 22%, transparent); color: var(--info, #6aa7d8); }
-  .rc-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .75rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .rc-sci { font-style: italic; font-size: .74rem; color: var(--text-muted); }
+  .rc-side { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
+  .rc-tag { display: inline-flex; align-items: center; gap: .2rem; font-size: .66rem; padding: .1rem .4rem; border-radius: 4px; backdrop-filter: blur(2px); }
+  .rc-tag.ok { background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
+  .rc-tag.two { background: color-mix(in srgb, var(--info, #4a8ab5) 85%, #000); color: #fff; }
+  .rc-season { display: flex; flex-direction: column; gap: .15rem; }
+  .rc-bars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+  .rc-bar { flex: 1; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--text-muted) 35%, transparent); }
+  .rc-bar.on { background: var(--accent); }
+  .rc-months { display: flex; gap: 3px; font-size: .62rem; color: var(--text-faint); }
+  .rc-months span { flex: 1; text-align: center; }
+  .rc-season-line { font-size: .74rem; color: var(--text-muted); }
+  .rc-spectro { position: relative; display: block; width: 100%; height: 52px; padding: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
+                background: var(--bg-deep, #0b1014); cursor: zoom-in; }
+  .rc-spectro canvas { width: 100%; height: 100%; display: block; }
+  .rc-spectro-freq { position: absolute; left: 4px; top: 2px; font-size: .6rem; color: rgba(255,255,255,.55); pointer-events: none; }
+  .rc-spectro:hover { border-color: var(--accent); }
+  .rc-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .74rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .rc-meta > span:first-child { display: inline-flex; align-items: center; gap: .25rem; }
-  .rc-n { margin-left: auto; }
   .rc-controls { display: flex; align-items: center; gap: .5rem; }
   .rc-play { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--bg-deep, #0b1014);
              display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
@@ -172,7 +199,7 @@
   .rc-icon-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text-muted);
                  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; flex-shrink: 0; }
   .rc-icon-btn:hover { color: var(--accent); border-color: var(--accent); }
-  .rc-more { font-size: .74rem; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: .15rem; align-self: flex-start; }
+  .rc-more { margin-left: auto; font-size: .74rem; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: .15rem; }
   .rc-more:hover { text-decoration: underline; }
   .rc-load-more { text-align: center; margin: 1rem 0; }
   @media (max-width: 860px) {
@@ -183,7 +210,7 @@
   }
   @media (max-width: 500px) {
     .rc-grid { grid-template-columns: minmax(0, 1fr); }
-    .rc-photo { width: 44px; height: 44px; }
+    .rc-hero { height: 170px; }
     .rc-why { display: none; }
   }
 </style>
@@ -296,6 +323,62 @@ const app = createApp({
       if (epoch === _epoch) loading.value = false;
     }
 
+    // ── When the species is heard: detections of each month and each hour,
+    // every year together, at the threshold. Read once for every species
+    // (0.2 s from the monthly and hourly totals at 0.7).
+    const season = ref({});
+    async function loadSeason() {
+      const c = fc.confidence.value, at07 = Math.abs(c - 0.7) < 0.001;
+      try {
+        const [months, hours] = await Promise.all([
+          at07 ? birdQuery(`SELECT sci_name AS s, CAST(SUBSTR(year_month, 6, 2) AS INTEGER) AS m, SUM(count_07) AS n
+                            FROM monthly_stats WHERE count_07 > 0 GROUP BY sci_name, m`)
+               : birdQuery(`SELECT Sci_Name AS s, CAST(SUBSTR(Date, 6, 2) AS INTEGER) AS m, COUNT(*) AS n
+                            FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name, m`, [c]),
+          at07 ? birdQuery(`SELECT sci_name AS s, hour AS h, SUM(count_07) AS n
+                            FROM hourly_stats WHERE count_07 > 0 GROUP BY sci_name, hour`)
+               : birdQuery(`SELECT Sci_Name AS s, CAST(SUBSTR(Time, 1, 2) AS INTEGER) AS h, COUNT(*) AS n
+                            FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name, h`, [c]),
+        ]);
+        const out = {};
+        for (const r of months) (out[r.s] = out[r.s] || { m: Array(12).fill(0), h: Array(24).fill(0) }).m[r.m - 1] += r.n;
+        for (const r of hours) if (out[r.s]) out[r.s].h[r.h] += r.n;
+        for (const k of Object.keys(out)) out[k] = describeSeason(out[k].m, out[k].h);
+        season.value = out;
+      } catch (e) { console.warn('[recordings] season', e); }
+    }
+    // Months with at least a fifth of the busiest month's detections are the
+    // season; it is told as the shortest run of months (across the new year)
+    // holding all of them.
+    function describeSeason(m, h) {
+      const max = Math.max(...m) || 1;
+      const on = m.map(v => v >= max / 5);
+      const active = on.reduce((a, x, i) => (x ? a.concat(i) : a), []);
+      let best = null;
+      for (const start of active) {
+        let len = 0;
+        for (const i of active) len = Math.max(len, (i - start + 12) % 12);
+        if (!best || len < best.len) best = { start, len };
+      }
+      const peak = h.indexOf(Math.max(...h));
+      return { bars: m.map(v => Math.round(v / max * 100)), on, start: best.start, len: best.len, peak: Math.max(...h) > 0 ? peak : null };
+    }
+    const monthName = i => new Date(2000, i, 1).toLocaleDateString(lang.value, { month: 'long' });
+    const monthInitials = computed(() => Array.from({ length: 12 }, (_, i) =>
+      ({ i, l: new Date(2000, i, 1).toLocaleDateString(lang.value, { month: 'narrow' }) })));
+    function seasonLine(sci) {
+      const s = season.value[sci];
+      if (!s) return '';
+      let when = s.len >= 10 ? t('rc_all_year')
+        : s.len === 0 ? t('rc_season_one', { month: monthName(s.start) })
+        : t('rc_season_range', { from: monthName(s.start), to: monthName((s.start + s.len) % 12) });
+      // French elides « de » before a vowel: « d'avril », « d'octobre ».
+      if (/^fr/.test(lang.value)) when = when.replace(/\bde ([aeiouéèêh])/gi, "d'$1");
+      if (s.peak == null) return when;
+      const hour = new Date(2000, 0, 1, s.peak).toLocaleTimeString(lang.value, { hour: 'numeric' }).replace(/^0(\d)/, '$1');
+      return `${when} · ${t('rc_peak', { hour })}`;
+    }
+
     const filtered = computed(() => {
       const sel = fs.selectedSpecies.value;
       const list = sel.length ? rows.value.filter(r => sel.includes(r.Com_Name)) : rows.value.slice();
@@ -360,17 +443,62 @@ const app = createApp({
       e.preventDefault();
       togglePlay(list.find(r => r.Sci_Name === activeSci.value) || list[0]);
     }
-    onMounted(() => { document.addEventListener('keydown', onKey); load(); });
+    onMounted(() => { document.addEventListener('keydown', onKey); load(); loadSeason(); });
+    watch(() => fc.confidence.value, loadSeason);
     onUnmounted(() => { document.removeEventListener('keydown', onKey); stop(); });
 
     const speciesHref = r => 'species.html?species=' + encodeURIComponent(r.Com_Name);
     const dlName = r => `${r.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${r.Date}_${r.Time.replace(/:/g, '')}.mp3`;
 
     return { t, spName, fmtDate, fmtN, fmtPct, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
+             season, seasonLine, monthInitials,
              filtersOpen, confNote, periodLabel, sortBy, loading, filtered, paged, hasMore, page,
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };
   }
 });
+// ── A small spectrogram of each card's recording, drawn from the sound
+// itself (BirdNET-Pi's own pictures weigh about 870 KB each), only for the
+// cards on screen and one at a time.
+const _spectroQueue = [];
+let _spectroBusy = false;
+function _nextSpectro() {
+  if (_spectroBusy) return;
+  const job = _spectroQueue.shift();
+  if (!job) return;
+  _spectroBusy = true;
+  const { el, file } = job;
+  (async () => {
+    try {
+      if (el.dataset.file !== file || !el.isConnected) return;
+      const { pcm, sr } = await BIRDASH.fetchAndDecodeAudio(buildAudioUrl(file));
+      if (el.dataset.file !== file) return;
+      const spec = BIRDASH_UTILS.computeSpectrogram(pcm, sr, { maxHz: 12000 });
+      if (spec) BIRDASH_UTILS.drawSpectrogramView(spec, el, { f0: 0, f1: 12000 });
+      el.dataset.drawn = file;
+    } catch (e) { el.dataset.drawn = 'error'; }
+    finally { _spectroBusy = false; setTimeout(_nextSpectro, 30); }
+  })();
+}
+const _spectroSeen = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    _spectroSeen.unobserve(e.target);
+    _spectroQueue.push({ el: e.target, file: e.target.dataset.file });
+    _nextSpectro();
+  }
+}, { rootMargin: '200px' }) : null;
+function _watchSpectro(el, file) {
+  if (!file || el.dataset.drawn === file) return;
+  el.dataset.file = file;
+  el.getContext('2d').clearRect(0, 0, el.width, el.height);
+  if (_spectroSeen) { _spectroSeen.unobserve(el); _spectroSeen.observe(el); }
+}
+app.directive('mini-spectro', {
+  mounted(el, b) { _watchSpectro(el, b.value); },
+  updated(el, b) { if (b.value !== b.oldValue) _watchSpectro(el, b.value); },
+  unmounted(el) { if (_spectroSeen) _spectroSeen.unobserve(el); },
+});
+
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>

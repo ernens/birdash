@@ -77,10 +77,46 @@ test('one view, the shared player, no emoji, the reader\'s formats', () => {
 
 test('recordings strings exist in the four languages', () => {
   const keys = ['rc_intro', 'rc_count', 'rc_why', 'rc_sort_quality', 'rc_sort_date', 'rc_sort_conf', 'rc_sort_n', 'rc_two_models',
-    'rc_two_models_tip', 'rc_confirmed_tip', 'rc_n_detections', 'rc_one_detection', 'rc_more_on_species', 'rc_stop'];
+    'rc_two_models_tip', 'rc_confirmed_tip', 'rc_n_detections', 'rc_one_detection', 'rc_more_on_species', 'rc_stop', 'rc_all_year', 'rc_season_one', 'rc_season_range', 'rc_peak', 'rc_season_tip'];
   for (const l of ['fr', 'en', 'de', 'nl']) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of keys) assert.ok(d[k], `${l}: ${k}`);
     assert.ok(!('gallery_tab_library' in d), l);
   }
+});
+
+test('1.97.1: large photo with its credit, the season, a small spectrogram drawn for the cards on screen', () => {
+  const html = read('public/recordings.html');
+  assert.match(html, /photoUrl\(r\.Sci_Name, 'large'\)" :alt="r\.Com_Name" :credit-sci="r\.Sci_Name"/);
+  assert.match(html, /FROM monthly_stats WHERE count_07 > 0 GROUP BY sci_name, m/);
+  assert.match(html, /FROM hourly_stats WHERE count_07 > 0 GROUP BY sci_name, hour/);
+  assert.match(html, /v-mini-spectro="r\.File_Name"/);
+  assert.match(html, /new IntersectionObserver/);
+  // Not BirdNET-Pi's 870 KB pictures.
+  assert.doesNotMatch(html, /\.mp3\.png/);
+});
+
+test('the season is told as the shortest run of months holding the busy ones', () => {
+  const html = read('public/recordings.html');
+  const src = html.slice(html.indexOf('    function describeSeason'), html.indexOf('    const monthName'));
+  const ctx = {};
+  vm.runInNewContext(src.replace('function describeSeason', 'this.describeSeason = function'), ctx);
+  const h = Array(24).fill(0); h[6] = 5;
+  // A summer migrant: April to September.
+  let s = ctx.describeSeason([0, 0, 2, 40, 90, 100, 80, 60, 30, 5, 0, 0], h);
+  assert.deepEqual([s.start, s.len, s.peak], [3, 5, 6]);
+  // A winter visitor across the new year: November to February.
+  s = ctx.describeSeason([100, 80, 30, 2, 0, 0, 0, 0, 0, 5, 50, 90], h);
+  assert.deepEqual([s.start, s.len], [10, 4]);
+  // A resident: all year.
+  s = ctx.describeSeason([50, 60, 70, 80, 90, 100, 90, 80, 70, 60, 50, 40], h);
+  assert.ok(s.len >= 10);
+});
+
+test("French: « d'avril », « 8 h »", () => {
+  const html = read('public/recordings.html');
+  assert.match(html, /when\.replace\(\/\\bde \(\[aeiouéèêh\]\)\/gi, "d'\$1"\)/);
+  assert.match(html, /\.replace\(\/\^0\(\\d\)\/, '\$1'\)/);
+  assert.equal('Surtout de avril à juin'.replace(/\bde ([aeiouéèêh])/gi, "d'$1"), "Surtout d'avril à juin");
+  assert.equal('Surtout de mars à octobre'.replace(/\bde ([aeiouéèêh])/gi, "d'$1"), 'Surtout de mars à octobre');
 });

@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.97.1] — 2026-12-22
+
+### Changed — recordings
+
+- Large photos again, with the photographer's credit, the « confirmed » and « both models » badges laid on them.
+- When the species is heard: a bar per month (every year together) with its season told in words (« Mostly from April to September », « All year round ») and the hour it is heard most, from the monthly and hourly totals (0.2 s for every species).
+- A small spectrogram of the recording, drawn from the sound for the cards on screen, one at a time; a click opens the full view. BirdNET-Pi's own pictures weigh about 870 KB each, about 10 MB for a page of cards.
+
 ## [1.97.0] — 2026-12-22
 
 ### Changed — recordings

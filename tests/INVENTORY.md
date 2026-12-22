@@ -472,9 +472,9 @@ suivantes :
 
 - **Title** : `<station> — Meilleurs enregistrements`
 - **Règle** : un extrait par espèce (nom scientifique) : confirmé à la main, puis trouvé par les deux modèles à ±3 s (les deux au-dessus du seuil), puis la confiance, puis le plus récent ; seuls les 40 extraits les plus sûrs d'une espèce et ses extraits confirmés sont comparés.
-- **Testids spécifiques** : `rc-filters-toggle` (téléphone), `rc-count`, `rc-sort`, `rc-card` (`data-sci`, `data-ok`, `data-agree`), `rc-play`, `rc-spectro`, `rc-download`, `rc-more`.
+- **Testids spécifiques** : `rc-filters-toggle` (téléphone), `rc-count`, `rc-sort`, `rc-card` (`data-sci`, `data-ok`, `data-agree`), `rc-season` (1.97.1), `rc-play`, `rc-spectro` (petit spectrogramme dessiné pour les cartes visibles, 1.97.1), `rc-download`, `rc-more`.
 - **Adresse** : `?p=1d|7d|90d|1y|all`, `?from=&to=`, `?sort=date|conf|n|species`.
-- **API au boot** : shell standard, `POST /api/query` (une requête `WITH`), `GET /api/weather/range`.
+- **API au boot** : shell standard, `POST /api/query` (une requête `WITH`, puis `monthly_stats` et `hourly_stats`), `GET /api/weather/range` ; les sons des cartes visibles pour leur spectrogramme.
 
 ### 6.14 `favorites.html` — Favoris
 
