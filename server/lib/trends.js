@@ -23,6 +23,10 @@ const TREND_MIN_DAYS = 10;  // days present in both windows together
 const TREND_MIN_DIFF = 0.05;
 const TREND_TOP = 10;
 const SPARK_MONTHS = 36;
+const SEASON_DAYS = 91;      // the last 3 months against the same months a year before
+const SEASON_MIN_EFFORT = 30;
+const SEASON_MIN_DAYS = 6;
+const SEASON_MIN_DIFF = 0.08;
 const YOY_MIN_DAYS = 3;     // a week needs this many days recorded to show
 
 const toT = d => Date.parse(d + 'T12:00:00Z');
@@ -97,10 +101,7 @@ function history(idx) {
     return { kind: r.kind, from: r.from, to: r.to, models };
   });
   const changes = phases.slice(1).map((p, i) => ({ date: p.from, from: phases[i].kind, to: p.kind }));
-  // From this day on, both windows of the species trends fall after the
-  // last change of detectors.
-  const cleanFrom = changes.length ? addDays(changes[changes.length - 1].date, 2 * TREND_WINDOW) : null;
-  return { first: idx.first, last: idx.last, phases, outages, changes, cleanFrom };
+  return { first: idx.first, last: idx.last, phases, outages, changes };
 }
 
 /** Bucket key of a date for a resolution. */
@@ -269,7 +270,8 @@ function speciesTrends(idx, hist, today) {
   const effort = (a, b) => idx.dates.filter(d => d >= a && d <= b).length;
   const e0 = effort(from0, to0), e1 = effort(from1, to1);
   const base = { from0, to0, from1, to1, effort0: e0, effort1: e1, rising: [], falling: [], months: [] };
-  base.crossesModelChange = hist.changes.some(c => c.date > from0 && c.date <= to1);
+  base.changes = hist.changes.filter(c => c.date > from0 && c.date <= to1);
+  base.crossesModelChange = base.changes.length > 0;
   if (e0 < TREND_MIN_EFFORT || e1 < TREND_MIN_EFFORT) return { ...base, enough: false };
 
   // Last 36 months: days recorded and days present per species.
@@ -312,8 +314,51 @@ function speciesTrends(idx, hist, today) {
   };
 }
 
-function longTerm(idx, hist, today) {
-  return { yoy: yearOverYear(idx), months: months(idx), yearLists: yearLists(idx), trends: speciesTrends(idx, hist, today) };
+/** The same date one year earlier (29 February becomes the 28th). */
+function yearBefore(d) {
+  const y = Number(d.slice(0, 4)) - 1, md = d.slice(5);
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return `${y}-${md === '02-29' && !leap ? '02-28' : md}`;
 }
 
-module.exports = { index, history, period, longTerm, resolutionFor, family, _addDays: addDays };
+/**
+ * The last 3 months against the same 3 months a year before, only when the
+ * station used the same detectors in both: then the differences come from
+ * the birds rather than from the detection. `kinds0` and `kinds1` say which
+ * setups each window saw, so the page can say why it cannot compare yet.
+ */
+function seasonTrends(idx, hist, today) {
+  const to1 = today, from1 = addDays(today, -(SEASON_DAYS - 1));
+  const to0 = yearBefore(to1), from0 = yearBefore(from1);
+  const dates0 = idx.dates.filter(d => d >= from0 && d <= to0);
+  const dates1 = idx.dates.filter(d => d >= from1 && d <= to1);
+  const kinds = (a, b) => [...new Set(hist.phases.filter(p => p.from <= b && p.to >= a).map(p => p.kind))];
+  const kinds0 = kinds(from0, to0), kinds1 = kinds(from1, to1);
+  const base = { from0, to0, from1, to1, effort0: dates0.length, effort1: dates1.length, kinds0, kinds1, rising: [], falling: [] };
+  if (dates0.length < SEASON_MIN_EFFORT || dates1.length < SEASON_MIN_EFFORT) return { ...base, comparable: false, reason: 'effort' };
+  if (kinds0.length !== 1 || kinds1.length !== 1 || kinds0[0] !== kinds1[0]) return { ...base, comparable: false, reason: 'models' };
+
+  const per = new Map();
+  const count = (dates, key) => { for (const d of dates) for (const s of idx.days.get(d).sp) { const p = per.get(s) || { d0: 0, d1: 0 }; p[key]++; per.set(s, p); } };
+  count(dates0, 'd0'); count(dates1, 'd1');
+  const items = [];
+  for (const [sci, p] of per) {
+    if (p.d0 + p.d1 < SEASON_MIN_DAYS) continue;
+    const r0 = p.d0 / dates0.length, r1 = p.d1 / dates1.length, diff = r1 - r0;
+    if (Math.abs(diff) < SEASON_MIN_DIFF) continue;
+    items.push({ sci, com: idx.species.get(sci).com, d0: p.d0, d1: p.d1,
+      r0: Math.round(r0 * 1000) / 10, r1: Math.round(r1 * 1000) / 10, diff: Math.round(diff * 1000) / 10 });
+  }
+  return {
+    ...base, comparable: true,
+    rising: items.filter(i => i.diff > 0).sort((a, b) => b.diff - a.diff).slice(0, TREND_TOP),
+    falling: items.filter(i => i.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, TREND_TOP),
+  };
+}
+
+function longTerm(idx, hist, today) {
+  return { yoy: yearOverYear(idx), months: months(idx), yearLists: yearLists(idx),
+    trends: speciesTrends(idx, hist, today), season: seasonTrends(idx, hist, today) };
+}
+
+module.exports = { index, history, period, longTerm, resolutionFor, family, _addDays: addDays, _yearBefore: yearBefore };

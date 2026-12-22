@@ -511,7 +511,7 @@ suivantes :
 - **Title** : `<station> — Statistiques`
 - **H1** : `Statistiques`
 - **Période par défaut** : 12 derniers mois ; filtres en tête de page sur téléphone.
-- **Testids spécifiques** : `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `st-kpi-{total|species|new|per-day|rich|days}`, `st-main-chart`, `st-main-metric` (`data-metric` = `perDay|totals`, semaines et mois), `st-yoy-metric` (`data-metric` = `rich|perDay`), `st-trends`, `st-trend` (`data-side` = `rising|falling`, `data-sci`), `st-month-year` (`data-year`), `st-new`. Conditionnels : `st-period-note` (changement de détecteurs ou panne dans la période), `st-trends-warn` (les deux années comparées n'ont pas les mêmes détecteurs).
+- **Testids spécifiques** : `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `st-kpi-{total|species|new|per-day|rich|days}`, `st-main-chart`, `st-main-metric` (`data-metric` = `perDay|totals`, semaines et mois), `st-yoy-metric` (`data-metric` = `rich|perDay`), `st-trends`, `st-trend-mode` (`data-mode` = `year|season`, 1.99.1), `st-trend` (`data-side` = `rising|falling`, `data-sci`), `st-month-year` (`data-year`), `st-new`. Conditionnels : `st-period-note` (changement de détecteurs ou panne dans la période), `st-trends-warn` (les deux années comparées n'ont pas les mêmes détecteurs ; nomme les changements), `st-season-not-yet` (même saison impossible : détecteurs différents ou trop peu de jours).
 - **API au boot** : `GET /api/trends?from=&to=&conf=&fdow=` (un seul appel : phases des modèles et pannes, chiffres de la période, année par année, espèces par mois, listes de l'année, espèces en hausse ou en baisse), shell standard.
 
 ### 6.18 `stats.html?tab=models` — Modèles

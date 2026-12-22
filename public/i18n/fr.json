@@ -2555,8 +2555,7 @@
   "st_week_n": "Semaine {n}",
   "st_trends_title": "Espèces en hausse et en baisse",
   "st_trends_hint": "Part des jours enregistrés où l'espèce a été entendue, depuis le {from} ({e1} jours) contre les 12 mois précédents ({e0} jours). La petite courbe montre chaque mois des 3 dernières années.",
-  "st_trends_warn": "Ces deux années n'ont pas été enregistrées avec les mêmes détecteurs : une bonne part des écarts vient du changement de détection (Perch entend notamment mieux les rapaces nocturnes), pas des oiseaux. À lire comme une piste, pas comme un constat.",
-  "st_trends_clean": "Comparaison sur une seule configuration à partir du {date}.",
+  "st_trends_warn": "Les deux périodes comparées n'ont pas été enregistrées avec les mêmes détecteurs ({changes}) : une bonne part des écarts vient de ces changements, pas des oiseaux. À lire comme une piste, pas comme un constat.",
   "st_rising": "En hausse",
   "st_falling": "En baisse",
   "st_trends_none": "Aucune espèce avec un écart net.",
@@ -2577,5 +2576,12 @@
   "st_kpi_new_one": "Nouvelle pour la station",
   "st_kpi_day_one": "Jour enregistré",
   "st_activity_weekly": "Activité par semaine",
-  "st_activity_monthly": "Activité par mois"
+  "st_activity_monthly": "Activité par mois",
+  "st_trends_warn_season": "La comparaison « même saison » n'a pas ce défaut.",
+  "st_trend_mode_year": "12 mois",
+  "st_trend_mode_season": "Même saison, un an plus tôt",
+  "st_season_hint": "Part des jours enregistrés où l'espèce a été entendue du {from} au {to} ({e1} jours), contre les mêmes dates un an plus tôt ({e0} jours), avec les mêmes détecteurs ({kind}).",
+  "st_season_models": "Pas encore possible : du {from0} au {to0}, la station enregistrait avec {k0} ; du {from1} au {to1}, avec {k1}. Cette comparaison s'affichera quand les deux périodes auront les mêmes détecteurs.",
+  "st_season_effort": "Pas assez de jours enregistrés pour comparer ({e0} et {e1} jours, il en faut au moins 30 de chaque côté).",
+  "st_then": " puis "
 }

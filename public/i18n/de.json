@@ -2555,8 +2555,7 @@
   "st_week_n": "Woche {n}",
   "st_trends_title": "Arten mit Zu- und Abnahme",
   "st_trends_hint": "Anteil der Aufnahmetage, an denen die Art gehört wurde, seit {from} ({e1} Tage) gegenüber den 12 Monaten davor ({e0} Tage). Die kleine Kurve zeigt jeden Monat der letzten 3 Jahre.",
-  "st_trends_warn": "Diese beiden Jahre wurden nicht mit denselben Erkennern aufgezeichnet: ein guter Teil der Unterschiede kommt vom Wechsel der Erkennung (Perch hört z. B. Eulen besser), nicht von den Vögeln. Als Hinweis lesen, nicht als Befund.",
-  "st_trends_clean": "Vergleich mit einer einzigen Konfiguration ab dem {date}.",
+  "st_trends_warn": "Die beiden verglichenen Zeiträume wurden nicht mit denselben Erkennern aufgezeichnet ({changes}): ein guter Teil der Unterschiede kommt von diesen Wechseln, nicht von den Vögeln. Als Hinweis lesen, nicht als Befund.",
   "st_rising": "Zunahme",
   "st_falling": "Abnahme",
   "st_trends_none": "Keine Art mit deutlichem Unterschied.",
@@ -2577,5 +2576,12 @@
   "st_kpi_new_one": "Neu für die Station",
   "st_kpi_day_one": "Aufnahmetag",
   "st_activity_weekly": "Aktivität pro Woche",
-  "st_activity_monthly": "Aktivität pro Monat"
+  "st_activity_monthly": "Aktivität pro Monat",
+  "st_trends_warn_season": "Der Vergleich „gleiche Jahreszeit“ hat diesen Mangel nicht.",
+  "st_trend_mode_year": "12 Monate",
+  "st_trend_mode_season": "Gleiche Jahreszeit, ein Jahr zuvor",
+  "st_season_hint": "Anteil der Aufnahmetage, an denen die Art gehört wurde, vom {from} bis {to} ({e1} Tage), gegenüber denselben Daten ein Jahr zuvor ({e0} Tage), mit denselben Erkennern ({kind}).",
+  "st_season_models": "Noch nicht möglich: vom {from0} bis {to0} zeichnete die Station mit {k0} auf, vom {from1} bis {to1} mit {k1}. Dieser Vergleich erscheint, sobald beide Zeiträume dieselben Erkenner haben.",
+  "st_season_effort": "Zu wenige Aufnahmetage für einen Vergleich ({e0} und {e1} Tage, mindestens 30 auf jeder Seite nötig).",
+  "st_then": " dann "
 }

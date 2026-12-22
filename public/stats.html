@@ -53,7 +53,7 @@
     .st-tr { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto 6.8rem; gap: .55rem; align-items: center; padding: .3rem 0;
              border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: .83rem; }
     .st-tr:hover .st-tr-name { color: var(--accent); }
-    .st-new .st-tr { grid-template-columns: 1.9rem minmax(0, 1fr) auto; }
+    .st-new .st-tr, .st-tr.st-tr--ns { grid-template-columns: 1.9rem minmax(0, 1fr) auto; }
     .st-tr-img { width: 1.9rem; height: 1.9rem; border-radius: 50%; overflow: hidden; background: var(--bg-card2); }
     .st-tr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .st-tr-rate { font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; font-size: .78rem; }
@@ -132,7 +132,7 @@
             <div>
               <template v-if="P.notes.changes.length">
                 <div>{{t('st_note_models')}}</div>
-                <div class="st-note-changes">{{P.notes.changes.map(c => t('st_note_change', {date: fmtDate(c.date), from: kindLabel(c.from), to: kindLabel(c.to)})).join(' · ')}}</div>
+                <div class="st-note-changes">{{changesText(P.notes.changes)}}</div>
               </template>
               <div v-for="o in P.notes.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div>
             </div>
@@ -187,30 +187,50 @@
 
           <!-- Species rising and falling -->
           <div class="card" v-if="L" data-testid="st-trends">
-            <div class="card-title">{{t('st_trends_title')}}</div>
-            <template v-if="L.trends.enough">
-              <div class="card-hint">{{t('st_trends_hint', {from: fmtDate(L.trends.from1), e1: L.trends.effort1, e0: L.trends.effort0})}}</div>
-              <div v-if="L.trends.crossesModelChange" class="st-note st-note--warn" data-testid="st-trends-warn">
-                <bird-icon name="alert-triangle" :size="15"></bird-icon>
-                <span>{{t('st_trends_warn')}}<template v-if="H && H.cleanFrom">{{' ' + t('st_trends_clean', {date: fmtDate(H.cleanFrom)})}}</template></span>
+            <div class="st-head">
+              <div class="card-title" style="margin:0;">{{t('st_trends_title')}}</div>
+              <div class="ll-chips st-chips" role="group">
+                <button class="ll-chip" :class="{on: trendMode==='year'}" @click="trendMode='year'" data-testid="st-trend-mode" data-mode="year">{{t('st_trend_mode_year')}}</button>
+                <button class="ll-chip" :class="{on: trendMode==='season'}" @click="trendMode='season'" data-testid="st-trend-mode" data-mode="season">{{t('st_trend_mode_season')}}</button>
               </div>
+            </div>
+            <!-- 12 months against the 12 before -->
+            <template v-if="trendMode==='year'">
+              <template v-if="L.trends.enough">
+                <div class="card-hint">{{t('st_trends_hint', {from: fmtDate(L.trends.from1), e1: L.trends.effort1, e0: L.trends.effort0})}}</div>
+                <div v-if="L.trends.crossesModelChange" class="st-note st-note--warn" data-testid="st-trends-warn">
+                  <bird-icon name="alert-triangle" :size="15"></bird-icon>
+                  <span>{{t('st_trends_warn', {changes: changesText(L.trends.changes)})}}<template v-if="L.season.comparable">{{' ' + t('st_trends_warn_season')}}</template></span>
+                </div>
+              </template>
+              <div v-else class="st-empty">{{t('st_trends_not_enough')}}</div>
+            </template>
+            <!-- The last 3 months against the same months a year before -->
+            <template v-else>
+              <div v-if="L.season.comparable" class="card-hint">{{t('st_season_hint', {from: fmtDate(L.season.from1), to: fmtDate(L.season.to1), e1: L.season.effort1, e0: L.season.effort0, kind: kindLabel(L.season.kinds1[0])})}}</div>
+              <div v-else class="st-note" data-testid="st-season-not-yet">
+                <bird-icon name="info" :size="15"></bird-icon>
+                <span v-if="L.season.reason==='models'">{{t('st_season_models', {from0: fmtDate(L.season.from0), to0: fmtDate(L.season.to0), k0: kindsText(L.season.kinds0), from1: fmtDate(L.season.from1), to1: fmtDate(L.season.to1), k1: kindsText(L.season.kinds1)})}}</span>
+                <span v-else>{{t('st_season_effort', {e0: L.season.effort0, e1: L.season.effort1})}}</span>
+              </div>
+            </template>
+            <template v-if="trendSet">
               <div class="st-trends">
                 <div v-for="side in ['rising','falling']" :key="side">
                   <div class="st-trends-h" :class="'st-'+side"><bird-icon :name="side==='rising' ? 'arrow-up' : 'arrow-down'" :size="14"></bird-icon> {{t('st_'+side)}}</div>
-                  <div v-if="!L.trends[side].length" class="st-empty">{{t('st_trends_none')}}</div>
-                  <a v-for="s in L.trends[side]" :key="s.sci" class="st-tr" :href="speciesHref(s)" data-testid="st-trend" :data-side="side" :data-sci="s.sci">
+                  <div v-if="!trendSet[side].length" class="st-empty">{{t('st_trends_none')}}</div>
+                  <a v-for="s in trendSet[side]" :key="s.sci" class="st-tr" :class="{'st-tr--ns': !s.spark}" :href="speciesHref(s)" data-testid="st-trend" :data-side="side" :data-sci="s.sci">
                     <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
                     <span class="st-tr-name">{{spName(s.com, s.sci)}}</span>
                     <span class="st-tr-rate"><b>{{fmtPct(s.r0)}}</b> → <b :class="'st-'+side">{{fmtPct(s.r1)}}</b></span>
-                    <svg class="st-spark" viewBox="0 0 108 24" preserveAspectRatio="none" aria-hidden="true">
+                    <svg v-if="s.spark" class="st-spark" viewBox="0 0 108 24" preserveAspectRatio="none" aria-hidden="true">
                       <polyline v-for="(seg,j) in sparkSegs(s.spark)" :key="j" :points="seg" fill="none" stroke-width="1.6" :class="'st-'+side"></polyline>
                     </svg>
                   </a>
                 </div>
               </div>
-              <div class="st-spark-legend">{{t('st_spark_legend', {from: monthLabel(L.trends.months[0]), to: monthLabel(L.trends.months[L.trends.months.length-1])})}}</div>
+              <div v-if="trendMode==='year'" class="st-spark-legend">{{t('st_spark_legend', {from: monthLabel(L.trends.months[0]), to: monthLabel(L.trends.months[L.trends.months.length-1])})}}</div>
             </template>
-            <div v-else class="st-empty">{{t('st_trends_not_enough')}}</div>
           </div>
 
           <div class="grid-2">
@@ -482,7 +502,13 @@ const app = createApp({
     const P = computed(() => data.value && data.value.period);
     const H = computed(() => data.value && data.value.history);
     const L = computed(() => data.value && data.value.long);
-    const mainMetric = ref('perDay'), yoyMetric = ref('rich'), monthYear = ref(null);
+    const mainMetric = ref('perDay'), yoyMetric = ref('rich'), monthYear = ref(null), trendMode = ref('year');
+    // The species list shown: 12 months (when there is enough history), or the same season (when comparable).
+    const trendSet = computed(() => {
+      const l = L.value; if (!l) return null;
+      if (trendMode.value === 'season') return l.season.comparable ? l.season : null;
+      return l.trends.enough ? l.trends : null;
+    });
 
     const fmtN = n => (n == null ? '–' : Number(n).toLocaleString(lang.value));
     const fmtDec = n => (n == null ? '–' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 }));
@@ -491,6 +517,8 @@ const app = createApp({
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const sep = () => (lang.value === 'fr' ? '\u00a0: ' : ': ');
     const kindLabel = k => t('st_kind_' + String(k).replace('+', '_'));
+    const kindsText = ks => ks.map(kindLabel).join(t('st_then'));
+    const changesText = cs => cs.map(c => t('st_note_change', { date: fmtDate(c.date), from: kindLabel(c.from), to: kindLabel(c.to) })).join(' · ');
     const chartColor = i => BIRD_CONFIG.chartColors[i % BIRD_CONFIG.chartColors.length];
     const speciesHref = s => 'species.html?species=' + encodeURIComponent(s.com);
     const goSpecies = s => navigateTo('species.html', { species: s.com });
@@ -844,7 +872,7 @@ const app = createApp({
       lang, t, spName, tab, switchTab,
       // Stats
       fp, fc, resetDefaults, loadAll, busy, failed, P, H, L,
-      mainMetric, yoyMetric, monthYear, monthYears, timeResLabel, mainHint, mainBands,
+      mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,
       canvasMain, canvasYoy, canvasMonths, canvasYearList,
       topCount, topConf, newSpeciesRecent, multiModel, hasPerch,
       fmtDate, fmtN, fmtDec, fmtPct, one, kindLabel, chartColor, speciesHref, goSpecies, monthLabel, photoUrl, sparkSegs, exportCsv,

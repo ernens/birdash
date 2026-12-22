@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.99.1] — 2026-12-22
+
+### Fixed — statistics
+
+- The warning on species rising and falling gave a date (« from 17/09/2028 ») without saying why, and as if the detectors would not change again: it now names the detector changes inside the two periods compared, and promises no date.
+
+### Added — statistics
+
+- Species rising and falling can also compare the last 3 months with the same dates a year earlier, only when the station used the same detectors in both; otherwise the page says which detectors each period had.
+
 ## [1.99.0] — 2026-12-22
 
 ### Fixed — statistics

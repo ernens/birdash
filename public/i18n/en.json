@@ -2555,8 +2555,7 @@
   "st_week_n": "Week {n}",
   "st_trends_title": "Species rising and falling",
   "st_trends_hint": "Share of the days recorded on which the species was heard, since {from} ({e1} days) against the 12 months before ({e0} days). The small curve shows each month of the last 3 years.",
-  "st_trends_warn": "These two years were not recorded with the same detectors: much of the difference comes from the change of detection (Perch hears owls better, for one), not from the birds. Read it as a lead, not as a finding.",
-  "st_trends_clean": "Comparison on a single setup from {date}.",
+  "st_trends_warn": "The two periods compared were not recorded with the same detectors ({changes}): much of the difference comes from these changes, not from the birds. Read it as a lead, not as a finding.",
   "st_rising": "Rising",
   "st_falling": "Falling",
   "st_trends_none": "No species with a clear difference.",
@@ -2577,5 +2576,12 @@
   "st_kpi_new_one": "New for the station",
   "st_kpi_day_one": "Day recorded",
   "st_activity_weekly": "Activity by week",
-  "st_activity_monthly": "Activity by month"
+  "st_activity_monthly": "Activity by month",
+  "st_trends_warn_season": "The “same season” comparison does not have this flaw.",
+  "st_trend_mode_year": "12 months",
+  "st_trend_mode_season": "Same season, a year earlier",
+  "st_season_hint": "Share of the days recorded on which the species was heard from {from} to {to} ({e1} days), against the same dates a year earlier ({e0} days), with the same detectors ({kind}).",
+  "st_season_models": "Not possible yet: from {from0} to {to0} the station recorded with {k0}; from {from1} to {to1}, with {k1}. This comparison will show once both periods have the same detectors.",
+  "st_season_effort": "Not enough days recorded to compare ({e0} and {e1} days, at least 30 needed on each side).",
+  "st_then": " then "
 }

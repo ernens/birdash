@@ -45,7 +45,7 @@ test('phases and outages: a short trial does not make a phase', () => {
   assert.deepEqual(h.phases[0].models, [BN], 'the one-day trial does not name the first phase');
   assert.deepEqual(h.outages, [{ from: '2026-08-05', to: '2026-08-14', days: 10 }]);
   assert.equal(h.changes.length, 1);
-  assert.equal(h.cleanFrom, add('2026-03-20', 730));
+  assert.equal(h.cleanFrom, undefined, 'no promised date');
 });
 
 test('the period: days recorded are real days, species by scientific name', () => {
@@ -113,6 +113,7 @@ test('long term: year by year, months, year lists, species trends', () => {
   const tr = L.trends;
   assert.equal(tr.enough, true);
   assert.equal(tr.crossesModelChange, true);
+  assert.deepEqual(tr.changes.map(c => c.date), ['2026-03-20'], 'the warning names the change');
   assert.equal(tr.rising[0].sci, 'Strix aluco');
   assert.ok(tr.rising[0].r1 > tr.rising[0].r0);
   assert.equal(tr.rising[0].spark.length, 36);
@@ -120,11 +121,36 @@ test('long term: year by year, months, year lists, species trends', () => {
   assert.ok(!tr.rising.concat(tr.falling).some(s => s.sci === 'Turdus merula'), 'heard every day: no trend');
 });
 
+test('same season a year earlier: only with the same detectors', () => {
+  const idx = trends.index(rows());
+  const h = trends.history(idx);
+  const se = trends.longTerm(idx, h, '2026-12-20').season;
+  assert.equal(se.from1, '2026-09-21'); assert.equal(se.from0, '2025-09-21'); assert.equal(se.to0, '2025-12-20');
+  assert.equal(se.comparable, false);
+  assert.equal(se.reason, 'models');
+  assert.deepEqual(se.kinds0, ['birdnet']); assert.deepEqual(se.kinds1, ['birdnet+perch']);
+  assert.deepEqual(se.rising, []);
+
+  // BirdNET alone throughout: the season compares, the owl heard more in autumn 2026.
+  const bn = rows().filter(r => !/^perch/.test(r.m));
+  for (let d = '2026-09-21'; d <= '2026-12-20'; d = add(d, 1)) bn.push({ d, s: 'Bubo bubo', c: 'Grand-duc d\'Europe', m: BN, n: 1, sc: 0.8, mx: 0.8 });
+  const i2 = trends.index(bn);
+  const s2 = trends.longTerm(i2, trends.history(i2), '2026-12-20').season;
+  assert.equal(s2.comparable, true);
+  assert.equal(s2.rising[0].sci, 'Bubo bubo');
+  assert.equal(s2.rising[0].r0, 0); assert.equal(s2.rising[0].r1, 100);
+
+  assert.equal(trends._yearBefore('2028-02-29'), '2027-02-28');
+  assert.equal(trends._yearBefore('2027-03-01'), '2026-03-01');
+});
+
 test('not enough history: no species trends', () => {
   const short = rows().filter(r => r.d >= '2026-10-01');
   const idx = trends.index(short);
   const L = trends.longTerm(idx, trends.history(idx), '2026-12-20');
   assert.equal(L.trends.enough, false);
+  assert.equal(L.season.comparable, false);
+  assert.equal(L.season.reason, 'effort');
 });
 
 function station() {
@@ -178,6 +204,8 @@ test('the page uses /api/trends, opens on 12 months, shows its filters on phones
   assert.doesNotMatch(html, /&#x1F50A;|🔊|⬇|🏆/u);
   assert.doesNotMatch(html, /FROM active_detections/, 'no SQL from the page any more');
   assert.match(html, /ref="mHistChart"/, 'the confidence histogram is in the Models tab');
+  assert.match(html, /data-mode="season"/);
+  assert.doesNotMatch(html, /cleanFrom|st_trends_clean/, 'the warning promises no date');
   for (const l of ['fr', 'en', 'de', 'nl']) {
     assert.doesNotMatch(JSON.parse(read(`public/i18n/${l}.json`)).stats_daily_records, /\p{Extended_Pictographic}/u);
   }

@@ -2555,8 +2555,7 @@
   "st_week_n": "Week {n}",
   "st_trends_title": "Soorten in op- en neergang",
   "st_trends_hint": "Aandeel van de opgenomen dagen waarop de soort werd gehoord, sinds {from} ({e1} dagen) tegenover de 12 maanden daarvoor ({e0} dagen). De kleine curve toont elke maand van de laatste 3 jaar.",
-  "st_trends_warn": "Deze twee jaren zijn niet met dezelfde detectoren opgenomen: een groot deel van de verschillen komt van de andere detectie (Perch hoort bijvoorbeeld uilen beter), niet van de vogels. Lees het als een aanwijzing, niet als een vaststelling.",
-  "st_trends_clean": "Vergelijking met één instelling vanaf {date}.",
+  "st_trends_warn": "De twee vergeleken periodes zijn niet met dezelfde detectoren opgenomen ({changes}): een groot deel van de verschillen komt van deze wijzigingen, niet van de vogels. Lees het als een aanwijzing, niet als een vaststelling.",
   "st_rising": "In opgang",
   "st_falling": "In neergang",
   "st_trends_none": "Geen soort met een duidelijk verschil.",
@@ -2577,5 +2576,12 @@
   "st_kpi_new_one": "Nieuw voor het station",
   "st_kpi_day_one": "Opgenomen dag",
   "st_activity_weekly": "Activiteit per week",
-  "st_activity_monthly": "Activiteit per maand"
+  "st_activity_monthly": "Activiteit per maand",
+  "st_trends_warn_season": "De vergelijking ‘zelfde seizoen’ heeft dit gebrek niet.",
+  "st_trend_mode_year": "12 maanden",
+  "st_trend_mode_season": "Zelfde seizoen, een jaar eerder",
+  "st_season_hint": "Aandeel van de opgenomen dagen waarop de soort werd gehoord van {from} tot {to} ({e1} dagen), tegenover dezelfde data een jaar eerder ({e0} dagen), met dezelfde detectoren ({kind}).",
+  "st_season_models": "Nog niet mogelijk: van {from0} tot {to0} nam het station op met {k0}; van {from1} tot {to1} met {k1}. Deze vergelijking verschijnt zodra beide periodes dezelfde detectoren hebben.",
+  "st_season_effort": "Te weinig opgenomen dagen om te vergelijken ({e0} en {e1} dagen, minstens 30 nodig aan elke kant).",
+  "st_then": " daarna "
 }
