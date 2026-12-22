@@ -14,6 +14,7 @@ const { refreshRejected } = require('../lib/db');
 const { toEbird } = require('../lib/taxonomy-synonyms');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
+const { clipInUse } = require('../lib/clip-files');
 
 // Use the centralized result cache (cleared on mutations via clearAll())
 function cached(key, ttlMs, fn) {
@@ -28,7 +29,8 @@ function handle(req, res, pathname, ctx) {
   const { requireAuth, db, dbWrite, birdashDb, taxonomyDb, readJsonFile, JSON_CT, SONGS_DIR, parseBirdnetConf } = ctx;
 
   // ── Route : DELETE /api/detections ─────────────────────────────────────────
-  // Delete a single detection by composite key (Date + Time + Com_Name)
+  // Delete a single detection by composite key (Date + Time + Com_Name,
+  // and Model when given)
   if (req.method === 'DELETE' && pathname === '/api/detections') {
     if (!requireAuth(req, res)) return true;
     let body = '';
@@ -36,7 +38,7 @@ function handle(req, res, pathname, ctx) {
     req.on('end', () => {
       (async () => {
         try {
-          const { date, time, comName } = JSON.parse(body);
+          const { date, time, comName, model } = JSON.parse(body);
           if (!date || !time || !comName) {
             res.writeHead(400, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'date, time, comName required' }));
@@ -45,10 +47,15 @@ function handle(req, res, pathname, ctx) {
 
           // Get file names before deleting — use raw table, NOT the VIEW
           // (rejected items are filtered out of active_detections, so purging
-          // rejected detections would return 0 rows and silently fail)
+          // rejected detections would return 0 rows and silently fail).
+          // With the model, only that row: the two models can report the
+          // same second.
+          const byModel = typeof model === 'string' && model !== '';
+          const where = 'Date=? AND Time=? AND Com_Name=?' + (byModel ? ' AND Model=?' : '');
+          const keys = byModel ? [date, time, comName, model] : [date, time, comName];
           const rows = dbWrite.prepare(
-            'SELECT File_Name FROM detections WHERE Date=? AND Time=? AND Com_Name=?'
-          ).all(date, time, comName);
+            `SELECT File_Name FROM detections WHERE ${where}`
+          ).all(...keys);
 
           if (rows.length === 0) {
             res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -58,15 +65,18 @@ function handle(req, res, pathname, ctx) {
 
           // Delete from DB
           const result = dbWrite.prepare(
-            'DELETE FROM detections WHERE Date=? AND Time=? AND Com_Name=?'
-          ).run(date, time, comName);
+            `DELETE FROM detections WHERE ${where}`
+          ).run(...keys);
 
-          // Delete associated files (mp3 + png)
+          // Delete associated files (mp3 + png), unless another detection
+          // still plays them.
           const fileErrors = [];
-          for (const row of rows) {
-            const m = row.File_Name.match(/^(.+?)-\d+-(\d{4}-\d{2}-\d{2})-/);
+          let filesKept = 0;
+          for (const name of new Set(rows.map(r => r.File_Name))) {
+            const m = name.match(/^(.+?)-\d+-(\d{4}-\d{2}-\d{2})-/);
             if (!m) continue;
-            const filePath = path.join(SONGS_DIR, m[2], m[1], row.File_Name);
+            if (clipInUse(dbWrite, name)) { filesKept++; continue; }
+            const filePath = path.join(SONGS_DIR, m[2], m[1], name);
             for (const fp of [filePath, filePath + '.png']) {
               try { await fsp.unlink(fp); } catch(e) {
                 if (e.code !== 'ENOENT') fileErrors.push(fp);
@@ -81,7 +91,7 @@ function handle(req, res, pathname, ctx) {
 
           console.log(`[delete] Removed ${result.changes} detection(s): ${logSafe(comName)} ${logSafe(date)} ${logSafe(time)}`);
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, deleted: result.changes, fileErrors }));
+          res.end(JSON.stringify({ ok: true, deleted: result.changes, filesKept, fileErrors }));
         } catch(e) {
           console.error('[delete]', e.message);
           res.writeHead(500, { 'Content-Type': 'application/json' });

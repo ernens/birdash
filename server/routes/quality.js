@@ -178,7 +178,8 @@ async function reviewOutcomes(db, birdashDb, days) {
 // real agreements (measured on 30 days: 259 vs 503 shared detections).
 // Rows whose clip name has no recording time fall back to 5 s bins.
 const AGREEMENT_BIN_SECONDS = 5;
-const RECORDING_RE = /-(\d{4}-\d{2}-\d{2})-[a-z]+-(\d{2}:\d{2}:\d{2})\./;
+// Since 1.92.0 a clip name taken by another detection ends in "_2", "_3"….
+const RECORDING_RE = /-(\d{4}-\d{2}-\d{2})-[a-z]+-(\d{2}:\d{2}:\d{2})(?:_\d+)?\./;
 function agreementKey(r) {
   const m = RECORDING_RE.exec(r.File_Name || '');
   if (m) return `${r.Sci_Name}|rec|${m[1]}|${m[2]}`;
@@ -663,4 +664,4 @@ function isoDateOffset(deltaDays) {
   return localDateOffset(deltaDays);
 }
 
-module.exports = { handle };
+module.exports = { handle, agreementKey };

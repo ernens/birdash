@@ -12,6 +12,8 @@
  *   - mp3 + .mp3.png mv'd from ~/BirdSongs/Extracted/By_Date/<date>/<sp>/
  *     to ~/BirdSongs/Trashed/By_Date/<date>/<sp>/ — same filesystem, so
  *     it's a rename, not a copy. No extra disk used during the move.
+ *   - A clip another live detection still uses (shared names, before
+ *     1.92.0) is copied instead, so that detection keeps its sound.
  *   - Restore is the symmetric operation.
  *   - A nightly cron hard-purges entries older than the retention window
  *     (default 90 days, override via BIRDASH_TRASH_RETENTION_DAYS).
@@ -22,6 +24,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const aggregates = require('../lib/aggregates');
 const resultCache = require('../lib/result-cache');
+const { clipInUse } = require('../lib/clip-files');
 
 // detections live under ~/BirdSongs/Extracted/By_Date/<date>/<species>/file
 // We mirror to ~/BirdSongs/Trashed/By_Date/<date>/<species>/file — same
@@ -48,14 +51,16 @@ function pathsForRow(row, songsDir) {
 // Move file (and its .png sibling) live → trash, or trash → live.
 // Tolerates missing files — common for clips already pruned by the
 // rolling-cleanup, or restored after the user manually deleted from disk.
-async function moveAudio(srcDir, srcBase, dstDir, dstBase) {
+// With `copy`, the source stays: another detection still plays that clip.
+async function moveAudio(srcDir, srcBase, dstDir, dstBase, { copy = false } = {}) {
   await fsp.mkdir(dstDir, { recursive: true });
   const moved = [];
   for (const ext of ['', '.png']) {
     const src = path.join(srcDir, srcBase + ext);
     const dst = path.join(dstDir, dstBase + ext);
     try {
-      await fsp.rename(src, dst);
+      if (copy) await fsp.copyFile(src, dst);
+      else await fsp.rename(src, dst);
       moved.push(dst);
     } catch (e) {
       if (e.code !== 'ENOENT') throw e;
@@ -276,7 +281,8 @@ function handle(req, res, pathname, ctx) {
         try {
           await moveAudio(
             path.dirname(paths.livePath), row.File_Name,
-            path.dirname(paths.trashPath), row.File_Name
+            path.dirname(paths.trashPath), row.File_Name,
+            { copy: clipInUse(dbWrite, row.File_Name, [row.rowid]) }
           );
         } catch (e) {
           fileWarnings.push({ rowid: row.rowid, error: e.message });

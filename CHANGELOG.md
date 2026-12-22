@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.92.0] — 2026-12-22
+
+### Fixed — clips
+
+- Two detections of the same species in one recording, with the same rounded percent (the two models hearing the same song, or two song bouts), got the same clip name, and the second clip overwrote the first: the first row then played the other one's sound. On one station this touched about 45 000 rows, mostly in May and June 2026, and still 0 to 3 a day. The engine now gives a taken name a « _2 », « _3 »… suffix before writing the row; other names do not change. Model agreement on the Quality page reads the suffixed names. Older rows are left as they are: the overwritten sound cannot be recovered.
+- Deleting a detection (`DELETE /api/detections`) erased its clip even when another detection still played it; trashing one (Purge page) moved the clip away from the other. The clip now stays while a detection uses it (the trash keeps its own copy).
+- `DELETE /api/detections` removed every row of that second, the other model's included. With `model` in the body only that row goes (without it, as before).
+
 ## [1.91.0] — 2026-12-22
 
 ### Fixed — detections

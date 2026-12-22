@@ -172,6 +172,33 @@ def upsert_quality_events(conn, date, hour, counters):
     conn.commit()
 
 
+def free_clip_name(conn, det):
+    """A clip name no other detection uses.
+
+    Clip names are "<species>-<percent>-<recording>.mp3". Two detections of
+    the same species in one recording with the same rounded percent (the two
+    models, or two song bouts) got the same name, and the second clip
+    overwrote the first: the first row then played the other one's sound.
+    A taken name gets "_2", "_3"… before ".mp3". Rows sharing a recording are
+    dated the recording's day or the next one, so the lookup reads two days
+    of the Date index ("+Sci_Name" keeps SQLite off the species index, which
+    would read the species' whole history: 107 ms instead of a few).
+    """
+    name = det["file_name"]
+    if not name.endswith(".mp3"):
+        return name
+    taken = {r[0] for r in conn.execute(
+        "SELECT File_Name FROM detections"
+        " WHERE Date BETWEEN date(?, '-1 day') AND ? AND +Sci_Name=?",
+        (det["date"], det["date"], det["sci_name"])
+    ).fetchall()}
+    stem, n = name[:-4], 2
+    while name in taken:
+        name = f"{stem}_{n}.mp3"
+        n += 1
+    return name
+
+
 def write_detection(conn, det):
     """Insert a detection row if not already present (avoids duplicates on restart).
 
@@ -180,11 +207,15 @@ def write_detection(conn, det):
     'garden', 'feeder', 'nestbox') derived from the recording subdirectory.
     """
     existing = conn.execute(
-        "SELECT 1 FROM detections WHERE Date=? AND Time=? AND Sci_Name=? AND Model=? LIMIT 1",
+        "SELECT File_Name FROM detections WHERE Date=? AND Time=? AND Sci_Name=? AND Model=? LIMIT 1",
         (det["date"], det["time"], det["sci_name"], det["model"])
     ).fetchone()
     if existing:
+        # Same detection seen again (restart): its clip keeps the row's name.
+        if existing[0]:
+            det["file_name"] = existing[0]
         return False
+    det["file_name"] = free_clip_name(conn, det)
     conn.execute(
         "INSERT INTO detections (Date, Time, Sci_Name, Com_Name, Confidence,"
         " Lat, Lon, Cutoff, Week, Sens, Overlap, File_Name, Model, Source) "

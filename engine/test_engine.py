@@ -99,6 +99,45 @@ class TestWriteDetection(unittest.TestCase):
         conn.close()
         os.unlink(db_path)
 
+    def test_clip_name_taken_gets_a_suffix(self):
+        """Same species, recording and percent: each detection its own clip (1.92.0)."""
+        from engine import init_db, write_detection
+        with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as f:
+            db_path = f.name
+        conn = init_db(db_path)
+        name = 'Grive_litorne-98-2026-12-21-birdnet-11:31:45.mp3'
+        def det(time, model, date='2026-12-21'):
+            return {
+                'date': date, 'time': time,
+                'sci_name': 'Turdus pilaris', 'com_name': 'Grive litorne',
+                'confidence': 0.98, 'lat': 50.0, 'lon': 4.0,
+                'cutoff': 0.65, 'week': 51, 'sens': 1.0, 'overlap': 0.5,
+                'file_name': name, 'model': model,
+            }
+        perch, birdnet, later = det('11:32:16', 'perch_v2_original'), det('11:32:17', 'BirdNET'), det('11:32:20', 'BirdNET')
+        for d in (perch, birdnet, later):
+            self.assertTrue(write_detection(conn, d))
+        self.assertEqual([perch['file_name'], birdnet['file_name'], later['file_name']],
+                         [name, name[:-4] + '_2.mp3', name[:-4] + '_3.mp3'])
+        rows = [r[0] for r in conn.execute('SELECT File_Name FROM detections ORDER BY Time')]
+        self.assertEqual(rows, [perch['file_name'], birdnet['file_name'], later['file_name']])
+        # Past midnight, still the same recording
+        night = det('00:00:05', 'BirdNET', date='2026-12-22')
+        self.assertTrue(write_detection(conn, night))
+        self.assertEqual(night['file_name'], name[:-4] + '_4.mp3')
+        # Another species keeps its name
+        other = dict(det('11:32:16', 'BirdNET'), sci_name='Turdus merula', com_name='Merle noir',
+                     file_name='Merle_noir-98-2026-12-21-birdnet-11:31:45.mp3')
+        self.assertTrue(write_detection(conn, other))
+        self.assertEqual(other['file_name'], 'Merle_noir-98-2026-12-21-birdnet-11:31:45.mp3')
+        # Seen again after a restart: no row, and the clip keeps the row's name
+        again = det('11:32:17', 'BirdNET')
+        self.assertFalse(write_detection(conn, again))
+        self.assertEqual(again['file_name'], name[:-4] + '_2.mp3')
+        self.assertEqual(conn.execute('SELECT COUNT(*) FROM detections').fetchone()[0], 5)
+        conn.close()
+        os.unlink(db_path)
+
     def test_source_persisted(self):
         """Multi-source: det['source'] lands in the Source column."""
         from engine import init_db, write_detection
