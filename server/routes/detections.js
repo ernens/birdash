@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Detection routes — CRUD, taxonomy, validations, model-comparison, flagged, bulk-validate
+ * Detection routes — CRUD, taxonomy, validations, flagged, bulk-validate
  */
 const path = require('path');
 const { logSafe } = require('../lib/log-safe');
@@ -423,111 +423,6 @@ function handle(req, res, pathname, ctx) {
 
   // ══════════════════════════════════════════════════════════════════════════
   // ══════════════════════════════════════════════════════════════════════════
-  // ── Route : GET /api/model-comparison ────────────────────────────────────
-  if (req.method === 'GET' && pathname === '/api/model-comparison') {
-    (async () => {
-      try {
-        const qs = new URLSearchParams(req.url.split('?')[1] || '');
-        const days = Math.min(parseInt(qs.get('days') || '7'), 90);
-        const minDate = qs.get('dateFrom') || localDateOffset(-days);
-        // Confidence filter — consistent with all other endpoints (default 0.7)
-        const minConf = require('../lib/config').confParam(qs.get('minConf'));
-
-        const cacheKey = `mc_${minDate}_${minConf}`;
-        const hit = resultCache.get(cacheKey);
-        if (hit) {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify(hit));
-          return;
-        }
-
-        // Models active in period (confidence-filtered to avoid counting noise)
-        const models = db.prepare(`
-          SELECT DISTINCT Model FROM active_detections WHERE Date >= ? AND Confidence >= ?
-        `).all(minDate, minConf).map(r => r.Model);
-
-        // Per-model stats — confidence filter prevents low-quality detections from inflating counts
-        const stats = {};
-        for (const m of models) {
-          const row = db.prepare(`
-            SELECT COUNT(*) as total, COUNT(DISTINCT Sci_Name) as species,
-                   round(AVG(Confidence),3) as avg_conf
-            FROM active_detections WHERE Date >= ? AND Model = ? AND Confidence >= ?
-          `).get(minDate, m, minConf);
-          stats[m] = row;
-        }
-
-        // Species unique to each model — confidence filter applied to both sides
-        const unique = {};
-        for (const m of models) {
-          const others = models.filter(o => o !== m);
-          if (others.length === 0) continue;
-          const placeholders = others.map(() => '?').join(',');
-          const rows = db.prepare(`
-            SELECT d.Sci_Name, d.Com_Name, COUNT(*) as n, round(AVG(d.Confidence),3) as avg_conf
-            FROM active_detections d
-            WHERE d.Date >= ? AND d.Model = ? AND d.Confidence >= ?
-            AND d.Sci_Name NOT IN (
-              SELECT DISTINCT Sci_Name FROM active_detections
-              WHERE Date >= ? AND Model IN (${placeholders}) AND Confidence >= ?
-            )
-            GROUP BY d.Sci_Name ORDER BY n DESC
-          `).all(minDate, m, minConf, minDate, ...others, minConf);
-          unique[m] = rows;
-        }
-
-        // Species detected by ALL models (overlap) — confidence filter for fair comparison
-        let overlap = [];
-        if (models.length >= 2) {
-          const m1 = models[0], m2 = models[1];
-          overlap = db.prepare(`
-            SELECT a.Sci_Name, a.Com_Name,
-              a.n as n1, a.avg_conf as conf1,
-              b.n as n2, b.avg_conf as conf2
-            FROM (
-              SELECT Sci_Name, Com_Name, COUNT(*) as n, round(AVG(Confidence),3) as avg_conf
-              FROM active_detections WHERE Date >= ? AND Model = ? AND Confidence >= ? GROUP BY Sci_Name
-            ) a
-            INNER JOIN (
-              SELECT Sci_Name, COUNT(*) as n, round(AVG(Confidence),3) as avg_conf
-              FROM active_detections WHERE Date >= ? AND Model = ? AND Confidence >= ? Group BY Sci_Name
-            ) b ON a.Sci_Name = b.Sci_Name
-            ORDER BY (a.n + b.n) DESC
-            LIMIT 30
-          `).all(minDate, m1, minConf, minDate, m2, minConf);
-        }
-
-        // Daily detection counts per model — confidence filter for consistency
-        const daily = db.prepare(`
-          SELECT Date, Model, COUNT(*) as n
-          FROM active_detections WHERE Date >= ? AND Confidence >= ?
-          GROUP BY Date, Model ORDER BY Date
-        `).all(minDate, minConf);
-
-        // How each model spreads its confidence, every stored detection of the
-        // period (models score on different scales, so per model and in %).
-        const histogram = {};
-        for (const r of db.prepare(`
-          SELECT Model, MIN(CAST(Confidence * 10 AS INTEGER), 9) as b, COUNT(*) as n
-          FROM active_detections WHERE Date >= ?
-          GROUP BY Model, b
-        `).all(minDate)) {
-          if (!models.includes(r.Model)) continue;
-          (histogram[r.Model] = histogram[r.Model] || Array(10).fill(0))[r.b] = r.n;
-        }
-
-        const result = { models, stats, unique, overlap, daily, histogram, since: minDate };
-        resultCache.set(cacheKey, result, 5 * 60 * 1000);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(result));
-      } catch (e) {
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: e.message }));
-      }
-    })();
-    return true;
-  }
-
   // (readJsonFile/writeJsonFileAtomic defined before createServer)
 
   // ══════════════════════════════════════════════════════════════════════════

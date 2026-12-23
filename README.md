@@ -530,7 +530,7 @@ birdash/
 │   ├── recordings.html            # Audio library with photos
 │   ├── rarities.html              # Rare species tracker
 │   ├── recent.html                # Redirect to calendar.html
-│   ├── models.html                # Redirect to stats.html?tab=models
+│   ├── models.html                # What BirdNET and Perch each bring
 │   ├── js/
 │   │   ├── bird-config.js         # Navigation, API config
 │   │   ├── bird-queries.js        # Shared SQL query library (38 queries)

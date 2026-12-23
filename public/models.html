@@ -4,8 +4,373 @@
   <meta charset="UTF-8">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BirdStation — Modèles</title>
-  <script>location.replace('stats.html?tab=models');</script>
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation — Models</title>
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-queries.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    :root { --mo-birdnet: #5a9e3a; --mo-perch: #5b8fd9; --mo-both: #c98a1b; }
+    .mo-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
+    .mo-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; }
+    .mo-hint { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
+    .mo-warn { color: var(--warning, #f59e0b); }
+    .mo-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); }
+    .mo-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+    .mo-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .mo-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .mo-btn { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .82rem; padding: .42rem .8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; }
+    .mo-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .mo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
+    .birdnet { --c: var(--mo-birdnet); } .perch { --c: var(--mo-perch); } .both { --c: var(--mo-both); }
+    .mo-dot, .mo-fill { background: var(--c); }
+    /* Headline */
+    .mo-big { font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
+    .mo-sub { font-size: .84rem; color: var(--text-muted); line-height: 1.55; margin-top: .3rem; } .mo-sub.mo-warn { color: var(--warning, #f59e0b); }
+    .mo-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; }
+    .mo-tile { display: flex; flex-direction: column; justify-content: flex-start; font: inherit; text-align: left; border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 8px; padding: .55rem .75rem; background: transparent; color: var(--text-muted); font-size: .78rem; line-height: 1.4; cursor: pointer; }
+    .mo-tile:hover { border-color: var(--c); } .mo-tile b { display: block; font-size: 1.5rem; color: var(--text-main); font-variant-numeric: tabular-nums; } .mo-tile span { display: block; color: var(--text-main); font-size: .84rem; }
+    /* Detectors */
+    .mo-engs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; } .mo-engs .mo-card { margin: 0; }
+    .mo-eng-n { font-size: 1rem; font-weight: 600; } .mo-eng-n small { font-weight: 400; font-size: .74rem; color: var(--text-muted); margin-left: .3rem; }
+    .mo-dl { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .35rem .8rem; font-size: .82rem; margin-top: .6rem; line-height: 1.45; font-variant-numeric: tabular-nums; } .mo-dl dt { color: var(--text-muted); } .mo-dl dd { margin: 0; }
+    .mo-track { display: block; position: relative; height: 8px; border-radius: 3px; background: var(--bg-deep); overflow: hidden; margin-top: .25rem; } .mo-fill { position: absolute; inset: 0 auto 0 0; }
+    /* Species */
+    .mo-s { display: grid; grid-template-columns: 38px minmax(9rem, 13rem) minmax(0, 1fr) 10.5rem minmax(12rem, 17rem); gap: .3rem .9rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--border); font-size: .82rem; }
+    .mo-s--h { color: var(--text-muted); font-size: .74rem; border-top: 0; }
+    .mo-ph { width: 38px; height: 38px; border-radius: 6px; overflow: hidden; background: var(--bg-card2); } .mo-ph .img-wrap { width: 100%; height: 100%; } .mo-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .mo-n { font-weight: 600; line-height: 1.25; } .mo-n a { color: inherit; text-decoration: none; } .mo-n a:hover { color: var(--accent); }
+    .mo-split { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--bg-deep); } .mo-split i { display: block; height: 100%; background: var(--c); }
+    .mo-d { font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: .78rem; } .mo-d b { color: var(--text-main); font-weight: 600; }
+    .mo-act { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; justify-content: flex-end; }
+    .mo-tag { font-size: .72rem; padding: .1rem .45rem; border-radius: 4px; background: var(--bg-card2); color: var(--text-muted); } .mo-tag.ko { color: var(--warning, #f59e0b); }
+    .mo-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+    .mo-ib:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } .mo-ib.ko:hover:not(:disabled) { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); } .mo-ib:disabled { opacity: .4; cursor: default; }
+    /* One checks the other */
+    .mo-a { display: grid; grid-template-columns: minmax(10rem, 17rem) minmax(0, 1fr) 9rem; gap: .3rem 1rem; align-items: center; padding: .3rem 0; font-size: .82rem; font-variant-numeric: tabular-nums; } .mo-a small { color: var(--text-muted); }
+    .mo-a .y { background: var(--accent); } .mo-a .n { background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
+    .mo-fold > summary { cursor: pointer; } .mo-fold:not([open]) > summary { margin: 0; }
+    /* Days */
+    .mo-scroll { overflow-x: auto; } .mo-days { min-width: 560px; }
+    .mo-cols { display: grid; gap: 2px; align-items: end; height: 150px; border-bottom: 1px solid var(--border); }
+    .mo-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; } .mo-col i { display: block; background: var(--c); } .mo-col .perch { border-radius: 2px 2px 0 0; }
+    .mo-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
+    .mo-col.cut::before { content: ''; position: absolute; inset: 0 auto 0 -1px; border-left: 1px dashed var(--text-main); opacity: .7; }
+    .mo-x { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
+    .mo-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .74rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
+    .mo-notes { font-size: .78rem; color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
+    .mo-h { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .2rem .8rem; align-items: center; font-size: .78rem; padding: .25rem 0; font-variant-numeric: tabular-nums; } .mo-h > div { display: grid; grid-template-columns: minmax(0, 1fr) 3.2rem; gap: .15rem .5rem; align-items: center; } .mo-h .mo-track { margin: 0; }
+    .mo-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .mo-method summary { cursor: pointer; font-weight: 600; } .mo-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    @media (max-width: 760px) {
+      .mo-tiles { gap: .45rem; } .mo-tile { padding: .45rem .5rem; font-size: .72rem; } .mo-tile span { font-size: .76rem; }
+      .mo-engs { grid-template-columns: minmax(0, 1fr); } .mo-dl { grid-template-columns: 7.5rem minmax(0, 1fr); }
+      .mo-s { grid-template-columns: 38px minmax(0, 1fr); } .mo-s--h { display: none; } .mo-s > .mo-split, .mo-s > .mo-d, .mo-s > .mo-act { grid-column: 2; justify-content: flex-start; } .mo-s > .mo-act:empty { display: none; }
+      .mo-a { grid-template-columns: minmax(0, 1fr) 8.5rem; } .mo-a > :first-child { grid-column: 1 / -1; }
+    }
+  </style>
 </head>
-<body></body>
+<body>
+<div id="app" v-cloak>
+  <birdash-shell page="quality" :title="t('nav_models')">
+    <div class="gallery-tabs">
+      <a href="quality.html" class="gallery-tab"><bird-icon name="shield-check" :size="14"></bird-icon> {{t('quality_tab_quality')}}</a>
+      <a href="models.html" class="gallery-tab active"><bird-icon name="cpu" :size="14"></bird-icon> {{t('nav_models')}}</a>
+    </div>
+
+    <div v-if="failed" class="mo-card" data-testid="models-failed">{{t('ql_failed')}}</div>
+    <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+
+    <template v-else>
+      <!-- Headline: what the second detector brings, over days counted alike -->
+      <div class="mo-card" data-testid="models-headline">
+        <template v-if="C && data.engines.length > 1">
+          <div class="mo-big">{{t('mo_head', {p: fmtN(tot.perch), b: fmtN(tot.birdnet)})}}</div>
+          <div class="mo-sub">{{headSub}}</div>
+          <div v-if="C.days < SHORT" class="mo-sub mo-warn" data-testid="models-short">{{t('mo_short', {n: SHORT})}}</div>
+          <div class="mo-tiles">
+            <button v-for="k in KINDS" :key="k" type="button" class="mo-tile" :class="k" @click="show(k)" data-testid="models-tile" :data-kind="k"><b>{{fmtN(tot[k])}}</b><span>{{t('mo_kind_' + k)}}</span>{{tileSub(k)}}</button>
+          </div>
+        </template>
+        <template v-else-if="data.engines.length === 1"><div class="mo-big" data-testid="models-single">{{t('mo_single', {name: NAMES[data.engines[0].det]})}}</div><div class="mo-sub">{{t('mo_single_sub')}}</div></template>
+        <template v-else><div class="mo-big" data-testid="models-none">{{t('mo_none')}}</div><div class="mo-sub">{{t('mo_none_sub')}}</div></template>
+      </div>
+
+      <!-- The detectors in service -->
+      <div class="mo-engs">
+        <div v-for="e in data.engines" :key="e.name" class="mo-card" :class="e.det" data-testid="models-engine" :data-detector="e.det">
+          <div class="mo-eng-n"><i class="mo-dot"></i>{{NAMES[e.det]}}<small>{{(e.name.match(/v\d+(\.\d+)?/i) || [''])[0]}}</small></div>
+          <div class="mo-hint" style="margin:.2rem 0 0;">{{t('mo_role_' + e.det)}}</div>
+          <dl class="mo-dl">
+            <dt>{{t('mo_since')}}</dt><dd>{{e.since ? fmtDate(e.since) : '–'}}</dd>
+            <dt>{{t('mo_min')}}</dt><dd>{{e.min === null ? '–' : fmtP(e.min * 100)}}{{e.det === 'perch' && data.alone ? ' ' + t('mo_alone', {alone: fmtP(data.alone * 100)}) : ''}}</dd>
+            <dt>{{t('mo_right')}}</dt><dd>{{rightText(e)}}</dd>
+            <dt>{{t('mo_time')}}</dt><dd><template v-if="e.seconds">{{t('mo_time_v', {s: fmtS(e.seconds), rec: data.recording})}}<span class="mo-track"><i class="mo-fill" :style="{width: Math.min(100, e.seconds / data.recording * 100) + '%'}"></i></span></template><template v-else>–</template></dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="mo-card mo-row" data-testid="models-choice">
+        <span>{{t('cmp_period')}}</span>
+        <button v-for="p in PERIODS" :key="p" type="button" class="mo-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="models-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
+      </div>
+
+      <div :style="busy ? 'opacity:.5' : ''">
+      <!-- Species by species -->
+      <div v-if="C && data.engines.length > 1" class="mo-card" ref="speciesEl" data-testid="models-species">
+        <div class="mo-title">{{t('mo_sp')}}</div>
+        <div class="mo-row" style="margin-bottom:.6rem;">
+          <button v-for="k in ['all', ...KINDS]" :key="k" type="button" class="mo-chip" :class="{on: kind===k}" @click="kind = k; all = false" data-testid="models-kind" :data-kind="k">{{t('mo_kind_' + k)}} ({{fmtN(k === 'all' ? C.species.length : tot[k])}})</button>
+        </div>
+        <div class="mo-hint">{{t('mo_sp_hint', {th: fmtP(data.conf * 100)})}}{{C.names ? ' ' + t('mo_names', {at: when(C.names)}) : ''}}</div>
+        <div v-if="!list.length" class="mo-hint" style="margin:0;">{{t('ql_sp_empty')}}</div>
+        <div v-else class="mo-s mo-s--h"><span></span><span>{{t('species')}}</span><span>{{t('mo_col_days')}}</span><span>{{t('mo_col_n')}}</span><span></span></div>
+        <div v-for="s in list" :key="s.sci" class="mo-s" data-testid="models-row" :data-sci="s.sci" :data-kind="s.kind">
+          <div class="mo-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
+          <div class="mo-n"><a :href="'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci)">{{spName(s.com, s.sci)}}</a></div>
+          <span class="mo-split" :title="dayTip(s)"><i v-for="p in PARTS" :key="p[0]" :class="p[0]" :style="{width: s[p[1]] / C.days * 100 + '%'}"></i></span>
+          <span class="mo-d">BirdNET <b>{{fmtN(s.birdnet.n)}}</b> · Perch <b>{{fmtN(s.perch.n)}}</b></span>
+          <div class="mo-act">
+            <template v-if="s.kind !== 'both'">
+              <span v-for="g in tagsOf(s)" :key="g" class="mo-tag" :class="{ko: g === 'refuted'}" :data-tag="g" data-testid="models-tag" :title="t('mo_tag_' + g + '_tip')">{{t('mo_tag_' + g, {n: fmtN(s.checks.rejected)})}}</span>
+              <template v-if="s.best">
+                <button type="button" class="mo-ib" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="models-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+                <template v-if="!s.best.status">
+                  <button type="button" class="mo-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="models-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+                  <button type="button" class="mo-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="models-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+                </template>
+              </template>
+              <template v-if="s.done"><span class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span>
+                <button type="button" class="mo-ib" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="models-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button></template>
+            </template>
+          </div>
+        </div>
+        <button v-if="!all && picked.length > ROWS" type="button" class="mo-btn" style="margin-top:.7rem;" @click="all = true" data-testid="models-more">{{t('ql_sp_more', {n: fmtN(picked.length)})}}</button>
+        <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+        <div class="mo-legend"><span v-for="p in PARTS" :key="p[0]" :class="p[0]"><i class="mo-dot"></i>{{t('mo_leg_' + p[0])}}</span></div>
+      </div>
+
+      <!-- Each one checks the other -->
+      <div v-if="data.engines.length > 1" class="mo-card" data-testid="models-checks">
+        <div class="mo-title">{{t('mo_ck')}}</div>
+        <div v-if="!K || !(K.perchBoth + K.perchAlone + K.birdnetBoth + K.birdnetAlone)" class="mo-hint" style="margin:0;" data-testid="models-checks-none">{{t('mo_ck_none')}}</div>
+        <template v-else>
+          <div class="mo-hint">{{t('mo_ck_hint')}}</div>
+          <div v-for="r in checkRows" :key="r.id" class="mo-a" data-testid="models-check" :data-id="r.id"><span :style="r.sci ? '' : 'font-weight:600'">{{r.sci ? spName(r.com, r.sci) : t('mo_ck_' + r.id)}}<small v-if="r.since" style="display:block;font-weight:400;">{{t('ql_since', {date: fmtDate(r.since)})}}</small></span>
+            <span class="mo-split"><i class="y" :style="{width: share(r.y, r.y + r.n) + '%'}"></i><i class="n" :style="{width: share(r.n, r.y + r.n) + '%'}"></i></span>
+            <span>{{r.y + r.n ? fmtP(share(r.y, r.y + r.n)) : '–'}} <small v-if="r.y + r.n">{{t('mo_ck_n', {y: fmtN(r.y), n: fmtN(r.y + r.n)})}}</small></span></div>
+          <div class="mo-notes"><a href="quality.html">{{t('mo_ck_more')}}</a></div>
+        </template>
+      </div>
+
+      <!-- Day by day -->
+      <div class="mo-card" data-testid="models-days">
+        <div class="mo-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
+        <div class="mo-hint">{{t('mo_days_hint', {max: fmtN(dayMax)})}}</div>
+        <div class="mo-scroll" ref="daysEl"><div class="mo-days">
+          <div class="mo-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="mo-col" :class="{out: !d.days, cut: cutsIn(d)}" :title="colTip(d)"><i class="perch" :style="{height: barH(d.perch, d)}"></i><i class="birdnet" :style="{height: barH(d.birdnet, d)}"></i></div></div>
+          <div class="mo-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
+        </div></div>
+        <div class="mo-legend"><span class="birdnet"><i class="mo-dot"></i>BirdNET</span><span class="perch"><i class="mo-dot"></i>Perch</span><span>{{t('ql_days_rec')}}</span><span v-if="events.length">{{t('mo_days_cut')}}</span></div>
+        <div class="mo-notes"><div v-for="e in events" :key="e.id" data-testid="models-event"><b>{{e.when}}</b> {{e.text}}</div>
+          <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div></div>
+      </div>
+
+      <!-- How confidences spread -->
+      <details v-if="C && bands.length" class="mo-card mo-fold" data-testid="models-histogram">
+        <summary class="mo-title">{{t('mo_hist')}}</summary>
+        <div class="mo-hint">{{t('mo_hist_hint')}}</div>
+        <div v-for="b in bands" :key="b" class="mo-h"><span>{{b * 10}} – {{fmtP((b + 1) * 10)}}</span>
+          <div><template v-for="d in DETS" :key="d"><template v-if="C.histogram[d]"><span class="mo-track" :class="d"><i class="mo-fill" :style="{width: C.histogram[d][b] + '%'}"></i></span><span>{{fmtP(C.histogram[d][b])}}</span></template></template></div></div>
+        <div class="mo-legend"><span v-for="d in DETS" :key="d" :class="d"><i class="mo-dot"></i>{{NAMES[d]}}</span></div>
+      </details>
+      </div>
+
+      <details class="mo-card mo-method">
+        <summary>{{t('cmp_methodology')}}</summary>
+        <ul><li>{{t('mo_m_alike')}}</li><li>{{t('mo_m_days')}}</li><li>{{t('mo_m_tags')}}</li><li>{{t('mo_m_limits')}}</li></ul>
+      </details>
+    </template>
+  </birdash-shell>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, nextTick } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel } = BIRDASH;
+
+const PERIODS = ['30d', '90d', '1y', 'all'];
+const BACK = { '30d': 29, '90d': 89, '1y': 364 };
+const DETS = ['birdnet', 'perch'], KINDS = ['both', 'perch', 'birdnet'];
+const NAMES = { birdnet: 'BirdNET', perch: 'Perch' };
+const PARTS = [['both', 'daysBoth'], ['birdnet', 'daysBirdnet'], ['perch', 'daysPerch']];
+const REJECTED = 3;  // rejected at least that often, never confirmed: as on the Quality page
+const SHORT = 14;    // days counted alike under which the figures still move a lot
+const ROWS = window.matchMedia('(max-width: 760px)').matches ? 8 : 15;
+const SECONDS = ['merge_gap', 'pause', 'overlap'], SHARES = ['birdnet_confidence', 'perch_confidence', 'perch_min_margin', 'perch_standalone', 'birdnet_echo', 'pause_bypass'];
+// Changes told without values: what they mean is in the sentence.
+const PLAIN = ['perch_names', 'pause_shared', 'perch_range', 'rules'];
+
+const app = createApp({
+  setup() {
+    const { lang, t } = useI18n();
+    useTheme(); useNav('quality');
+    const { spName } = useSpeciesNames();
+    const speciesEl = ref(null), daysEl = ref(null);
+    const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
+    const period = ref('30d'), kind = ref('all'), all = ref(false);
+
+    const NB = '\u00a0';
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtS = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: 1 });
+    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + (lang.value === 'en' ? '%' : NB + '%');
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const share = (a, b) => (b ? a / b * 100 : 0);
+    const when = at => (at.slice(11, 16) === '00:00' ? fmtDate(at.slice(0, 10)) : t('mo_at', { date: fmtDate(at.slice(0, 10)), time: at.slice(11, 16) }));
+
+    // ── Loading ──────────────────────────────────────────────
+    let epoch = 0;
+    async function load() {
+      const my = ++epoch;
+      busy.value = true; failed.value = false; saveError.value = '';
+      const u = new URL(window.location.href);
+      u.search = ''; u.searchParams.set('range', period.value);
+      window.history.replaceState({}, '', u);
+      try {
+        const qs = new URLSearchParams();
+        if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/models/compare?${qs}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (my !== epoch) return;
+        data.value = j; all.value = false;
+        nextTick(() => { if (daysEl.value) daysEl.value.scrollLeft = daysEl.value.scrollWidth; });
+      } catch (e) {
+        if (my === epoch) { console.error('[models]', e); failed.value = true; }
+      } finally { if (my === epoch) busy.value = false; }
+    }
+    function setPeriod(p) { period.value = p; load(); }
+
+    // ── Species ──────────────────────────────────────────────
+    const C = computed(() => data.value.compare);
+    const of = k => C.value.species.filter(s => s.kind === k);
+    const tot = computed(() => Object.fromEntries(KINDS.map(k => [k, of(k).length])));
+    const picked = computed(() => (kind.value === 'all' ? C.value.species : of(kind.value)));
+    const list = computed(() => (all.value ? picked.value : picked.value.slice(0, ROWS)));
+    const refuted = s => s.checks.rejected >= REJECTED && !s.checks.confirmed;
+    const tagsOf = s => [s.checks.confirmed && 'confirmed', refuted(s) && 'refuted', s.once && 'once', s.below && 'below'].filter(Boolean);
+    const headSub = computed(() => {
+      const c = C.value, n = fmtN(c.days);
+      return c.cut ? t(one(c.days) ? 'mo_head_cut_one' : 'mo_head_cut', { at: when(c.at), n }) : t(one(c.days) ? 'mo_head_days_one' : 'mo_head_days', { n });
+    });
+    function tileSub(k) {
+      if (k === 'both') return t('mo_tile_both');
+      const l = of(k).filter(s => s.days >= 2), again = l.length, ko = l.filter(refuted).length;
+      return t(one(again) ? 'mo_tile_again_one' : 'mo_tile_again', { n: fmtN(again) }) + (ko ? ' ' + t(one(ko) ? 'mo_tile_ko_one' : 'mo_tile_ko', { n: fmtN(ko) }) : '');
+    }
+    function show(k) { kind.value = k; all.value = false; nextTick(() => speciesEl.value && speciesEl.value.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+    const dayTip = s => PARTS.filter(p => s[p[1]]).map(p => `${t('mo_leg_' + p[0])}${NB}: ${fmtN(s[p[1]])}`).join(' · ');
+
+    // ── Listen, confirm, reject ──────────────────────────────
+    function listen(s) {
+      const x = s.best;
+      BIRDASH.openSpectroModal({ fileName: x.file, speciesName: spName(s.com, s.sci), sciName: s.sci, confidence: x.conf, date: x.date, time: x.time });
+    }
+    async function save(s, x, status) {
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(),
+        body: JSON.stringify({ detections: [{ date: x.date, time: x.time, sci_name: s.sci }], status }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+    }
+    async function run(s, f) {
+      s.busy = true; saveError.value = '';
+      try { await f(); } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+      s.busy = false;
+    }
+    const validate = (s, status) => run(s, async () => {
+      const x = s.best;
+      await save(s, x, status);
+      s.checks[status]++;
+      s.done = { ...x, status };
+      if (status === 'confirmed') { x.status = status; return; }
+      // Rejected: the best clip of another moment takes its place.
+      const qs = new URLSearchParams({ sci: s.sci, conf: data.value.conf, from: C.value.at.slice(0, 10), avoid: `${x.date}T${x.time}` });
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/groups/clip?${qs}`);
+      s.best = r.ok ? (await r.json()).best : null;
+    });
+    const undo = s => run(s, async () => {
+      const x = s.done;
+      await save(s, x, 'unreviewed');
+      s.checks[x.status]--;
+      s.done = null; s.best = { ...x, status: '' };
+    });
+
+    // ── Detectors ────────────────────────────────────────────
+    const monthYear = d => { const m = t('months_short')[+d.slice(5, 7) - 1]; return (['fr', 'nl'].includes(lang.value) ? m.toLowerCase() : m) + ' ' + d.slice(0, 4); };
+    function rightText(e) {
+      const r = e.right;
+      if (!r) return t('mo_right_none');
+      return t(r.few ? 'mo_right_few' : 'mo_right_v', { p: fmtP(r.p), lo: fmtP(r.lo), hi: fmtP(r.hi), n: fmtN(r.n), th: fmtP(data.value.conf * 100), when: monthYear(r.to) });
+    }
+
+    // ── Each one checks the other ────────────────────────────
+    const K = computed(() => data.value.checks);
+    const checkRows = computed(() => {
+      const k = K.value, from = data.value.from, late = d => (d && d > from ? d : '');
+      return [{ id: 'perch', y: k.perchBoth, n: k.perchAlone, since: late(k.sincePerch) }, { id: 'birdnet', y: k.birdnetBoth, n: k.birdnetAlone, since: late(k.sinceBirdnet) },
+        ...k.species.slice(0, 10).map(s => ({ id: s.sci, sci: s.sci, com: s.com, y: s.birdnetBoth, n: s.birdnetAlone }))];
+    });
+
+    // ── Days, and what changed ───────────────────────────────
+    const perDay = (n, d) => (d.days ? n / d.days : 0);
+    const dayMax = computed(() => Math.max(1, ...data.value.days.list.map(d => Math.round(perDay(d.birdnet + d.perch, d)))));
+    const cols = computed(() => ({ gridTemplateColumns: `repeat(${data.value.days.list.length}, minmax(0, 1fr))` }));
+    const barH = (n, d) => (perDay(n, d) / dayMax.value * 100).toFixed(1) + '%';
+    function colTip(d) {
+      const w = d.from === d.to ? fmtDate(d.from) : fmtDate(d.from) + ' – ' + fmtDate(d.to);
+      return d.days ? `${w} · BirdNET ${fmtN(Math.round(perDay(d.birdnet, d)))} · Perch ${fmtN(Math.round(perDay(d.perch, d)))}` : `${w} · ${t('ph_legend_na')}`;
+    }
+    function value(k, v) {
+      if (v === null || v === undefined) return t('mo_v_none');
+      if (k === 'primary' || k === 'secondary') return shortModel(v);
+      if (SHARES.includes(k)) return Number(v * 100).toLocaleString(lang.value, { maximumFractionDigits: 1 }) + (lang.value === 'en' ? '%' : NB + '%');
+      if (SECONDS.includes(k)) return fmtS(v) + NB + 's';
+      return typeof v === 'number' ? v.toLocaleString(lang.value) : String(v);
+    }
+    const label = k => { const s = t('mo_k_' + k); return s === 'mo_k_' + k ? k : s; };
+    const changeText = c => (PLAIN.includes(c.key) || !('from' in c) ? label(c.key) : t('mo_change', { name: label(c.key), from: value(c.key, c.from), to: value(c.key, c.to) }));
+    const kindOf = k => t('st_kind_' + k.replace('+', '_'));
+    const events = computed(() => [
+      ...data.value.changes.map(c => ({ id: 'd' + c.date, day: c.date, at: c.date, when: fmtDate(c.date), text: t('mo_change_det', { from: kindOf(c.from), to: kindOf(c.to) }) })),
+      ...data.value.settings.map(s => ({ id: s.at, day: s.at.slice(0, 10), at: s.at, when: when(s.at), text: s.changes.map(changeText).join(' ') })),
+    ].sort((a, b) => (a.at < b.at ? -1 : 1)));
+    const cutsIn = d => events.value.some(e => e.day >= d.from && e.day <= d.to);
+
+    // ── Confidences: from the lowest band one of them keeps ──
+    const bands = computed(() => { const h = Object.values(C.value.histogram); if (!h.length) return []; const lo = Math.min(...h.map(x => x.findIndex(n => n > 0)).filter(i => i >= 0)); return Array.from({ length: 10 - lo }, (_, i) => i + lo); });
+
+    onMounted(() => {
+      const r = new URL(window.location.href).searchParams.get('range');
+      if (PERIODS.includes(r)) period.value = r;
+      load();
+    });
+
+    return {
+      t, PERIODS, DETS, KINDS, NAMES, PARTS, SHORT, ROWS, speciesEl, daysEl, data, failed, busy, saveError, period, kind, all,
+      fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
+      C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
+      K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,
+    };
+  }
+});
+BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
+</script>
+</body>
 </html>

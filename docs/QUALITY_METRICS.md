@@ -59,6 +59,20 @@ disagreement). It shows:
 - **Counters**: each one with the day it starts, never as if it covered the
   whole period.
 
+### Since 1.105.0
+
+- **Settings journal** (`engine_settings`): the engine writes the settings that
+  decide the counts when it starts and each time one changes (`Kind` = `start`
+  the first time, then `change`; `Changed` names them, `Settings` holds them
+  all). The Models page compares the detectors since the last change that
+  favours one of them (`server/lib/models-compare.js`, `SAME_FOR_BOTH` lists
+  those that do not). A change in how the engine counts raises
+  `COUNTING_RULES` in `engine/engine.py`.
+- **The other way of the agreement** (`quality_agreement`): for each BirdNET row,
+  Perch's best score for that species in the windows of the same moment.
+  `bn_heard` at Perch's own threshold, `bn_faint` from 0.15, `bn_alone` below.
+  Species Perch has no name for are not counted. No decision depends on it.
+
 ## Phase B definitions (engine instrumentation, NOT YET WIRED)
 
 The pre-filter card is the obvious gap in Phase A — it shows

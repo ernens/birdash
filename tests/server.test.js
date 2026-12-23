@@ -283,21 +283,6 @@ describe('POST /api/bulk-validate', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════
-// NEW TESTS — Model comparison
-// ══════════════════════════════════════════════════════════════════════════
-
-describe('GET /api/model-comparison', () => {
-  it('returns model comparison data', async () => {
-    const res = await request('/api/model-comparison?days=7');
-    assert.equal(res.status, 200);
-    assert.ok(Array.isArray(res.json.models));
-    assert.ok(res.json.stats);
-    assert.ok(res.json.unique);
-    assert.ok(Array.isArray(res.json.daily));
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════
 // NEW TESTS — Analysis status
 // ══════════════════════════════════════════════════════════════════════════
 
@@ -1161,27 +1146,6 @@ describe('GET /api/timeline — Edge cases', () => {
     }
     if (res.json.navigation?.nextDate) {
       assert.match(res.json.navigation.nextDate, /^\d{4}-\d{2}-\d{2}$/);
-    }
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════
-// EXPANDED TESTS — Model comparison edge cases
-// ══════════════════════════════════════════════════════════════════════════
-
-describe('GET /api/model-comparison — Edge cases', () => {
-  it('handles different day ranges', async () => {
-    for (const days of [1, 7, 30]) {
-      const res = await request(`/api/model-comparison?days=${days}`);
-      assert.equal(res.status, 200);
-      assert.ok(Array.isArray(res.json.models));
-    }
-  });
-
-  it('daily breakdown dates are valid', async () => {
-    const res = await request('/api/model-comparison?days=7');
-    for (const d of res.json.daily) {
-      assert.match(d.Date, /^\d{4}-\d{2}-\d{2}$/);
     }
   });
 });

@@ -3,6 +3,7 @@
 Extracted from engine.py during the refactor; behavior unchanged.
 """
 
+import json
 import logging
 import os
 import sqlite3
@@ -148,9 +149,47 @@ def init_db(db_path):
             PRIMARY KEY (Date, Sci_Name)
         )
     """)
+    # The other way round (1.105.0): what Perch said of each BirdNET detection.
+    have = {r[1] for r in conn.execute("PRAGMA table_info(quality_agreement)")}
+    for col in ("bn_heard", "bn_faint", "bn_alone"):
+        if col not in have:
+            conn.execute(f"ALTER TABLE quality_agreement ADD COLUMN {col} INTEGER DEFAULT 0")
+
+    # The settings that decide what is counted, each time they change.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS engine_settings (
+            At       TEXT PRIMARY KEY,
+            Kind     TEXT NOT NULL,
+            Changed  TEXT NOT NULL DEFAULT '[]',
+            Settings TEXT NOT NULL DEFAULT '{}'
+        )
+    """)
 
     conn.commit()
     return conn
+
+
+def note_engine_settings(conn, at, settings):
+    """Write the settings down when they differ from the last ones noted.
+
+    `at` is local time, like the detections. The first row ever is 'start':
+    nothing is known of what came before. Returns the names of what changed,
+    None when nothing did.
+    """
+    last = conn.execute(
+        "SELECT Settings FROM engine_settings ORDER BY At DESC LIMIT 1").fetchone()
+    if last is None:
+        kind, changed = "start", []
+    else:
+        before = json.loads(last[0])
+        changed = sorted(k for k in {*before, *settings} if before.get(k) != settings.get(k))
+        if not changed:
+            return None
+        kind = "change"
+    conn.execute("INSERT OR REPLACE INTO engine_settings (At, Kind, Changed, Settings) VALUES (?, ?, ?, ?)",
+                 (at, kind, json.dumps(changed), json.dumps(settings, sort_keys=True)))
+    conn.commit()
+    return changed
 
 
 def upsert_quality_events(conn, date, hour, counters):
@@ -185,7 +224,8 @@ def upsert_quality_events(conn, date, hour, counters):
     conn.commit()
 
 
-AGREEMENT_KEYS = ("confirmed", "unconfirmed", "sure_heard", "sure_alone")
+AGREEMENT_KEYS = ("confirmed", "unconfirmed", "sure_heard", "sure_alone",
+                  "bn_heard", "bn_faint", "bn_alone")
 
 
 def upsert_quality_agreement(conn, date, counters):
@@ -197,7 +237,7 @@ def upsert_quality_agreement(conn, date, counters):
     cols = ", ".join(AGREEMENT_KEYS)
     update_clause = ", ".join(f"{k} = {k} + excluded.{k}" for k in AGREEMENT_KEYS)
     conn.executemany(
-        f"INSERT INTO quality_agreement (Date, Sci_Name, {cols}) VALUES (?, ?, ?, ?, ?, ?) "
+        f"INSERT INTO quality_agreement (Date, Sci_Name, {cols}) VALUES ({', '.join('?' * (2 + len(AGREEMENT_KEYS)))}) "
         f"ON CONFLICT (Date, Sci_Name) DO UPDATE SET {update_clause}",
         [(date, sci, *[v[k] for k in AGREEMENT_KEYS]) for sci, v in rows.items()]
     )

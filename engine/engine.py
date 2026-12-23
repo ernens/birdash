@@ -99,7 +99,7 @@ from models import (
     MDataModel, BirdNETv1Model, BirdNETModel, PerchModel,
     get_model,
 )
-from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement
+from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement, note_engine_settings
 from birdweather import upload_to_birdweather
 from clips import extract_clip
 from bbox import compute_and_write_bbox
@@ -115,6 +115,13 @@ BIRDNET_CONF = os.environ.get("BIRDNET_CONF", "/etc/birdnet/birdnet.conf")
 DEFAULT_MERGE_GAP_S = 15.0
 DEFAULT_THROTTLE_COOLDOWN_S = 300
 DEFAULT_THROTTLE_BYPASS = 0.995
+# Perch scores share one total between all its species: 0.15 for one of them
+# in a window already means it was among the few it hesitated between.
+PERCH_FAINT = 0.15
+# How detections are counted, beyond the settings. Raise it when a change in
+# this file makes one model keep more or fewer of them than before: the
+# dashboard then stops comparing the days before with the days after.
+COUNTING_RULES = 1
 
 
 def birdnet_week(date):
@@ -495,7 +502,7 @@ class BirdEngine:
 
     def _analyze_with_model(self, model, file_path, file_date, week, tag,
                             raw_sig=None, raw_sr=None, source=None,
-                            echo_threshold=None, primary_dets=None):
+                            echo_threshold=None, primary_dets=None, birdnet_rows=None):
         """Run inference on a file with a given model. Returns list of detections.
 
         If raw_sig/raw_sr are provided, skip file read and resample from those.
@@ -517,6 +524,10 @@ class BirdEngine:
             overlap + echo confidence — and dropped silently if no echo
             is found. Never reuse this across files: it MUST come from
             the queue item to guarantee per-file isolation.
+
+        birdnet_rows: on a Perch run, the detections BirdNET wrote for this
+        WAV. What Perch said at the same moment is counted (_check_birdnet);
+        nothing else depends on it.
         """
         lat = self.config["station"]["latitude"]
         lon = self.config["station"]["longitude"]
@@ -572,6 +583,7 @@ class BirdEngine:
         dc_echo_thresh = float(self.config["detection"].get("birdnet_echo_confidence", 0.15))
 
         pred_start = 0.0
+        perch_said = {}   # index in birdnet_rows -> Perch's best score for that species
         epoch0 = file_date.timestamp()
         t_infer = time.time()
         for chunk in chunks:
@@ -580,6 +592,8 @@ class BirdEngine:
                 pred_start = pred_end - overlap
                 continue
             predictions = model.predict(chunk)
+            if is_perch and birdnet_rows:
+                self._listen_again(birdnet_rows, perch_said, predictions, pred_start, pred_end)
 
             for rank, (sci_name, confidence) in enumerate(predictions[:10]):
                 if confidence < inference_min_conf:
@@ -666,6 +680,8 @@ class BirdEngine:
             pred_start = pred_end - overlap
 
         self._infer[model.name] = (round(time.time() - t_infer, 2), len(chunks))
+        if is_perch and birdnet_rows:
+            self._check_birdnet(model, birdnet_rows, perch_said, min_conf)
 
         # One row per song bout, then the per-species cooldown.
         events, absorbed = merge_consecutive(candidates, self._merge_gap())
@@ -782,6 +798,34 @@ class BirdEngine:
         self._agreement_note(sci, "unconfirmed")
         return "rejected"
 
+    @staticmethod
+    def _listen_again(birdnet_rows, said, predictions, start, stop):
+        """Keep Perch's best score, in this window, for the species BirdNET
+        reported at that moment. `predictions` comes sorted."""
+        near = [i for i, d in enumerate(birdnet_rows) if start < d["_stop"] and d["_start"] < stop]
+        if not near:
+            return
+        for i in near:
+            said.setdefault(i, 0.0)
+        for sci, conf in predictions:
+            if conf < PERCH_FAINT:
+                break
+            for i in near:
+                if birdnet_rows[i]["sci_name"] == sci:
+                    said[i] = max(said[i], conf)
+
+    def _check_birdnet(self, model, birdnet_rows, said, perch_min):
+        """Count, for each BirdNET detection, whether Perch heard the species
+        too: 'bn_heard' at the score Perch needs, 'bn_faint' below it,
+        'bn_alone' not at all. No decision depends on it. A species Perch has
+        no name for, or a window it did not analyse, is not counted."""
+        for i, d in enumerate(birdnet_rows):
+            if i not in said or not model.knows(d["sci_name"]):
+                continue
+            s = said[i]
+            self._agreement_note(d["sci_name"], "bn_heard" if s >= perch_min
+                                 else "bn_faint" if s >= PERCH_FAINT else "bn_alone")
+
     def _secondary_worker(self):
         """Background thread that processes files with the secondary model."""
         while True:
@@ -802,6 +846,8 @@ class BirdEngine:
             else:
                 file_path, file_date, week, raw_sig, raw_sr, source, primary_dets = item
             basename = os.path.basename(file_path)
+            birdnet_rows = [d for d in primary_dets or []
+                            if not d.get("_echo_only") and str(d.get("model", "")).startswith("BirdNET")]
             # Only honor primary_dets when dual-confirm is active for this
             # boot — protects against stale config or topology mismatch.
             if not self._dual_confirm_active():
@@ -816,7 +862,7 @@ class BirdEngine:
                     model, file_path, file_date, week,
                     model.name,
                     raw_sig=raw_sig, raw_sr=raw_sr, source=source,
-                    primary_dets=primary_dets)
+                    primary_dets=primary_dets, birdnet_rows=birdnet_rows)
                 elapsed = time.time() - t0
                 self._seconds[model.name] = round(elapsed, 1)
                 log.info("[%s] %s: %d detections in %.1fs",
@@ -1081,8 +1127,9 @@ class BirdEngine:
         """Count what BirdNET said of one Perch window, per species.
 
         outcome: 'confirmed' / 'unconfirmed' below the standalone threshold,
-        'sure_heard' / 'sure_alone' above it. Never raises: a counter must
-        not cost a detection.
+        'sure_heard' / 'sure_alone' above it. The 'bn_*' outcomes count the
+        other way round (_check_birdnet). Never raises: a counter must not
+        cost a detection.
         """
         try:
             with self._quality_lock:
@@ -1479,6 +1526,50 @@ class BirdEngine:
             self._settings_error = str(e)
         self._conf_mtime = mtime     # even on error: retried every 5 min, not every 3 s
         self._write_status()
+        self._note_settings()
+
+    def _settings_snapshot(self):
+        """What decides which detections are kept, as it is applied now."""
+        det, conf = self.config["detection"], self._read_birdnet_conf()
+
+        def num(value, default):
+            try:
+                return round(float(value), 4)
+            except (TypeError, ValueError):
+                return float(default)
+        dual, second = self._dual_confirm_active(), self.secondary_model
+        models = [m for m in (self.primary_model, second) if m]
+        perch = next((m for m in models if isinstance(m, PerchModel)), None)
+        pause = conf.get("NOISY_THROTTLE_ENABLED", "0") == "1"
+        return {
+            "primary": self.primary_model.name,
+            "secondary": second.name if second else None,
+            "birdnet_confidence": num(det.get("birdnet_confidence", det.get("confidence")), 0.65),
+            "perch_confidence": num(det.get("perch_confidence"), 0.15) if perch else None,
+            "perch_min_margin": num(det.get("perch_min_margin"), 0.05) if perch else None,
+            "perch_names": bool(getattr(perch, "renamed", None)) if perch else None,
+            "perch_standalone": num(det.get("perch_standalone_confidence"), 0.85) if dual else None,
+            "birdnet_echo": num(det.get("birdnet_echo_confidence"), 0.15) if dual else None,
+            "sensitivity": num(det.get("sensitivity"), 1.0),
+            "overlap": num(det.get("overlap"), 0.5),
+            "sf_thresh": num(det.get("sf_thresh"), 0.03),
+            "merge_gap": num(self._merge_gap(), DEFAULT_MERGE_GAP_S),
+            "pause": num(conf.get("THROTTLE_COOLDOWN_SECONDS"), DEFAULT_THROTTLE_COOLDOWN_S) if pause else 0,
+            "pause_bypass": num(conf.get("THROTTLE_BYPASS_CONFIDENCE"), DEFAULT_THROTTLE_BYPASS) if pause else None,
+            "rules": COUNTING_RULES,
+        }
+
+    def _note_settings(self):
+        """Date the settings that decide the counts, when they change: the
+        dashboard compares the two models only over days counted alike."""
+        try:
+            now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            with self._db_lock:
+                changed = note_engine_settings(self.db, now, self._settings_snapshot())
+            if changed:
+                log.info("Settings noted, changed: %s", ", ".join(changed))
+        except Exception as e:
+            log.warning("[settings] not noted: %s", e)
 
     def _start_secondary(self):
         """Start the second model's worker, unless it is already running."""
@@ -1635,6 +1726,7 @@ class BirdEngine:
         if self.secondary_model:
             self._start_secondary()
             log.info("Secondary model worker started")
+        self._note_settings()
 
         # Start the watcher BEFORE the initial scan. The old order (scan
         # then start) had a fatal race: any WAV created during the scan

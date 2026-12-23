@@ -42,6 +42,38 @@ def load_labels(model_name, models_dir):
     return labels
 
 
+def birdnet_names(perch_labels, birdnet_labels, synonyms):
+    """{Perch name: BirdNET name} for the species the two name differently.
+
+    Perch follows eBird (the Jackdaw is Coloeus monedula), BirdNET an older
+    list (Corvus monedula). The geographic filter, BirdNET's echo and the
+    database only know the BirdNET name: under its own one, a Perch detection
+    was always dropped. `synonyms` is BirdNET -> eBird. Left alone: a name
+    both know, and one eBird name standing for several BirdNET ones.
+    """
+    perch, birdnet = set(perch_labels), set(birdnet_labels)
+    out, several = {}, set()
+    for bn, ebird in synonyms.items():
+        if bn in perch or bn not in birdnet or ebird not in perch or ebird in birdnet:
+            continue
+        if ebird in out:
+            several.add(ebird)
+        out[ebird] = bn
+    return {k: v for k, v in out.items() if k not in several}
+
+
+def load_synonyms():
+    """BirdNET -> eBird names (config/taxonomy-synonyms.json), {} without it."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config",
+                        "taxonomy-synonyms.json")
+    try:
+        with open(path) as f:
+            return json.load(f).get("synonyms", {})
+    except (OSError, ValueError) as e:
+        log.warning("Species synonyms not available: %s", e)
+        return {}
+
+
 def load_language(lang, models_dir):
     """Load localized species names."""
     path = os.path.join(models_dir, "l18n", f"labels_{lang}.json")
@@ -276,10 +308,25 @@ class PerchModel:
         mdata_path = os.path.join(models_dir, f"{mdata_name}.tflite")
         if os.path.exists(mdata_path):
             self.mdata = MDataModel(mdata_path, sf_thresh)
-            self._birdnet_labels = load_labels("BirdNET_GLOBAL_6K_V2.4_Model_FP16", models_dir)
         else:
             self.mdata = None
+        try:
+            self._birdnet_labels = load_labels("BirdNET_GLOBAL_6K_V2.4_Model_FP16", models_dir)
+        except OSError:
             self._birdnet_labels = None
+
+        # Same bird, same name as BirdNET (see birdnet_names).
+        self.renamed = birdnet_names(self._bird_labels, self._birdnet_labels or [], load_synonyms())
+        if self.renamed:
+            self._bird_labels = [self.renamed.get(label, label) for label in self._bird_labels]
+            if self._bird_indices is None:
+                self.labels = self._bird_labels
+            log.info("Perch: %d species given their BirdNET name", len(self.renamed))
+        self._known = frozenset(self._bird_labels)
+
+    def knows(self, sci_name):
+        """Whether Perch can name this species at all."""
+        return sci_name in self._known
 
     def predict(self, chunk):
         self.interpreter.set_tensor(self._input_idx, chunk[np.newaxis, :].astype(np.float32))

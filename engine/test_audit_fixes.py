@@ -163,6 +163,73 @@ class ThrottleAndDualConfirm(unittest.TestCase):
         self.assertEqual(got[MERLE], (1, 0, 0, 0))
         self.assertEqual(got[PIE], (0, 0, 0, 1))
 
+    def test_birdnet_is_checked_by_perch(self):
+        """Each BirdNET row, never its echoes; decisions unchanged."""
+        e = make_engine()
+        perch = FakePerch([[(MERLE, .3), (PIE, .2)]])
+        perch.knows = lambda sci: sci != "Corvus monedula"
+        base = [{"sci_name": s, "_start": a, "_stop": a + 3} for s, a in
+                ((MERLE, 0.0), (PIE, 0.0), ("Strix aluco", 0.0), ("Corvus monedula", 0.0), (MERLE, 90.0))]
+        run(e, perch, seconds=5, primary_dets=[], birdnet_rows=base)
+        self.assertEqual(rows(e), [], "0.3 without an echo is still refused")
+        e._quality_flush()
+        got = {r[0]: r[1:] for r in e.db.execute("SELECT Sci_Name, bn_heard, bn_faint, bn_alone FROM quality_agreement")}
+        self.assertEqual(got[MERLE], (1, 0, 0), "the one at 90 s was not analysed by Perch")
+        self.assertEqual(got[PIE], (0, 1, 0))
+        self.assertEqual(got["Strix aluco"], (0, 0, 1))
+        self.assertNotIn("Corvus monedula", got, "Perch has no name for it: it cannot disagree")
+
+
+class SettingsJournal(unittest.TestCase):
+    def test_written_once_then_on_change(self):
+        import json
+        e = make_engine(THROTTLE)
+        stamp = iter(f"2026-12-23 10:00:0{i}" for i in range(9))
+        def note():
+            return E.note_engine_settings(e.db, next(stamp), e._settings_snapshot())
+        self.assertEqual(note(), [])
+        self.assertIsNone(note(), "nothing changed, nothing written")
+        e.config["detection"]["birdnet_confidence"] = .7
+        self.assertEqual(note(), ["birdnet_confidence"])
+        got = e.db.execute("SELECT Kind, Changed, Settings FROM engine_settings ORDER BY At").fetchall()
+        self.assertEqual([g[0] for g in got], ["start", "change"])
+        self.assertEqual(json.loads(got[1][2])["birdnet_confidence"], .7)
+
+    def test_second_model_and_its_rules(self):
+        e = make_engine()
+        self.assertIsNone(e._settings_snapshot()["perch_confidence"])
+        e.secondary_model = FakePerch([[]])
+        e.config["detection"]["dual_confirm_enabled"] = 1
+        s = e._settings_snapshot()
+        self.assertEqual((s["secondary"], s["perch_confidence"], s["perch_standalone"]), ("perch_v2_fp16", .25, .85))
+
+    def test_an_older_table_gets_the_new_counters(self):
+        import sqlite3
+        p = os.path.join(tempfile.mkdtemp(), "birds.db")
+        E.init_db(p).close()
+        db = sqlite3.connect(p)
+        db.execute("DROP TABLE quality_agreement")
+        db.execute("CREATE TABLE quality_agreement (Date TEXT, Sci_Name TEXT, confirmed INTEGER DEFAULT 0, unconfirmed INTEGER "
+                   "DEFAULT 0, sure_heard INTEGER DEFAULT 0, sure_alone INTEGER DEFAULT 0, PRIMARY KEY (Date, Sci_Name))")
+        db.execute("INSERT INTO quality_agreement VALUES ('2026-12-23', 'Turdus merula', 3, 1, 0, 0)")
+        db.commit(); db.close()
+        db = E.init_db(p)
+        self.assertEqual(db.execute("SELECT confirmed, bn_heard FROM quality_agreement").fetchone(), (3, 0))
+
+
+class PerchNames(unittest.TestCase):
+    SYN = {"Corvus monedula": "Coloeus monedula", "Acanthis cabaret": "Acanthis flammea",
+           "Acanthis hornemanni": "Acanthis flammea", "Turdus merula": "Turdus merulus"}
+
+    def test_same_bird_same_name(self):
+        perch = ["Coloeus monedula", "Acanthis flammea", "Turdus merula", "Turdus merulus", "Pica pica"]
+        birdnet = ["Corvus monedula", "Acanthis cabaret", "Acanthis hornemanni", "Turdus merula", "Pica pica"]
+        self.assertEqual(M.birdnet_names(perch, birdnet, self.SYN), {"Coloeus monedula": "Corvus monedula"},
+                         "one name for two birds, or a name both know: left alone")
+
+    def test_the_file_is_found(self):
+        self.assertEqual(M.load_synonyms()["Corvus monedula"], "Coloeus monedula")
+
 
 class Calendar(unittest.TestCase):
     def test_four_weeks_per_month(self):

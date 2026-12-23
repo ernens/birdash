@@ -5,6 +5,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
+  <script>if (new URLSearchParams(location.search).get('tab') === 'models') location.replace('models.html');</script>
   <title>BirdStation — Statistiques</title>
   <meta property="og:title" content="BirdStation — Statistics">
   <meta property="og:description" content="Bird detection dashboard">
@@ -79,28 +80,15 @@
 </head>
 <body>
 <div id="app" v-cloak>
-  <birdash-shell page="stats" :title="tab==='stats' ? t('nav_stats') : t('nav_models')">
+  <birdash-shell page="stats" :title="t('nav_stats')">
 
-    <!-- Tab switcher -->
-    <!-- Trends tabs, or Quality & models tabs when showing the models view -->
-    <template v-if="tab==='models'">
-    <div class="gallery-tabs">
-      <a href="quality.html" class="gallery-tab"><bird-icon name="shield-check" :size="14"></bird-icon> {{t('quality_tab_quality')}}</a>
-      <a href="stats.html?tab=models" class="gallery-tab active"><bird-icon name="cpu" :size="14"></bird-icon> {{t('nav_models')}}</a>
-    </div>
-    </template>
-    <template v-else>
     <div class="gallery-tabs">
       <a href="stats.html" class="gallery-tab active"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
       <a href="biodiversity.html" class="gallery-tab"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
       <a href="comparison.html" class="gallery-tab"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
     </div>
-    </template>
 
-    <!-- ═══════════════════════════════════════════════════════════
-         TAB 1: STATISTIQUES
-         ═══════════════════════════════════════════════════════════ -->
-    <div v-show="tab==='stats'">
+    <div>
       <div class="det-layout filters-open">
         <div class="filter-panel">
           <div>
@@ -343,118 +331,6 @@
       </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════
-         TAB 2: MODELES
-         ═══════════════════════════════════════════════════════════ -->
-    <div v-show="tab==='models'">
-      <div style="display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;flex-wrap:wrap;">
-        <filter-period
-          :period="mfp.period.value" :quick-buttons="mfp.quickButtons.value"
-          :date-from="mfp.dateFrom.value" :date-to="mfp.dateTo.value"
-          @set-period="mfp.setPeriod" @set-custom-range="mfp.setCustomRange">
-        </filter-period>
-      </div>
-
-      <div v-if="mLoading" style="padding:1rem;">
-        <div class="skeleton-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:1.2rem;">
-          <div class="skeleton skeleton-kpi" style="height:5rem;" v-for="i in 4" :key="i"></div>
-        </div>
-        <div class="skeleton skeleton-chart" style="height:200px;"></div>
-      </div>
-
-      <template v-else-if="mData">
-        <div class="cmp-grid" style="margin-bottom:1.2rem;">
-          <div v-for="(m, i) in mData.models" :key="m" class="card cmp-stat">
-            <div class="big" :class="'model-color-'+(i+1)">{{ mData.stats[m]?.total || 0 }}</div>
-            <div class="label">{{t('models_detections')}}</div>
-            <div style="font-weight:600;margin-top:.3rem;">{{ modelLabel(m) }}</div>
-            <div style="font-size:.78rem;opacity:.7;margin-top:.2rem;">
-              {{ mData.stats[m]?.species || 0 }} {{t('models_species')}} | {{t('models_avg_conf')}} {{ ((mData.stats[m]?.avg_conf || 0) * 100).toFixed(0) }}%
-            </div>
-            <div style="font-size:.65rem;opacity:.45;margin-top:.15rem;" v-if="mData.models.length > 1">
-              {{t('models_conf_caveat')}}
-            </div>
-          </div>
-        </div>
-
-        <div class="card" style="margin-bottom:1.2rem;">
-          <div class="section-title">{{t('models_daily')}}</div>
-          <div class="chart-wrap" style="height:180px;"><canvas ref="mDailyChart"></canvas></div>
-        </div>
-
-        <div class="card" style="margin-bottom:1.2rem;" v-if="mData.histogram && Object.keys(mData.histogram).length">
-          <div class="section-title">{{t('confidence_distrib')}}</div>
-          <div class="card-hint">{{t('st_hist_hint')}}</div>
-          <div class="chart-wrap" style="height:200px;"><canvas ref="mHistChart"></canvas></div>
-        </div>
-
-        <div class="cmp-grid" style="margin-bottom:1.2rem;">
-          <div v-for="(m, i) in mData.models" :key="'u'+m" class="card">
-            <div class="section-title">
-              <span :class="'pill pill-'+(i+1)">{{ modelLabel(m) }}</span>
-              — {{t('models_exclusive')}} ({{ (mData.unique[m] || []).length }})
-            </div>
-            <div v-if="!mData.unique[m]?.length" style="font-size:.82rem;opacity:.5;padding:.5rem;">{{t('models_none')}}</div>
-            <div v-else class="cmp-list">
-              <div class="cmp-row cmp-row--head cmp-row--3col">
-                <span>{{t('species')}}</span>
-                <span class="cmp-num">N</span>
-                <span class="cmp-num">Conf.</span>
-              </div>
-              <div v-for="s in mData.unique[m]" :key="s.Sci_Name" class="cmp-row cmp-row--3col">
-                <a class="cmp-species" :href="'species.html?species='+encodeURIComponent(s.Com_Name)">
-                  <bird-img class="cmp-species-img" :src="'api/photo?sci='+encodeURIComponent(s.Sci_Name)" :alt="s.Com_Name"></bird-img>
-                  <div class="cmp-species-text">
-                    <div class="cmp-species-name">{{ spName(s.Com_Name, s.Sci_Name) }}</div>
-                    <div class="cmp-species-sci">{{ s.Sci_Name }}</div>
-                  </div>
-                </a>
-                <span class="cmp-num">{{ s.n }}</span>
-                <span class="cmp-conf-cell">
-                  <span class="cmp-conf-pct">{{ (s.avg_conf * 100).toFixed(0) }}%</span>
-                  <span class="cmp-conf-track"><span class="cmp-conf-fill" :style="{width:(s.avg_conf*100)+'%'}"></span></span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="mData.overlap?.length" class="card">
-          <div class="section-title">{{t('models_overlap')}}</div>
-          <div class="cmp-list">
-            <div class="cmp-row cmp-row--head cmp-row--4col">
-              <span>{{t('species')}}</span>
-              <span class="cmp-num"><span class="pill pill-1">{{ modelLabel(mData.models[0]) }}</span></span>
-              <span class="cmp-num"><span class="pill pill-2">{{ modelLabel(mData.models[1]) }}</span></span>
-              <span class="cmp-num">{{t('models_ratio')}}</span>
-            </div>
-            <div v-for="s in mData.overlap" :key="s.Sci_Name" class="cmp-row cmp-row--4col">
-              <a class="cmp-species" :href="'species.html?species='+encodeURIComponent(s.Com_Name)">
-                <bird-img class="cmp-species-img" :src="'api/photo?sci='+encodeURIComponent(s.Sci_Name)" :alt="s.Com_Name"></bird-img>
-                <div class="cmp-species-text">
-                  <div class="cmp-species-name">{{ spName(s.Com_Name, s.Sci_Name) }}</div>
-                  <div class="cmp-species-sci">{{ s.Sci_Name }}</div>
-                </div>
-              </a>
-              <span class="cmp-num cmp-num-stack">
-                <span class="cmp-num-main">{{ s.n1 }}</span>
-                <span class="cmp-num-sub">{{ (s.conf1*100).toFixed(0) }}%</span>
-              </span>
-              <span class="cmp-num cmp-num-stack">
-                <span class="cmp-num-main">{{ s.n2 }}</span>
-                <span class="cmp-num-sub">{{ (s.conf2*100).toFixed(0) }}%</span>
-              </span>
-              <span class="cmp-num">
-                <span v-if="s.n2 > s.n1" class="model-color-2">{{ (s.n2/s.n1).toFixed(1) }}x</span>
-                <span v-else-if="s.n1 > s.n2" class="model-color-1">{{ (s.n1/s.n2).toFixed(1) }}x</span>
-                <span v-else style="opacity:.5;">=</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </template>
-    </div>
-
   </birdash-shell>
 </div>
 
@@ -463,8 +339,6 @@ const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
         useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies } = BIRDASH;
 
-const M_COLORS = ['#5a9e3a', '#4a7eb5', '#c8a84b', '#a85c3a'];
-
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
@@ -472,21 +346,8 @@ const app = createApp({
     useNav('stats');
     const { spName } = useSpeciesNames();
 
-    // ── Tab management ───────────────────────────────────────────
-    const urlTab = new URL(window.location.href).searchParams.get('tab');
-    const tab = ref(urlTab === 'models' ? 'models' : 'stats');
-
-    function switchTab(t) {
-      tab.value = t;
-      const u = new URL(window.location.href);
-      if (t === 'models') u.searchParams.set('tab', 'models');
-      else u.searchParams.delete('tab');
-      history.replaceState(null, '', u.toString());
-      if (t === 'models' && !mData.value) loadModels();
-    }
-
     // ══════════════════════════════════════════════════════════════
-    // STATS TAB: one call to /api/trends
+    // One call to /api/trends
     // ══════════════════════════════════════════════════════════════
     const canvasMain = ref(null), canvasYoy = ref(null), canvasMonths = ref(null), canvasYearList = ref(null);
     const { mountChart: mountMain } = useChart();
@@ -788,88 +649,13 @@ const app = createApp({
       URL.revokeObjectURL(url);
     }
 
-    // ══════════════════════════════════════════════════════════════
-    // MODELS TAB
-    // ══════════════════════════════════════════════════════════════
-    const mData = ref(null);
-    const mLoading = ref(false);
-    const mDailyChart = ref(null);
-    let mChartInstance = null;
-
-    const mfp = useFilterPeriod({ default:'7d', buttons:['1d','7d','30d','90d','all'], onChange:loadModels });
-
-    function modelLabel(m) {
-      const labels = {'BirdNET_GLOBAL_6K_V2.4_Model_FP16':'BirdNET V2.4','BirdNET_GLOBAL_6K_V2.4_MData_Model_FP16':'BirdNET V2.4 MData','BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16':'BirdNET V2.4 MData V2','BirdNET_6K_GLOBAL_MODEL':'BirdNET V1','perch_v2_original':'Perch V2 FP32','perch_v2_fp16':'Perch V2 FP16','Perch_v2_int8':'Perch V2 INT8','perch_v2_dynint8':'Perch V2 INT8'};
-      return labels[m] || m.replace(/_/g,' ');
-    }
-
-    // mfp.onChange (period buttons) → loadModels. Rapid clicks race a single
-    // fetch but the response also drives drawModelChart's Chart.js cleanup —
-    // a stale response that lands late would .destroy() the chart the fresh
-    // response just built. Epoch keeps the user honest.
-    let _mLoadEpoch = 0;
-    async function loadModels() {
-      const epoch = ++_mLoadEpoch;
-      mLoading.value = true;
-      try {
-        const from = mfp.dateFrom.value, to = mfp.dateTo.value;
-        const days = Math.max(1, Math.ceil((new Date(to)-new Date(from))/86400000)+1);
-        const resp = await fetch(`${BIRD_CONFIG.apiUrl}/model-comparison?days=${days}&dateFrom=${from}&dateTo=${to}`);
-        const json = await resp.json();
-        if (epoch !== _mLoadEpoch) return;
-        mData.value = json;
-        mLoading.value = false;
-        await nextTick(); await nextTick();
-        if (epoch === _mLoadEpoch) drawModelChart();
-      } catch(e) { console.error('model-comparison:',e); if (epoch === _mLoadEpoch) mLoading.value = false; }
-    }
-
-    const mHistChart = ref(null);
-    let mHistInstance = null;
-    function drawModelHist() {
-      const h = mData.value && mData.value.histogram;
-      if (!mHistChart.value || !h) return;
-      if (mHistInstance) mHistInstance.destroy();
-      const base = chartDefaults();
-      const models = mData.value.models.filter(m => h[m]);
-      // Start at the lowest band any model stored (detections are kept from a minimum score).
-      const lo = Math.min(...models.map(m => Math.max(0, h[m].findIndex(n => n > 0))));
-      mHistInstance = new Chart(mHistChart.value, { type: 'bar',
-        data: { labels: Array.from({ length: 10 - lo }, (_, i) => (i + lo) * 10 + '–' + (i + lo + 1) * 10 + '\u00a0%'),
-          datasets: models.map(m => {
-            const tot = h[m].reduce((s, n) => s + n, 0) || 1;
-            const i = mData.value.models.indexOf(m);
-            return { label: modelLabel(m), data: h[m].slice(lo).map(n => Math.round(n / tot * 1000) / 10), backgroundColor: M_COLORS[i % M_COLORS.length] + 'cc', borderRadius: 2 };
-          }) },
-        options: { ...base,
-          plugins: { ...base.plugins, tooltip: { ...base.plugins.tooltip, callbacks: { label: c => `${c.dataset.label}${lang.value === 'fr' ? '\u00a0: ' : ': '}${c.raw}\u00a0%` } } },
-          scales: { ...base.scales, x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, font: { size: 9 } } },
-            y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, callback: v => v + '\u00a0%' } } } } });
-    }
-
-    function drawModelChart() {
-      drawModelHist();
-      if (!mDailyChart.value || !mData.value?.daily?.length) return;
-      if (mChartInstance) mChartInstance.destroy();
-      const models = mData.value.models;
-      const dates = [...new Set(mData.value.daily.map(d=>d.Date))].sort();
-      const datasets = models.map((m,i) => {
-        const byDate = {}; mData.value.daily.filter(d=>d.Model===m).forEach(d=>byDate[d.Date]=d.n);
-        return { label:modelLabel(m), data:dates.map(d=>byDate[d]||0), borderColor:M_COLORS[i], backgroundColor:M_COLORS[i]+'33', fill:true, tension:0.3 };
-      });
-      mChartInstance = new Chart(mDailyChart.value, { type:'line', data:{labels:dates,datasets}, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top',labels:{boxWidth:12,font:{size:11}}}}, scales:{y:{beginAtZero:true,title:{display:true,text:t('detections'),font:{size:10}},ticks:{font:{size:9}}},x:{ticks:{maxTicksLimit:12,font:{size:9}}}}} });
-    }
-
-    watch([mData,lang], async()=>{ if(tab.value==='models') { await nextTick(); drawModelChart(); } });
-
     // ── Init ─────────────────────────────────────────────────────
     onMounted(() => {
       loadAll();
-      if (tab.value === 'models') loadModels();
     });
 
     return {
-      lang, t, spName, tab, switchTab,
+      lang, t, spName,
       // Stats
       fp, fc, resetDefaults, loadAll, busy, failed, P, H, L,
       mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,
@@ -877,8 +663,6 @@ const app = createApp({
       topCount, topConf, newSpeciesRecent, multiModel, hasPerch,
       fmtDate, fmtN, fmtDec, fmtPct, one, kindLabel, chartColor, speciesHref, goSpecies, monthLabel, photoUrl, sparkSegs, exportCsv,
       quickPlay(comName) { quickPlaySpecies(comName); },
-      // Models
-      mfp, mData, mLoading, mDailyChart, mHistChart, modelLabel,
     };
   }
 });

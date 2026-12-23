@@ -49,7 +49,7 @@ est respectée intégralement.
   - `login.html` → `overview.html` (si déjà authentifié)
   - `recent.html` → `calendar.html`
   - `gallery.html` → `recordings.html`
-  - `models.html` → `stats.html?tab=models`
+  - `stats.html?tab=models` → `models.html`
 - **i18n** : 4 langues chargées au boot (`/birds/i18n/{fr,en,de,nl}.json`).
   Le titre passe de `BirdStation — <i18n_key>` à `<siteName> — <traduction>`
   ≈ 1–2 s après le `load` event. **Toujours attendre 3-5 s** ou
@@ -87,7 +87,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Indicateurs | `weather` | `weather.html` | météo & oiseaux |
 | Indicateurs | `stats` | `stats.html` | stats générales |
 | Indicateurs | `analyses` | `analyses.html` | groupes d'espèces |
-| Indicateurs | `models` | `stats.html?tab=models` | onglet de `stats.html` |
+| Indicateurs | `models` | `models.html` | BirdNET et Perch comparés, onglet voisin de Qualité |
 | Indicateurs | `comparison` | `comparison.html` | rapport saisonnier |
 | Indicateurs | `compare` | `compare.html` | comparaison période |
 | Indicateurs | `phenology` | `phenology.html` | calendrier phénologique |
@@ -97,7 +97,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Station | `purge` | `purge.html` | corbeille / purge des détections |
 
 **Hors-nav** mais accessibles : `login.html`, `biodiversity.html`,
-`gallery.html`→recordings, `models.html`→stats, `recent.html`→calendar,
+`gallery.html`→recordings, `recent.html`→calendar,
 `index.html`→today.
 
 **Deep-links via querystring** :
@@ -168,7 +168,6 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | `quality.html` | 101 | 53 | 0 | 16 | — |
 | `weather.html` | 118 | 53 | 0 | 10 | — |
 | `stats.html` | 164 | 64 | 27 | 11 | — |
-| `stats.html?tab=models` | 225 | 64 | 27 | 72 | — |
 | `analyses.html` | 188 | 64 | 7 | 10 | — |
 | `comparison.html` | 149 | 53 | 51 | 15 | — |
 | `compare.html` | 101 | 53 | 0 | 10 | — |
@@ -271,7 +270,7 @@ suivantes :
 /api/flagged-detections?dateFrom=&dateTo=&limit=
 /api/hardware                    /api/health
 /api/languages                   /api/logs (SSE)
-/api/models                      /api/network-info
+/api/models /api/models/compare  /api/network-info
 /api/notes?com_name=…            /api/photo?sci=…
 /api/purge/{list,stats}          /api/query (POST, multiplexé)
 /api/quality?from=               /api/range-filter/preview?threshold=
@@ -301,7 +300,7 @@ suivantes :
   côté MCP.
 - **SW** : ignorer les warnings `SSL certificate error … sw.js` en dev.
 - **Redirections silencieuses** : `index.html`, `gallery.html`, `recent.html`,
-  `models.html`, `login.html` (si auth) redirigent **avant** que le test
+  `login.html` (si auth) redirigent **avant** que le test
   ait le temps d'observer la page demandée. Toujours vérifier `location.href`
   après navigation.
 
@@ -506,15 +505,13 @@ suivantes :
 - **Testids spécifiques** : `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `st-kpi-{total|species|new|per-day|rich|days}`, `st-main-chart`, `st-main-metric` (`data-metric` = `perDay|totals`, semaines et mois), `st-yoy-metric` (`data-metric` = `rich|perDay`), `st-trends`, `st-trend-mode` (`data-mode` = `year|season`, 1.99.1), `st-trend` (`data-side` = `rising|falling`, `data-sci`), `st-month-year` (`data-year`), `st-new`. Conditionnels : `st-period-note` (changement de détecteurs ou panne dans la période), `st-trends-warn` (les deux années comparées n'ont pas les mêmes détecteurs ; nomme les changements), `st-season-not-yet` (même saison impossible : détecteurs différents ou trop peu de jours).
 - **API au boot** : `GET /api/trends?from=&to=&conf=&fdow=` (un seul appel : phases des modèles et pannes, chiffres de la période, année par année, espèces par mois, listes de l'année, espèces en hausse ou en baisse), shell standard.
 
-### 6.18 `stats.html?tab=models` — Modèles
+### 6.18 `models.html` — Modèles (1.105.0)
 
-- **Title** : `Heinsch, Belgium — Statistiques`
+- **Title** : `<station> — Modèles`
 - **H1** : `Modèles`
-- **Interactive** : 225 / 64 / 27 / 72 (les 72 href en plus sont des liens espèce dans la table de classement)
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** : colonnes triables → `stats-models-col` `:data-col`.
-- **Histogramme de confiance** (1.99.0) : par modèle, en part des détections de chaque modèle, sur la période (`histogram` dans `GET /api/model-comparison`).
-- **Notes** : C'est la même page Vue avec un onglet `models` actif — pas un autre HTML.
+- **Adresse** : `?range=30d|90d|1y|all`. L'ancienne adresse `stats.html?tab=models` y renvoie.
+- **Testids spécifiques** : `models-headline`, `models-engine` (`data-detector`), `models-choice`, `models-period` (`data-period`), `models-days`. Avec deux modèles et des réglages datés : `models-tile` (`data-kind` = `both|perch|birdnet`), `models-species`, `models-kind` (`data-kind` = `all|both|perch|birdnet`), `models-row` (`data-sci`, `data-kind`), `models-checks`, `models-histogram`. Conditionnels : `models-short` (moins de 14 jours comparables), `models-single`, `models-none`, `models-tag` (`data-tag` = `confirmed|refuted|once|below`), `models-listen`, `models-confirm`, `models-reject`, `models-undo`, `models-more`, `models-check` (`data-id`), `models-checks-none`, `models-event`, `models-failed`.
+- **API au boot** : shell standard, `GET /api/models/compare?from=` ; `GET /api/groups/clip` après un rejet ; validation : `POST /api/bulk-validate`.
 
 ### 6.19 `analyses.html` — Analyses par groupe (1.103.0)
 
@@ -623,7 +620,7 @@ suivantes :
 | `login.html` | `overview.html` *(si déjà auth)* | Tester en context non-auth pour voir le vrai formulaire — `header-login`, inputs, bouton submit attendus (P1) |
 | `recent.html` | `calendar.html` | Confirmer redirect côté Caddy |
 | `gallery.html` | `recordings.html` | Idem |
-| `models.html` | `stats.html?tab=models` | Idem |
+| `stats.html?tab=models` | `models.html` | Ancienne adresse |
 
 ---
 

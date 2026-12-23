@@ -2,6 +2,30 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.105.0] — 2026-12-23
+
+### Fixed — engine
+
+- Perch could never report the species it names differently from BirdNET: the geographic filter only knows the BirdNET name, so the Jackdaw (Coloeus monedula for Perch, Corvus monedula for BirdNET) was always dropped, as were the Goshawk, the Cattle Egret and the Little Ringed Plover. Perch now uses the BirdNET name of the same bird. **Counts of these species before and after are not comparable.**
+
+### Fixed — models
+
+- The end date was ignored: any past range gave the figures up to today.
+- Colours and order changed with the period (BirdNET green at 30 days, blue at 90).
+- « All » compared BirdNET with a one-week trial of Perch, not with the Perch in service.
+- Confidence bars were always empty; the common list stopped at 30 species without saying so; names were cut to two letters on phones.
+- The tab also computed twelve months of statistics nobody saw.
+
+### Changed — models
+
+- A page of its own, `models.html` (`stats.html?tab=models` leads there).
+- The two models are compared only over days counted alike: until 19 December 2026 the pause was shared, so the first one to hear a species silenced the other for five minutes, and a species list kept some birds from Perch. The engine now dates its settings (new table `engine_settings`) and the comparison starts at the last change that favours one of them.
+- Species by species, the days each model heard it, both or one alone, instead of a ratio of rows. Species of one model alone say if they were heard only once, heard lower by the other, or never confirmed by ear, with a clip to listen to, confirm or reject in place.
+- Each one checks the other: the engine also counts, for each BirdNET detection, whether Perch heard the species at the same moment (`quality_agreement`, columns `bn_heard`, `bn_faint`, `bn_alone`). No decision depends on it.
+- Each detector's threshold, analysis time, share right by ear and start of service. Average confidences are gone: the two do not score on the same scale.
+- Day by day with fixed colours, all Perch variants together, outages empty, changes of model or setting marked and named.
+- `GET /api/models/compare` replaces `GET /api/model-comparison`.
+
 ## [1.104.0] — 2026-12-23
 
 ### Fixed — quality

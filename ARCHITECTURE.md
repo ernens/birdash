@@ -995,7 +995,7 @@ The shell wraps every page and provides:
 | Settings | `settings.html` | Station |
 | System | `system.html` | Station |
 
-Redirects: `index.html` -> `overview.html`, `recent.html` -> `calendar.html`, `models.html` -> `stats.html?tab=models`
+Redirects: `index.html` -> `overview.html`, `recent.html` -> `calendar.html`, `stats.html?tab=models` -> `models.html`
 
 ### Convention: race-protected loaders
 

@@ -73,9 +73,9 @@ const ENDPOINTS = [
   '/api/groups/clip?sci=Turdus%20merula',
   '/api/weather/effects',
   '/api/weather/search?temp_max=0',
-  '/api/model-comparison',
   // Cockpit / quality
   '/api/quality',
+  '/api/models/compare',
   '/api/quality/random-sample?n=3&days=7',
   // Audio
   '/api/audio-device',

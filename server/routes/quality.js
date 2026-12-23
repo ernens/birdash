@@ -121,6 +121,21 @@ function chain(db, from, to, today) {
   return out;
 }
 
+/** Kept and recorded, day by day or week by week. */
+function dayBuckets(db, from, to, today, cfg) {
+  const expected = 86400 / (parseInt(cfg.RECORDING_LENGTH, 10) || 45);
+  const days = new Map(db.prepare(`SELECT Date as d, SUM(Model LIKE 'perch%') as perch, COUNT(*) as n FROM detections WHERE Date BETWEEN ? AND ? GROUP BY Date`)
+    .all(from, to).map(r => [r.d, { perch: r.perch, birdnet: r.n - r.perch }]));
+  const files = { by: new Map(), first: null, today };
+  if (hasTable(db, 'quality_events')) {
+    for (const r of db.prepare('SELECT Date as d, SUM(files_processed) as n FROM quality_events GROUP BY Date').all()) files.by.set(r.d, r.n);
+    // The first day was counted from the hour the counter came in.
+    const first = db.prepare('SELECT MIN(Date) FROM quality_events').pluck().get();
+    files.first = first && trends._addDays(first, 1);
+  }
+  return quality.buckets(from, to, days, files, expected, trends._addDays);
+}
+
 async function build(ctx, qs) {
   const { db, parseBirdnetConf } = ctx;
   const conf = require('../lib/config').confParam(qs.get('conf')), today = localDateStr();
@@ -134,16 +149,6 @@ async function build(ctx, qs) {
   if (hit) return hit;
 
   const cfg = parseBirdnetConf ? await parseBirdnetConf() : {};
-  const expected = 86400 / (parseInt(cfg.RECORDING_LENGTH, 10) || 45);
-  const days = new Map(db.prepare(`SELECT Date as d, SUM(Model LIKE 'perch%') as perch, COUNT(*) as n FROM detections WHERE Date BETWEEN ? AND ? GROUP BY Date`)
-    .all(from, to).map(r => [r.d, { perch: r.perch, birdnet: r.n - r.perch }]));
-  const files = { by: new Map(), first: null, today };
-  if (hasTable(db, 'quality_events')) {
-    for (const r of db.prepare('SELECT Date as d, SUM(files_processed) as n FROM quality_events GROUP BY Date').all()) files.by.set(r.d, r.n);
-    // The first day was counted from the hour the counter came in.
-    const first = db.prepare('SELECT MIN(Date) FROM quality_events').pluck().get();
-    files.first = first && trends._addDays(first, 1);
-  }
   const hist = trends.history(idx);
   const inside = (a, b) => a <= to && b >= from;
   const out = {
@@ -154,7 +159,7 @@ async function build(ctx, qs) {
     chain: chain(db, from, to, today),
     rules: { dual: cfg.DUAL_CONFIRM_ENABLED === '1', alone: parseFloat(cfg.PERCH_STANDALONE_CONFIDENCE) || 0.85, echo: parseFloat(cfg.BIRDNET_ECHO_CONFIDENCE) || 0.15,
       pause: cfg.NOISY_THROTTLE_ENABLED === '1' ? parseInt(cfg.THROTTLE_COOLDOWN_SECONDS, 10) || 0 : 0 },
-    days: quality.buckets(from, to, days, files, expected, trends._addDays),
+    days: dayBuckets(db, from, to, today, cfg),
     changes: hist.changes.filter(c => c.date >= from && c.date <= to),
     outages: hist.outages.filter(o => inside(o.from, o.to)),
   };
@@ -221,4 +226,4 @@ function randomSample(qs, { db }) {
   return { flagged, dateFrom: from, dateTo: localDateStr(), total: flagged.length, returned: flagged.length, mode: 'calibration' };
 }
 
-module.exports = { handle };
+module.exports = { handle, reliability, checksOf, dayBuckets, hasTable };

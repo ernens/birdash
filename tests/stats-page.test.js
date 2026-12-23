@@ -203,12 +203,11 @@ test('the page uses /api/trends, opens on 12 months, shows its filters on phones
   assert.match(html, /class="det-layout filters-open"/);
   assert.doesNotMatch(html, /&#x1F50A;|🔊|⬇|🏆/u);
   assert.doesNotMatch(html, /FROM active_detections/, 'no SQL from the page any more');
-  assert.match(html, /ref="mHistChart"/, 'the confidence histogram is in the Models tab');
   assert.match(html, /data-mode="season"/);
   assert.doesNotMatch(html, /cleanFrom|st_trends_clean/, 'the warning promises no date');
   for (const l of ['fr', 'en', 'de', 'nl']) {
     assert.doesNotMatch(JSON.parse(read(`public/i18n/${l}.json`)).stats_daily_records, /\p{Extended_Pictographic}/u);
   }
-  assert.match(read('server/routes/detections.js'), /histogram/);
+  assert.match(read('public/models.html'), /models-histogram/, 'the confidence histogram is on the Models page');
   assert.match(read('server/server.js'), /routes\/trends/);
 });

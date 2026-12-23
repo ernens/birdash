@@ -6,7 +6,7 @@ const PAGES = [
   '/birds/overview.html', '/birds/today.html', '/birds/dashboard.html',
   '/birds/calendar.html', '/birds/timeline.html', '/birds/detections.html', '/birds/review.html',
   '/birds/species.html', '/birds/rarities.html', '/birds/gallery.html', '/birds/recordings.html', '/birds/favorites.html',
-  '/birds/weather.html', '/birds/stats.html', '/birds/stats.html?tab=models',
+  '/birds/weather.html', '/birds/stats.html', '/birds/models.html',
   '/birds/analyses.html', '/birds/biodiversity.html', '/birds/phenology.html', '/birds/comparison.html',
   '/birds/spectrogram.html', '/birds/log.html',
   '/birds/settings.html', '/birds/system.html', '/birds/network.html',

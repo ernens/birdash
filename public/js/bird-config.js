@@ -71,7 +71,7 @@ const BIRD_CONFIG = {
       { id: 'favorites',    icon: 'star', file: 'favorites.html'    },
     ]},
     // Trends = Statistics + Biodiversity + Seasons (tabs on those pages);
-    // Quality & models = quality.html + the Models tab of stats.html.
+    // Quality & models = quality.html + models.html.
     { section: 'nav_sec_indicators', icon: 'trending-up', items: [
       { id: 'stats',        icon: 'trending-up', file: 'stats.html'        },
       { id: 'phenology',    icon: 'calendar-days', file: 'phenology.html'    },
