@@ -173,7 +173,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Species name translation** — bird names displayed in the user's chosen language across all pages
 
 **Live**
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Bird Flow** — animated pipeline showing live audio levels (SSE), dual-model inference with per-model species + confidence, detection flow with animated connectors, today's KPIs, key events feed
+- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Live processing** — each recording followed from the microphone to the result, with real durations; what BirdNET and Perch kept or set aside, and why; the last hour at a glance; the pace and the health of the analysis
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Live spectrogram** — real-time audio from mic with bird name overlay
 - <img src="docs/icons/scroll-text.svg" width="16" align="top" alt=""> **Live log** — real-time streaming dashboard (SSE) with color-coded categories, KPIs, pause/resume
 - <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> **Live Board** — full-screen kiosk display for a dedicated screen: large species photo, KPIs, today's species list, weather, auto-refresh 30s, discreet back button
@@ -506,7 +506,7 @@ birdash/
 ├── public/                        # Static frontend (Vue 3 (vendored))
 │   ├── index.html                 # Redirect to overview.html
 │   ├── overview.html               # Landing page — KPIs, bird of the day, weather
-│   ├── dashboard.html              # Bird Flow — live pipeline visualization
+│   ├── dashboard.html              # Live processing — each recording, step by step
 │   ├── today.html                 # Today's detections with audio filters
 │   ├── calendar.html              # Monthly calendar with new/rare species badges + popover
 │   ├── timeline.html              # Full-page timeline with drag-to-zoom

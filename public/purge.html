@@ -45,7 +45,6 @@
     .pg-back { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
     .pg-dlg { width: min(33rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; box-shadow: 0 10px 40px rgba(0,0,0,.45); } .pg-dlg ul { margin: .5rem 0; padding-left: 1.2rem; font-size: .86rem; line-height: 1.6; color: var(--text-main); } .pg-dlg .pg-bar { margin-top: 1rem; }
     .pg-safe { display: flex; gap: .6rem; align-items: flex-start; margin: .7rem 0; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 8px; font-size: .84rem; line-height: 1.5; } .pg-safe input { width: 18px; height: 18px; flex: none; margin-top: .1rem; accent-color: var(--danger, #ef4444); }
-    .pg-prog { height: 10px; border-radius: 5px; overflow: hidden; background: var(--bg-deep); margin: .8rem 0 .4rem; } .pg-prog i { display: block; height: 100%; background: var(--accent); transition: width .15s; }
     @media (max-width: 1100px) { .pg-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pg-fields > :first-child { grid-column: 1 / -1; } }
     @media (max-width: 760px) {
       .pg-row { grid-template-columns: 34px minmax(0, 1fr) auto; padding: .55rem .6rem; gap: .35rem .6rem; } .pg-row > .pg-sp { grid-column: 1 / -1; grid-row: 2; height: 54px; }
@@ -174,7 +173,7 @@
             <button type="button" class="pg-btn ko main" :disabled="!count || (dlg.what === 'delete' && dlg.word.trim().toUpperCase() !== t('pg_word'))" @click="go" data-testid="purge-go">{{dlg.what === 'trash' ? t(one(count) ? 'pg_trash_one' : 'pg_trash_n', {n: fmtN(count)}) : t('pg_delete')}}</button></div>
         </template>
         <template v-else>
-          <div class="pg-prog"><i :style="{width: (dlg.total ? dlg.n / dlg.total * 100 : 0) + '%'}"></i></div>
+          <div class="prog" role="progressbar" aria-valuemin="0" :aria-valuemax="dlg.total" :aria-valuenow="dlg.n" :style="{'--p': dlg.total ? dlg.n / dlg.total : 0, margin: '.8rem 0 .4rem'}"><i></i></div>
           <div class="pg-note">{{fmtN(dlg.n)}} / {{fmtN(dlg.total)}}</div>
           <p class="pg-note">{{t('pg_goes_on')}}</p>
           <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="pg-btn" @click="stop" :disabled="dlg.stopping" data-testid="purge-stop">{{t('pg_stop')}}</button></div>

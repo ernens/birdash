@@ -71,7 +71,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 |---|---|---|---|
 | Accueil | `overview` | `overview.html` | dashboard d'entrée |
 | Accueil | `today` | `today.html` | cible de `index.html` |
-| En direct | `dashboard` | `dashboard.html` | « Bird Flow » — pipeline live |
+| En direct | `dashboard` | `dashboard.html` | « Traitement en direct » — chaque enregistrement, étape par étape |
 | En direct | `liveboard` | `liveboard.html` | mosaïque KPI kiosque |
 | En direct | `dashboard_kiosk` | `dashboard-kiosk.html` | « Bird Pulse » — affichage TV |
 | En direct | `spectrogram` | `spectrogram.html` | spectro live |
@@ -153,7 +153,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 |---|---:|---:|---:|---:|---|
 | `overview.html` | 97 | 53 | 1 | 15 | — (shell only) |
 | `today.html` | — | — | — | — | réécrite en 1.109.0, voir 6.2 |
-| `dashboard.html` | 112 | 54 | 0 | 20 | `species-card` |
+| `dashboard.html` | — | — | — | — | réécrite en 1.111.0, voir 6.3 |
 | `liveboard.html` | 5 | 0 | 0 | 4 | — (sans shell : iframe-like) |
 | `dashboard-kiosk.html` | 5 | 0 | 0 | 4 | — (sans shell) |
 | `spectrogram.html` | 107 | 53 | 1 | 10 | — |
@@ -209,7 +209,7 @@ suivantes :
 | Page | URL SSE | Usage |
 |---|---|---|
 | `dashboard.html` | `GET /api/audio/monitor` | niveau du micro (barres animées) |
-| `dashboard.html` | `GET /api/logs` | flux d'événements clés |
+| `dashboard.html` | `GET /api/live/engine` | chaque étape de chaque enregistrement, santé toutes les 10 s |
 | `liveboard.html` | `GET /api/audio/monitor` | micro level kiosque |
 | `liveboard.html` | `GET /api/logs` | flux pour ticker kiosque |
 | `log.html` | `GET /api/logs` | log live complet (le flux exact peut être amorcé après une interaction, pas systématiquement au boot) |
@@ -230,9 +230,7 @@ suivantes :
 | Page | Cadence | Cible |
 |---|---|---|
 | `today.html` | 60 s | `refresh` (recharge le jour, passe au suivant à minuit) |
-| `dashboard.html` | 30 s | KPIs, dernière détection |
-| `dashboard.html` | 45 s | espèces récentes |
-| `dashboard.html` | 60 s | status pipeline |
+| `dashboard.html` | aucun | tout arrive par les deux flux ; ils se ferment quand l'onglet est caché |
 | `dashboard-kiosk.html` | 10 s | horloge |
 | `dashboard-kiosk.html` | 30 s | refresh-all + now-marker |
 | `dashboard-kiosk.html` | 10 min | météo |
@@ -268,6 +266,7 @@ suivantes :
 /api/flagged-detections?dateFrom=&dateTo=&limit=
 /api/hardware                    /api/health
 /api/languages                   /api/logs (SSE)
+/api/live/engine (SSE)           /api/live/last?n=&conf=
 /api/biodiversity?from=&lang=
 /api/models /api/models/compare  /api/network-info
 /api/notes?com_name=…            /api/photo?sci=…
@@ -339,15 +338,13 @@ suivantes :
 - **API au boot** : shell standard, `GET /api/today`, `GET /api/today/moments?date=&sci=` (sauf sur téléphone, où rien n'est ouvert d'office), `GET /api/weather/range`, `GET /api/detections/bbox` ; validation : `POST /api/bulk-validate`.
 - **Rafraîchissement** : toutes les 60 s et au retour sur l'onglet, sauf pendant une écoute.
 
-### 6.3 `dashboard.html` — Bird Flow
+### 6.3 `dashboard.html` — Traitement en direct (réécrite en 1.111.0)
 
-- **Title** : `Heinsch, Belgium — Tableau de bord`
-- **H1** : `Bird Flow`
-- **Interactive** : 112 / 54 / 0 / 20
-- **Testids spécifiques** : `species-card`.
-- **Critical missing testids** : 4 KPI cards (Détections / Espèces / À valider / Santé) sont des `<a href>` stables — pas critiques. À ajouter en P1 : `dashboard-kpi-{detections|species|review|health}`.
-- **API au boot** : shell + `POST /api/query` pour les agrégats. Plus **SSE** : `/api/audio/monitor` et `/api/logs`.
-- **Notes** : Pipeline live, dual-AI cores, fusion bar — aucune interaction utilisateur (read-only display).
+- **Title** : `<station> — Traitement en direct`
+- **H1** : `Traitement en direct`
+- **Testids spécifiques** : `live-state` (`data-state` = `ok|wait|unknown|catching|late|engine|recorder|link`), `live-flow`, `live-db`, `live-bar-capture`, `live-step-first`, `live-step-second` (`data-on`), `live-result`, `live-hour`, `live-cell` (`data-kind` = `now|birds|aside|empty|off`), `live-filter` (`data-filter`), `live-list`, `live-rec` (`data-id`), `live-item` (`data-v` = `kept|again|aside|excluded`, `data-why`), `live-day`. Conditionnels : `live-mic-down`, `live-more`, `live-last` (`data-time`, `data-status`), `live-listen`, `live-confirm`, `live-reject`, `live-undo`, `live-other`.
+- **API au boot** : shell standard, `GET /api/live/last?n=6`, **SSE** `GET /api/live/engine` et `GET /api/audio/monitor` ; validation : `POST /api/bulk-validate`.
+- **Animations** : barres `.prog` (styles communs) ; arrêtées avec `prefers-reduced-motion`.
 
 ### 6.4 `liveboard.html` — Live Board
 
@@ -612,7 +609,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 
 ### P1 — utile pour des tests E2E sérieux
 
-- [ ] **dashboard.html** : KPI cards `dashboard-kpi-{detections|species|review|health}`.
+- [x] **dashboard.html** : fait en 1.111.0, voir 6.3.
 - [ ] **spectrogram.html** : `spec-source`, `spec-start` (avec note d'avertissement READ-ONLY), `spec-{gain|hp|lp}-*`, `spec-fmax`.
 - [x] **calendar.html** : `cal-{prev|next}-month`, `cal-year-picker`, `cal-signal-chip` + `:data-species` `:data-date` (1.89.0).
 - [ ] **timeline.html** : `tl-{prev|next}-day`, `tl-date-input`, `tl-confidence`, `tl-mode`, `tl-filter` `:data-filter`.

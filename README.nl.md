@@ -161,7 +161,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Soortnaamvertaling** — vogelnamen in de gekozen taal op alle pagina's
 
 **Live**
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Bird Flow** — geanimeerde pipeline met live audioniveaus (SSE), dual-model inferentie met per-model soorten + confidentie, detectiestroom met geanimeerde verbinders, KPIs van vandaag, key-events feed
+- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Live verwerking** — elke opname gevolgd van de microfoon tot het resultaat, met de echte duur; wat BirdNET en Perch bewaarden of terzijde legden, en waarom; het laatste uur in één oogopslag; het tempo en de toestand van de analyse
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Live spectrogram** — realtime audio van de microfoon met vogelnaam-overlay
 - <img src="docs/icons/scroll-text.svg" width="16" align="top" alt=""> **Live log** — realtime streaming dashboard (SSE) met kleurgecodeerde categorieën, KPIs, pauze/hervatten
 - <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> **Live Board** — fullscreen kioskweergave voor een dedicated scherm: grote soortfoto, KPIs, soortenlijst van vandaag, weer, auto-refresh 30s, discrete terug-knop

@@ -35,6 +35,7 @@ const _refinementRoutes = require('./routes/refinement');
 const _settingsRoutes = require('./routes/settings');
 const _comparisonRoutes = require('./routes/comparison');
 const _todayRoutes = require('./routes/today');
+const _liveRoutes = require('./routes/live');
 const _trendsRoutes = require('./routes/trends');
 const _compareRoutes = require('./routes/compare');
 const _groupsRoutes = require('./routes/groups');
@@ -345,7 +346,8 @@ const server = http.createServer((req, res) => {
   const _origEnd = res.end.bind(res);
   res.end = function (...args) {
     const _dt = Date.now() - _routeT0;
-    if (_dt > 1000) {
+    // An open stream is not a slow answer.
+    if (_dt > 1000 && !/event-stream/.test(res.getHeader('Content-Type') || '')) {
       console.warn(`[slow-route ${_dt}ms] ${req.method} ${pathname}`);
     }
     return _origEnd(...args);
@@ -382,6 +384,7 @@ const server = http.createServer((req, res) => {
   if (_settingsRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_comparisonRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_todayRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_liveRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_trendsRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_compareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_groupsRoutes.handle(req, res, pathname, _routeCtx)) return;

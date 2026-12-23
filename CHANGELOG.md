@@ -2,6 +2,30 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.111.0] — 2026-12-23
+
+### Fixed — live processing
+
+- « Health: OK » was shown with the engine stopped: the delay was the age of the latest recording that waits, not of the oldest. The alerts of the bell rested on the same figure and could not come either. They now say when the analysis or the recording has stopped.
+- « Consensus » and « Divergence » compared the last species of each model, most of the time from two different recordings.
+- Species of the exclusion list were shown as heard.
+- The steps lit up at the wrong moment, « Storage » included when nothing had been found; the analysis went on moving 30 s after its end.
+- A microphone that does not answer looked like silence.
+- A live stream could be compressed on the way and held back, now and then: no event stream is compressed any more (live processing, level, journal, purge).
+- Every analysis without a bird started all the requests of the page again.
+
+### Changed — live processing
+
+- Each recording is followed from the microphone to the result, with its real durations. The last hour is there when the page opens.
+- What was kept or set aside, and why, in plain words, for every species of every recording; filters.
+- Latest bird: listen, see, confirm, reject and undo in place.
+- The work of the day: recordings with and without a bird, reasons, pace of the analysis.
+- Animations and progress bars redone: a bar is a duration that really runs, a dot is a recording that goes to the next step. The level of the sound slides smoothly. They stop when the tab is hidden, and for those who ask for less motion. One style of progress bar, used by the Purge page too.
+- The « i » bubbles stay inside the screen near its right edge, on every page.
+- The three dots shown while a photo loads went on moving, unseen, behind every photo of every page. They stop once it is there.
+- One reading of the journal and of the microphone, whatever the number of open pages.
+- New `GET /api/live/engine` and `GET /api/live/last`; `state` in `GET /api/analysis-status`, where `backlog` no longer counts the recording being written.
+
 ## [1.110.0] — 2026-12-23
 
 ### Fixed — purge

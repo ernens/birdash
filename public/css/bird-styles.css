@@ -2977,6 +2977,10 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
 .img-loader.hidden {
   opacity: 0;
 }
+/* Once the photo is there, its three dots stop: they went on for ever, unseen,
+   behind every photo of every page. */
+.img-loader.hidden span { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .img-loader span { animation: none !important; } }
 
 .img-loader span {
   width: 8px;
@@ -4768,7 +4772,8 @@ button.kpi-card {
   position: absolute; z-index: 300; top: calc(100% + 6px); left: -8px; width: min(300px, 80vw);
   background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 8px;
   box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: .6rem .7rem;
-  font: 400 .78rem/1.45 var(--font-body); white-space: normal; text-align: left;
+  /* Whatever the title it sits in asks for (one line, cut text). */
+  font: 400 .8rem/1.45 var(--font-body) !important; white-space: normal !important; overflow: visible; text-align: left;
 }
 
 /* Wall screen layout switch (liveboard ⇄ kiosk). Discreet: these are
@@ -4937,4 +4942,29 @@ html.spectro-modal-open { overflow: hidden; }
 .spectro-modal--detail .sm-band span { left: 3.3rem; }
 @media (max-width: 600px) {
   .spectro-modal--detail .stb-pill-sm { font-size: .78rem; }
+}
+
+/* ── Progress ──────────────────────────────────────────────────────────────
+   One bar for every page. The fill is a scaled strip: the browser moves it
+   by itself, without work for the page.
+     <div class="prog" role="progressbar"><i></i></div>
+   - `--p` (0 to 1) when the progress is known: the strip follows it.
+   - .prog--run: something that lasts `--d` seconds, `--e` of them gone. It
+     fills steadily.
+   - .prog--guess: as long as usual, not a promise: steady for `--d`, then
+     slower, and it never says it is over before it is.
+   - .prog--done: over. From `--from` to the end, then still. */
+.prog { position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text-muted) 18%, transparent); }
+.prog > i { position: absolute; inset: 0; display: block; border-radius: inherit; background: var(--prog, var(--accent)); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform .35s cubic-bezier(.2,.7,.3,1); }
+.prog--run > i { animation: prog-run var(--d, 45s) linear calc(-1 * var(--e, 0s)) both; }
+.prog--guess > i { animation: prog-guess calc(var(--d, 5s) * 1.6) linear calc(-1 * var(--e, 0s)) both; }
+.prog--guess::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transform: translateX(-100%); animation: prog-sheen 1.5s ease-in-out infinite; }
+.prog--done > i { transform: none; animation: prog-done .4s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes prog-run { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes prog-guess { from { transform: scaleX(0); } 62.5% { transform: scaleX(.86); animation-timing-function: ease-out; } to { transform: scaleX(.95); } }
+@keyframes prog-done { from { transform: scaleX(var(--from, 0)); } to { transform: none; } }
+@keyframes prog-sheen { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .prog--run > i { animation-timing-function: steps(15, end); } .prog--guess::after { display: none; }
+  .prog--done > i { animation: none; } .prog > i { transition: none; }
 }

@@ -141,12 +141,7 @@ function handle(req, res, pathname, ctx) {
 
   // ── Route : GET /api/logs (SSE live stream) ────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/logs') {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-      'X-Accel-Buffering': 'no',
-    });
+    require('../lib/event-stream').openStream(res);
     res.write(':\n\n'); // SSE comment to establish connection
 
     const { spawn } = require('child_process');

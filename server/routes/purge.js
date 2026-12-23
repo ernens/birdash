@@ -24,6 +24,8 @@ const lib = require('../lib/purge');
 const resultCache = require('../lib/result-cache');
 const { refreshDaysLater, pendingDays } = require('./detections');
 const { displayConfidence } = require('../lib/config');
+const { openStream } = require('../lib/event-stream');
+const { logSafe } = require('../lib/log-safe');
 
 const FILTER_KEYS = ['view', 'status', 'sci', 'from', 'to', 'min', 'max', 'det', 'nosound', 'batch'];
 let _job = null;   // { stop }
@@ -132,7 +134,7 @@ function handle(req, res, pathname, ctx) {
         if (!items.length) return send(404, { error: 'nothing to do' });
       }
 
-      if (stream) res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+      if (stream) openStream(res);
       const say = o => { if (stream && !res.destroyed && !res.writableEnded) res.write(`data: ${JSON.stringify(o)}\n\n`); };
       let told = 0;
       say({ progress: 0, total: items.length });
@@ -148,7 +150,7 @@ function handle(req, res, pathname, ctx) {
       if (out.days) refreshDaysLater([...out.days], dbWrite);
       const { days, failed, ...rest } = out;
       const answer = { ok: true, ...rest, asked: items.length, failed: failed.length, why: failed.slice(0, 5), days: days ? days.size : 0 };
-      console.log(`[purge] ${what}: ${out.done} of ${items.length}${failed.length ? `, ${failed.length} failed` : ''}`);
+      console.log(`[purge] ${logSafe(what)}: ${out.done} of ${items.length}${failed.length ? `, ${failed.length} failed` : ''}`);
       if (stream) { say(answer); res.end(); } else send(200, answer);
     } finally { _job = null; }
   }).catch(e => {

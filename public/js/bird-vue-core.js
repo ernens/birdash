@@ -1516,14 +1516,16 @@
             click: 'openUpdateModal',
           });
         }
-        // Pipeline blocked: backlog > 20 AND lag > 5min
+        // Nothing is analysed or recorded any more, or far too late.
         sharedJson('/analysis-status').then(d => {
-          if (d && d.backlog > 20 && d.lagSecs > 300) {
+          if (d && (d.state === 'engine' || d.state === 'recorder')) {
+            items.push({ icon: 'alert-circle', text: t('lv_h_' + d.state), sub: d.backlog ? t('lv_waiting', { n: d.backlog, d: Math.round(d.lagSecs / 60) + ' min' }) : '', href: 'dashboard.html' });
+          } else if (d && d.lagSecs > 300) {
             items.push({
               icon: 'alert-circle',
               text: t('bell_pipeline_blocked'),
-              sub: d.backlog + ' fichiers · ' + Math.floor(d.lagSecs/60) + ' min',
-              href: 'system.html',
+              sub: t('lv_waiting', { n: d.backlog, d: Math.floor(d.lagSecs / 60) + ' min' }),
+              href: 'dashboard.html',
             });
           }
           bellCritical.value = items;
@@ -1551,12 +1553,12 @@
             return sharedJson('/analysis-status');
           })
           .then(d => {
-            if (d && ((d.backlog > 5 && d.backlog <= 20) || (d.lagSecs > 60 && d.lagSecs <= 300))) {
+            if (d && d.state !== 'engine' && d.state !== 'recorder' && d.lagSecs > 90 && d.lagSecs <= 300) {
               items.push({
                 icon: 'clock',
                 text: t('bell_pipeline_slow'),
-                sub: d.backlog + ' fichiers · ' + (d.lagSecs < 60 ? d.lagSecs + 's' : Math.floor(d.lagSecs/60) + 'min'),
-                href: 'system.html',
+                sub: t('lv_waiting', { n: d.backlog, d: d.lagSecs < 120 ? d.lagSecs + ' s' : Math.floor(d.lagSecs / 60) + ' min' }),
+                href: 'dashboard.html',
               });
             }
             bellWarning.value = items;
@@ -2796,21 +2798,24 @@
     setup(props) {
       const { t } = useI18n();
       const open = ref(false);
-      const root = ref(null);
+      const root = ref(null), pop = ref(null), shift = ref(0);
+      // Near the right edge the bubble slides back into the screen.
+      function place() { const e = pop.value; if (e) shift.value = Math.min(0, Math.max(document.documentElement.clientWidth - 10 - e.getBoundingClientRect().right, 10 - e.getBoundingClientRect().left)); }
       function onDoc(e) { if (root.value && !root.value.contains(e.target)) open.value = false; }
       function onKey(e) { if (e.key === 'Escape') open.value = false; }
       watch(open, v => {
-        if (v) { document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey); }
+        shift.value = 0;
+        if (v) { nextTick(place); document.addEventListener('click', onDoc, true); document.addEventListener('keydown', onKey); }
         else { document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onKey); }
       });
       onUnmounted(() => { document.removeEventListener('click', onDoc, true); document.removeEventListener('keydown', onKey); });
-      return { t, open, root };
+      return { t, open, root, pop, shift };
     },
     template: `
       <span class="bird-help" ref="root">
         <button type="button" class="bird-help-btn" :aria-expanded="open" :aria-label="t('help_aria')"
                 @click.stop.prevent="open = !open">i</button>
-        <span v-if="open" class="bird-help-pop" role="note">{{ t('help_' + term) }}</span>
+        <span v-if="open" ref="pop" class="bird-help-pop" role="note" :style="shift ? { marginLeft: shift + 'px' } : null">{{ t('help_' + term) }}</span>
       </span>
     `
   };

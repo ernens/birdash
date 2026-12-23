@@ -9,6 +9,7 @@ const fsp = fs.promises;
 const { spawn } = require('child_process');
 const safeConfig = require('../lib/safe-config');
 const engineStatus = require('../lib/engine-status');
+const { incoming, judge } = require('../lib/live-engine');
 
 // Self-restart helper: if birdash systemctl-restarts itself, the parent
 // dies before the HTTP response can flush. Respond first, then spawn
@@ -444,25 +445,17 @@ function handle(req, res, pathname, ctx) {
       try {
         const conf = await parseBirdnetConf();
 
-        // Backlog: count WAV files in BirdEngine incoming dir
-        const incomingDir = path.join(BIRDNET_DIR, 'audio', 'incoming');
-        let backlog = 0, lagSecs = 0;
-        try {
-          const files = (await fsp.readdir(incomingDir)).filter(f => f.endsWith('.wav')).sort();
-          backlog = files.length;
-          if (files.length > 0) {
-            const stat = await fsp.stat(path.join(incomingDir, files[files.length - 1]));
-            lagSecs = Math.floor((Date.now() - stat.mtimeMs) / 1000);
-          }
-        } catch(e) {
-          // No incoming dir = local recording, check last detection time instead
+        // Recordings that wait, the one being written left out, and the age of
+        // the oldest: that is the delay.
+        const inc = await incoming(path.join(BIRDNET_DIR, 'audio', 'incoming'));
+        let lagSecs = inc ? inc.lag : 0;
+        if (!inc) {
+          // No such folder: the age of the last detection instead.
           try {
-            const row = db.prepare('SELECT MAX(Date || " " || Time) as last FROM detections').get();
-            if (row && row.last) {
-              const lastMs = new Date(row.last.replace(' ', 'T')).getTime();
-              if (!isNaN(lastMs)) lagSecs = Math.floor((Date.now() - lastMs) / 1000);
-            }
-          } catch(e2) {}
+            const row = db.prepare('SELECT Date, MAX(Time) AS Time FROM detections WHERE Date = (SELECT MAX(Date) FROM detections)').get();
+            const lastMs = row && row.Date ? new Date(`${row.Date}T${row.Time}`).getTime() : NaN;
+            if (!isNaN(lastMs)) lagSecs = Math.floor((Date.now() - lastMs) / 1000);
+          } catch { /* no detection yet */ }
         }
 
         // From the engine itself; the settings are only what was asked for.
@@ -480,8 +473,9 @@ function handle(req, res, pathname, ctx) {
           sensitivity: parseFloat(conf.SENSITIVITY || '1.0'),
           // BIRDNET_CONFIDENCE is the one the engine applies; CONFIDENCE is the older key.
           confidence: parseFloat(conf.BIRDNET_CONFIDENCE || conf.CONFIDENCE || '0.65'),
-          backlog,
+          backlog: inc ? inc.waiting : 0,
           lagSecs, lag: lagSecs,
+          state: judge({ running: engine.running, inc, length: parseInt(conf.RECORDING_LENGTH || '45', 10) || 45 }),
           inferenceTime,
           secondaryInferenceTime,
           recordingLength: parseInt(conf.RECORDING_LENGTH || '45')

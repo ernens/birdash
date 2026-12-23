@@ -162,7 +162,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Traduction des noms d'espèces** — noms d'oiseaux affichés dans la langue choisie sur toutes les pages
 
 **En direct**
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Bird Flow** — pipeline animé montrant les niveaux audio live (SSE), inférence dual-modèle avec espèces + confidence par modèle, flux de détection avec connecteurs animés, KPIs du jour, fil d'événements clés
+- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Traitement en direct** — chaque enregistrement suivi du micro au résultat, avec les vraies durées ; ce que BirdNET et Perch ont gardé ou écarté, et pourquoi ; la dernière heure d'un coup d'œil ; le rythme et la santé de l'analyse
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Spectrogramme live** — audio temps réel du micro avec overlay nom d'oiseau
 - <img src="docs/icons/scroll-text.svg" width="16" align="top" alt=""> **Log live** — dashboard streaming temps réel (SSE) avec catégories colorées, KPIs, pause/reprise
 - <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> **Live Board** — affichage kiosque plein écran pour un écran dédié : grande photo d'espèce, KPIs, liste des espèces du jour, météo, auto-rafraîchissement 30 s, bouton retour discret

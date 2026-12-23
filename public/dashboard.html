@@ -5,8 +5,8 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Bird Flow</title>
-  <meta property="og:title" content="BirdStation — Bird Flow">
+  <title>BirdStation — Live processing</title>
+  <meta property="og:title" content="BirdStation — Live processing">
   <meta property="og:description" content="Bird detection dashboard">
   <meta property="og:type" content="website">
   <meta property="og:image" content="/birds/img/robin-logo.svg">
@@ -20,496 +20,442 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
-  <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-mini-spectro.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    /* What moves here says something: a bar is a duration that runs, a dot
+       that leaves a card is a recording handed to the next step, a new column
+       is a recording just finished. Nothing turns for decoration. */
+    .lv-state { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; font-size: .88rem; color: var(--text-muted); margin-bottom: 1rem; } .lv-state b { color: var(--text-main); font-weight: 600; } .lv-state .bird-icon { color: var(--accent); }
+    .lv-state.warn, .lv-state.bad { padding: .7rem .9rem; border: 1px solid currentColor; border-radius: var(--radius); background: var(--bg-card); color: var(--warning, #f59e0b); } .lv-state.bad { color: var(--danger, #ef4444); } .lv-state.warn .bird-icon, .lv-state.bad .bird-icon { color: inherit; } .lv-state a { color: var(--accent); }
+    .lv-flow { display: grid; grid-template-columns: minmax(0, 1.15fr) 34px minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1.25fr); margin-bottom: 1.2rem; }
+    .lv-flow.one { grid-template-columns: minmax(0, 1.15fr) 34px minmax(0, 1fr) 34px minmax(0, 1.25fr); }
+    .lv-step { display: flex; flex-direction: column; min-width: 0; height: 236px; box-sizing: border-box; padding: .8rem .9rem .75rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color .3s, box-shadow .3s; }
+    .lv-step.on { border-color: var(--tone, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone, var(--accent)) 14%, transparent); }
+    .lv-first { --tone: var(--blue); --prog: var(--blue); } .lv-second { --tone: var(--amber); --prog: var(--amber); }
+    .lv-top { display: flex; align-items: center; gap: .45rem; min-height: 24px; } .lv-top .tile-title { margin: 0; flex: 1; min-width: 0; } .lv-top .bird-icon { color: var(--tone, var(--accent)); } .lv-top > span { font-size: .82rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lv-sub { font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; margin: .1rem 0 .5rem; }
+    .lv-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .3rem; min-width: 0; font-size: .86rem; }
+    .lv-foot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .4rem; font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; } .lv-step .prog { margin-top: .6rem; }
+    .lv-level { display: block; width: 100%; height: 66px; } .lv-off { display: flex; align-items: center; gap: .5rem; color: var(--danger, #ef4444); font-size: .84rem; }
+    .lv-said { display: flex; justify-content: space-between; gap: .5rem; } .lv-said span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-said b { font-variant-numeric: tabular-nums; font-weight: 600; } .lv-said.no { color: var(--text-muted); } .lv-said.no span:first-child { text-decoration: line-through; } .lv-mute { color: var(--text-muted); }
+    /* The link between two steps, and the recording that goes along it. */
+    .lv-link { position: relative; align-self: center; height: 2px; background: var(--border); } .lv-link::after { content: ''; position: absolute; right: 0; top: -3px; border: 4px solid transparent; border-left-color: var(--border); border-right: 0; }
+    .lv-link i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: lv-go .7s cubic-bezier(.4,0,.2,1) both; }
+    @keyframes lv-go { 0% { transform: translateX(-6px) scale(.4); opacity: 0; } 25% { opacity: 1; transform: translateX(2px) scale(1); } 80% { opacity: 1; } 100% { transform: translateX(28px) scale(.4); opacity: 0; } }
+    .lv-birds { display: flex; flex-wrap: wrap; gap: .45rem; } .lv-bird { display: flex; align-items: center; gap: .55rem; min-width: 0; flex: 1 1 100%; color: inherit; text-decoration: none; animation: lv-in .35s cubic-bezier(.2,.7,.3,1) both; } .lv-bird:hover b { color: var(--accent); } .lv-bird b { display: block; font-size: .92rem; color: var(--text-main); overflow-wrap: anywhere; line-height: 1.25; } .lv-bird small { font-size: .8rem; color: var(--text-muted); }
+    @keyframes lv-in { from { opacity: 0; transform: translateY(8px); } }
+    .lv-ph { flex: none; width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-deep); } .lv-ph .img-wrap { width: 100%; height: 100%; } .lv-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .lv-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1.2rem; }
+    .lv-tape { display: flex; align-items: flex-end; gap: 2px; height: 74px; margin: .3rem 0 .25rem; } .lv-tape button { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; display: flex; align-items: flex-end; cursor: pointer; border-radius: 3px; } .lv-tape button:hover, .lv-tape button.sel { background: color-mix(in srgb, var(--text-muted) 16%, transparent); } .lv-tape button:focus-visible { outline: 2px solid var(--accent); }
+    .lv-tape i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--text-muted) 38%, transparent); transform-origin: 50% 100%; transition: height .4s cubic-bezier(.2,.7,.3,1), background .3s; } .lv-tape i.birds { background: var(--accent); } .lv-tape i.aside { background: var(--amber); } .lv-tape i.off { background: repeating-linear-gradient(135deg, var(--blue) 0 3px, transparent 3px 6px); } .lv-tape i.now { background: var(--blue); animation: lv-wait 1.4s ease-in-out infinite alternate; } .lv-tape i.new { animation: lv-grow .45s cubic-bezier(.2,.7,.3,1) both; }
+    @keyframes lv-grow { from { transform: scaleY(0); } } @keyframes lv-wait { to { opacity: .35; } }
+    .lv-axis { display: flex; justify-content: space-between; font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .lv-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; } .lv-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 34px; box-sizing: border-box; font: inherit; font-size: .84rem; padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; } .lv-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } .lv-btn:disabled { opacity: .45; cursor: default; } .lv-btn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); } .lv-btn u { width: 10px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--text-muted) 45%, transparent); } .lv-btn u.birds { background: var(--accent); } .lv-btn u.aside { background: var(--amber); } .lv-btn u.off { background: var(--blue); } .lv-btn b { font-variant-numeric: tabular-nums; }
+    .lv-btn.ok:hover:not(:disabled) { color: var(--success, #34d399); border-color: var(--success, #34d399); } .lv-btn.ko:hover:not(:disabled) { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
+    .lv-two { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 1.2rem; align-items: start; }
+    .lv-list { position: relative; } .lv-rec { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: .3rem .9rem; padding: .7rem 0; border-top: 1px solid var(--border); } .lv-rec:first-child { border-top: 0; } .lv-t { font-weight: 700; font-size: .9rem; color: var(--text-main); font-variant-numeric: tabular-nums; } .lv-t small { display: block; font-size: .8rem; font-weight: 400; color: var(--text-muted); }
+    .lv-rec.quiet { padding: .4rem 0; font-size: .82rem; color: var(--text-muted); } .lv-rec.quiet .lv-t { font-weight: 400; font-size: .82rem; color: inherit; }
+    .lv-it { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: .1rem .65rem; align-items: center; } .lv-it + .lv-it { margin-top: .5rem; } .lv-it .lv-ph { width: 36px; height: 36px; } .lv-it a { color: var(--text-main); font-weight: 600; font-size: .9rem; text-decoration: none; } .lv-it a:hover { color: var(--accent); } .lv-it p { margin: 0; font-size: .82rem; line-height: 1.4; color: var(--text-muted); } .lv-it.aside p { color: var(--amber); } .lv-it.aside .lv-ph, .lv-it.excluded .lv-ph { opacity: .45; filter: grayscale(1); } .lv-it.kept p::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: var(--accent); }
+    .lv-m { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; } .lv-m span { font-size: .78rem; padding: .1rem .45rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; } .lv-m b { color: var(--text-main); font-weight: 600; }
+    .lv-row-enter-active { transition: opacity .35s, transform .35s cubic-bezier(.2,.7,.3,1); } .lv-row-enter-from { opacity: 0; transform: translateY(-14px); } .lv-row-move { transition: transform .35s cubic-bezier(.2,.7,.3,1); } .lv-row-leave-active { display: none; }
+    .lv-last { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .8rem; align-items: center; } .lv-last .lv-ph { width: 72px; height: 72px; } .lv-last a { font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; color: var(--text-main); text-decoration: none; } .lv-last a:hover { color: var(--accent); } .lv-last p { margin: .1rem 0 0; font-size: .84rem; color: var(--text-muted); font-variant-numeric: tabular-nums; } .lv-last .lv-m { justify-content: flex-start; margin-top: .3rem; }
+    .lv-sp { position: relative; display: block; width: 100%; height: 96px; margin: .7rem 0; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--bg-deep); cursor: pointer; } .lv-sp canvas { display: block; width: 100%; height: 100%; } .lv-sp > span { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .55rem; border-radius: 5px; background: rgba(0,0,0,.6); color: #fff; font-size: .8rem; } .lv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .lv-acts > :first-child { margin-right: auto; }
+    .lv-next { display: grid; margin-top: .8rem; } .lv-next button { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: .6rem; align-items: center; min-height: 42px; padding: .3rem 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text-main); font: inherit; font-size: .86rem; text-align: left; cursor: pointer; } .lv-next button:hover { color: var(--accent); } .lv-next .lv-ph { width: 30px; height: 30px; } .lv-next small { font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .lv-share { display: flex; gap: 2px; height: 14px; border-radius: 5px; overflow: hidden; margin: .5rem 0 .6rem; } .lv-share i { flex: 0 1 auto; min-width: 2px; transition: width .6s cubic-bezier(.2,.7,.3,1); } .lv-share .birds { background: var(--accent); } .lv-share .aside { background: var(--amber); } .lv-share .empty { background: color-mix(in srgb, var(--text-muted) 38%, transparent); } .lv-share .off { background: var(--blue); }
+    .lv-fig { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .86rem; } .lv-fig u { width: 10px; height: 10px; border-radius: 3px; } .lv-fig u.birds { background: var(--accent); } .lv-fig u.aside { background: var(--amber); } .lv-fig u.empty { background: color-mix(in srgb, var(--text-muted) 45%, transparent); } .lv-fig u.off { background: var(--blue); } .lv-fig span { flex: 1; color: var(--text-muted); } .lv-fig b { font-variant-numeric: tabular-nums; }
+    .lv-why { margin: .35rem 0 .55rem; font-size: .84rem; } .lv-why div:first-child { display: flex; justify-content: space-between; gap: .6rem; margin-bottom: .25rem; color: var(--text-muted); } .lv-why b { color: var(--text-main); font-variant-numeric: tabular-nums; } .lv-why .prog { height: 6px; --prog: var(--amber); } .lv-note { font-size: .82rem; color: var(--text-muted); line-height: 1.5; margin: .5rem 0 0; } .lv-note a { color: var(--accent); }
+    @media (max-width: 1100px) { .lv-two { grid-template-columns: minmax(0, 1fr); } .lv-side { order: -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; } .lv-side .lv-card { margin-bottom: 0; } }
+    /* On a phone the steps follow one another downwards. */
+    @media (max-width: 860px) {
+      .lv-flow, .lv-flow.one { grid-template-columns: minmax(0, 1fr); } .lv-step { height: auto; min-height: 138px; } .lv-level { height: 48px; } .lv-link { justify-self: center; width: 2px; height: 22px; } .lv-link::after { right: -3px; top: auto; bottom: 0; border: 4px solid transparent; border-top-color: var(--border); border-bottom: 0; } .lv-link i { top: 0; left: -4px; animation-name: lv-down; }
+      @keyframes lv-down { 0% { transform: translateY(-6px) scale(.4); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(18px) scale(.4); opacity: 0; } }
+      .lv-btn { min-height: 42px; } .lv-tape button:nth-last-child(n+41) { display: none; } .lv-rec { grid-template-columns: minmax(0, 1fr); } .lv-t small { display: inline; margin-left: .5rem; } .lv-it { grid-template-columns: 36px minmax(0, 1fr); } .lv-it .lv-m { grid-column: 2; justify-content: flex-start; margin-top: .2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .lv-link i { display: none; } .lv-bird, .lv-tape i, .lv-tape i.now, .lv-tape i.new { animation: none; transition: none; } .lv-row-enter-active, .lv-row-move, .lv-share i { transition: none; } }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
-  <birdash-shell page="dashboard" :title="t('dash_title')">
-    <!-- ════ FLOW CORRIDOR ══════════════════════════════════════ -->
-    <div class="bf-flow">
+  <birdash-shell page="dashboard" :title="t('nav_dashboard')">
+    <div class="lv-state" :class="state.tone" role="status" data-testid="live-state" :data-state="state.id">
+      <bird-icon :name="state.icon" :size="18"></bird-icon><b>{{state.text}}</b><span v-if="state.more">{{state.more}}</span>
+      <a v-if="state.tone" href="system.html">{{t('nav_system')}}</a>
+    </div>
 
-      <!-- ── ZONE 1: MIC ──────────────────────────────────────── -->
-      <div class="bf-zone bf-zone-mic" :class="{pulse:micActive}">
-        <div class="bf-mic-glow"></div>
-        <div class="tile-title bf-zone-hdr"><span class="bf-dot" :class="micActive?'live':''"></span>{{t('dash_listening')}}</div>
-        <div class="bf-mic-bars">
-          <div v-for="(h,i) in micBars" :key="i" class="bf-mic-bar" :class="{hot:h>65}" :style="{height:h+'%'}"></div>
-        </div>
-        <div class="bf-mic-val">{{micDb}} <span>dB</span></div>
-        <div class="bf-mic-sub" :class="{on:micActive}">{{micActive?t('dash_mic_active'):t('dash_mic_idle')}}</div>
-      </div>
-
-
-
-      <!-- ── ZONE 2: ENGINE (pipeline + dual AI unified) ──────── -->
-      <div class="bf-zone bf-zone-engine" :class="{pulse:enginePulse}">
-        <div class="tile-title bf-zone-hdr"><span class="bf-dot" :class="pipelineDotClass"></span>{{t('dash_pipeline')}}<template v-if="status.secondaryModel"> + {{t('dash_dual_ai')}}<bird-help term="dual_ai"></bird-help></template></div>
-
-        <!-- Pipeline stages
-             Phase 1 — pipePulseClass triggers a discrete transit pulse
-             between dots when SSE 'recording' or 'detection' fires. Real
-             state-driven: no continuous loop, no decoration. -->
-        <div class="bf-pipe-row">
-          <div class="bf-pipe-track"><div class="bf-pipe-fill" :style="{width:pipeFillPct+'%'}"></div></div>
-          <div class="bf-pipe-pulse" :class="pipePulseClass"></div>
-          <div class="bf-pipe-stage" v-for="(s,i) in pipeStages" :key="i">
-            <div class="bf-pipe-dot" :class="{active:s.on,warn:s.warn}"></div>
-            <div class="bf-pipe-lbl">{{s.label}}</div>
+    <div v-if="!day" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <template v-else>
+    <!-- ── Now: from the microphone to the result ─────────────────────── -->
+    <div class="lv-flow" :class="{one: !second}" data-testid="live-flow">
+      <section class="lv-step" :class="{on: capture.on}">
+        <div class="lv-top"><bird-icon :name="micDown ? 'mic-off' : 'mic'" :size="16"></bird-icon><div class="tile-title">{{t('lv_mic')}}</div><span data-testid="live-db">{{micDown ? '' : db}}</span></div>
+        <div class="lv-sub">{{capture.on ? t('lv_since', {t: clock(health.current)}) : t('lv_no_rec')}}</div>
+        <div class="lv-body"><div v-if="micDown" class="lv-off" data-testid="live-mic-down">{{t('lv_mic_down')}}</div><canvas v-else ref="level" class="lv-level" role="img" :aria-label="t('lv_level')"></canvas></div>
+        <live-bar v-bind="capture" :t="t" data-testid="live-bar-capture"></live-bar>
+      </section>
+      <div class="lv-link"><i v-if="hop.at === 'first'" :key="hop.n"></i></div>
+      <template v-for="k in (second ? ['first', 'second'] : ['first'])" :key="k">
+        <section class="lv-step" :class="['lv-' + k, {on: steps[k].on}]" :data-testid="'live-step-' + k" :data-on="steps[k].on">
+          <div class="lv-top"><bird-icon name="cpu" :size="16"></bird-icon><div class="tile-title">{{label(k)}} <bird-help v-if="k === 'second'" term="consensus"></bird-help></div><span>{{steps[k].secs}}</span></div>
+          <div class="lv-sub">{{steps[k].of}}</div>
+          <div class="lv-body">
+            <div v-for="i in steps[k].said" :key="i.sci" class="lv-said" :class="{no: i.v === 'excluded' || i.v === 'aside'}"><span>{{nameOf(i)}}</span><b>{{fmtP(i[k])}}</b></div>
+            <div v-if="steps[k].more" class="lv-mute">{{t('lv_and_more', {n: steps[k].more})}}</div>
+            <div v-if="steps[k].note" class="lv-mute">{{steps[k].note}}</div>
           </div>
+          <live-bar v-bind="steps[k].bar" :t="t"></live-bar>
+        </section>
+        <div class="lv-link"><i v-if="hop.at === (k === 'first' && second ? 'second' : 'end')" :key="hop.n"></i></div>
+      </template>
+      <section class="lv-step" :class="{on: flash}" data-testid="live-result">
+        <div class="lv-top"><bird-icon name="bird" :size="16"></bird-icon><div class="tile-title">{{t('lv_result')}}</div></div>
+        <div class="lv-sub">{{cur ? t('lv_sound_of', {t: clock(cur.start)}) : ''}}</div>
+        <div class="lv-body" aria-live="polite">
+          <div v-if="cur && cur.stage !== 'done'" class="lv-mute">{{t('lv_pending')}}</div>
+          <template v-else-if="cur">
+            <div v-if="heard(cur).length" class="lv-birds">
+              <a v-for="i in heard(cur).slice(0, 2)" :key="cur.id + i.sci" class="lv-bird" :href="link(i)"><span class="lv-ph"><bird-img :src="photoUrl(i.sci, 160)" :alt="nameOf(i)" blur-fill></bird-img></span><span><b>{{nameOf(i)}}</b><small>{{brief(i)}}</small></span></a>
+              <div v-if="heard(cur).length > 2" class="lv-mute">{{t('lv_and_more', {n: heard(cur).length - 2})}}</div>
+            </div>
+            <div v-else>{{nothing(cur)}}</div>
+          </template>
         </div>
+        <div v-if="cur && cur.stage === 'done'" class="lv-foot"><span>{{t('lv_ready_after', {s: secs((cur.end - cur.start) / 1000 - health.length)})}}</span></div>
+      </section>
+    </div>
 
-        <!-- Dual AI + stats -->
-        <div class="bf-ai-panel">
-            <div class="bf-cores">
-              <div class="bf-core birdnet" :class="{firing:enginePulse, analyzing:bnAnalyzing && !enginePulse, idle:!bnAnalyzing && !enginePulse}">
-                <div class="bf-core-name">{{status.model ? status.modelLabel : '…'}}</div>
-                <div class="bf-core-time">{{bnLive.time ? bnLive.time+'s' : (status.inferenceTime?status.inferenceTime+'s':'\u2014')}}</div>
-                <div v-if="bnLive.species" class="bf-core-species" :class="{stale: bnLive.detections===0}">{{bnLive.species}}</div>
-                <div v-if="bnLive.species" class="bf-core-conf" :class="[confClass(bnLive.conf/100), {stale: bnLive.detections===0}]">{{bnLive.conf.toFixed(0)}}%</div>
-                <div v-if="!bnLive.species" class="bf-core-idle">{{t('dash_model_listening')}}</div>
+    <!-- ── The last hour, one column per recording ────────────────────── -->
+    <section class="lv-card" data-testid="live-hour">
+      <div class="card-title">{{t('lv_hour')}}</div>
+      <div class="lv-tape" role="toolbar" :aria-label="t('lv_hour')" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)" ref="tape">
+        <button v-for="(r, n) in recs" :key="r.id" type="button" :class="{sel: r.id === sel}" :tabindex="r.id === sel || (!sel && n === recs.length - 1) ? 0 : -1" :aria-pressed="r.id === sel" :aria-label="tell(r)" :title="tell(r)" @click="sel = sel === r.id ? '' : r.id" data-testid="live-cell" :data-kind="kind(r)"><i :class="[kind(r), {new: r.id === fresh}]" :style="{height: tall(r) + '%'}"></i></button>
+      </div>
+      <div class="lv-axis" v-if="recs.length"><span>{{clock(recs[0].start)}}</span><span>{{clock(recs[recs.length - 1].start)}}</span></div>
+      <div class="lv-chips" role="group" :aria-label="t('lv_filter')">
+        <button v-for="f in FILTERS" :key="f" type="button" class="lv-btn" :class="{on: filter === f && !sel}" :aria-pressed="filter === f && !sel" :disabled="!count(f)" @click="filter = f; sel = ''" data-testid="live-filter" :data-filter="f"><u v-if="f !== 'all'" :class="f"></u>{{t('lv_f_' + f)}} <b>{{fmtN(count(f))}}</b></button>
+      </div>
+    </section>
+
+    <div class="lv-two">
+      <!-- ── Recording by recording ───────────────────────────────────── -->
+      <section class="lv-card" data-testid="live-list">
+        <div class="card-title">{{sel ? t('lv_sound_of', {t: clock(+startOf(sel))}) : t('lv_list')}} <bird-help v-if="!sel" term="dual_ai"></bird-help></div>
+        <button v-if="sel" type="button" class="lv-btn" @click="sel = ''" style="margin-bottom:.4rem;">{{t('lv_all_hour')}}</button>
+        <transition-group name="lv-row" tag="div" class="lv-list">
+          <div v-for="g in groups" :key="g.key" class="lv-rec" :class="{quiet: !g.rec}" data-testid="live-rec" :data-id="g.key">
+            <template v-if="!g.rec"><div class="lv-t">{{clock(g.to, true)}}</div><div>{{t(one(g.n) ? 'lv_quiet_one' : clock(g.from, true) === clock(g.to, true) ? 'lv_quiet_same' : 'lv_quiet', {n: fmtN(g.n), a: clock(g.from, true), b: clock(g.to, true)})}}</div></template>
+            <template v-else>
+              <div class="lv-t">{{clock(g.rec.start)}}<small v-if="g.rec.first" :title="t('lv_took')">{{secs(g.rec.first + (g.rec.second || 0))}}</small></div>
+              <div>
+                <div v-if="!g.rec.items.length" class="lv-mute" style="font-size:.86rem;">{{nothing(g.rec)}}</div>
+                <div v-for="i in sorted(g.rec)" :key="i.sci" class="lv-it" :class="i.v" data-testid="live-item" :data-v="i.v" :data-why="i.why">
+                  <span class="lv-ph"><bird-img :src="photoUrl(i.sci, 160)" alt="" blur-fill></bird-img></span>
+                  <div><a :href="link(i)">{{nameOf(i)}}</a><p>{{why(i)}}</p></div>
+                  <div class="lv-m"><span v-if="i.first">{{label('first')}} <b>{{fmtP(i.first)}}</b></span><span v-if="i.second">{{label('second')}} <b>{{fmtP(i.second)}}</b></span></div>
+                </div>
               </div>
-              <div v-if="status.secondaryModel && status.model" class="bf-consensus-bridge" :class="{show: consensusBridge}"></div>
-              <div v-if="status.secondaryModel" class="bf-core perch" :class="{firing:enginePulse, analyzing:p2Analyzing && !enginePulse, idle:!p2Analyzing && !enginePulse}">
-                <div class="bf-core-name">{{status.secModelLabel}}</div>
-                <div class="bf-core-time">{{p2Live.time ? p2Live.time+'s' : (status.secondaryInferenceTime?status.secondaryInferenceTime+'s':'\u2014')}}</div>
-                <div v-if="p2Live.species" class="bf-core-species" :class="{stale: p2Live.detections===0}">{{p2Live.species}}</div>
-                <div v-if="p2Live.species" class="bf-core-conf" :class="[confClass(p2Live.conf/100), {stale: p2Live.detections===0}]">{{p2Live.conf.toFixed(0)}}%</div>
-                <div v-if="!p2Live.species" class="bf-core-idle">{{t('dash_model_listening')}}</div>
-              </div>
-            </div>
-            <div v-if="status.model" class="bf-fusion" :class="{consensus: status.secondaryModel && bnLive.species && p2Live.species && bnLive.species===p2Live.species, diverge: status.secondaryModel && bnLive.species && p2Live.species && bnLive.species!==p2Live.species}">
-              <span class="bf-fusion-bar"></span>
-              {{!status.secondaryModel ? t('dash_single_model') : (bnLive.species && p2Live.species && bnLive.species===p2Live.species) ? t('dash_consensus_agree') : (bnLive.species && p2Live.species && bnLive.species!==p2Live.species) ? t('dash_consensus_disagree') : t('dash_dual_consensus')}}<bird-help v-if="status.secondaryModel" term="consensus"></bird-help>
-              <span class="bf-fusion-bar"></span>
-            </div>
-
-        </div>
-      </div>
-
-
-
-      <!-- ── ZONE 3: DETECTION ────────────────────────────────── -->
-      <div class="bf-zone bf-zone-det" :class="{pulse:detPulse, fresh:detFresh}">
-        <div class="tile-title bf-zone-hdr"><span class="bf-dot" :class="lastDet?'live':''"></span>{{t('dash_latest')}}</div>
-        <div v-if="lastDet" class="bf-det-main" :class="{['bf-det-enter']:detEnter}">
-          <div class="bf-det-photo-wrap">
-            <bird-img class="bf-det-photo" :src="photoUrl(lastDet.sciName)" :alt="lastDet.comName"></bird-img>
-            <div class="bf-det-conf" :class="confClass(lastDet.confidence)">{{(lastDet.confidence*100).toFixed(0)}}</div>
+            </template>
           </div>
-          <div class="bf-det-info">
-            <div class="bf-det-name">{{spName(lastDet.comName,lastDet.sciName)}}</div>
-            <div class="bf-det-sci">{{lastDet.sciName}}</div>
-            <div class="bf-det-row">
-              <span>{{lastDet.time}}</span>
-              <span class="bf-badge" :class="detStatus(lastDet)">{{detStatusLabel(lastDet)}}</span>
-            </div>
-            <div class="bf-det-model">{{lastDet.modelShort}}</div>
+        </transition-group>
+        <div v-if="!groups.length" class="lv-note">{{t('no_data')}}</div>
+        <button v-if="hidden" type="button" class="lv-btn" @click="shown += 30" data-testid="live-more">{{t('lv_more')}}</button>
+      </section>
+
+      <div class="lv-side">
+        <!-- ── The latest bird kept ───────────────────────────────────── -->
+        <section v-if="last" class="lv-card" data-testid="live-last" :data-time="last.time" :data-status="last.status">
+          <div class="card-title">{{t('lv_last')}}</div>
+          <div class="lv-last" :key="last.date + last.time + last.sci">
+            <span class="lv-ph"><bird-img :src="photoUrl(last.sci, 320)" :alt="nameOf(last)" blur-fill></bird-img></span>
+            <div><a :href="link(last)">{{nameOf(last)}}</a><p>{{when(last)}}</p>
+              <div class="lv-m"><span v-for="r in last.rows" :key="r.model">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span></div></div>
           </div>
-        </div>
-        <div v-else class="bf-det-empty">{{t('dash_no_detection')}}</div>
+          <button v-if="clip(last)" type="button" class="lv-sp" @click="listen(last)" :aria-label="t('rr_listen_spectro')" data-testid="live-listen"><canvas ref="mini" :key="clip(last) + retry" v-mini-spectro="clip(last)" width="680" height="192"></canvas><span><bird-icon name="play" :size="13"></bird-icon>{{t('lv_listen')}}</span></button>
+          <div v-else class="lv-note">{{t('gp_no_clip')}}</div>
+          <div class="lv-acts">
+            <span class="sc-done" :class="last.status">{{last.status ? t('validation_' + last.status) : ''}}</span>
+            <template v-if="!last.status || last.status === 'doubtful'">
+              <button type="button" class="lv-btn ok" :disabled="saving" @click="judge('confirmed')" data-testid="live-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+              <button type="button" class="lv-btn ko" :disabled="saving" @click="judge('rejected')" data-testid="live-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
+            </template>
+            <button v-else type="button" class="lv-btn" :disabled="saving" @click="judge('unreviewed')" data-testid="live-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+          </div>
+          <div v-if="failed" class="lv-note" style="color:var(--danger,#ef4444);">{{failed}}</div>
+          <div class="lv-next"><button v-for="m in others" :key="m.date + m.time + m.sci" type="button" @click="pick = m.date + m.time + m.sci" data-testid="live-other"><span class="lv-ph"><bird-img :src="photoUrl(m.sci, 160)" alt="" blur-fill></bird-img></span><span>{{nameOf(m)}}</span><small>{{fmtTime(m.time)}}</small></button></div>
+        </section>
 
-        <!-- Recent detections strip -->
-        <div v-if="recentSpecies.length>1" class="bf-det-recent">
-          <a v-for="sp in recentSpecies.slice(0,7)" :key="sp.sciName" class="bf-det-mini"
-             data-testid="species-card"
-             :data-species="sp.sciName"
-             :href="'species.html?species='+encodeURIComponent(sp.comName)">
-            <bird-img class="bf-det-mini-img" :src="photoUrl(sp.sciName)" alt=""></bird-img>
-            <div class="bf-det-mini-name">{{spName(sp.comName,sp.sciName)}}</div>
-          </a>
-        </div>
+        <!-- ── What the processing gave today ─────────────────────────── -->
+        <section class="lv-card" data-testid="live-day">
+          <div class="card-title">{{t('lv_day')}}</div>
+          <div class="lv-note" style="margin-top:0;">{{t(one(day.done) ? 'lv_done_one' : 'lv_done', {n: fmtN(day.done)})}}</div>
+          <div class="lv-share" role="img" :aria-label="t('lv_day')"><i v-for="s in shares" :key="s.id" :class="s.id" :style="{width: s.p * 100 + '%'}"></i></div>
+          <div v-for="s in shares" :key="s.id" class="lv-fig"><u :class="s.id"></u><span>{{t('lv_d_' + s.id)}}</span><b>{{fmtN(s.n)}}</b></div>
+          <div class="lv-note">{{t('lv_rows', {n: fmtN(day.kept), s: fmtN(day.species)})}}</div>
+          <template v-if="reasons.length"><div class="sub-title">{{t('lv_reasons')}}</div>
+            <div v-for="r in reasons" :key="r.id" class="lv-why"><div><span>{{t('lv_r_' + r.id, {m: label('first')})}}</span><b>{{fmtN(r.n)}}</b></div><div class="prog" :style="{'--p': r.p}"><i></i></div></div></template>
+          <template v-if="load"><div class="sub-title">{{t('lv_pace')}}</div>
+            <div class="lv-why"><div><span>{{load.text}}</span><b>{{fmtP(load.p)}}</b></div><div class="prog" :style="{'--p': Math.min(1, load.p), '--prog': load.p > .8 ? 'var(--danger)' : 'var(--accent)'}"><i></i></div></div>
+            <div class="lv-note">{{t(load.p > .8 ? 'lv_pace_bad' : 'lv_pace_ok')}}</div></template>
+          <div class="lv-note"><a href="quality.html">{{t('nav_quality')}}</a> · <a href="settings.html#detection">{{t('nav_settings')}}</a> · <a href="log.html">{{t('nav_log')}}</a><template v-if="day.errors"> · {{t('lv_errors', {n: fmtN(day.errors)})}}</template></div>
+        </section>
       </div>
     </div>
-
-    <!-- ════ KPIs ═══════════════════════════════════════════════ -->
-    <div class="bf-kpis">
-      <a href="today.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="bird" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :class="{bump:kpiBump.total}">{{tweenedTotal}}</div><div class="bf-kpi-label">{{t('dash_kpi_detections')}}<span class="conf-note">{{confNote}}</span></div></div></a>
-      <a href="today.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="bird" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :class="{bump:kpiBump.species}">{{tweenedSpecies}}</div><div class="bf-kpi-label">{{t('dash_kpi_species')}}</div></div></a>
-      <a href="review.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon" :style="kpi.review>0?'background:rgba(255,152,0,.12)':''"><bird-icon name="check-circle" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :style="kpi.review>0?'color:#ff9800':''">{{kpi.review}}</div><div class="bf-kpi-label">{{t('dash_kpi_review')}}</div></div></a>
-      <a href="system.html" class="bf-kpi kpi-card--link" style="text-decoration:none;color:inherit;"><div class="bf-kpi-icon"><bird-icon name="activity" :size="20"></bird-icon></div><div class="bf-kpi-body"><div class="bf-kpi-val" :style="kpi.healthStyle">{{kpi.healthLabel}}</div><div class="bf-kpi-label">{{t('dash_kpi_health')}}</div><div class="bf-kpi-sub" v-if="kpi.healthDetail">{{kpi.healthDetail}}</div></div></a>
-    </div>
-
-    <!-- ════ BOTTOM ═════════════════════════════════════════════ -->
-    <div class="bf-bottom">
-      <div class="bf-card">
-        <div class="card-title bf-card-hdr"><span>{{t('dash_key_events')}}</span><span class="sub-title-n">{{keyEvents.length}}</span></div>
-        <div v-if="keyEvents.length===0" style="padding:.5rem;text-align:center;color:var(--text-muted);font-size:.75rem">{{t('dash_waiting')}}</div>
-        <div v-for="ev in keyEvents" :key="ev.id" class="bf-evt" :class="{fresh: ev._fresh}">
-          <div class="bf-evt-dot" :class="ev.dotClass"></div>
-          <span class="bf-evt-msg">{{ev.msg}}</span>
-          <span class="bf-evt-time">{{ev.ts}}</span>
-        </div>
-      </div>
-      <div class="bf-card">
-        <div class="card-title bf-card-hdr"><span>{{t('dash_recent_species')}}</span><span class="sub-title-n">{{recentSpecies.length}}</span></div>
-        <a v-for="sp in recentSpecies" :key="sp.sciName" class="bf-sp-item" data-testid="species-card" :data-species="sp.sciName" :href="'species.html?species='+encodeURIComponent(sp.comName)">
-          <bird-img class="bf-sp-img" :src="photoUrl(sp.sciName)" alt=""></bird-img>
-          <span class="bf-sp-name">{{spName(sp.comName,sp.sciName)}}</span>
-          <span class="bf-sp-badge">{{sp.count}}</span>
-        </a>
-      </div>
-      <div class="bf-card">
-        <div class="card-title bf-card-hdr"><span>{{t('dash_sys_title')}}</span></div>
-        <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_backlog')}}</span><span class="bf-sys-val" :class="status.backlog>5?'delayed':'ok'">{{status.backlog}}</span></div>
-        <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_lag')}}</span><span class="bf-sys-val" :class="status.lagSecs>60?'delayed':'ok'">{{fmtLag(status.lagSecs)}}</span></div>
-        <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_sensitivity')}}</span><span class="bf-sys-val">{{status.sensitivity}}</span></div>
-        <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_rec_len')}}</span><span class="bf-sys-val">{{status.recordingLength}}s</span></div>
-        <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_confidence_thresh')}}</span><span class="bf-sys-val">{{status.confidence?(status.confidence*100).toFixed(0)+'%':'…'}}</span></div>
-        <div style="margin-top:.4rem;text-align:center"><a href="system.html" style="font-size:.68rem;color:var(--accent);text-decoration:none">{{t('nav_system')}} →</a></div>
-      </div>
-    </div>
-
-    <div class="bf-quick">
-      <a href="spectrogram.html"><bird-icon name="radio" :size="14" ></bird-icon> {{t('nav_spectrogram')}}</a>
-      <a href="today.html"><bird-icon name="calendar-days" :size="14" ></bird-icon> {{t('nav_today')}}</a>
-      <a href="species.html"><bird-icon name="bird" :size="14" ></bird-icon> {{t('nav_species')}}</a>
-      <a href="review.html"><bird-icon name="check-circle" :size="14" ></bird-icon> {{t('nav_review')}}</a>
-      <a href="system.html"><bird-icon name="monitor" :size="14" ></bird-icon> {{t('nav_system')}}</a>
-    </div>
+    </template>
   </birdash-shell>
 </div>
 
 <script>
 BIRDASH.ready.then(() => {
-  const { createApp, ref, computed, onMounted, onUnmounted, nextTick } = Vue;
-  const { useI18n, useSpeciesNames, registerComponents } = BIRDASH;
-  const U = BIRDASH_UTILS;
-  const API = BIRD_CONFIG.apiUrl;
-  const Q = BIRDASH_QUERIES;
+const { createApp, ref, reactive, shallowRef, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, fmtTime, fmtDate, shortModel, photoUrl } = BIRDASH;
+const API = BIRD_CONFIG.apiUrl;
+const FILTERS = ['all', 'birds', 'aside', 'empty', 'off'];
+const CALM = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const MODEL_SHORT = BIRDASH.MODEL_LABELS;
-  const EVT_CLASS = {detection:'det',recording:'rec',birdweather:'bw',error:'err'};
+/**
+ * One progress bar and its line of text. kind 'run': a length known in
+ * advance; 'guess': as long as usual; 'done'; 'off'. `from`: when it began, on
+ * the clock of this browser. Only the seconds are counted here, once a second:
+ * the bar moves by itself.
+ */
+const LiveBar = {
+  props: { kind: String, from: Number, length: Number, on: Boolean, text: String, t: Function },
+  setup(p) {
+    const now = ref(Date.now()), tick = setInterval(() => { if (p.kind === 'run' || p.kind === 'guess') now.value = Date.now(); }, 1000);
+    onUnmounted(() => clearInterval(tick));
+    let mid = 0;
+    const gone = () => Math.max(0, (Date.now() - p.from) / 1000);
+    // Where the bar stood when it was told that it is over.
+    watch(() => p.kind, (k, was) => { now.value = Date.now(); if (k === 'done') mid = was === 'guess' ? Math.min(.92, gone() / p.length * .86) : 0; }, { flush: 'pre' });
+    const style = computed(() => (p.kind === 'run' || p.kind === 'guess' ? { '--d': p.length + 's', '--e': gone().toFixed(2) + 's' } : p.kind === 'done' ? { '--from': mid } : {}));
+    const left = computed(() => { const s = Math.min(p.length, Math.max(0, Math.floor((now.value - p.from) / 1000))); return p.kind === 'run' ? p.t('lv_secs_of', { s, n: p.length }) : ''; });
+    return { style, left };
+  },
+  template: `<div><div class="prog" :class="'prog--' + kind" :key="kind + from" :style="style" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuetext="left || text"><i></i></div><div class="lv-foot"><span>{{left || text}}</span></div></div>`,
+};
 
-  const app = createApp({
-    setup() {
-      const { t } = useI18n();
-      const { spName } = useSpeciesNames();
+const app = createApp({
+  components: { LiveBar },
+  setup() {
+    const { lang, t } = useI18n();
+    useTheme(); useNav('dashboard');
+    const { spName } = useSpeciesNames();
+    const nameOf = s => spName(s.com, s.sci);
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const secs = s => (Math.max(0, s) < 90 ? new Intl.NumberFormat(lang.value, { maximumFractionDigits: 1 }).format(Math.max(0, s)) + '\u00a0s' : Math.round(s / 60) + '\u00a0min');
+    const clock = (ms, short) => new Date(ms).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', second: short ? undefined : '2-digit' });
+    const startOf = id => (recs.value.find(r => r.id === id) || {}).start || 0;
+    const link = s => `species.html?species=${encodeURIComponent(s.com)}&sci=${encodeURIComponent(s.sci)}`;
 
-      // ── Mic SSE ────────────────────────────────────────────
-      // Per-model live state from SSE
-      const bnLive = ref({ species: '', conf: 0, detections: 0, time: null });
-      const p2Live = ref({ species: '', conf: 0, detections: 0, time: null });
-
-      const micDb = ref('-\u221E'), micActive = ref(false), micBars = ref(Array(18).fill(2));
-      let micSource = null, micTimeout = null, logTimeout = null, _destroyed = false;
-      function connectMic() {
-        micSource = new EventSource(API + '/audio/monitor');
-        micSource.onmessage = (e) => {
-          try {
-            const d = JSON.parse(e.data), db = Math.max(-60, d.ch0_rms_db||-60);
-            micDb.value = db > -55 ? db.toFixed(0) : '-\u221E';
-            micActive.value = db > -55;
-            const pct = Math.max(2, Math.min(100, ((db+60)/50)*100));
-            const bars = [...micBars.value]; bars.shift(); bars.push(pct); micBars.value = bars;
-            clearTimeout(micTimeout);
-            micTimeout = setTimeout(()=>{micActive.value=false;},3000);
-          } catch(e){}
-        };
-        micSource.onerror = () => { micActive.value=false; micSource.close(); if(!_destroyed) micTimeout=setTimeout(connectMic,10000); };
+    // ── What the station says ────────────────────────────────────
+    const recs = shallowRef([]), day = shallowRef(null), health = shallowRef({}), linked = ref(true);
+    const hop = ref({ at: '', n: 0 }), fresh = ref(''), flash = ref(false);
+    let shift = 0;                        // clock of the station minus this one's
+    const here = ms => ms - shift;
+    let engine = null;
+    function hear(m) {
+      // Kept as it is while it holds: a bar must not start again for a few ms.
+      const off = m.now - Date.now(); if (Math.abs(off - shift) > 700) shift = off;
+      linked.value = true;
+      day.value = m.day; if (m.health) health.value = m.health;
+      // At the opening, and after each cut: a bird may have come meanwhile.
+      if (m.type === 'all') { recs.value = m.recordings; loadLast(); return; }
+      if (m.type !== 'recording') return;
+      const r = m.recording, old = recs.value.find(x => x.id === r.id);
+      if (!old) { recs.value = [...recs.value, r].slice(-80); go('first'); return; }
+      recs.value = recs.value.map(x => (x.id === r.id ? r : x));
+      if (old.stage === r.stage) return;
+      if (r.stage === 'second') go('second');
+      if (r.stage === 'done') {
+        go('end'); fresh.value = r.id;
+        const got = heard(r).length > 0;
+        if (got) { flash.value = true; setTimeout(() => { flash.value = false; }, 2500); }
+        // The clip is cut just after the analysis.
+        if (r.items.some(i => i.v === 'kept')) { setTimeout(loadLast, 1200); setTimeout(() => { if (mini.value && mini.value.dataset.drawn === 'error') retry.value++; loadLast(); }, 8000); }
       }
-
-      // ── Connectors ─────────────────────────────────────────
-      const conn1Active = ref(false), conn1Fire = ref(false);
-      const conn2Active = ref(false), conn2Fire = ref(false);
-
-      // ── Pipeline ───────────────────────────────────────────
-      const pipeStageRec=ref(false), pipeStageInfer=ref(false), pipeStageStore=ref(false);
-      const pipeFillPct = ref(0);
-      // Phase 1 — pipeline transit pulse. Discrete dot-to-dot animation
-      // triggered by real SSE events. Empty = no pulse.
-      const pipePulseClass = ref('');
-      function firePulse(klass) {
-        pipePulseClass.value = '';
-        // Force CSS animation restart by clearing then re-adding next tick.
-        nextTick(() => {
-          pipePulseClass.value = klass;
-          setTimeout(() => { pipePulseClass.value = ''; }, 800);
-        });
-      }
-      // Phase 1 — IA states: synthesised "analyzing" between SSE recording
-      // (= recording chunk just closed, engine has started inference) and
-      // SSE detection (= result arrived). Auto-cleared after 30s as a
-      // safety in case the engine processed without hits (no detection
-      // event would fire).
-      const bnAnalyzing = ref(false);
-      const p2Analyzing = ref(false);
-      let _bnAnalyzingTimer = null, _p2AnalyzingTimer = null;
-      function startAnalyzing() {
-        bnAnalyzing.value = true;
-        p2Analyzing.value = true;
-        if (_bnAnalyzingTimer) clearTimeout(_bnAnalyzingTimer);
-        if (_p2AnalyzingTimer) clearTimeout(_p2AnalyzingTimer);
-        _bnAnalyzingTimer = setTimeout(() => { bnAnalyzing.value = false; }, 30000);
-        _p2AnalyzingTimer = setTimeout(() => { p2Analyzing.value = false; }, 30000);
-      }
-      // Consensus bridge — flashes briefly (1.2s) when both models agree
-      // on the same species. Tracks _lastConsensusSpecies to fire only
-      // on NEW convergence, not on every render of an existing match.
-      const consensusBridge = ref(false);
-      let _lastConsensusSpecies = '';
-      function checkConsensus() {
-        const a = bnLive.value.species;
-        const b = p2Live.value.species;
-        if (a && b && a === b && a !== _lastConsensusSpecies) {
-          _lastConsensusSpecies = a;
-          consensusBridge.value = true;
-          setTimeout(() => { consensusBridge.value = false; }, 1200);
-        }
-      }
-      const pipeStages = computed(()=>[
-        {label:t('dash_stage_listen'),on:micActive.value,warn:false},
-        {label:t('dash_stage_record'),on:pipeStageRec.value,warn:false},
-        {label:t('dash_stage_analyze'),on:pipeStageInfer.value,warn:status.value.backlog>5},
-        {label:t('dash_stage_store'),on:pipeStageStore.value,warn:false},
-      ]);
-      const pipelineDotClass = computed(()=>{
-        if(status.value.backlog>5)return'warn';
-        if(status.value.backlog>0||pipeStageRec.value||pipeStageInfer.value)return'live';
-        return'';
-      });
-
-      function animatePipeline(stage) {
-        if (stage==='recording') {
-          conn1Active.value=true; conn1Fire.value=true;
-          pipeFillPct.value=33; pipeStageRec.value=true;
-          setTimeout(()=>{pipeStageRec.value=false;conn1Active.value=false;},2500);
-          setTimeout(()=>{pipeFillPct.value=0;},3000);
-        }
-        if (stage==='detection') {
-          pipeFillPct.value=66; pipeStageInfer.value=true;
-          setTimeout(()=>{pipeFillPct.value=100;pipeStageStore.value=true;conn2Active.value=true;conn2Fire.value=true;},400);
-          setTimeout(()=>{pipeStageInfer.value=false;},2500);
-          setTimeout(()=>{pipeStageStore.value=false;pipeFillPct.value=0;conn2Active.value=false;},3200);
-        }
-      }
-
-      // ── Logs SSE ───────────────────────────────────────────
-      const keyEvents=ref([]); let tickId=0;
-      const enginePulse=ref(false), detPulse=ref(false), detEnter=ref(false);
-      // Phase 2 — accent +1.5s on the detection card when a new detection
-      // becomes the latest one. More eventful than detPulse alone (which
-      // only scales the photo); detFresh adds a clear accent border + glow
-      // so the user perceives "something just happened" at a glance.
-      const detFresh = ref(false);
-      let logSource=null;
-      let _refreshTimer = null;
-      let _lastSpecies = "";
-      function debouncedRefresh() {
-        if (_refreshTimer) clearTimeout(_refreshTimer);
-        _refreshTimer = setTimeout(() => {
-          fetchLatestDetection();
-          setTimeout(fetchKpis, 200);
-          setTimeout(fetchRecentSpecies, 400);
-        }, 2000);
-      }
-      function simplifyMsg(msg, cat) {
-        // Track last species for BirdWeather enrichment
-        let sp;
-        // Detection: "[BirdNET...] Done: 3 detections in 0.2s" → "BirdNET: 3 détections (0.2s)"
-        let m;
-        m = msg.match(/\[(BirdNET[^\]]*)\] Done: (\d+) detections? in ([\d.]+)s/);
-        if (m) return (m[1].includes('FP16') ? 'BirdNET' : m[1].replace(/_/g,' ')) + ' : ' + m[2] + ' detection' + (m[2]!=='1'?'s':'') + ' (' + m[3] + 's)';
-        // Standalone species line (no bracket prefix): "Moineau domestique — Passer (86.9%)"
-        sp = msg.match(/^\s*(?:\[[^\]]*\]\s*)?(.+?)\s*[—–-]\s*(.+?)\s*\(([\d.]+)%\)/);
-        if (sp) { _lastSpecies = sp[1] + ' (' + parseFloat(sp[3]).toFixed(0) + '%)'; return _lastSpecies; }
-        // Perch: "[perch_v2...] file.wav: 2 detections in 0.5s"
-        m = msg.match(/\[(perch[^\]]*)\].*?: (\d+) detections? in ([\d.]+)s/i);
-        if (m) return 'Perch V2 : ' + m[2] + ' detection' + (m[2]!=='1'?'s':'') + ' (' + m[3] + 's)';
-        // Species detection: "[perch...] Moineau domestique — Passer domesticus (86.9%)"
-        m = msg.match(/\[(?:perch|BirdNET)[^\]]*\]\s+(.+?)\s*[—–-]\s*(.+?)\s*\(([\d.]+)%\)/);
-        if (m) return m[1] + ' (' + parseFloat(m[3]).toFixed(0) + '%)';
-        // BirdWeather upload
-        m = msg.match(/BirdWeather.*?uploaded (\d+) detections?/i);
-        if (m) return 'BirdWeather' + (_lastSpecies ? ' : ' + _lastSpecies : ' : ' + m[1] + ' envoyee' + (m[1]!=='1'?'s':''));
-        // Recording: "Analyzing: file.wav"
-        m = msg.match(/Analyzing:\s*(.+)/);
-        if (m) return t('dash_evt_analyzing');
-        // Synced
-        m = msg.match(/Synced (\d+) detections? to (\w+)/);
-        if (m) return m[1] + ' detection' + (m[1]!=='1'?'s':'') + ' sync → ' + m[2];
-        // Recording started
-        if (/Recording started|arecord|recording/i.test(msg)) return t('dash_evt_recording');
-        // Error
-        if (/error|fail|exception/i.test(msg)) return msg.replace(/\[.*?\]\s*/g, '').substring(0, 80);
-        // Fallback: strip brackets, truncate
-        return msg.replace(/\[.*?\]\s*/g, '').substring(0, 60);
-      }
-      function connectLogs() {
-        logSource = new EventSource(API+'/logs');
-        logSource.onmessage = (e)=>{
-          try {
-            const d=JSON.parse(e.data);
-            // Track per-model species + stats from SSE
-            let _sp, _dm;
-            // Species line: "[BirdNET...] Espèce — Sci (87%)" or "[perch...] Espèce — Sci (87%)"
-            _sp = d.msg.match(/\[((?:BirdNET|perch)[^\]]*)\]\s+(.+?)\s*[—–-]\s*(.+?)\s*\(([\d.]+)%\)/i);
-            if (_sp) {
-              const model = _sp[1], species = _sp[2], conf = parseFloat(_sp[4]);
-              _lastSpecies = species + " (" + conf.toFixed(0) + "%)";
-              if (/birdnet/i.test(model)) {
-                bnLive.value = { ...bnLive.value, species, conf };
-                bnAnalyzing.value = false;       // result arrived → exit analyzing
-                checkConsensus();
-              }
-              else if (/perch/i.test(model)) {
-                p2Live.value = { ...p2Live.value, species, conf };
-                p2Analyzing.value = false;       // result arrived → exit analyzing
-                checkConsensus();
-              }
-            }
-            // BirdNET Done line: "[BirdNET...] Done: 1 detections in 0.2s"
-            _dm = d.msg.match(/\[(BirdNET[^\]]*)\]\s*Done:\s*(\d+) detections? in ([\d.]+)s/);
-            if (_dm) {
-              bnLive.value = { ...bnLive.value, detections: parseInt(_dm[2]), time: parseFloat(_dm[3]) };
-            }
-            // Perch Done line: "[perch_v2...] file.wav: 1 detections in 0.5s"
-            _dm = d.msg.match(/\[(perch[^\]]*)\].*?\.wav: (\d+) detections? in ([\d.]+)s/i);
-            if (_dm) {
-              p2Live.value = { ...p2Live.value, detections: parseInt(_dm[2]), time: parseFloat(_dm[3]) };
-            } 
-            if(d.cat==="api"||d.cat==="cleanup"||d.cat==="system")return;
-            if(/GET |POST |DELETE |api\//i.test(d.msg))return;
-            if(/\b(SELECT|PRAGMA|WITH)\b[\s\S]*\bFROM\b/i.test(d.msg))return; // SQL traces are not events
-            if(EVT_CLASS[d.cat]){
-              tickId++;
-              const evId = tickId;
-              keyEvents.value.unshift({id:evId,ts:d.ts,msg:simplifyMsg(d.msg,d.cat),dotClass:EVT_CLASS[d.cat],_fresh:true});
-              if(keyEvents.value.length>20)keyEvents.value.length=20;
-              // Freshness decay (Phase 2): the new event keeps a sustained
-              // accent for 3 s, then fades back to the regular row style.
-              setTimeout(()=>{
-                const idx = keyEvents.value.findIndex(x => x.id === evId);
-                if (idx >= 0) keyEvents.value[idx] = { ...keyEvents.value[idx], _fresh: false };
-              }, 3000);
-            }
-            if(d.cat==='recording'){
-              enginePulse.value=true;
-              animatePipeline('recording');
-              firePulse('transit-1');         // Listen → Record
-              startAnalyzing();                // Engine starts inference now
-              setTimeout(()=>{enginePulse.value=false;},1500);
-            }
-            if(d.cat==='detection'){
-              enginePulse.value=true; detPulse.value=true;
-              animatePipeline('detection');
-              firePulse('transit-2');         // Record → Analyze
-              setTimeout(()=>firePulse('transit-3'), 400);  // Analyze → Store
-              setTimeout(()=>{enginePulse.value=false;},2000);
-              setTimeout(()=>{detPulse.value=false;},2200);
-              debouncedRefresh();
-            }
-          }catch(e){}
-        };
-        logSource.onerror=()=>{logSource.close(); if(!_destroyed) logTimeout=setTimeout(connectLogs,10000);};
-      }
-
-      // ── Status ─────────────────────────────────────────────
-      const status=ref({model:'',secondaryModel:null,modelLabel:'...',secModelLabel:'',backlog:0,lagSecs:0,inferenceTime:null,secondaryInferenceTime:null,confidence:.7,sensitivity:1,recordingLength:45});
-      async function fetchStatus(){try{const r=await fetch(API+'/analysis-status');const d=await r.json();d.modelLabel=MODEL_SHORT[d.model]||d.model;d.secModelLabel=d.secondaryModel?(MODEL_SHORT[d.secondaryModel]||d.secondaryModel):'';Object.assign(status.value,d);}catch(e){}}
-
-      // ── Latest detection ───────────────────────────────────
-      const lastDet=ref(null); let lastDetKey='';
-      async function fetchLatestDetection(){
-        try{
-          const rows=await U.birdQuery(...Q.latestDetections(1));
-          if(rows.length>0){
-            const r=rows[0],row=[r.Date,r.Time,r.Sci_Name,r.Com_Name,r.Confidence,r.Model,r.File_Name],key=row[0]+row[1]+row[3],isNew=key!==lastDetKey;
-            lastDetKey=key;
-            lastDet.value={date:row[0],time:row[1],sciName:row[2],comName:row[3],confidence:row[4],model:row[5],fileName:row[6],modelShort:MODEL_SHORT[row[5]]||row[5]};
-            if(isNew){detEnter.value=false;await nextTick();detEnter.value=true;detPulse.value=true;detFresh.value=true;setTimeout(()=>{detPulse.value=false;},2200);setTimeout(()=>{detEnter.value=false;},700);setTimeout(()=>{detFresh.value=false;},1500);}
-          }
-        }catch(e){}
-      }
-      function detStatus(d){return d&&d.confidence>=status.value.confidence?'accepted':'review';}
-      function detStatusLabel(d){return d&&d.confidence>=status.value.confidence?t('dash_accepted'):t('dash_review');}
-      function confClass(c){return c>=.7?'high':c>=.4?'mid':'low';}
-      function photoUrl(sci){return API+'/photo?sci='+encodeURIComponent(sci);}
-
-      // ── Recent species ─────────────────────────────────────
-      const recentSpecies=ref([]);
-      async function fetchRecentSpecies(){
-        try{const today=U.localDateStr();
-        const rows=await U.birdQuery(...Q.speciesByDate(today,8));
-        recentSpecies.value=rows.map(r=>({comName:r.Com_Name,sciName:r.Sci_Name,count:r.n,lastTime:r.last_time}));
-        }catch(e){console.warn('[dashboard] fetchRecentSpecies failed:',e);}
-      }
-
-      // ── KPIs ───────────────────────────────────────────────
-      const kpi=ref({total:0,species:0,review:0,healthLabel:'...',healthStyle:'',healthDetail:''});
-      const kpiBump=ref({total:false,species:false}); let prevTotal=-1;
-      // Phase 2 — animated displays for numeric KPIs. Smooth easeOutCubic
-      // tween over 600 ms so the change is perceived as a "value moving"
-      // rather than as a jump cut, but stays well below the slot-machine
-      // territory the user warned against.
-      const tweenedTotal = ref(0);
-      const tweenedSpecies = ref(0);
-      function animateNumber(refVal, target, duration = 600) {
-        const start = refVal.value || 0;
-        const delta = target - start;
-        if (delta === 0) { refVal.value = target; return; }
-        const startTime = performance.now();
-        const tick = () => {
-          const t = Math.min((performance.now() - startTime) / duration, 1);
-          const eased = 1 - Math.pow(1 - t, 3);
-          refVal.value = Math.round(start + delta * eased);
-          if (t < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }
-      async function fetchKpis(){
-        try{const today=U.localDateStr();
-        const[statsR,reviewR]=await Promise.all([
-          fetch(API+'/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sql:'SELECT COUNT(*)as total,COUNT(DISTINCT Com_Name)as species FROM active_detections WHERE Date=? AND Confidence>=?',params:[today,BIRD_CONFIG.defaultConfidence]})}),
-          fetch(API+'/flagged-detections?dateFrom='+BIRDASH_UTILS.daysAgo(6)+'&dateTo='+today+'&limit=1'),
-        ]);
-        // status.value may not be loaded yet on the first tick — fall back to
-        // {} so a missing analysis-status doesn't throw and zero out the KPIs.
-        const stats=await statsR.json(),review=await reviewR.json(),anlys=status.value||{};
-        const nT=stats.rows?.[0]?.[0]||0,nS=stats.rows?.[0]?.[1]||0;
-        if(prevTotal>=0&&nT>prevTotal){kpiBump.value.total=true;setTimeout(()=>{kpiBump.value.total=false;},800);}
-        if(prevTotal>=0&&nS>kpi.value.species){kpiBump.value.species=true;setTimeout(()=>{kpiBump.value.species=false;},800);}
-        // Phase 2 — tween the displayed values toward the new ones.
-        animateNumber(tweenedTotal, nT);
-        animateNumber(tweenedSpecies, nS);
-        prevTotal=nT;
-        let hL,hS,hD;
-        if(anlys.lagSecs>300){hL=t('dash_health_delayed');hS='color:#ff9800';hD=t('dash_lag')+': '+fmtLag(anlys.lagSecs);}
-        else if(anlys.lagSecs>60){hL=t('dash_health_catching');hS='color:#ff9800';hD=t('dash_lag')+': '+fmtLag(anlys.lagSecs);}
-        else{hL=t('dash_health_ok');hS='color:#4caf50';hD=anlys.backlog>0?(anlys.backlog+' '+t('dash_backlog')):'';}
-        const reviewUnreviewed = review.unreviewed || 0;
-        kpi.value={total:nT,species:nS,review:reviewUnreviewed,healthLabel:hL,healthStyle:hS,healthDetail:hD};
-        }catch(e){console.warn('[dashboard] fetchKpis failed:',e);}
-      }
-      function fmtLag(s){if(!s||s<=0)return'0s';if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'min';return Math.floor(s/3600)+'h';}
-
-      // ── Lifecycle ──────────────────────────────────────────
-      let sIv,kIv,dIv,spIv;
-      onMounted(async()=>{
-        connectMic();connectLogs();
-        await fetchStatus(); fetchLatestDetection();
-        setTimeout(fetchKpis,300); setTimeout(fetchRecentSpecies,600);
-        sIv=setInterval(fetchStatus,60000);kIv=setInterval(fetchKpis,30000);
-        dIv=setInterval(fetchLatestDetection,30000);spIv=setInterval(fetchRecentSpecies,45000);
-      });
-      onUnmounted(()=>{_destroyed=true;clearTimeout(micTimeout);clearTimeout(logTimeout);if(micSource)micSource.close();if(logSource)logSource.close();clearInterval(sIv);clearInterval(kIv);clearInterval(dIv);clearInterval(spIv);});
-
-      return {
-      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
-        t,spName,micDb,micActive,micBars,
-        conn1Active,conn1Fire,conn2Active,conn2Fire,
-        status,enginePulse,detPulse,detEnter,bnLive,p2Live,
-        pipeStages,pipelineDotClass,pipeFillPct,
-        // Phase 1 — pipeline transit + IA states + consensus bridge
-        pipePulseClass, bnAnalyzing, p2Analyzing, consensusBridge,
-        // Phase 2 — événementialisation
-        detFresh, tweenedTotal, tweenedSpecies,
-        lastDet,detStatus,detStatusLabel,confClass,photoUrl,
-        kpi,kpiBump,keyEvents,recentSpecies,fmtLag,
-      };
     }
-  });
-  registerComponents(app).mount('#app');
+    const go = at => { hop.value = { at, n: hop.value.n + 1 }; };
+
+    // ── The four steps ───────────────────────────────────────────
+    const second = computed(() => (health.value.models ? !!health.value.models.second : recs.value.some(r => r.second)));
+    const label = k => { const m = health.value.models; return (m && m[k] ? shortModel(m[k]) : k === 'first' ? 'BirdNET' : 'Perch'); };
+    const cur = computed(() => recs.value.find(r => r.stage !== 'done') || recs.value[recs.value.length - 1] || null);
+    const capture = computed(() => {
+      const h = health.value, on = !!h.current && h.state !== 'recorder';
+      return on ? { on, kind: 'run', from: here(h.current), length: h.length, text: '' } : { on, kind: 'off', from: 0, length: h.length || 45, text: '' };
+    });
+    const usual = k => { const l = recs.value.map(r => r[k]).filter(Boolean).slice(-9).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : k === 'first' ? 3 : 7; };
+    const steps = reactive({ first: {}, second: {} });
+    watch([recs, health, lang], () => {
+      for (const k of ['first', 'second']) {
+        // Each model may be on its own recording when the analysis is late.
+        const own = recs.value.find(x => x.stage === k), waits = !own && k === 'second' && !!cur.value && cur.value.stage === 'first';
+        const r = own || (waits ? cur.value : [...recs.value].reverse().find(x => x[k])) || null, on = !!own;
+        const said = r ? sorted(r).filter(i => i[k]) : [];
+        steps[k] = {
+          on, of: r ? t('lv_sound_of', { t: clock(r.start) }) : '', secs: r && !on && r[k] ? secs(r[k]) : '', said: said.slice(0, 3), more: Math.max(0, said.length - 3),
+          note: said.length || waits ? '' : on ? t('lv_listening') : r ? t('lv_nothing') : '',
+          bar: on ? { on, kind: 'guess', from: here(k === 'first' ? r.seen : r.secondAt), length: usual(k), text: t('lv_about', { s: secs(usual(k)) }) }
+            : { on, kind: r && !waits ? 'done' : 'off', from: r ? r.start : 0, length: usual(k), text: waits ? t('lv_waits', { m: label('first') }) : r ? t('lv_over') : '' },
+        };
+      }
+    }, { immediate: true });
+
+    // ── Words ────────────────────────────────────────────────────
+    const RANK = { kept: 0, again: 1, aside: 2, excluded: 3, '': 4 };
+    const sorted = r => [...r.items].sort((a, b) => RANK[a.v] - RANK[b.v] || Math.max(b.first, b.second) - Math.max(a.first, a.second));
+    const heard = r => sorted(r).filter(i => i.v === 'kept' || i.v === 'again');
+    const TH = BIRD_CONFIG.defaultConfidence || 0.7;
+    function why(i) {
+      const m = { m: label('first'), n: label('second'), p: i.echo ? fmtP(i.echo) : '', d: fmtP(TH) };
+      if (i.v === 'again') return t('lv_w_again', m);
+      if (!i.v) return '';
+      const low = i.v === 'kept' && Math.max(i.first || 0, i.second || 0) < TH ? ' ' + t('lv_w_low', m) : '';
+      return t('lv_w_' + (i.why || (i.first ? 'first' : 'sure')), m) + low;
+    }
+    const brief = i => (i.v === 'again' ? t('lv_already') : ['first', 'second'].filter(k => i[k]).map(k => label(k) + ' ' + fmtP(i[k])).join(', '));
+    const nothing = r => (r.why ? t('lv_x_' + r.why) : t(r.items.length ? 'lv_only_aside' : 'lv_no_bird'));
+    const kind = r => (r.stage !== 'done' ? 'now' : r.why ? 'off' : heard(r).length ? 'birds' : r.items.length ? 'aside' : 'empty');
+    const tall = r => ({ now: 26, off: 26, empty: 12, aside: 26 }[kind(r)] || Math.min(100, 30 + 18 * heard(r).length));
+    const tell = r => clock(r.start) + t('ph_season_sep') + (r.stage !== 'done' ? t('lv_pending') : heard(r).length ? heard(r).map(nameOf).join(', ') : nothing(r));
+
+    // ── Is it well? ──────────────────────────────────────────────
+    const micDown = ref(false);
+    const state = computed(() => {
+      const h = health.value, bad = (id, more = '') => ({ id, tone: 'bad', icon: 'alert-triangle', text: t('lv_h_' + id), more });
+      if (!linked.value) return { ...bad('link'), tone: 'warn' };
+      if (!h.state) return { id: 'wait', tone: '', icon: 'activity', text: t('lv_h_wait'), more: '' };
+      const wait = h.waiting ? t('lv_waiting', { n: fmtN(h.waiting), d: secs(h.lag) }) : '';
+      if (h.state === 'engine' || h.state === 'recorder') return bad(h.state, wait);
+      if (h.state === 'late' || h.state === 'catching') return { ...bad(h.state, wait), tone: h.state === 'late' ? 'bad' : 'warn', icon: 'clock' };
+      if (h.state === 'unknown') return { id: 'unknown', tone: '', icon: 'activity', text: t('lv_h_unknown'), more: '' };
+      return { id: 'ok', tone: '', icon: 'check-circle', text: t('lv_h_ok'), more: t('lv_h_how', { s: h.length }) };
+    });
+
+    // ── The hour, and recording by recording ─────────────────────
+    const filter = ref('all'), sel = ref(''), shown = ref(14), tape = ref(null);
+    const done = computed(() => recs.value.filter(r => r.stage === 'done'));
+    const count = f => (f === 'all' ? done.value.length : done.value.filter(r => kind(r) === f).length);
+    const rows = computed(() => {
+      if (sel.value) { const r = recs.value.find(x => x.id === sel.value); return r ? [{ key: r.id, rec: r }] : []; }
+      const out = [];
+      for (const r of [...done.value].reverse()) {
+        const k = kind(r);
+        if (filter.value !== 'all' && k !== filter.value) continue;
+        if (k !== 'empty') { out.push({ key: r.id, rec: r }); continue; }
+        const g = out[out.length - 1];
+        // The group keeps the name of its oldest recording: it grows in place.
+        if (g && !g.rec) { g.n++; g.from = r.start; g.key = 'q' + r.id; } else out.push({ key: 'q' + r.id, n: 1, from: r.start, to: r.start });
+      }
+      return out;
+    });
+    const groups = computed(() => rows.value.slice(0, shown.value)), hidden = computed(() => Math.max(0, rows.value.length - shown.value));
+    function step(d) {
+      const l = recs.value, at = sel.value ? l.findIndex(r => r.id === sel.value) : l.length;
+      const r = l[Math.min(l.length - 1, Math.max(0, at + d))];
+      if (r) { sel.value = r.id; nextTick(() => { const b = tape.value && tape.value.querySelector('.sel'); if (b) b.focus(); }); }
+    }
+    watch(recs, l => { if (sel.value && !l.some(r => r.id === sel.value)) sel.value = ''; });
+
+    // ── The latest birds ─────────────────────────────────────────
+    const latest = ref([]), pick = ref(''), retry = ref(0), mini = ref(null), saving = ref(false), failed = ref('');
+    const last = computed(() => latest.value.find(m => m.date + m.time + m.sci === pick.value) || latest.value[0] || null);
+    const others = computed(() => latest.value.filter(m => m !== last.value).slice(0, 5));
+    const clip = m => { const r = m.rows.filter(x => x.file).sort((a, b) => b.conf - a.conf)[0]; return r ? r.file : ''; };
+    const when = m => (m.date === BIRDASH_UTILS.localDateStr() ? '' : fmtDate(m.date) + ' ') + fmtTime(m.time);
+    async function loadLast() {
+      try { const r = await fetch(API + '/live/last?n=6'); if (r.ok) latest.value = (await r.json()).moments; } catch { /* the next bird asks again */ }
+    }
+    const listen = m => { const r = m.rows.find(x => x.file === clip(m)); BIRDASH.openSpectroModal({ fileName: r.file, speciesName: nameOf(m), sciName: m.sci, confidence: r.conf, date: m.date, time: r.time }); };
+    async function judge(status) {
+      const m = last.value; saving.value = true; failed.value = ''; pick.value = m.date + m.time + m.sci;
+      try {
+        const r = await fetch(API + '/bulk-validate', { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: [...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+        m.status = status === 'unreviewed' ? '' : status;
+      } catch (e) { failed.value = t('error') + t('ph_season_sep') + e.message; }
+      saving.value = false;
+    }
+
+    // ── The day ──────────────────────────────────────────────────
+    const shares = computed(() => {
+      const d = day.value, n = { birds: d.birds, aside: d.aside, empty: d.empty, off: d.privacy + d.dog }, all = d.birds + d.aside + d.empty + n.off || 1;
+      return ['birds', 'aside', 'empty', 'off'].filter(k => n[k]).map(id => ({ id, n: n[id], p: n[id] / all }));
+    });
+    const reasons = computed(() => { const w = day.value.why, max = Math.max(1, ...Object.values(w)); return Object.keys(w).filter(k => w[k]).map(id => ({ id, n: w[id], p: w[id] / max })).sort((a, b) => b.n - a.n); });
+    // The share of each recording's length that its analysis takes.
+    const load = computed(() => {
+      const d = day.value, a = d.first.n ? d.first.s / d.first.n : 0, b = d.second.n ? d.second.s / d.second.n : 0;
+      return a ? { p: (a + b) / (health.value.length || 45), text: t(b ? 'lv_pace_two' : 'lv_pace_one', { m: label('first'), a: secs(a), n: label('second'), b: secs(b), s: health.value.length || 45 }) } : null;
+    });
+
+    // ── The level: 50 ms slices drawn half a second late, so that the
+    //    curve slides evenly between two messages of the server.
+    const level = ref(null), db = ref('');
+    let mic = null, again = null, micAgain = null, wave = [], frame = 0, low = -45, high = -15, at = 0;
+    const SPAN = 9000, LATE = 650;
+    function draw() {
+      const c = level.value;
+      frame = 0;
+      if (!c || document.hidden) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      const g = c.getContext('2d'), now = Date.now() - LATE, css = getComputedStyle(c), step = 100, px = w * step / SPAN;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+      const quiet = css.getPropertyValue('--text-muted'), loud = css.getPropertyValue('--accent');
+      // Drawn between the usual noise of the place and its loudest sound of the
+      // moment: on a fixed scale a quiet garden is a flat ribbon.
+      const v = wave.map(p => p.v).sort((a, b) => a - b), lo = (v[Math.floor(v.length / 5)] || -60) - 5, hi = Math.max(lo + 22, v[v.length - 1] || 0);
+      low += (lo - low) * .08; high += (hi - high) * .08;
+      for (const p of wave) {
+        const x = w - (now - p.t) / SPAN * w;
+        if (x < -px || x > w) continue;
+        const k = Math.max(.04, Math.min(1, (p.v - low) / (high - low))), bar = k * h;
+        g.globalAlpha = .35 + .65 * k; g.fillStyle = p.clip ? css.getPropertyValue('--danger') : k > .3 ? loud : quiet;
+        g.beginPath(); g.roundRect(x, (h - bar) / 2, Math.max(1, px - 1.5), bar, 1.5); g.fill();
+      }
+      if (!CALM.matches && wave.length) frame = requestAnimationFrame(draw);
+    }
+    function onLevel(e) {
+      const now = Date.now(), lv = e.lv || Array(10).fill(e.ch0_rms_db);
+      // One slice follows the other, even when a message comes a little late.
+      if (Math.abs(at - (now - lv.length * 50)) > 400) at = now - lv.length * 50;
+      for (let i = 0; i + 1 < lv.length; i += 2, at += 100) wave.push({ t: at, v: Math.max(lv[i], lv[i + 1]), clip: e.clipping_ch0 });
+      wave = wave.filter(p => now - p.t < SPAN + 1500);
+      db.value = Math.round(e.ch0_rms_db) + '\u00a0dB'; micDown.value = false;
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    // ── Nothing is read while nobody looks ───────────────────────
+    function open() {
+      if (engine) return;
+      engine = new EventSource(API + '/live/engine');
+      engine.onmessage = e => { try { hear(JSON.parse(e.data)); } catch (err) { console.error('[live]', err); } };
+      engine.onerror = () => { linked.value = false; if (engine && engine.readyState === 2) { close(); clearTimeout(again); again = setTimeout(open, 5000); } };
+      openMic();
+    }
+    function openMic() {
+      if (mic) mic.close();
+      mic = new EventSource(API + '/audio/monitor');
+      mic.onmessage = e => onLevel(JSON.parse(e.data));
+      mic.addEventListener('down', () => { mic.close(); micDown.value = true; clearTimeout(micAgain); micAgain = setTimeout(() => { if (engine) openMic(); }, 15000); });
+    }
+    function close() { if (engine) engine.close(); if (mic) mic.close(); engine = mic = null; wave = []; clearTimeout(micAgain); }
+    const seen = () => { if (document.hidden) { close(); clearTimeout(again); } else open(); };
+    onMounted(() => { document.addEventListener('visibilitychange', seen); seen(); });
+    onUnmounted(() => { document.removeEventListener('visibilitychange', seen); close(); clearTimeout(again); cancelAnimationFrame(frame); });
+
+    return {
+      t, FILTERS, recs, day, health, hop, fresh, flash, second, label, cur, capture, steps, sorted, heard, why, brief, nothing, kind, tall, tell, micDown, state,
+      filter, sel, shown, tape, count, groups, hidden, step, startOf, last, others, pick, retry, mini, saving, failed, clip, when, listen, judge,
+      shares, reasons, load, level, db, nameOf, fmtN, fmtP, fmtTime, one, secs, clock, link, shortModel, photoUrl,
+    };
+  },
+});
+BIRDASH.registerComponents(app).mount('#app');
 });
 </script>
 </body>
