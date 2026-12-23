@@ -116,10 +116,3 @@ test('trash: a clip another detection uses is copied, not moved; the last one mo
   assert.ok(fs.existsSync(trashed));
   fs.rmSync(s.dir, { recursive: true, force: true });
 });
-
-test('quality: a renamed clip still counts in its recording for model agreement', () => {
-  const { agreementKey } = require('../server/routes/quality');
-  const row = (File_Name) => ({ Sci_Name: 'Turdus pilaris', Date: '2026-12-21', Time: '11:32:16', File_Name });
-  assert.equal(agreementKey(row(SHARED)), 'Turdus pilaris|rec|2026-12-21|11:31:45');
-  assert.equal(agreementKey(row(SHARED.replace('.mp3', '_2.mp3'))), 'Turdus pilaris|rec|2026-12-21|11:31:45');
-});

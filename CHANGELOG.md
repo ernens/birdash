@@ -2,6 +2,26 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.104.0] — 2026-12-23
+
+### Fixed — quality
+
+- The daily chart was never drawn: it was built before its canvas existed.
+- « Low agreement between models, 5 % » compared stored rows, although each detector stays silent five minutes per species on its own side: a missing row was read as a disagreement. The engine's own log said 53 % of the Perch passages submitted to BirdNET were confirmed.
+- Listens done more than 90 days ago were invisible (« 0 reviewed » with 2 100 checks in the database, 445 of them on random detections).
+- A counter that started a few days earlier was shown as if it covered 90 days; « probable seasonal rise » and « compatible with the throttle » had no basis; 8 days were divided by 7.
+
+### Changed — quality
+
+- Reliability first: how many of the detections shown are right, from detections drawn at random and listened to, by detector and confidence, with 95 % intervals, the number of listens and their date. Each slice weighs what the station keeps today.
+- What a threshold changes: at 50 to 90 %, the share right and the good detections lost.
+- Random draw of 64 detections, some in every confidence slice of both detectors and the rest where the station keeps most, never one already listened to; the confidence and the detector are hidden while listening.
+- Species to review: the ones listens speak against, and the ones never listened to, with their best clip to listen to, confirm or reject in place.
+- Agreement counted by the engine on every Perch passage, per species, including above the threshold where Perch is kept alone. New table `quality_agreement`; the decisions of the engine are unchanged.
+- From the recording to the detection kept: each counter with the day it starts and its present pace.
+- Days or weeks with what was kept, the share of the time analysed, outages and detector changes; periods 30 d, 90 d, 12 months, all. Plain words in the four languages.
+- `GET /api/quality` answers in a new shape; `GET /api/quality/random-sample?balanced=1`.
+
 ## [1.103.0] — 2026-12-23
 
 ### Fixed — phones

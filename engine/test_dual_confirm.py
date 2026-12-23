@@ -60,9 +60,12 @@ class _FakeEngine:
     def __init__(self):
         self._quality_acc = defaultdict(int)
         self._quality_lock = Lock()
+        self.said = []
     def _quality_inc(self, key):
         with self._quality_lock:
             self._quality_acc[key] += 1
+    def _agreement_note(self, sci, outcome):
+        self.said.append((sci, outcome))
 
 
 # Bind the real check function to the fake. Importing the bound method
@@ -90,6 +93,14 @@ class TestStandaloneAcceptance(unittest.TestCase):
         det = _make_perch_det("Turdus_merula", "Merle noir", 0.92, 0.0, 5.0)
         out = self.check(self.eng, det, [], standalone_thresh=0.85, echo_thresh=0.15)
         self.assertEqual(out, "standalone")
+
+
+    def test_birdnet_is_asked_without_changing_the_decision(self):
+        det = _make_perch_det("Turdus_merula", "Merle noir", 0.92, 0.0, 5.0)
+        heard = [_make_birdnet_det("Turdus_merula", 0.18, 0.0, 3.0)]
+        for primary, said in ((heard, "sure_heard"), ([], "sure_alone")):
+            self.assertEqual(self.check(self.eng, det, primary, standalone_thresh=0.85, echo_thresh=0.15), "standalone")
+            self.assertEqual(self.eng.said[-1], ("Turdus_merula", said))
 
 
 class TestConfirmation(unittest.TestCase):

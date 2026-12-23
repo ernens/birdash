@@ -44,72 +44,20 @@ Notes:
   validation at all — `unreviewed` is what's left over after the
   three terminal statuses.
 
-### Cross-model agreement (`source: observed`)
+### Since 1.104.0
 
-For each Perch detection, count it as "agreed" if there exists at
-least one BirdNET detection of the same `Sci_Name` on the same `Date`,
-within ±3 seconds (3-second time bins, ±1 bin window).
+The page no longer guesses the agreement of the detectors, the effect of the
+throttle or a volume trend from the stored rows (each detector stays silent
+five minutes per species on its own side, so a missing row is not a
+disagreement). It shows:
 
-```
-per species:
-  perch_count   = number of distinct (date, time-bin) tuples in
-                  Perch model rows
-  agreed_count  = subset of perch_count where the same (date, sci, bin)
-                  also has a BirdNET row
-  agreement_pct = round(agreed / perch * 100)
-```
-
-Volume guard: species with `perch_count < min_volume` (default 20)
-are dropped from the response. This avoids "Bernache du Canada at
-38% on 7 hits" dominating the top of the table.
-
-**Caveats — read these before trusting the number:**
-- This is **not** the engine's runtime cross-confirm decision. The
-  engine looks at chunk-level overlap (BirdNET 3 s chunks ∩ Perch 5 s
-  chunks ≥ 1 s overlap), per-model thresholds, and raw scores
-  (top-20 pre-threshold). The DB only sees what survived all of that.
-- A LOW agreement number can mean: (a) the species is genuinely hard
-  for one of the two models, (b) the cross-confirm rule is doing its
-  job and rejecting most Perch hits before they reach the DB,
-  (c) the chunks don't align (3s vs 5s windows + offset), (d) the
-  birdnet/perch label sets don't 1:1 map for that species.
-- A HIGH agreement number is more straightforward: both models hear
-  the species at roughly the same moments.
-
-### Throttle effect (`source: inferred`)
-
-Only computed when `NOISY_THROTTLE_ENABLED=1` in `birdnet.conf`.
-
-```
-For the 5 species with the highest count over the last 7 days:
-  recent_per_day = count(last 7 days) / 7
-  prior_per_day  = count(days 8 to 37 ago) / 30
-  delta_pct      = (recent - prior) / prior * 100   (null if prior == 0)
-```
-
-Negative delta = the throttle is damping the species; positive delta
-= the species is genuinely more vocal now (e.g. seasonal arrival).
-
-**Caveats:**
-- We don't store an "activated_at" timestamp anywhere, so we can't
-  do a true before/after comparison. The 7d-vs-30d window is a proxy
-  for "is the throttle currently doing something".
-- A species that was silent 30 days ago but vocal now will show
-  `prior_per_day = 0` → `delta_pct = null`. The UI doesn't claim a
-  throttle effect in that case.
-
-### Daily timeline (`source: observed`)
-
-```
-For each date in [today - days, today]:
-  birdnet = COUNT(detections WHERE Model NOT LIKE 'perch%' AND Date = d)
-  perch   = COUNT(detections WHERE Model LIKE 'perch%' AND Date = d)
-  total   = birdnet + perch
-```
-
-A volume drop on a specific day usually means: engine restart, sound
-card issue, threshold change, or genuinely quiet day. The chart is a
-"something looks off?" signal, not a verdict.
+- **Reliability**: detections drawn at random and listened to
+  (`validations.notes = 'calibration'`), read by detector × confidence slice.
+  Each slice weighs what the station kept over the last 90 days; intervals
+  are 95 % Wilson intervals on the effective number of listens. Listens more
+  than 14 days apart belong to different rounds. Code: `server/lib/quality.js`.
+- **Counters**: each one with the day it starts, never as if it covered the
+  whole period.
 
 ## Phase B definitions (engine instrumentation, NOT YET WIRED)
 
@@ -144,6 +92,22 @@ NOT counts: chunks that fell below PERCH_CONFIDENCE entirely (those are
 Restart: counter resets to 0; the per-hour flush below makes daily
   totals robust to single restarts.
 ```
+
+### `quality_agreement` (1.104.0)
+
+One row per day and species, counted before the merge and the throttle, on
+every Perch window that reached the dual-confirm check:
+
+```
+confirmed    Perch < PERCH_STANDALONE_CONFIDENCE, same species from BirdNET
+             >= BIRDNET_ECHO_CONFIDENCE on an overlapping window: kept
+unconfirmed  same, without that echo: dropped
+sure_heard   Perch >= PERCH_STANDALONE_CONFIDENCE, BirdNET heard it too
+sure_alone   same, BirdNET did not: kept all the same
+```
+
+The decision is unchanged by the counting. Nothing is counted when
+DUAL_CONFIRM_ENABLED is 0.
 
 ### `privacy_dropped`
 

@@ -83,7 +83,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Espèces | `rarities` | `rarities.html` | raretés |
 | Espèces | `recordings` | `recordings.html` | meilleurs enregistrements |
 | Espèces | `favorites` | `favorites.html` | watchlist en 4 buckets |
-| Indicateurs | `quality` | `quality.html` | calibration + accord modèles |
+| Indicateurs | `quality` | `quality.html` | fiabilité mesurée à l'écoute |
 | Indicateurs | `weather` | `weather.html` | météo & oiseaux |
 | Indicateurs | `stats` | `stats.html` | stats générales |
 | Indicateurs | `analyses` | `analyses.html` | groupes d'espèces |
@@ -274,7 +274,7 @@ suivantes :
 /api/models                      /api/network-info
 /api/notes?com_name=…            /api/photo?sci=…
 /api/purge/{list,stats}          /api/query (POST, multiplexé)
-/api/quality?days=               /api/range-filter/preview?threshold=
+/api/quality?from=               /api/range-filter/preview?threshold=
 /api/rare-today?date=            /api/seasons/report?season=&year=
 /api/services                    /api/settings
 /api/storage /api/database        /api/setup/status
@@ -482,17 +482,13 @@ suivantes :
 - **Testids spécifiques** : `fv-kpi-{total|active|today|dormant}`, `fv-notify` (`data-on`), `fv-search`, `fv-add-btn`, `species-card` (`data-species`, `data-group` = `active|recent|dormant|never`), `fv-state`, `fv-season`, `fv-last`, `fv-play`, `fv-spectro`, `favorites-remove`. Conditionnels : `fv-sync`, `fv-add`, `fv-add-search`, `fv-add-item` (`data-sci`), `fv-undo`, `fv-undo-btn`, `fv-empty`.
 - **API au boot** : `GET /api/favorites`, `GET /api/favorites/stats?conf=` (dernière détection date et heure, totaux au seuil, par nom scientifique ; `notify_favorites`), `POST /api/query` (saisonnalité, espèces entendues pour l'ajout), `GET /api/weather/range`, shell standard.
 
-### 6.15 `quality.html` — Qualité de détection
+### 6.15 `quality.html` — Qualité de détection (1.104.0)
 
-- **Title** : `Heinsch, Belgium — Qualité de détection`
+- **Title** : `<station> — Qualité de détection`
 - **H1** : `Qualité`
-- **Interactive** : 101 / 53 / 0 / 16
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Pills période (7j / 30j / 90j) → `quality-period` `:data-period`
-  - Tabs (« À surveiller 10 » / « Bon accord 0 ») → `quality-tab` `:data-tab`
-  - CTAs « Voir les espèces à surveiller » / « Voir la timeline » (`qa-pilot-cta`) → `quality-cta` `:data-target`
-- **API au boot** : `GET /api/quality?days=30`, shell standard, `POST /api/query`.
+- **Adresse** : `?range=30d|90d|1y|all` (blocs sous « Période » ; la fiabilité ne dépend pas de la période).
+- **Testids spécifiques** : `quality-headline`, `quality-draw` (vers `review.html?mode=calibration`), `quality-reliability`, `quality-detector` (`data-detector`), `quality-thresholds`, `quality-who` (`data-who` = `both|birdnet|perch`), `quality-threshold` (`data-th`), `quality-choice`, `quality-period` (`data-period`), `quality-species`, `quality-list` (`data-list` = `doubted|never`), `quality-card` (`data-sci`), `quality-listen`, `quality-confirm`, `quality-reject`, `quality-undo`, `quality-more`, `quality-agreement`, `quality-chain`, `quality-step` (`data-step`), `quality-days`. Conditionnels : `quality-old`, `quality-progress`, `quality-warning`, `quality-round`, `quality-agreement-none`, `quality-agreement-row` (`data-sci`), `quality-change`, `quality-failed`.
+- **API au boot** : shell standard, `GET /api/quality?from=` ; `GET /api/groups/clip` après un rejet ; validation : `POST /api/bulk-validate`. Tirage : `GET /api/quality/random-sample?balanced=1`.
 
 ### 6.16 `weather.html` — Météo & Oiseaux (1.101.0)
 
@@ -655,7 +651,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 - [ ] **rarities.html** : `rarities-threshold`, `rarities-refresh`, `rarities-reset`, `rarities-kpi-*`.
 - [ ] **recordings.html** : `recordings-tab`, `recordings-sort`, `recordings-search`, `recordings-select-all`, `recordings-row-{play|spectro}`.
 - [ ] **favorites.html** : `favorites-filter-input`, `favorites-resync-banner`, `favorites-resync`.
-- [ ] **quality.html** : `quality-period`, `quality-tab`, `quality-cta`.
+- [x] **quality.html** : `quality-period`, `quality-list`, `quality-card`, `quality-threshold` (1.104.0).
 - [ ] **weather.html** : `weather-preset` (5 valeurs), `weather-{temp|wind|precip}-{min|max}`, `weather-toggle`.
 - [ ] **stats.html** : `stats-tab`, `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `stats-models-col` `:data-col`.
 - [x] **analyses.html** : `groups-kind`, `groups-period`, `groups-card`, `groups-line`, `groups-check-card` (1.103.0).

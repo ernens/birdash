@@ -30,6 +30,7 @@
     <div v-if="calibrationMode" class="rv-banner rv-banner-calib">
       <bird-icon name="target" :size="16"></bird-icon>
       <span>{{t('rv_calib_banner', {n: calibAll.length})}}</span>
+      <a href="quality.html" data-testid="review-calib-result">{{t('rv_calib_result')}}</a>
       <a href="review.html">{{t('rv_calib_exit')}}</a>
     </div>
 
@@ -131,7 +132,7 @@
       <div class="rv-row rv-selbar" data-testid="review-selbar">
         <label class="rv-check"><input type="checkbox" :checked="pageAllSelected" :indeterminate.prop="pageSomeSelected" @change="togglePage" data-testid="review-select-all"> {{t('rv_select_page')}}</label>
         <button v-if="total > visible.length" class="rv-btn-ghost" @click="selectFilter(null)" data-testid="review-select-filter">{{t('rv_select_filter', {n: fmtN(total)})}}</button>
-        <select class="rv-select" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
+        <select v-if="!calibrationMode" class="rv-select" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
           <option value="">{{t('review_conf_select')}}…</option>
           <option v-for="th in [50,60,70,80]" :key="th" :value="th">{{t('rv_below', {th, n: fmtN(below[th] || 0)})}}</option>
         </select>
@@ -162,12 +163,13 @@
           <div class="rv-main">
             <div class="rv-name">
               {{spName(det.com_name, det.sci_name)}}
-              <span class="rv-conf" :class="confClass(det.confidence)">{{fmtPct(det.confidence)}}</span>
+              <span v-if="!calibrationMode" class="rv-conf" :class="confClass(det.confidence)">{{fmtPct(det.confidence)}}</span>
               <span v-if="det._done" class="rv-state" :class="det.validation">{{t('rv_state_' + det.validation)}}</span>
             </div>
             <div class="rv-meta">
               <span>{{fmtDate(det.date)}} {{det.time.slice(0,5)}}</span>
-              <span v-for="m in (det.models || [{model: det.model}])" :key="m.model" :class="'model-tag model-tag-' + modelKey(m.model)" :title="m.confidence != null ? fmtPct(m.confidence) : ''">{{shortModel(m.model)}}</span>
+              <!-- A draw is judged by ear: neither the confidence nor the detector is shown. -->
+              <span v-for="m in (calibrationMode ? [] : det.models || [{model: det.model}])" :key="m.model" :class="'model-tag model-tag-' + modelKey(m.model)" :title="m.confidence != null ? fmtPct(m.confidence) : ''">{{shortModel(m.model)}}</span>
               <weather-chip :date="det.date" :time="det.time"></weather-chip>
             </div>
             <div class="rv-reasons">
@@ -323,7 +325,7 @@ const app = createApp({
       try {
         if (calibrationMode) {
           if (!calibAll.value.length) {
-            const d = await (await fetch(`${API}/quality/random-sample?n=500&days=30&shape=review`)).json();
+            const d = await (await fetch(`${API}/quality/random-sample?balanced=1&days=30&shape=review`)).json();
             calibAll.value = d.flagged || [];
           }
           const open = calibAll.value.filter(d => !(d._done && (d.validation === 'confirmed' || d.validation === 'rejected')));
@@ -567,7 +569,7 @@ const app = createApp({
       playingDet.value = key;
     }
     function openSpectro(det) {
-      BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: det.confidence, date: det.date, time: det.time });
+      BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: calibrationMode ? null : det.confidence, date: det.date, time: det.time });
     }
 
     // ── Keyboard ────────────────────────────────────────────────

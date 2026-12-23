@@ -67,6 +67,7 @@ def make_engine(conf=None):
                               "birdnet_echo_confidence": .15}}
     e._throttle_last, e._throttle_dropped = {}, 0
     e._quality_acc, e._quality_lock = defaultdict(int), threading.Lock()
+    e._agreement_acc = defaultdict(int)
     e._db_lock = threading.Lock()
     e._analysis_lock = threading.Lock()
     e._shutdown_event, e.shutdown = threading.Event(), False
@@ -148,6 +149,19 @@ class ThrottleAndDualConfirm(unittest.TestCase):
         e._quality_flush()
         n = e.db.execute("SELECT cross_confirm_rejected FROM quality_events").fetchone()[0]
         self.assertEqual(n, 1)
+
+
+    def test_agreement_reaches_the_database(self):
+        e = make_engine()
+        echo = run(e, FakeBirdNET([[(MERLE, .4)]]), echo_threshold=.15)
+        run(e, FakePerch([[(MERLE, .5), (PIE, .1)]]), seconds=5, primary_dets=echo)
+        run(e, FakePerch([[(PIE, .95), (MERLE, .1)]]), seconds=5, primary_dets=echo)
+        e._quality_flush()
+        e._quality_flush()   # nothing left: nothing counted twice
+        got = {r[0]: r[1:] for r in e.db.execute(
+            "SELECT Sci_Name, confirmed, unconfirmed, sure_heard, sure_alone FROM quality_agreement")}
+        self.assertEqual(got[MERLE], (1, 0, 0, 0))
+        self.assertEqual(got[PIE], (0, 0, 0, 1))
 
 
 class Calendar(unittest.TestCase):

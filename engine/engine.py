@@ -99,7 +99,7 @@ from models import (
     MDataModel, BirdNETv1Model, BirdNETModel, PerchModel,
     get_model,
 )
-from db import init_db, write_detection, upsert_quality_events
+from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement
 from birdweather import upload_to_birdweather
 from clips import extract_clip
 from bbox import compute_and_write_bbox
@@ -320,6 +320,9 @@ class BirdEngine:
         # 5-min purge cycle).
         from collections import defaultdict
         self._quality_acc = defaultdict(int)
+        # What BirdNET said of each Perch window, per species: see
+        # _agreement_note and docs/QUALITY_METRICS.md.
+        self._agreement_acc = defaultdict(int)   # {(sci_name, outcome): n}
         self._quality_lock = threading.Lock()
 
         # ── YAMNet pre-filter (privacy + dog) ─────────────────────────────
@@ -722,19 +725,15 @@ class BirdEngine:
 
         Increments quality counters and emits a diagnostic log line for
         every outcome so the user can audit dual-confirm behavior after
-        the fact.
+        the fact. Whether BirdNET heard the same species is noted for the
+        standalone ones too: it does not change the decision, it only
+        feeds the agreement shown on the Quality page.
         """
         conf = perch_det["confidence"]
         sci = perch_det["sci_name"]
         com = perch_det["com_name"]
         p_start = perch_det["_start"]
         p_stop = perch_det["_stop"]
-
-        if conf >= standalone_thresh:
-            log.info("  [perch] %s — %s (%.2f) ACCEPTED standalone (≥ %.2f)",
-                     com, sci, conf, standalone_thresh)
-            self._quality_inc("perch_standalone_accept")
-            return "standalone"
 
         # Search primary detections for an echo — same scientific name,
         # temporal overlap with this Perch chunk, BirdNET confidence
@@ -752,11 +751,19 @@ class BirdEngine:
             if best_echo is None or pd["confidence"] > best_echo["confidence"]:
                 best_echo = pd
 
+        if conf >= standalone_thresh:
+            log.info("  [perch] %s — %s (%.2f) ACCEPTED standalone (≥ %.2f)",
+                     com, sci, conf, standalone_thresh)
+            self._quality_inc("perch_standalone_accept")
+            self._agreement_note(sci, "sure_heard" if best_echo is not None else "sure_alone")
+            return "standalone"
+
         if best_echo is not None:
             overlap_s = min(p_stop, best_echo["_stop"]) - max(p_start, best_echo["_start"])
             log.info("  [perch] %s — %s (%.2f) CONFIRMED by BirdNET (echo %.2f, overlap %.1fs)",
                      com, sci, conf, best_echo["confidence"], overlap_s)
             self._quality_inc("perch_confirmed_by_birdnet")
+            self._agreement_note(sci, "confirmed")
             return "confirmed"
 
         # Diagnose the failure mode so the user can tune thresholds.
@@ -772,6 +779,7 @@ class BirdEngine:
         log.info("  [perch] %s — %s (%.2f) REJECTED no_echo (%s)",
                  com, sci, conf, reason)
         self._quality_inc("perch_rejected_no_echo")
+        self._agreement_note(sci, "unconfirmed")
         return "rejected"
 
     def _secondary_worker(self):
@@ -1069,6 +1077,19 @@ class BirdEngine:
         except Exception as e:
             log.exception("Error processing %s: %s", file_path, e)
 
+    def _agreement_note(self, sci_name, outcome):
+        """Count what BirdNET said of one Perch window, per species.
+
+        outcome: 'confirmed' / 'unconfirmed' below the standalone threshold,
+        'sure_heard' / 'sure_alone' above it. Never raises: a counter must
+        not cost a detection.
+        """
+        try:
+            with self._quality_lock:
+                self._agreement_acc[(sci_name, outcome)] += 1
+        except Exception as e:
+            log.debug("[quality] agreement counter: %s", e)
+
     def _quality_inc(self, key, n=1):
         """Increment a quality counter. Thread-safe; the helper acquires
         the lock briefly so the secondary worker + main thread can both
@@ -1087,13 +1108,24 @@ class BirdEngine:
         that the bulk of counts land in the correct hour bucket).
         """
         with self._quality_lock:
-            if not self._quality_acc:
-                return
             snap = dict(self._quality_acc)
+            agreement = dict(self._agreement_acc)
             self._quality_acc.clear()
+            self._agreement_acc.clear()
         dt = datetime.datetime.now()
         date = dt.strftime("%Y-%m-%d")
         hour = dt.hour
+        if agreement:
+            try:
+                with self._db_lock:
+                    upsert_quality_agreement(self.db, date, agreement)
+            except Exception as e:
+                log.warning("[quality] agreement flush failed: %s — restoring counters", e)
+                with self._quality_lock:
+                    for k, v in agreement.items():
+                        self._agreement_acc[k] += v
+        if not snap:
+            return
         try:
             with self._db_lock:
                 upsert_quality_events(self.db, date, hour, snap)

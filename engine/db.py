@@ -136,6 +136,19 @@ def init_db(db_path):
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_quality_date ON quality_events(Date)")
 
+    # What BirdNET said of each Perch window, per day and species.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS quality_agreement (
+            Date TEXT NOT NULL,
+            Sci_Name TEXT NOT NULL,
+            confirmed   INTEGER DEFAULT 0,
+            unconfirmed INTEGER DEFAULT 0,
+            sure_heard  INTEGER DEFAULT 0,
+            sure_alone  INTEGER DEFAULT 0,
+            PRIMARY KEY (Date, Sci_Name)
+        )
+    """)
+
     conn.commit()
     return conn
 
@@ -168,6 +181,25 @@ def upsert_quality_events(conn, date, hour, counters):
         f"INSERT INTO quality_events (Date, Hour, {cols}) VALUES (?, ?, {placeholders}) "
         f"ON CONFLICT (Date, Hour) DO UPDATE SET {update_clause}",
         (date, int(hour), *[values[k] for k in keys])
+    )
+    conn.commit()
+
+
+AGREEMENT_KEYS = ("confirmed", "unconfirmed", "sure_heard", "sure_alone")
+
+
+def upsert_quality_agreement(conn, date, counters):
+    """Add { (sci_name, outcome): n } to the day's rows, one per species."""
+    rows = {}
+    for (sci, outcome), n in counters.items():
+        if outcome in AGREEMENT_KEYS:
+            rows.setdefault(sci, dict.fromkeys(AGREEMENT_KEYS, 0))[outcome] += int(n)
+    cols = ", ".join(AGREEMENT_KEYS)
+    update_clause = ", ".join(f"{k} = {k} + excluded.{k}" for k in AGREEMENT_KEYS)
+    conn.executemany(
+        f"INSERT INTO quality_agreement (Date, Sci_Name, {cols}) VALUES (?, ?, ?, ?, ?, ?) "
+        f"ON CONFLICT (Date, Sci_Name) DO UPDATE SET {update_clause}",
+        [(date, sci, *[v[k] for k in AGREEMENT_KEYS]) for sci, v in rows.items()]
     )
     conn.commit()
 
