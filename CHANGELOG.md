@@ -2,6 +2,31 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.110.0] — 2026-12-23
+
+### Fixed — purge
+
+- Moving detections to the trash blocked the whole site: about a second for each day concerned. The totals are now recomputed in the background, and the page says so.
+- The confirmed detections could go with the others without a word, and so could those drawn at random, on which the reliability shown on the Quality page rests. Both are protected; they can still be taken, on request.
+- A rejected detection put back from the trash counted again on every page.
+- A detection without a sound could not be trashed. A detection that could not be moved was not reported.
+- The row named by its number only could have been replaced by another one meanwhile: the server now checks that it is the one shown.
+- Several thousand empty folders stayed in the trash.
+- Each line loaded a picture of up to 1.5 MB. The small spectrogram is now drawn from the sound, only when the line is on screen.
+
+### Changed — purge
+
+- Quick choices with their numbers: rejected by ear, under the threshold, without sound. The review page leads straight to the rejected ones.
+- Act on every result of a filter, after a summary (species, days, size, protected ones), with progress and a stop; then undo in one click.
+- Species found by any part of the name, in the language of the page; detector and confidence in %; what the listen said is shown on each line.
+- The trash is sorted by batch: listen, put back or delete for good a line, a batch or everything, with the date each one leaves by itself. The word to type is in the language of the page.
+- Usable on a phone.
+
+### Removed
+
+- `DELETE /api/detections` and `DELETE /api/detections/species`, which deleted sounds without going through the trash; no page used them any more.
+- `POST /api/purge/trash` takes `items` or `filter` in place of `rowids`.
+
 ## [1.109.0] — 2026-12-23
 
 ### Fixed — today

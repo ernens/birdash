@@ -216,7 +216,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Groups** — one card per species and rule (e.g. "Magpie · day bird at night · 86"), with examples to listen to, then confirm or reject the whole group after a preview
 - <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Fast triage** — keyboard (↑ ↓, Space to listen, C / D / R), filters by rule, status and species, selection by confidence across pages, undo for 10 seconds
 - <img src="docs/icons/music.svg" width="16" align="top" alt=""> Full spectrogram modal with gain/highpass/lowpass filters and loop selection for manual verification
-- <img src="docs/icons/trash-2.svg" width="16" align="top" alt=""> Rejected detections are deleted from the Purge page (trash kept 90 days)
+- <img src="docs/icons/trash-2.svg" width="16" align="top" alt=""> **Purge** — the only way out for a detection: rejected, under the threshold, without sound, or any filter; confirmed and randomly drawn ones protected, undo, 90-day trash
 
 ### Audio Configuration
 - <img src="docs/icons/mic.svg" width="16" align="top" alt=""> Microphone chosen in one click, with its volume, shared between recording and live listening
@@ -539,6 +539,7 @@ birdash/
 │   │   ├── bird-vue-core.js       # Vue composables, i18n (4 langs), shell
 │   │   ├── bird-guilds.js        # Ecological guilds, for the pages and the server
 │   │   ├── bird-spectro-modal.js # SpectroModal component (extracted)
+│   │   ├── bird-mini-spectro.js  # Small spectrograms drawn from the sound, on demand
 │   │   ├── bird-weather-chip.js   # &lt;weather-chip&gt; component + global cache
 │   │   ├── bird-setup-wizard.js   # &lt;setup-wizard&gt; 7-step onboarding modal
 │   │   ├── vue.global.prod.min.js # Vue 3 (vendored)

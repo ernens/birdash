@@ -232,7 +232,7 @@
         if (wasPlaying) startPlay();
       }
 
-      const audioUrl = computed(() => modal.fileName ? U.buildAudioUrl(modal.fileName) : '');
+      const audioUrl = computed(() => modal.audioUrl || (modal.fileName ? U.buildAudioUrl(modal.fileName) : ''));
       const downloadName = computed(() => modal.fileName || 'audio.mp3');
 
       // ── Weather chip ────────────────────────────────────────────────────
@@ -290,6 +290,7 @@
             // The DB row points at a clip removed from disk: say so, and let
             // the server drop the dangling reference.
             audioMissing.value = true;
+            if (modal.audioUrl) return;   // in the trash: nothing to clear
             fetch('/birds/api/recordings/clear-orphan', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() },

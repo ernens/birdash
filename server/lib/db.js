@@ -110,6 +110,7 @@ const _trashSql = [
   )`,
   'CREATE INDEX IF NOT EXISTS idx_trashed_at ON detections_trashed(trashed_at)',
   'CREATE INDEX IF NOT EXISTS idx_trashed_com ON detections_trashed(Com_Name)',
+  'CREATE INDEX IF NOT EXISTS idx_trashed_file ON detections_trashed(File_Name)',
 ];
 function _ensureTrashTable(attempt = 1) {
   try {

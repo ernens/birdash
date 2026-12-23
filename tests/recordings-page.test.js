@@ -94,7 +94,7 @@ test('1.97.1: large photo with its credit, the season, a small spectrogram drawn
   assert.match(season, /FROM hourly_stats WHERE count_07 > 0 GROUP BY sci_name, hour/);
   assert.match(html, /<season-bars v-if="season\[r\.Sci_Name\]"/);
   assert.match(html, /v-mini-spectro="r\.File_Name"/);
-  assert.match(html, /new IntersectionObserver/);
+  assert.match(read('public/js/bird-mini-spectro.js'), /new window\.IntersectionObserver/); assert.match(html, /js\/bird-mini-spectro\.js/);
   // Not BirdNET-Pi's 870 KB pictures.
   assert.doesNotMatch(html, /\.mp3\.png/);
 });

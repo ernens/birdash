@@ -175,7 +175,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | `settings.html` | 153 | 96 | 0 | 10 | 42 spécifiques onglet `detection` au boot — `settings-tab-{detection|audio|notif|station|services|species|backup|database|terminal|external-display|monitoring}`, `settings-save-bar`, `settings-save`, `settings-reset-defaults`, `settings-tabs`, et tous les `settings-detection-*` listés ci-dessous |
 | `system.html` | 93 | 53 | 0 | 10 | — |
 | `log.html` | 96 | 53 | 0 | 10 | — |
-| `purge.html` | 252 | 54 | 0 | 10 | `purge-row-spectro` (commit `3bd245d`) |
+| `purge.html` | — | — | — | — | réécrite en 1.110.0, voir 6.26 |
 
 **Settings — testids présents au boot (onglet `detection` actif)** :
 `settings-detection-audiofmt`, `…-birdnet-confidence`, `…-birdnet-echo-confidence`,
@@ -213,7 +213,6 @@ suivantes :
 | `liveboard.html` | `GET /api/audio/monitor` | micro level kiosque |
 | `liveboard.html` | `GET /api/logs` | flux pour ticker kiosque |
 | `log.html` | `GET /api/logs` | log live complet (le flux exact peut être amorcé après une interaction, pas systématiquement au boot) |
-| `purge.html` | `GET /api/logs` | listen pour invalider la liste après une purge |
 | `settings.html` onglet audio | `GET /api/audio/monitor` | preview niveaux pendant la config |
 | `spectrogram.html` | (pas d'SSE au boot ; flux audio bin start sur « ▶ Démarrer ») | — |
 
@@ -249,7 +248,7 @@ suivantes :
 | `settings.html` (backup tab) | 2 s | progression backup |
 | `timeline.html` | variable | tick UI |
 | `log.html` | flux SSE | pas de polling — `EventSource` direct |
-| `purge.html` | variable | invalidate après SSE log event |
+| `purge.html` | 5 s | `/api/purge/stats`, seulement tant que des totaux se recalculent |
 
 ### 5.4 Endpoints `/api/*` rencontrés (catalogue consolidé)
 
@@ -272,7 +271,8 @@ suivantes :
 /api/biodiversity?from=&lang=
 /api/models /api/models/compare  /api/network-info
 /api/notes?com_name=…            /api/photo?sci=…
-/api/purge/{list,stats}          /api/query (POST, multiplexé)
+/api/purge/{stats,species,list,summary,file}
+/api/query (POST, multiplexé)
 /api/quality?from=               /api/range-filter/preview?threshold=
 /api/rare-today?date=            /api/seasons/report?season=&year=
 /api/services                    /api/settings
@@ -571,22 +571,13 @@ suivantes :
   - Filtres (Tous / 🟢 Détections / 🔵 BirdWeather / 🔴 Erreurs / ⚙️ API) (`log-filter`) → `log-filter` `:data-channel`
 - **API au boot** : shell standard. Le flux SSE `/api/logs` peut être amorcé après une interaction (Pause/Resume) ou immédiatement selon l'auto-start.
 
-### 6.26 `purge.html` — Purge / Corbeille
+### 6.26 `purge.html` — Purge / Corbeille (réécrite en 1.110.0)
 
-- **Title** : `Heinsch, Belgium — Purge`
+- **Title** : `<station> — Purge`
 - **H1** : `Purge`
-- **Interactive** : 252 / 54 / 0 / 10
-- **Testids spécifiques** : `purge-row-spectro`.
-- **Critical missing testids** (P0 — interface très destructrice, à instrumenter en priorité) :
-  - Tabs « Actives 353 665 » / « Corbeille 102 445 » (`pg-tab`) → `purge-tab` `:data-view="active|trash"`
-  - Inputs filtres (espèce, date début/fin, confiance min/max, etc.) (`pg-filter-input`) → `purge-filter-{species|date-from|date-to|conf-min|conf-max|…}`
-  - Sélecteur pagination (10/50/100 / page) → `purge-page-size`
-  - Bouton « Réinitialiser » (filtres) → `purge-reset-filters`
-  - Checkbox sélection globale → `purge-select-all`
-  - Bouton bulk « Mettre à la corbeille (N) » → `purge-bulk-trash`
-  - Checkbox par ligne → `purge-row-select` `:data-id`
-  - Bouton action par ligne (`pg-action-btn danger`) → `purge-row-trash` `:data-id` (et `purge-row-restore` côté Corbeille, `purge-row-delete-forever`)
-- **API au boot** : `GET /api/purge/list?view=active&limit=50&offset=0`, `GET /api/purge/stats`, `GET /api/logs` (SSE pour invalidations), shell standard, `POST /api/query`.
+- **Adresse** : `?view=trash&status=&sci=&from=&to=&min=&max=&det=&nosound=1&batch=` ; les anciens `?species=` (nom commun) et `?date=` sont compris.
+- **Testids spécifiques** : `purge-tab-active`, `purge-tab-trash`, `purge-choice` (`data-choice` = `rejected|below|nosound`), `purge-filters`, `purge-species`, `purge-species-menu`, `purge-from`, `purge-to`, `purge-detector`, `purge-status`, `purge-min`, `purge-max`, `purge-nosound`, `purge-reset`, `purge-none`. Conditionnels : `purge-result`, `purge-page`, `purge-trash-all`, `purge-trash-selected`, `purge-row` (`data-key`, `data-status`), `purge-row-spectro`, `purge-row-trash`, `purge-row-restore`, `purge-prev`, `purge-next`, `purge-dialog` (`data-state` = `wait|ask|run`), `purge-held`, `purge-word`, `purge-cancel`, `purge-go`, `purge-stop`, `purge-done`, `purge-undo`, `purge-failures`, `purge-pending`, `purge-failed`, `purge-batches`, `purge-batch` (`data-batch`), `purge-restore-batch`, `purge-delete-batch`, `purge-empty`, `purge-restore-selected`, `purge-delete-selected`.
+- **API au boot** : shell standard, `GET /api/purge/stats`, `GET /api/purge/species`, puis `GET /api/purge/list` si un choix est fait. Écritures : `POST /api/purge/{trash,restore,delete,stop}` (à ne jamais lancer sur une vraie station dans un test).
 
 ### 6.27 `biodiversity.html` — Biodiversité (1.106.0, hors-nav, onglet de Statistiques)
 
@@ -614,9 +605,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 
 ### P0 — actions destructives ou load-bearing sans hook stable
 
-- [ ] **purge.html** : tabs `purge-tab`, filtres `purge-filter-*`,
-  pagination `purge-page-size`, select-all `purge-select-all`,
-  bulk `purge-bulk-trash`, par ligne `purge-row-{select|trash|restore|delete-forever}`.
+- [x] **purge.html** : fait en 1.110.0, voir 6.26.
 - [ ] **review.html** : valider que `review-bulk-bar` apparaît dans le DOM
   (même `display:none`) pour permettre l'assert sans condition.
 - [ ] **settings.html** : `settings-save-bar` n'existe que s'il y a des modifications ; après un enregistrement réussi elle disparaît et un message bref s'affiche. `settings-save-msg` ne porte plus que les erreurs.

@@ -58,12 +58,14 @@ const ENDPOINTS = [
   '/api/services',
   '/api/analysis-status',
   '/api/engine-status',
-  // Data (note: /api/detections is DELETE-only; pages fetch via POST /api/query)
+  // Data (pages fetch detections via POST /api/query)
   '/api/flagged-detections?limit=5',
   '/api/rare-today',
   '/api/ebird-regional',
   '/api/comparison/weekly',
   '/api/seasons/report',
+  '/api/purge/summary?status=rejected',
+  '/api/purge/species',
   '/api/today',
   '/api/today/moments?sci=Turdus%20merula',
   '/api/trends',

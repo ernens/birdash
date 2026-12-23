@@ -276,7 +276,7 @@ _auth.init({ parseBirdnetConf, writeBirdnetConf })
 const _routeCtx = {
   requireAuth, execCmd, readJsonFile, writeJsonFileAtomic, JSON_CT, jsonOk, jsonErr,
   safeConfig, ebirdFreq, reloadEbirdFreq: _reloadEbirdFreq,
-  db, dbWrite, birdashDb, taxonomyDb, parseBirdnetConf, SONGS_DIR,
+  db, dbWrite, birdashDb, taxonomyDb, parseBirdnetConf, SONGS_DIR, refreshRejected,
   ALLOWED_SERVICES, BIRDNET_DIR, validateQuery,
   photoCacheKey: _photoRoutes.photoCacheKey, PHOTO_CACHE_DIR: _photoRoutes.PHOTO_CACHE_DIR,
   writeBirdnetConf, SETTINGS_VALIDATORS, BIRDNET_CONF,

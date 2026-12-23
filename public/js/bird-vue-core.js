@@ -58,6 +58,7 @@
     date: '',
     time: '',
     initial: null,   // listening settings handed over by the page (filters, cleaning)
+    audioUrl: '',    // a clip that is not at its usual address (the trash)
   });
 
   let _spectroFocusTrap = null;
@@ -65,7 +66,7 @@
   // the settings handed over) leaks into the next one.
   function openSpectroModal(opts) {
     Object.assign(_spectroModal, {
-      fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null,
+      fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null, audioUrl: '',
     }, opts || {}, { open: true });
   }
   function closeSpectroModal() {

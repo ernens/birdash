@@ -1,12 +1,11 @@
 'use strict';
 /**
- * Detection routes — CRUD, taxonomy, validations, flagged, bulk-validate
+ * Detection routes — taxonomy, validations, flagged, bulk-validate. Nothing is
+ * deleted here: the Purge page and its trash are the only way out.
  */
 const path = require('path');
-const { logSafe } = require('../lib/log-safe');
 const fs = require('fs');
-const fsp = fs.promises;
-const { localDateStr, localDateOffset } = require('../lib/local-date');
+const { localDateStr } = require('../lib/local-date');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const aggregates = require('../lib/aggregates');
@@ -15,35 +14,31 @@ const { toEbird } = require('../lib/taxonomy-synonyms');
 const { familyNames } = require('../lib/family-names');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
-const { clipInUse } = require('../lib/clip-files');
 const { flagDetections, LABELS_FR: FLAG_LABELS } = require('../lib/flagging');
-
-// Use the centralized result cache (cleared on mutations via clearAll())
-function cached(key, ttlMs, fn) {
-  const hit = resultCache.get(key);
-  if (hit) return hit;
-  const data = fn();
-  resultCache.set(key, data, ttlMs);
-  return data;
-}
 
 // Days whose daily totals wait to be recomputed after a validation, one
 // per turn of the event loop so that requests keep being served.
 const _pendingDays = new Set();
-let _refreshing = false;
+let _refreshing = false, _marked = false;
+const REBUILD_MARK = path.join(PROJECT_ROOT, 'config', '.rebuild-aggregates');
 function refreshDaysLater(days, dbWrite) {
   for (const d of days) if (/^\d{4}-\d{2}-\d{2}$/.test(d || '')) _pendingDays.add(d);
-  if (_refreshing || !dbWrite) return;
+  if (!dbWrite) return;
+  // A long queue survives a restart: the totals are then rebuilt at startup.
+  if (_pendingDays.size > 3 && !_marked) { _marked = true; try { fs.writeFileSync(REBUILD_MARK, ''); } catch (e) { console.warn('[aggregates]', e.message); } }
+  if (_refreshing) return;
   _refreshing = true;
   const step = () => {
     const day = _pendingDays.values().next().value;
-    if (!day) { _refreshing = false; return; }
+    if (!day) { _refreshing = false; if (_marked) { _marked = false; fs.rmSync(REBUILD_MARK, { force: true }); } return; }
     _pendingDays.delete(day);
     try { aggregates.refreshToday(dbWrite, day); } catch (e) { console.warn('[bulk-validate] aggregates:', e.message); }
-    setImmediate(step);
+    // A day takes about a second on a Pi 5: the pages get their turn between two.
+    setTimeout(step, 400);
   };
   setImmediate(step);
 }
+const pendingDays = () => _pendingDays.size;
 
 const DETECTION_RULES_PATH = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
 
@@ -78,163 +73,7 @@ async function flaggedOpen(ctx, dateFrom, dateTo = dateFrom, rules = ctx.readJso
 }
 
 function handle(req, res, pathname, ctx) {
-  const { requireAuth, db, dbWrite, birdashDb, taxonomyDb, readJsonFile, JSON_CT, SONGS_DIR, parseBirdnetConf } = ctx;
-
-  // ── Route : DELETE /api/detections ─────────────────────────────────────────
-  // Delete a single detection by composite key (Date + Time + Com_Name,
-  // and Model when given)
-  if (req.method === 'DELETE' && pathname === '/api/detections') {
-    if (!requireAuth(req, res)) return true;
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      (async () => {
-        try {
-          const { date, time, comName, model } = JSON.parse(body);
-          if (!date || !time || !comName) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'date, time, comName required' }));
-            return;
-          }
-
-          // Get file names before deleting — use raw table, NOT the VIEW
-          // (rejected items are filtered out of active_detections, so purging
-          // rejected detections would return 0 rows and silently fail).
-          // With the model, only that row: the two models can report the
-          // same second.
-          const byModel = typeof model === 'string' && model !== '';
-          const where = 'Date=? AND Time=? AND Com_Name=?' + (byModel ? ' AND Model=?' : '');
-          const keys = byModel ? [date, time, comName, model] : [date, time, comName];
-          const rows = dbWrite.prepare(
-            `SELECT File_Name FROM detections WHERE ${where}`
-          ).all(...keys);
-
-          if (rows.length === 0) {
-            res.writeHead(404, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'Detection not found' }));
-            return;
-          }
-
-          // Delete from DB
-          const result = dbWrite.prepare(
-            `DELETE FROM detections WHERE ${where}`
-          ).run(...keys);
-
-          // Delete associated files (mp3 + png), unless another detection
-          // still plays them.
-          const fileErrors = [];
-          let filesKept = 0;
-          for (const name of new Set(rows.map(r => r.File_Name))) {
-            const m = name.match(/^(.+?)-\d+-(\d{4}-\d{2}-\d{2})-/);
-            if (!m) continue;
-            if (clipInUse(dbWrite, name)) { filesKept++; continue; }
-            const filePath = path.join(SONGS_DIR, m[2], m[1], name);
-            for (const fp of [filePath, filePath + '.png']) {
-              try { await fsp.unlink(fp); } catch(e) {
-                if (e.code !== 'ENOENT') fileErrors.push(fp);
-              }
-            }
-          }
-
-          // Invalidate caches + refresh aggregates so the UI immediately
-          // reflects the deletion without waiting for the 5-min timer.
-          clearQueryCache(); resultCache.clearAll();
-          try { aggregates.refreshToday(dbWrite, date); } catch {}
-
-          console.log(`[delete] Removed ${result.changes} detection(s): ${logSafe(comName)} ${logSafe(date)} ${logSafe(time)}`);
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, deleted: result.changes, filesKept, fileErrors }));
-        } catch(e) {
-          console.error('[delete]', e.message);
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: e.message }));
-        }
-      })();
-    });
-    return true;
-  }
-
-  // ── Route : DELETE /api/detections/species ─────────────────────────────────
-  // Bulk-delete ALL detections for a species (requires typed confirmation)
-  if (req.method === 'DELETE' && pathname === '/api/detections/species') {
-    if (!requireAuth(req, res)) return true;
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      (async () => {
-        try {
-          const { comName, confirmName } = JSON.parse(body);
-          if (!comName || typeof comName !== 'string') {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'comName required' }));
-            return;
-          }
-          // Safety: user must type the exact species name to confirm
-          if (confirmName !== comName) {
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'Confirmation name does not match' }));
-            return;
-          }
-
-          // Get all file names first
-          const rows = dbWrite.prepare(
-            'SELECT File_Name FROM active_detections WHERE Com_Name=?'
-          ).all(comName);
-
-          if (rows.length === 0) {
-            res.writeHead(404, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ error: 'No detections found for this species' }));
-            return;
-          }
-
-          // Delete all from DB in a transaction
-          const deleteAll = dbWrite.transaction(() => {
-            return dbWrite.prepare('DELETE FROM detections WHERE Com_Name=?').run(comName);
-          });
-          const result = deleteAll();
-
-          // Delete associated files
-          const fileErrors = [];
-          let filesDeleted = 0;
-          for (const row of rows) {
-            const m = row.File_Name.match(/^(.+?)-\d+-(\d{4}-\d{2}-\d{2})-/);
-            if (!m) continue;
-            const filePath = path.join(SONGS_DIR, m[2], m[1], row.File_Name);
-            for (const fp of [filePath, filePath + '.png']) {
-              try { await fsp.unlink(fp); filesDeleted++; } catch(e) {
-                if (e.code !== 'ENOENT') fileErrors.push(fp);
-              }
-            }
-          }
-
-          // Try to clean up empty directories
-          const dirs = new Set();
-          for (const row of rows) {
-            const m = row.File_Name.match(/^(.+?)-\d+-(\d{4}-\d{2}-\d{2})-/);
-            if (m) dirs.add(path.join(SONGS_DIR, m[2], m[1]));
-          }
-          for (const dir of dirs) {
-            try {
-              const remaining = await fsp.readdir(dir);
-              if (remaining.length === 0) await fsp.rmdir(dir);
-            } catch(e) { /* ignore */ }
-          }
-
-          clearQueryCache(); resultCache.clearAll();
-          try { aggregates.rebuildAll(dbWrite); } catch {} // full rebuild after bulk delete
-
-          console.log(`[delete-species] Removed ${result.changes} detections for "${comName}", ${filesDeleted} files deleted`);
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: true, deleted: result.changes, filesDeleted, fileErrors }));
-        } catch(e) {
-          console.error('[delete-species]', e.message);
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: e.message }));
-        }
-      })();
-    });
-    return true;
-  }
+  const { requireAuth, db, dbWrite, birdashDb, taxonomyDb, readJsonFile } = ctx;
 
   // ── Route : GET /api/taxonomy ─────────────────────────────────────────────
   // Returns taxonomy for all detected species (joined with detections)
@@ -608,4 +447,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, flaggedOpen };
+module.exports = { handle, flaggedOpen, refreshDaysLater, pendingDays };

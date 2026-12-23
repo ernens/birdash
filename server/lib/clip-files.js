@@ -24,4 +24,4 @@ function clipInUse(db, name, exceptRowids = []) {
   ).all(m[2], m[2], name).some(r => !except.has(r.id));
 }
 
-module.exports = { clipInUse };
+module.exports = { NAME_RE, clipInUse };

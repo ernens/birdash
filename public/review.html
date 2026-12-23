@@ -46,7 +46,7 @@
           <span class="rv-pill" data-testid="review-unreviewed">{{t('rv_open_n', {n: fmtN(counts.unreviewed)})}}</span>
           <span v-if="counts.doubtful" class="rv-pill rv-pill-doubt">{{t('rv_doubtful_n', {n: fmtN(counts.doubtful)})}}</span>
           <span v-if="session.done" class="rv-pill rv-pill-done">{{t('rv_done_n', {n: fmtN(session.done)})}}</span>
-          <a v-if="session.rejected" href="purge.html" class="rv-link" data-testid="review-go-purge">
+          <a v-if="session.rejected" href="purge.html?status=rejected" class="rv-link" data-testid="review-go-purge">
             <bird-icon name="trash-2" :size="14"></bird-icon> {{t('review_manage_in_purge')}} ({{session.rejected}})
           </a>
         </div>

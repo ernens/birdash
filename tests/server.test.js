@@ -961,46 +961,6 @@ describe('Malformed requests', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════
-// EXPANDED TESTS — DELETE detections validation
-// ══════════════════════════════════════════════════════════════════════════
-
-describe('DELETE /api/detections — Validation', () => {
-  it('rejects without required fields', async () => {
-    try {
-      const res = await request('/api/detections', { method: 'DELETE',
-        body: { date: '2026-01-01' } });
-      assert.ok([400, 429].includes(res.status));
-    } catch(e) { /* ECONNRESET acceptable under rate limiting */ }
-  });
-
-  it('returns 404 for non-existent detection', async () => {
-    try {
-      const res = await request('/api/detections', { method: 'DELETE',
-        body: { date: '1900-01-01', time: '00:00:00', comName: 'NonExistent Bird' } });
-      assert.ok([404, 429].includes(res.status));
-    } catch(e) { /* ECONNRESET acceptable under rate limiting */ }
-  });
-});
-
-describe('DELETE /api/detections/species — Validation', () => {
-  it('rejects without comName', async () => {
-    try {
-      const res = await request('/api/detections/species', { method: 'DELETE',
-        body: { confirmName: 'test' } });
-      assert.ok([400, 429].includes(res.status));
-    } catch(e) { /* ECONNRESET acceptable under rate limiting */ }
-  });
-
-  it('rejects when confirmName does not match', async () => {
-    try {
-      const res = await request('/api/detections/species', { method: 'DELETE',
-        body: { comName: 'Pie bavarde', confirmName: 'wrong' } });
-      assert.ok([400, 429].includes(res.status));
-    } catch(e) { /* ECONNRESET acceptable under rate limiting */ }
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════
 // EXPANDED TESTS — Notifications config
 // ══════════════════════════════════════════════════════════════════════════
 

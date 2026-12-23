@@ -93,7 +93,7 @@ test('axisTicks: round values, about the asked number', () => {
 
 test('opening the view resets every field, settings handed over included', () => {
   const core = pub('js/bird-vue-core.js');
-  assert.match(core, /fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null,\s*\}, opts \|\| \{\}, \{ open: true \}\);/);
+  assert.match(core, /fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null, audioUrl: '',\s*\}, opts \|\| \{\}, \{ open: true \}\);/);
   assert.match(pub('today.html'), /initial: \{\s*filters: \{ gain: filters\.gain/);
   // Recordings (1.97.0): no player of its own, the card opens the shared view.
   assert.match(pub('recordings.html'), /@click="openSpectro\(r\)"/);

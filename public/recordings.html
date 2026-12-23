@@ -21,6 +21,7 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-season.js"></script>
+  <script src="js/bird-mini-spectro.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
 </head>
 <body>
@@ -402,49 +403,6 @@ const app = createApp({
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };
   }
 });
-// ── A small spectrogram of each card's recording, drawn from the sound
-// itself (BirdNET-Pi's own pictures weigh about 870 KB each), only for the
-// cards on screen and one at a time.
-const _spectroQueue = [];
-let _spectroBusy = false;
-function _nextSpectro() {
-  if (_spectroBusy) return;
-  const job = _spectroQueue.shift();
-  if (!job) return;
-  _spectroBusy = true;
-  const { el, file } = job;
-  (async () => {
-    try {
-      if (el.dataset.file !== file || !el.isConnected) return;
-      const { pcm, sr } = await BIRDASH.fetchAndDecodeAudio(buildAudioUrl(file));
-      if (el.dataset.file !== file) return;
-      const spec = BIRDASH_UTILS.computeSpectrogram(pcm, sr, { maxHz: 12000 });
-      if (spec) BIRDASH_UTILS.drawSpectrogramView(spec, el, { f0: 0, f1: 12000 });
-      el.dataset.drawn = file;
-    } catch (e) { el.dataset.drawn = 'error'; }
-    finally { _spectroBusy = false; setTimeout(_nextSpectro, 30); }
-  })();
-}
-const _spectroSeen = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
-  for (const e of entries) {
-    if (!e.isIntersecting) continue;
-    _spectroSeen.unobserve(e.target);
-    _spectroQueue.push({ el: e.target, file: e.target.dataset.file });
-    _nextSpectro();
-  }
-}, { rootMargin: '200px' }) : null;
-function _watchSpectro(el, file) {
-  if (!file || el.dataset.drawn === file) return;
-  el.dataset.file = file;
-  el.getContext('2d').clearRect(0, 0, el.width, el.height);
-  if (_spectroSeen) { _spectroSeen.unobserve(el); _spectroSeen.observe(el); }
-}
-app.directive('mini-spectro', {
-  mounted(el, b) { _watchSpectro(el, b.value); },
-  updated(el, b) { if (b.value !== b.oldValue) _watchSpectro(el, b.value); },
-  unmounted(el) { if (_spectroSeen) _spectroSeen.unobserve(el); },
-});
-
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>
