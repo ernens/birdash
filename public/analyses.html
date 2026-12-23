@@ -333,7 +333,7 @@
 
 <script>
 const { createApp, ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, detectors } = BIRDASH;
 
 const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const KINDS = ['guild', 'family', 'order', 'favorites', 'list'];
@@ -518,7 +518,7 @@ const app = createApp({
 
     // ── Years ────────────────────────────────────────────────
     const richMax = computed(() => Math.max(...data.value.years.map(y => y.rich || 0), 0.1));
-    const detectorOf = y => (y.perch >= 0.9 ? 'BirdNET + Perch' : y.perch > 0.02 ? t('gp_det_part', { p: fmtP(y.perch * 100, 0) }) : 'BirdNET');
+    const detectorOf = y => (!detectors.both ? (detectors.perch ? 'Perch' : 'BirdNET') : y.perch >= 0.9 ? 'BirdNET + Perch' : y.perch > 0.02 ? t('gp_det_part', { p: fmtP(y.perch * 100, 0) }) : 'BirdNET');
 
     const vsText = y => t('gp_vs', { n: fmtN(y.change.days), a: fmtD(y.change.rich1), b: fmtD(y.change.rich0) }) + (y.sameDetectors ? '' : ' ' + t('gp_vs_detectors'));
 

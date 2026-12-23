@@ -2,6 +2,33 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.113.0] — 2026-12-24
+
+### Fixed — where the call is
+
+- The dashed box on the spectrograms was placed on the loudest moment of the clip, wind and traffic most of the time, even in the seconds the model had not analysed. It is now computed from what stands out from the usual noise, in the band of the species, with the real times and frequencies of the call. No box when nothing stands out.
+- When a clip stays open in the detailed view, the model itself is asked where it heard the species, and the box moves there. It takes a few seconds, once per clip, only on stations that are fast enough.
+- « Model window » was wrong for a detection at the start or the end of a recording.
+- « Unstable when recentred » rested on the same wrong place, and Perch judged the detections of BirdNET. The check now uses the model that made the detection and compares it with itself. The former verdicts are no longer shown; the other reasons to review are unchanged.
+
+### Fixed — other stations
+
+- The tables behind the box and the recentring check existed only where they had been made by hand. Every station gets them at its next start.
+- A database taken over from BirdNET-Pi without a `Model` column is completed: several pages failed, and the engine could not write its detections.
+
+### Changed — stations with one model
+
+- Texts, legends and filters that compare BirdNET and Perch no longer show on a station that has only one of them (Statistics, Quality, Purge, Phenology, Compare, Recordings, Models, Biodiversity, Analyses). New `GET /api/detectors`.
+
+### Fixed — wall screens
+
+- Live board: the buttons of the detailed view were plain grey ones, without showing what is on.
+- Live board and mosaic reload within a minute of an update, but never while a clip is open.
+
+### Removed
+
+- `engine/bbox.py` and `scripts/refinement/`: the engine no longer computes a box for each detection.
+
 ## [1.112.0] — 2026-12-23
 
 ### Changed — spectrograms

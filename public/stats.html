@@ -336,7 +336,7 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies } = BIRDASH;
+        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies, detectors } = BIRDASH;
 
 const app = createApp({
   setup() {
@@ -388,7 +388,7 @@ const app = createApp({
     const topConf = computed(() => P.value ? P.value.species.filter(s => s.n >= 10).sort((a, b) => b.avg - a.avg).slice(0, 15) : []);
     const newSpeciesRecent = computed(() => P.value ? P.value.newSpecies.slice().reverse().slice(0, 12) : []);
     const multiModel = computed(() => !!(H.value && H.value.phases.some(p => p.kind.includes('+'))));
-    const hasPerch = computed(() => !!(H.value && H.value.phases.some(p => p.kind.includes('perch'))));
+    const hasPerch = computed(() => detectors.both && !!(H.value && H.value.phases.some(p => p.kind.includes('perch'))));
     const monthYears = computed(() => L.value ? [...new Set(L.value.months.map(m => m.ym.slice(0, 4)))].reverse() : []);
 
     const timeResLabel = computed(() => {

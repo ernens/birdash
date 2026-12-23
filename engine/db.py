@@ -110,6 +110,10 @@ def init_db(db_path):
     # Migration: add Source column to existing tables that pre-date multi-source.
     # PRAGMA table_info is the portable way to check column presence on SQLite.
     cols = {row[1] for row in conn.execute("PRAGMA table_info(detections)").fetchall()}
+    # A database taken over from BirdNET-Pi has no Model column (1.113.0).
+    if "Model" not in cols:
+        conn.execute("ALTER TABLE detections ADD COLUMN Model VARCHAR(50)")
+        conn.execute("UPDATE detections SET Model = 'BirdNET' WHERE Model IS NULL")
     if "Source" not in cols:
         conn.execute("ALTER TABLE detections ADD COLUMN Source TEXT")
     # Audio_Purged_At: unix timestamp set by birdash's auto-purge when the

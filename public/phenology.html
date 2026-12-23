@@ -265,7 +265,7 @@
 <script>
 BIRDASH.ready.then(() => {
   const { createApp, ref, computed, onMounted, nextTick } = Vue;
-  const { useI18n, useSpeciesNames, registerComponents, birdQuery, fmtDate, photoUrl } = BIRDASH;
+  const { useI18n, useSpeciesNames, registerComponents, birdQuery, fmtDate, photoUrl, detectors } = BIRDASH;
   const Q = BIRDASH_QUERIES;
 
   const vClickOutside = {
@@ -386,7 +386,7 @@ BIRDASH.ready.then(() => {
       }
 
       // ── Ribbon ──────────────────────────────────────────────
-      const hasPerch = computed(() => !!(data.value && data.value.years.some(y => y.weeks.some(c => c.perch))));
+      const hasPerch = computed(() => detectors.both && !!(data.value && data.value.years.some(y => y.weeks.some(c => c.perch))));
       // Arrival (▼) and departure (▲) marks by year and week, and listed by year.
       const marks = computed(() => {
         const m = {};

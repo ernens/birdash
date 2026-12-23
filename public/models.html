@@ -110,7 +110,7 @@
           <div class="mo-hint" style="margin:.2rem 0 0;">{{t('mo_role_' + e.det)}}</div>
           <dl class="mo-dl">
             <dt>{{t('mo_since')}}</dt><dd>{{e.since ? fmtDate(e.since) : '–'}}</dd>
-            <dt>{{t('mo_min')}}</dt><dd>{{e.min === null ? '–' : fmtP(e.min * 100)}}{{e.det === 'perch' && data.alone ? ' ' + t('mo_alone', {alone: fmtP(data.alone * 100)}) : ''}}</dd>
+            <dt>{{t('mo_min')}}</dt><dd>{{e.min === null ? '–' : fmtP(e.min * 100)}}{{e.det === 'perch' && data.alone && data.engines.length > 1 ? ' ' + t('mo_alone', {alone: fmtP(data.alone * 100)}) : ''}}</dd>
             <dt>{{t('mo_right')}}</dt><dd>{{rightText(e)}}</dd>
             <dt>{{t('mo_time')}}</dt><dd><template v-if="e.seconds">{{t('mo_time_v', {s: fmtS(e.seconds), rec: data.recording})}}<span class="mo-track"><i class="mo-fill" :style="{width: Math.min(100, e.seconds / data.recording * 100) + '%'}"></i></span></template><template v-else>–</template></dd>
           </dl>
@@ -178,7 +178,7 @@
           <div class="mo-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="mo-col" :class="{out: !d.days, cut: cutsIn(d)}" :title="colTip(d)"><i class="perch" :style="{height: barH(d.perch, d)}"></i><i class="birdnet" :style="{height: barH(d.birdnet, d)}"></i></div></div>
           <div class="mo-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
         </div></div>
-        <div class="mo-legend"><span class="birdnet"><i class="mo-dot"></i>BirdNET</span><span class="perch"><i class="mo-dot"></i>Perch</span><span>{{t('ql_days_rec')}}</span><span v-if="events.length">{{t('mo_days_cut')}}</span></div>
+        <div class="mo-legend"><span v-for="d in DETS.filter(x => detectors[x])" :key="d" :class="d"><i class="mo-dot"></i>{{NAMES[d]}}</span><span>{{t('ql_days_rec')}}</span><span v-if="events.length">{{t('mo_days_cut')}}</span></div>
         <div class="mo-notes"><div v-for="e in events" :key="e.id" data-testid="models-event"><b>{{e.when}}</b> {{e.text}}</div>
           <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div></div>
       </div>
@@ -203,7 +203,7 @@
 
 <script>
 const { createApp, ref, computed, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
@@ -362,7 +362,7 @@ const app = createApp({
     });
 
     return {
-      t, PERIODS, DETS, KINDS, NAMES, PARTS, SHORT, ROWS, speciesEl, daysEl, data, failed, busy, saveError, period, kind, all,
+      detectors, t, PERIODS, DETS, KINDS, NAMES, PARTS, SHORT, ROWS, speciesEl, daysEl, data, failed, busy, saveError, period, kind, all,
       fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
       C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
       K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,

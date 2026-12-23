@@ -174,7 +174,6 @@
             </div>
             <div class="rv-reasons">
               <span v-for="c in codesOf(det)" :key="c" class="rv-reason" :title="t('rv_tip_' + c)"><bird-icon :name="reasonIcon(c)" :size="13"></bird-icon> {{t('rv_reason_' + c)}}</span>
-              <span v-if="det.truncated" class="rv-tag rv-tag-warn" :title="t('bbox_info_truncated_tip')">{{t('bbox_info_truncated')}}</span>
               <span v-if="det.stability_status === 'stable'" class="rv-tag rv-tag-ok" :title="t('bbox_info_stable_tip')">{{t('bbox_info_stable')}}</span>
               <span v-else-if="det.stability_status === 'inconclusive'" class="rv-tag" :title="t('bbox_info_inconclusive_tip')">{{t('bbox_info_inconclusive')}}</span>
             </div>

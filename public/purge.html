@@ -88,7 +88,7 @@
           </label>
           <label class="pg-f"><span>{{t('pg_from')}}</span><input class="pg-in" type="date" v-model="f.from" :max="f.to" data-testid="purge-from"></label>
           <label class="pg-f"><span>{{t('pg_to')}}</span><input class="pg-in" type="date" v-model="f.to" :min="f.from" data-testid="purge-to"></label>
-          <label class="pg-f"><span>{{t('pg_detector')}}</span><select class="pg-in" v-model="f.det" data-testid="purge-detector"><option value="">{{t('pg_any_det')}}</option><option value="birdnet">BirdNET</option><option value="perch">Perch</option></select></label>
+          <label v-if="detectors.both" class="pg-f"><span>{{t('pg_detector')}}</span><select class="pg-in" v-model="f.det" data-testid="purge-detector"><option value="">{{t('pg_any_det')}}</option><option value="birdnet">BirdNET</option><option value="perch">Perch</option></select></label>
           <label class="pg-f"><span>{{t('pg_listen')}}</span><select class="pg-in" v-model="f.status" data-testid="purge-status"><option value="">{{t('pg_any_status')}}</option><option v-for="s in ['rejected', 'doubtful', 'none', 'confirmed']" :key="s" :value="s">{{t('pg_s_' + s)}}</option></select></label>
           <div class="pg-f"><span>{{t('pg_conf')}}</span><div class="pg-conf"><input class="pg-in" type="number" min="0" max="100" step="5" v-model="f.min" placeholder="0" :aria-label="t('pg_conf_min')" data-testid="purge-min"><span>–</span><input class="pg-in" type="number" min="0" max="100" step="5" v-model="f.max" placeholder="100" :aria-label="t('pg_conf_max')" data-testid="purge-max"></div></div>
         </div>
@@ -185,7 +185,7 @@
 
 <script>
 const { createApp, ref, reactive, computed, watch, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, fmtDate, shortModel } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, fmtDate, shortModel, detectors } = BIRDASH;
 
 const CHOICES = [{ id: 'rejected', tone: 'danger' }, { id: 'below', tone: 'review' }, { id: 'nosound', tone: 'blue' }];
 const PAGE = 50;
@@ -352,7 +352,7 @@ const app = createApp({
     watch(lang, () => { if (f.sci) search.value = nameFor(f.sci); });
 
     return {
-      t, CHOICES, PAGE, f, page, stats, res, failed, busy, empty, choice, choose, setView, reset, search, menu, at, matches, pick, hideMenu, turn,
+      detectors, t, CHOICES, PAGE, f, page, stats, res, failed, busy, empty, choice, choose, setView, reset, search, menu, at, matches, pick, hideMenu, turn,
       nameOf, fmtN, fmtP, fmtDate, fmtAt, goneOn, one, size, shortModel, isSafe, sel, nSel, ids, toggle, pageOn, togglePage, urlOf, listen,
       dlg, box, done, held, count, dlgTitle, askTrash, askDelete, go, restore, undo, stop, whyText,
     };

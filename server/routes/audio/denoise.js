@@ -103,4 +103,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, clipPath, strengthOf };
+module.exports = { handle, clipPath, strengthOf, enginePython };

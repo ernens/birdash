@@ -18,6 +18,7 @@
  * Reading every detection took 7 s for the whole history.
  */
 const SunCalc = require('suncalc');
+const { STABILITY } = require('./call-location');
 
 const CODES = ['nocturnal_day', 'diurnal_night', 'out_of_season', 'isolated_low_confidence', 'non_european', 'recentering_unstable'];
 const LABELS_FR = {
@@ -144,10 +145,11 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
     add(db.prepare(`SELECT ${COLS} FROM temp.flag_isolated i JOIN active_detections a ON a.Date = i.d AND a.Sci_Name = i.s
       WHERE a.Confidence < ?`).all(iso.max_confidence));
   }
-  // Recentering check (stability worker); the table may not exist yet. A
+  // Recentring check (stability worker); the table may not exist yet. The
+  // verdicts of its first version were centred on noise: not read. A
   // clip name holds its recording date: rows are dated that day or the next.
   let stability = new Map();
-  try { stability = new Map(db.prepare('SELECT file_name, stability_status FROM detection_stability_v1').all().map(x => [x.file_name, x.stability_status])); } catch {}
+  try { stability = new Map(db.prepare('SELECT file_name, stability_status FROM detection_stability_v1 WHERE algorithm_version = ?').all(STABILITY).map(x => [x.file_name, x.stability_status])); } catch {}
   if (on('recentering_unstable')) {
     // A clip name holds its recording's start: the detection is within the
     // next 45 s (two minutes allowed), on the time index.
@@ -177,9 +179,6 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
     if (names.length) add(db.prepare(`SELECT ${COLS} FROM active_detections a WHERE a.Date BETWEEN ? AND ? AND a.Com_Name IN (${list(names)})`).all(dateFrom, dateTo, ...names));
   }
   const rows = [...found.values()].sort((x, y) => (y.Date + y.Time).localeCompare(x.Date + x.Time) || y.Confidence - x.Confidence);
-
-  let truncated = new Set();
-  try { truncated = new Set(db.prepare('SELECT file_name FROM detection_bbox_v1 WHERE truncated = 1').all().map(x => x.file_name)); } catch {}
 
   // One item per second and species: the two models can report the same
   // second, and the validation key (date, time, species) is shared.
@@ -211,7 +210,6 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
       confidence: best.Confidence, file_name: best.File_Name, model: best.Model,
       models: g.rows.map(x => ({ model: x.Model, confidence: x.Confidence, file_name: x.File_Name })),
       reason_codes: g.codes.sort((a, b) => CODES.indexOf(a) - CODES.indexOf(b)),
-      truncated: truncated.has(best.File_Name) ? 1 : 0,
       stability_status: stability.get(best.File_Name) || null,
     });
   }

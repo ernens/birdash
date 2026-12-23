@@ -4823,6 +4823,48 @@ input.bird-input-search,
   padding-left: 1.6em !important;
 }
 
+/* Player and small pills of the detailed spectrogram. In this file because the
+   view opens from every page, the wall screens included: they do not load
+   bird-pages.css, and its buttons were plain grey ones there. */
+.play-big {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: var(--accent); border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem; color: #fff; flex-shrink: 0;
+  transition: transform .1s, opacity .1s;
+}
+.play-big:hover { transform: scale(1.08); }
+.play-big:active { transform: scale(.96); }
+.play-big.playing { background: var(--warning); }
+.audio-progress-wrap {
+  flex: 1; display: flex; flex-direction: column; gap: .2rem;
+}
+.audio-progress-bar {
+  height: 4px; background: var(--bg-card2); border-radius: 2px; overflow: hidden; cursor: pointer;
+}
+.audio-progress-fill {
+  height: 100%; background: var(--accent); border-radius: 2px; transition: width .1s;
+}
+.audio-time { font-size: .72rem; font-family: monospace; color: var(--text-muted); }
+.stb-pills {
+  display: flex; gap: .15rem; flex-wrap: nowrap;
+}
+.stb-pill {
+  padding: .12rem .35rem; font-size: .64rem; font-weight: 500;
+  border-radius: 12px; border: 1px solid var(--border);
+  background: var(--bg-card2); color: var(--text-muted);
+  cursor: pointer; transition: all .1s; white-space: nowrap;
+}
+.stb-pill:hover { border-color: var(--accent); color: var(--text-main); }
+.stb-pill-active {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.stb-pill-sm { padding: .08rem .28rem; font-size: .6rem; }
+.rstb-flabel {
+  font-size: .6rem; color: var(--text-muted); white-space: nowrap;
+  text-align: right;
+}
+
 /* ── Detailed spectrogram view (bird-spectro-modal.js, 1.86.0) ──────────── */
 html.spectro-modal-open { overflow: hidden; }
 .spectro-modal--detail {
@@ -4863,6 +4905,7 @@ html.spectro-modal-open { overflow: hidden; }
 .sm-bbox {
   position: absolute; z-index: 2; pointer-events: none;
   border: 2px dashed #fbbf24; box-shadow: inset 0 0 0 1px rgba(0,0,0,.55);
+  transition: border-color .2s;
 }
 .sm-loop {
   position: absolute; top: 0; bottom: 0; z-index: 2; pointer-events: none;

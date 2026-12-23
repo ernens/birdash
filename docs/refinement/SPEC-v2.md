@@ -1,5 +1,7 @@
 # SPEC — Module de raffinement des détections (Detection Refinement Module) — V2
 
+> **Replaced in 1.113.0**, kept for the record. The box was placed on the loudest moment of the clip and held the call about one time out of three to two. See `engine/ENGINE.md`.
+
 > **Version** : 2.0
 > **Statut** : Spécification de design consolidée, **partiellement implémentée**
 > **Cible** : Birdash sur Raspberry Pi 5 (8GB), modèle Perch V2 INT8 + BirdNET V2.4

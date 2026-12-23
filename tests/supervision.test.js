@@ -80,7 +80,7 @@ test('/api/health?light=1 answers without counting the detections', async t => {
   const station = await startStation(17498);
   t.after(() => station.stop());
   const light = await fetch('http://127.0.0.1:17498/api/health?light=1').then(r => r.json());
-  assert.deepEqual(light, { status: 'ok' });
+  assert.deepEqual(light, { status: 'ok', version: require('../package.json').version });
   const full = await fetch('http://127.0.0.1:17498/api/health').then(r => r.json());
   assert.equal(typeof full.total_detections, 'number');
 });

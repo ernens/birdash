@@ -228,7 +228,7 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, useFavorites, fmtDate, fmtTime, buildAudioUrl, photoUrl, shortModel,
-        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav, showBboxForFile, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
+        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav, showCall, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
 
 // One tile per question asked of the list; a second click goes back to all.
 const FILTERS = [{ id: 'all', tone: 'amber' }, { id: 'new', tone: 'danger' }, { id: 'rare', tone: 'accent' }, { id: 'review', tone: 'review' }, { id: 'unsure', tone: 'blue' }];
@@ -362,7 +362,7 @@ const app = createApp({
     function draw(samples) {
       const ref = drawSpectrogramFromPcm(samples, rate, spectroCanvas.value, samples === pcm ? {} : { ref: noise });
       if (samples === pcm) noise = ref;
-      showBboxForFile(spectroCanvas.value, clipOf(now.value).file, { duration: audioDuration.value, maxHz: 12000 });
+      showCall(spectroCanvas.value, pcm, rate, clipOf(now.value).file, { sciName: sel.value, maxHz: 12000 });
     }
     async function open(i, byHand) {
       const my = pick, m = moments.value[i];

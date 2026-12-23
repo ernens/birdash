@@ -322,7 +322,7 @@ const app = createApp({
 
     const brandName = ref(BIRD_CONFIG.siteBrand || 'BirdStation');
     const siteName = ref(BIRD_CONFIG.siteName || '');
-    const appVersion = ref('');
+    const appVersion = BIRDASH.useStationVersion();
 
     // Clock
     const clock = ref('');
@@ -525,11 +525,6 @@ const app = createApp({
         weather.value = { temp: Math.round(temp), precip: Math.round(w.precip || 0), wind: w.wind != null ? Math.round(w.wind) : null };
       } catch {}
     }
-
-    // Version
-    fetch(`${API}/update-status`).then(r => r.json()).then(d => {
-      appVersion.value = d.currentVersion || d.currentShort || '';
-    }).catch(() => {});
 
     // ── Refresh orchestration ───────────────────────────────
     function refreshAll() {

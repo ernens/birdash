@@ -368,13 +368,96 @@ class Models(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             M.create_interpreter("/nonexistent/perch_v2_int8.tflite")
 
-    def test_stability_worker_exits_78_without_model(self):
-        saved, S._ENGINE_DIRS = S._ENGINE_DIRS, []
-        argv, sys.argv = sys.argv, ["stability.py"]
-        try:
-            self.assertEqual(S.main(), 78)
-        finally:
-            S._ENGINE_DIRS, sys.argv = saved, argv
+    def test_a_missing_model_is_none_for_the_check(self):
+        with mock.patch.object(S.locate, "models_dirs", lambda: []):
+            self.assertIsNone(S.Models({})("perch_v2_original"))
+
+    def test_a_folder_without_labels_is_passed_over(self):
+        a, b = tempfile.mkdtemp(), tempfile.mkdtemp()
+        for d in (a, b):
+            open(os.path.join(d, "BirdNET_X.tflite"), "w").close()
+
+        def get_model(name, d, **_):
+            if d == a:
+                raise FileNotFoundError("labels")
+            return d
+        with mock.patch.object(S.locate, "models_dirs", lambda: [a, b]), mock.patch.object(M, "get_model", get_model):
+            self.assertEqual(S.locate.load_model("BirdNET_X"), b)
+
+
+class HearsBetween:
+    """Names the species when the sound of 3 to 3.3 s of the clip is there."""
+    name, sample_rate, chunk_duration = "BirdNET", 8000, 3
+
+    def __init__(self, tone=1000.0):
+        self.tone, self.calls = tone, 0
+
+    def predict(self, chunk):
+        self.calls += 1
+        t = np.arange(len(chunk)) / self.sample_rate
+        amp = np.abs(np.convolve(chunk * np.exp(-2j * np.pi * self.tone * t), np.ones(800) / 800, "valid")).max()
+        return [("Turdus merula", 0.9 if amp > 0.05 else 0.01)]
+
+
+class WhereTheModelHeard(unittest.TestCase):
+    SR = 8000
+
+    def clip(self, at=3.0, seconds=6):
+        rng = np.random.default_rng(3)
+        x = 0.02 * rng.standard_normal(self.SR * seconds)
+        x[int(self.SR * 4.2):int(self.SR * 4.4)] += 0.3 * rng.standard_normal(int(self.SR * 4.4) - int(self.SR * 4.2))  # a gust, louder
+        if at is not None:
+            i = int(at * self.SR)
+            x[i:i + 2400] += 0.3 * np.sin(2 * np.pi * 1000 * np.arange(2400) / self.SR)
+        return x.astype("float32")
+
+    def test_the_call_not_the_loudest_moment(self):
+        r = S.locate.locate(HearsBetween(), self.clip(), "Turdus merula", 1.5)
+        self.assertTrue(r["found"])
+        self.assertLess(r["t0"], 3.1)
+        self.assertGreater(r["t1"], 3.2)
+        self.assertLess(r["t1"], 4.2)
+
+    def test_nothing_heard_again_is_said(self):
+        r = S.locate.locate(HearsBetween(), self.clip(at=None), "Turdus merula", 1.5)
+        self.assertEqual((r["found"], "t0" in r), (False, False))
+
+    def test_window_start(self):
+        w = S.locate.window_start
+        self.assertEqual([w(8, 9, 5), w(6.5, 0, 5), w(4.5, 1, 3), w(8, 0, 5), w(6, 40, 5), w(6, 12, 3)], [1.5, 0, 1.5, 1.5, 1.5, 1.5])
+        self.assertEqual(w(5.5, 1, 3), 1.0)
+
+    def test_the_check_compares_the_same_model_with_itself(self):
+        import sqlite3
+        db = sqlite3.connect(":memory:")
+        db.executescript("""CREATE TABLE detections (Date, Time, Com_Name, Sci_Name, Confidence, Model, File_Name);
+          CREATE TABLE detection_bbox_v1 (file_name TEXT PRIMARY KEY, t_min_s, t_max_s, f_min_hz, f_max_hz, peak_t_s, peak_energy, snr_estimate, truncated, algorithm_version, created_at);
+          CREATE TABLE detection_stability_v1 (file_name TEXT PRIMARY KEY, recentered_confidence, ratio_to_original, stability_status, algorithm_version, inference_ms, created_at);""")
+        f = "Merle_noir-55-2026-12-23-birdnet-10:00:00.mp3"
+        db.execute("INSERT INTO detections VALUES ('2026-12-23','10:00:12','Merle noir','Turdus merula',0.55,'BirdNET',?)", (f,))
+        asked = []
+        with mock.patch.object(S.locate, "decode", lambda *a: self.clip()), mock.patch.object(S.Path, "exists", lambda p: True):
+            r = S.check_one(lambda name: asked.append(name) or HearsBetween(), db, f)
+        self.assertEqual((asked, r["stability_status"]), (["BirdNET"], "stable"))
+        self.assertAlmostEqual(r["ratio_to_original"], 1.0)
+        self.assertEqual(db.execute("SELECT algorithm_version FROM detection_bbox_v1").fetchone()[0], "model_v1")
+        self.assertEqual(db.execute("SELECT algorithm_version FROM detection_stability_v1").fetchone()[0], "stability_v2")
+
+
+class OldDatabase(unittest.TestCase):
+    def test_a_database_of_birdnet_pi_gets_its_model_column(self):
+        import sqlite3
+        import db as D
+        p = os.path.join(tempfile.mkdtemp(), "birds.db")
+        c = sqlite3.connect(p)
+        c.execute("""CREATE TABLE detections (Date DATE, Time TIME, Sci_Name VARCHAR(100) NOT NULL, Com_Name VARCHAR(100) NOT NULL, Confidence FLOAT,
+          Lat FLOAT, Lon FLOAT, Cutoff FLOAT, Week INT, Sens FLOAT, Overlap FLOAT, File_Name VARCHAR(100) NOT NULL)""")
+        c.execute("INSERT INTO detections VALUES ('2024-01-01','08:00:00','Turdus merula','Merle noir',.9,0,0,.7,1,1,0,'a.mp3')")
+        c.commit(); c.close()
+        conn = D.init_db(p)
+        self.assertEqual(conn.execute("SELECT Model FROM detections").fetchone()[0], "BirdNET")
+        self.assertTrue(D.write_detection(conn, dict(date="2026-12-23", time="10:00:00", sci_name="Turdus merula", com_name="Merle noir", confidence=.9, lat=0, lon=0,
+            cutoff=.5, week=52, sens=1, overlap=0, file_name="b.mp3", model="BirdNET", source=None)))
 
 
 class Privacy(unittest.TestCase):

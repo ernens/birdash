@@ -222,7 +222,7 @@ function randomSample(qs, { db }) {
   if (qs.get('shape') !== 'review') return { days, n: base.length, from_date: from, sample: base };
   // Same shape as /api/flagged-detections, for review.html.
   const flagged = base.map(r => ({ ...r, reasons: ['calibration_random'], reason_codes: ['calibration'],
-    models: [{ model: r.model, confidence: r.confidence, file_name: r.file_name }], truncated: 0, stability_status: null, validation: 'unreviewed' }));
+    models: [{ model: r.model, confidence: r.confidence, file_name: r.file_name }], stability_status: null, validation: 'unreviewed' }));
   return { flagged, dateFrom: from, dateTo: localDateStr(), total: flagged.length, returned: flagged.length, mode: 'calibration' };
 }
 

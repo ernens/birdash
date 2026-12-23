@@ -8,6 +8,7 @@ const fs = require('fs');
 const { localDateStr } = require('../lib/local-date');
 
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
+const VERSION = require('../../package.json').version;   // of the code that runs
 const aggregates = require('../lib/aggregates');
 const { refreshRejected } = require('../lib/db');
 const { toEbird } = require('../lib/taxonomy-synonyms');
@@ -271,7 +272,7 @@ function handle(req, res, pathname, ctx) {
       // the server's own (Supervision). Without it, unchanged for monitors.
       if (/[?&]light=1\b/.test(req.url)) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ status: 'ok' }));
+        res.end(JSON.stringify({ status: 'ok', version: VERSION }));
         return true;
       }
       // Use raw detections (not the VIEW) for the global count — the VIEW

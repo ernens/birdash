@@ -172,7 +172,7 @@
         <div class="ql-card" data-testid="quality-thresholds">
           <div class="card-title">{{t('ql_th')}}</div>
           <div class="ql-hint">{{t('ql_th_hint', {th: fmtP(data.conf * 100)})}}</div>
-          <div class="ql-row" style="margin-bottom:.5rem;">
+          <div v-if="DETS.length > 1" class="ql-row" style="margin-bottom:.5rem;">
             <button v-for="d in ['both', ...DETS]" :key="d" type="button" class="ql-chip" :class="{on: who===d}" @click="who = d" data-testid="quality-who" :data-who="d">{{d === 'both' ? t('ql_both') : NAMES[d]}}</button>
           </div>
           <table class="ql-t">
@@ -231,7 +231,7 @@
       </div>
 
       <!-- Agreement, counted by the engine -->
-      <details class="ql-card ql-fold" :open="!PHONE" data-testid="quality-agreement">
+      <details v-if="DETS.length > 1" class="ql-card ql-fold" :open="!PHONE" data-testid="quality-agreement">
         <summary class="card-title">{{t('ql_ag')}}</summary>
         <div v-if="!ag.since || !agAll" class="ql-hint" style="margin:0;" data-testid="quality-agreement-none">{{t('ql_ag_none')}}</div>
         <template v-else>
@@ -265,7 +265,7 @@
           <div class="ql-rec" :style="cols"><i v-for="d in data.days.list" :key="d.from" :style="recShade(d)" :title="dayTip(d)"></i></div>
           <div class="ql-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
         </div></div>
-        <div class="ql-legend"><span><i class="ql-dot birdnet"></i>BirdNET</span><span><i class="ql-dot perch"></i>Perch</span><span>{{t('ql_days_rec')}}</span><span v-if="data.days.list.some(d => d.days && d.recorded === null && d.to < data.today)">{{t('ql_days_nocount')}}</span></div>
+        <div class="ql-legend"><span v-for="d in DETS" :key="d"><i class="ql-dot" :class="d"></i>{{NAMES[d]}}</span><span>{{t('ql_days_rec')}}</span><span v-if="data.days.list.some(d => d.days && d.recorded === null && d.to < data.today)">{{t('ql_days_nocount')}}</span></div>
         <div class="ql-notes">
           <div v-for="c in data.changes" :key="c.date" data-testid="quality-change">{{t('st_note_change', {date: fmtDate(c.date), from: kind(c.from), to: kind(c.to)})}}</div>
           <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div>
@@ -284,13 +284,12 @@
 
 <script>
 const { createApp, ref, computed, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
-const DETS = ['birdnet', 'perch'];
 const NAMES = { birdnet: 'BirdNET', perch: 'Perch' };
-const STEPS = ['files', 'voice', 'dog', 'unconfirmed', 'paused'];
+const ALL_STEPS = ['files', 'voice', 'dog', 'unconfirmed', 'paused'];
 const FEW = 20;     // fewer listens than this: a share says little
 const OLD = 90;     // days after which a round is worth doing again
 const ENOUGH = 40;  // listens a round needs to give the headline
@@ -307,6 +306,8 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const daysEl = ref(null);
     const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
+    // One model or two, and what only makes sense with both.
+    const DETS = ['birdnet', 'perch'].filter(d => detectors[d]), STEPS = ALL_STEPS.filter(k => k !== 'unconfirmed' || DETS.length > 1);
     const period = ref('30d'), roundAt = ref(0), who = ref('both'), list = ref('doubted'), allCards = ref(false), allAg = ref(false);
 
     const NB = '\u00a0';
@@ -426,7 +427,7 @@ const app = createApp({
     function dayTip(d) {
       const when = d.from === d.to ? fmtDate(d.from) : fmtDate(d.from) + ' – ' + fmtDate(d.to);
       const rec = d.recorded === null ? '' : ' · ' + t('ql_tip_rec', { p: fmtP(d.recorded) });
-      return d.days ? `${when} · BirdNET ${fmtN(Math.round(perDay(d.birdnet, d)))} · Perch ${fmtN(Math.round(perDay(d.perch, d)))}${rec}` : `${when} · ${t('ph_legend_na')}`;
+      return d.days ? `${when}${DETS.map(k => ` · ${NAMES[k]} ${fmtN(Math.round(perDay(d[k], d)))}`).join('')}${rec}` : `${when} · ${t('ph_legend_na')}`;
     }
     const kind = k => t('st_kind_' + k.replace('+', '_'));
 

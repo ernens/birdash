@@ -1,12 +1,17 @@
-"""BirdEngine — Stability check worker (Phase 2).
+"""BirdEngine — Recentring check worker.
 
-Pulls candidate detections from `stability_queue`, recenters a 5 s
-window on the bbox peak from `detection_bbox_v1`, re-runs Perch on that
-window, and writes the ratio-to-original confidence to
-`detection_stability_v1`.
+Pulls candidate detections from `stability_queue`. For each, the model that
+made the detection says where in the clip it hears the species (locate.py),
+then listens to a window centred on that moment. A real call keeps its score;
+a name given by the way the window happened to fall does not. The verdict goes
+to `detection_stability_v1`, the place of the call to `detection_bbox_v1`.
+
+The first version (stability_v1) centred the window on the loudest moment of
+the clip, often wind, and had Perch judge the detections of BirdNET, whose
+scores are on another scale. Its verdicts are no longer read.
 
 Runs as its own systemd service (`birdengine-stability.service`),
-disabled by default. Loads its own Perch instance — independent of the
+disabled by default. Loads its own models — independent of the
 main engine to keep restart blast radius small.
 
 CLI :
@@ -16,18 +21,17 @@ CLI :
 
 import argparse
 import logging
-import os
+import re
 import sqlite3
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
-
 # Engine modules — loaded lazily in main() so --once tests don't trigger
 # the heavy TFLite import path on every help/syntax-check.
 log = logging.getLogger("birdengine-stability")
 
+import locate
 from db import resolve_db_path
 DB_PATH = resolve_db_path()
 CLIPS_ROOT = Path.home() / "BirdSongs" / "Extracted" / "By_Date"
@@ -52,13 +56,8 @@ def _read_section(engine_dir):
         return None
 
 
-def _find_model(model_name, override=None):
-    """Directory holding {model_name}.tflite, or None."""
-    dirs = [Path(override)] if override else []
-    dirs += [d / "models" for d in _ENGINE_DIRS]
-    return next((d for d in dirs if (d / f"{model_name}.tflite").exists()), None)
-
-ALGORITHM_VERSION = "stability_v1"
+ALGORITHM_VERSION = "stability_v2"   # same as server/lib/call-location.js
+CALL_FOUND, CALL_NOT_FOUND = "model_v1", "model_v1_none"
 
 # Defaults — overridable via config.toml [stability_check] section
 DEFAULT_POLL_INTERVAL_S = 30
@@ -67,10 +66,8 @@ DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_RATIO_STABLE = 0.8     # ratio >= 0.8 → stable
 DEFAULT_RATIO_UNSTABLE = 0.5   # ratio < 0.5 → unstable
 DEFAULT_CONFIDENCE_THRESHOLD = 0.6  # only enqueue detections below this
+MODELS_IDLE_S = 600            # nothing to check for so long: give the memory back
 
-PERCH_SR = 32000
-PERCH_WINDOW_S = 5
-PERCH_WINDOW_SAMPLES = PERCH_SR * PERCH_WINDOW_S  # 160_000
 
 
 # ── Producer-side enqueue (called from the live engine) ──────────────────
@@ -161,23 +158,18 @@ def _drop_from_queue(conn, file_name):
 
 
 def _load_context(conn, file_name):
-    """Look up bbox + detection metadata for a queued file_name."""
-    bbox = conn.execute(
-        "SELECT peak_t_s FROM detection_bbox_v1 WHERE file_name = ?",
-        (file_name,)
-    ).fetchone()
-    if bbox is None:
-        return None
+    """The detection of a queued file_name."""
     det = conn.execute(
-        "SELECT Date, Com_Name, Sci_Name, Confidence "
+        "SELECT Date, Com_Name, Sci_Name, Confidence, Model, Time "
         "FROM detections WHERE File_Name = ? LIMIT 1",
         (file_name,)
     ).fetchone()
     if det is None:
         return None
-    date, com, sci, original_conf = det
+    date, com, sci, original_conf, model, time_ = det
     return {
-        "peak_t_s": float(bbox[0]),
+        "model": model or "",
+        "offset_s": _offset(file_name, time_),
         "date": date,
         "com_name": com,
         "sci_name": sci,
@@ -215,31 +207,15 @@ def _clip_path(date, com_name, file_name):
     return CLIPS_ROOT / date / safe / file_name
 
 
-def _load_recentered_audio(mp3_path, peak_t_s):
-    """Read MP3, resample to 32 kHz, slice 5 s centered on peak.
-
-    Pads with zeros if the recentered window falls off either edge —
-    Perch needs an exact 160_000-sample input.
-    """
-    from audio import read_audio  # lazy import (engine module)
-    audio = read_audio(str(mp3_path), PERCH_SR)
-    half = PERCH_WINDOW_S / 2.0
-    start_s = max(0.0, peak_t_s - half)
-    start_idx = int(start_s * PERCH_SR)
-    end_idx = start_idx + PERCH_WINDOW_SAMPLES
-    chunk = audio[start_idx:end_idx]
-    if len(chunk) < PERCH_WINDOW_SAMPLES:
-        chunk = np.pad(chunk, (0, PERCH_WINDOW_SAMPLES - len(chunk)))
-    return chunk
-
-
-def _infer_species_confidence(perch, chunk, sci_name):
-    """Run Perch and pull the probability for sci_name. Returns 0.0 if not found."""
-    results = perch.predict(chunk)  # sorted [(label, prob), ...]
-    for label, prob in results:
-        if label == sci_name:
-            return float(prob)
-    return 0.0
+def _offset(file_name, time_):
+    """Seconds from the start of the recording (in the name) to the window."""
+    m = re.search(r"(\d{2}):(\d{2}):(\d{2})[^:]*\.mp3$", file_name)
+    t = re.match(r"(\d{2}):(\d{2}):(\d{2})", str(time_ or ""))
+    if not m or not t:
+        return 0
+    f, w = ([int(v) for v in x.groups()] for x in (m, t))
+    off = ((w[0] - f[0]) * 3600 + (w[1] - f[1]) * 60 + w[2] - f[2]) % 86400
+    return off if off <= 600 else 0
 
 
 def _classify_ratio(ratio, stable_th, unstable_th):
@@ -252,16 +228,33 @@ def _classify_ratio(ratio, stable_th, unstable_th):
 
 # ── Single-shot check (testable without daemon loop) ──────────────────────
 
-def check_one(perch, conn, file_name, *, stable_th=DEFAULT_RATIO_STABLE,
-              unstable_th=DEFAULT_RATIO_UNSTABLE, dry_run=False):
-    """Run the full stability pipeline on one file. Returns result dict or None.
+def _write_call(conn, file_name, call):
+    found = call["found"]
+    with conn:
+        conn.execute("""INSERT INTO detection_bbox_v1 (file_name, t_min_s, t_max_s, f_min_hz, f_max_hz,
+              peak_t_s, peak_energy, snr_estimate, truncated, algorithm_version, created_at)
+            VALUES (?, ?, ?, 0, 0, ?, ?, ?, 0, ?, ?)
+            ON CONFLICT(file_name) DO UPDATE SET t_min_s = excluded.t_min_s, t_max_s = excluded.t_max_s,
+              f_min_hz = 0, f_max_hz = 0, peak_t_s = excluded.peak_t_s, peak_energy = excluded.peak_energy,
+              snr_estimate = excluded.snr_estimate, truncated = 0,
+              algorithm_version = excluded.algorithm_version, created_at = excluded.created_at""",
+            (file_name, call.get("t0", 0), call.get("t1", 0),
+             (call["t0"] + call["t1"]) / 2 if found else None, call["heard"], call["share"],
+             CALL_FOUND if found else CALL_NOT_FOUND, int(time.time())))
 
-    Caller is responsible for managing the queue (this only writes the
-    result row; it does NOT pop from stability_queue on success).
+
+def check_one(models, conn, file_name, *, stable_th=DEFAULT_RATIO_STABLE,
+              unstable_th=DEFAULT_RATIO_UNSTABLE, dry_run=False):
+    """Check one file. Returns the result, or None when there is nothing to say.
+
+    `models` gives the model of a detection from its name (see Models). The
+    score of the recentred window is compared with that of the original one,
+    listened to again in the same clip by the same model: comparing with the
+    score of the row would also measure the MP3 and the settings of the day.
     """
     ctx = _load_context(conn, file_name)
     if ctx is None:
-        log.warning("[stability] no bbox or detection row for %s — skipping", file_name)
+        log.warning("[stability] no detection row for %s — skipping", file_name)
         return None
     mp3 = _clip_path(ctx["date"], ctx["com_name"], file_name)
     if not mp3.exists():
@@ -270,31 +263,37 @@ def check_one(perch, conn, file_name, *, stable_th=DEFAULT_RATIO_STABLE,
 
     t0 = time.perf_counter()
     try:
-        chunk = _load_recentered_audio(mp3, ctx["peak_t_s"])
-        recentered_conf = _infer_species_confidence(perch, chunk, ctx["sci_name"])
+        model = models(ctx["model"])
+        if model is None:
+            log.warning("[stability] model %s not here — skipping %s", ctx["model"], file_name)
+            return None
+        audio = locate.decode(mp3, model.sample_rate)
+        start = locate.window_start(len(audio) / model.sample_rate, ctx["offset_s"], model.chunk_duration)
+        call = locate.locate(model, audio, ctx["sci_name"], start)
+        recentered_conf = locate.recentred(model, audio, ctx["sci_name"], (call["t0"] + call["t1"]) / 2) if call["found"] else None
     except Exception as e:
         log.warning("[stability] inference failed for %s: %s", file_name, e)
         return None
     inference_ms = int((time.perf_counter() - t0) * 1000)
 
-    original = ctx["original_confidence"]
-    if original <= 0:
-        ratio = 0.0
-    else:
-        ratio = recentered_conf / original
-    status = _classify_ratio(ratio, stable_th, unstable_th)
-
+    # Not found again, or in no single second: nothing to centre on.
+    ratio = recentered_conf / call["heard"] if call["found"] else 0.0
+    status = _classify_ratio(ratio, stable_th, unstable_th) if call["found"] else "inconclusive"
     result = {
         "file_name": file_name,
         "sci_name": ctx["sci_name"],
-        "original_confidence": original,
-        "recentered_confidence": recentered_conf,
+        "model": ctx["model"],
+        "original_confidence": ctx["original_confidence"],
+        "heard_again": call["heard"],
+        "call": (call["t0"], call["t1"]) if call["found"] else None,
+        "recentered_confidence": recentered_conf or 0.0,
         "ratio_to_original": ratio,
         "stability_status": status,
         "inference_ms": inference_ms,
     }
     if not dry_run:
-        _write_result(conn, file_name, recentered_conf, ratio, status, inference_ms)
+        _write_call(conn, file_name, call)
+        _write_result(conn, file_name, recentered_conf or 0.0, ratio, status, inference_ms)
     return result
 
 
@@ -318,7 +317,7 @@ def _engine_busy(quiescent_s):
     return age < quiescent_s
 
 
-def _drain_one(perch, *, max_attempts, stable_th, unstable_th):
+def _drain_one(models, *, max_attempts, stable_th, unstable_th):
     """Open conn, process at most one queue row, close conn. Returns True
     if a row was visited, False if the queue was empty.
 
@@ -341,7 +340,7 @@ def _drain_one(perch, *, max_attempts, stable_th, unstable_th):
             return True
         _bump_attempts(conn, file_name)
         try:
-            res = check_one(perch, conn, file_name,
+            res = check_one(models, conn, file_name,
                             stable_th=stable_th, unstable_th=unstable_th)
         except Exception as e:
             log.exception("[stability] check_one crashed for %s: %s", file_name, e)
@@ -351,7 +350,7 @@ def _drain_one(perch, *, max_attempts, stable_th, unstable_th):
                      file_name, res["stability_status"], res["ratio_to_original"],
                      res["original_confidence"], res["recentered_confidence"],
                      res["inference_ms"])
-        # Drop on success OR on unrecoverable skip (no bbox / missing MP3 etc.) —
+        # Drop on success OR on unrecoverable skip (no row / missing MP3 etc.) —
         # check_one returns None for both, but the warning already fired so
         # leaving it in queue would just spam. Bump-attempts already counted it.
         _drop_from_queue(conn, file_name)
@@ -360,7 +359,7 @@ def _drain_one(perch, *, max_attempts, stable_th, unstable_th):
         conn.close()
 
 
-def worker_loop(perch, *, poll_interval_s=DEFAULT_POLL_INTERVAL_S,
+def worker_loop(models, *, poll_interval_s=DEFAULT_POLL_INTERVAL_S,
                 quiescent_s=DEFAULT_ENGINE_QUIESCENT_S,
                 max_attempts=DEFAULT_MAX_ATTEMPTS,
                 stable_th=DEFAULT_RATIO_STABLE,
@@ -368,13 +367,18 @@ def worker_loop(perch, *, poll_interval_s=DEFAULT_POLL_INTERVAL_S,
     """Forever loop: drain stability_queue one item at a time, sleep on empty."""
     log.info("[stability] worker starting (poll=%ds, max_attempts=%d)",
              poll_interval_s, max_attempts)
+    idle_since = time.time()
     while True:
         if _engine_busy(quiescent_s):
             time.sleep(quiescent_s)
             continue
-        if not _drain_one(perch, max_attempts=max_attempts,
-                          stable_th=stable_th, unstable_th=unstable_th):
-            time.sleep(poll_interval_s)
+        if _drain_one(models, max_attempts=max_attempts,
+                      stable_th=stable_th, unstable_th=unstable_th):
+            idle_since = time.time()
+            continue
+        if time.time() - idle_since > MODELS_IDLE_S:
+            models.release()
+        time.sleep(poll_interval_s)
 
 
 # ── Entry point ───────────────────────────────────────────────────────────
@@ -389,21 +393,25 @@ def _load_config():
     return {}
 
 
-def _load_perch():
-    """Load Perch v2 from the engine's models dir. Heavy — call once."""
-    from models import get_model
-    cfg = _load_config()
-    model_name = cfg.get("model", "perch_v2_fp16")
-    models_dir = _find_model(model_name, cfg.get("models_dir"))
-    if models_dir is None:
-        raise FileNotFoundError(f"{model_name}.tflite not found in "
-                                + ", ".join(str(d / "models") for d in _ENGINE_DIRS))
-    models_dir = str(models_dir)
-    sensitivity = cfg.get("sensitivity", 1.3)
-    log.info("[stability] loading %s from %s …", model_name, models_dir)
-    perch = get_model(model_name, models_dir, sensitivity=sensitivity)
-    log.info("[stability] Perch loaded.")
-    return perch
+class Models:
+    """The models of the detections, loaded when one first needs them.
+
+    `model` in [stability_check] replaces the Perch variant of the rows, for a
+    station that keeps only a lighter one."""
+
+    def __init__(self, cfg):
+        self.cfg, self.loaded = cfg, {}
+
+    def __call__(self, name):
+        if name.lower().startswith("perch") and self.cfg.get("model"):
+            name = self.cfg["model"]
+        if name not in self.loaded:
+            log.info("[stability] loading %s …", name or "BirdNET")
+            self.loaded[name] = locate.load_model(name, float(self.cfg.get("sensitivity", 1.3)))
+        return self.loaded[name]
+
+    def release(self):
+        self.loaded.clear()
 
 
 def main():
@@ -417,18 +425,13 @@ def main():
                     help="Run a single check on this file and print the result (no DB write).")
     args = ap.parse_args()
 
-    try:
-        perch = _load_perch()
-    except FileNotFoundError as e:
-        # Configuration problem: retrying cannot help (see the unit's
-        # RestartPreventExitStatus).
-        log.error("[stability] %s", e)
-        return 78
+    cfg = _load_config()
+    models = Models(cfg)
 
     if args.once:
         conn = _open_db()
         try:
-            res = check_one(perch, conn, args.once, dry_run=True)
+            res = check_one(models, conn, args.once, dry_run=True)
         finally:
             conn.close()
         if res is None:
@@ -438,9 +441,8 @@ def main():
             print(f"  {k}: {v}")
         return 0
 
-    cfg = _load_config()
     worker_loop(
-        perch,
+        models,
         poll_interval_s=cfg.get("poll_interval_s", DEFAULT_POLL_INTERVAL_S),
         quiescent_s=cfg.get("engine_quiescent_s", DEFAULT_ENGINE_QUIESCENT_S),
         max_attempts=cfg.get("max_attempts", DEFAULT_MAX_ATTEMPTS),

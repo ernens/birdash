@@ -240,7 +240,7 @@ const app = createApp({
 
     const brandName = ref(BIRD_CONFIG.siteBrand || 'BirdStation');
     const siteName = ref(BIRD_CONFIG.siteName || '');
-    const appVersion = ref('');
+    const appVersion = BIRDASH.useStationVersion();
     watch(lang, () => { document.title = brandName.value + ' — ' + t('page_title_liveboard'); }, { immediate: true });
 
     // Clock
@@ -372,26 +372,13 @@ const app = createApp({
       try { weather.value = await weatherToday(API); } catch { /* keep the last one */ }
     }
 
-    // Version — a new version of the station reloads the page.
-    let loadedVersion = '';
-    async function loadVersion() {
-      try {
-        const d = await (await fetch(`${API}/update-status`)).json();
-        const v = d.currentVersion || d.currentShort || '';
-        if (!v) return;
-        if (loadedVersion && v !== loadedVersion) { location.reload(); return; }
-        loadedVersion = v; appVersion.value = v;
-      } catch { /* station restarting: try again later */ }
-    }
-
     function refreshAll() { loadKpis(); loadLastDet(); loadRecentSpecies(); }
     let refreshTimer = null, slowTimer = null;
     onMounted(() => {
       refreshAll();
       loadWeather();
-      loadVersion();
       refreshTimer = setInterval(refreshAll, 30000);
-      slowTimer = setInterval(() => { loadWeather(); loadVersion(); }, 10 * 60 * 1000);
+      slowTimer = setInterval(loadWeather, 10 * 60 * 1000);
       if (window.ResizeObserver && rowsBox.value) { _ro = new window.ResizeObserver(() => measure()); _ro.observe(rowsBox.value); }
     });
     onUnmounted(() => {

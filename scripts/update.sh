@@ -329,6 +329,11 @@ else
     fail "birdengine failed to start — check: sudo journalctl -u birdengine -n 30"
 fi
 
+# Optional worker: it would keep running the former code.
+if systemctl is-active --quiet birdengine-stability; then
+    sudo systemctl restart birdengine-stability && ok "birdengine-stability restarted" || warn "birdengine-stability did not restart"
+fi
+
 # ── 7. Summary ────────────────────────────────────────────────────────────
 echo ""
 echo "Updated to ${NEW_SHORT}: ${NEW_SUBJECT}"

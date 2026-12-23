@@ -1,60 +1,41 @@
 'use strict';
 /**
- * Refinement routes — expose les bbox pré-calculés (Detection Refinement
- * Module, Phase 1A) + le verdict de stabilité (Phase 2).
+ * Where the call is in a clip.
  *
- * GET /api/detections/bbox?file=<File_Name>
- *   → 200 { file_name, t_min_s, t_max_s, f_min_hz, f_max_hz,
- *            peak_t_s, peak_energy, snr_estimate, truncated,
- *            algorithm_version, created_at,
- *            stability_status, recentered_confidence,
- *            ratio_to_original, stability_inference_ms } — les 4 derniers
- *            sont null si Phase 2 n'a pas (encore) tourné sur ce clip.
- *   → 404 si pas encore raffiné (le frontend tombe alors en mode "pas
- *         d'overlay" — le spectrogramme reste affiché normalement)
+ *   GET  /api/detections/clip?file=<File_Name>
+ *     → { known, offset, chunk, call, ask, stability }
+ *       offset  seconds from the start of the recording to the analysed window
+ *       chunk   length of that window (BirdNET 3 s, Perch 5 s)
+ *       call    { found, t0, t1, heard, share } as found by the model, or null
+ *       ask     whether the model can be asked now
+ *   POST /api/detections/locate { file }
+ *     → the same `call`, after a few seconds; { error } when it cannot be.
  */
+const calls = require('../lib/call-location');
 
 function handle(req, res, pathname, ctx) {
-  const { db } = ctx;
+  const json = (code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
+  const fail = e => { console.error('[locate]', e.message); json(500, { error: 'failed' }); };
 
-  if (req.method !== 'GET' || pathname !== '/api/detections/bbox') return false;
-
-  const url = new URL(req.url, 'http://x');
-  const file = url.searchParams.get('file');
-  if (!file) {
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'missing ?file=<File_Name>' }));
+  if (req.method === 'GET' && pathname === '/api/detections/clip') {
+    const file = new URL(req.url, 'http://x').searchParams.get('file');
+    if (!file) { json(400, { error: 'missing ?file=<File_Name>' }); return true; }
+    calls.describe(ctx.db, file).then(d => json(200, d)).catch(fail);
     return true;
   }
-
-  try {
-    const row = db.prepare(`
-      SELECT b.file_name, b.t_min_s, b.t_max_s, b.f_min_hz, b.f_max_hz,
-             b.peak_t_s, b.peak_energy, b.snr_estimate, b.truncated,
-             b.algorithm_version, b.created_at,
-             s.stability_status        AS stability_status,
-             s.recentered_confidence   AS recentered_confidence,
-             s.ratio_to_original       AS ratio_to_original,
-             s.inference_ms            AS stability_inference_ms
-      FROM detection_bbox_v1 b
-      LEFT JOIN detection_stability_v1 s ON s.file_name = b.file_name
-      WHERE b.file_name = ?
-    `).get(file);
-
-    if (!row) {
-      res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'no bbox for this file' }));
-      return true;
-    }
-
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(row));
-  } catch (e) {
-    console.error('[refinement]', e);
-    res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: e.message }));
+  if (req.method === 'POST' && pathname === '/api/detections/locate') {
+    if (!ctx.requireAuth(req, res)) return true;
+    let body = '';
+    req.on('data', c => { if (body.length < 4096) body += c; });
+    req.on('end', () => {
+      let file;
+      try { file = JSON.parse(body || '{}').file; } catch { /* below */ }
+      if (typeof file !== 'string' || !file) return json(400, { error: 'file required' });
+      ctx.parseBirdnetConf().then(conf => calls.ask(ctx, file, conf)).then(r => json(200, r)).catch(fail);
+    });
+    return true;
   }
-  return true;
+  return false;
 }
 
 module.exports = { handle };

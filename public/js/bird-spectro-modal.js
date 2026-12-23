@@ -94,7 +94,11 @@
       const background = ref(lsGet(LS_BACKGROUND, false));
       const showWindow = ref(lsGet(LS_WINDOW, true));
       const bboxEnabled = ref(U.getBboxOverlayEnabled());
-      const bboxData = ref(null);
+      const clipInfo = ref(null);                 // what the station knows of the clip
+      const callData = ref(null);                 // box of the call: { t_min_s, …, byModel }
+      const searching = ref(false);               // the model is looking for it
+      const ASK_AFTER_MS = 1200;                  // on a clip that stays open, not on each one passed by
+      let _askTimer = 0;
       const speciesFreqRange = computed(() => {
         const sci = modal.sciName;
         if (!sci || !U.SPECIES_FREQ_RANGES) return null;
@@ -174,13 +178,13 @@
       });
 
       // ── Overlays ────────────────────────────────────────────────────────
-      const win = computed(() => duration.value ? U.modelWindow(duration.value) : null);
+      const win = computed(() => duration.value ? U.modelWindow(duration.value, clipInfo.value && clipInfo.value.known ? clipInfo.value : null) : null);
       const windowShade = computed(() => {
         if (!win.value || !showWindow.value) return null;
         return { leftW: clamp(xPct(win.value.start), 0, 100), rightX: clamp(xPct(win.value.end), 0, 100) };
       });
       const bboxBox = computed(() => {
-        const b = bboxData.value;
+        const b = callData.value && U.roomAround(callData.value);
         if (!b || !bboxEnabled.value || !duration.value) return null;
         const x0 = xPct(b.t_min_s), x1 = xPct(b.t_max_s);
         const y0 = yPct(b.f_max_hz), y1 = yPct(b.f_min_hz);
@@ -197,22 +201,46 @@
       const cursorX = computed(() => xPct(position.value));
 
       const bboxMeta = computed(() => {
-        const b = bboxData.value;
-        if (!b) return null;
+        const b = callData.value, c = clipInfo.value;
+        if (!rawReady.value) return null;
         const kHz = hz => (hz / 1000).toFixed(hz >= 10000 ? 0 : 1);
-        const w = win.value;
+        const st = (c && c.stability) || {};
         return {
-          durMs: Math.round((b.t_max_s - b.t_min_s) * 1000),
-          band: kHz(b.f_min_hz) + '–' + kHz(b.f_max_hz) + ' kHz',
-          peak: (b.peak_t_s != null && isFinite(b.peak_t_s)) ? b.peak_t_s.toFixed(2) + ' s' : null,
-          snr: (b.snr_estimate != null && isFinite(b.snr_estimate)) ? b.snr_estimate.toFixed(1) : null,
-          truncated: !!b.truncated,
-          outside: !!(w && (b.t_max_s <= w.start || b.t_min_s >= w.end)),
-          stability: b.stability_status || null,
-          recConf: b.recentered_confidence != null ? Math.round(b.recentered_confidence * 100) + '%' : null,
-          ratio: b.ratio_to_original != null ? '×' + b.ratio_to_original.toFixed(2) : null,
+          box: b && {
+            durMs: Math.round((b.t_max_s - b.t_min_s) * 1000),
+            band: kHz(b.f_min_hz) + '–' + kHz(b.f_max_hz) + ' kHz',
+            peak: b.peak_t_s.toFixed(2) + ' s',
+            level: '+' + Math.round(b.db) + ' dB',
+          },
+          // Who says so: the model, or the sound alone.
+          by: searching.value ? 'search' : b && b.byModel ? 'model' : c && c.call && !c.call.found ? 'spread' : b ? 'sound' : 'none',
+          stability: st.status || null,
+          recConf: st.confidence != null ? Math.round(st.confidence * 100) + '%' : null,
+          ratio: st.ratio != null ? '×' + st.ratio.toFixed(2) : null,
         };
       });
+
+      // The box from the sound at once; then, if the clip stays open and the
+      // station can, the model is asked where it heard the species.
+      const rawReady = ref(false);
+      function findCall() { callData.value = rawPcm ? U.callBox(rawPcm, sr, clipInfo.value, modal.sciName) : null; }
+      async function loadCall(token) {
+        const file = modal.fileName, info = await U.fetchClipInfo(file);
+        if (token !== _loadToken) return;
+        clipInfo.value = info; findCall(); rawReady.value = true;
+        if (!info || !info.ask) return;
+        _askTimer = setTimeout(async () => {
+          searching.value = true;
+          let call = null;
+          try {
+            const r = await fetch('/birds/api/detections/locate', { method: 'POST', headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() }, body: JSON.stringify({ file }) });
+            if (r.ok) call = await r.json();
+          } catch { /* the first box stays */ }
+          if (token !== _loadToken) return;
+          searching.value = false;
+          if (call && !call.error) { clipInfo.value = { ...info, call, ask: false }; findCall(); }
+        }, ASK_AFTER_MS);
+      }
 
       // ── Loop ────────────────────────────────────────────────────────────
       const loopStart = ref(null);      // seconds
@@ -322,7 +350,7 @@
           if (init.cleanStrength >= 0.2 && init.cleanStrength <= 1) cleanStrength.value = init.cleanStrength;
           cleanMode.value = init.clean === 'quick' ? 'quick' : 'off';
           await applyCleaning();
-          U.fetchBbox(modal.fileName).then(b => { if (token === _loadToken) bboxData.value = b || null; }).catch(() => {});
+          loadCall(token);
         } catch (e) {
           console.warn('SpectroModal: load error', e);
           if (token === _loadToken) loadError.value = true;
@@ -673,7 +701,8 @@
         filters.gain = 0; filters.highpass = 0; filters.lowpass = 0;
         speed.value = 1;
         loopStart.value = null; loopEnd.value = null; loopActive.value = false;
-        bboxData.value = null;
+        clearTimeout(_askTimer);
+        clipInfo.value = null; callData.value = null; searching.value = false; rawReady.value = false;
         pointers.clear(); gesture = null;
         if (canvas.value) canvas.value.getContext('2d').clearRect(0, 0, canvas.value.width, canvas.value.height);   // no previous clip
       }
@@ -742,12 +771,13 @@
         </div>
         <div v-if="bboxMeta" class="spectro-modal-bboxinfo" data-testid="spectro-bbox-info">
           <span class="sm-info-lead">{{t('bbox_info_call')}}</span>
-          <span :title="t('bbox_info_duration_tip')"><bird-icon name="clock" :size="11"></bird-icon> {{bboxMeta.durMs}} ms</span>
-          <span :title="t('bbox_info_band_tip')"><bird-icon name="audio-lines" :size="11"></bird-icon> {{bboxMeta.band}}</span>
-          <span v-if="bboxMeta.peak" :title="t('bbox_info_peak_tip')"><bird-icon name="target" :size="11"></bird-icon> {{t('bbox_info_peak_at')}} {{bboxMeta.peak}}</span>
-          <span v-if="bboxMeta.snr" :title="t('bbox_info_snr_tip')"><bird-icon name="activity" :size="11"></bird-icon> {{t('bbox_info_snr_short')}} ~{{bboxMeta.snr}}</span>
-          <span v-if="bboxMeta.outside" class="sm-warn" :title="t('bbox_info_outside_tip')" data-testid="spectro-bbox-outside"><bird-icon name="alert-circle" :size="11"></bird-icon> {{t('bbox_info_outside')}}</span>
-          <span v-if="bboxMeta.truncated" class="sm-warn" :title="t('bbox_info_truncated_tip')"><bird-icon name="alert-circle" :size="11"></bird-icon> {{t('bbox_info_truncated')}}</span>
+          <template v-if="bboxMeta.box">
+          <span :title="t('bbox_info_duration_tip')"><bird-icon name="clock" :size="11"></bird-icon> {{bboxMeta.box.durMs}} ms</span>
+          <span :title="t('bbox_info_band_tip')"><bird-icon name="audio-lines" :size="11"></bird-icon> {{bboxMeta.box.band}}</span>
+          <span :title="t('bbox_info_peak_tip')"><bird-icon name="target" :size="11"></bird-icon> {{t('bbox_info_peak_at')}} {{bboxMeta.box.peak}}</span>
+          <span :title="t('bbox_info_level_tip')"><bird-icon name="activity" :size="11"></bird-icon> {{bboxMeta.box.level}}</span>
+          </template>
+          <span :class="{'sm-ok': bboxMeta.by === 'model', 'sm-dim': bboxMeta.by !== 'model', 'sm-searching': bboxMeta.by === 'search'}" :title="t('call_by_' + bboxMeta.by + '_tip')" role="status" data-testid="spectro-call-by" :data-by="bboxMeta.by">{{t('call_by_' + bboxMeta.by)}}</span>
           <span v-if="bboxMeta.stability === 'stable'" class="sm-ok" :title="t('bbox_info_stable_tip')"><bird-icon name="check-circle" :size="11"></bird-icon> {{t('bbox_info_stable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
           <span v-else-if="bboxMeta.stability === 'unstable'" class="sm-bad" :title="t('bbox_info_unstable_tip')"><bird-icon name="alert-triangle" :size="11"></bird-icon> {{t('bbox_info_unstable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
           <span v-else-if="bboxMeta.stability === 'inconclusive'" class="sm-dim" :title="t('bbox_info_inconclusive_tip')"><bird-icon name="help-circle" :size="11"></bird-icon> {{t('bbox_info_inconclusive')}}</span>

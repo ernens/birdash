@@ -187,7 +187,7 @@
 
       <details class="bi-card bi-method">
         <summary>{{t('cmp_methodology')}}</summary>
-        <ul><li>{{t('bd_me_hours')}}</li><li>{{t('bd_me_hill', {h: dec(data.diversity.shannon), j: dec(data.diversity.evenness), d: dec(data.diversity.simpson)})}}</li><li>{{t('bd_me_classes')}}</li><li>{{t('bd_me_perch')}}</li><li>{{t('bd_me_limits')}}</li></ul>
+        <ul><li>{{t('bd_me_hours')}}</li><li>{{t('bd_me_hill', {h: dec(data.diversity.shannon), j: dec(data.diversity.evenness), d: dec(data.diversity.simpson)})}}</li><li>{{t('bd_me_classes')}}</li><li v-if="detectors.both">{{t('bd_me_perch')}}</li><li>{{t('bd_me_limits')}}</li></ul>
       </details>
     </div>
   </birdash-shell>
@@ -195,7 +195,7 @@
 
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, photoUrl, fmtDate, daysAgo } = BIRDASH;
+const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, photoUrl, fmtDate, daysAgo, detectors } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
@@ -266,7 +266,7 @@ const app = createApp({
     const bands = computed(() => {
       const out = [];
       data.value.months.forEach((m, i) => {
-        const k = m.perDay === null ? 'off' : /perch/.test(m.kind || '') ? 'perch' : null, last = out[out.length - 1];
+        const k = m.perDay === null ? 'off' : detectors.both && /perch/.test(m.kind || '') ? 'perch' : null, last = out[out.length - 1];
         if (!k) return;
         if (last && last.kind === k && last.to === i - 1) last.to = i; else out.push({ kind: k, from: i, to: i });
       });
@@ -288,7 +288,7 @@ const app = createApp({
       const ms = data.value.months, base = chartDefaults(), eff = metric.value === 'effective';
       const line = (label, values, color, extra) => ({ label, data: values, borderColor: color, backgroundColor: color, tension: .25, spanGaps: false, borderWidth: 2, pointRadius: ms.length > 24 ? 2 : 3, ...extra });
       const sets = [line(t(eff ? 'bd_l_all' : 'bd_m_perDay'), ms.map(m => (eff ? m.effective : m.perDay)), '#34b27d')];
-      if (eff && data.value.perch) {
+      if (eff && data.value.perch && detectors.both) {
         const low = i => ms[i] && ms[i].birdnetLow;
         sets.push(line(t('bd_l_birdnet'), ms.map(m => m.birdnet), '#c8a84b', { segment: { borderDash: c => (low(c.p0DataIndex) || low(c.p1DataIndex) ? [4, 4] : undefined) }, pointBackgroundColor: ms.map((m, i) => (low(i) ? 'transparent' : '#c8a84b')) }));
       }
@@ -377,7 +377,7 @@ const app = createApp({
     });
 
     return {
-      t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
+      detectors, t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
       fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, setPeriod, at, sorted, of, by, mixed, measured, kindName, monthYear, bands,
       monthNames, calendar, shade, cell, recTip, cellTip, cards, listen, validate, undo, families, orderName, exportCsv,
     };

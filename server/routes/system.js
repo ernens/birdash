@@ -439,6 +439,15 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
+  // ── Route : GET /api/detectors ── { birdnet, perch }: which this station has
+  if (req.method === 'GET' && pathname === '/api/detectors') {
+    require('../lib/detectors').detectors(db).then(d => {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(d));
+    }).catch(e => { console.error('[detectors]', e.message); res.writeHead(500, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'failed' })); });
+    return true;
+  }
+
   // ── Route : GET /api/analysis-status ──────────────────────────────────────────
   if (req.method === 'GET' && pathname === '/api/analysis-status') {
     (async () => {

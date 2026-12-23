@@ -352,29 +352,26 @@ and stability scoring to every detection. Full design lives in
 [`docs/refinement/SPEC-v2.md`](../docs/refinement/SPEC-v2.md); engine-side
 quick reference below.
 
-**`bbox.py`** — heuristic bbox computation invoked from `_post_process`
-after `extract_clip` succeeds. Decodes the just-written MP3 via ffmpeg,
-computes a spectrogram (scipy.signal), finds the dominant energy peak in
-the species-specific frequency band (per-family override → ORDER fallback),
-then widens at half-energy to get the time bounds. Writes to
-`detection_bbox_v1` via UPSERT under `algorithm_version='heuristic_v1_1'`.
-Three quality filters reject suspect outputs (Phase 1.5):
+**`locate.py`** — where in a clip the model heard its species. The model is asked
+again with one second left as it is and the rest of the window replaced by the
+steady noise of the clip; the second in which it still names the species is the
+answer. On 71 clips it finds one 94 times out of 100. Run by the dashboard
+(`server/lib/call-location.js`) when a clip stays open in the detailed view: one
+at a time, `nice 19`, only if the station has the memory and the speed. The
+answer goes to `detection_bbox_v1` (`algorithm_version = 'model_v1'`, or
+`model_v1_none`). The first box, drawn at once, is computed by the page itself
+from the sound (`locateCall` in `bird-shared.js`), for every clip, old or new.
 
-- `FAMILY_BANDS` lookup before `ORDER_BANDS` — corvids sit at 200-3000 Hz,
-  not the 1000-8000 Hz Passeriformes default
-- `MIN_SNR = 2.0` — peak-to-mean ratio below 2 = noise-driven bbox, dropped
-- `truncated && width < 0.3 s` — clip-edge artifact, dropped
+**`stability.py`** — independent worker for `birdengine-stability.service`, off by
+default. Polls `stability_queue` every 30 s; for each clip, the model that made
+the detection says where it hears the species (`locate.py`), then listens to a
+window centred on that moment. `ratio = recentred / heard again in the original
+window`, both by the same model on the same clip. Writes `stable`, `unstable` or
+`inconclusive` to `detection_stability_v1` (`stability_v2`). Rows of `stability_v1`
+(centred on the loudest moment, BirdNET judged by Perch) are not read. The models
+are loaded on first need and given back after 10 idle minutes.
 
-**`stability.py`** — independent worker (own Perch instance) for
-`birdengine-stability.service`. Polls `stability_queue` every 30 s, pops
-oldest, re-loads the MP3, slices a 5 s window centered on
-`detection_bbox_v1.peak_t_s`, resamples to 32 kHz, runs Perch, looks up
-the species probability, computes `ratio = recentered_conf / original_conf`.
-Writes status (`stable` / `unstable` / `inconclusive`) to
-`detection_stability_v1`. Producer-side `enqueue_for_check()` called
-from the engine's post-process thread when bbox compute succeeds AND
-detection confidence is below the configured threshold AND
-`[stability_check] enabled = true` in `config.toml`.
+The tables are created by the dashboard at its start.
 
 ```toml
 # config.toml — opt-in section, both producer and worker honor `enabled`
@@ -386,9 +383,8 @@ ratio_stable = 0.8           # ratio >= 0.8 → stable
 ratio_unstable = 0.5         # ratio < 0.5 → unstable
 ```
 
-To activate Phase 2 from a fresh install:
+To turn the check on:
 ```bash
-python3 scripts/refinement/migrate_phase2.py        # creates the two tables
 # add [stability_check] section to engine/config.toml as above
 sudo systemctl restart birdengine.service           # producer picks up enabled
 sudo systemctl enable --now birdengine-stability.service  # worker drains queue
@@ -399,8 +395,8 @@ sudo systemctl enable --now birdengine-stability.service  # worker drains queue
 ```
 engine/
 ├── engine.py                  # Main engine (1100+ lines)
-├── bbox.py                    # Phase 1: heuristic bbox computation
-├── stability.py               # Phase 2: stability check worker + enqueue helper
+├── locate.py                  # Where in a clip the model heard its species
+├── stability.py               # Recentring check worker + enqueue helper
 ├── config.toml                # Local configuration (not in git)
 ├── config.toml.example        # Template for new installations
 ├── record.sh                  # Audio capture via arecord

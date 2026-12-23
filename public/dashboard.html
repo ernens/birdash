@@ -139,7 +139,7 @@
     <div class="lv-two">
       <!-- ── Recording by recording ───────────────────────────────────── -->
       <section class="lv-card" data-testid="live-list">
-        <div class="card-title">{{sel ? t('lv_sound_of', {t: clock(+startOf(sel))}) : t('lv_list')}} <bird-help v-if="!sel" term="dual_ai"></bird-help></div>
+        <div class="card-title">{{sel ? t('lv_sound_of', {t: clock(+startOf(sel))}) : t('lv_list')}} <bird-help v-if="!sel && second" term="dual_ai"></bird-help></div>
         <button v-if="sel" type="button" class="lv-btn" @click="sel = ''" style="margin-bottom:.4rem;">{{t('lv_all_hour')}}</button>
         <transition-group name="lv-row" tag="div" class="lv-list">
           <div v-for="g in groups" :key="g.key" class="lv-rec" :class="{quiet: !g.rec}" data-testid="live-rec" :data-id="g.key">

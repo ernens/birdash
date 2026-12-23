@@ -169,6 +169,19 @@ function _ensureQualityTable(attempt = 1) {
 }
 setTimeout(() => _ensureQualityTable(), 6 * 1000);
 
+// Where the model heard its species in a clip (engine/locate.py), and the
+// recentring check (engine/stability.py). Until 1.113.0 these tables were
+// made by hand on one station; the others had neither.
+function _ensureLocateTables(attempt = 1) {
+  try {
+    for (const sql of require('./call-location').SCHEMA) dbWrite.exec(sql);
+  } catch (e) {
+    if (e.code === 'SQLITE_BUSY' && attempt < 60) setTimeout(() => _ensureLocateTables(attempt + 1), 30 * 1000).unref();
+    else console.error('[BIRDASH] call location tables:', e.message);
+  }
+}
+setTimeout(() => _ensureLocateTables(), 7 * 1000).unref();
+
 // ── Multi-source migration (P1) ─────────────────────────────────────────────
 // Add Source column to existing tables that pre-date multi-source. The
 // engine now records `Source = 'garden' / 'feeder' / ...` for detections
@@ -180,6 +193,13 @@ setTimeout(() => _ensureQualityTable(), 6 * 1000);
   if (!cols.has('Source')) {
     console.log('[BIRDASH] Migrating detections: adding Source column');
     dbWrite.exec('ALTER TABLE detections ADD COLUMN Source TEXT');
+  }
+  // A database taken over from BirdNET-Pi has no Model column: every page
+  // that tells the detectors apart failed, and the engine could not write.
+  if (!cols.has('Model')) {
+    console.log('[BIRDASH] Migrating detections: adding Model column');
+    dbWrite.exec("ALTER TABLE detections ADD COLUMN Model VARCHAR(50)");
+    dbWrite.exec("UPDATE detections SET Model = 'BirdNET' WHERE Model IS NULL");
   }
   // Audio_Purged_At: unix timestamp when auto-purge deleted the MP3. NULL
   // = audio still on disk. The detection row stays intact so stats and

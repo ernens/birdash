@@ -75,9 +75,15 @@ test('drawSpectrogramView draws the asked part: zoom on the tone fills the pictu
   assert.ok(px(20, 10).reduce((a, b) => a + b) > 400);
 });
 
-test('modelWindow: 1.5 s margins of the engine, none for short clips', () => {
+test('modelWindow: 1.5 s margins of the engine, cut at the edges of the recording', () => {
   assert.deepEqual({ ...U.modelWindow(6) }, { start: 1.5, end: 4.5 });
   assert.deepEqual({ ...U.modelWindow(8) }, { start: 1.5, end: 6.5 });
+  const w = (d, offset, chunk) => ({ ...U.modelWindow(d, { offset, chunk }) });
+  assert.deepEqual(w(6.5, 0, 5), { start: 0, end: 5 }, 'first window of a recording');
+  assert.deepEqual(w(4.5, 0, 3), { start: 0, end: 3 });
+  assert.deepEqual(w(8, 0, 5), { start: 1.5, end: 6.5 }, 'old rows: the time of the recording, a whole clip');
+  assert.deepEqual(w(6, 40, 5), { start: 1.5, end: 6 }, 'last window, cut by the end');
+  assert.deepEqual(w(6, 40, 3), { start: 1.5, end: 4.5 });
   assert.equal(U.modelWindow(3), null);
   assert.equal(U.modelWindow(undefined), null);
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'engine', 'clips.py'), 'utf8'),

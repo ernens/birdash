@@ -139,6 +139,22 @@
       try { sessionStorage.setItem(DISPLAY_CONF_KEY, JSON.stringify({ v: c.DISPLAY_CONFIDENCE ?? '', ts: Date.now() })); } catch {}
     } catch {}
   })();
+  // ── Detectors of the station ────────────────────────────────────────────
+  // { birdnet, perch, both }: a station may have only one of the two models.
+  // Then t('key') gives 'key_one_model' when it exists (a text that does not speak
+  // of the other), and the pages leave out what compares them. Loaded before
+  // the pages mount; kept for the session, and asked again in the background.
+  const detectors = Vue.reactive({ birdnet: true, perch: true, both: true });
+  const DETECTORS_KEY = 'shell:detectors';
+  const _setDetectors = d => { if (d && (d.birdnet || d.perch)) Object.assign(detectors, { birdnet: !!d.birdnet, perch: !!d.perch, both: !!(d.birdnet && d.perch) }); };
+  const _detectorsLoaded = (() => {
+    let cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(DETECTORS_KEY) || 'null'); } catch {}
+    _setDetectors(cached);
+    const fresh = sharedJson('/detectors').then(d => { _setDetectors(d); try { if (d) sessionStorage.setItem(DETECTORS_KEY, JSON.stringify(d)); } catch {} });
+    return cached ? null : fresh;
+  })();
+
   function forgetDisplayConf() { try { sessionStorage.removeItem(DISPLAY_CONF_KEY); } catch {} }
 
   // ── Singletons réactifs (partagés dans toute l'app) ───────────────────────
@@ -180,6 +196,7 @@
      * Aucun addEventListener('langchange') nécessaire.
      */
     function t(key, vars = {}) {
+      if (!detectors.both && _TRANSLATIONS.fr && _TRANSLATIONS.fr[key + '_one_model'] !== undefined) key += '_one_model';
       const dict = _TRANSLATIONS[_lang.value] || _TRANSLATIONS['fr'];
       const fb   = _TRANSLATIONS['fr'];
       let val = dict[key] !== undefined ? dict[key]
@@ -2975,9 +2992,34 @@
     return app;
   }
 
+  /**
+   * Version of the station, for the screens that stay open for days: they
+   * reload when it changes, within a minute or as soon as they are looked at
+   * again. Not while a clip is open: the reload waits for it to be closed.
+   */
+  function useStationVersion() {
+    const version = Vue.ref('');
+    let old = false;
+    const reload = () => { if (old && !_spectroModal.open) location.reload(); };
+    async function look() {
+      if (document.hidden) return;
+      try {
+        const d = await (await fetch(BIRD_CONFIG.apiUrl + '/health?light=1', { cache: 'no-store' })).json();
+        if (!d.version) return;
+        if (version.value && d.version !== version.value) { old = true; reload(); } else version.value = d.version;
+      } catch { /* restarting: next time */ }
+    }
+    look();
+    const timer = setInterval(look, 60000);
+    document.addEventListener('visibilitychange', look);
+    Vue.watch(() => _spectroModal.open, reload);
+    Vue.onUnmounted(() => { clearInterval(timer); document.removeEventListener('visibilitychange', look); });
+    return version;
+  }
+
   // ── Export global ─────────────────────────────────────────────────────────
   window.BIRDASH = {
-    sharedJson,
+    sharedJson, detectors, useStationVersion,
     // Vue composables
     useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables
@@ -3032,16 +3074,15 @@
     // Bbox overlay (Detection Refinement Phase 1B)
     getBboxOverlayEnabled: U.getBboxOverlayEnabled,
     setBboxOverlayEnabled: U.setBboxOverlayEnabled,
-    fetchBbox:             U.fetchBbox,
     attachBboxOverlay:     U.attachBboxOverlay,
-    showBboxForFile:       U.showBboxForFile,
+    showCall:              U.showCall,
     // Spectrogram modal
     openSpectroModal: openSpectroModal,
     closeSpectroModal: closeSpectroModal,
     _spectroModal: _spectroModal,
     // Direct access to translations
     TRANSLATIONS: _TRANSLATIONS,
-    ready: Promise.all([_i18nLoaded, _displayConfLoaded]),
+    ready: Promise.all([_i18nLoaded, _displayConfLoaded, _detectorsLoaded]),
     forgetDisplayConf,
   };
 

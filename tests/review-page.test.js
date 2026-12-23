@@ -27,8 +27,7 @@ function station(rows) {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE detections (Date DATE, Time TIME, Sci_Name TEXT, Com_Name TEXT, Confidence FLOAT, File_Name TEXT, Model TEXT);
            CREATE VIEW active_detections AS SELECT * FROM detections;
-           CREATE TABLE detection_stability_v1 (file_name TEXT PRIMARY KEY, stability_status TEXT);
-           CREATE TABLE detection_bbox_v1 (file_name TEXT, truncated INT);`);
+           CREATE TABLE detection_stability_v1 (file_name TEXT PRIMARY KEY, stability_status TEXT, algorithm_version TEXT DEFAULT 'stability_v2');`);
   const ins = db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,?,?)');
   for (const r of rows) ins.run(r[0], r[1], r[2], r[3], r[4], r[5] || `${r[3]}-${Math.round(r[4] * 100)}-${r[0]}-birdnet-${r[1]}.mp3`, r[6] || 'BirdNET_GLOBAL_6K_V2.4_Model_FP16');
   return db;
@@ -84,7 +83,7 @@ test('isolated, out of season, non-European, unstable; the two models of one sec
     ['2026-12-20', '15:00:00', 'Strix aluco', 'Chouette hulotte', 0.8, 'a.mp3', 'BirdNET_GLOBAL_6K_V2.4_Model_FP16'],
     ['2026-12-20', '15:00:00', 'Strix aluco', 'Chouette hulotte', 0.95, 'b.mp3', 'perch_v2_original'],
   ]);
-  db.prepare("INSERT INTO detection_stability_v1 VALUES ('instable.mp3', 'unstable'), ('Mésange_charbonnière-95-2026-12-20-birdnet-14:29:40_2.mp3', 'unstable')").run();
+  db.prepare("INSERT INTO detection_stability_v1 (file_name, stability_status) VALUES ('instable.mp3', 'unstable'), ('Mésange_charbonnière-95-2026-12-20-birdnet-14:29:40_2.mp3', 'unstable')").run();
   const out = flag(db, '2026-12-20');
   assert.deepEqual(codes(out, '10:00:00'), ['isolated_low_confidence']);
   assert.equal(codes(out, '10:05:00'), undefined);
@@ -115,7 +114,7 @@ test('reading only what a rule can flag finds the same as reading everything', (
     rows.push([date, time, sci, com, Math.round(rnd() * 100) / 100, `f${i}.mp3`]);
   }
   const db = station(rows);
-  db.prepare("INSERT INTO detection_stability_v1 SELECT File_Name, 'unstable' FROM detections WHERE rowid % 37 = 0").run();
+  db.prepare("INSERT INTO detection_stability_v1 (file_name, stability_status) SELECT File_Name, 'unstable' FROM detections WHERE rowid % 37 = 0").run();
   const got = flag(db, '2025-01-01', '2026-06-30');
 
   // Every row, every rule, no shortcut.

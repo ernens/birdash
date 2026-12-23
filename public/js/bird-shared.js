@@ -1034,15 +1034,98 @@
   }
 
   /**
-   * Part of a detection clip the model listened to. The engine cuts each
-   * clip as the analysed window plus 1.5 s on each side (engine/clips.py),
-   * less at the very start or end of a recording. Null for a clip too short
-   * to have both margins.
+   * Part of a detection clip the model listened to. The engine cuts each clip
+   * as the analysed window plus 1.5 s on each side (engine/clips.py), less at
+   * the start or the end of a recording.
+   * @param {number} duration — of the clip, s
+   * @param {{offset?:number, chunk?:number}} [clip] — offset: seconds from the
+   *   start of the recording to the window; chunk: length of the window
+   *   (/api/detections/clip). Guessed from the duration without them.
+   * @returns {{start:number, end:number}|null}
    */
   const CLIP_MARGIN_S = 1.5;
-  function modelWindow(duration) {
-    if (!(duration >= 2 * CLIP_MARGIN_S + 1.5)) return null;
-    return { start: CLIP_MARGIN_S, end: duration - CLIP_MARGIN_S };
+  function modelWindow(duration, clip) {
+    const c = clip || {}, M = CLIP_MARGIN_S, chunks = c.chunk ? [c.chunk] : [3, 5];
+    if (!(duration >= 3.5)) return null;
+    // A whole window with its margins; the one before it cut by the start of
+    // the recording. Old rows carry the time of the recording, not of the
+    // window: the duration has the last word (same rule as engine/locate.py).
+    const starts = Number.isFinite(c.offset) ? [Math.min(M, Math.max(0, c.offset)), M] : [M, 0];
+    for (const s of starts) for (const k of chunks) if (Math.abs(duration - s - k - M) < 0.2) return { start: s, end: s + k };
+    if (duration > 2 * M + 5.2 && !c.chunk) return { start: M, end: duration - M };   // not cut by this engine
+    // Cut by the end of the recording.
+    const k = chunks.find(x => M + x >= duration - M) || chunks[chunks.length - 1];
+    return { start: M, end: Math.min(duration, M + k) };
+  }
+
+  /**
+   * The clearest call of a clip, from the sound alone: where to look, not what
+   * it is. What each frequency has over its usual level (so that wind and
+   * traffic, louder than most birds, do not count) is added up second by
+   * second in the band of the species; the brightest mark of the richest
+   * second gives the box, with its real times and frequencies.
+   *
+   * Checked on 71 clips of 30 species, letting the model hear one second
+   * around the box and nothing else: it still named the species 73 times out
+   * of 100, against 30 for the former calculation, which took the loudest
+   * moment. Asking the model itself (engine/locate.py) gives 94.
+   * @param {object} o — { window:{start,end}, band:{min,max} in kHz,
+   *   region:{t0,t1}: only there, when the model itself said where }
+   * @returns {{t_min_s,t_max_s,f_min_hz,f_max_hz,peak_t_s,db}|null} null when
+   *   nothing stands out
+   */
+  const CALL_MIN_DB = 6, CALL_PEAK_DB = 7;   // steady noise alone never goes past 6
+  function locateCall(pcm, sr, o) {
+    o = o || {};
+    const HOP_S = 0.01, spec = computeSpectrogram(pcm, sr, { fftSize: sr > 30000 ? 2048 : 1024, hopSize: Math.round(sr * HOP_S), maxHz: 11000 });
+    if (!spec) return null;
+    const F = spec.frames, n = F.length, hz = spec.binHz, half = (sr > 30000 ? 2048 : 1024) / 2 / sr;   // middle of a frame
+    const zone = o.region ? { start: o.region.t0, end: o.region.t1 } : o.window || { start: 0, end: pcm.length / sr };
+    const c0 = Math.max(0, Math.round((zone.start - half) / HOP_S)), c1 = Math.min(n, Math.round((zone.end - half) / HOP_S));
+    const b0 = Math.max(1, Math.floor((o.band ? o.band.min * 1000 : 1000) / hz)), b1 = Math.min(spec.maxBin, Math.ceil((o.band ? o.band.max * 1000 : 11000) / hz));
+    if (c1 - c0 < 20 || b1 - b0 < 4) return null;
+    // Over the usual level of each frequency, then a mean over 200 Hz × 50 ms.
+    const nb = b1 - b0, net = new Float32Array(n * nb), col = new Float32Array(n);
+    for (let b = 0; b < nb; b++) {
+      for (let f = 0; f < n; f++) col[f] = F[f][b0 + b];
+      const med = col.slice().sort()[n >> 1];
+      for (let f = 0; f < n; f++) net[f * nb + b] = col[f] - med;
+    }
+    const RB = Math.max(1, Math.round(100 / hz)), RT = 2, mid = new Float32Array(n * nb), m = new Float32Array(n * nb);
+    for (let f = 0; f < n; f++) for (let b = 0; b < nb; b++) {
+      let s = 0; for (let k = -RB; k <= RB; k++) s += net[f * nb + Math.min(nb - 1, Math.max(0, b + k))];
+      mid[f * nb + b] = s / (2 * RB + 1);
+    }
+    for (let f = 0; f < n; f++) for (let b = 0; b < nb; b++) {
+      let s = 0; for (let k = -RT; k <= RT; k++) s += mid[Math.min(n - 1, Math.max(0, f + k)) * nb + b];
+      m[f * nb + b] = s / (2 * RT + 1);
+    }
+    // The richest second.
+    const rich = new Float32Array(n);
+    for (let f = c0; f < c1; f++) { let s = 0; for (let b = 0; b < nb; b++) s += Math.max(0, m[f * nb + b] - CALL_MIN_DB); rich[f] = s; }
+    const W = Math.min(100, c1 - c0);
+    let sum = 0, best = -1, at = c0;
+    for (let f = c0; f < c1; f++) { sum += rich[f]; if (f - W >= c0) sum -= rich[f - W]; if (f - c0 >= W - 1 && sum > best + 1e-6) { best = sum; at = f - W + 1; } }
+    // Its brightest mark, and what goes with it: a call is often in pieces.
+    const NT = 7, NB = Math.round(300 / hz);
+    let peak = -1, top = CALL_PEAK_DB;
+    for (let f = at; f < at + W; f++) for (let b = 0; b < nb; b++) if (m[f * nb + b] > top) { top = m[f * nb + b]; peak = f * nb + b; }
+    if (peak < 0) return null;
+    const lim = Math.max(4, top / 2), seen = new Uint8Array(n * nb), todo = [peak];
+    let fa = n, fz = 0, ba = nb, bz = 0;
+    seen[peak] = 1;
+    while (todo.length) {
+      const i = todo.pop(), f = Math.floor(i / nb), b = i % nb;
+      fa = Math.min(fa, f); fz = Math.max(fz, f); ba = Math.min(ba, b); bz = Math.max(bz, b);
+      for (let df = -NT; df <= NT; df++) for (let db = -NB; db <= NB; db++) {
+        const g = f + df, c = b + db;
+        if (g < c0 || g >= c1 || c < 0 || c >= nb) continue;
+        const j = g * nb + c;
+        if (!seen[j] && m[j] > lim) { seen[j] = 1; todo.push(j); }
+      }
+    }
+    return { t_min_s: fa * HOP_S + half, t_max_s: fz * HOP_S + half, f_min_hz: (b0 + ba) * hz, f_max_hz: (b0 + bz + 1) * hz,
+      peak_t_s: Math.floor(peak / nb) * HOP_S + half, db: top };
   }
 
   /** Ticks for an axis: about `target` round values between a and b. */
@@ -1169,13 +1252,27 @@
     window.dispatchEvent(new CustomEvent('birdash:bbox-pref-changed', { detail: { enabled: !!on } }));
   }
 
-  async function fetchBbox(fileName) {
+  /** What the station knows of a clip: { known, offset, chunk, call, ask, stability }. */
+  async function fetchClipInfo(fileName) {
     if (!fileName) return null;
     try {
-      const r = await fetch(BIRD_CONFIG.apiUrl + '/detections/bbox?file=' + encodeURIComponent(fileName));
-      if (!r.ok) return null;
-      return await r.json();
+      const r = await fetch(BIRD_CONFIG.apiUrl + '/detections/clip?file=' + encodeURIComponent(fileName));
+      return r.ok ? await r.json() : null;
     } catch { return null; }
+  }
+
+  /** The box as it is drawn: a little room around the call, not on it. */
+  function roomAround(b) {
+    const T = 0.05, F = 200;
+    return { ...b, t_min_s: Math.max(0, b.t_min_s - T), t_max_s: b.t_max_s + T, f_min_hz: Math.max(0, b.f_min_hz - F), f_max_hz: b.f_max_hz + F };
+  }
+
+  /** Box of the call in a clip: where the model said, or from the sound. */
+  function callBox(pcm, sr, info, sciName) {
+    const call = info && info.call && info.call.found ? info.call : null;
+    const band = SPECIES_FREQ_RANGES[sciName] || null, window = modelWindow(pcm.length / sr, info && info.known ? info : null);
+    const box = locateCall(pcm, sr, { band, window, region: call });
+    return box && { ...box, byModel: !!call };
   }
 
   /**
@@ -1185,7 +1282,7 @@
    * by virtue of overwriting the canvas).
    *
    * @param {HTMLCanvasElement} canvas
-   * @param {object|null} bbox — { t_min_s, t_max_s, f_min_hz, f_max_hz, snr_estimate, truncated, algorithm_version }
+   * @param {object|null} bbox — { t_min_s, t_max_s, f_min_hz, f_max_hz } (locateCall)
    * @param {object} opts — { duration: total audio length s, maxHz: spectrogram max freq Hz (default 12000) }
    */
   function attachBboxOverlay(canvas, bbox, opts) {
@@ -1228,15 +1325,19 @@
     ctx.restore();
   }
 
-  /** Convenience: fetch bbox for a file and paint it on the canvas. Silent on failure. */
-  async function showBboxForFile(canvas, fileName, opts) {
-    if (!canvas) return;
-    if (!getBboxOverlayEnabled()) {
-      attachBboxOverlay(canvas, null);
-      return;
-    }
-    const bbox = await fetchBbox(fileName);
-    if (bbox) attachBboxOverlay(canvas, bbox, opts);
+  /** Finds the call of a clip and paints its box on the canvas, unless another
+   *  picture was asked for meanwhile. Silent on failure. */
+  const _callWanted = new WeakMap();
+  async function showCall(canvas, pcm, sr, fileName, opts) {
+    if (!canvas || !pcm) return;
+    const mine = {};
+    _callWanted.set(canvas, mine);
+    attachBboxOverlay(canvas, null);
+    if (!getBboxOverlayEnabled()) return;
+    const info = await fetchClipInfo(fileName);
+    if (_callWanted.get(canvas) !== mine) return;
+    const box = callBox(pcm, sr, info, opts && opts.sciName);
+    if (box) attachBboxOverlay(canvas, roomAround(box), { ...opts, duration: pcm.length / sr });
   }
 
   /** Encode Float32 PCM → WAV mono 16-bit Blob. */
@@ -1299,6 +1400,7 @@
     spectroDbAt: spectroDbAt,
     filterPcmOffline: filterPcmOffline,
     modelWindow: modelWindow,
+    locateCall: locateCall,
     mp3SampleRate: mp3SampleRate,
     axisTicks: axisTicks,
     fetchAndDecodeAudio: fetchAndDecodeAudio,
@@ -1308,9 +1410,11 @@
     encodeWav: encodeWav,
     getBboxOverlayEnabled: getBboxOverlayEnabled,
     setBboxOverlayEnabled: setBboxOverlayEnabled,
-    fetchBbox: fetchBbox,
+    fetchClipInfo: fetchClipInfo,
+    callBox: callBox,
+    roomAround: roomAround,
     attachBboxOverlay: attachBboxOverlay,
-    showBboxForFile: showBboxForFile,
+    showCall: showCall,
   };
 
 })(BIRD_CONFIG);
