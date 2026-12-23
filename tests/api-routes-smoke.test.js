@@ -64,6 +64,8 @@ const ENDPOINTS = [
   '/api/ebird-regional',
   '/api/comparison/weekly',
   '/api/seasons/report',
+  '/api/today',
+  '/api/today/moments?sci=Turdus%20merula',
   '/api/trends',
   '/api/phenology?sci=Turdus%20merula',
   '/api/compare?a=Turdus%20merula&b=Pica%20pica',

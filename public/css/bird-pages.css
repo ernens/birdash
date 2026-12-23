@@ -94,21 +94,7 @@
       padding:.1rem .35rem; border-radius:8px; flex-shrink:0;
       white-space:nowrap;
     }
-
-/* ── today.html ──────────────────────────────────────────────────────── */
-
-    /* ── Layout 2 colonnes ──────────────────────────────────────────────
-       Left sidebar reduced 340 → 300 px to lighten its visual gravity.
-       The list is the index, not the page — workspace on the right needs
-       room to be the centre of attention. */
-    .today-layout {
-      display: grid;
-      grid-template-columns: 300px minmax(0,1fr);
-      gap: 1rem;
-      align-items: start;
-    }
     @media (max-width: 860px) {
-      .today-layout { grid-template-columns: minmax(0,1fr); }
     }
 
     /* ── Liste espèces — index hiérarchisé par regard ─────────────────
@@ -135,11 +121,6 @@
     }
     .sp-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
     .sp-info { flex: 1; min-width: 0; }
-    /* Row 1 — name + badges + count (the scan signal) */
-    .sp-row1 {
-      display: flex; align-items: baseline; gap: .25rem;
-      line-height: 1.2;
-    }
     .sp-name {
       font-size: .8rem; font-weight: 600; color: var(--text-main);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -153,15 +134,6 @@
       font-size: .82rem; font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
-    .sp-count--low  { color: var(--text-muted); font-weight: 500; }
-    .sp-count--mid  { color: var(--accent); font-weight: 600; }
-    .sp-count--high { color: var(--accent); font-weight: 700; }
-    /* Row 2 — sci_name + time + fav (supporting, gray) */
-    .sp-row2 {
-      display: flex; align-items: baseline; gap: .35rem;
-      font-size: .65rem; color: var(--text-muted); line-height: 1.15;
-      margin-top: .1rem;
-    }
     .sp-sci {
       font-style: italic; color: var(--text-muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -171,24 +143,6 @@
       font-family: monospace; color: var(--text-faint); opacity: .8;
       flex: 0 0 auto;
     }
-
-    /* ── Panneau lecteur ────────────────────────────────────────────── */
-    .player-card { position: sticky; top: 1rem; }
-    .player-header {
-      display: flex; gap: 1rem; align-items: flex-start;
-      padding: .9rem 1rem; border-bottom: 1px solid var(--border);
-    }
-    .player-photo {
-      width: 64px; height: 64px; border-radius: var(--radius);
-      background: var(--bg-card2); overflow: hidden; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 2rem;
-    }
-    .player-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .player-species { flex: 1; min-width: 0; }
-    .player-name { font-size: 1.15rem; font-weight: 700; font-family: var(--font-display);
-      color: var(--text-main); }
-    .player-sci { font-size: .82rem; color: var(--text-muted); font-style: italic; }
-    .player-meta { display: flex; gap: .5rem; align-items: center; margin-top: .3rem; flex-wrap: wrap; }
 
     /* ── Spectrogramme ──────────────────────────────────────────────── */
     .spectro-wrap {
@@ -223,12 +177,6 @@
       color: var(--text-faint); font-size: .85rem; background: var(--bg-spectro);
       flex-direction: column; gap: .5rem;
     }
-
-    /* ── Contrôles audio ────────────────────────────────────────────── */
-    .audio-controls {
-      display: flex; align-items: center; gap: .75rem;
-      padding: .65rem 1rem; border-top: 1px solid var(--border);
-    }
     .play-big {
       width: 40px; height: 40px; border-radius: 50%;
       background: var(--accent); border: none; cursor: pointer;
@@ -249,15 +197,6 @@
       height: 100%; background: var(--accent); border-radius: 2px; transition: width .1s;
     }
     .audio-time { font-size: .72rem; font-family: monospace; color: var(--text-muted); }
-
-    /* ── Feed détections de l'espèce — workspace bottom panel ──────────
-       Bumped 180 → 500 px so the right column "descends" properly and
-       balances the long left list. Stays a SCROLL within a fixed cap
-       (not a free-flow) so the whole page doesn't grow uncontrollably
-       on huge-detection days. */
-    .det-scroll {
-      max-height: 500px; overflow-y: auto;
-    }
     .det-row {
       display: flex; align-items: center; gap: .5rem;
       padding: .4rem .85rem; font-size: .8rem; cursor: pointer;
@@ -273,18 +212,6 @@
       font-weight: 600;
     }
     .det-row:last-child { border-bottom: none; }
-    /* Section header — clear title + small "see multi-day" link */
-    .td-dets-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: .55rem .85rem; font-size: .95rem;
-      color: var(--text-main); font-weight: 600;
-      border-bottom: 1px solid var(--border);
-    }
-    .td-dets-link {
-      font-size: .7rem; font-weight: 500; color: var(--accent);
-      text-decoration: none;
-    }
-    .td-dets-link:hover { text-decoration: underline; }
 
     /* ── KPI strip ──────────────────────────────────────────────────── */
     .kpi-strip {
@@ -311,19 +238,7 @@
       cursor:pointer; transition:background .1s;
     }
     .new-sp-item:hover { background:var(--bg-card2); }
-
-    /* ── Layout 2 colonnes ──────────────────────────────────────────────
-       Left sidebar reduced 340 → 300 px to lighten its visual gravity.
-       The list is the index, not the page — workspace on the right needs
-       room to be the centre of attention. */
-    .today-layout {
-      display: grid;
-      grid-template-columns: 300px minmax(0,1fr);
-      gap: 1rem;
-      align-items: start;
-    }
     @media (max-width: 860px) {
-      .today-layout { grid-template-columns: minmax(0,1fr); }
     }
 
     /* ── Liste espèces — index hiérarchisé par regard ─────────────────
@@ -350,11 +265,6 @@
     }
     .sp-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
     .sp-info { flex: 1; min-width: 0; }
-    /* Row 1 — name + badges + count (the scan signal) */
-    .sp-row1 {
-      display: flex; align-items: baseline; gap: .25rem;
-      line-height: 1.2;
-    }
     .sp-name {
       font-size: .8rem; font-weight: 600; color: var(--text-main);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -368,15 +278,6 @@
       font-size: .82rem; font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
-    .sp-count--low  { color: var(--text-muted); font-weight: 500; }
-    .sp-count--mid  { color: var(--accent); font-weight: 600; }
-    .sp-count--high { color: var(--accent); font-weight: 700; }
-    /* Row 2 — sci_name + time + fav (supporting, gray) */
-    .sp-row2 {
-      display: flex; align-items: baseline; gap: .35rem;
-      font-size: .65rem; color: var(--text-muted); line-height: 1.15;
-      margin-top: .1rem;
-    }
     .sp-sci {
       font-style: italic; color: var(--text-muted);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -386,24 +287,6 @@
       font-family: monospace; color: var(--text-faint); opacity: .8;
       flex: 0 0 auto;
     }
-
-    /* ── Panneau lecteur ────────────────────────────────────────────── */
-    .player-card { position: sticky; top: 1rem; }
-    .player-header {
-      display: flex; gap: 1rem; align-items: flex-start;
-      padding: .9rem 1rem; border-bottom: 1px solid var(--border);
-    }
-    .player-photo {
-      width: 64px; height: 64px; border-radius: var(--radius);
-      background: var(--bg-card2); overflow: hidden; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 2rem;
-    }
-    .player-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .player-species { flex: 1; min-width: 0; }
-    .player-name { font-size: 1.15rem; font-weight: 700; font-family: var(--font-display);
-      color: var(--text-main); }
-    .player-sci { font-size: .82rem; color: var(--text-muted); font-style: italic; }
-    .player-meta { display: flex; gap: .5rem; align-items: center; margin-top: .3rem; flex-wrap: wrap; }
 
     /* ── Spectrogramme ──────────────────────────────────────────────── */
     .spectro-wrap {
@@ -438,12 +321,6 @@
       color: var(--text-faint); font-size: .85rem; background: var(--bg-spectro);
       flex-direction: column; gap: .5rem;
     }
-
-    /* ── Contrôles audio ────────────────────────────────────────────── */
-    .audio-controls {
-      display: flex; align-items: center; gap: .75rem;
-      padding: .65rem 1rem; border-top: 1px solid var(--border);
-    }
     .play-big {
       width: 40px; height: 40px; border-radius: 50%;
       background: var(--accent); border: none; cursor: pointer;
@@ -464,15 +341,6 @@
       height: 100%; background: var(--accent); border-radius: 2px; transition: width .1s;
     }
     .audio-time { font-size: .72rem; font-family: monospace; color: var(--text-muted); }
-
-    /* ── Feed détections de l'espèce — workspace bottom panel ──────────
-       Bumped 180 → 500 px so the right column "descends" properly and
-       balances the long left list. Stays a SCROLL within a fixed cap
-       (not a free-flow) so the whole page doesn't grow uncontrollably
-       on huge-detection days. */
-    .det-scroll {
-      max-height: 500px; overflow-y: auto;
-    }
     .det-row {
       display: flex; align-items: center; gap: .5rem;
       padding: .4rem .85rem; font-size: .8rem; cursor: pointer;
@@ -488,18 +356,6 @@
       font-weight: 600;
     }
     .det-row:last-child { border-bottom: none; }
-    /* Section header — clear title + small "see multi-day" link */
-    .td-dets-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: .55rem .85rem; font-size: .95rem;
-      color: var(--text-main); font-weight: 600;
-      border-bottom: 1px solid var(--border);
-    }
-    .td-dets-link {
-      font-size: .7rem; font-weight: 500; color: var(--accent);
-      text-decoration: none;
-    }
-    .td-dets-link:hover { text-decoration: underline; }
 
     /* ── KPI strip ──────────────────────────────────────────────────── */
     .kpi-strip {
@@ -2241,37 +2097,7 @@
 .qval-btn:hover { opacity: 1; border-color: currentColor; }
 .qval-btn.active { opacity: 1; border-color: currentColor; background: color-mix(in srgb, currentColor 15%, transparent); font-weight: 700; }
 
-/* ── Today player enhancements ────────────────────────────────────── */
-.player-quick-stats {
-  display: flex; justify-content: space-around;
-  padding: .8rem .5rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card2);
-}
-.pqs-item { text-align: center; }
-.pqs-val { display: block; font-size: .95rem; font-weight: 700; color: var(--text-main); font-variant-numeric: tabular-nums; }
-.pqs-label { font-size: .8rem; color: var(--text-muted); margin-top: .15rem; }
-
-/* Sparkline breathes more — was tight enough to look decorative; now has
-   the height + padding to feel like a proper "activity of the day" zone. */
-.player-sparkline {
-  display: flex; flex-direction: column;
-  padding: .8rem .85rem .5rem;
-  border-bottom: 1px solid var(--border);
-}
-.spark-bars {
-  display: flex; align-items: flex-end; gap: 2px; height: 80px;
-}
-.spark-bar-wrap { flex: 1; display: flex; align-items: flex-end; justify-content: center; }
-.spark-bar {
-  width: 100%; max-width: 16px;
-  background: var(--accent); border-radius: 1px 1px 0 0;
-  opacity: .7; transition: height .2s;
-}
-.spark-labels {
-  display: flex; justify-content: space-between;
-  font-size: .55rem; color: var(--text-faint); margin-top: 2px;
-}
+/* Sparkline breathes more — was tight enough to look decorative;
 
 .pv-confirm:hover { border-color: #4caf50; color: #4caf50; background: rgba(76,175,80,.08); }
 .pv-reject:hover  { border-color: #e53935; color: #e53935; background: rgba(229,57,53,.08); }

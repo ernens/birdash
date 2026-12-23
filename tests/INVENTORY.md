@@ -152,7 +152,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | Page | Total interactifs | data-testid | aria-only | href-only | Testids spécifiques page |
 |---|---:|---:|---:|---:|---|
 | `overview.html` | 97 | 53 | 1 | 15 | — (shell only) |
-| `today.html` | 225 | 55 | 26 | 15 | `species-card`, `today-species-favorite` |
+| `today.html` | — | — | — | — | réécrite en 1.109.0, voir 6.2 |
 | `dashboard.html` | 112 | 54 | 0 | 20 | `species-card` |
 | `liveboard.html` | 5 | 0 | 0 | 4 | — (sans shell : iframe-like) |
 | `dashboard-kiosk.html` | 5 | 0 | 0 | 4 | — (sans shell) |
@@ -230,7 +230,7 @@ suivantes :
 
 | Page | Cadence | Cible |
 |---|---|---|
-| `today.html` | 60 s | `refreshLive` (recharge le jour) |
+| `today.html` | 60 s | `refresh` (recharge le jour, passe au suivant à minuit) |
 | `dashboard.html` | 30 s | KPIs, dernière détection |
 | `dashboard.html` | 45 s | espèces récentes |
 | `dashboard.html` | 60 s | status pipeline |
@@ -330,21 +330,14 @@ suivantes :
 - **API observée au boot** : `GET /api/settings`, `GET /api/species-names?lang=fr`, `GET /api/update-status`, `GET /api/whats-new`, `GET /api/flagged-detections`, `GET /api/bug-report/status`, `GET /api/birdweather/status`, `GET /api/auth/status`, `GET /api/rare-today?date=…`, `GET /api/weather/range?from=&to=`, `GET /api/setup/status`, `GET /api/analysis-status`, `GET /api/weather?days=1`, `POST /api/query` (×9).
 - **Notes** : Polling 5 min sur `/api/whats-new`. La page est très légère en data SQL — la plupart des chiffres viennent de `/api/query` agrégés.
 
-### 6.2 `today.html` — Aujourd'hui
+### 6.2 `today.html` — Aujourd'hui (1.109.0)
 
-- **Title** : `Heinsch, Belgium — Aujourd'hui`
+- **Title** : `<station> — Aujourd'hui`, ou la date du jour affiché
 - **H1** : `Aujourd'hui`
-- **Interactive** : 225 / 55 / 26 / 15
-- **Testids spécifiques** : `species-card`, `today-species-favorite`.
-- **Critical missing testids** :
-  - Slider confiance globale → `today-confidence-slider`
-  - KPI buttons (« 40 ESPÈCES », « 0 NOUVELLES ESPÈCES », « Rares 4 », « Signal solide 10 », « À revoir », « Toutes ») → `kpi-{all|new|rare|robust|review}`
-  - Tri `<select>` (Nombre / Première détection / Confiance max / Nouvelles) → `today-sort`
-  - Input de filtre → `today-filter`
-  - Pills `td-pill` (Toutes / Rares / Signal solide / À revoir / Nouvelles) → déjà nommées ci-dessus
-  - Lecteur audio : `▶` (`play-big`) → `audio-play` ; `freq-toggle-btn`, `spectro-expand-btn`, gain ×6 (`+5`/`+10`/`+15`/`+20`/Off), HP ×6 (`200`/`500`/`1k`/`2k`/Off), LP ×6 (`3k`/`6k`/`9k`/`12k`/Off) → `audio-{gain|hp|lp}-{value}` ; « Nettoyer le son » → `audio-clean`.
-- **API au boot** : `GET /api/favorites`, `GET /api/species-names`, `GET /api/settings`, `GET /api/whats-new`, `GET /api/flagged-detections`, `GET /api/weather/range`, `GET /api/rare-today`, `GET /api/detections/bbox?file=…`, `GET /api/analysis-status`, `POST /api/query` (×7).
-- **Notes** : Polling `refreshLive` 60 s. Les pills `td-pill--active` peuvent être ciblées via la classe pour vérifier l'état sélectionné.
+- **Adresse** : `?date=AAAA-MM-JJ&filter=new|rare|review|unsure&sci=<nom scientifique>` ; `?species=<nom commun>` est compris. Sans date, le jour en cours, qui change à minuit.
+- **Testids spécifiques** : `today-title` (`data-date`), `today-prev`, `today-next`, `today-pick`, `today-line`, `today-filter` (`data-filter` = `all|new|rare|review|unsure`), `today-sort`, `today-search`, `species-card` (`data-sci`), `today-player` (`data-sci`), `today-trust`, `today-species-favorite`, `today-now` (`data-time`, `data-status`), `today-play`, `freq-toggle`, `spectro-expand`, `today-listening`, `today-clean`, `today-moment` (`data-time`, `data-status`), `today-more`. Conditionnels : `today-back` (autre jour), `today-off` (jour non enregistré), `today-confirm` et `today-reject`, ou `today-done` et `today-undo`, `today-why`, `today-failed`.
+- **API au boot** : shell standard, `GET /api/today`, `GET /api/today/moments?date=&sci=` (sauf sur téléphone, où rien n'est ouvert d'office), `GET /api/weather/range`, `GET /api/detections/bbox` ; validation : `POST /api/bulk-validate`.
+- **Rafraîchissement** : toutes les 60 s et au retour sur l'onglet, sauf pendant une écoute.
 
 ### 6.3 `dashboard.html` — Bird Flow
 
@@ -630,7 +623,6 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 
 ### P1 — utile pour des tests E2E sérieux
 
-- [ ] **today.html** : `today-confidence-slider`, `today-sort`, `today-filter`, KPI buttons `kpi-{all|new|rare|robust|review}`, audio controls `audio-{play|gain|hp|lp|clean}` et `freq-toggle`, `spectro-expand`.
 - [ ] **dashboard.html** : KPI cards `dashboard-kpi-{detections|species|review|health}`.
 - [ ] **spectrogram.html** : `spec-source`, `spec-start` (avec note d'avertissement READ-ONLY), `spec-{gain|hp|lp}-*`, `spec-fmax`.
 - [x] **calendar.html** : `cal-{prev|next}-month`, `cal-year-picker`, `cal-signal-chip` + `:data-species` `:data-date` (1.89.0).
@@ -653,7 +645,6 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 
 - [ ] **species.html** : `species-set-default`, `species-ban`, `species-video-thumb` `:data-idx`, `species-share`, `species-personal-note`. Plus carrousel photos (`species-thumb-{i}`), profil météo (`species-weather-bar-row`).
 - [ ] **overview.html** : `overview-kpi-rares`, `overview-featured-tab` `:data-tab`, `overview-featured-play`.
-- [ ] **today.html** : pastilles de détection horaire `detection-chip` + `:data-time`, `:data-confidence`.
 - [ ] Skip-link partagé : `header-skip-link` (présent partout, sans hook).
 - [ ] Mobile drawer overlay : wrapper `mobile-drawer` (les items ont déjà `nav-drawer-*`).
 - [ ] **species.html** : régression i18n du `<title>` qui devient

@@ -2,6 +2,26 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.109.0] — 2026-12-23
+
+### Fixed — today
+
+- On a phone, touching a species seemed to do nothing: the player opened under the whole list. It now opens right under the bird.
+- « To review » asked for three detections all under 75 % on a page that starts at 70 %: almost always 0, while the review page had some. Both now use the same rules.
+- « Solid signal » rested on an average confidence that mixes two scales: birds never confirmed and rejected many times were called solid. The page says what the listens say instead: confirmed, never confirmed, never listened to.
+- A song heard by BirdNET and by Perch was counted twice.
+- A page left open past midnight went on showing the day before as today. A day without recording looked like a day without birds; 30 February and days to come were accepted.
+- Scientific names were larger than the names of the birds; the « rare » badge was a plain green dot; the search only read the names stored by the station; texts of the player were in French in every language; Space started the sound even with a button selected.
+
+### Changed — today
+
+- Confirm, reject and undo in place, with the reason when a detection is flagged. Keyboard: C and R, besides Space and the arrows.
+- Each song or call with the detector or detectors that heard it; the player opens on the best one, not on the latest.
+- Species back after 30 recorded days join the new ones. Filter of the species never confirmed.
+- Previous and next day always at hand, choice of a date; the address keeps the day, the filter and the species.
+- The player stays in view while the list scrolls; listening settings folded away.
+- New `GET /api/today` and `GET /api/today/moments`; the page no longer sends SQL.
+
 ## [1.108.0] — 2026-12-23
 
 ### Changed — titles

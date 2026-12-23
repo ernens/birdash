@@ -169,7 +169,7 @@ Raspberry Pi 5 + SSD
 
 **Home**
 - <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> **Overview** (landing page) — 6 KPIs (incl. first-detection time), "What's New" alerts, weather context, hourly activity. Featured-detection card with two tabs: **Last detection** (station-alive signal) and **Best of today** (highest-confidence pick of the day)
-- <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Today** — species list with sort (count / first heard / max conf / new first) and separated count/confidence pills. Per-species **interpretive summary** (single deterministic status: needs review / single weak / isolated burst / repeated high-confidence / mostly dawn active / present all day). Spectrogram with **expected frequency band overlay** (~95 species, toggleable). Audio player with gain/HP/LP filters. Direct deep-link to **Review** with species + date pre-filtered
+- <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Today** — the day species by species: listen, see the spectrogram, confirm or reject in place. A song heard by both detectors counts once. Filters: new or back after 30 recorded days, rare, to check (same rules as the review page), never confirmed by ear. Any past day, shareable address; on a phone the player opens under the bird you touch
 - <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Species name translation** — bird names displayed in the user's chosen language across all pages
 
 **Live**

@@ -5,7 +5,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Aujourd'hui</title>
+  <title>BirdStation — Today</title>
   <meta property="og:title" content="BirdStation — Today">
   <meta property="og:description" content="Bird detection dashboard">
   <meta property="og:type" content="website">
@@ -23,1239 +23,452 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    /* List head + pills (Phase 2) — compact toolbar above the list */
-    .td-list-head {
-      padding: .5rem .75rem .35rem;
-      border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center;
-      gap: .4rem; flex-wrap: wrap;
-    }
-    .td-list-total { color: var(--text-muted); font-weight: 400; font-size: .75rem; }
-    .td-sort-select { padding: .2rem .4rem; font-size: .7rem; }
-    .td-search { width: 100px; padding: .2rem .5rem; font-size: .72rem; }
-    .td-pills {
-      display: flex; flex-wrap: wrap; gap: .35rem;
-      padding: .55rem .7rem;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-card2);
-    }
-    .td-pill {
-      display: inline-flex; align-items: center; gap: .25rem;
-      padding: .2rem .65rem; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--bg-card);
-      color: var(--text-muted); font-size: .72rem; font-weight: 600;
-      cursor: pointer; white-space: nowrap;
-      transition: background .12s, border-color .12s, color .12s;
-    }
-    .td-pill:hover { background: var(--bg-card2); color: var(--text-main); }
-    .td-pill--active {
-      background: var(--accent); border-color: var(--accent); color: #fff;
-    }
-    .td-pill--active:hover { background: var(--accent); color: #fff; }
-    .td-pill-n { opacity: .8; font-weight: 500; }
-    /* Desktop: the KPI cards above are the filters. Pills stay on narrow
-       screens, where the cards scroll out of view. */
-    @media (min-width: 861px) { .td-pills { display: none; } }
-
-    /* Per-row badges — small inline tags next to the species name. Show
-       selectively for rare / review / new — never all KPI states (would
-       turn the list into a parade of pills). */
-    .sp-tag {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 16px; height: 16px; border-radius: 50%;
-      vertical-align: middle; margin-left: .2rem;
-    }
-    .sp-tag--new    { color: var(--danger); }
-    .sp-tag--rare   { color: var(--accent); }
-    .sp-tag--review { color: #f59e0b; }
-    /* Subtle left-border tint when a row carries a primary status — helps
-       the eye prioritise without screaming. The active row's accent
-       border still wins (defined in .sp-item.active later). */
-    .sp-item--rare:not(.active)   { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
-    .sp-item--review:not(.active) { box-shadow: inset 2px 0 0 color-mix(in srgb, #f59e0b 60%, transparent); }
-
-    /* Favorite button — empty stars hide by default to reduce per-row
-       noise on the (vast majority) of unfavorited rows. Hover and active
-       reveal the empty ☆ so the action is still discoverable. Filled
-       ★ stays always visible (it's a real signal). */
-    .sp-fav {
-      background: none; border: none; cursor: pointer;
-      font-size: .8rem; padding: 0 .15rem; line-height: 1;
-      color: var(--accent); flex: 0 0 auto;
-    }
-    .sp-fav.is-empty { opacity: 0; transition: opacity .12s; }
-    .sp-item:hover .sp-fav.is-empty,
-    .sp-item.active .sp-fav.is-empty { opacity: .55; }
-    .sp-item:hover .sp-fav.is-empty:hover { opacity: 1; }
-
-    /* Bandeau contextuel sous la date — opérationnel, pas narratif. */
-    .today-bandeau {
-      display: flex; align-items: center; gap: .35rem;
-      font-size: .82rem; color: var(--text-main);
-      margin-top: .35rem;
-    }
-    .today-bandeau strong { color: var(--accent); font-weight: 600; }
-    .today-bandeau-tag { color: var(--text-muted); font-size: .78rem; }
-
-    .td-summary {
-      padding: .85rem .9rem;
-      border-top: 1px solid var(--border);
-      background: var(--bg-card2);
-      display: flex; flex-direction: column; gap: .45rem;
-    }
-    .td-summary-badge {
-      display: inline-flex; align-items: center; gap: .4rem;
-      font-size: .78rem; font-weight: 600;
-      padding: .2rem .55rem; border-radius: 4px;
-      align-self: flex-start;
-      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
-    }
-    .td-summary-text {
-      font-size: .75rem; color: var(--text-muted); line-height: 1.45;
-    }
-    .td-summary--warn .td-summary-badge {
-      background: rgba(245,158,11,.12);
-      border-color: rgba(245,158,11,.4);
-      color: #f59e0b;
-    }
-    .td-summary--good .td-summary-badge {
-      background: rgba(52,211,153,.1);
-      border-color: rgba(52,211,153,.35);
-      color: var(--accent);
-    }
-    .td-summary--muted .td-summary-badge { opacity: .85; }
-    .sp-count-pill {
-      font-size: .7rem; font-weight: 600;
-      padding: .1rem .45rem; border-radius: 4px;
-      background: var(--bg-card2); color: var(--text-muted);
-      border: 1px solid var(--border);
-      font-family: monospace;
-    }
-    /* KPI cards rendered as <button> for keyboard a11y — reset UA chrome
-       so the existing .kpi-card sizing (padding/border/text-align) wins. */
-    .kpi-card--btn {
-      font: inherit; color: inherit; cursor: pointer;
-      width: 100%;
-    }
-    .kpi-card--btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    /* Species name link in player header — accent on hover/focus. Was an
-       <a> with @mouseenter/@mouseleave color hack; now a real link with
-       href so keyboard users get tab-stop and middle-click works. */
-    a.player-name:hover, a.player-name:focus-visible {
-      color: var(--accent) !important;
-    }
-    /* Spectrogramme : le tracé a sa propre boîte, l'axe du temps est dessous.
-       Échelle des fréquences à gauche, boutons en haut à droite, hors des
-       repères et assez grands pour un doigt. */
+    /* One bird a line: name first, then what is worth knowing about it. */
+    .td-day { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .35rem; }
+    .td-day h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text-main); }
+    .td-btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 34px; min-height: 34px; box-sizing: border-box; font: inherit; font-size: .82rem; padding: .3rem .6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); text-decoration: none; cursor: pointer; }
+    .td-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } .td-btn:disabled { opacity: .4; cursor: default; }
+    .td-btn.ok:hover:not(:disabled) { color: var(--success, #34d399); border-color: var(--success, #34d399); } .td-btn.ko:hover:not(:disabled) { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
+    .td-line { font-size: .84rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .8rem; } .td-line b { color: var(--text-main); }
+    .td-off { padding: 2rem 1rem; text-align: center; line-height: 1.6; } .td-off div { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .8rem; }
+    .td-layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .td-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .td-head { padding: .75rem .85rem; border-bottom: 1px solid var(--border); } .td-tools { display: flex; gap: .4rem; }
+    .td-tools select, .td-tools input { box-sizing: border-box; width: 0; font: inherit; font-size: .82rem; min-width: 0; flex: 1; padding: .35rem .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); }
+    .td-sp { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .65rem; align-items: center; width: 100%; box-sizing: border-box; padding: .5rem .85rem; border: 0; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .td-sp:last-child { border-bottom: 0; } .td-sp:hover { background: var(--bg-card2); } .td-sp.active { background: var(--bg-card2); border-left-color: var(--accent); } .td-sp:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .td-ph { width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-deep); } .td-ph .img-wrap { width: 100%; height: 100%; } .td-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .td-name { display: block; font-size: .92rem; font-weight: 600; line-height: 1.25; color: var(--text-main); overflow-wrap: anywhere; }
+    .td-sci { display: block; font-size: .78rem; font-style: italic; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .td-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; } .td-tags:empty { display: none; }
+    .td-tag { font-size: .74rem; line-height: 1.35; padding: .05rem .4rem; border-radius: 4px; background: var(--bg-card2); color: var(--text-muted); border: 1px solid var(--border); } .active .td-tag { background: var(--bg-card); }
+    .td-tag.new { color: var(--danger, #ef4444); } .td-tag.rare, .td-tag.confirmed { color: var(--accent); } .td-tag.review, .td-tag.doubted { color: var(--warning, #f59e0b); }
+    .td-num { text-align: right; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; } .td-num small { display: block; font-size: .76rem; font-weight: 400; color: var(--text-muted); }
+    .td-num .bird-icon { color: var(--amber, #fbbf24); }
+    .td-none { padding: 1.4rem .85rem; font-size: .84rem; color: var(--text-muted); text-align: center; }
+    /* The player stays in view while the list scrolls. */
+    .td-player { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    @media (min-width: 861px) { .td-player { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; } }
+    .td-p-head { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: .9rem; padding: .9rem 1rem; align-items: start; } .td-p-head .td-ph { width: 76px; height: 76px; }
+    .td-p-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--text-main); text-decoration: none; } .td-p-name:hover { color: var(--accent); }
+    .td-p-line { font-size: .84rem; color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; } .td-links { display: flex; flex-wrap: wrap; gap: .1rem 1rem; font-size: .84rem; margin-top: .2rem; } .td-links a { color: var(--accent); text-decoration: none; } .td-links a:hover { text-decoration: underline; }
+    .td-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; align-items: end; height: 46px; padding: 0 1rem; } .td-hours i { display: block; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--border); } .td-hours i.on { background: var(--accent); }
+    .td-hl { display: grid; grid-template-columns: repeat(4, 1fr); padding: .15rem 1rem .6rem; font-size: .8rem; color: var(--text-muted); }
+    .td-now { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; padding: .7rem 1rem; border-top: 1px solid var(--border); } .td-now-t { font-weight: 700; font-variant-numeric: tabular-nums; } .td-gap { flex: 1; }
+    .td-play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent, #fff); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; } .td-play:disabled { opacity: .4; }
+    .td-det { font-size: .78rem; font-variant-numeric: tabular-nums; padding: .1rem .45rem; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; } .td-det b { color: var(--text-main); font-weight: 600; }
+    .td-why { padding: 0 1rem .7rem; font-size: .82rem; color: var(--warning, #f59e0b); }
+    .td-more { border-top: 1px solid var(--border); padding: .6rem 1rem; font-size: .82rem; } .td-more summary { cursor: pointer; font-weight: 600; color: var(--text-muted); } .td-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .55rem; } .td-row > span:first-child { min-width: 7rem; color: var(--text-muted); }
+    .td-row input[type=range] { flex: 1; min-width: 90px; max-width: 220px; accent-color: var(--accent); }
+    .td-mhead { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; padding: .7rem 1rem .3rem; border-top: 1px solid var(--border); } .td-mhead .sub-title { flex: 1; margin: 0; } .td-mhead a { font-size: .82rem; color: var(--accent); text-decoration: none; }
+    .td-m { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; width: 100%; box-sizing: border-box; min-height: 38px; padding: .35rem 1rem; border: 0; border-top: 1px solid var(--border); border-left: 3px solid transparent; background: transparent; color: inherit; font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
+    .td-m:hover { background: var(--bg-card2); } .td-m.active { background: var(--bg-card2); border-left-color: var(--accent); } .td-m.rejected { opacity: .55; } .td-m.rejected .td-now-t { text-decoration: line-through; } .td-m > :last-child { margin-left: auto; } .td-m-why { color: var(--warning, #f59e0b); font-size: .8rem; }
     .spectro-plot { position: relative; }
-    .spectro-plot .spectro-freq-labels { left: 4px; right: auto; }
-    .spectro-plot .spectro-freq-label { text-align: left; }
-    .spectro-plot .spectro-expand-btn {
-      top: 6px; right: 6px; bottom: auto; width: 32px; height: 32px; opacity: .75;
-    }
+    .spectro-plot .spectro-freq-labels { left: 4px; right: auto; } .spectro-plot .spectro-freq-label { text-align: left; }
+    .spectro-plot .spectro-expand-btn { top: 6px; right: 6px; bottom: auto; width: 32px; height: 32px; opacity: .75; }
+    .freq-toggle-btn { position: absolute; top: 6px; right: 44px; z-index: 4; min-height: 32px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.75); padding: .25rem .4rem; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; }
+    .freq-toggle-btn:hover { background: rgba(0,0,0,.65); color: #fff; } .freq-toggle-btn.freq-toggle-on { color: rgba(52,211,153,1); border-color: rgba(52,211,153,.5); }
     @media (pointer: coarse) {
-      .spectro-plot .spectro-expand-btn { width: 40px; height: 40px; opacity: .9; }
-      .spectro-plot .freq-toggle-btn { right: 52px; min-width: 40px; min-height: 40px; justify-content: center; }
+      .spectro-plot .spectro-expand-btn { width: 40px; height: 40px; opacity: .9; } .spectro-plot .freq-toggle-btn { right: 52px; min-width: 40px; min-height: 40px; justify-content: center; }
+      .td-btn { min-height: 40px; min-width: 40px; } .td-m { min-height: 44px; } .td-row .stb-pill { min-height: 34px; min-width: 38px; }
     }
-    .freq-toggle-btn {
-      position: absolute; top: 6px; right: 44px; z-index: 4; min-height: 32px;
-      background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.2);
-      color: rgba(255,255,255,.75); padding: .25rem .4rem;
-      border-radius: 4px; cursor: pointer;
-      display: inline-flex; align-items: center;
+    /* On a phone the player opens right under the bird that was touched:
+       list and player share one column, ordered line by line. */
+    @media (max-width: 860px) {
+      .td-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-card); }
+      .td-day h2 { order: -1; width: 100%; font-size: 1.15rem; }
+      .td-list, .td-rows { display: contents; }
+      .td-player { border-width: 0 0 1px 3px; border-left-color: var(--accent); border-radius: 0; }
+      .td-p-head { grid-template-columns: minmax(0, 1fr) auto; } .td-p-head > .td-ph, .td-p-name, .td-p-head .td-sci { display: none; }
+      .kpi-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; } .kpi-strip > * { grid-column: span 2; padding: .5rem .3rem; } .kpi-strip > :nth-child(-n+2) { grid-column: span 3; } .kpi-strip .kpi-value { font-size: 1.4rem; }
     }
-    .freq-toggle-btn:hover { background: rgba(0,0,0,.65); color: #fff; }
-    .freq-toggle-btn.freq-toggle-on { color: rgba(52,211,153,1); border-color: rgba(52,211,153,.5); }
   </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="today" :title="t('nav_today')">
+    <!-- One day, species by species: choose a bird, listen, confirm or
+         reject. The reading of the day is on overview.html, the search over
+         several days on detections.html. -->
+    <div class="td-day">
+      <button type="button" class="td-btn" :disabled="!data || !data.first || data.date <= data.first" @click="goDay(shift(-1))" :aria-label="t('td_prev_day')" :title="t('td_prev_day')" data-testid="today-prev"><bird-icon name="chevron-left" :size="16"></bird-icon></button>
+      <h2 data-testid="today-title" :data-date="data ? data.date : ''">{{title}}</h2>
+      <button type="button" class="td-btn" :disabled="!data || data.date >= data.today" @click="goDay(shift(1))" :aria-label="t('td_next_day')" :title="t('td_next_day')" data-testid="today-next"><bird-icon name="chevron-right" :size="16"></bird-icon></button>
+      <button v-if="data && data.date !== data.today" type="button" class="td-btn" @click="goDay('')" data-testid="today-back">{{t('today_label')}}</button>
+      <input v-if="data" type="date" class="td-btn" :value="data.date" :min="data.first" :max="data.today" @change="goDay($event.target.value)" :aria-label="t('td_pick_day')" data-testid="today-pick">
+    </div>
 
-    <!-- ═══ Today — workspace du jour, espèce par espèce ═══
-         FRONTIÈRES PRODUIT (à respecter dans toutes les itérations) :
-           overview.html  = lecture de la journée   (synthesis, what's new, contexte)
-           today.html     = travail sur la journée  (sélection, écoute, validation)
-           detections.html = recherche / liste générale multi-jour
-         Ne PAS recréer ici une mini-overview (synthesis globale, top espèces 7j,
-         baseline, etc.) — tout cela vit déjà sur overview. -->
-
-    <!-- ── Titre + date + navigation + bandeau contextuel ──────────────── -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;">
-      <div style="flex:1;min-width:0;">
-        <div style="display:flex;align-items:center;gap:.5rem;">
-          <button v-if="!isToday" class="btn btn-secondary" style="padding:.3rem .6rem;font-size:.78rem;"
-                  @click="navDay(-1)"><bird-icon name="chevron-left" :size="14"></bird-icon></button>
-          <h2 style="margin:0;font-family:var(--font-display);font-size:1.3rem;color:var(--text-main);">
-            {{isToday ? t('today') : ''}} · {{fmtDateLong(today)}}
-          </h2>
-          <button v-if="!isToday" class="btn btn-secondary" style="padding:.3rem .6rem;font-size:.78rem;"
-                  :disabled="today >= localDateStr()"
-                  @click="navDay(1)"><bird-icon name="chevron-right" :size="14"></bird-icon></button>
-          <a v-if="!isToday" href="today.html" class="btn btn-secondary" style="padding:.3rem .6rem;font-size:.72rem;">
-            {{t('today_label')}}
-          </a>
-          <a v-if="!isToday" href="calendar.html" class="btn btn-secondary" style="padding:.3rem .6rem;font-size:.72rem;">
-            <bird-icon name="calendar" :size="13"></bird-icon>
-          </a>
-        </div>
-        <!-- Bandeau contextuel : opérationnel, pas narratif. Sans sélection,
-             invite au workflow. Avec sélection, rappelle le contexte courant.
-             (Volontairement PAS de "44 espèces · 4 nouvelles · ..." ici — ce
-             serait un doublon des KPI cards juste en dessous.) -->
-        <div class="today-bandeau">
-          <template v-if="selected">
-            <bird-icon name="play" :size="13"></bird-icon>
-            <strong>{{spName(selected.Com_Name, selected.sci)}}</strong>
-            <span v-if="speciesTagLabel" class="today-bandeau-tag">· {{speciesTagLabel}}</span>
-            <span>· {{t('today_bandeau_n_today', { n: selected.n })}}</span>
-          </template>
-          <template v-else>
-            <bird-icon name="target" :size="13"></bird-icon>
-            {{t('today_bandeau_select')}}
-          </template>
-        </div>
-        <div style="font-size:.78rem;color:var(--text-muted);display:flex;align-items:center;gap:.4rem;margin-top:.3rem;">
-          {{t('filter_confidence')}} : <strong style="color:var(--text-main);">≥ {{Math.round(minConf*100)}} %</strong>
-          <bird-help term="display_threshold"></bird-help>
-          <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a>
-        </div>
+    <div v-if="failed" class="card" data-testid="today-failed">{{t(failed)}} <a href="today.html">{{t('today_label')}}</a></div>
+    <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <div v-else-if="!data.recorded" class="card td-off" data-testid="today-off">
+      {{t(data.date === data.today ? 'td_nothing_yet' : 'td_off')}}
+      <div v-if="data.near.before || data.near.after">
+        <button v-if="data.near.before" type="button" class="td-btn" @click="goDay(data.near.before)"><bird-icon name="chevron-left" :size="14"></bird-icon>{{t('td_near', {date: fmtDate(data.near.before)})}}</button>
+        <button v-if="data.near.after" type="button" class="td-btn" @click="goDay(data.near.after)">{{t('td_near', {date: fmtDate(data.near.after)})}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
       </div>
     </div>
 
-    <!-- ── KPIs work-oriented (Phase 1) ────────────────────────────
-         5 KPI alignés sur le workflow de validation du jour. Volontairement
-         pas de "Détections" / "Dernière heure" / "Confiance moyenne" qui
-         existaient avant — ils répétaient overview/dashboard sans servir
-         le poste de travail. -->
-    <div class="kpi-strip" role="group" :aria-label="t('species')">
-      <button type="button" class="kpi-card kpi-card--filter kpi-tone--amber"
-              :class="{'is-active': filterMode==='all'}" :aria-pressed="filterMode==='all'"
-              @click="setFilterMode('all')" :title="t('today_kpi_species_tooltip')">
-        <div class="kpi-value amber">{{kpis.sp}}</div>
-        <div class="kpi-label">{{t('species')}}</div>
-      </button>
-      <button type="button" class="kpi-card kpi-card--filter kpi-tone--danger"
-              :class="{'is-active': filterMode==='new'}" :aria-pressed="filterMode==='new'"
-              :disabled="!newSpeciesSet.size" @click="toggleFilter('new')" :title="t('today_kpi_new_tooltip')">
-        <div class="kpi-value" style="color:var(--danger);">{{kpis.newSp}}</div>
-        <div class="kpi-label">{{t('new_species')}}</div>
-      </button>
-      <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent"
-              :class="{'is-active': filterMode==='rare'}" :aria-pressed="filterMode==='rare'"
-              :disabled="!rareCount" @click="toggleFilter('rare')" :title="t('today_kpi_rare_tooltip')">
-        <div class="kpi-value" style="color:var(--accent);">{{rareCount}}</div>
-        <div class="kpi-label">{{t('today_kpi_rare')}}</div>
-      </button>
-      <button type="button" class="kpi-card kpi-card--filter kpi-tone--review"
-              :class="{'is-active': filterMode==='review'}" :aria-pressed="filterMode==='review'"
-              :disabled="!toReviewCount" @click="toggleFilter('review')" :title="toReviewTooltip">
-        <div class="kpi-value" style="color:#f59e0b;">{{toReviewCount}}</div>
-        <div class="kpi-label">{{t('today_kpi_to_review')}}</div>
-      </button>
-      <button type="button" class="kpi-card kpi-card--filter kpi-tone--blue"
-              :class="{'is-active': filterMode==='strong'}" :aria-pressed="filterMode==='strong'"
-              :disabled="!strongCount" @click="toggleFilter('strong')" :title="t('today_kpi_strong_tooltip')">
-        <div class="kpi-value blue">{{strongCount}}</div>
-        <div class="kpi-label">{{t('today_kpi_strong')}}</div>
-      </button>
-    </div>
-
-    <!-- ── Layout principal ─────────────────────────────────────── -->
-    <div class="today-layout">
-
-      <!-- Colonne gauche : liste espèces -->
-      <div>
-        <div class="card" style="padding:0;overflow:hidden;">
-          <!-- Title + sort + search row (compact) -->
-          <div class="td-list-head">
-            <div class="card-title" style="margin:0;">
-              {{t('species')}} — {{filteredSpecies.length}}<span v-if="filterMode!=='all' || searchQ" class="td-list-total"> / {{speciesList.length}}</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:.3rem;">
-              <select v-model="sortMode" class="bird-input td-sort-select" :title="t('td_sort_by')">
-                <option value="count">{{t('td_sort_count')}}</option>
-                <option value="first">{{t('td_sort_first')}}</option>
-                <option value="conf">{{t('td_sort_conf')}}</option>
-                <option value="new">{{t('td_sort_new')}}</option>
-              </select>
-              <input type="text" v-model="searchQ" class="bird-input bird-input-search td-search"
-                     :placeholder="t('search_filter_ph')">
-            </div>
-          </div>
-
-          <!-- Filter pills (Phase 2) — Toutes / Nouvelles / Rares / À revoir / Signal -->
-          <div class="td-pills">
-            <button class="td-pill" :class="{'td-pill--active': filterMode==='all'}"
-                    @click="setFilterMode('all')">{{t('td_filter_all')}}</button>
-            <button v-if="newSpeciesSet.size" class="td-pill" :class="{'td-pill--active': filterMode==='new'}"
-                    @click="setFilterMode(filterMode==='new'?'all':'new')">
-              <bird-icon name="sparkles" :size="11"></bird-icon> {{t('td_filter_new')}} <span class="td-pill-n">{{newSpeciesSet.size}}</span>
-            </button>
-            <button v-if="rareCount" class="td-pill" :class="{'td-pill--active': filterMode==='rare'}"
-                    @click="setFilterMode(filterMode==='rare'?'all':'rare')">
-              <bird-icon name="gem" :size="11"></bird-icon> {{t('td_filter_rare')}} <span class="td-pill-n">{{rareCount}}</span>
-            </button>
-            <button v-if="toReviewCount" class="td-pill" :class="{'td-pill--active': filterMode==='review'}"
-                    @click="setFilterMode(filterMode==='review'?'all':'review')">
-              <bird-icon name="alert-triangle" :size="11"></bird-icon> {{t('td_filter_review')}} <span class="td-pill-n">{{toReviewCount}}</span>
-            </button>
-            <button v-if="strongCount" class="td-pill" :class="{'td-pill--active': filterMode==='strong'}"
-                    @click="setFilterMode(filterMode==='strong'?'all':'strong')">
-              <bird-icon name="check-circle" :size="11"></bird-icon> {{t('td_filter_strong')}} <span class="td-pill-n">{{strongCount}}</span>
-            </button>
-          </div>
-
-          <div v-if="loadingList" class="spinner" style="padding:2rem;"><div></div><div></div><div></div></div>
-          <div v-else-if="!speciesList.length" class="hint-empty">
-            <div class="hint-icon"><bird-icon name="leaf" :size="16" ></bird-icon></div>
-            <div>{{t('no_data')}}</div>
-          </div>
-          <div v-else class="species-list">
-            <!-- Index row layout — hierarchy by glance (per product spec):
-                   1st glance  : species + priority badges
-                   2nd glance  : volume (count, right-aligned, prominent)
-                   3rd glance  : sci_name + time (small, gray, supporting)
-                 The count moves to row 1 to act as the main scan signal.
-                 sci_name comes back but minimal — kept for taxonomy hint
-                 without competing with the name. -->
-            <div v-for="s in filteredSpecies" :key="s.Com_Name"
-                 class="sp-item" :class="['sp-item--' + (rowBadges(s)[0] || 'plain'),
-                                          {active: selected && selected.Com_Name===s.Com_Name}]"
-                 data-testid="species-card"
-                 :data-species="s.sci"
-                 @click="selectSpecies(s)">
-              <div class="sp-thumb">
-                <bird-img v-if="s.imgUrl" :src="s.imgUrl" :alt="s.Com_Name" ></bird-img>
-                <span v-else><bird-icon name="bird" :size="14" ></bird-icon></span>
-              </div>
-              <div class="sp-info">
-                <div class="sp-row1">
-                  <span class="sp-name">{{spName(s.Com_Name, s.sci)}}</span>
-                  <span v-if="newSpeciesSet.has(s.Com_Name)" class="sp-tag sp-tag--new" :title="t('td_filter_new')"><bird-icon name="sparkles" :size="10"></bird-icon></span>
-                  <span v-if="rareTodaySet.has(s.Com_Name)" class="sp-tag sp-tag--rare" :title="t('td_filter_rare')"><bird-icon name="gem" :size="10"></bird-icon></span>
-                  <span v-if="reviewSet.has(s.Com_Name)" class="sp-tag sp-tag--review" :title="t('td_filter_review')"><bird-icon name="alert-triangle" :size="10"></bird-icon></span>
-                  <span class="sp-count" :class="s.n >= 50 ? 'sp-count--high' : s.n >= 5 ? 'sp-count--mid' : 'sp-count--low'"
-                        :title="t('td_list_count_tip', {n: s.n})">{{s.n}}×</span>
-                </div>
-                <div class="sp-row2">
-                  <span class="sp-sci">{{s.sci}}</span>
-                  <span class="sp-time" :title="t('td_list_time_tip')">{{fmtTime(s.last_time)}}</span>
-                  <button @click.stop="toggleFavorite(s.Com_Name, s.sci)"
-                          :title="isFavorite(s.Com_Name) ? t('fav_remove') : t('fav_add')"
-                          :aria-label="isFavorite(s.Com_Name) ? t('fav_remove') : t('fav_add')"
-                          data-testid="today-species-favorite"
-                          class="sp-fav" :class="{'is-empty': !isFavorite(s.Com_Name)}">{{isFavorite(s.Com_Name) ? '★' : '☆'}}</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <template v-else>
+      <div class="td-line" data-testid="today-line">
+        <b>{{t(one(data.moments) ? 'td_moment' : 'td_moments', {n: fmtN(data.moments)})}}</b>{{t('td_at_threshold', {p: fmtP(data.conf)})}}
+        <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a>
       </div>
 
-      <!-- Colonne droite : lecteur -->
-      <div>
+      <div class="kpi-strip" role="group" :aria-label="t('species')">
+        <button v-for="f in FILTERS" :key="f.id" type="button" class="kpi-card kpi-card--filter" :class="['kpi-tone--' + f.tone, {'is-active': filter === f.id}]" :aria-pressed="filter === f.id"
+                :disabled="!count(f.id)" @click="setFilter(filter === f.id ? 'all' : f.id)" :title="t('td_f_' + f.id + '_tip')" data-testid="today-filter" :data-filter="f.id">
+          <div class="kpi-value" :style="{color: 'var(--kpi-tone)'}">{{fmtN(count(f.id))}}</div>
+          <div class="kpi-label">{{t('td_f_' + f.id)}}</div>
+        </button>
+      </div>
 
-        <!-- Pas de sélection -->
-        <div v-if="!selected" class="card hint-empty">
-          <div class="hint-icon"><bird-icon name="music" :size="16" ></bird-icon></div>
-          <div style="color:var(--text-muted);">{{t('select_species_prompt')}}</div>
-          <div style="font-size:.78rem;">{{t('listen_spectro_hint')}}</div>
+      <div class="td-layout">
+        <div class="td-list">
+          <div class="td-head" style="order:0;">
+            <div class="card-title">{{t(filter === 'all' ? 'species' : 'td_f_' + filter)}} <span class="sub-title-n">{{fmtN(list.length)}}</span></div>
+            <div class="td-tools">
+              <select v-model="sort" :aria-label="t('td_sort_by')" data-testid="today-sort"><option v-for="k in SORTS" :key="k" :value="k">{{t('td_s_' + k)}}</option></select>
+              <input type="search" v-model="search" :placeholder="t('search_filter_ph')" :aria-label="t('search_filter_ph')" data-testid="today-search">
+            </div>
+          </div>
+          <div class="td-rows">
+            <button v-for="(s, i) in list" :key="s.sci" type="button" class="td-sp" :class="{active: s.sci === sel}" :style="{order: 2 * i + 1}" :aria-expanded="s.sci === sel" @click="choose(s.sci, true)"
+                    data-testid="species-card" :data-species="s.sci" :data-sci="s.sci">
+              <span class="td-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="nameOf(s)" blur-fill></bird-img></span>
+              <span>
+                <span class="td-name">{{nameOf(s)}}</span><span class="td-sci">{{s.sci}}</span>
+                <span class="td-tags"><span v-if="s.fresh" class="td-tag new">{{t('td_t_new')}}</span><span v-if="s.back" class="td-tag new">{{t('td_t_back', {date: fmtDate(s.back)})}}</span><span v-if="s.rare" class="td-tag rare">{{t('td_t_rare')}}</span><span v-if="s.review" class="td-tag review">{{t('td_t_review', {n: s.review})}}</span></span>
+              </span>
+              <span class="td-num"><bird-icon v-if="isFavorite(s.com)" name="star" :size="12"></bird-icon> {{fmtN(s.n)}}<small>{{fmtTime(s.last)}}</small></span>
+            </button>
+            <div v-if="!list.length" class="td-none" style="order:1;">{{t(search ? 'td_no_match' : 'no_data')}}</div>
+          </div>
         </div>
 
-        <!-- Panneau lecteur -->
-        <div v-else class="card player-card" style="padding:0;overflow:hidden;">
-
-          <!-- Header espèce -->
-          <div class="player-header">
-            <div class="player-photo">
-              <bird-img v-if="selected.imgUrl" :src="selected.imgUrl" :alt="selected.Com_Name" ></bird-img>
-              <span v-else><bird-icon name="bird" :size="16" ></bird-icon></span>
-            </div>
-            <div class="player-species">
-              <a class="player-name" :href="'species.html?species=' + encodeURIComponent(selected.Com_Name)"
-                 style="text-decoration:none;color:inherit;">{{spName(selected.Com_Name, selected.sci)}}</a>
-              <div class="player-sci">{{selected.sci}}</div>
-              <div class="player-meta">
-                <span class="conf-badge" :class="parseFloat(currentDet.Confidence)>=0.8?'conf-high':'conf-mid'">
-                  {{fmtConf(currentDet.Confidence)}}
-                </span>
-                <span style="font-size:.75rem;color:var(--text-muted);font-family:monospace;">
-                  {{fmtTime(currentDet.Time)}}
-                </span>
-                <weather-chip :date="currentDet.Date" :time="currentDet.Time"></weather-chip>
-                <a class="btn btn-secondary"
-                   :href="'species.html?species='+encodeURIComponent(selected.Com_Name)"
-                   style="padding:.1rem .5rem;font-size:.72rem;">
-                  Fiche →
-                </a>
-                <a class="btn btn-secondary"
-                   :href="'phenology.html?species='+encodeURIComponent(selected.Com_Name)"
-                   style="padding:.1rem .5rem;font-size:.72rem;">
-                  {{t('phenology_title') || 'Phénologie'}} →
-                </a>
-                <a class="btn btn-secondary"
-                   :href="'review.html?species='+encodeURIComponent(selected.Com_Name)+'&date='+today"
-                   style="padding:.1rem .5rem;font-size:.72rem;"
-                   :title="t('review_open_for_species_tip')">
-                  <bird-icon name="filter" :size="11" style="vertical-align:-1px;"></bird-icon> {{t('review_open_for_species')}} →
-                </a>
+        <div class="td-player" v-show="cur" ref="player" :style="{order: 2 * selIndex + 2}" data-testid="today-player" :data-sci="sel">
+          <template v-if="cur">
+            <div class="td-p-head">
+              <div class="td-ph"><bird-img :src="photoUrl(cur.sci, 320)" :alt="nameOf(cur)" blur-fill></bird-img></div>
+              <div>
+                <a class="td-p-name" :href="link('species.html')">{{nameOf(cur)}}</a><span class="td-sci">{{cur.sci}}</span>
+                <div class="td-p-line">{{summary}}</div>
+                <div class="td-tags"><span class="td-tag" :class="cur.trust" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
+                <div class="td-links"><a :href="link('species.html')">{{t('td_l_species')}}</a><a :href="link('phenology.html')">{{t('nav_phenology')}}</a></div>
               </div>
+              <button type="button" class="td-btn" @click="toggleFavorite(cur.com, cur.sci)" :aria-pressed="isFavorite(cur.com)" :title="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" :aria-label="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" data-testid="today-species-favorite"><bird-icon name="star" :size="16" :style="isFavorite(cur.com) ? 'color:var(--amber,#fbbf24);fill:currentColor' : ''"></bird-icon></button>
             </div>
-          </div>
+            <div class="td-hours" role="img" :aria-label="t('td_hours')"><i v-for="(v, h) in cur.hours" :key="h" :class="{on: v}" :style="{height: v ? 12 + 88 * v / Math.max(...cur.hours) + '%' : '2px'}" :title="h + ' h' + t('ph_season_sep') + v"></i></div>
+            <div class="td-hl"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span></div>
+          </template>
 
-          <!-- Interpretive summary (single deterministic status) -->
-          <div v-if="interpretiveSummary" class="td-summary" :class="'td-summary--' + interpretiveSummary.tone">
-            <div class="td-summary-badge">
-              <bird-icon :name="interpretiveSummary.icon" :size="14"></bird-icon>
-              {{t('td_sum_' + interpretiveSummary.key)}}
-            </div>
-            <div class="td-summary-text">{{t('td_sum_' + interpretiveSummary.key + '_text', interpretiveSummary.meta)}}</div>
-          </div>
-
-          <!-- Mini KPIs for the selected species -->
-          <div class="player-quick-stats">
-            <div class="pqs-item">
-              <span class="pqs-val">{{selected.n || 0}}×</span>
-              <span class="pqs-label">{{t('today')}}</span>
-            </div>
-            <div class="pqs-item">
-              <span class="pqs-val">{{fmtTime(selected.first_time)}}</span>
-              <span class="pqs-label">{{t('first')}}</span>
-            </div>
-            <div class="pqs-item">
-              <span class="pqs-val">{{fmtTime(selected.last_time)}}</span>
-              <span class="pqs-label">{{t('last')}}</span>
-            </div>
-            <div class="pqs-item">
-              <span class="pqs-val">{{Math.round((selected.max_conf||0)*100)}}%</span>
-              <span class="pqs-label">max</span>
-            </div>
-          </div>
-
-          <!-- Hourly sparkline — when was this species heard today? -->
-          <div v-if="selectedHourly && selectedHourly.some(v=>v>0)" class="player-sparkline">
-            <div class="spark-bars">
-              <div v-for="(v,h) in selectedHourly" :key="h" class="spark-bar-wrap" :title="h+'h: '+v+' det.'">
-                <div class="spark-bar" :style="{height: Math.max(3, v / Math.max(...selectedHourly) * 76) + 'px'}"></div>
-              </div>
-            </div>
-            <div class="spark-labels">
-              <span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span>
-            </div>
-          </div>
-
-          <!-- Spectrogramme — le canvas reste TOUJOURS dans le DOM (v-show) -->
           <div class="spectro-wrap" style="position:relative;min-height:200px;">
-
-            <!-- Zone du tracé : tout ce qui se positionne sur le spectrogramme
-                 (échelle, bande attendue, boutons, curseur) se rapporte au
-                 canevas seul, pas à l'axe du temps placé dessous. -->
+            <!-- What sits on the spectrogram (scale, expected band, buttons,
+                 cursor) refers to the canvas alone, not to the time axis. -->
             <div class="spectro-plot">
-              <!-- Canvas — toujours rendu, masqué selon l'état -->
-              <canvas ref="spectroCanvas" class="spectro-canvas" height="200"
-                      v-show="spectro.state==='ready'"
-                      @click="seekFromClick"></canvas>
-              <div v-show="spectro.state==='ready'" class="spectro-freq-labels">
-                <span class="spectro-freq-label">12 kHz</span>
-                <span class="spectro-freq-label">9</span>
-                <span class="spectro-freq-label">6</span>
-                <span class="spectro-freq-label">3</span>
-                <span class="spectro-freq-label">0</span>
+              <canvas ref="spectroCanvas" class="spectro-canvas" height="200" v-show="spectro.state==='ready'" @click="seekFromProgressBar"></canvas>
+              <div v-show="spectro.state==='ready'" class="spectro-freq-labels"><span class="spectro-freq-label">12 kHz</span><span class="spectro-freq-label">9</span><span class="spectro-freq-label">6</span><span class="spectro-freq-label">3</span><span class="spectro-freq-label">0</span></div>
+              <div v-if="band && spectro.state==='ready' && bandOn" :style="{position:'absolute', left:'0', right:'0', zIndex:2, pointerEvents:'none', top: ((1 - band.max/12)*100)+'%', bottom: ((band.min/12)*100)+'%', background:'rgba(52,211,153,.18)', borderTop:'2px dashed rgba(52,211,153,.75)', borderBottom:'2px dashed rgba(52,211,153,.75)'}">
+                <span style="position:absolute;left:2.8rem;bottom:3px;font-size:.74rem;color:#fff;background:rgba(16,64,48,.8);font-weight:600;padding:.12rem .4rem;border-radius:3px;white-space:nowrap;">{{t('freq_expected')}}{{t('ph_season_sep')}}{{band.min}}–{{band.max}} kHz</span>
               </div>
-              <!-- Frequency range overlay -->
-              <div v-if="speciesFreqRange && spectro.state==='ready' && freqOverlayOn"
-                   :style="{position:'absolute', left:'0', right:'0', zIndex:2, pointerEvents:'none',
-                            top: ((1 - speciesFreqRange.max/12)*100)+'%',
-                            bottom: ((speciesFreqRange.min/12)*100)+'%',
-                            background:'rgba(52,211,153,.18)', borderTop:'2px dashed rgba(52,211,153,.75)',
-                            borderBottom:'2px dashed rgba(52,211,153,.75)'}">
-                <span style="position:absolute;left:2.6rem;bottom:3px;font-size:.65rem;color:#fff;background:rgba(16,64,48,.8);
-                             font-weight:600;padding:.12rem .4rem;border-radius:3px;white-space:nowrap;">
-                  {{t('freq_expected')}}: {{speciesFreqRange.min}}–{{speciesFreqRange.max}} kHz
-                </span>
-              </div>
-              <!-- Overlay toggle -->
-              <button v-if="speciesFreqRange && spectro.state==='ready'"
-                      class="freq-toggle-btn"
-                      :class="{'freq-toggle-on': freqOverlayOn}"
-                      @click.stop="toggleFreqOverlay"
-                      :title="freqOverlayOn ? t('freq_hide') : t('freq_show')">
-                <bird-icon :name="freqOverlayOn ? 'eye' : 'eye-off'" :size="14"></bird-icon>
-              </button>
-              <!-- Bouton ouvrir spectro-modal -->
-              <button v-if="spectro.state==='ready'" class="spectro-expand-btn"
-                      @click.stop="openSpectroModal(currentDet)"
-                      :title="t('spectro_expand')||'Agrandir le spectrogramme'"><bird-icon name="maximize-2" :size="16" ></bird-icon></button>
-              <!-- Badge mode nettoyé -->
-              <div v-if="cleanMode && spectro.state==='ready'"
-                   style="position:absolute;top:6px;left:3rem;z-index:3;
-                          background:var(--success);color:#fff;font-size:.65rem;
-                          font-weight:700;padding:.15rem .45rem;border-radius:3px;
-                          letter-spacing:.06em;pointer-events:none;
-                          display:inline-flex;align-items:center;gap:.2rem;">
-                <bird-icon name="sparkles" :size="10"></bird-icon> CLEAN
-              </div>
-              <div v-show="spectro.state==='ready' && isPlaying" class="spectro-cursor"
-                   :style="{left: (audioProgress*100)+'%'}"></div>
+              <button v-if="band && spectro.state==='ready'" type="button" class="freq-toggle-btn" :class="{'freq-toggle-on': bandOn}" @click.stop="toggleBand" :title="t(bandOn ? 'freq_hide' : 'freq_show')" :aria-label="t(bandOn ? 'freq_hide' : 'freq_show')" data-testid="freq-toggle"><bird-icon :name="bandOn ? 'eye' : 'eye-off'" :size="14"></bird-icon></button>
+              <button v-if="spectro.state==='ready'" type="button" class="spectro-expand-btn" @click.stop="openDetail" :title="t('spectro_expand')" :aria-label="t('spectro_expand')" data-testid="spectro-expand"><bird-icon name="maximize-2" :size="16"></bird-icon></button>
+              <div v-show="spectro.state==='ready' && isPlaying" class="spectro-cursor" :style="{left: (audioProgress*100)+'%'}"></div>
             </div>
-
-            <!-- Overlay chargement -->
-            <div v-if="spectro.state==='loading'" class="spectro-placeholder"
-                 style="position:absolute;inset:0;z-index:2;">
-              <div class="spinner" style="transform:scale(.7)"><div></div><div></div><div></div></div>
-              <div>{{processingClean ? t('audio_cleaning') : t('audio_analyzing')}}</div>
-            </div>
-
-            <!-- Overlay erreur avec diagnostic + navigation -->
-            <div v-if="spectro.state==='error'" class="spectro-placeholder"
-                 style="position:absolute;inset:0;z-index:2;">
-              <div style="font-size:1.5rem;opacity:.4;"><bird-icon name="volume-x" :size="16" ></bird-icon></div>
-              <div style="font-size:.82rem;">{{spectro.msg || t('audio_unavailable')}}</div>
-              <div v-if="spectro.detail" style="font-size:.68rem;color:var(--text-faint);font-family:monospace;max-width:90%;word-break:break-all;">
-                {{spectro.detail}}
-              </div>
-              <!-- Navigation vers détection suivante avec audio -->
-              <button v-if="nextAudioIdx >= 0" class="btn btn-secondary"
-                      style="margin-top:.5rem;font-size:.75rem;"
-                      @click="loadDetection(nextAudioIdx)">
-                {{t('next_det_audio')}}
-              </button>
-            </div>
-
-            <!-- Axe temps -->
-            <div class="spectro-axes" v-show="spectro.state==='ready'">
-              <span>0 s</span>
-              <span v-if="audioDuration">{{(audioDuration/2).toFixed(1)}} s</span>
-              <span v-if="audioDuration">{{audioDuration.toFixed(1)}} s</span>
-            </div>
+            <div v-if="spectro.state==='loading'" class="spectro-placeholder" style="position:absolute;inset:0;z-index:2;"><div class="spinner" style="transform:scale(.7)"><div></div><div></div><div></div></div><div>{{t(cleaning ? 'audio_cleaning' : 'audio_analyzing')}}</div></div>
+            <div v-if="spectro.state==='error'" class="spectro-placeholder" style="position:absolute;inset:0;z-index:2;"><bird-icon name="volume-x" :size="18"></bird-icon><div>{{spectro.msg}}</div></div>
+            <div class="spectro-axes" v-show="spectro.state==='ready'"><span>0 s</span><span v-if="audioDuration">{{(audioDuration/2).toFixed(1)}} s</span><span v-if="audioDuration">{{audioDuration.toFixed(1)}} s</span></div>
           </div>
 
-          <!-- Contrôles -->
-          <div class="audio-controls">
-            <button class="play-big" :class="{playing:isPlaying}"
-                    @click="togglePlay" :disabled="!currentDet.File_Name || spectro.state==='loading'">
-              {{isPlaying ? '⏸' : '▶'}}
+          <template v-if="cur && now">
+            <div class="td-now" data-testid="today-now" :data-time="now.time" :data-status="now.status">
+              <button type="button" class="td-play" @click="togglePlay" :disabled="spectro.state !== 'ready'" :aria-label="t(isPlaying ? 'td_pause' : 'play')" data-testid="today-play"><bird-icon :name="isPlaying ? 'pause' : 'play'" :size="18"></bird-icon></button>
+              <span class="td-now-t">{{fmtTime(now.time)}}</span>
+              <span v-for="r in now.rows" :key="r.model" class="td-det">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
+              <weather-chip :date="data.date" :time="now.time"></weather-chip>
+              <span class="td-gap"></span>
+              <template v-if="!now.status || now.status === 'doubtful'">
+                <button type="button" class="td-btn ok" :disabled="busy" @click="validate('confirmed')" data-testid="today-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+                <button type="button" class="td-btn ko" :disabled="busy" @click="validate('rejected')" data-testid="today-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
+              </template>
+              <template v-else>
+                <span class="sc-done" :class="now.status" data-testid="today-done">{{t('validation_' + now.status)}}</span>
+                <button type="button" class="td-btn" :disabled="busy" @click="validate('unreviewed')" data-testid="today-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+              </template>
+            </div>
+            <div v-if="now.why.length" class="td-why" data-testid="today-why">{{t('td_why')}}{{t('ph_season_sep')}}{{now.why.map(c => t('rv_reason_' + c)).join(', ')}}</div>
+            <div v-if="saveError" class="td-why" style="color:var(--danger,#ef4444);">{{saveError}}</div>
+
+            <details class="td-more" data-testid="today-listening">
+              <summary>{{t('td_listening')}}</summary>
+              <div class="td-row"><span>{{t('spectro_gain')}}</span><button v-for="g in filterSteps.gain" :key="'g'+g" type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.gain===g}" @click="setAudio('gain',g)">{{g===0?t('td_none'):'+'+g+' dB'}}</button></div>
+              <div class="td-row"><span>{{t('spectro_highpass')}}</span><button v-for="h in filterSteps.highpass" :key="'h'+h" type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.highpass===h}" @click="setAudio('highpass',h)">{{hz(h)}}</button></div>
+              <div class="td-row"><span>{{t('spectro_lowpass')}}</span><button v-for="l in filterSteps.lowpass" :key="'l'+l" type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.lowpass===l}" @click="setAudio('lowpass',l)">{{hz(l)}}</button></div>
+              <div class="td-row"><span>{{t('audio_clean_btn')}}</span>
+                <button type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': clean}" :disabled="cleaning || (spectro.state !== 'ready')" @click="toggleClean" :title="t('spectro_clean_quick_tip')" data-testid="today-clean">{{t(cleaning ? 'audio_clean_progress' : clean ? 'audio_clean_done' : 'spectro_clean_quick')}}</button>
+                <template v-if="clean"><input type="range" min="0.2" max="1.0" step="0.05" v-model.number="strength" @change="applyClean" :aria-label="t('spectro_clean_strength')"><span>{{fmtP(strength)}}</span></template>
+              </div>
+              <div class="td-p-line" style="margin-top:.5rem;">{{t('td_keys')}}</div>
+            </details>
+
+            <div class="td-mhead"><div class="sub-title">{{t('td_moments_of_day')}}<span class="sub-title-n">{{fmtN(cur.n)}}</span></div><a :href="link('detections.html')">{{t('td_all_days')}}</a></div>
+            <button v-for="(m, i) in (allMoments ? moments : moments.slice(0, SHOWN))" :key="m.time + m.rows[0].model" type="button" class="td-m" :class="[m.status, {active: i === at}]" @click="open(i, true)" data-testid="today-moment" :data-time="m.time" :data-status="m.status">
+              <span class="td-now-t">{{fmtTime(m.time)}}</span>
+              <span v-for="r in m.rows" :key="r.model" class="td-det">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
+              <span class="td-m-why">{{m.why.map(c => t('rv_reason_' + c)).join(', ')}}</span>
+              <span><span v-if="m.status" class="sc-done" :class="m.status">{{t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="td-det">{{t('gp_no_clip')}}</span></span>
             </button>
-            <div class="audio-progress-wrap">
-              <div class="audio-progress-bar" @click="seekFromProgressBar">
-                <div class="audio-progress-fill" :style="{width:(audioProgress*100)+'%'}"></div>
-              </div>
-              <div class="audio-time">
-                {{fmtDuration(audioCurrentTime)}} / {{fmtDuration(audioDuration)}}
-              </div>
-            </div>
-            <div style="font-size:.72rem;color:var(--text-faint);text-align:right;min-width:60px;">
-              {{currentDetIdx+1}} / {{selectedDets.length}}
-            </div>
-          </div>
-          <!-- Audio filters -->
-          <div v-if="spectro.state==='ready'" class="audio-controls" style="border-top:1px solid var(--border);flex-wrap:wrap;gap:.4rem;padding:.4rem .75rem;">
-            <div style="display:flex;align-items:center;gap:.25rem;">
-              <span class="rstb-flabel" style="font-size:.68rem;">Gain</span>
-              <button v-for="g in filterSteps.gain" :key="'g'+g" class="stb-pill stb-pill-sm"
-                      :class="{'stb-pill-active': filters.gain===g}" @click="setFilter('gain',g)"
-                      style="font-size:.65rem;padding:.12rem .35rem;">{{g===0?'Off':'+'+g}}</button>
-            </div>
-            <div style="display:flex;align-items:center;gap:.25rem;">
-              <span class="rstb-flabel" style="font-size:.68rem;">HP</span>
-              <button v-for="h in filterSteps.highpass" :key="'h'+h" class="stb-pill stb-pill-sm"
-                      :class="{'stb-pill-active': filters.highpass===h}" @click="setFilter('highpass',h)"
-                      style="font-size:.65rem;padding:.12rem .35rem;">{{h===0?'Off':h>=1000?(h/1000)+'k':h}}</button>
-            </div>
-            <div style="display:flex;align-items:center;gap:.25rem;">
-              <span class="rstb-flabel" style="font-size:.68rem;">LP</span>
-              <button v-for="l in filterSteps.lowpass" :key="'l'+l" class="stb-pill stb-pill-sm"
-                      :class="{'stb-pill-active': filters.lowpass===l}" @click="setFilter('lowpass',l)"
-                      style="font-size:.65rem;padding:.12rem .35rem;">{{l===0?'Off':l>=1000?(l/1000)+'k':l}}</button>
-            </div>
-          </div>
-
-          <div style="text-align:center;font-size:.68rem;color:var(--text-faint);padding:0 .75rem .3rem;opacity:.7;">
-            {{t('kb_shortcuts_hint')}}
-          </div>
-
-          <!-- Nettoyage audio -->
-          <div v-if="spectro.state==='ready' || processingClean"
-               class="audio-controls" style="border-top:1px solid var(--border);flex-wrap:wrap;gap:.5rem;">
-            <button @click="toggleClean" :disabled="processingClean"
-                    style="white-space:nowrap;padding:.3rem .85rem;border-radius:var(--radius);
-                           font-size:.78rem;font-weight:600;border:1px solid;cursor:pointer;
-                           transition:background .15s,color .15s;"
-                    :style="cleanMode
-                      ? 'background:var(--accent);color:var(--on-accent);border-color:var(--accent);'
-                      : 'background:transparent;color:var(--text-muted);border-color:var(--border);'">
-              <span v-if="processingClean">⏳ {{t('audio_clean_progress')}}</span>
-              <span v-else-if="cleanMode"><bird-icon name="sparkles" :size="14" ></bird-icon> {{t('audio_clean_done')}}</span>
-              <span v-else><bird-icon name="sliders-horizontal" :size="14" ></bird-icon> {{t('audio_clean_btn')}}</span>
-            </button>
-            <template v-if="cleanMode && !processingClean">
-              <span style="font-size:.72rem;color:var(--text-muted);align-self:center;white-space:nowrap;">
-                Force
-              </span>
-              <input type="range" min="0.2" max="1.0" step="0.05"
-                     v-model.number="cleanStrength"
-                     @change="reapplyClean" aria-label="Clean strength"
-                     style="flex:1;min-width:80px;accent-color:var(--accent);">
-              <span style="font-size:.72rem;font-family:monospace;color:var(--accent);
-                           min-width:32px;text-align:right;align-self:center;">
-                {{Math.round(cleanStrength*100)}}%
-              </span>
-            </template>
-            <span v-if="!cleanMode" style="font-size:.7rem;color:var(--text-faint);align-self:center;">
-              filtre passe-haut + soustraction spectrale
-            </span>
-          </div>
-
-          <!-- Détections du jour pour l'espèce sélectionnée — la suite
-               logique du travail sur l'espèce. Hauteur scrollable montée
-               (180 → 500 px) pour équilibrer la longueur de la liste de
-               gauche et donner de la profondeur au workspace.
-               Garde-fou produit : la section reste strictement bornée à
-               jour courant + espèce courante. Le lien à droite redirige
-               vers detections.html pour la vraie recherche multi-jour. -->
-          <div v-if="selectedDets.length > 1"
-               style="border-top:1px solid var(--border);">
-            <div class="td-dets-head">
-              <span>{{t('today_detections_of_day')}} — {{selectedDets.length}}</span>
-              <a :href="'detections.html?species=' + encodeURIComponent(selected.Com_Name)"
-                 class="td-dets-link" :title="t('today_dets_full_title')">
-                {{t('today_dets_full_link')}} →
-              </a>
-            </div>
-            <div class="det-scroll">
-              <div v-for="(d,i) in selectedDets" :key="d.Time+d.File_Name"
-                   class="det-row" :class="{active:i===currentDetIdx}"
-                   @click="loadDetection(i)">
-                <span style="font-family:monospace;color:var(--text-muted);min-width:42px;">{{fmtTime(d.Time)}}</span>
-                <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':'conf-mid')"
-                      style="font-size:.7rem;">{{fmtConf(d.Confidence)}}</span>
-                <span v-if="!d.File_Name" style="font-size:.68rem;color:var(--text-faint);">—</span>
-              </div>
-            </div>
-          </div>
-
+            <div v-if="!allMoments && moments.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="td-btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(moments.length)})}}</button></div>
+          </template>
         </div>
       </div>
-
-    </div>
+    </template>
   </birdash-shell>
 </div>
 
-
 <script>
-// ── Vue 3 App ─────────────────────────────────────────────────────────────────
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, useFavorites,
-        birdQuery, fmtDate, fmtTime, fmtConf, freshnessLabel,
-        localDateStr, buildAudioUrl, buildSpeciesLinks, photoUrl,
-        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav,
-        showBboxForFile, attachBboxOverlay,
-        navigateTo, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
-      const Q = BIRDASH_QUERIES;
+const { useI18n, useTheme, useNav, useSpeciesNames, useFavorites, fmtDate, fmtTime, buildAudioUrl, photoUrl, shortModel,
+        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav, showBboxForFile, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
 
-// PCM brut conservé entre loadDetection et applyClean (non réactif)
-let _rawPcm = null;
-let _rawSr  = 22050;
-let _cleanBlobUrl = null; // Blob URL à révoquer lors du changement
+// One tile per question asked of the list; a second click goes back to all.
+const FILTERS = [{ id: 'all', tone: 'amber' }, { id: 'new', tone: 'danger' }, { id: 'rare', tone: 'accent' }, { id: 'review', tone: 'review' }, { id: 'unsure', tone: 'blue' }];
+const TEST = { all: () => true, new: s => s.fresh || !!s.back, rare: s => s.rare, review: s => s.review > 0, unsure: s => s.trust !== 'confirmed' };
+const SORTS = ['count', 'last', 'first', 'conf', 'name'];
+const SHOWN = 12, EVERY = 60 * 1000;
+const PHONE = window.matchMedia('(max-width: 860px)');
 
 const app = createApp({
   setup() {
-    const { lang, t, setLang, langs } = useI18n();
+    const { lang, t } = useI18n();
+    useTheme(); useNav('today');
     const { spName } = useSpeciesNames();
-    const { favorites, toggleFavorite, isFavorite } = useFavorites();
-    const { theme, themes, setTheme } = useTheme();
-    const { navItems, siteName } = useNav('today');
+    const { toggleFavorite, isFavorite } = useFavorites();
+    const nameOf = s => spName(s.com, s.sci);
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const hz = v => (v === 0 ? t('td_none') : v >= 1000 ? v / 1000 + ' kHz' : v + ' Hz');
+    const api = async path => { const r = await fetch(`${BIRD_CONFIG.apiUrl}/${path}`); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); };
 
-    const _urlDate = new URLSearchParams(window.location.search).get('date');
-    const today = _urlDate && /^\d{4}-\d{2}-\d{2}$/.test(_urlDate) ? _urlDate : localDateStr();
-    const isToday = today === localDateStr();
-    const minConf = ref(BIRD_CONFIG.defaultConfidence);
-    const searchQ = ref('');
-    const newSpeciesSet = ref(new Set());
+    // ── The day ──────────────────────────────────────────────────
+    const data = ref(null), failed = ref('');
+    const filter = ref('all'), sort = ref('count'), search = ref('');
+    const sel = ref(''), moments = ref([]), at = ref(-1), allMoments = ref(false);
+    let day = '', epoch = 0;   // day '': whatever today is at the station
 
-    const kpis     = ref({ sp:'—', newSp:'—' });
-    const freshness = ref('—');
-
-    const loadingList   = ref(true);
-    const speciesList   = ref([]);
-    const selected      = ref(null);
-    const selectedDets  = ref([]);
-    const currentDetIdx = ref(0);
-    const sortMode      = ref('count'); // count | first | conf | new
-
-    // Side-loaded sources for work KPIs (populated by loadRareToday +
-    // loadDoubtfulToday in loadKpis flow).
-    const rareTodaySet  = ref(new Set());
-    const doubtfulSciSet = ref(new Set());
-
-    // Phase 1 work-oriented KPIs — computed from species list + side queries.
-    // Locked sémantique:
-    //   Signal solide  = ≥5 détections ET avg conf > 0.85
-    //                   (mêmes seuils que la règle interp `high_confidence`)
-    //   À revoir       = doubtful explicites + heuristique
-    //                    (≥3 détections, conf max < 75 %, dédupliqué)
-    //   Rares          = même définition qu'overview (eBird checklist)
-    const strongCount = computed(() =>
-      speciesList.value.filter(s => s.n >= 5 && s.avg_conf > 0.85).length
-    );
-    const needsReviewSet = computed(() =>
-      new Set(
-        speciesList.value
-          .filter(s => s.n >= 3 && s.max_conf < 0.75)
-          .map(s => s.Com_Name)
-      )
-    );
-    // Species of today's list that are flagged doubtful by a human.
-    const doubtfulSet = computed(() =>
-      new Set(
-        speciesList.value
-          .filter(s => s.sci && doubtfulSciSet.value.has(s.sci))
-          .map(s => s.Com_Name)
-      )
-    );
-    // À revoir = union (no double count) of human doubtful + heuristic, so
-    // the KPI number always equals the length of the filtered list.
-    const reviewSet = computed(() => new Set([...doubtfulSet.value, ...needsReviewSet.value]));
-    const toReviewCount = computed(() => reviewSet.value.size);
-    const toReviewTooltip = computed(() => {
-      const d = doubtfulSet.value.size;
-      const a = needsReviewSet.value.size;
-      const auto = t('today_kpi_to_review_auto', { count: a });
-      const human = t('today_kpi_to_review_human', { count: d });
-      if (d > 0 && a > 0) return `${human} + ${auto}`;
-      if (d > 0) return human;
-      if (a > 0) return auto;
-      return t('today_kpi_to_review_empty');
+    const title = computed(() => {
+      if (!data.value) return t('nav_today');
+      const d = new Date(data.value.date + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return data.value.date === data.value.today ? t('today_label') + ' · ' + d : d.charAt(0).toUpperCase() + d.slice(1);
     });
-    const rareCount = computed(() => rareTodaySet.value.size);
-
-    // Bandeau contextuel — short label of the selected species' interpretive
-    // status (Signal solide / À revoir / Activité matinale / etc.). Derived
-    // from the existing interpretiveSummary computed (declared further down).
-    const speciesTagLabel = computed(() => {
-      const sum = interpretiveSummary?.value;
-      return sum ? t('td_sum_' + sum.key) : null;
+    const count = id => data.value.species.filter(TEST[id]).length;
+    const list = computed(() => {
+      const q = search.value.trim().toLowerCase();
+      const l = data.value.species.filter(s => TEST[filter.value](s) && (!q || nameOf(s).toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q)));
+      const by = { count: (a, b) => b.n - a.n, last: (a, b) => (a.last < b.last ? 1 : -1), first: (a, b) => (a.first < b.first ? -1 : 1), conf: (a, b) => b.conf - a.conf, name: (a, b) => nameOf(a).localeCompare(nameOf(b), lang.value) };
+      return l.sort(by[sort.value]);
     });
-    const freqOverlayOn = ref(localStorage.getItem('birdash_freq_overlay') !== '0');
-    function toggleFreqOverlay() {
-      freqOverlayOn.value = !freqOverlayOn.value;
-      localStorage.setItem('birdash_freq_overlay', freqOverlayOn.value ? '1' : '0');
-    }
-
-    // ─── Interpretive summary (single deterministic status per species) ───
-    // Belgium-ish sunrise lookup (50.8°N), ±15 min accuracy — sufficient for
-    // the ±1.5 h dawn window rule. Avoids shipping suncalc to the client.
-    const SUNRISE_BY_MONTH = {
-      1: 8.5, 2: 7.9, 3: 7.1, 4: 6.3, 5: 5.6, 6: 5.3,
-      7: 5.5, 8: 6.1, 9: 6.8, 10: 7.5, 11: 8.2, 12: 8.6,
-    };
-    function _sunriseHourFor(dateStr) {
-      const m = parseInt(dateStr.slice(5, 7), 10);
-      return SUNRISE_BY_MONTH[m] ?? 6.5;
-    }
-    function _timeToHour(t) {
-      return parseFloat(t.slice(0, 2)) + parseFloat(t.slice(3, 5)) / 60;
-    }
-
-    const interpretiveSummary = computed(() => {
-      if (!selected.value || !selectedDets.value || selectedDets.value.length === 0) return null;
-      const dets = selectedDets.value;
-      const N = dets.length;
-      const confs = dets.map(d => parseFloat(d.Confidence));
-      const maxConf = Math.max(...confs);
-      const avgConf = confs.reduce((s, c) => s + c, 0) / N;
-
-      // 1. Needs review — ≥3 detections, even the best one is weak
-      if (N >= 3 && maxConf < 0.75) {
-        return {
-          key: 'needs_review', tone: 'warn', icon: 'alert-triangle',
-          meta: { n: N, max: Math.round(maxConf * 100) },
-        };
-      }
-
-      // 2. Single weak detection — lone detection, not convincing
-      if (N === 1 && confs[0] < 0.75) {
-        return {
-          key: 'single_weak', tone: 'muted', icon: 'help-circle',
-          meta: { conf: Math.round(confs[0] * 100), time: dets[0].Time.slice(0, 5) },
-        };
-      }
-
-      // 3. Isolated burst — one hour concentrates ≥80% of detections (and ≥8 total)
-      const hourBuckets = selectedHourly.value || [];
-      const maxCount = Math.max(...hourBuckets);
-      const maxHour = hourBuckets.indexOf(maxCount);
-      if (maxCount >= 8 && maxCount / N >= 0.8) {
-        return {
-          key: 'isolated_burst', tone: 'muted', icon: 'zap',
-          meta: { count: maxCount, n: N, hour: String(maxHour).padStart(2, '0') },
-        };
-      }
-
-      // 4. Repeated high-confidence — solid signal
-      if (N >= 5 && avgConf > 0.85) {
-        return {
-          key: 'high_conf', tone: 'good', icon: 'check-circle',
-          meta: { n: N, avg: Math.round(avgConf * 100) },
-        };
-      }
-
-      // 5. Mostly dawn active — ≥70% in [sunrise-1h, sunrise+2h]
-      if (N >= 5) {
-        const sr = _sunriseHourFor(today);
-        const dawnLow = sr - 1, dawnHigh = sr + 2;
-        const inDawn = dets.filter(d => {
-          const h = _timeToHour(d.Time);
-          return h >= dawnLow && h <= dawnHigh;
-        }).length;
-        if (inDawn / N >= 0.70) {
-          const hh = Math.floor(sr), mm = Math.round((sr - hh) * 60);
-          return {
-            key: 'dawn_active', tone: 'muted', icon: 'sunrise',
-            meta: { pct: Math.round(inDawn / N * 100), sunrise: `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}` },
-          };
-        }
-      }
-
-      // 6. Present all day — span ≥ 12 h AND ≥ 4 distinct hours populated
-      if (selected.value.first_time && selected.value.last_time) {
-        const firstH = _timeToHour(selected.value.first_time);
-        const lastH = _timeToHour(selected.value.last_time);
-        const distinctHours = hourBuckets.filter(c => c > 0).length;
-        if ((lastH - firstH) >= 12 && distinctHours >= 4) {
-          return {
-            key: 'all_day', tone: 'muted', icon: 'clock',
-            meta: {
-              first: selected.value.first_time.slice(0, 5),
-              last: selected.value.last_time.slice(0, 5),
-              hours: distinctHours,
-            },
-          };
-        }
-      }
-
-      return null;
+    const cur = computed(() => (data.value && data.value.species.find(s => s.sci === sel.value)) || null);
+    const selIndex = computed(() => (data.value ? list.value.findIndex(s => s.sci === sel.value) : -1));
+    const now = computed(() => moments.value[at.value] || null);
+    const summary = computed(() => {
+      const s = cur.value, from = fmtTime(s.first), to = fmtTime(s.last);
+      const who = s.birdnet && s.perch ? t('td_by_both', { b: fmtN(s.birdnet), p: fmtN(s.perch), x: fmtN(s.birdnet + s.perch - s.n) }) : t(s.perch ? 'td_by_perch' : 'td_by_birdnet');
+      return t(one(s.n) ? 'td_moment' : 'td_moments', { n: fmtN(s.n) }) + ', ' + (from === to ? t('td_at', { t: from }) : t('td_between', { a: from, b: to })) + '. ' + who;
     });
+    const link = page => `${page}?species=${encodeURIComponent(cur.value.com)}&sci=${encodeURIComponent(cur.value.sci)}`;
 
-    // Audio
+    function address(push) {
+      const u = new URL(window.location.href), q = new URLSearchParams();
+      if (day) q.set('date', day);
+      if (filter.value !== 'all') q.set('filter', filter.value);
+      if (sel.value) q.set('sci', sel.value);
+      u.search = q.toString();
+      window.history[push ? 'pushState' : 'replaceState']({}, '', u);
+    }
+    function readAddress() {
+      const q = new URL(window.location.href).searchParams;
+      day = q.get('date') || '';
+      filter.value = TEST[q.get('filter')] ? q.get('filter') : 'all';
+      return q.get('sci') || q.get('species') || '';
+    }
 
-    // Spectrogramme
-    const spectroCanvas = ref(null);
-    const { isPlaying, audioProgress, audioCurrentTime, audioDuration, play: _playAudio, stop: stopAudio, seekFraction, seekFromEvent: seekFromProgressBar, fmtDuration, filters, setFilter } = useAudioPlayer({ filters: true });
-    function togglePlay() { _playAudio(spectro.value.url); }
-    function seekFromClick(e) { if (!spectroCanvas.value) return; seekFromProgressBar(e); }
-    const spectro       = ref({ state: 'idle' });
-
-    // Nettoyage
-    const cleanMode      = ref(false);
-    const cleanStrength  = ref(0.75);
-    const processingClean= ref(false);
-
-    const currentDet = computed(() => selectedDets.value[currentDetIdx.value] || {});
-
-    // Frequency range overlay for spectrogram
-    const speciesFreqRange = computed(() => {
-      const sci = selected.value?.sci;
-      if (!sci) return null;
-      return BIRDASH_UTILS.SPECIES_FREQ_RANGES[sci] || null;
-    });
-
-    // Single source of truth for the species-list filter, shared by the
-    // KPI cards and the (mobile) pills. Values: all | new | rare | review |
-    // strong. Mutually exclusive. Initialised from ?filter= so other pages
-    // can link straight to a filtered view, and mirrored back into the URL.
-    const _FILTERS = ['all', 'new', 'rare', 'review', 'strong'];
-    const _urlFilter = new URLSearchParams(window.location.search).get('filter');
-    const filterMode = ref(_FILTERS.includes(_urlFilter) ? _urlFilter : 'all');
-    function setFilterMode(m) {
-      filterMode.value = _FILTERS.includes(m) ? m : 'all';
+    /** Reads the day; keep: a refresh, which changes nothing under the reader. */
+    async function load({ want = '', keep = false } = {}) {
+      const my = ++epoch;
+      if (!keep) failed.value = '';
       try {
-        const u = new URL(window.location.href);
-        if (filterMode.value === 'all') u.searchParams.delete('filter');
-        else u.searchParams.set('filter', filterMode.value);
-        history.replaceState(null, '', u);
-      } catch (e) { /* non-blocking */ }
+        const d = await api('today' + (day ? '?date=' + encodeURIComponent(day) : ''));
+        if (my !== epoch) return;
+        if (day === d.today) day = '';
+        // Past midnight a page left open moves on to the new day.
+        const other = !data.value || data.value.date !== d.date;
+        const known = !other && cur.value ? cur.value.n : -1;
+        data.value = d;
+        if (BIRDASH.loadWeatherRange && other) BIRDASH.loadWeatherRange(d.date);
+        if (keep && !other) { if (cur.value && cur.value.n !== known) await readMoments(true); return; }
+        want = want || (keep ? sel.value : '');   // the new day keeps the bird, if it is there
+        close();
+        const s = (want && d.species.find(x => x.sci === want || x.com === want)) || (PHONE.matches ? null : list.value[0]);
+        if (s) choose(s.sci); else address(false);
+      } catch (e) { if (my === epoch && !keep) { if (e.status !== 400) console.error('[today]', e); failed.value = e.status === 400 ? 'td_bad_day' : 'ql_failed'; data.value = null; } }
     }
-    // Clicking the active card again returns to the full list.
-    function toggleFilter(m) { setFilterMode(filterMode.value === m ? 'all' : m); }
-    const newSpOnly = computed(() => filterMode.value === 'new');
-    function toggleNewOnly() { toggleFilter('new'); }
-
-    const filteredSpecies = computed(() => {
-      let list = speciesList.value.slice();
-      // Apply filter pills
-      if (filterMode.value === 'new')    list = list.filter(s => newSpeciesSet.value.has(s.Com_Name));
-      else if (filterMode.value === 'rare')   list = list.filter(s => rareTodaySet.value.has(s.Com_Name));
-      else if (filterMode.value === 'review') list = list.filter(s => reviewSet.value.has(s.Com_Name));
-      else if (filterMode.value === 'strong') list = list.filter(s => s.n >= 5 && s.avg_conf > 0.85);
-
-      const q = searchQ.value.toLowerCase().trim();
-      if (q) list = list.filter(s => s.Com_Name.toLowerCase().includes(q) || (s.sci||'').toLowerCase().includes(q));
-      // Sort
-      if (sortMode.value === 'count')      list.sort((a, b) => b.n - a.n);
-      else if (sortMode.value === 'first') list.sort((a, b) => (a.first_time||'99').localeCompare(b.first_time||'99'));
-      else if (sortMode.value === 'conf')  list.sort((a, b) => (b.max_conf||0) - (a.max_conf||0));
-      else if (sortMode.value === 'new')   list.sort((a, b) => (newSpeciesSet.value.has(b.Com_Name) ? 1 : 0) - (newSpeciesSet.value.has(a.Com_Name) ? 1 : 0) || b.n - a.n);
-      return list;
-    });
-
-    // Per-row badges — small, sélectifs (rare/à revoir). "Nouveau" reste
-    // l'icône ✨ existante. "Signal solide" pas badge (le visuel se voit
-    // déjà via le count + via le filter pill dédié).
-    function rowBadges(s) {
-      const tags = [];
-      if (rareTodaySet.value.has(s.Com_Name)) tags.push('rare');
-      if (reviewSet.value.has(s.Com_Name)) tags.push('review');
-      return tags;
+    function goDay(d) { day = d || ''; address(true); load(); }
+    const shift = n => { const d = new Date(data.value.date + 'T12:00:00'); d.setDate(d.getDate() + n); return BIRDASH.localDateStr(d); };
+    function setFilter(id) {
+      filter.value = id;
+      // The player shows a bird of the list, never one that left it.
+      if (!list.value.some(s => s.sci === sel.value)) { if (PHONE.matches || !list.value.length) close(); else { choose(list.value[0].sci); return; } }
+      address(false);
     }
 
-    const nextAudioIdx = computed(() => {
-      const dets = selectedDets.value;
-      for (let i = currentDetIdx.value + 1; i < dets.length; i++) {
-        if (dets[i]?.File_Name) return i;
-      }
-      for (let i = 0; i < currentDetIdx.value; i++) {
-        if (dets[i]?.File_Name) return i;
-      }
-      return -1;
-    });
-
-    // ── Chargements ─────────────────────────────────────────────────────
-    async function loadAll() {
-      loadingList.value = true;
-      await Promise.all([loadKpis(), loadSpecies()]);
+    // ── A species ────────────────────────────────────────────────
+    const player = ref(null);
+    let pick = 0;
+    function close() { pick++; stopAudio(); sel.value = ''; moments.value = []; at.value = -1; spectro.value = { state: 'idle' }; }
+    async function choose(sci, byHand) {
+      if (sci === sel.value) { if (byHand && PHONE.matches) { close(); address(false); } return; }
+      close();
+      sel.value = sci; allMoments.value = false; saveError.value = '';
+      address(false);
+      if (byHand && PHONE.matches) nextTick(() => { const el = document.querySelector('.td-sp.active'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      await readMoments(false);
     }
-
-    async function loadKpis() {
+    async function readMoments(keep) {
+      const my = pick, sci = sel.value;
       try {
-        // Total + species count still queried for sp KPI; det/lastHour/conf
-        // dropped from the top strip (overview/dashboard cover those, didn't
-        // serve the today workspace mission).
-        const [d] = await birdQuery(...Q.todayStatsExtended(today, minConf.value));
-        const nsRows = await birdQuery(...Q.newSpeciesForDate(today, minConf.value));
-        newSpeciesSet.value = new Set(nsRows.map(r => r.Com_Name));
-        kpis.value = {
-          sp:  d ? d.sp : '0',
-          newSp: nsRows.length,
-        };
-        if (d?.last_date) freshness.value = freshnessLabel(d.last_date, d.last_time, t);
-        // Rare + doubtful are loaded in parallel — independent of species list
-        loadRareToday();
-        loadDoubtfulToday();
-      } catch(e) { console.error('kpis:', e); }
+        const d = await api(`today/moments?date=${data.value.date}&sci=${encodeURIComponent(sci)}`);
+        if (my !== pick) return;
+        // Come to check: the first flagged moment, not the best one.
+        const doubt = filter.value === 'review' && d.moments.find(m => m.why.length);
+        const time = keep && now.value ? now.value.time : (doubt || { time: d.best }).time;
+        moments.value = d.moments;
+        const i = Math.max(0, d.moments.findIndex(m => m.time === time));
+        if (i >= SHOWN) allMoments.value = true;
+        if (keep) at.value = i; else open(i);
+      } catch (e) { if (my === pick) spectro.value = { state: 'error', msg: t('error') + t('ph_season_sep') + e.message }; }
     }
+    /** The clip of a moment: the surest detector whose file is still there. */
+    const clipOf = m => m.rows.filter(r => r.file).sort((a, b) => b.conf - a.conf)[0] || null;
 
-    // Rares — same definition as overview (eBird checklist, with local
-    // statistical fallback). Reuses /api/rare-today so cross-page numbers
-    // stay consistent.
-    async function loadRareToday() {
-      try {
-        const resp = await fetch(`${BIRD_CONFIG.apiUrl}/rare-today?date=${today}`);
-        const rows = await resp.json();
-        if (Array.isArray(rows)) {
-          rareTodaySet.value = new Set(rows.map(r => r.Com_Name));
-        } else {
-          rareTodaySet.value = new Set();
-        }
-      } catch(e) { rareTodaySet.value = new Set(); }
+    // ── Player ───────────────────────────────────────────────────
+    const { isPlaying, audioProgress, audioDuration, play, stop: stopAudio, seekFromEvent: seekFromProgressBar, filters, setFilter: setAudio } = useAudioPlayer({ filters: true });
+    const spectroCanvas = ref(null), spectro = ref({ state: 'idle' });
+    const clean = ref(false), strength = ref(0.75), cleaning = ref(false);
+    let pcm = null, rate = 22050, blob = null;
+    const dropBlob = () => { if (blob) URL.revokeObjectURL(blob); blob = null; };
+    const togglePlay = () => play(spectro.value.url);
+    function draw(samples) {
+      drawSpectrogramFromPcm(samples, rate, spectroCanvas.value);
+      showBboxForFile(spectroCanvas.value, clipOf(now.value).file, { duration: audioDuration.value, maxHz: 12000 });
     }
-
-    // À revoir = doubtful explicites (validations.status='doubtful' du jour)
-    // PLUS heuristique "needs review" (≥3 détections, max conf < 75 %).
-    // Le tooltip explicite la composition pour ne pas confondre jugement
-    // humain et signalement automatique.
-    async function loadDoubtfulToday() {
+    async function open(i, byHand) {
+      const my = pick, m = moments.value[i];
+      stopAudio(); dropBlob(); clean.value = false; pcm = null; at.value = i; saveError.value = '';
+      if (!m) return;
+      if (byHand && player.value) { const top = player.value.querySelector('.spectro-wrap'); if (top) top.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      const clip = clipOf(m), url = clip && buildAudioUrl(clip.file);
+      if (!url) { spectro.value = { state: 'error', msg: t('gp_no_clip') }; return; }
+      spectro.value = { state: 'loading' };
+      await nextTick();
+      const c = spectroCanvas.value;
+      if (c) c.width = c.parentElement.offsetWidth || 700;
       try {
-        const rows = await birdQuery(
-          `SELECT DISTINCT sci_name FROM vdb.validations
-           WHERE date=? AND status='doubtful'`, [today]
-        );
-        doubtfulSciSet.value = new Set((rows || []).map(r => r.sci_name).filter(Boolean));
-      } catch(e) { doubtfulSciSet.value = new Set(); }
-    }
-
-    async function loadSpecies() {
-      loadingList.value = true;
-      try {
-        const rows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as sci, COUNT(*) as n,
-                  MIN(Time) as first_time, MAX(Time) as last_time,
-                  MAX(Confidence) as max_conf, AVG(Confidence) as avg_conf
-           FROM active_detections WHERE Date=? AND Confidence>=?
-           GROUP BY Com_Name ORDER BY n DESC`, [today, minConf.value]);
-        speciesList.value = rows.map(r => ({
-          ...r,
-          imgUrl: photoUrl(r.sci || r.Com_Name, 160),
-        }));
-        if (rows.length > 0 && !selected.value) {
-          const urlSp = new URLSearchParams(window.location.search).get('species');
-          const match = urlSp ? speciesList.value.find(s => s.Com_Name === urlSp) : null;
-          selectSpecies(match || speciesList.value[0]);
-        }
-      } catch(e) { console.error('species:', e); }
-      loadingList.value = false;
-    }
-
-    const selectedHourly = ref(Array(24).fill(0));
-
-    // Load-epoch guard: increments on every selectSpecies/refreshLive cycle.
-    // Awaited tasks check the epoch before committing to selectedDets so a
-    // stale 60 s auto-refresh response can't overwrite the species the
-    // user just clicked into.
-    let _loadEpoch = 0;
-
-    async function selectSpecies(sp) {
-      if (selected.value?.Com_Name === sp.Com_Name) return;
-      const epoch = ++_loadEpoch;
-      stopAudio();
-      selected.value      = sp;
-      currentDetIdx.value = 0;
-      spectro.value       = { state: 'idle' };
-      selectedHourly.value = Array(24).fill(0);
-      try {
-        const [rows, hourlyRows] = await Promise.all([
-          birdQuery(...Q.detectionsForSpecies(today, sp.Com_Name, minConf.value)),
-          // Sparkline: hourly distribution for this species today
-          // Try pre-aggregated hourly_stats first, fallback to raw scan
-          Q.withFallback(birdQuery,
-            ['SELECT hour as h, count_07 as n FROM hourly_stats WHERE date=? AND com_name=?', [today, sp.Com_Name]],
-            ['SELECT CAST(SUBSTR(Time,1,2) AS INTEGER) as h, COUNT(*) as n FROM active_detections WHERE Date=? AND Com_Name=? AND Confidence>=? GROUP BY h', [today, sp.Com_Name, minConf.value]]
-          ).catch(() => []),
-        ]);
-        if (epoch !== _loadEpoch) return; // user switched while we awaited
-        selectedDets.value = rows;
-        const hArr = Array(24).fill(0);
-        for (const r of hourlyRows) { if (r.h >= 0 && r.h < 24) hArr[r.h] = r.n || 0; }
-        selectedHourly.value = hArr;
-        if (!sp.imgUrl && sp.sci) sp.imgUrl = photoUrl(sp.sci, 160);
-        await loadDetection(0);
-      } catch(e) { console.error('selectSpecies:', e); }
-    }
-
-    async function loadDetection(idx) {
-      stopAudio();
-      // Reset clean state
-      cleanMode.value = false;
-      if (_cleanBlobUrl) { URL.revokeObjectURL(_cleanBlobUrl); _cleanBlobUrl = null; }
-      _rawPcm = null;
-
-      currentDetIdx.value = idx;
-      const det = selectedDets.value[idx];
-
-      if (!det?.File_Name) {
-        spectro.value = { state:'error', msg: t('audio_no_file'), detail:'' };
-        return;
-      }
-      const url = buildAudioUrl(det.File_Name);
-      if (!url) {
-        spectro.value = { state:'error', msg: t('audio_bad_name'), detail: det.File_Name };
-        return;
-      }
-
-      // [spectro] URL loaded
-      spectro.value = { state:'loading' };
-
-      await nextTick(); await nextTick();
-      if (!spectroCanvas.value) {
-        spectro.value = { state:'error', msg:'Erreur interne (canvas null)', detail:'' };
-        return;
-      }
-      spectroCanvas.value.width = spectroCanvas.value.offsetWidth || 700;
-
-      try {
-        const { pcm, sr, duration } = await fetchAndDecodeAudio(url);
-        _rawPcm = pcm; _rawSr = sr;
-        audioDuration.value = duration;
-        drawSpectrogramFromPcm(pcm, sr, spectroCanvas.value);
-        showBboxForFile(spectroCanvas.value, det.File_Name, { duration, maxHz: 12000 });
-        spectro.value = { state:'ready', url, _origUrl: url };
-      } catch(e) {
-        console.error('[spectro]', e, '| url:', url);
-        // fetchAndDecodeAudio throws Error with `.status` (404 = pruned audio,
-        // 0 = network failure, other = HTTP). decode failures (no .status)
-        // mean the file came down but ffmpeg-encoded MP3 is corrupt.
-        spectro.value = {
-          state:'error',
-          msg: e.status === 404 ? t('audio_not_found') : t('audio_decode_error'),
-          detail: url.replace(BIRD_CONFIG.audioUrl, '…'),
-        };
+        const a = await fetchAndDecodeAudio(url);
+        if (my !== pick || at.value !== i) return;
+        pcm = a.pcm; rate = a.sr; audioDuration.value = a.duration;
+        draw(pcm);
+        spectro.value = { state: 'ready', url, original: url };
+      } catch (e) {
+        if (my !== pick || at.value !== i) return;
+        spectro.value = { state: 'error', msg: t(e.status === 404 ? 'audio_not_found' : 'audio_decode_error') };
       }
     }
-
-    // ── Nettoyage audio ──────────────────────────────────────────────────
-    async function toggleClean() {
-      if (!cleanMode.value) {
-        cleanMode.value = true;
-        await applyClean();
-      } else {
-        cleanMode.value = false;
-        // Restaurer spectro et audio originaux
-        if (_rawPcm && spectroCanvas.value) {
-          drawSpectrogramFromPcm(_rawPcm, _rawSr, spectroCanvas.value);
-          const det = selectedDets.value[currentDetIdx.value];
-          if (det?.File_Name) showBboxForFile(spectroCanvas.value, det.File_Name, { duration: audioDuration.value, maxHz: 12000 });
-        }
-        stopAudio();
-        if (_cleanBlobUrl) { URL.revokeObjectURL(_cleanBlobUrl); _cleanBlobUrl = null; }
-        spectro.value = { ...spectro.value, url: spectro.value._origUrl };
-      }
-    }
-
     async function applyClean() {
-      if (!_rawPcm) return;
-      processingClean.value = true;
-      spectro.value = { ...spectro.value, state: 'loading' };
-      stopAudio();
+      if (!pcm) return;
+      cleaning.value = true; stopAudio(); spectro.value = { ...spectro.value, state: 'loading' };
+      await new Promise(r => setTimeout(r, 30));   // lets the spinner show
+      const p = pcm;
       try {
-        // Cède le thread un instant pour que Vue mette à jour l'UI (spinner)
-        await new Promise(resolve => setTimeout(resolve, 30));
-        const cleaned = cleanAudioPipeline(_rawPcm, _rawSr, cleanStrength.value);
-        if (spectroCanvas.value) {
-          drawSpectrogramFromPcm(cleaned, _rawSr, spectroCanvas.value);
-          const det = selectedDets.value[currentDetIdx.value];
-          if (det?.File_Name) showBboxForFile(spectroCanvas.value, det.File_Name, { duration: audioDuration.value, maxHz: 12000 });
-        }
-        if (_cleanBlobUrl) { URL.revokeObjectURL(_cleanBlobUrl); _cleanBlobUrl = null; }
-        const blob = encodeWav(cleaned, _rawSr);
-        _cleanBlobUrl = URL.createObjectURL(blob);
-        spectro.value = { ...spectro.value, state: 'ready', url: _cleanBlobUrl };
-      } catch(e) {
-        console.error('[clean]', e);
-        cleanMode.value = false;
-        spectro.value = { ...spectro.value, state: 'ready', url: spectro.value._origUrl };
-      } finally {
-        processingClean.value = false;
-      }
+        const out = cleanAudioPipeline(p, rate, strength.value);
+        audioDuration.value = p.length / rate;
+        draw(out); dropBlob(); blob = URL.createObjectURL(encodeWav(out, rate));
+        clean.value = true; spectro.value = { ...spectro.value, state: 'ready', url: blob };
+      } catch (e) { console.error('[clean]', e); clean.value = false; spectro.value = { ...spectro.value, state: 'ready', url: spectro.value.original }; }
+      cleaning.value = false;
     }
-
-    async function reapplyClean() {
-      if (cleanMode.value) await applyClean();
+    function toggleClean() {
+      if (!clean.value) return applyClean();
+      clean.value = false; stopAudio(); audioDuration.value = pcm.length / rate; draw(pcm); dropBlob();
+      spectro.value = { ...spectro.value, url: spectro.value.original };
     }
-
-    // ── Helpers ───────────────────────────────────────────────────────────
-
-    function fmtDateLong(d) {
-      if (!d) return '';
-      const [y,mo,day] = d.split('-');
-      const months = t('months_long') || t('months_short');
-      return `${parseInt(day)} ${months[parseInt(mo)-1]} ${y}`;
-    }
-
-    // ── Keyboard shortcuts ──────────────────────────────────────────────
-    function _onKeydown(e) {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        togglePlay();
-      } else if (e.code === 'ArrowRight') {
-        e.preventDefault();
-        if (currentDetIdx.value < selectedDets.value.length - 1) loadDetection(currentDetIdx.value + 1);
-      } else if (e.code === 'ArrowLeft') {
-        e.preventDefault();
-        if (currentDetIdx.value > 0) loadDetection(currentDetIdx.value - 1);
-      }
-    }
-
-    watch(lang, () => loadKpis());
-    // Auto-refresh: re-poll KPIs + species list every 60 s so the page
-    // reflects new detections without a manual reload. Skips when the
-    // tab is hidden (battery + bandwidth saver) and when audio is playing
-    // (avoid disrupting the user's listening). Re-fetches the currently
-    // selected species' detection list and preserves the current position
-    // by matching on File_Name when possible.
-    let _refreshTimer = null;
-    async function refreshLive() {
-      if (document.hidden || isPlaying.value) return;
-      const epoch = ++_loadEpoch;
-      try {
-        await Promise.all([loadKpis(), loadSpecies()]);
-        if (epoch !== _loadEpoch) return; // user clicked a species mid-refresh
-        // Re-fetch detections for the selected species so newly-arrived
-        // entries appear at the top. Keep the user's audio position by
-        // re-anchoring currentDetIdx to the same File_Name if it still
-        // exists in the refreshed list.
-        if (selected.value) {
-          const sp = speciesList.value.find(s => s.Com_Name === selected.value.Com_Name);
-          if (sp) {
-            const currentFile = selectedDets.value[currentDetIdx.value]?.File_Name;
-            const rows = await birdQuery(...Q.detectionsForSpecies(today, sp.Com_Name, minConf.value));
-            if (epoch !== _loadEpoch) return;
-            selectedDets.value = rows;
-            if (currentFile) {
-              const idx = rows.findIndex(r => r.File_Name === currentFile);
-              if (idx >= 0) currentDetIdx.value = idx;
-            }
-          }
-        }
-      } catch (e) { /* silent — next tick will retry */ }
-    }
-    onMounted(() => {
-      document.addEventListener('keydown', _onKeydown);
-      loadAll();
-      if (BIRDASH.loadWeatherRange) BIRDASH.loadWeatherRange(today);
-      _refreshTimer = setInterval(refreshLive, 60 * 1000);
-    });
-    onUnmounted(() => {
-      document.removeEventListener('keydown', _onKeydown);
-      if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
+    const band = computed(() => (sel.value && BIRDASH_UTILS.SPECIES_FREQ_RANGES[sel.value]) || null);
+    const bandOn = ref(localStorage.getItem('birdash_freq_overlay') !== '0');
+    function toggleBand() { bandOn.value = !bandOn.value; try { localStorage.setItem('birdash_freq_overlay', bandOn.value ? '1' : '0'); } catch (e) { /* private window */ } }
+    function openDetail() {
+      const r = clipOf(now.value);
       stopAudio();
-      if (_cleanBlobUrl) { URL.revokeObjectURL(_cleanBlobUrl); _cleanBlobUrl = null; }
-    });
-
-    function openSpectroModal(det) {
       BIRDASH.openSpectroModal({
-        fileName: det.File_Name,
-        speciesName: det.Com_Name || (selected.value && selected.value.Com_Name) || '',
-        sciName: det.Sci_Name || (selected.value && selected.value.sci) || '',
-        confidence: parseFloat(det.Confidence),
-        date: det.Date,
-        time: det.Time,
+        fileName: r.file, speciesName: nameOf(cur.value), sciName: cur.value.sci, confidence: r.conf, date: data.value.date, time: r.time,
         // The detailed view starts with the listening settings of this player.
         initial: {
           filters: { gain: filters.gain || 0, highpass: filters.highpass || 0, lowpass: filters.lowpass || 0 },
-          clean: cleanMode.value ? 'quick' : 'off',
-          cleanStrength: cleanStrength.value,
+          clean: clean.value ? 'quick' : 'off', cleanStrength: strength.value,
         },
       });
     }
 
-    function navDay(dir) {
-      // Anchor at noon-local then walk by setDate so DST shifts can't move
-      // us across midnight. localDateStr keeps everything in Brussels-local
-      // space — toISOString().slice(0,10) would leak UTC at the day edge.
-      const d = new Date(today + 'T12:00:00');
-      d.setDate(d.getDate() + dir);
-      window.location.href = 'today.html?date=' + localDateStr(d);
+    // ── Listens ──────────────────────────────────────────────────
+    const busy = ref(false), saveError = ref('');
+    async function validate(status) {
+      const m = now.value, sci = sel.value;
+      busy.value = true; saveError.value = '';
+      try {
+        const times = [...new Set(m.rows.map(r => r.time))];
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: times.map(time => ({ date: data.value.date, time, sci_name: sci })), status }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+        m.status = status === 'unreviewed' ? '' : status;
+        // Counts and lists follow; a bird entirely rejected stays until the
+        // reader leaves it, so that it can still be undone.
+        const old = cur.value, d = await api('today' + (day ? '?date=' + encodeURIComponent(day) : ''));
+        if (d.date === data.value.date) { if (sel.value === sci && !d.species.some(s => s.sci === sci)) d.species.push({ ...old, n: 0, review: 0 }); data.value = d; }
+      } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+      busy.value = false;
     }
 
+    // ── Keyboard, refresh ────────────────────────────────────────
+    function onKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.spectro-modal, [role=dialog]')) return;
+      const el = document.activeElement, tag = el ? el.tagName : '';
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !now.value) return;
+      // A focused button keeps its own Space.
+      if (e.code === 'Space') { if (/^(BUTTON|A|SUMMARY)$/.test(tag)) return; e.preventDefault(); togglePlay(); }
+      else if (e.code === 'ArrowRight' && at.value < moments.value.length - 1) { e.preventDefault(); open(at.value + 1); }
+      else if (e.code === 'ArrowLeft' && at.value > 0) { e.preventDefault(); open(at.value - 1); }
+      else if (/^[cr]$/i.test(e.key) && !busy.value && (!now.value.status || now.value.status === 'doubtful')) validate(e.key.toLowerCase() === 'c' ? 'confirmed' : 'rejected');
+    }
+    const refresh = () => { if (!document.hidden && !isPlaying.value && !busy.value && data.value && !day) load({ keep: true }); };
+    const onBack = () => load({ want: readAddress() });
+    let timer = null;
+    onMounted(() => {
+      document.addEventListener('keydown', onKey);
+      document.addEventListener('visibilitychange', refresh);
+      window.addEventListener('popstate', onBack);
+      load({ want: readAddress() });
+      timer = setInterval(refresh, EVERY);
+    });
+    onUnmounted(() => {
+      document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('popstate', onBack);
+      clearInterval(timer); stopAudio(); dropBlob();
+    });
+    watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
+
     return {
-      lang, t, spName, favorites, toggleFavorite, isFavorite,
-      today, isToday, localDateStr, navDay, minConf, searchQ, newSpOnly, newSpeciesSet,
-      kpis, freshness,
-      // Phase 1 work-oriented KPIs + bandeau context
-      rareCount, toReviewCount, toReviewTooltip, strongCount, speciesTagLabel,
-      toggleNewOnly,
-      // Phase 2 filter pills + per-row badges
-      filterMode, setFilterMode, toggleFilter, rowBadges,
-      rareTodaySet, needsReviewSet, reviewSet,
-      loadingList, speciesList, filteredSpecies, sortMode,
-      freqOverlayOn, toggleFreqOverlay, filterSteps: SPECTRO_FILTER_STEPS,
-      selected, selectedDets, currentDet, currentDetIdx, nextAudioIdx, selectedHourly,
-      interpretiveSummary,
-      spectroCanvas, spectro, speciesFreqRange,
-      isPlaying, audioProgress, audioCurrentTime, audioDuration,
-      cleanMode, cleanStrength, processingClean,
-      fmtDate, fmtTime, fmtConf, fmtDuration, fmtDateLong,
-      navigateTo, loadAll, selectSpecies, loadDetection,
-      togglePlay, seekFromProgressBar, seekFromClick,
-      toggleClean, reapplyClean,
-      filters, setFilter,
-      openSpectroModal,
+      t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, selIndex, cur, now, at, moments, allMoments, summary, link, player,
+      nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
+      spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
+      clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate,
     };
   }
 });

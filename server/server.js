@@ -34,6 +34,7 @@ const _biodiversityRoutes = require('./routes/biodiversity');
 const _refinementRoutes = require('./routes/refinement');
 const _settingsRoutes = require('./routes/settings');
 const _comparisonRoutes = require('./routes/comparison');
+const _todayRoutes = require('./routes/today');
 const _trendsRoutes = require('./routes/trends');
 const _compareRoutes = require('./routes/compare');
 const _groupsRoutes = require('./routes/groups');
@@ -380,6 +381,7 @@ const server = http.createServer((req, res) => {
   if (_databaseRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_settingsRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_comparisonRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_todayRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_trendsRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_compareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_groupsRoutes.handle(req, res, pathname, _routeCtx)) return;

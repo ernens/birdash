@@ -14,10 +14,31 @@ const MAX_QUERY_ROWS = 10000;
 // Exported so detections.js can invalidate after DELETE / edit
 function clearQueryCache() { resultCache.clearAll(); }
 
+const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
+
+/** Species of a day that are rare around here (eBird) or at the station,
+ *  kept five minutes (home, Today). */
+function raresOf({ db, ebirdFreq }, date, conf) {
+  const key = 'rare-today:' + date + ':' + conf;
+  let rares = resultCache.get(key);
+  if (rares) return rares;
+  // Today's species — small result set, VIEW cost is negligible
+  const list = db.prepare(`SELECT Com_Name, Sci_Name, COUNT(*) as n
+    FROM active_detections WHERE Date = ? AND Confidence >= ? GROUP BY Com_Name`).all(date, conf);
+  // Past year at this threshold — shared with the timeline so both
+  // pages call the same species rare (server/lib/local-rarity.js).
+  const rc = rarityContext(db, date, conf);
+  rares = [];
+  for (const sp of list) {
+    const { isRare, hist, source } = checkLocalRarity(rc, ebirdFreq, sp.Com_Name, sp.Sci_Name);
+    if (isRare) rares.push({ ...sp, totalDet: hist + sp.n, source });
+  }
+  resultCache.set(key, rares, 5 * 60 * 1000);
+  return rares;
+}
+
 function handle(req, res, pathname, ctx) {
   const { requireAuth, db, dbWrite, readJsonFile, writeJsonFileAtomic, JSON_CT, validateQuery, photoCacheKey, PHOTO_CACHE_DIR, ebirdFreq, SONGS_DIR, parseBirdnetConf } = ctx;
-
-  const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
 
   // ── Route : GET /api/rare-today ──────────────────────────────────────────
   // Returns species detected today that are genuinely rare in the region
@@ -43,41 +64,7 @@ function handle(req, res, pathname, ctx) {
         const _qs = new URL(req.url, 'http://x').searchParams;
         const dateStr = _qs.get('date') || localDateStr();
         const conf = require('../lib/config').confParam(_qs.get('conf'));
-        const cacheKey = 'rare-today:' + dateStr + ':' + conf;
-        const cached = resultCache.get(cacheKey);
-        if (cached) {
-          res.writeHead(200, JSON_CT);
-          res.end(JSON.stringify(cached));
-          return;
-        }
-
-        // Today's species — small result set, VIEW cost is negligible
-        const todaySpecies = db.prepare(`
-          SELECT Com_Name, Sci_Name, COUNT(*) as n
-          FROM active_detections
-          WHERE Date = ? AND Confidence >= ?
-          GROUP BY Com_Name
-        `).all(dateStr, conf);
-
-        // Past year at this threshold — shared with the timeline so both
-        // pages call the same species rare (server/lib/local-rarity.js).
-        const rc = rarityContext(db, dateStr, conf);
-
-        const rares = [];
-        for (const sp of todaySpecies) {
-          const check = checkLocalRarity(rc, ebirdFreq, sp.Com_Name, sp.Sci_Name);
-          const hist = check.hist;
-          if (check.isRare) {
-            rares.push({
-              Com_Name: sp.Com_Name,
-              Sci_Name: sp.Sci_Name,
-              n: sp.n,
-              totalDet: hist + sp.n,
-              source: check.source,
-            });
-          }
-        }
-        resultCache.set(cacheKey, rares, 5 * 60 * 1000);
+        const rares = raresOf(ctx, dateStr, conf);
         res.writeHead(200, JSON_CT);
         res.end(JSON.stringify(rares));
       } catch (e) {
@@ -358,4 +345,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, clearQueryCache, MAX_QUERY_ROWS };
+module.exports = { handle, clearQueryCache, raresOf, MAX_QUERY_ROWS };

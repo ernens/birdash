@@ -45,6 +45,38 @@ function refreshDaysLater(days, dbWrite) {
   setImmediate(step);
 }
 
+const DETECTION_RULES_PATH = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
+
+/** Detections a rule flags and nobody has judged yet (review and Today pages). */
+async function flaggedOpen(ctx, dateFrom, dateTo = dateFrom, rules = ctx.readJsonFile(DETECTION_RULES_PATH) || {}) {
+  if (!rules.auto_flag || !rules.rules) return [];
+  // The list without validations, kept a minute (cleared by any
+  // validation through clearQueryCache).
+  let mtime = 0;
+  try { mtime = fs.statSync(DETECTION_RULES_PATH).mtimeMs; } catch {}
+  const cacheKey = `flagged:${dateFrom}:${dateTo}:${mtime}`;
+  let all = resultCache.get(cacheKey);
+  if (!all) {
+    const conf = await ctx.parseBirdnetConf();
+    const lat = parseFloat(conf.LATITUDE || conf.LAT), lon = parseFloat(conf.LONGITUDE || conf.LON);
+    all = flagDetections(ctx.db, rules, { dateFrom, dateTo, lat, lon });
+    resultCache.set(cacheKey, all, 60 * 1000);
+  }
+  const validations = new Map();
+  try {
+    for (const v of ctx.birdashDb.prepare('SELECT date, time, sci_name, status FROM validations WHERE date >= ? AND date <= ?').all(dateFrom, dateTo)) {
+      validations.set(`${v.date}|${v.time}|${v.sci_name}`, v.status);
+    }
+  } catch {}
+  const open = [];
+  for (const d of all) {
+    const v = validations.get(`${d.date}|${d.time}|${d.sci_name}`);
+    if (v === 'confirmed' || v === 'rejected') continue;
+    open.push(Object.assign({}, d, { validation: v || 'unreviewed', reasons: d.reason_codes.map(c => FLAG_LABELS[c]) }));
+  }
+  return open;
+}
+
 function handle(req, res, pathname, ctx) {
   const { requireAuth, db, dbWrite, birdashDb, taxonomyDb, readJsonFile, JSON_CT, SONGS_DIR, parseBirdnetConf } = ctx;
 
@@ -425,8 +457,6 @@ function handle(req, res, pathname, ctx) {
   // ── DETECTION RULES MODULE ──────────────────────────────────────────────
   // ══════════════════════════════════════════════════════════════════════════
 
-  const DETECTION_RULES_PATH = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
-
   // ── Route : GET /api/flagged-detections ─────────────────────────────────
   // Detections that match the flagging rules (server/lib/flagging.js), with
   // their validation. Filters: species (scientific or common name), status
@@ -459,31 +489,7 @@ function handle(req, res, pathname, ctx) {
           return;
         }
 
-        // The list without validations, kept a minute (cleared by any
-        // validation through clearQueryCache).
-        let mtime = 0;
-        try { mtime = fs.statSync(DETECTION_RULES_PATH).mtimeMs; } catch {}
-        const cacheKey = `flagged:${dateFrom}:${dateTo}:${mtime}`;
-        let all = resultCache.get(cacheKey);
-        if (!all) {
-          const conf = await parseBirdnetConf();
-          const lat = parseFloat(conf.LATITUDE || conf.LAT), lon = parseFloat(conf.LONGITUDE || conf.LON);
-          all = flagDetections(db, rules, { dateFrom, dateTo, lat, lon });
-          resultCache.set(cacheKey, all, 60 * 1000);
-        }
-
-        const validations = new Map();
-        try {
-          for (const v of birdashDb.prepare('SELECT date, time, sci_name, status FROM validations WHERE date >= ? AND date <= ?').all(dateFrom, dateTo)) {
-            validations.set(`${v.date}|${v.time}|${v.sci_name}`, v.status);
-          }
-        } catch {}
-        const open = [];
-        for (const d of all) {
-          const v = validations.get(`${d.date}|${d.time}|${d.sci_name}`);
-          if (v === 'confirmed' || v === 'rejected') continue;
-          open.push(Object.assign({}, d, { validation: v || 'unreviewed', reasons: d.reason_codes.map(c => FLAG_LABELS[c]) }));
-        }
+        const open = await flaggedOpen(ctx, dateFrom, dateTo, rules);
 
         // Species (scientific or common name, the Today page sends the
         // latter) → status → counts by rule, species, group → rule →
@@ -602,4 +608,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle };
+module.exports = { handle, flaggedOpen };
