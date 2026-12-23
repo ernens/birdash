@@ -12,6 +12,7 @@ const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const aggregates = require('../lib/aggregates');
 const { refreshRejected } = require('../lib/db');
 const { toEbird } = require('../lib/taxonomy-synonyms');
+const { familyNames } = require('../lib/family-names');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
 const { clipInUse } = require('../lib/clip-files');
@@ -225,12 +226,7 @@ function handle(req, res, pathname, ctx) {
           return;
         }
 
-        // Build a family_sci → localized family_com map if lang is provided
-        const famTr = {};
-        if (lang && lang !== 'en') {
-          const trRows = taxonomyDb.prepare('SELECT family_sci, family_com FROM family_translations WHERE locale = ?').all(lang);
-          for (const r of trRows) famTr[r.family_sci] = r.family_com;
-        }
+        const famTr = familyNames(taxonomyDb, lang);
 
         // Get all detected species
         const detected = db.prepare('SELECT DISTINCT Sci_Name, Com_Name FROM active_detections ORDER BY Sci_Name').all();

@@ -5,7 +5,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Biodiversité</title>
+  <title>BirdStation — Biodiversity</title>
   <meta property="og:title" content="BirdStation — Biodiversity">
   <meta property="og:description" content="Bird detection dashboard">
   <meta property="og:type" content="website">
@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="css/bird-pages.css">
   <script src="js/vue.global.prod.min.js"></script>
   <script src="js/chart.umd.min.js"></script>
-  <script src="js/echarts.min.js"></script>
   <script src="js/birdash-local.js" onerror=""></script>
   <script src="js/bird-config.js"></script>
   <script src="js/bird-shared.js"></script>
@@ -24,563 +23,368 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .bi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
+    .bi-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; }
+    .bi-hint { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; } .bi-warn { color: var(--warning, #f59e0b); }
+    .bi-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); } .bi-gap { flex: 1; }
+    .bi-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+    .bi-chip:hover { border-color: var(--accent); color: var(--accent); } .bi-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .bi-btn { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .8rem; padding: .36rem .75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; } .bi-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .bi-big { font-size: 1.15rem; font-weight: 600; line-height: 1.4; } .bi-sub { font-size: .84rem; color: var(--text-muted); line-height: 1.55; margin-top: .3rem; } .bi-sub b { color: var(--text-main); } .bi-sub.bi-warn { color: var(--warning, #f59e0b); }
+    /* Classes of species */
+    .regular { --c: #2f9e6e; } .frequent { --c: #5b8fd9; } .occasional { --c: #c98a1b; } .brief { --c: #8a94a0; }
+    .confirmed { --c: #2f9e6e; } .few { --c: #8a94a0; } .unheard { --c: #5b8fd9; } .doubted { --c: #c98a1b; }
+    .bi-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; }
+    .bi-tile { display: flex; flex-direction: column; font: inherit; text-align: left; border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 8px; padding: .55rem .75rem; background: transparent; color: var(--text-muted); font-size: .76rem; line-height: 1.4; cursor: pointer; }
+    .bi-tile:hover, .bi-tile.on { border-color: var(--c); } .bi-tile.on { background: color-mix(in srgb, var(--c) 12%, transparent); } .bi-tile b { font-size: 1.5rem; color: var(--text-main); font-variant-numeric: tabular-nums; } .bi-tile span { color: var(--text-main); font-size: .84rem; }
+    .bi-names { display: flex; flex-wrap: wrap; gap: .3rem .35rem; }
+    .bi-name { font-size: .78rem; line-height: 1.3; padding: .18rem .5rem; border: 1px solid var(--border); border-radius: 5px; color: var(--text-main); text-decoration: none; } .bi-name:hover { color: var(--accent); border-color: var(--accent); } .bi-name small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .bi-more { font: inherit; font-size: .78rem; border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: .18rem .3rem; }
+    .bi-chart { position: relative; height: 260px; }
+    .bi-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .74rem; color: var(--text-muted); margin-top: .5rem; align-items: center; } .bi-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+    .bi-off, .bi-cell.bi-off { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
+    .bi-notes { font-size: .78rem; color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
+    /* Calendar: one line per species, one cell per month */
+    .bi-cal { display: grid; grid-template-columns: minmax(9rem, 14rem) repeat(12, minmax(0, 1fr)) 3.6rem; gap: 2px; align-items: center; font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .bi-cal--h { color: var(--text-muted); font-size: .72rem; text-align: center; padding-bottom: .25rem; } .bi-cal--h > :first-child { text-align: left; }
+    .bi-cal + .bi-cal { margin-top: 2px; } .bi-cal > a { color: var(--text-main); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bi-cal > a:hover { color: var(--accent); }
+    .bi-cell { height: 20px; border-radius: 2px; background: var(--bg-deep); } .bi-cal > :last-child { text-align: right; color: var(--text-muted); }
+    .bi-scale { display: inline-flex; gap: 2px; margin: 0 .3rem; } .bi-legend .bi-scale i { margin: 0; }
+    /* Listens */
+    .bi-bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: var(--bg-deep); margin-bottom: .6rem; } .bi-bar i { display: block; background: var(--c); } .bi-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: .35rem; }
+    .bi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: .5rem; }
+    .bi-k { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .6rem; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; }
+    .bi-ph { width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-card2); } .bi-ph .img-wrap { width: 100%; height: 100%; } .bi-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .bi-k a { color: inherit; text-decoration: none; font-weight: 600; } .bi-k a:hover { color: var(--accent); } .bi-k small { display: block; color: var(--text-muted); line-height: 1.4; } .bi-act { display: flex; gap: .25rem; }
+    .bi-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+    .bi-ib:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } .bi-ib.ko:hover:not(:disabled) { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); } .bi-ib:disabled { opacity: .4; cursor: default; }
+    /* Turnover */
+    .bi-t { border-top: 1px solid var(--border); padding: .6rem 0; font-size: .82rem; } .bi-t:first-of-type { border-top: 0; padding-top: 0; }
+    .bi-t-h { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; margin-bottom: .35rem; } .bi-t-h b { font-size: .9rem; } .bi-t-h span { color: var(--text-muted); font-size: .78rem; } .bi-t-h .bi-warn { color: var(--warning, #f59e0b); }
+    .bi-t-l { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .3rem .6rem; align-items: start; margin-top: .25rem; } .bi-t-l > span { color: var(--text-muted); font-size: .78rem; line-height: 1.8; }
+    /* Tree */
+    .bi-o { border-top: 1px solid var(--border); } .bi-o:first-of-type { border-top: 0; } .bi-o > summary { display: grid; grid-template-columns: 1rem minmax(0, 17rem) minmax(0, 1fr) 6.5rem; gap: .7rem; align-items: center; padding: .45rem 0; cursor: pointer; font-size: .84rem; list-style: none; } .bi-o > summary::-webkit-details-marker { display: none; }
+    .bi-o > summary svg { transition: transform .15s; } .bi-o[open] > summary > :first-child { transform: rotate(90deg); } .bi-o summary small { color: var(--text-muted); font-style: italic; margin-left: .3rem; } .bi-o summary > :last-child { text-align: right; color: var(--text-muted); font-size: .78rem; }
+    .bi-track { height: 8px; border-radius: 3px; background: var(--bg-deep); overflow: hidden; } .bi-track i { display: block; height: 100%; background: var(--accent); }
+    .bi-f { padding: .1rem 0 .6rem 1.7rem; } .bi-f > div { font-size: .78rem; color: var(--text-muted); margin-bottom: .3rem; } .bi-f > div a { color: var(--text-main); }
+    .bi-fold > summary { cursor: pointer; } .bi-fold:not([open]) > summary { margin: 0; }
+    .bi-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .bi-method summary { cursor: pointer; font-weight: 600; } .bi-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    @media (max-width: 760px) {
+      .bi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .bi-cal { grid-template-columns: repeat(12, minmax(0, 1fr)) 2.8rem; } .bi-cal > :first-child { grid-column: 1 / -1; padding-top: .25rem; } .bi-cal--h > :first-child { display: none; } .bi-cal--h { font-size: .62rem; }
+      .bi-cards { grid-template-columns: minmax(0, 1fr); } .bi-t-l { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+      .bi-o > summary { grid-template-columns: 1rem minmax(0, 1fr) 6rem; } .bi-o summary .bi-track { display: none; } .bi-o summary small { display: block; margin: 0; } .bi-f { padding-left: .4rem; }
+    }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="stats" :title="t('nav_biodiversity')">
-
-    <!-- Tab switcher (linked to stats.html) -->
     <div class="gallery-tabs">
       <a href="stats.html" class="gallery-tab"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
       <a href="biodiversity.html" class="gallery-tab active"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
       <a href="comparison.html" class="gallery-tab"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
     </div>
 
-    <div class="det-layout">
-
-      <!-- ── Filter panel (sidebar) ─────────────────────────────── -->
-      <div class="filter-panel">
-        <div>
-          <span class="fp-label">{{t('period')}}</span>
-          <filter-period
-            :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-            :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-            @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
-          </filter-period>
-        </div>
-        <div>
-          <span class="fp-label">{{t('conf_min')}}</span>
-          <filter-confidence locked
-            :confidence="fc.confidence.value" :conf-editing="fc.confEditing.value" :conf-edit-val="fc.confEditVal.value"
-            @update:confidence="v => { fc.confidence.value = v; }"
-            @start-edit="fc.startEdit()" @commit-edit="fc.commitEdit()"
-            @update:conf-edit-val="v => fc.confEditVal.value = v">
-          </filter-confidence>
-        </div>
-        <button class="btn btn-secondary" style="width:100%;" @click="resetDefaults">{{t('default_btn')}}</button>
-        <button class="btn btn-secondary" style="width:100%;" @click="loadAll"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
-      </div>
-
-      <!-- ── Main content ───────────────────────────────────────── -->
-      <div>
-        <!-- Diversity KPIs : richness, Shannon, evenness, Simpson, top-1 -->
-        <div v-if="shannonH !== null" class="kpi-strip" style="margin-bottom:.75rem;">
-          <div class="kpi-card" :title="t('bio_kpi_species_tip')">
-            <button class="bio-info-btn" @click="openInfo('species')" :aria-label="t('bio_info_btn_aria')">i</button>
-            <div class="kpi-value blue">{{shannonS}}</div>
-            <div class="kpi-label">{{t('species')}}</div>
-            <div class="bio-kpi-hint">{{t('bio_hint_species')}}</div>
-          </div>
-          <div class="kpi-card" :title="t('bio_kpi_shannon_tip')">
-            <button class="bio-info-btn" @click="openInfo('shannon')" :aria-label="t('bio_info_btn_aria')">i</button>
-            <div class="kpi-value" style="color:var(--accent);">{{shannonH}}</div>
-            <div class="kpi-label">{{t('shannon_index')}}</div>
-            <div class="bio-kpi-hint">{{t('bio_hint_shannon')}}</div>
-          </div>
-          <div class="kpi-card" :title="t('bio_kpi_evenness_tip')">
-            <button class="bio-info-btn" @click="openInfo('evenness')" :aria-label="t('bio_info_btn_aria')">i</button>
-            <div class="kpi-value amber">{{shannonJ}}</div>
-            <div class="kpi-label">{{t('shannon_evenness')}}</div>
-            <div class="bio-kpi-hint">{{t('bio_hint_evenness')}}</div>
-          </div>
-          <div class="kpi-card" :title="t('bio_kpi_dominance_tip')">
-            <button class="bio-info-btn" @click="openInfo('dominance')" :aria-label="t('bio_info_btn_aria')">i</button>
-            <div class="kpi-value" style="color:#d96b4a;">{{simpsonD}}</div>
-            <div class="kpi-label">{{t('bio_dominance')}}</div>
-            <div class="bio-kpi-hint">{{t('bio_hint_dominance')}}</div>
-          </div>
-          <div class="kpi-card" :title="t('bio_kpi_top1_tip')">
-            <button class="bio-info-btn" @click="openInfo('top1')" :aria-label="t('bio_info_btn_aria')">i</button>
-            <div class="kpi-value" style="color:#9b59b6;">{{top1Pct}}%</div>
-            <div class="kpi-label">{{t('bio_top1')}}</div>
-            <div class="bio-kpi-hint">{{t('bio_hint_top1')}}</div>
-          </div>
-        </div>
-
-        <!-- KPI info modal -->
-        <div v-if="infoModalKey" class="bio-info-overlay" @click="closeInfo">
-          <div class="bio-info-modal" @click.stop>
-            <div class="bio-info-header">
-              <h3>{{infoModalData.title}}</h3>
-              <button class="bio-info-close" @click="closeInfo" aria-label="Close">✕</button>
-            </div>
-            <div class="bio-info-body">
-              <div class="bio-info-section">
-                <div class="bio-info-section-label">{{t('bio_info_section_what')}}</div>
-                <div>{{infoModalData.what}}</div>
-                <div v-if="infoModalData.formula" class="bio-info-formula">{{infoModalData.formula}}</div>
-              </div>
-              <div class="bio-info-section">
-                <div class="bio-info-section-label">{{t('bio_info_section_read')}}</div>
-                <div>{{infoModalData.read}}</div>
-              </div>
-              <div class="bio-info-section">
-                <div class="bio-info-section-label">{{t('bio_info_section_notsay')}}</div>
-                <div>{{infoModalData.notsay}}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Richesse journalière -->
-        <div class="card">
-          <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
-            {{t('richness_per_day')}}
-            <button @click="exportCsv" class="dl-btn" title="Export CSV">⬇ CSV</button>
-          </div>
-          <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasRichness"></canvas></div>
-        </div>
-
-        <!-- Matrice espèce × mois -->
-        <div class="card">
-          <div class="card-title">{{t('species_x_month')}}</div>
-          <div class="matrix-wrap">
-            <div v-if="matrixLoadingVisible" class="spinner"><div></div><div></div><div></div></div>
-            <div v-else-if="matrix.error" class="error-msg">⚠ {{matrix.error}}</div>
-            <div v-else-if="!matrix.loading" v-html="safeHtml(matrix.html)" @click="e => { const sp = e.target.closest('[data-species]'); if (sp) return navigateTo('species.html',{species:sp.dataset.species}); const o = e.target.closest('[data-order]'); if (o) navigateTo('detections.html',{order:o.dataset.order}); }"></div>
-          </div>
-        </div>
-
-        <!-- Répartition taxonomique — pie chart + side legend -->
-        <div class="card">
-          <div class="card-title">{{t('bio_taxonomy_orders')}}</div>
-          <div class="bio-tax-row">
-            <div class="bio-tax-chart" ref="elTaxOrders" style="height:420px;"></div>
-            <div v-if="taxOrdersSorted.length" class="bio-tax-legend">
-              <div v-for="o in taxOrdersSorted" :key="o.name"
-                   class="bio-tax-legend-row"
-                   @click="navigateTo('detections.html',{order:o.name})">
-                <span class="bio-tax-legend-color" :style="{background:o.color}"></span>
-                <span class="bio-tax-legend-name" :title="o.name">{{o.name}}</span>
-                <span class="bio-tax-legend-count">{{o.value}} {{t('species').toLowerCase()}}</span>
-                <span class="bio-tax-legend-pct">{{o.pct}}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Familles détectées -->
-        <div class="card">
-          <div class="card-title">{{t('bio_taxonomy_families')}} <template v-if="taxFamilies.length">({{taxFamilies.length}})</template></div>
-          <div v-if="taxFamilies.length" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 1rem;max-height:400px;overflow-y:auto;">
-            <div v-for="f in taxFamilies" :key="f.sci"
-                 style="display:flex;align-items:center;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--border);cursor:pointer;"
-                 @click="navigateTo('detections.html',{family:f.sci})">
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:.8rem;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{f.com}}</div>
-                <div style="font-size:.68rem;color:var(--text-faint);">{{f.sci}} · {{f.order}}</div>
-              </div>
-              <div style="font-size:.75rem;color:var(--accent);font-weight:600;min-width:28px;text-align:right;">{{f.count}} <span style="font-size:.65rem;color:var(--text-faint);">{{t('species').toLowerCase()}}</span></div>
-            </div>
-          </div>
-          <div v-else class="spinner"><div></div><div></div><div></div></div>
-        </div>
-
-        <!-- Weather link -->
-        <div class="card" style="text-align:center;padding:1.5rem;">
-          <a href="weather.html" class="btn btn-primary" style="font-size:.9rem;">🌦️ {{t('nav_weather')}} →</a>
-        </div>
-      </div>
-
+    <div class="bi-card bi-row" data-testid="bio-choice">
+      <span>{{t('cmp_period')}}</span>
+      <button v-for="p in PERIODS" :key="p" type="button" class="bi-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="bio-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
+      <span class="bi-gap"></span>
+      <button v-if="data && data.species.length" type="button" class="bi-btn" @click="exportCsv" data-testid="bio-csv"><bird-icon name="download" :size="14"></bird-icon>CSV</button>
     </div>
 
+    <div v-if="failed" class="bi-card" data-testid="bio-failed">{{t('ql_failed')}}</div>
+    <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <div v-else-if="!data.species.length" class="bi-card bi-hint">{{t('no_data')}}</div>
+
+    <div v-else :style="busy ? 'opacity:.5' : ''">
+      <!-- Headline -->
+      <div class="bi-card" data-testid="bio-headline">
+        <div class="bi-big">{{t(one(data.days) ? 'bd_head_one' : 'bd_head', {n: fmtN(data.species.length), d: fmtN(data.days)})}}</div>
+        <div v-if="data.diversity.effective" class="bi-sub" data-testid="bio-effective"><i18n-parts :text="t('bd_eff')" :v="fmtN(Math.round(data.diversity.effective))"></i18n-parts></div>
+        <div v-if="mixed" class="bi-sub bi-warn" data-testid="bio-mixed">{{t('bd_mixed')}}</div>
+        <div v-if="sorted" class="bi-tiles">
+          <button v-for="k in KINDS" :key="k" type="button" class="bi-tile" :class="[k, {on: kind===k}]" @click="kind = kind === k ? '' : k; allNames = false" :aria-expanded="kind === k" data-testid="bio-kind" :data-kind="k"><b>{{fmtN(of(k).length)}}</b><span>{{t('bd_k_' + k)}}</span>{{t('bd_k_' + k + '_sub')}}</button>
+        </div>
+        <div v-else class="bi-sub">{{t('bd_short', {n: data.enough})}}</div>
+        <div v-if="sorted && kind" class="bi-names" style="margin-top:.8rem;" data-testid="bio-names">
+          <a v-for="s in (allNames ? of(kind) : of(kind).slice(0, NAMES))" :key="s.sci" class="bi-name" :href="href(s)">{{spName(s.com, s.sci)}} <small>{{kind === 'brief' ? t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: s.days}) : fmtP(s.share * 100)}}</small></a>
+          <button v-if="!allNames && of(kind).length > NAMES" type="button" class="bi-more" @click="allNames = true">{{t('bd_more', {n: fmtN(of(kind).length - NAMES)})}}</button>
+        </div>
+      </div>
+
+      <!-- Month by month -->
+      <div v-if="measured.length > 2" class="bi-card" data-testid="bio-months">
+        <div class="bi-title">{{t('bd_months')}}</div>
+        <div class="bi-row" style="margin-bottom:.5rem;"><button v-for="m in ['effective', 'perDay']" :key="m" type="button" class="bi-chip" :class="{on: metric===m}" @click="metric = m" data-testid="bio-metric" :data-metric="m">{{t('bd_m_' + m)}}</button></div>
+        <div class="bi-hint">{{t('bd_m_' + metric + '_hint')}}</div>
+        <div class="bi-chart"><canvas ref="canvas" role="img" :aria-label="t('bd_months')"></canvas></div>
+        <div class="bi-legend"><span v-if="bands.some(b => b.kind === 'perch')"><i style="background:rgba(74,126,181,.35)"></i>{{t('st_band_perch')}}</span><span v-if="bands.some(b => b.kind === 'off')"><i style="background:rgba(150,150,150,.4)"></i>{{t('bd_band_off')}}</span><span v-if="metric === 'effective' && data.months.some(m => m.birdnetLow)">{{t('bd_low')}}</span></div>
+        <div class="bi-notes"><div v-for="c in data.changes" :key="c.date">{{t('st_note_change', {date: fmtDate(c.date), from: kindName(c.from), to: kindName(c.to)})}}</div>
+          <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div></div>
+      </div>
+
+      <!-- Calendar -->
+      <div v-if="sorted" class="bi-card" data-testid="bio-calendar">
+        <div class="bi-title">{{t('bd_cal')}}</div>
+        <div class="bi-row" style="margin-bottom:.5rem;"><span>{{t('bd_sort')}}</span><button v-for="k in SORTS" :key="k" type="button" class="bi-chip" :class="{on: sort===k}" @click="sort = k; allCal = false" data-testid="bio-sort" :data-sort="k">{{t('bd_sort_' + k)}}</button></div>
+        <div class="bi-hint">{{t('bd_cal_hint')}}</div>
+        <div class="bi-cal bi-cal--h"><span></span><span v-for="(m, i) in monthNames" :key="i" :title="recTip(i)">{{m}}</span><span>{{t('bd_col_days')}}</span></div>
+        <div v-for="s in calendar" :key="s.sci" class="bi-cal" data-testid="bio-cal-row" :data-sci="s.sci"><a :href="href(s)" :title="s.sci">{{spName(s.com, s.sci)}}</a><span v-for="(n, i) in s.md" :key="i" class="bi-cell" :class="{'bi-off': data.recorded[i] < data.enough}" :style="cell(s, i)" :title="cellTip(s, i)"></span><span>{{fmtP(s.share * 100)}}</span></div>
+        <button v-if="!allCal && data.species.length > ROWS" type="button" class="bi-btn" style="margin-top:.7rem;" @click="allCal = true" data-testid="bio-cal-more">{{t('ql_sp_more', {n: fmtN(data.species.length)})}}</button>
+        <div class="bi-legend"><span>{{t('bd_leg_never')}} <span class="bi-scale"><i v-for="v in [0, .25, .5, .75, 1]" :key="v" :style="{background: shade(v)}"></i></span> {{t('bd_leg_best')}}</span><span v-if="data.recorded.some(n => n < data.enough)"><i class="bi-off"></i>{{t('bd_leg_off')}}</span></div>
+      </div>
+
+      <!-- How sure the list is -->
+      <div class="bi-card" data-testid="bio-trust">
+        <div class="bi-title">{{t('bd_trust')}}</div>
+        <div class="bi-hint">{{t('bd_trust_hint')}}</div>
+        <div class="bi-bar"><i v-for="k in TRUST" :key="k" :class="k" :style="{width: by(k).length / data.species.length * 100 + '%'}"></i></div>
+        <div class="bi-row" style="margin-bottom:.6rem;"><button v-for="k in TRUST" :key="k" type="button" class="bi-chip" :class="[k, {on: trust===k}]" @click="trust = k; allCards = false" data-testid="bio-trust-kind" :data-trust="k"><i class="bi-dot"></i>{{t('bd_t_' + k)}} ({{fmtN(by(k).length)}})</button></div>
+        <div class="bi-cards">
+          <div v-for="s in cards" :key="s.sci" class="bi-k" data-testid="bio-card" :data-sci="s.sci">
+            <div class="bi-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
+            <div><a :href="href(s)">{{spName(s.com, s.sci)}}</a><small>{{t(one(s.days) ? 'bd_heard_one' : 'bd_heard', {n: fmtN(s.days)})}}<template v-if="s.checks.confirmed || s.checks.rejected"><br>{{t('ql_sp_checks', {c: fmtN(s.checks.confirmed), r: fmtN(s.checks.rejected)})}}</template><template v-if="s.none"><br>{{t('gp_no_clip')}}</template></small></div>
+            <div class="bi-act">
+              <button v-if="!s.none" type="button" class="bi-ib" :disabled="s.busy" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="bio-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+              <template v-if="s.clip && !s.clip.status">
+                <button type="button" class="bi-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="bio-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+                <button type="button" class="bi-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="bio-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+              </template>
+              <button v-if="s.done" type="button" class="bi-ib" :disabled="s.busy" :title="t('ll_undo') + ' (' + t('validation_' + s.done.status) + ')'" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="bio-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+            </div>
+          </div>
+        </div>
+        <button v-if="!allCards && by(trust).length > CARDS" type="button" class="bi-btn" style="margin-top:.7rem;" @click="allCards = true" data-testid="bio-cards-more">{{t('ql_sp_more', {n: fmtN(by(trust).length)})}}</button>
+        <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+      </div>
+
+      <!-- Turnover -->
+      <div v-if="data.turnover.length" class="bi-card" data-testid="bio-turnover">
+        <div class="bi-title">{{t('bd_turn')}}</div>
+        <div class="bi-hint">{{t('bd_turn_hint')}}</div>
+        <div v-for="x in (allTurn ? data.turnover : data.turnover.slice(0, TURNS))" :key="x.m" class="bi-t" data-testid="bio-turn" :data-month="x.m">
+          <div class="bi-t-h"><b>{{t('bd_turn_from', {a: monthYear(x.prev), b: monthYear(x.m)})}}</b><span v-if="x.same">{{t('bd_turn_same', {n: fmtN(x.both), p: fmtP(x.similar)})}}</span><span v-if="x.same && x.settings" class="bi-warn" data-testid="bio-turn-settings">{{t('bd_turn_settings', {date: fmtDate(x.settings)})}}</span><span v-if="!x.same" class="bi-warn">{{t('bd_turn_det')}}</span></div>
+          <template v-if="x.same">
+            <div v-for="g in ['gained', 'lost']" :key="g" class="bi-t-l"><span>{{t(one(x[g].length) ? 'bd_' + g + '_one' : 'bd_' + g, {n: fmtN(x[g].length)})}}</span><div class="bi-names"><a v-for="s in x[g].slice(0, open === x.m + g ? 999 : TURN_NAMES)" :key="s.sci" class="bi-name" :href="href(s)">{{spName(s.com, s.sci)}} <small>{{t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: s.days})}}</small></a><button v-if="open !== x.m + g && x[g].length > TURN_NAMES" type="button" class="bi-more" @click="open = x.m + g">{{t('bd_more', {n: fmtN(x[g].length - TURN_NAMES)})}}</button></div></div>
+          </template>
+        </div>
+        <button v-if="!allTurn && data.turnover.length > TURNS" type="button" class="bi-btn" @click="allTurn = true" data-testid="bio-turn-more">{{t('bd_turn_more', {n: fmtN(data.turnover.length)})}}</button>
+      </div>
+
+      <!-- Orders, families, species -->
+      <details class="bi-card bi-fold" :open="!PHONE" data-testid="bio-tree">
+        <summary class="bi-title">{{t('bd_tree')}}</summary>
+        <div class="bi-hint">{{t('bd_tree_hint', {o: fmtN(data.tree.length), f: fmtN(families)})}}</div>
+        <details v-for="o in data.tree" :key="o.key" class="bi-o" data-testid="bio-order" :data-order="o.key">
+          <summary><bird-icon name="chevron-right" :size="14"></bird-icon><span>{{orderName(o.key)}}<small v-if="o.key && orderName(o.key) !== o.key">{{o.key}}</small></span><span class="bi-track"><i :style="{width: o.species / data.species.length * 100 + '%'}"></i></span><span>{{t(one(o.species) ? 'gp_heard_all_one' : 'bd_n_species', {n: fmtN(o.species)})}}</span></summary>
+          <div v-for="f in o.families" :key="f.key" class="bi-f">
+            <div><a v-if="f.key" :href="'analyses.html?by=family&key=' + encodeURIComponent(f.key)">{{f.name}}</a> <template v-if="f.key && f.name !== f.key">({{f.key}})</template></div>
+            <div class="bi-names"><a v-for="s in f.species" :key="s" class="bi-name" :href="href(at(s))">{{spName(at(s).com, s)}} <small>{{fmtP(at(s).share * 100)}}</small></a></div>
+          </div>
+        </details>
+      </details>
+
+      <details class="bi-card bi-method">
+        <summary>{{t('cmp_methodology')}}</summary>
+        <ul><li>{{t('bd_me_hours')}}</li><li>{{t('bd_me_hill', {h: dec(data.diversity.shannon), j: dec(data.diversity.evenness), d: dec(data.diversity.simpson)})}}</li><li>{{t('bd_me_classes')}}</li><li>{{t('bd_me_perch')}}</li><li>{{t('bd_me_limits')}}</li></ul>
+      </details>
+    </div>
   </birdash-shell>
 </div>
 
 <script>
-const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence, useDelayedLoading,
-        birdQuery, escHtml, safeHtml, chartDefaults, daysAgo, localDateStr, navigateTo } = BIRDASH;
-      const Q = BIRDASH_QUERIES;
+const { createApp, ref, computed, watch, onMounted, nextTick, h } = Vue;
+const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, photoUrl, fmtDate, daysAgo } = BIRDASH;
+
+const PERIODS = ['30d', '90d', '1y', 'all'];
+const BACK = { '30d': 29, '90d': 89, '1y': 364 };
+const KINDS = ['regular', 'frequent', 'occasional', 'brief'];
+const TRUST = ['confirmed', 'doubted', 'few', 'unheard'];
+const SORTS = ['share', 'month', 'name'];
+const PHONE = window.matchMedia('(max-width: 760px)').matches;
+const ROWS = PHONE ? 8 : 25, CARDS = PHONE ? 3 : 12, NAMES = PHONE ? 10 : 60, TURNS = PHONE ? 1 : 3, TURN_NAMES = PHONE ? 8 : 16;
+
+/** A sentence with its figure in bold: the text carries § where it goes. */
+const I18nParts = { props: { text: String, v: String }, render() { const [a, b] = this.text.split('§'); return [a, h('b', this.v), b || '']; } };
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
-    useTheme();
-    useNav('biodiversity');
-    const { mountChart: mountRichness } = useChart();
-    const { mountChart: mountTaxChart } = useChart();
-    let _echartsOrders = null;
+    useTheme(); useNav('stats');
     const { spName } = useSpeciesNames();
+    const { mountChart } = useChart();
+    const canvas = ref(null), data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
+    const period = ref('1y'), kind = ref('regular'), metric = ref('effective'), sort = ref('share'), trust = ref('unheard'), open = ref('');
+    const allNames = ref(false), allCal = ref(false), allCards = ref(false), allTurn = ref(false);
 
-    const canvasRichness = ref(null);
-    const elTaxOrders = ref(null);
-    const taxFamilies = ref([]);
-    const taxOrdersSorted = ref([]);
+    const NB = '\u00a0';
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + (lang.value === 'en' ? '%' : NB + '%');
+    const dec = n => (n === null ? '–' : Number(n).toLocaleString(lang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const href = s => 'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci);
 
-    // Palette partagée donut + légende (orders only — donut & legend stay in sync).
-    const TAX_PALETTE = ['#5a9e3a','#c8a84b','#4a90d9','#d96b4a','#9b59b6','#1abc9c','#e67e22','#e74c3c',
-                          '#3498db','#2ecc71','#f39c12','#8e44ad','#16a085','#d35400','#c0392b','#2980b9','#27ae60'];
-    // One colour per order, by number of species: the same in the donut,
-    // its legend and the species × month table.
-    function orderColors(tax) {
-      const m = new Map();
-      Object.entries((tax && tax.orders) || {}).sort((a, b) => b[1] - a[1])
-        .forEach(([name], i) => m.set(name, TAX_PALETTE[i % TAX_PALETTE.length]));
-      return m;
-    }
-    // ── Filtres (composables partagés) ────────────────────────────
-    const fp = useFilterPeriod({
-      default: '1d',
-      buttons: ['1d','7d','30d','90d','6m','1y','all'],
-      onChange: () => loadAll()
-    });
-    const fc = useFilterConfidence({ onChange: () => loadAll() });
-
-
-
-    function resetDefaults() {
-      fc.confidence.value = BIRD_CONFIG.defaultConfidence;
-      fp.setPeriod('1d');
-    }
-
-    const richnessData = ref(null);
-    const matrix   = ref({ loading:true, error:null, html:'' });
-    // 300 ms delay before showing the bouncing-balls spinner so cache
-    // hits (now sub-1 ms via monthly_stats) don't trigger a flicker.
-    const { visible: matrixLoadingVisible } = useDelayedLoading(computed(() => matrix.value.loading));
-
-    // Diversity KPIs : richness (S), Shannon (H'), evenness (J'),
-    // Simpson dominance (D = Σpi²), top-1 species share (%).
-    const shannonH = ref(null);
-    const shannonJ = ref(null);
-    const shannonS = ref(null);
-    const simpsonD = ref(null);
-    const top1Pct  = ref(null);
-
-    async function loadDiversity(epoch) {
+    // ── Loading ──────────────────────────────────────────────
+    let epoch = 0;
+    async function load() {
+      const my = ++epoch;
+      busy.value = true; failed.value = false; saveError.value = '';
+      const u = new URL(window.location.href);
+      u.search = ''; u.searchParams.set('range', period.value);
+      window.history.replaceState({}, '', u);
       try {
-        const from = fp.dateFrom.value || '2000-01-01';
-        const rows = await birdQuery(
-          `SELECT Com_Name, COUNT(*) as n FROM active_detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC`,
-          [from, fp.dateTo.value || localDateStr(), fc.confidence.value]);
-        if (epoch !== _loadEpoch) return;
-        if (!rows.length) {
-          shannonH.value = null; shannonJ.value = null; shannonS.value = null;
-          simpsonD.value = null; top1Pct.value = null;
-          return;
-        }
-        const total = rows.reduce((s, r) => s + r.n, 0);
-        const S = rows.length;
-        let H = 0, D = 0;
-        for (const r of rows) {
-          const pi = r.n / total;
-          if (pi > 0) H -= pi * Math.log(pi);
-          D += pi * pi;
-        }
-        const J = S > 1 ? H / Math.log(S) : 1;
-        shannonH.value = H.toFixed(3);
-        shannonJ.value = J.toFixed(3);
-        shannonS.value = S;
-        simpsonD.value = D.toFixed(3);
-        top1Pct.value  = Math.round(rows[0].n / total * 100);
-      } catch(e) { console.error('[diversity]', e); }
+        const qs = new URLSearchParams({ lang: lang.value });
+        if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/biodiversity?${qs}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (my !== epoch) return;
+        data.value = j;
+        for (const x of [allNames, allCal, allCards, allTurn]) x.value = false;
+        open.value = '';
+        await nextTick(); draw();
+      } catch (e) {
+        if (my === epoch) { console.error('[biodiversity]', e); failed.value = true; }
+      } finally { if (my === epoch) busy.value = false; }
     }
+    function setPeriod(p) { period.value = p; load(); }
 
-    // fp/fc onChange + watch(lang) all trigger loadAll. Three parallel
-    // queries each — epoch keeps the latest winner.
-    let _loadEpoch = 0;
-    async function loadAll() {
-      const epoch = ++_loadEpoch;
-      await Promise.all([loadRichnessData(epoch), loadMatrix(epoch), loadDiversity(epoch)]);
-    }
+    // ── Classes ──────────────────────────────────────────────
+    const index = computed(() => new Map(data.value.species.map(s => [s.sci, s])));
+    const at = sci => index.value.get(sci);
+    const sorted = computed(() => data.value.days >= data.value.enough);
+    const of = k => data.value.species.filter(s => s.kind === k);
+    const by = k => data.value.species.filter(s => s.trust === k);
+    const mixed = computed(() => data.value.changes.length > 0);
 
-    // ── KPI info modal (Phase 1.5) ───────────────────────────────────────
-    const infoModalKey = ref(null);
-    function openInfo(key) { infoModalKey.value = key; }
-    function closeInfo()   { infoModalKey.value = null; }
-
-    const KPI_INFO = computed(() => ({
-      species: {
-        title:   t('species'),
-        what:    t('bio_info_species_what'),
-        formula: 'S = nb d’espèces distinctes',
-        read:    t('bio_info_species_read'),
-        notsay:  t('bio_info_species_notsay'),
-      },
-      shannon: {
-        title:   t('shannon_index'),
-        what:    t('bio_info_shannon_what'),
-        formula: 'H′ = −Σ(pᵢ · ln pᵢ)',
-        read:    t('bio_info_shannon_read'),
-        notsay:  t('bio_info_shannon_notsay'),
-      },
-      evenness: {
-        title:   t('shannon_evenness'),
-        what:    t('bio_info_evenness_what'),
-        formula: 'J′ = H′ / ln(S)',
-        read:    t('bio_info_evenness_read'),
-        notsay:  t('bio_info_evenness_notsay'),
-      },
-      dominance: {
-        title:   t('bio_dominance'),
-        what:    t('bio_info_dominance_what'),
-        formula: 'D = Σ(pᵢ²)',
-        read:    t('bio_info_dominance_read'),
-        notsay:  t('bio_info_dominance_notsay'),
-      },
-      top1: {
-        title:   t('bio_top1'),
-        what:    t('bio_info_top1_what'),
-        formula: 'n₁ / total × 100',
-        read:    t('bio_info_top1_read'),
-        notsay:  t('bio_info_top1_notsay'),
-      },
-    }));
-    const infoModalData = computed(() => infoModalKey.value ? KPI_INFO.value[infoModalKey.value] : null);
-
-    async function loadRichnessData(epoch) {
-      try {
-        const from = fp.dateFrom.value || '2000-01-01';
-        const to = fp.dateTo.value || localDateStr();
-        const ats = Q.adaptiveTimeSeries(from, to, fc.confidence.value);
-        let rows = await birdQuery(ats.sql, ats.params);
-        if (epoch !== _loadEpoch) return;
-        if (ats.resolution === 'weekly' && ats.days > 90) rows = Q.aggregateWeekly(rows);
-        // Fill gaps so the chart shows all buckets in the range (empty days = 0)
-        if (ats.resolution === 'daily') {
-          const map = {}; rows.forEach(r => { map[r.bucket] = r; });
-          const filled = [];
-          for (let d = new Date(from + 'T12:00:00'); d <= new Date(to + 'T12:00:00'); d.setDate(d.getDate() + 1)) {
-            const key = d.toISOString().slice(0, 10);
-            filled.push(map[key] || { bucket: key, det: 0, sp: 0 });
-          }
-          rows = filled;
-        } else if (ats.resolution === 'hourly') {
-          const map = {}; rows.forEach(r => { map[r.bucket] = r; });
-          rows = Array.from({ length: 24 }, (_, h) => map[h] || { bucket: h, det: 0, sp: 0 });
-        } else if (ats.resolution === 'monthly') {
-          const map = {}; rows.forEach(r => { map[r.bucket] = r; });
-          const filled = [];
-          const [fy, fm] = from.split('-').map(Number);
-          const [ty, tm] = to.split('-').map(Number);
-          for (let y = fy, m = fm; y < ty || (y === ty && m <= tm); m++) {
-            if (m > 12) { m = 1; y++; }
-            const key = y + '-' + String(m).padStart(2, '0');
-            filled.push(map[key] || { bucket: key, det: 0, sp: 0 });
-          }
-          rows = filled;
-        }
-        richnessData.value = { rows, labelFn: ats.labelFn, resolution: ats.resolution };
-      } catch(e) { console.error(e); }
-    }
-
-    async function loadMatrix(epoch) {
-      matrix.value.loading = true;
-      try {
-        const topRows = await birdQuery(...Q.topSpeciesAllTime(20, fc.confidence.value));
-        if (epoch !== _loadEpoch) return;
-        const topSp = topRows.map(r=>r.Com_Name);
-        const sciMap = {}; topRows.forEach(r=>{sciMap[r.Com_Name]=r.Sci_Name;});
-        if (!topSp.length) { matrix.value={loading:false,error:null,html:`<div class="hint-empty"><div>${t('no_data')}</div></div>`}; return; }
-        // Pre-aggregated monthly_stats has count_07 per (year_month, sci_name).
-        // The CAST(SUBSTR(Date,6,2)…) pattern on detections defeated idx_date_*
-        // and scanned 436 k rows — measured 449 ms cold. Same answer from the
-        // 2 373-row monthly_stats table runs in 1 ms (~449×). count_07 is the
-        // standard 0.7 threshold; non-default confidence falls back to the
-        // detections scan so the matrix still respects the filter.
-        let rows;
-        if (Math.abs(fc.confidence.value - 0.7) < 0.001) {
-          rows = await birdQuery(
-            `SELECT com_name as Com_Name, CAST(SUBSTR(year_month,6,2) AS INTEGER) as m, SUM(count_07) as n
-             FROM monthly_stats
-             WHERE com_name IN (${topSp.map(()=>'?').join(',')})
-             GROUP BY com_name, m
-             HAVING n > 0`,
-            topSp);
-        } else {
-          rows = await birdQuery(
-            `SELECT Com_Name, CAST(SUBSTR(Date,6,2) AS INTEGER) as m, COUNT(*) as n FROM active_detections WHERE Com_Name IN (${topSp.map(()=>'?').join(',')}) AND Confidence>=? GROUP BY Com_Name,m`,
-            [...topSp, fc.confidence.value]);
-        }
-        if (epoch !== _loadEpoch) return;
-        // Order of each species, in the colours of the donut below.
-        let tax = null;
-        try { tax = await BIRDASH_UTILS.loadTaxonomy(lang.value); } catch { /* table without orders */ }
-        if (epoch !== _loadEpoch) return;
-        const colors = orderColors(tax);
-        const taxOf = {};
-        ((tax && tax.species) || []).forEach(s => { taxOf[s.sciName] = s; });
-        const data = {};
-        topSp.forEach(sp=>{data[sp]=Array(12).fill(0);});
-        rows.forEach(r=>{if(data[r.Com_Name]) data[r.Com_Name][r.m-1]=r.n;});
-        let maxVal=0;
-        Object.values(data).forEach(arr=>arr.forEach(v=>{if(v>maxVal) maxVal=v;}));
-        const cs = v => { if(!v) return 'background:var(--bg-card2);color:var(--text-faint);'; const p=v/maxVal; const a=.15+p*.65; return `background:rgba(90,158,58,${a.toFixed(2)});color:${p>.4?'#fff':'var(--text-main)'};font-weight:${p>.3?'500':'400'};`; };
-        const months = t('months_short');
-        let html = `<table class="matrix-table"><thead><tr><th class="sp-col">${t('species_name')}</th><th class="ord-col">${t('bio_order')}</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>${t('bio_total')}</th></tr></thead><tbody>`;
-        topSp.forEach(sp => {
-          const arr=data[sp], tot=arr.reduce((a,b)=>a+b,0);
-          const tx = taxOf[sciMap[sp]] || {}, col = tx.order && colors.get(tx.order);
-          const tint = col ? `background:color-mix(in srgb, ${col} 16%, transparent);` : '';
-          html+=`<tr><td class="sp-name" data-species="${escHtml(sp)}" style="cursor:pointer;${tint}${col ? `box-shadow:inset 3px 0 0 ${col};` : ''}">${escHtml(spName(sp, sciMap[sp]))}</td>`;
-          html+= tx.order
-            ? `<td class="ord-name" data-order="${escHtml(tx.order)}" title="${escHtml([tx.familyCom, tx.familySci].filter(Boolean).join(' · '))}" style="${tint}">${escHtml(tx.order)}</td>`
-            : `<td class="ord-name ord-none">–</td>`;
-          html+=arr.map(v=>`<td style="${cs(v)}">${v>0?v.toLocaleString():''}</td>`).join('');
-          html+=`<td style="color:var(--accent);font-weight:500;">${tot.toLocaleString()}</td></tr>`;
-        });
-        html+='</tbody></table>';
-        matrix.value = { loading:false, error:null, html };
-      } catch(e) { matrix.value = { loading:false, error:e.message, html:'' }; }
-    }
-
-    watch([richnessData, lang], async () => {
-      await nextTick();
-      const td = richnessData.value;
-      if (!td || !td.rows || !td.rows.length || !canvasRichness.value) return;
-      const rows = td.rows, lFn = td.labelFn, n = rows.length;
-      const labels = rows.map(r => lFn(r, t));
-      const spData = rows.map(r => r.sp);
-      const detData = rows.map(r => r.det);
-      const base = chartDefaults();
-      const useLine = n > 30;
-      const spDataset = useLine
-        ? {label:t('species'), data:spData, borderColor:'#5a9e3a', backgroundColor:'rgba(90,158,58,.15)', fill:true, pointRadius:n>60?0:2, tension:0.3, order:1}
-        : {label:t('species'), data:spData, backgroundColor:'rgba(90,158,58,.55)', borderColor:'#5a9e3a', borderWidth:1, borderRadius:3, maxBarThickness:40, order:1};
-      mountRichness(canvasRichness, ()=>({
-        type: useLine ? 'line' : 'bar',
-        data:{labels, datasets:[
-          spDataset,
-          {label:t('detections'), data:detData, type:'line', borderColor:'rgba(200,168,75,.6)', backgroundColor:'transparent', pointRadius:n>60?0:2, tension:0.3, yAxisID:'y2', order:0}
-        ]},
-        options:{...base, scales:{...base.scales,
-          x:{...base.scales.x,ticks:{maxTicksLimit:20,font:{size:9}}},
-          y:{...base.scales.y,beginAtZero:true,title:{display:true,text:t('species'),color:'#5a9e3a',font:{size:10}}},
-          y2:{position:'right',beginAtZero:true,ticks:{color:'#c8a84b',font:{size:9}},grid:{drawOnChartArea:false},title:{display:true,text:t('detections'),color:'#c8a84b',font:{size:10}}}
-        }}
-      }));
-    });
-
-    // Heatmap et matrice : retraduits si lang change
-    watch(lang, () => { loadMatrix(++_loadEpoch); loadTaxonomy(); });
-
-    // ── Taxonomy donut chart ────────────────────────────────────────────
-    async function loadTaxonomy() {
-      const tax = await BIRDASH_UTILS.loadTaxonomy(lang.value);
-      if (!tax.orders || !Object.keys(tax.orders).length) return;
-
-      // Build families list
-      const famMap = {};
-      for (const s of tax.species) {
-        if (!s.familySci) continue;
-        if (!famMap[s.familySci]) famMap[s.familySci] = { sci: s.familySci, com: s.familyCom, order: s.order, count: 0 };
-        famMap[s.familySci].count++;
-      }
-      taxFamilies.value = Object.values(famMap).sort((a, b) => b.count - a.count);
-
-      // Render ECharts pie
-      await nextTick();
-      const el = elTaxOrders.value;
-      if (!el) return;
-      if (_echartsOrders) _echartsOrders.dispose();
-      _echartsOrders = echarts.init(el, null, { renderer: 'canvas' });
-
-      const orders = Object.entries(tax.orders).sort((a, b) => b[1] - a[1]);
-      const totalSp = orders.reduce((s, [, n]) => s + n, 0);
-      // Build sorted orders with color + pct — shared between donut & side legend.
-      const colors = orderColors(tax);
-      taxOrdersSorted.value = orders.map(([name, value]) => ({
-        name, value,
-        pct: totalSp ? +(value / totalSp * 100).toFixed(1) : 0,
-        color: colors.get(name),
-      }));
-
-      _echartsOrders.setOption({
-        backgroundColor: 'transparent',
-        graphic: [{
-          type: 'text', left: 'center', top: 'middle',
-          style: {
-            text: totalSp + '\n' + t('species').toLowerCase(),
-            textAlign: 'center', fill: '#9abf9a',
-            fontSize: 15, fontFamily: 'Lora, serif', lineHeight: 20,
-          }
-        }],
-        tooltip: {
-          trigger: 'item',
-          backgroundColor: 'rgba(10,20,12,0.92)',
-          borderColor: 'rgba(90,158,58,.4)', borderWidth: 1,
-          textStyle: { color: '#c8e6c0', fontFamily: 'Lora, serif', fontSize: 13 },
-          formatter: function(p) {
-            const famCount = taxFamilies.value.filter(f => f.order === p.name).length;
-            return '<b>' + p.name + '</b><br>'
-              + p.value + ' ' + t('species').toLowerCase() + ' · ' + p.percent + '%'
-              + '<br>' + famCount + ' ' + t('bio_taxonomy_families').toLowerCase();
-          }
-        },
-        series: [{
-          type: 'pie',
-          radius: ['47%', '88%'],
-          center: ['50%', '50%'],
-          avoidLabelOverlap: true,
-          itemStyle: { borderRadius: 4, borderColor: 'var(--bg-card)', borderWidth: 2 },
-          // Top 3 only — autres ordres se lisent dans la légende latérale.
-          label: {
-            show: true,
-            formatter: function(p) {
-              if (p.dataIndex >= 3) return '';
-              return '{name|' + p.name + '}\n{val|' + p.percent + '%}';
-            },
-            rich: {
-              name: { fontSize: 13, fontFamily: 'Lora, serif', color: '#c8e6c0', lineHeight: 18 },
-              val:  { fontSize: 12, fontFamily: 'Lora, serif', color: '#8a9a8a', lineHeight: 16 },
-            }
-          },
-          labelLine: { show: true, length: 6, length2: 4, lineStyle: { color: 'rgba(255,255,255,.18)' } },
-          emphasis: {
-            label: { show: true, fontSize: 14, fontWeight: 'bold' },
-            itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,.3)' }
-          },
-          data: taxOrdersSorted.value.map(o => ({
-            name: o.name, value: o.value,
-            itemStyle: { color: o.color }
-          }))
-        }]
+    // ── Month by month ───────────────────────────────────────
+    const measured = computed(() => data.value.months.filter(m => m.perDay !== null));
+    const kindName = k => t('st_kind_' + k.replace('+', '_'));
+    const monthName = m => { const s = t('months_short')[+m.slice(5, 7) - 1]; return ['fr', 'nl'].includes(lang.value) ? s.toLowerCase() : s; };
+    const monthYear = m => monthName(m) + ' ' + m.slice(0, 4);
+    const bands = computed(() => {
+      const out = [];
+      data.value.months.forEach((m, i) => {
+        const k = m.perDay === null ? 'off' : /perch/.test(m.kind || '') ? 'perch' : null, last = out[out.length - 1];
+        if (!k) return;
+        if (last && last.kind === k && last.to === i - 1) last.to = i; else out.push({ kind: k, from: i, to: i });
       });
+      return out;
+    });
+    const bandsPlugin = { id: 'bdBands', beforeDatasetsDraw(chart, args, opts) {
+      const { ctx, chartArea: a, scales: { x } } = chart, n = chart.data.labels.length;
+      const step = n > 1 ? Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)) : a.right - a.left;
+      ctx.save();
+      for (const b of (opts && opts.bands) || []) {
+        const x0 = Math.max(a.left, x.getPixelForValue(b.from) - step / 2), x1 = Math.min(a.right, x.getPixelForValue(b.to) + step / 2);
+        ctx.fillStyle = b.kind === 'off' ? 'rgba(150,150,150,.18)' : 'rgba(74,126,181,.14)';
+        ctx.fillRect(x0, a.top, x1 - x0, a.bottom - a.top);
+      }
+      ctx.restore();
+    } };
+    function draw() {
+      if (!canvas.value || !data.value) return;
+      const ms = data.value.months, base = chartDefaults(), eff = metric.value === 'effective';
+      const line = (label, values, color, extra) => ({ label, data: values, borderColor: color, backgroundColor: color, tension: .25, spanGaps: false, borderWidth: 2, pointRadius: ms.length > 24 ? 2 : 3, ...extra });
+      const sets = [line(t(eff ? 'bd_l_all' : 'bd_m_perDay'), ms.map(m => (eff ? m.effective : m.perDay)), '#34b27d')];
+      if (eff && data.value.perch) {
+        const low = i => ms[i] && ms[i].birdnetLow;
+        sets.push(line(t('bd_l_birdnet'), ms.map(m => m.birdnet), '#c8a84b', { segment: { borderDash: c => (low(c.p0DataIndex) || low(c.p1DataIndex) ? [4, 4] : undefined) }, pointBackgroundColor: ms.map((m, i) => (low(i) ? 'transparent' : '#c8a84b')) }));
+      }
+      mountChart(canvas, () => ({ type: 'line', data: { labels: ms.map(m => monthYear(m.m)), datasets: sets }, plugins: [bandsPlugin],
+        options: { ...base, interaction: { mode: 'index', intersect: false },
+          plugins: { ...base.plugins, bdBands: { bands: bands.value }, legend: { ...base.plugins.legend, display: sets.length > 1 },
+            tooltip: { ...base.plugins.tooltip, callbacks: {
+              label: c => `${c.dataset.label}${lang.value === 'fr' ? NB : ''}: ${Number(c.raw).toLocaleString(lang.value)}`,
+              afterBody: items => { const m = ms[items[0].dataIndex]; return [t(one(m.days) ? 'bd_tip_one' : 'bd_tip', { d: fmtN(m.days), n: fmtN(m.species) })].concat(m.kind ? kindName(m.kind) : []); } } } },
+          scales: { ...base.scales, x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: PHONE ? 6 : 14, maxRotation: 0 } }, y: { ...base.scales.y, beginAtZero: true } } } }));
+    }
+    watch(metric, async () => { await nextTick(); draw(); });
+    watch(lang, load);   // family names come in the language of the page
 
-      window.addEventListener('resize', () => { if (_echartsOrders) _echartsOrders.resize(); });
+    // ── Calendar ─────────────────────────────────────────────
+    const monthNames = computed(() => t('months_short').map(m => (PHONE ? m[0] : m)));
+    // A month with a few recorded days is hatched: three days in August say nothing of August.
+    const shares = s => s.md.map((n, i) => (data.value.recorded[i] >= data.value.enough ? n / data.value.recorded[i] : 0));
+    const calendar = computed(() => {
+      const l = [...data.value.species];
+      if (sort.value === 'name') l.sort((a, b) => spName(a.com, a.sci).localeCompare(spName(b.com, b.sci), lang.value));
+      if (sort.value === 'month') { const top = new Map(l.map(s => { const x = shares(s); return [s.sci, x.indexOf(Math.max(...x))]; })); l.sort((a, b) => top.get(a.sci) - top.get(b.sci) || b.days - a.days); }
+      return allCal.value ? l : l.slice(0, ROWS);
+    });
+    // Each line has its own scale: the best month of the species is full.
+    const shade = v => (v ? `color-mix(in srgb, var(--accent) ${Math.round(12 + v * 78)}%, var(--bg-deep))` : 'var(--bg-deep)');
+    function cell(s, i) { const x = shares(s), top = Math.max(...x); return x[i] ? { background: shade(x[i] / top) } : null; }
+    const recTip = i => t(one(data.value.recorded[i]) ? 'bd_rec_one' : 'bd_rec', { n: fmtN(data.value.recorded[i]) });
+    const cellTip = (s, i) => { const r = data.value.recorded[i]; return `${t('months_short')[i]} · ` + (r ? t('bd_cell', { n: fmtN(s.md[i]), r: fmtN(r), p: fmtP(s.md[i] / r * 100) }) : t('ph_legend_na')); };
+
+    // ── Listens ──────────────────────────────────────────────
+    const cards = computed(() => (allCards.value ? by(trust.value) : by(trust.value).slice(0, CARDS)));
+    async function run(s, f) {
+      s.busy = true; saveError.value = '';
+      try { await f(); } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+      s.busy = false;
+    }
+    async function fetchClip(s, avoid) {
+      const qs = new URLSearchParams({ sci: s.sci, conf: data.value.conf, from: data.value.from });
+      if (avoid) qs.set('avoid', `${avoid.date}T${avoid.time}`);
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/groups/clip?${qs}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      s.clip = (await r.json()).best; s.none = !s.clip;
+    }
+    const listen = s => run(s, async () => {
+      if (!s.clip) await fetchClip(s);
+      const x = s.clip;
+      if (x) BIRDASH.openSpectroModal({ fileName: x.file, speciesName: spName(s.com, s.sci), sciName: s.sci, confidence: x.conf, date: x.date, time: x.time });
+    });
+    async function save(s, x, status) {
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: [{ date: x.date, time: x.time, sci_name: s.sci }], status }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+    }
+    // The species keeps its place in the list until the page is read again.
+    const validate = (s, status) => run(s, async () => {
+      const x = s.clip;
+      await save(s, x, status);
+      s.checks[status]++; s.done = { ...x, status };
+      if (status === 'confirmed') x.status = status; else await fetchClip(s, x);
+    });
+    const undo = s => run(s, async () => {
+      const x = s.done;
+      await save(s, x, 'unreviewed');
+      s.checks[x.status]--; s.done = null; s.none = false; s.clip = { ...x, status: '' };
+    });
+
+    // ── Tree ─────────────────────────────────────────────────
+    const families = computed(() => data.value.tree.reduce((n, o) => n + o.families.length, 0));
+    const orderName = o => { if (!o) return t('gp_unclassified'); const k = 'order_' + o, s = t(k); return s === k ? o : s; };
+
+    function exportCsv() {
+      const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"', where = new Map();
+      for (const o of data.value.tree) for (const f of o.families) for (const s of f.species) where.set(s, [o.key, f.key]);
+      const rows = [['Species', 'Scientific_Name', 'Order', 'Family', 'Days_Heard', 'Days_Recorded', 'Share', 'Hours_Heard', 'Class', 'First_Date', 'Last_Date', 'Confirmed', 'Rejected'].join(',')];
+      for (const s of data.value.species) rows.push([q(spName(s.com, s.sci)), q(s.sci), ...where.get(s.sci), s.days, data.value.days, s.share, s.hours, s.kind || '', s.first, s.last, s.checks.confirmed, s.checks.rejected].join(','));
+      const url = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })), a = document.createElement('a');
+      a.href = url; a.download = `birdash-biodiversity-${data.value.from}-${data.value.to}.csv`; a.click();
+      URL.revokeObjectURL(url);
     }
 
-    async function exportCsv() {
-      try {
-        const rows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as n, ROUND(AVG(Confidence)*100,1) as avg_conf, MIN(Date) as first_date, MAX(Date) as last_date, COUNT(DISTINCT Date) as days, COUNT(DISTINCT SUBSTR(Date,1,7)) as months FROM active_detections WHERE Date>=? AND Date<=? AND Confidence>=? GROUP BY Com_Name ORDER BY n DESC`,
-          [fp.dateFrom.value || '2000-01-01', fp.dateTo.value || localDateStr(), fc.confidence.value]
-        );
-        if (!rows.length) return;
-        const headers = ['Species','Scientific_Name','Detections','Avg_Confidence','First_Date','Last_Date','Days','Months'];
-        const csvRows = [headers.join(',')];
-        for (const r of rows) {
-          csvRows.push([
-            '"' + (r.Com_Name || '').replace(/"/g, '""') + '"',
-            '"' + (r.Sci_Name || '').replace(/"/g, '""') + '"',
-            r.n, r.avg_conf + '%', r.first_date, r.last_date, r.days, r.months
-          ].join(','));
-        }
-        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'birdash-biodiversity-' + localDateStr() + '.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      } catch(e) { console.error('[export]', e); }
-    }
-
-    onMounted(() => { loadAll(); loadTaxonomy(); });
+    onMounted(() => {
+      const r = new URL(window.location.href).searchParams.get('range');
+      if (PERIODS.includes(r)) period.value = r;
+      load();
+    });
 
     return {
-      lang, t, safeHtml,
-      shannonH, shannonJ, shannonS, simpsonD, top1Pct,
-      matrix, matrixLoadingVisible,
-      canvasRichness, elTaxOrders, taxFamilies, taxOrdersSorted,
-      fp, fc, resetDefaults, loadAll,
-      navigateTo, spName, exportCsv,
-      infoModalKey, infoModalData, openInfo, closeInfo,
+      t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
+      fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, setPeriod, at, sorted, of, by, mixed, measured, kindName, monthYear, bands,
+      monthNames, calendar, shade, cell, recTip, cellTip, cards, listen, validate, undo, families, orderName, exportCsv,
     };
   }
 });
+app.component('i18n-parts', I18nParts);
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>

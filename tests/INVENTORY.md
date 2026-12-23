@@ -176,7 +176,6 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | `system.html` | 93 | 53 | 0 | 10 | — |
 | `log.html` | 96 | 53 | 0 | 10 | — |
 | `purge.html` | 252 | 54 | 0 | 10 | `purge-row-spectro` (commit `3bd245d`) |
-| `biodiversity.html` | 110 | 64 | 5 | 13 | — |
 
 **Settings — testids présents au boot (onglet `detection` actif)** :
 `settings-detection-audiofmt`, `…-birdnet-confidence`, `…-birdnet-echo-confidence`,
@@ -270,6 +269,7 @@ suivantes :
 /api/flagged-detections?dateFrom=&dateTo=&limit=
 /api/hardware                    /api/health
 /api/languages                   /api/logs (SSE)
+/api/biodiversity?from=&lang=
 /api/models /api/models/compare  /api/network-info
 /api/notes?com_name=…            /api/photo?sci=…
 /api/purge/{list,stats}          /api/query (POST, multiplexé)
@@ -599,18 +599,13 @@ suivantes :
   - Bouton action par ligne (`pg-action-btn danger`) → `purge-row-trash` `:data-id` (et `purge-row-restore` côté Corbeille, `purge-row-delete-forever`)
 - **API au boot** : `GET /api/purge/list?view=active&limit=50&offset=0`, `GET /api/purge/stats`, `GET /api/logs` (SSE pour invalidations), shell standard, `POST /api/query`.
 
-### 6.27 `biodiversity.html` — Biodiversité (hors-nav)
+### 6.27 `biodiversity.html` — Biodiversité (1.106.0, hors-nav, onglet de Statistiques)
 
-- **Title** : `Heinsch, Belgium — Biodiversité`
+- **Title** : `<station> — Biodiversité`
 - **H1** : `Biodiversité`
-- **Interactive** : 110 / 64 / 5 / 13
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Tab « Biodiversité » (`gallery-tab`) → `biodiversity-tab`
-  - Boutons « Défaut » / « Actualiser » → `biodiversity-reset`, `biodiversity-refresh`
-  - Bouton export « ⬇ CSV » → `biodiversity-export-csv`
-- **API au boot** : shell standard, `POST /api/query`.
-- **Notes** : page « parente » de stats — partage le composant gallery-tab.
+- **Adresse** : `?range=30d|90d|1y|all` (12 mois par défaut).
+- **Testids spécifiques** : `bio-choice`, `bio-period` (`data-period`), `bio-csv`, `bio-headline`, `bio-kind` (`data-kind` = `regular|frequent|occasional|brief`), `bio-names`, `bio-months`, `bio-metric` (`data-metric` = `effective|perDay`), `bio-calendar`, `bio-sort` (`data-sort` = `share|month|name`), `bio-cal-row` (`data-sci`), `bio-cal-more`, `bio-trust`, `bio-trust-kind` (`data-trust` = `confirmed|doubted|few|unheard`), `bio-card` (`data-sci`), `bio-listen`, `bio-cards-more`, `bio-turnover`, `bio-turn` (`data-month`), `bio-turn-more`, `bio-tree`, `bio-order` (`data-order`). Conditionnels : `bio-effective`, `bio-mixed` (détecteurs changés dans la période), `bio-turn-settings` (réglages changés entre les deux mois), `bio-confirm`, `bio-reject`, `bio-undo`, `bio-failed`.
+- **API au boot** : shell standard, `GET /api/biodiversity?from=&lang=` ; écoute : `GET /api/groups/clip` ; validation : `POST /api/bulk-validate`.
 
 ### 6.28 Pages-redirection (non-instrumentables sans bypass)
 
@@ -657,7 +652,6 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 - [ ] **phenology.html** : `phenology-species-trigger`, `phenology-suggestion` `:data-species`.
 - [ ] **system.html** : `system-tab`, `system-service-action` `:data-service` `:data-action`.
 - [ ] **log.html** : `log-pause`, `log-clear`, `log-filter` `:data-channel`.
-- [ ] **biodiversity.html** : `biodiversity-tab`, `biodiversity-reset`, `biodiversity-refresh`, `biodiversity-export-csv`.
 - [ ] **liveboard.html / dashboard-kiosk.html** : `liveboard-fullscreen`, `kiosk-fullscreen` ; et **réparer l'i18n du titre** (reste en `BirdStation —`).
 - [ ] **comparison.html** : réparer l'i18n du titre (`Bird Flow` au lieu de `Saisons`).
 

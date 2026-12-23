@@ -76,6 +76,7 @@ const ENDPOINTS = [
   // Cockpit / quality
   '/api/quality',
   '/api/models/compare',
+  '/api/biodiversity?lang=fr',
   '/api/quality/random-sample?n=3&days=7',
   // Audio
   '/api/audio-device',

@@ -1063,17 +1063,6 @@
     .hm-3{background:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--accent);}
     .hm-4{background:color-mix(in srgb,var(--accent) 58%,transparent);color:var(--bg-deep);}
     .hm-5{background:color-mix(in srgb,var(--accent) 78%,transparent);color:var(--bg-deep);}
-    .matrix-wrap{overflow-x:auto;}
-    .matrix-table{border-collapse:collapse;font-size:.72rem;width:100%;}
-    .matrix-table th{padding:.3rem .5rem;color:var(--text-muted);font-weight:500;white-space:nowrap;border-bottom:1px solid var(--border);}
-    .matrix-table th.sp-col{text-align:left;min-width:170px;}
-    .matrix-table td{padding:.2rem .3rem;text-align:center;border:1px solid var(--bg-deep);min-width:38px;font-size:.68rem;font-family:monospace;}
-    .matrix-table .sp-name{color:var(--text-main);text-align:left;padding-left:.5rem;white-space:nowrap;cursor:pointer;}
-    .matrix-table .sp-name:hover{color:var(--accent);}
-    .matrix-table th.ord-col{text-align:left;}
-    .matrix-table .ord-name{text-align:left;padding-left:.5rem;white-space:nowrap;color:var(--text-muted);font-family:inherit;cursor:pointer;}
-    .matrix-table .ord-name:hover{color:var(--accent);}
-    .matrix-table .ord-none{cursor:default;color:var(--text-faint);}
 
 /* ── rarities.html ───────────────────────────────────────────────────── */
 

@@ -518,7 +518,7 @@ birdash/
 │   ├── weather.html               # Weather/activity correlation
 │   ├── stats.html                 # Statistics + integrated Models tab
 │   ├── analyses.html              # Groups of species: who is there and when, hours, years, to check
-│   ├── biodiversity.html          # Shannon index, adaptive richness chart
+│   ├── biodiversity.html          # Who makes up the birdlife, how evenly, month by month
 │   ├── phenology.html             # Observed phenology calendar (per species)
 │   ├── comparison.html            # Seasonal report (migratory arrivals, departures, evolution)
 │   ├── compare.html               # Compare 2 species (disambiguation: identity, verdict, 24h, phenology, confidence)
@@ -543,7 +543,6 @@ birdash/
 │   │   ├── bird-setup-wizard.js   # &lt;setup-wizard&gt; 7-step onboarding modal
 │   │   ├── vue.global.prod.min.js # Vue 3 (vendored)
 │   │   ├── chart.umd.min.js      # Chart.js (vendored)
-│   │   └── echarts.min.js        # ECharts (vendored)
 │   ├── i18n/                      # Translation files (fr/en/de/nl.json)
 │   ├── css/                       # Styles + 12 themes (see docs/THEMES.md)
 │   ├── settings/                  # Lazy-loaded settings tab fragments

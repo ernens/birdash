@@ -2,6 +2,26 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.106.0] — 2026-12-23
+
+### Fixed — biodiversity
+
+- « All » drew its curve from January 1900: over a century of zeros, the data in the last pixels.
+- The species × month table and the families ignored the period without saying so; the table compared months with 65 and 124 recorded days and one species' June washed out every other colour.
+- Three totals of species on one page (indicator, donut, table); a species written two ways was counted twice.
+- Shannon, Simpson and evenness were computed on numbers of detections, which follow the detectors: they announced a diversity divided by three in a month when more species were heard each day.
+
+### Changed — biodiversity
+
+- Everything is counted in hours and days a species is heard. One figure instead of four indices: the number of species heard equally often that gives the same diversity. The indices are in the methodology.
+- Classes of species: regular, frequent, occasional, one or two days, with their names. Twelve months by default; periods 30 d, 90 d, 12 months, all.
+- Month by month, diversity or species per day, with the detectors and outages behind; a BirdNET-only line to compare years, dashed where the shared pause silenced it.
+- Calendar of every species: share of the recorded days, a scale per line, sorted by frequency, best month or name; readable on phones.
+- How sure the list is: confirmed, never confirmed despite listens, never listened to, with clips to judge in place.
+- From one month to the next: species gained and lost, not told when the detectors differ.
+- Orders, families and species in one tree, orders with common names in the four languages. More families named in French, German and Dutch, on every page.
+- New `GET /api/biodiversity`; the page no longer sends SQL. ECharts (1 MB), used by this page alone, is gone.
+
 ## [1.105.0] — 2026-12-23
 
 ### Fixed — engine

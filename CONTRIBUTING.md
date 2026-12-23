@@ -92,7 +92,7 @@ birdash/
 │   ├── recordings.html        # Best recordings with spectrograms
 │   ├── detections.html        # Detection journal
 │   ├── species.html           # Species detail card
-│   ├── biodiversity.html      # Biodiversity matrix & heatmaps
+│   ├── biodiversity.html      # Species classes, diversity, calendar, turnover
 │   ├── rarities.html          # Rare species tracker
 │   ├── stats.html             # Statistics & rankings
 │   ├── analyses.html          # Groups of species

@@ -1079,7 +1079,7 @@ Caddy serves four classes of file with different cache policies:
 |---|---|---|
 | Live API | `/birds/api/*` | none (network, with `encode zstd gzip`) |
 | i18n locale JSON | `/birds/i18n/*` | `public, max-age=3600` |
-| Vendor JS (Vue, Chart.js, echarts, …) | `/birds/js/{vue,chart,echarts,lucide,leaflet}*` | `public, max-age=604800` (7 d) |
+| Vendor JS (Vue, Chart.js, …) | `/birds/js/{vue,chart,lucide,leaflet}*` | `public, max-age=604800` (7 d) |
 | App JS/CSS/HTML | everything else under `/birds` | `public, no-cache` (revalidate via ETag) |
 
 The Service Worker (`public/sw.js`) layers on top:

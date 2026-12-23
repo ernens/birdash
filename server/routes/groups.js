@@ -142,4 +142,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, scanSpecies, _reset() { _tax.clear(); } };
+module.exports = { handle, scanSpecies, taxonomyOf, _reset() { _tax.clear(); } };
