@@ -86,7 +86,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Indicateurs | `quality` | `quality.html` | calibration + accord modèles |
 | Indicateurs | `weather` | `weather.html` | météo & oiseaux |
 | Indicateurs | `stats` | `stats.html` | stats générales |
-| Indicateurs | `analyses` | `analyses.html` | analyses dérivées |
+| Indicateurs | `analyses` | `analyses.html` | groupes d'espèces |
 | Indicateurs | `models` | `stats.html?tab=models` | onglet de `stats.html` |
 | Indicateurs | `comparison` | `comparison.html` | rapport saisonnier |
 | Indicateurs | `compare` | `compare.html` | comparaison période |
@@ -520,17 +520,13 @@ suivantes :
 - **Histogramme de confiance** (1.99.0) : par modèle, en part des détections de chaque modèle, sur la période (`histogram` dans `GET /api/model-comparison`).
 - **Notes** : C'est la même page Vue avec un onglet `models` actif — pas un autre HTML.
 
-### 6.19 `analyses.html` — Analyses espèces
+### 6.19 `analyses.html` — Analyses par groupe (1.103.0)
 
-- **Title** : `Heinsch, Belgium — Analyses espèces`
-- **H1** : `Analyses`
-- **Interactive** : 188 / 64 / 7 / 10
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - `<select>` guilde (Toutes / 🦅 Rapaces / 🦆 …) → `analyses-guild`
-  - Tags retirables `✕` (`sp-tag-x`) → `analyses-tag-remove` `:data-species`
-  - Inputs radio granularité (`raw` / `15min` / `hourly`) → `analyses-grain` `:data-grain`
-- **API au boot** : shell standard, `POST /api/query`.
+- **Title** : `<station> — Analyses par groupe`
+- **H1** : `Analyses par groupe`
+- **Adresse** : `?by=guild|family|order&key=<groupe>&range=30d|90d|1y|all`, `?by=favorites`, `?by=list&key=<sci>,<sci>` ; `?species=<nom commun>&sci=<sci>` ouvre la guilde de l'espèce et la marque. L'ancienne guilde `waterbirds` ouvre `waterfowl`.
+- **Testids spécifiques** : `groups-choice`, `groups-kind` (`data-kind`), `groups-period` (`data-period`), `groups-card` (`data-key`), `groups-head` (`data-key`), `groups-back`, `groups-select`, `groups-csv`, `groups-weeks`, `groups-year` (`data-year` = `typ` ou une année), `groups-line` (`data-sci`), `groups-check`, `groups-check-card` (`data-sci`), `groups-listen`, `groups-confirm`, `groups-reject`, `groups-undo`, `groups-check-all`, `groups-hours`, `groups-sun`, `groups-years`, `groups-yearline`, `groups-table`, `groups-species` (`data-sci`). Conditionnels : `groups-detectors` (détecteurs différents un an plus tôt), `groups-search` et `groups-tag-remove` (sélection libre), `groups-empty`, `groups-failed`.
+- **API au boot** : shell standard, `POST /api/query` (liste des espèces), `GET /api/taxonomy`, `GET /api/groups`, puis `GET /api/groups/detail` ; `GET /api/groups/clip` après un rejet ; validation : `POST /api/bulk-validate` ; export : `POST /api/export/detections`.
 
 ### 6.20 `comparison.html` — Saisons
 
@@ -662,7 +658,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 - [ ] **quality.html** : `quality-period`, `quality-tab`, `quality-cta`.
 - [ ] **weather.html** : `weather-preset` (5 valeurs), `weather-{temp|wind|precip}-{min|max}`, `weather-toggle`.
 - [ ] **stats.html** : `stats-tab`, `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `stats-models-col` `:data-col`.
-- [ ] **analyses.html** : `analyses-guild`, `analyses-tag-remove` `:data-species`, `analyses-grain` `:data-grain`.
+- [x] **analyses.html** : `groups-kind`, `groups-period`, `groups-card`, `groups-line`, `groups-check-card` (1.103.0).
 - [ ] **comparison.html** : `comparison-season`, `comparison-prev`, `comparison-next`.
 - [x] **compare.html** : `compare-species` `:data-side`, `compare-swap`, `compare-period` (1.102.0).
 - [ ] **phenology.html** : `phenology-species-trigger`, `phenology-suggestion` `:data-species`.

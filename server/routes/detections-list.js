@@ -14,7 +14,8 @@
  *   filters as the page; species are reported present ("X"), not with the
  *   number of detections (which is not a number of birds).
  *
- * Filters (JSON body): { from, to, conf, species: [Com_Name…] | null }.
+ * Filters (JSON body): { from, to, conf, species: [Com_Name…] | null,
+ *   sci: [Sci_Name…] | null } (the Analyses page exports by scientific name).
  * The page builds `species` from its own filters (manual choice, taxonomy,
  * guild, favourites, new species), exactly as for its own list.
  */
@@ -42,6 +43,11 @@ function buildWhere(f, defaultConf) {
     const sp = f.species.filter(s => typeof s === 'string').slice(0, 2000);
     if (!sp.length) wheres.push('1 = 0');
     else { wheres.push(`Com_Name IN (${sp.map(() => '?').join(',')})`); params.push(...sp); }
+  }
+  if (Array.isArray(f.sci)) {
+    const sp = f.sci.filter(s => typeof s === 'string').slice(0, 2000);
+    if (!sp.length) wheres.push('1 = 0');
+    else { wheres.push(`Sci_Name IN (${sp.map(() => '?').join(',')})`); params.push(...sp); }
   }
   return { where: wheres.join(' AND '), params, conf };
 }

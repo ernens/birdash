@@ -193,7 +193,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/cloud-sun.svg" width="16" align="top" alt=""> **Weather** — Open-Meteo weather compared like with like: each hour of frost, heat, rain, wind or fog against the other hours of the same month at the same time of day, for the station (rain and wind cover the songs) and for each species (heard more or less than usual), species × temperature at the same season, today hour by hour and tomorrow's rain and wind with their measured effect, and a custom search (temperature, rain, wind, hour, dates, conditions) with the ratio to the usual, URL-shareable and exported as CSV
 - <img src="docs/icons/thermometer.svg" width="16" align="top" alt=""> **Per-detection weather context** — every detection is tagged with hourly weather snapshot (temp, humidity, wind, precip, cloud, pressure, WMO code) via background `weather-watcher` polling Open-Meteo. Compact weather chips appear on `today`, `overview`, `recordings`, `rarities`, `review`, `favorites`, and inside the spectrogram modal. Per-species "Weather profile" panel on `species.html` shows the species' typical conditions (avg temp, range, % during precip) plus distribution histograms. Backfilled to the oldest detection in the DB via Open-Meteo's free archive API (no key required)
 - <img src="docs/icons/trending-up.svg" width="16" align="top" alt=""> **Statistics** — activity per day recorded with the detector changes and outages marked, year by year, species rising and falling by presence, species per month against other years, year lists, rankings and records; integrated **Models** tab for dual-model comparison (daily chart, confidence per model, exclusive species, overlap analysis)
-- <img src="docs/icons/microscope.svg" width="16" align="top" alt=""> Advanced analyses (polar charts, heatmaps, time series, narrative)
+- <img src="docs/icons/microscope.svg" width="16" align="top" alt=""> **Groups** — guilds, families, orders, your favourites or your own choice: which species are there and when (one line per species over the weeks of the year, seasonal ones by arrival), their hours against the real sunrise and sunset, the same dates from year to year, and the species never confirmed by hand, to listen to and check in place
 - <img src="docs/icons/dna.svg" width="16" align="top" alt=""> Biodiversity — Shannon index, adaptive richness chart, taxonomy heatmap
 - <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Phenology calendar** — observed annual cycle per species on calendar weeks: days heard over days recorded (weeks not recorded shown apart from absences), a typical year, settled arrivals and departures per season, detector changes marked; abundance per day recorded, time of day, week zoom with recordings to listen to
 - <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Seasons** — seasonal ornithological report (spring/summer/autumn/winter). Migratory arrivals with date comparison vs previous year (earlier/later), departures, season-exclusive species, multi-year evolution chart, best days, top species with year-over-year delta
@@ -516,7 +516,7 @@ birdash/
 │   ├── favorites.html             # Favorites with stats + management
 │   ├── weather.html               # Weather/activity correlation
 │   ├── stats.html                 # Statistics + integrated Models tab
-│   ├── analyses.html              # Per-species deep analysis
+│   ├── analyses.html              # Groups of species: who is there and when, hours, years, to check
 │   ├── biodiversity.html          # Shannon index, adaptive richness chart
 │   ├── phenology.html             # Observed phenology calendar (per species)
 │   ├── comparison.html            # Seasonal report (migratory arrivals, departures, evolution)
@@ -536,6 +536,7 @@ birdash/
 │   │   ├── bird-icons.js          # Lucide icon set (98 SVG icons)
 │   │   ├── bird-shared.js         # Utilities, DSP, favorites, notes API
 │   │   ├── bird-vue-core.js       # Vue composables, i18n (4 langs), shell
+│   │   ├── bird-guilds.js        # Ecological guilds, for the pages and the server
 │   │   ├── bird-spectro-modal.js # SpectroModal component (extracted)
 │   │   ├── bird-weather-chip.js   # &lt;weather-chip&gt; component + global cache
 │   │   ├── bird-setup-wizard.js   # &lt;setup-wizard&gt; 7-step onboarding modal

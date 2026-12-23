@@ -2,6 +2,29 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.103.0] — 2026-12-23
+
+### Fixed — phones
+
+- The filters of Analyses and Biodiversity could not be opened under 860 px since 1.91.0: the rule written for Detections, which has a button for them, hid them on every page with the same layout.
+
+### Fixed — analyses
+
+- Curves over more than 90 days skipped the months without detection, so everything slid to the left (a July 2025 peak drawn in March 2024).
+- The hourly chart of a group carried the name of its first species; the day × hour map was empty for a past period of more than 120 days; « Resolution » changed no chart; choosing an order or a family did nothing visible; texts said « 01/01/1900 » and « 9 %% ».
+- Legends were black on dark, a single species had no photo, « select all » drew 161 curves with 328 requests, the CSV stopped at 10 000 rows without saying so.
+
+### Changed — analyses
+
+- The page is about groups of species: guilds, families, orders, your favourites or your own choice. It opens on one card per group: species heard, days heard out of the days recorded, the change on the same days a year before, species confirmed by hand, presence in a typical year.
+- Who is there, and when: one line per species over the weeks of the year (typical or a given year), all-year species first, seasonal ones by arrival.
+- Hours as a grid, one line per species, with the real sunrise and sunset of the days recorded; it replaces the polar chart and the curves.
+- From year to year on the same dates, with the days recorded and the detectors; no comparison is drawn between different detectors.
+- To check: species never confirmed by hand, with their surest detection to listen to, confirm or reject in place; after a rejection the next one takes its place.
+- Guilds revised, also on Detections: water birds split in three (ducks, geese and grebes; herons, rails and kingfisher; waders and gulls), sparrows, accentors and starlings on their own, Long-tailed Tit with the tits. Written once, in `public/js/bird-guilds.js`, for the pages and the server.
+- The address keeps the group and the period; the page of a species opens its guild; complete CSV export.
+- `GET /api/groups`, `GET /api/groups/detail`, `GET /api/groups/clip`; `POST /api/export/detections` also takes scientific names (`sci`).
+
 ## [1.102.0] — 2026-12-23
 
 ### Fixed — compare

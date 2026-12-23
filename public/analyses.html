@@ -5,1089 +5,600 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Analyses espèces</title>
-  <meta property="og:title" content="BirdStation — Species analyses">
+  <title>BirdStation — Groups</title>
+  <meta property="og:title" content="BirdStation — Groups of species">
   <meta property="og:description" content="Bird detection dashboard">
   <meta property="og:type" content="website">
   <meta property="og:image" content="/birds/img/robin-logo.svg">
   <link rel="stylesheet" href="css/bird-styles.css">
   <link rel="stylesheet" href="css/bird-pages.css">
   <script src="js/vue.global.prod.min.js"></script>
-  <script src="js/chart.umd.min.js"></script>
-  <script src="js/echarts.min.js"></script>
   <script src="js/birdash-local.js" onerror=""></script>
   <script src="js/bird-config.js"></script>
   <script src="js/bird-shared.js"></script>
+  <script src="js/bird-guilds.js"></script>
   <script src="js/bird-queries.js"></script>
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .gp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
+    .gp-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; }
+    .gp-hint { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
+    .gp-warn { color: var(--warning, #f59e0b); }
+    .gp-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); }
+    .gp-row + .gp-row { margin-top: .7rem; }
+    .gp-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+    .gp-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .gp-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .gp-note { display: flex; gap: .5rem; align-items: flex-start; font-size: .8rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 1rem; }
+    .gp-note .bird-icon { flex-shrink: 0; margin-top: .15rem; }
+    .gp-num { font-variant-numeric: tabular-nums; }
+    /* Overview: one card per group */
+    .gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .gp-g { display: flex; flex-direction: column; gap: .5rem; margin: 0; color: var(--text-main); text-decoration: none; }
+    .gp-g:hover, .gp-g:focus-visible { border-color: var(--accent); outline: none; }
+    .gp-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+    .gp-ph { height: 86px; border-radius: 8px; overflow: hidden; background: var(--bg-card2); }
+    .gp-ph .img-wrap { width: 100%; height: 100%; }
+    .gp-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .gp-g-name { font-size: 1.02rem; font-weight: 600; line-height: 1.25; }
+    .gp-g-top { font-size: .76rem; color: var(--text-muted); line-height: 1.4; }
+    .gp-facts { font-size: .8rem; line-height: 1.6; font-variant-numeric: tabular-nums; }
+    .gp-bar { height: 7px; border-radius: 4px; background: var(--bg-deep); overflow: hidden; }
+    .gp-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+    .gp-strip { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 1px; margin-top: auto; }
+    .gp-strip i { height: 9px; border-radius: 1px; background: var(--border); }
+    .gp-strip-l { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); }
+    .gp-up { color: var(--accent); } .gp-down { color: var(--warning, #f59e0b); }
+    /* Head of a group */
+    .gp-head { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
+    .gp-head h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+    .gp-back { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .8rem; padding: .35rem .7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-muted); cursor: pointer; text-decoration: none; }
+    .gp-back:hover { color: var(--accent); border-color: var(--accent); }
+    .gp-sel { font: inherit; font-size: .82rem; color: var(--text-main); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .5rem; max-width: 100%; }
+    .gp-head-r { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
+    .gp-sum { width: 100%; font-size: .86rem; line-height: 1.55; }
+    /* Free choice */
+    .gp-pick { position: relative; max-width: 26rem; }
+    .gp-in { width: 100%; box-sizing: border-box; font: inherit; font-size: .9rem; color: var(--text-main); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 6px; padding: .5rem .7rem; }
+    .gp-in:focus { outline: none; border-color: var(--accent); }
+    .gp-list { position: absolute; top: calc(100% + 2px); left: 0; right: 0; max-height: 280px; overflow-y: auto; z-index: 100; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+    .gp-opt { display: flex; justify-content: space-between; gap: .5rem; padding: .42rem .7rem; font-size: .85rem; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .gp-opt:last-child { border-bottom: 0; }
+    .gp-opt.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .gp-opt.in { color: var(--accent); }
+    .gp-opt small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .gp-tag { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; padding: .2rem .3rem .2rem .65rem; border: 1px solid var(--border); border-radius: 999px; color: var(--text-main); }
+    .gp-tag button { display: inline-flex; padding: .15rem; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+    .gp-tag button:hover { color: var(--danger, #ef4444); }
+    /* Weeks and hours: one line per species */
+    .gp-scroll { overflow-x: auto; padding-bottom: .3rem; }
+    .gp-lines { min-width: 640px; }
+    .gp-l { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 9.5rem; gap: .6rem; align-items: center; padding: 1.5px 0; font-size: .78rem; }
+    .gp-l--h { grid-template-columns: 11.5rem minmax(0, 1fr) 5.5rem; }
+    .gp-l-n { position: sticky; left: 0; z-index: 2; background: var(--bg-card); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); text-decoration: none; padding-right: .3rem; }
+    a.gp-l-n:hover { color: var(--accent); }
+    .gp-l-r { color: var(--text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .gp-l-r.gp-warn { color: var(--warning, #f59e0b); }
+    .gp-l.hl .gp-l-n { color: var(--accent); font-weight: 600; }
+    .gp-weeks { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
+    .gp-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; }
+    .gp-c { height: 13px; min-width: 6px; border-radius: 2px; background: var(--border); }
+    .gp-c.na { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); box-shadow: inset 0 0 0 1px var(--border); }
+    .gp-c.future { background: transparent; }
+    .gp-sub { position: sticky; left: 0; display: inline-block; font-size: .72rem; color: var(--text-muted); padding: .55rem 0 .2rem; }
+    .gp-scale { font-size: .7rem; color: var(--text-muted); }
+    .gp-scale span { white-space: nowrap; }
+    .gp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .74rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
+    .gp-legend i { display: inline-block; width: 13px; height: 10px; min-width: 0; margin-right: .3rem; vertical-align: -1px; }
+    /* To check */
+    .gp-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .7rem; }
+    .gp-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; border: 1px solid var(--border); border-radius: 8px; padding: .55rem; }
+    .gp-k .gp-ph { width: 72px; height: 72px; }
+    .gp-k-n { font-size: .88rem; font-weight: 600; line-height: 1.25; }
+    .gp-k-m { font-size: .76rem; color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .gp-act { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: .78rem; }
+    .gp-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+    .gp-ib:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+    .gp-ib.ko:hover:not(:disabled) { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
+    .gp-ib:disabled { opacity: .4; cursor: default; }
+    /* Years */
+    .gp-y { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr) minmax(0, 1.2fr); gap: .3rem 1.2rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--border); font-size: .82rem; line-height: 1.5; }
+    .gp-y small { color: var(--text-muted); font-size: .76rem; }
+    .gp-y-b { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; gap: .6rem; align-items: center; }
+    /* Table */
+    .gp-t { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .gp-t th { text-align: left; font-weight: 500; font-size: .74rem; color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .gp-t td { padding: .4rem .5rem; border-bottom: 1px solid var(--border); vertical-align: middle; font-variant-numeric: tabular-nums; }
+    .gp-t tr:last-child td { border-bottom: 0; }
+    .gp-t tr.hl td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+    .gp-sp { display: flex; align-items: center; gap: .6rem; }
+    .gp-sp .gp-ph { width: 44px; height: 44px; flex-shrink: 0; }
+    .gp-sp a { color: var(--text-main); text-decoration: none; font-weight: 500; } .gp-sp a:hover { color: var(--accent); }
+    .gp-sp small { display: block; color: var(--text-muted); font-size: .74rem; font-weight: 400; }
+    .gp-d { display: grid; grid-template-columns: 5rem auto; gap: .5rem; align-items: center; justify-content: start; }
+    .gp-more { margin-top: .7rem; }
+    .gp-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; }
+    .gp-method summary { cursor: pointer; font-weight: 600; }
+    .gp-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    @media (max-width: 760px) {
+      .gp-kinds { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
+      .gp-grid, .gp-checks { grid-template-columns: minmax(0, 1fr); }
+      .gp-head-r { margin-left: 0; }
+      .gp-l { grid-template-columns: 7.6rem minmax(0, 1fr) 8.6rem; } .gp-l--h { grid-template-columns: 7.6rem minmax(0, 1fr) 4rem; }
+      .gp-lines--h { min-width: 480px; }
+      .gp-y { grid-template-columns: minmax(0, 1fr); }
+      .gp-t thead { display: none; }
+      .gp-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; padding: .6rem 0; border-bottom: 1px solid var(--border); }
+      .gp-t td { border: 0; padding: .1rem 0; }
+      .gp-t td.gp-td-sp { grid-area: 1 / 1; } .gp-t td.gp-td-cl { grid-area: 1 / 2; place-self: center end; }
+      .gp-t td.gp-td-n::after { content: ' ' attr(data-l); }
+      .gp-t td.gp-td-n { text-align: right; }
+      .gp-t td.gp-td-fl { grid-area: 3 / 1; } .gp-t td.gp-td-mo { grid-area: 3 / 2; } .gp-t td.gp-td-ck { grid-area: 4 / 1 / 5 / -1; }
+      .gp-t td.gp-td-fl, .gp-t td.gp-td-mo { font-size: .74rem; color: var(--text-muted); } .gp-t td.gp-td-mo { text-align: right; }
+    }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="analyses" :title="t('nav_analyses')">
-  <div @click="pickerOpen=false">
-    <div class="det-layout">
 
-      <!-- ── Filter panel (sidebar) ──────────────────────────────── -->
-      <div class="filter-panel" @click.stop>
-
-        <!-- Guild filter (dropdown instead of buttons to reduce clutter) -->
-        <div v-if="taxonomyOrders.length">
-          <span class="fp-label">{{t('guild_filter')}}</span>
-          <select class="fp-select" style="width:100%;" :value="fGuild" @change="selectGuild($event.target.value)">
-            <option value="">{{t('guild_all')}}</option>
-            <option v-for="g in guildOptions" :key="g.key" :value="g.key">{{g.icon}} {{g.label}}</option>
-          </select>
-        </div>
-
-        <!-- Ordre -->
-        <div v-if="taxonomyOrders.length">
-          <span class="fp-label">{{t('filter_order')}}</span>
-          <select class="fp-select" v-model="fOrder" @change="onOrderChange" :aria-label="t('filter_order')">
-            <option value="">{{t('all_orders')}}</option>
-            <option v-for="o in taxonomyOrders" :key="o" :value="o">{{o}}</option>
-          </select>
-        </div>
-
-        <!-- Famille -->
-        <div v-if="taxonomyOrders.length">
-          <span class="fp-label">{{t('filter_family')}}</span>
-          <select class="fp-select" v-model="fFamily" @change="onFamilyChange" :aria-label="t('filter_family')">
-            <option value="">{{t('all_families')}}</option>
-            <option v-for="f in availableFamilies" :key="f.sci" :value="f.sci">{{f.com}}</option>
-          </select>
-        </div>
-
-        <!-- Espèces -->
-        <div>
-          <span class="fp-label">{{t('filter_species')}}</span>
-          <div class="sp-picker" @click.stop>
-            <div class="sp-tags-bar" @click="pickerOpen=!pickerOpen">
-              <template v-if="selectedSpecies.length===0">
-                <span class="sp-placeholder">{{t('analyses_no_species')}}</span>
-              </template>
-              <template v-else>
-                <span v-for="name in selectedSpecies.slice(0,3)" :key="name" class="sp-tag">
-                  {{spName(name, sciFor(name))}}<button class="sp-tag-x" @click.stop="removeTag(name)">&#x2715;</button>
-                </span>
-                <span v-if="selectedSpecies.length>3" class="sp-tag"
-                      style="background:var(--bg-card2);border:1px solid var(--border);color:var(--text-muted);">
-                  +{{selectedSpecies.length-3}}
-                </span>
-              </template>
-              <span class="sp-caret">{{pickerOpen?'&#x25B4;':'&#x25BE;'}}</span>
-            </div>
-            <div v-show="pickerOpen" class="sp-dropdown">
-              <div class="sp-topn-bar" style="flex-wrap:wrap;">
-                <div style="display:flex;gap:.4rem;width:100%;">
-                  <button class="sp-topn-btn" style="flex:1;"
-                          :style="allFiltersSelected ? 'background:var(--accent);color:var(--on-accent);border-color:var(--accent);' : ''"
-                          @click="allFiltersSelected ? clearSelection() : selectAllFiltered()">
-                    {{allFiltersSelected ? t('deselect_all') : t('select_all')+' ('+filteredSpeciesList.length+')'}}
-                  </button>
-                </div>
-                <div style="display:flex;align-items:center;gap:.4rem;width:100%;">
-                  <span>{{t('analyses_topn_label')||'Top'}}</span>
-                  <input type="number" class="sp-topn-input" v-model.number="topN" min="1" max="100">
-                  <button class="sp-topn-btn" @click="selectTopN">{{t('analyses_topn_btn')||'OK'}}</button>
-                </div>
-              </div>
-              <div class="sp-search-wrap">
-                <input ref="spSearchInput" type="text" class="sp-search" v-model="spSearch" :placeholder="t('analyses_search_ph')+' (/)' || 'Filter... (/)'">
-              </div>
-              <div class="sp-list">
-                <label v-for="sp in filteredSpeciesList" :key="sp.name"
-                       class="sp-item" :class="{checked:selectedSpecies.includes(sp.name)}">
-                  <input type="checkbox" :value="sp.name"
-                         :checked="selectedSpecies.includes(sp.name)"
-                         @change="toggleSpecies(sp.name)">
-                  {{spName(sp.name, sp.sci)}}<span class="sp-item-count">{{sp.n}}</span>
-                </label>
-              </div>
-              <div class="sp-footer">
-                <span>{{t('analyses_n_selected',{n:selectedSpecies.length})}}</span>
-                <span>{{t('analyses_n_total',{n:filteredSpeciesList.length})}}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Période -->
-        <div>
-          <span class="fp-label">{{t('analyses_date_range')}}</span>
-          <filter-period
-            :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-            :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-            @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
-          </filter-period>
-        </div>
-
-        <!-- Résolution -->
-        <div>
-          <span class="fp-label">{{t('resolution')}}</span>
-          <div style="display:flex;flex-direction:column;gap:.25rem;font-size:.82rem;">
-            <label><input type="radio" v-model="resample" value="raw"> {{t('analyses_resample_raw')}}</label>
-            <label><input type="radio" v-model="resample" value="15min"> {{t('analyses_resample_15')}}</label>
-            <label><input type="radio" v-model="resample" value="hourly"> {{t('analyses_resample_1h')}}</label>
-            <label><input type="radio" v-model="resample" value="daily"> {{t('analyses_resample_1d')}}</label>
-          </div>
-        </div>
-
-        <!-- Confiance -->
-        <div>
-          <span class="fp-label">{{t('analyses_conf_label')}}</span>
-          <filter-confidence locked
-            :confidence="fc.confidence.value" :conf-editing="fc.confEditing.value" :conf-edit-val="fc.confEditVal.value"
-            @update:confidence="v => { fc.confidence.value = v; }"
-            @start-edit="fc.startEdit()" @commit-edit="fc.commitEdit()"
-            @update:conf-edit-val="v => fc.confEditVal.value = v">
-          </filter-confidence>
-        </div>
-
-        <!-- Actions -->
-        <button class="btn btn-secondary" style="width:100%;" @click="resetDefaults">{{t('default_btn')||'Défaut'}}</button>
-
+    <!-- Choice -->
+    <div class="gp-card" data-testid="groups-choice">
+      <div class="gp-row gp-kinds">
+        <button v-for="k in KINDS" :key="k" type="button" class="gp-chip" :class="{on: by===k}" @click="setKind(k)" data-testid="groups-kind" :data-kind="k">{{t('gp_by_' + k)}}</button>
       </div>
-
-      <!-- ── Main content ────────────────────────────────────────── -->
-      <div>
-
-        <!-- Header: adapts to selection context -->
-        <div class="species-header" v-if="selectedSpecies.length">
-          <div class="species-thumb-placeholder">
-            <img v-if="thumbUrl" :src="thumbUrl" class="species-thumb" :alt="mainSpecies" @error="thumbUrl=null">
-            <span v-else-if="selCtx.type==='single'" style="font-size:1.6rem;">&#x1F426;</span>
-            <span v-else style="font-size:1.4rem;background:var(--accent-dim);border-radius:50%;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">&#x1F9EC;</span>
-          </div>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:.5rem;">
-              <span class="species-select-label" style="font-size:1.05rem;">{{headerTitle}}</span>
-              <button @click="exportCsv" class="dl-btn" title="Export CSV" style="font-size:.72rem;">⬇ CSV</button>
-            </div>
-            <div style="font-size:.78rem;color:var(--text-muted);margin-top:.2rem;">{{speciesLabel}}</div>
-          </div>
-        </div>
-
-        <!-- KPIs -->
-        <div v-if="kpis.length" class="sp-kpis">
-          <div v-for="k in kpis" :key="k.label" class="sp-kpi">
-            <div class="sp-kpi-val" :class="k.cls">{{k.val}}</div>
-            <div class="sp-kpi-label">{{k.label}}</div>
-          </div>
-        </div>
-
-        <!-- Polar chart -->
-        <div v-show="selectedSpecies.length" class="chart-card">
-          <div class="chart-card-title">{{polarTitle}}</div>
-          <div class="polar-inner">
-            <div class="polar-wrap" ref="elPolar"></div>
-            <!-- Hour detail panel (single species only) -->
-            <div v-if="polarDetail.visible && selCtx.type==='single'" class="polar-detail">
-              <div class="pd-header">
-                <span class="pd-hour">{{polarDetail.hour}}h</span>
-                <span class="pd-count">{{polarDetail.count.toLocaleString()}} {{t('detections').toLowerCase()}}</span>
-                <span class="pd-pct">{{polarDetail.pct}}% {{t('analyses_pct_of_day')}}</span>
-                <button class="pd-close" @click="polarDetail.visible=false">✕</button>
-              </div>
-              <div class="pd-quarters">
-                <div class="pd-q-label">{{t('analyses_quarter_distrib')}}</div>
-                <div v-for="q in polarDetail.quarters" :key="q.m" class="pd-bar-row">
-                  <span class="pd-bar-label">{{zeroPad(polarDetail.hour)}}h{{zeroPad(q.m)}}</span>
-                  <div class="pd-bar-track">
-                    <div class="pd-bar-fill"
-                         :style="{width:polarDetail.qMax?Math.round(q.n/polarDetail.qMax*100)+'%':'0%'}"></div>
-                  </div>
-                  <span class="pd-bar-val">{{q.n}}</span>
-                </div>
-              </div>
-              <div class="pd-detections">
-                <div class="pd-det-label">{{t('analyses_best_dets')}}</div>
-                <div v-if="polarDetLoadingVisible" class="spinner" style="padding:.5rem;"><div></div><div></div><div></div></div>
-                <div v-else-if="!polarDetail.loadingDets && !polarDetail.topDets.length" style="font-size:.78rem;color:var(--text-faint);">{{t('analyses_no_det')}}</div>
-                <div v-for="d in polarDetail.topDets" :key="d.Time+d.Confidence" class="pd-det-item">
-                  <span class="pd-det-time">{{fmtTimeFull(d.Time)}}</span>
-                  <span class="pd-det-conf conf-badge"
-                        :class="parseFloat(d.Confidence)>=0.8?'conf-high':parseFloat(d.Confidence)>=0.6?'conf-mid':'conf-low'">
-                    {{Math.round(d.Confidence*100)}}%
-                  </span>
-                  <button v-if="d.File_Name" class="pd-det-play"
-                          @click="BIRDASH.openSpectroModal({fileName:d.File_Name, speciesName:selCtx.species[0]||'', sciName:sciFor(selCtx.species[0])||'', confidence:d.Confidence, time:d.Time})">▶</button>
-                  <span v-else style="width:22px;"></span>
-                </div>
-              </div>
-            </div>
-            <div class="activity-narrative">
-              <div v-if="narrativeLoadingVisible" class="spinner"><div></div><div></div><div></div></div>
-              <div v-else-if="!narrativeLoading" v-html="safeHtml(narrativeHtml)"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Circadian comparison chart (multi-species) -->
-        <div v-show="selectedSpecies.length >= 2" class="chart-card">
-          <div class="chart-card-title">{{t('circadian_comparison')}}</div>
-          <div style="position:relative;height:320px;"><canvas ref="elCircadian"></canvas></div>
-        </div>
-
-        <!-- Series chart -->
-        <div v-show="selectedSpecies.length" class="chart-card">
-          <div class="chart-card-title">{{seriesTitle}}</div>
-          <div style="position:relative;height:320px;"><canvas ref="elSeries"></canvas></div>
-        </div>
-
-        <!-- Species breakdown table (multi-species) -->
-        <div v-if="breakdown.length>1" class="chart-card">
-          <div class="chart-card-title">{{t('grp_breakdown_title')}}</div>
-          <div style="overflow-x:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
-              <thead>
-                <tr style="border-bottom:1px solid var(--border);color:var(--text-muted);font-size:.72rem;text-transform:uppercase;">
-                  <th style="text-align:left;padding:.4rem .5rem;">#</th>
-                  <th style="text-align:left;padding:.4rem .5rem;">{{t('grp_breakdown_species')}}</th>
-                  <th style="text-align:left;padding:.4rem .5rem;">{{t('filter_family')}}</th>
-                  <th style="text-align:right;padding:.4rem .5rem;">{{t('grp_breakdown_count')}}</th>
-                  <th style="text-align:right;padding:.4rem .5rem;">{{t('grp_breakdown_pct')}}</th>
-                  <th style="text-align:right;padding:.4rem .5rem;">{{t('grp_breakdown_conf')}}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(sp,i) in breakdown" :key="sp.name" style="border-bottom:1px solid var(--border-faint);">
-                  <td style="padding:.35rem .5rem;color:var(--text-faint);">{{i+1}}</td>
-                  <td style="padding:.35rem .5rem;">
-                    <div style="display:flex;align-items:center;gap:.45rem;">
-                      <div style="width:28px;height:28px;border-radius:50%;overflow:hidden;flex-shrink:0;background:var(--bg-card2);">
-                        <bird-img :src="photoUrl(sp.sci)" :alt="sp.name" style="width:100%;height:100%;object-fit:cover;"></bird-img>
-                      </div>
-                      <a @click.stop="navigateTo('species.html',{species:sp.name})" style="cursor:pointer;color:var(--text-main);text-decoration:none;" @mouseenter="$event.target.style.color='var(--accent)'" @mouseleave="$event.target.style.color='var(--text-main)'"
-                        >{{spName(sp.name, sp.sci)}}</a>
-                    </div>
-                  </td>
-                  <td style="padding:.35rem .5rem;font-size:.72rem;color:var(--text-muted);">{{sp.familyCom}}</td>
-                  <td style="text-align:right;padding:.35rem .5rem;font-variant-numeric:tabular-nums;">{{sp.count.toLocaleString()}}</td>
-                  <td style="text-align:right;padding:.35rem .5rem;">
-                    <div style="display:flex;align-items:center;justify-content:flex-end;gap:.3rem;">
-                      <div style="width:50px;height:6px;background:var(--bg-deep);border-radius:3px;overflow:hidden;">
-                        <div :style="{width:sp.pct+'%',height:'100%',background:'var(--accent)',borderRadius:'3px'}"></div>
-                      </div>
-                      <span style="font-size:.72rem;min-width:2.5rem;text-align:right;">{{sp.pct}}%</span>
-                    </div>
-                  </td>
-                  <td style="text-align:right;padding:.35rem .5rem;">
-                    <span class="conf-badge" :class="sp.conf>=80?'conf-high':sp.conf>=60?'conf-mid':'conf-low'"
-                          style="font-size:.72rem;">{{sp.conf}}%</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Heatmap -->
-        <div v-show="selectedSpecies.length" class="chart-card">
-          <div class="chart-card-title">{{heatmapTitle}}</div>
-          <div class="daily-heatmap-wrap" style="overflow-x:auto;">
-            <div v-if="heatmapLoadingVisible" class="spinner"><div></div><div></div><div></div></div>
-            <div v-else-if="!heatmapLoading" v-html="safeHtml(heatmapHtml)"></div>
-          </div>
-        </div>
-
-        <!-- Empty state -->
-        <div v-if="!selectedSpecies.length&&!loading" style="padding:3rem;text-align:center;color:var(--text-faint);font-size:.9rem;">
-          &#x1F50D; {{t('analyses_select_prompt')}}
-        </div>
-
+      <div class="gp-row">
+        <span>{{t('cmp_period')}}</span>
+        <button v-for="p in PERIODS" :key="p" type="button" class="gp-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="groups-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
       </div>
+      <template v-if="by==='list'">
+        <div class="gp-row" style="display:block;">
+          <div class="gp-pick" ref="pickRoot">
+            <input class="gp-in" type="text" role="combobox" autocomplete="off" :aria-expanded="pickOpen" :aria-label="t('gp_add')" :placeholder="t('gp_add')" v-model="pickText"
+                   @focus="pickOpen = true; pickAt = 0" @blur="pickOpen = false" @input="pickOpen = true; pickAt = 0" @keydown.down.prevent="pickMove(1)" @keydown.up.prevent="pickMove(-1)"
+                   @keydown.enter.prevent="toggle(found[pickAt])" @keydown.esc="$event.target.blur()" data-testid="groups-search">
+            <div v-if="pickOpen" class="gp-list" role="listbox">
+              <div v-if="!found.length" class="gp-hint" style="padding:.7rem;margin:0;">{{t('cmp_no_match')}}</div>
+              <div v-for="(s, i) in found" :key="s.Sci_Name" class="gp-opt" role="option" :aria-selected="chosen.includes(s.Sci_Name)" :class="{on: i===pickAt, in: chosen.includes(s.Sci_Name)}"
+                   @mousedown.prevent="toggle(s)" @mousemove="pickAt = i"><span>{{spName(s.Com_Name, s.Sci_Name)}}</span><small>{{fmtN(s.n)}}</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="gp-row" v-if="chosen.length">
+          <span v-for="s in chosen" :key="s" class="gp-tag">{{nameOf(s)}}<button type="button" :aria-label="t('gp_remove', {name: nameOf(s)})" :title="t('gp_remove', {name: nameOf(s)})" @click="remove(s)" data-testid="groups-tag-remove" :data-sci="s"><bird-icon name="x" :size="12"></bird-icon></button></span>
+        </div>
+      </template>
     </div>
-  </div>
+
+    <div v-if="failed" class="gp-card" data-testid="groups-failed">{{t('gp_failed')}}</div>
+    <div v-else-if="loading" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+
+    <!-- Overview -->
+    <template v-else-if="!inGroup && over">
+      <div v-if="over.pairs && !over.sameDetectors" class="gp-note" data-testid="groups-detectors"><bird-icon name="info" :size="15"></bird-icon><span>{{t('gp_detectors_note')}}</span></div>
+      <div class="gp-grid">
+        <a v-for="g in over.groups" :key="g.key" class="gp-card gp-g" :href="hrefOf(g.key)" @click.exact.prevent="open(g.key)" data-testid="groups-card" :data-key="g.key">
+          <div class="gp-photos"><div v-for="s in g.top" :key="s.sci" class="gp-ph"><bird-img :src="photoUrl(s.sci, 320)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div></div>
+          <div>
+            <div class="gp-g-name">{{labelOf(g.key)}}</div>
+            <div class="gp-g-top">{{g.top.map(s => spName(s.com, s.sci)).join(', ')}}</div>
+          </div>
+          <div class="gp-facts">
+            <div>{{t(g.heard === g.known ? (one(g.heard) ? 'gp_heard_all_one' : 'gp_heard_all') : 'gp_heard', {n: fmtN(g.heard), k: fmtN(g.known)})}}</div>
+            <div>{{t(one(g.days) ? 'gp_days_one' : 'gp_days', {n: fmtN(g.days), r: fmtN(over.recorded)})}}</div>
+            <div class="gp-bar" style="margin:.2rem 0 .3rem;"><i :style="{width: pct(g.days, over.recorded)}"></i></div>
+            <div v-if="g.change" :title="t('gp_change_tip', {n: fmtN(g.change.days)})">{{t('gp_rich', {a: fmtD(g.change.rich1), b: fmtD(g.change.rich0)})}} <span v-if="over.sameDetectors && trendOf(g.change)" :class="'gp-' + trendOf(g.change)"><bird-icon :name="trendOf(g.change)==='up' ? 'arrow-up' : 'arrow-down'" :size="12"></bird-icon></span></div>
+            <div :class="{'gp-warn': g.heard && !g.confirmed}">{{checkedGroup(g)}}</div>
+          </div>
+          <div class="gp-strip" aria-hidden="true"><i v-for="(v, w) in g.typical" :key="w" :style="shade(v / Math.max(...g.typical, 0.01))"></i></div>
+          <div class="gp-strip-l"><span>{{t('months_short')[0]}}</span><span>{{t('gp_typical_week')}}</span><span>{{t('months_short')[11]}}</span></div>
+        </a>
+      </div>
+    </template>
+
+    <!-- One group -->
+    <template v-else-if="inGroup">
+      <div class="gp-card" data-testid="groups-head" :data-key="key">
+        <div class="gp-head">
+          <a v-if="isKind" class="gp-back" :href="hrefOf('')" @click.exact.prevent="open('')" data-testid="groups-back"><bird-icon name="arrow-left" :size="14"></bird-icon>{{t('gp_back_' + by)}}</a>
+          <h2>{{title}}</h2>
+          <div class="gp-head-r">
+            <select v-if="isKind && over" class="gp-sel" :value="key" :aria-label="t('gp_by_' + by)" @change="open($event.target.value)" data-testid="groups-select">
+              <option v-for="g in over.groups" :key="g.key" :value="g.key">{{labelOf(g.key)}}</option>
+            </select>
+            <button v-if="data && data.species.length" type="button" class="gp-back" :disabled="exporting" @click="exportCsv" data-testid="groups-csv"><bird-icon name="download" :size="14"></bird-icon>{{t('gp_csv')}}</button>
+          </div>
+          <div v-if="data && data.species.length" class="gp-sum">{{summary}}</div>
+          <div v-else-if="data" class="gp-sum" data-testid="groups-empty">{{t(by==='favorites' ? 'gp_no_favorites' : by==='list' ? 'gp_pick' : 'gp_unknown')}}</div>
+        </div>
+      </div>
+
+      <template v-if="data && data.species.length">
+        <!-- Who is there, when -->
+        <div class="gp-card" data-testid="groups-weeks">
+          <div class="gp-title">{{t('gp_weeks')}}</div>
+          <div class="gp-hint">{{t('gp_weeks_hint')}}</div>
+          <div class="gp-row" style="margin-bottom:.7rem;">
+            <button v-for="y in yearChoices" :key="y" type="button" class="gp-chip" :class="{on: year===y}" @click="year = y" data-testid="groups-year" :data-year="y">{{y === 'typ' ? t('ph_typical_year') : y}}</button>
+          </div>
+          <div class="gp-scroll"><div class="gp-lines">
+            <div class="gp-l"><span class="gp-l-n"></span><div class="gp-weeks gp-scale"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div><span class="gp-l-r">{{t('gp_arrival_departure')}}</span></div>
+            <template v-for="b in blocks" :key="b.status">
+              <div class="gp-sub">{{t('gp_status_' + b.status)}}</div>
+              <div v-for="s in b.list" :key="s.sci" class="gp-l" :class="{hl: s.sci===highlight}" data-testid="groups-line" :data-sci="s.sci">
+                <a class="gp-l-n" :href="link('phenology.html', s)" :title="nameOf(s.sci)">{{nameOf(s.sci)}}</a>
+                <div class="gp-weeks"><div v-for="(c, w) in cellsOf(s)" :key="w" class="gp-c" :class="c.state" :style="shade(c.v)" :title="weekTip(s, c, w)"></div></div>
+                <span class="gp-l-r">{{datesOf(s)}}</span>
+              </div>
+            </template>
+          </div></div>
+          <div class="gp-legend">
+            <span><i class="gp-c"></i>{{t('gp_legend_0')}}</span><span><i class="gp-c" :style="shade(.3)"></i><i class="gp-c" :style="shade(.6)" style="margin-left:-.2rem;"></i><i class="gp-c" :style="shade(1)" style="margin-left:-.2rem;"></i>{{t('gp_legend_share')}}</span>
+            <span><i class="gp-c na"></i>{{t('ph_legend_na')}}</span>
+          </div>
+        </div>
+
+        <!-- To check -->
+        <div class="gp-card" v-if="toCheck.length" data-testid="groups-check">
+          <div class="gp-title">{{t('gp_check')}}</div>
+          <div class="gp-hint">{{t('gp_check_hint')}}</div>
+          <div class="gp-checks">
+            <div v-for="s in shownChecks" :key="s.sci" class="gp-k" data-testid="groups-check-card" :data-sci="s.sci">
+              <div class="gp-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="nameOf(s.sci)" blur-fill></bird-img></div>
+              <div>
+                <div class="gp-k-n">{{nameOf(s.sci)}}</div>
+                <div class="gp-k-m">{{heardText(s)}}<template v-if="s.validations.rejected"> · {{t(one(s.validations.rejected) ? 'gp_rejected_one' : 'gp_rejected', {n: fmtN(s.validations.rejected)})}}</template></div>
+                <div class="gp-act" v-if="s.best">
+                  <span class="gp-k-m">{{fmtDate(s.best.date)}} {{s.best.time.slice(0, 5)}} · {{fmtP(s.best.conf * 100, 0)}}</span>
+                  <span class="model-tag" v-if="s.best.model">{{shortModel(s.best.model)}}</span>
+                </div>
+                <div class="gp-act" v-if="s.best">
+                  <button type="button" class="gp-ib" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="groups-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+                  <template v-if="!s.best.status">
+                    <button type="button" class="gp-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="groups-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+                    <button type="button" class="gp-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="groups-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+                  </template>
+                </div>
+                <div class="gp-act" v-if="!s.best"><span class="gp-k-m">{{t('gp_no_clip')}}</span></div>
+                <div class="gp-act" v-if="s.done">
+                  <span class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span><span class="gp-k-m">{{fmtDate(s.done.date)}} {{s.done.time.slice(0, 5)}}</span>
+                  <button type="button" class="gp-ib" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="groups-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button v-if="toCheck.length > CHECKS && !allChecks" type="button" class="gp-back gp-more" @click="allChecks = true" data-testid="groups-check-all">{{t('gp_show_all', {n: fmtN(toCheck.length)})}}</button>
+          <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+        </div>
+
+        <!-- Hours -->
+        <div class="gp-card" data-testid="groups-hours">
+          <div class="gp-title">{{t('cmp_hours')}}</div>
+          <div class="gp-hint">{{t('gp_hours_hint')}} <template v-if="data.sun">{{sunText}}</template></div>
+          <div class="gp-scroll"><div class="gp-lines gp-lines--h">
+            <div class="gp-l gp-l--h"><span class="gp-l-n"></span><div class="gp-hours gp-scale"><span v-for="h in 24" :key="h">{{(h - 1) % 3 ? '' : hourLabel(h - 1)}}</span></div><span class="gp-l-r">{{t('gp_col_days')}}</span></div>
+            <div v-if="data.sun" class="gp-l gp-l--h" data-testid="groups-sun"><span class="gp-l-n" style="color:var(--text-muted);">{{t('gp_daylight')}}</span><div class="gp-hours"><div v-for="(v, h) in data.sun.hours" :key="h" class="gp-c" :style="sunShade(v)" :title="hourLabel(h) + ' · ' + t('gp_daylight_tip', {p: fmtP(v * 100, 0)})"></div></div><span></span></div>
+            <div v-for="s in heard" :key="s.sci" class="gp-l gp-l--h" :class="{hl: s.sci===highlight}">
+              <a class="gp-l-n" :href="link('species.html', s)" :title="nameOf(s.sci)">{{nameOf(s.sci)}}</a>
+              <div class="gp-hours"><div v-for="(n, h) in s.hours" :key="h" class="gp-c" :style="shade(n / s.days)" :title="hourTip(s, n, h)"></div></div>
+              <span class="gp-l-r" :class="{'gp-warn': s.days < FEW}">{{t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: fmtN(s.days)})}}</span>
+            </div>
+          </div></div>
+          <div class="gp-legend" v-if="heard.some(s => s.days < FEW)"><span class="gp-warn">{{t('gp_few_days', {n: FEW})}}</span></div>
+        </div>
+
+        <!-- Year after year -->
+        <div class="gp-card" data-testid="groups-years">
+          <div class="gp-title">{{t('gp_years')}}</div>
+          <div class="gp-hint">{{t('gp_years_hint')}}</div>
+          <div v-for="(y, i) in data.years" :key="y.from" class="gp-y" data-testid="groups-yearline">
+            <div><b class="gp-num">{{fmtDate(y.from)}} – {{fmtDate(y.to)}}</b><br><small>{{t(one(y.recorded) ? 'gp_rec_one' : 'gp_rec', {n: fmtN(y.recorded), l: fmtN(y.length)})}} · {{detectorOf(y)}}</small></div>
+            <div class="gp-y-b"><span class="gp-bar"><i :style="{width: pct(y.rich, richMax)}"></i></span><span class="gp-num">{{t('gp_rich_day', {n: fmtD(y.rich)})}}</span></div>
+            <div>{{t('gp_year_line', {n: fmtN(y.species), p: fmtP(y.share, 0)})}}<br><small v-if="y.change">{{vsText(y)}}</small><small v-else-if="i < data.years.length - 1">{{t('gp_vs_none')}}</small></div>
+          </div>
+        </div>
+
+        <!-- Species -->
+        <div class="gp-card" data-testid="groups-table">
+          <div class="gp-title">{{t('gp_species')}}</div>
+          <table class="gp-t">
+            <thead><tr><th>{{t('grp_breakdown_species')}}</th><th>{{t('gp_col_heard')}}</th><th>{{t('grp_breakdown_count')}}</th><th>{{t('gp_col_first_last')}}</th><th>{{t('gp_col_checks')}}</th><th>{{t('gp_col_detector')}}</th><th>{{t('gp_col_clip')}}</th></tr></thead>
+            <tbody>
+              <tr v-for="s in heard" :key="s.sci" :class="{hl: s.sci===highlight}" data-testid="groups-species" :data-sci="s.sci">
+                <td class="gp-td-sp"><div class="gp-sp"><div class="gp-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="nameOf(s.sci)" blur-fill></bird-img></div><div><a :href="link('species.html', s)">{{nameOf(s.sci)}}</a><small v-if="by!=='family'">{{famName(s.family)}}</small></div></div></td>
+                <td><div class="gp-d"><span class="gp-bar"><i :style="{width: pct(s.days, data.recorded)}"></i></span>{{t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: fmtN(s.days)})}}</div></td>
+                <td class="gp-td-n" :data-l="t(one(s.n) ? 'cmp_det_one' : 'cmp_det')">{{fmtN(s.n)}}</td>
+                <td class="gp-td-fl">{{s.first === s.last ? fmtDate(s.first) : fmtDate(s.first) + ' – ' + fmtDate(s.last)}}</td>
+                <td class="gp-td-ck" :class="{'gp-warn': !s.validations.confirmed}">{{checkedText(s.validations)}}</td>
+                <td class="gp-td-mo">{{modelText(s)}}</td>
+                <td class="gp-td-cl"><span v-if="s.best" class="gp-act" style="margin:0;flex-wrap:nowrap;"><button type="button" class="gp-ib" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)"><bird-icon name="play" :size="13"></bird-icon></button>{{fmtP(s.best.conf * 100, 0)}}</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-if="unheard.length" class="gp-hint" style="margin:.7rem 0 0;">{{t('gp_unheard', {list: unheard.map(s => nameOf(s.sci)).join(', ')})}}</div>
+        </div>
+
+        <details class="gp-card gp-method">
+          <summary>{{t('cmp_methodology')}}</summary>
+          <ul><li>{{t('gp_m_presence')}}</li><li>{{t('gp_m_years')}}</li><li>{{t('gp_m_order')}}</li><li>{{t('gp_m_checks')}}</li></ul>
+        </details>
+      </template>
+    </template>
   </birdash-shell>
 </div>
 
 <script>
-const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useAudio, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence, useDelayedLoading,
-        birdQuery, escHtml, safeHtml, fmtDate, fmtTime, localDateStr, daysAgo, photoUrl,
-        buildAudioUrl, navigateTo } = BIRDASH;
+const { createApp, ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel } = BIRDASH;
 
-let _chartPolar     = null;
-let _chartSeries    = null;
-let _chartCircadian = null;
+const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const KINDS = ['guild', 'family', 'order', 'favorites', 'list'];
+const PERIODS = ['30d', '90d', '1y', 'all'];
+const BACK = { '30d': 29, '90d': 89, '1y': 364 };
+const CHECKS = 9;   // species to check shown at first
+const FEW = 5;      // fewer days than this: hours say little
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
-    useTheme();
-    useNav('analyses');
-    const { playingFile, toggleAudio }= useAudio();
-    const { spName, spNamesReady }   = useSpeciesNames();
+    useTheme(); useNav('analyses');
+    const { spName } = useSpeciesNames();
+    const conf = BIRD_CONFIG.defaultConfidence || 0.7;
 
-    // ── Filtres (composables partagés) ────────────────────────────────────
-    const fp = useFilterPeriod({
-      default: '7d',
-      buttons: ['1d','7d','30d','90d','6m','1y','all'],
-      onChange: () => applyFilters()
+    const by = ref('guild'), key = ref(''), period = ref('1y'), chosen = ref([]), highlight = ref('');
+    const over = ref(null), data = ref(null), loading = ref(true), failed = ref(false), saveError = ref('');
+    const year = ref('typ'), allChecks = ref(false), exporting = ref(false);
+    const speciesList = ref([]), families = ref({});
+
+    const NB = '\u00a0';
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtD = n => Number(n || 0).toLocaleString(lang.value, { minimumFractionDigits: n < 10 ? 1 : 0, maximumFractionDigits: n < 10 ? 1 : 0 });
+    const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + (lang.value === 'en' ? '%' : NB + '%');
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const pct = (a, b) => (b ? Math.max(0, Math.min(100, a / b * 100)) : 0).toFixed(1) + '%';
+    const shade = v => (v > 0 ? { background: `color-mix(in srgb, var(--accent) ${Math.round(25 + 75 * Math.min(1, v))}%, transparent)` } : null);
+    const sunShade = v => ({ background: `color-mix(in srgb, #f5c542 ${Math.round(v * 80)}%, #26324d)` });
+
+    // ── Names ────────────────────────────────────────────────
+    const isKind = computed(() => ['guild', 'family', 'order'].includes(by.value));
+    const inGroup = computed(() => !isKind.value || !!key.value);
+    const names = computed(() => {
+      const m = new Map(speciesList.value.map(s => [s.Sci_Name, s.Com_Name]));
+      if (data.value) for (const s of data.value.species) m.set(s.sci, s.com);
+      return m;
     });
-    const fc = useFilterConfidence({ onChange: () => applyFilters() });
-
-    const resample    = ref('15min');
-
-    const fOrder  = ref('');
-    const fFamily = ref('');
-    const fGuild  = ref('');
-
-    const speciesList     = ref([]);   // all species for the period
-    const selectedSpecies = ref([]);
-    const mainSpecies     = computed(() => selectedSpecies.value[0] || null);
-    const spSearch        = ref('');
-    const pickerOpen      = ref(false);
-    const topN            = ref(10);
-    const loading         = ref(false);
-
-    const kpis            = ref([]);
-    const breakdown       = ref([]);
-    const narrativeHtml   = ref('');
-    const narrativeLoading= ref(false);
-    const heatmapHtml     = ref('');
-    const heatmapLoading  = ref(false);
-    const thumbUrl        = ref(null);
-
-    const elPolar     = ref(null);
-    const elSeries    = ref(null);
-    const elCircadian = ref(null);
-
-    const polarDetail = ref({
-      visible: false, hour: 0, count: 0, pct: 0,
-      quarters: [], qMax: 0, topDets: [], loadingDets: false,
-    });
-    let _byHourCache = null;
-    let _totalDetCache = 0;
-
-    // Delayed-loading spinners. 300 ms delay → no flicker on cache hits;
-    // the underlying heavy aggregations (5 parallel queries) still show
-    // the spinner when they actually take time, just not on warm cache.
-    const { visible: narrativeLoadingVisible } = useDelayedLoading(narrativeLoading);
-    const { visible: heatmapLoadingVisible } = useDelayedLoading(heatmapLoading);
-    const { visible: polarDetLoadingVisible } = useDelayedLoading(computed(() => polarDetail.value.loadingDets));
-
-    // ── Taxonomy data ──────────────────────────────────────────────────────
-    const taxonomyData = ref([]);
-    const taxonomyOrders = computed(() => {
-      const set = new Set(taxonomyData.value.map(s => s.order).filter(Boolean));
-      return [...set].sort();
-    });
-    const availableFamilies = computed(() => {
-      const map = {};
-      for (const s of taxonomyData.value) {
-        if (s.familySci && !map[s.familySci] && (!fOrder.value || s.order === fOrder.value))
-          map[s.familySci] = { sci: s.familySci, com: s.familyCom };
-      }
-      return Object.values(map).sort((a, b) => (a.com || '').localeCompare(b.com || ''));
-    });
-
-    // Guild options and helpers
-    const GUILDS = BIRDASH_UTILS.ECOLOGICAL_GUILDS;
-    const guildOptions = computed(() => {
-      return Object.keys(GUILDS).filter(k => k !== 'other').concat(['other']).map(key => ({
-        key, icon: GUILDS[key].icon, label: t('guild_' + key)
-      }));
-    });
-
-    function selectGuild(key) {
-      fGuild.value = fGuild.value === key ? '' : key;
-      fOrder.value = ''; fFamily.value = '';
-      // Auto-select all species matching this guild
-      if (fGuild.value) {
-        const matching = filteredSpeciesList.value.map(s => s.name);
-        selectedSpecies.value = matching;
-        if (selectedSpecies.value.length) loadAnalysis();
-      }
+    const nameOf = sci => spName(names.value.get(sci) || sci, sci);
+    const famName = f => families.value[f] || f || '';
+    function labelOf(k) {
+      if (k === 'none') return t('gp_unclassified');
+      return by.value === 'guild' ? t('guild_' + k) : by.value === 'family' ? famName(k) : k;
     }
+    const title = computed(() => (isKind.value ? labelOf(key.value) : t('gp_by_' + by.value)));
 
-    // Set of comNames allowed by current taxonomy + guild filters
-    const taxonomyAllowed = computed(() => {
-      if (!fOrder.value && !fFamily.value && !fGuild.value) return null; // no filter
-      const set = new Set();
-      for (const s of taxonomyData.value) {
-        if (fOrder.value && s.order !== fOrder.value) continue;
-        if (fFamily.value && s.familySci !== fFamily.value) continue;
-        if (fGuild.value) {
-          const guild = BIRDASH_UTILS.getSpeciesGuild(s.order, s.familySci);
-          if (guild !== fGuild.value) continue;
-        }
-        set.add(s.comName);
-      }
-      return set;
-    });
-
-    const filteredSpeciesList = computed(() => {
-      let list = speciesList.value;
-      // Apply taxonomy filter
-      const allowed = taxonomyAllowed.value;
-      if (allowed) list = list.filter(s => allowed.has(s.name));
-      // Apply text search
-      const q = spSearch.value.toLowerCase();
-      if (q) list = list.filter(s =>
-        s.name.toLowerCase().includes(q) ||
-        spName(s.name, s.sci).toLowerCase().includes(q) ||
-        (s.sci && s.sci.toLowerCase().includes(q))
-      );
-      return list;
-    });
-
-    // ── Selection context (for smart header) ───────────────────────────────
-    const selCtx = computed(() => {
-      const sel = selectedSpecies.value;
-      if (sel.length === 0) return { type: 'none' };
-      if (sel.length === 1) return { type: 'single', name: sel[0] };
-      const families = new Set(), orders = new Set();
-      for (const name of sel) {
-        const tax = taxonomyData.value.find(t => t.comName === name);
-        if (tax && tax.familySci) families.add(tax.familySci);
-        if (tax && tax.order) orders.add(tax.order);
-      }
-      if (families.size === 1) {
-        const fam = taxonomyData.value.find(t => t.familySci === [...families][0]);
-        return { type: 'family', sci: [...families][0], name: fam ? fam.familyCom : [...families][0], count: sel.length };
-      }
-      if (orders.size === 1) return { type: 'order', name: [...orders][0], count: sel.length };
-      return { type: 'mixed', count: sel.length };
-    });
-
-    const headerTitle = computed(() => {
-      const ctx = selCtx.value;
-      if (ctx.type === 'single') return spName(ctx.name, sciFor(ctx.name));
-      if (ctx.type === 'family') return t('grp_title_family', { name: ctx.name }) + ' · ' + ctx.count + ' ' + t('species').toLowerCase();
-      if (ctx.type === 'order') return t('grp_title_order', { name: ctx.name }) + ' · ' + ctx.count + ' ' + t('species').toLowerCase();
-      if (ctx.type === 'mixed') return ctx.count + ' ' + t('species').toLowerCase();
-      return '';
-    });
-
-    const speciesLabel = computed(() =>
-      t('analyses_period', { from: fmtDate(fp.dateFrom.value), to: fmtDate(fp.dateTo.value) })
-    );
-    const polarTitle = computed(() => {
-      const ctx = selCtx.value;
-      if (ctx.type === 'none') return '';
-      if (ctx.type === 'single') return t('analyses_polar_title', { species: spName(ctx.name, sciFor(ctx.name)) });
-      if (ctx.type === 'family') return t('grp_polar_title', { name: ctx.name });
-      if (ctx.type === 'order') return t('grp_polar_title', { name: ctx.name });
-      return t('analyses_multi_polar', { species: spName(mainSpecies.value, sciFor(mainSpecies.value)) });
-    });
-    const seriesTitle = computed(() => {
-      const ctx = selCtx.value;
-      if (ctx.type === 'none') return '';
-      if (ctx.type === 'single') return t('analyses_series_title', { species: spName(ctx.name, sciFor(ctx.name)) });
-      if (ctx.type === 'family') return t('grp_series_title', { name: ctx.name });
-      if (ctx.type === 'order') return t('grp_series_title', { name: ctx.name });
-      return t('analyses_multi_series', { n: selectedSpecies.value.length });
-    });
-    const heatmapTitle = computed(() => {
-      const ctx = selCtx.value;
-      if (ctx.type === 'none') return '';
-      if (ctx.type === 'single') return t('analyses_heatmap_title', { species: spName(ctx.name, sciFor(ctx.name)) });
-      if (ctx.type === 'family') return t('grp_heatmap_title', { name: ctx.name });
-      if (ctx.type === 'order') return t('grp_heatmap_title', { name: ctx.name });
-      return t('analyses_heatmap_title', { species: selectedSpecies.value.length + ' ' + t('species').toLowerCase() });
-    });
-
-    // ── Helpers ─────────────────────────────────────────────────────────────
-    function sciFor(comName) {
-      const sp = speciesList.value.find(s => s.name === comName);
-      return sp ? sp.sci : '';
+    // ── Address ──────────────────────────────────────────────
+    function urlOf(b, k, p) {
+      const u = new URL(window.location.href);
+      u.search = '';
+      u.searchParams.set('by', b); if (k) u.searchParams.set('key', k); u.searchParams.set('range', p);
+      return u;
     }
-    const Q = BIRDASH_QUERIES;
-    function selectedSciNames() {
-      return selectedSpecies.value.map(name => {
-        const sp = speciesList.value.find(s => s.name === name);
-        return sp ? sp.sci : name;
-      }).filter(Boolean);
+    const hrefOf = k => urlOf(by.value, k, period.value).toString();
+    function readUrl() {
+      const q = new URL(window.location.href).searchParams;
+      by.value = KINDS.includes(q.get('by')) ? q.get('by') : 'guild';
+      period.value = PERIODS.includes(q.get('range')) ? q.get('range') : '1y';
+      key.value = by.value === 'guild' ? BirdGuilds.known(q.get('key') || '') : by.value === 'list' ? '' : q.get('key') || '';
+      chosen.value = by.value === 'list' ? (q.get('key') || '').split(',').filter(Boolean) : [];
+      return q;
     }
-    // photoUrl imported from BIRDASH
-    function zeroPad(n) { return n < 10 ? '0' + n : '' + n; }
-    function fmtTimeFull(t) { return t ? t.substring(0, 5) : '—'; }
-    function toggleAudioFile(fileName) {
-      const url = buildAudioUrl(fileName);
-      if (url) toggleAudio(fileName);
-    }
+    const keyNow = () => (by.value === 'list' ? chosen.value.join(',') : key.value);
 
-    // ── Filter actions ─────────────────────────────────────────────────────
-    function onOrderChange() {
-      fFamily.value = ''; fGuild.value = '';
+    // ── Loading ──────────────────────────────────────────────
+    let epoch = 0;
+    async function get(path, params) {
+      const qs = new URLSearchParams({ ...params, conf });
+      if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}${path}?${qs}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
     }
-    function onFamilyChange() { fGuild.value = ''; }
-
-    function resetDefaults() {
-      // _suppressAuto coupe toutes les auto-applications le temps du reset —
-      // sinon on déclencherait une requête par champ remis à zéro.
-      _suppressAuto = true;
-      if (_confTimer) { clearTimeout(_confTimer); _confTimer = null; }
-      fOrder.value = ''; fFamily.value = ''; fGuild.value = '';
-      selectedSpecies.value = [];
-      fp.setPeriod('7d');
-      resample.value = '15min'; fc.confidence.value = 0.70;
-      kpis.value = []; breakdown.value = [];
-      narrativeHtml.value = ''; heatmapHtml.value = '';
-      _suppressAuto = false;
-      applyFilters();   // une seule requête finale
-    }
-
-    // ── Species selection ──────────────────────────────────────────────────
-    // À l'intérieur du multiselect, les cases ne déclenchent pas de requête —
-    // c'est la fermeture du dropdown qui fait le diff (watch plus bas) et
-    // applique en une seule fois.
-    function toggleSpecies(name) {
-      const idx = selectedSpecies.value.indexOf(name);
-      if (idx >= 0) selectedSpecies.value.splice(idx, 1);
-      else           selectedSpecies.value.push(name);
-    }
-    function removeTag(name) {
-      selectedSpecies.value = selectedSpecies.value.filter(s => s !== name);
-      if (selectedSpecies.value.length) loadAnalysis();
-      else { kpis.value = []; breakdown.value = []; narrativeHtml.value = ''; heatmapHtml.value = ''; }
-    }
-    function selectTopN() {
-      selectedSpecies.value = filteredSpeciesList.value.slice(0, topN.value).map(s => s.name);
-      pickerOpen.value = false;
-    }
-    function selectAllFiltered() {
-      selectedSpecies.value = filteredSpeciesList.value.map(s => s.name);
-      pickerOpen.value = false;
-    }
-    function clearSelection() {
-      selectedSpecies.value = [];
-      kpis.value = []; breakdown.value = [];
-      narrativeHtml.value = ''; heatmapHtml.value = '';
-    }
-
-    const allFiltersSelected = computed(() => filteredSpeciesList.value.length > 0 && selectedSpecies.value.length === filteredSpeciesList.value.length);
-
-    async function applyFilters() {
-      if (_suppressAuto) return;
-      if (_confTimer) { clearTimeout(_confTimer); _confTimer = null; }
-      loading.value    = true;
-      pickerOpen.value = false;
+    async function load(push) {
+      const my = ++epoch;
+      failed.value = false; saveError.value = ''; allChecks.value = false;
+      const u = urlOf(by.value, keyNow(), period.value);
+      if (push) window.history.pushState({}, '', u); else window.history.replaceState({}, '', u);
+      const wantOver = isKind.value, wantData = inGroup.value && !(by.value === 'list' && !chosen.value.length);
+      if (by.value === 'list' && !chosen.value.length) data.value = { species: [], years: [], rec: [] };
+      loading.value = wantData || !over.value;
       try {
-        const conf = fc.confidence.value;
-        const rows = await birdQuery(...Q.analysesSpeciesList(fp.dateFrom.value, fp.dateTo.value, resample.value, conf));
-        speciesList.value = rows.map(r => ({ name: r.Com_Name, sci: r.Sci_Name || '', n: r.n }));
-        // Auto-select all if none selected, otherwise keep valid selection
-        const available = new Set(rows.map(r => r.Com_Name));
-        if (selectedSpecies.value.length === 0) {
-          selectedSpecies.value = rows.slice(0, 5).map(r => r.Com_Name);
-        } else {
-          selectedSpecies.value = selectedSpecies.value.filter(s => available.has(s));
-        }
-        if (selectedSpecies.value.length) await loadAnalysis();
-      } catch(e) { console.error('[analyses] applyFilters:', e); }
-      loading.value = false;
+        const [o, d] = await Promise.all([
+          wantOver ? get('/groups', { by: by.value }) : null,
+          wantData ? get('/groups/detail', { by: by.value, key: keyNow() }) : null]);
+        if (my !== epoch) return;
+        over.value = o;
+        if (d) { data.value = d; if (!yearChoices.value.includes(year.value)) year.value = 'typ'; }
+      } catch (e) {
+        if (my === epoch) { console.error('[groups]', e); failed.value = true; }
+      } finally { if (my === epoch) loading.value = false; }
+    }
+    function setKind(k) { by.value = k; key.value = ''; highlight.value = ''; over.value = null; data.value = null; load(true); }
+    function setPeriod(p) { period.value = p; load(true); }
+    function open(k) { key.value = k; highlight.value = ''; data.value = null; load(true); window.scrollTo(0, 0); }
+
+    // ── Free choice ──────────────────────────────────────────
+    const pickText = ref(''), pickOpen = ref(false), pickAt = ref(0), pickRoot = ref(null);
+    const found = computed(() => {
+      const q = fold(pickText.value.trim());
+      const l = q ? speciesList.value.filter(s => fold(spName(s.Com_Name, s.Sci_Name)).includes(q) || fold(s.Sci_Name).includes(q)) : speciesList.value;
+      return l.slice(0, 200);
+    });
+    function pickMove(d) {
+      pickOpen.value = true;
+      pickAt.value = Math.max(0, Math.min(found.value.length - 1, pickAt.value + d));
+      nextTick(() => { const el = pickRoot.value && pickRoot.value.querySelector('.gp-opt.on'); if (el) el.scrollIntoView({ block: 'nearest' }); });
+    }
+    function toggle(s) {
+      if (!s) return;
+      chosen.value = chosen.value.includes(s.Sci_Name) ? chosen.value.filter(x => x !== s.Sci_Name) : [...chosen.value, s.Sci_Name];
+      pickText.value = '';
+      load();
+    }
+    function remove(sci) { chosen.value = chosen.value.filter(x => x !== sci); load(); }
+
+    // ── Overview ─────────────────────────────────────────────
+    /** A change worth an arrow: 15 % and 0.2 species a day, on the same days. */
+    function trendOf(c) {
+      const d = c.rich1 - c.rich0;
+      return Math.abs(d) < 0.2 || Math.abs(d) < 0.15 * Math.max(c.rich0, c.rich1) ? '' : d > 0 ? 'up' : 'down';
+    }
+    function checkedGroup(g) {
+      if (!g.heard) return '';
+      if (!g.confirmed) return t('gp_none_confirmed');
+      return t(one(g.confirmed) ? 'gp_confirmed_one' : 'gp_confirmed', { n: fmtN(g.confirmed), k: fmtN(g.heard) });
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    //  UNIFIED ANALYSIS (works for 1 or N species)
-    // ══════════════════════════════════════════════════════════════════════
-
-    // applyFilters (fp/fc/resample/picker) and watch(lang) both lead here.
-    // 5 parallel chart loaders, each with heavy aggregations + echarts /
-    // Chart.js init. Epoch keeps a stale set of 5 responses from painting
-    // into the freshly-displayed selection.
-    let _loadEpoch = 0;
-    async function loadAnalysis() {
-      if (!selectedSpecies.value.length) return;
-      const epoch = ++_loadEpoch;
-      thumbUrl.value = null;
-      if (selCtx.value.type === 'single') {
-        thumbUrl.value = photoUrl(mainSpecies.value);
-      }
-      await Promise.all([loadKpis(epoch), loadPolarChart(epoch), loadSeriesChart(epoch), loadCircadianChart(epoch), loadDailyHeatmap(epoch)]);
+    // ── A group ──────────────────────────────────────────────
+    const heard = computed(() => (data.value ? data.value.species.filter(s => s.days > 0).sort((a, b) => b.days - a.days || b.n - a.n) : []));
+    const unheard = computed(() => (data.value ? data.value.species.filter(s => !s.days) : []));
+    const summary = computed(() => {
+      const d = data.value, n = heard.value.length, k = d.species.length;
+      return [t(n === k ? (one(n) ? 'gp_heard_all_one' : 'gp_heard_all') : 'gp_heard', { n: fmtN(n), k: fmtN(k) }),
+        t(one(d.days) ? 'gp_days_one' : 'gp_days', { n: fmtN(d.days), r: fmtN(d.recorded) }),
+        fmtN(heard.value.reduce((s, x) => s + x.n, 0)) + ' ' + t('cmp_det')].join(' · ');
+    });
+    const link = (page, s) => `${page}?species=${encodeURIComponent(s.com || s.sci)}&sci=${encodeURIComponent(s.sci)}`;
+    const heardText = s => t(one(s.days) ? 'cmp_days_one' : 'cmp_days', { n: fmtN(s.days), r: fmtN(data.value.recorded) });
+    function checkedText(v) {
+      if (!v.confirmed && !v.rejected) return t('gp_ck_none');
+      return [v.confirmed ? t(one(v.confirmed) ? 'gp_confirmed_d_one' : 'gp_confirmed_d', { n: fmtN(v.confirmed) }) : t('gp_ck_never'),
+        v.rejected ? t(one(v.rejected) ? 'gp_rejected_one' : 'gp_rejected', { n: fmtN(v.rejected) }) : ''].filter(Boolean).join(', ');
+    }
+    function modelText(s) {
+      const p = s.models.perch, b = s.models.birdnet;
+      return !p ? 'BirdNET' : !b ? 'Perch' : `BirdNET ${fmtP(b / (b + p) * 100, 0)}, Perch ${fmtP(p / (b + p) * 100, 0)}`;
     }
 
-    async function loadKpis(epoch) {
-      const sciNames = selectedSciNames();
-      if (!sciNames.length) return;
-      const conf = fc.confidence.value;
-      try {
-        const [r] = await birdQuery(...Q.analysesKpis(sciNames, fp.dateFrom.value, fp.dateTo.value, conf));
-        if (epoch !== _loadEpoch) return;
-        if (!r) return;
-
-        if (selectedSpecies.value.length === 1) {
-          const [sampled] = await birdQuery(...Q.analysesResampleCount(sciNames, fp.dateFrom.value, fp.dateTo.value, resample.value, conf));
-          if (epoch !== _loadEpoch) return;
-          const avgPerDay = r.days > 0 ? (r.total / r.days).toFixed(1) : '—';
-          kpis.value = [
-            { val: r.total.toLocaleString(),            label: t('analyses_kpi_raw'),       cls: ''      },
-            { val: sampled && sampled.n ? sampled.n.toLocaleString() : '—', label: t('analyses_kpi_resampled'), cls: 'amber' },
-            { val: r.avg_conf + '%',                    label: t('analyses_kpi_conf'),      cls: 'blue'  },
-            { val: r.days,                              label: t('analyses_kpi_days'),      cls: ''      },
-            { val: avgPerDay,                           label: t('analyses_kpi_avg_day'),   cls: 'green' },
-          ];
-          breakdown.value = [];
-        } else {
-          const grpAvgPerDay = r.days > 0 ? (r.total / r.days).toFixed(1) : '—';
-          kpis.value = [
-            { val: r.sp_count,                           label: t('grp_kpi_species'),    cls: ''      },
-            { val: r.total.toLocaleString(),             label: t('grp_kpi_detections'), cls: 'amber' },
-            { val: r.avg_conf + '%',                     label: t('grp_kpi_conf'),       cls: 'blue'  },
-            { val: r.days,                               label: t('grp_kpi_days'),       cls: ''      },
-            { val: grpAvgPerDay,                         label: t('grp_kpi_avg_day'),    cls: 'green' },
-          ];
-          // Build breakdown
-          const bdRows = await birdQuery(...Q.analysesBreakdown(sciNames, fp.dateFrom.value, fp.dateTo.value, conf));
-          if (epoch !== _loadEpoch) return;
-          const totalCount = bdRows.reduce((s, r) => s + r.count, 0);
-          breakdown.value = bdRows.map(row => {
-            const tax = taxonomyData.value.find(s => s.sciName === row.Sci_Name);
-            return {
-              name: row.Com_Name, sci: row.Sci_Name, count: row.count,
-              pct: totalCount ? Math.round(row.count / totalCount * 100) : 0,
-              conf: row.avg_conf,
-              familyCom: tax ? tax.familyCom : '',
-            };
-          });
-        }
-      } catch(e) { console.error('[analyses] kpis:', e); }
+    // ── Weeks ────────────────────────────────────────────────
+    const yearChoices = computed(() => ['typ', ...(data.value ? data.value.rec.map(y => y.year).reverse() : [])]);
+    const blocks = computed(() => ['resident', 'seasonal', 'rare', 'none'].map(status => ({ status, list: data.value.species.filter(s => s.status === status) })).filter(b => b.list.length));
+    function cellsOf(s) {
+      if (year.value === 'typ') return s.typical.map(v => ({ v, state: v == null ? 'na' : '' }));
+      const rec = data.value.rec.find(y => y.year === year.value).rec, h = s.weeks[year.value] || [];
+      return rec.map((r, w) => (r == null ? { v: 0, state: 'future' } : r === 0 ? { v: 0, state: 'na' } : { v: (h[w] || 0) / r, h: h[w] || 0, r, state: '' }));
     }
-
-    async function loadPolarChart(epoch) {
-      const sciNames = selectedSciNames();
-      if (!sciNames.length) return;
-      const conf = fc.confidence.value;
-      narrativeLoading.value = true;
-      polarDetail.value.visible = false;
-      try {
-        const rows = await birdQuery(...Q.analysesHourly(sciNames, fp.dateFrom.value, fp.dateTo.value, conf));
-        const rowsMin = await birdQuery(...Q.analysesQuarterHourly(sciNames, fp.dateFrom.value, fp.dateTo.value, conf));
-        if (epoch !== _loadEpoch) return;
-        const byHour = Array(24).fill(0);
-        rows.forEach(r => { byHour[r.h] = r.n; });
-        const totalDet = byHour.reduce((a,b)=>a+b,0);
-        const maxVal   = Math.max(...byHour) || 1;
-        const peakH    = rowsMin.length ? rowsMin[0].h : byHour.indexOf(maxVal);
-
-        _byHourCache = byHour;
-        _totalDetCache = totalDet;
-
-        await nextTick();
-        const el = elPolar.value;
-        if (!el) { narrativeLoading.value = false; return; }
-        if (_chartPolar) _chartPolar.dispose();
-        _chartPolar = echarts.init(el, null, { renderer: 'canvas', width: 'auto', height: 'auto' });
-        renderPolarChart(_chartPolar, byHour, totalDet, maxVal, peakH);
-
-        _chartPolar.off('click');
-        _chartPolar.on('click', function(params) {
-          if (params.componentType === 'series' && selCtx.value.type === 'single') loadHourDetail(params.dataIndex);
-        });
-
-        narrativeHtml.value = buildNarrative(byHour, rowsMin, totalDet, maxVal, peakH);
-      } catch(e) {
-        console.error('[analyses] polar:', e);
-        narrativeHtml.value = '<p>' + t('narr_no_data') + '</p>';
-      }
-      narrativeLoading.value = false;
+    const monthCols = computed(() => {
+      const start = i => Math.floor((Date.UTC(2023, i, 1) - Date.UTC(2023, 0, 1)) / 86400000 / 7);
+      return t('months_short').map((label, i) => ({ i, label, week: start(i), span: Math.max(1, (i < 11 ? start(i + 1) : 52) - start(i)) }));
+    });
+    const dayMonth = md => { const [m, d] = md.split('-').map(Number); const n = t('months_short')[m - 1]; return d + NB + (['fr', 'nl'].includes(lang.value) ? n.toLowerCase() : n); };
+    const weekLabels = computed(() => Array.from({ length: 52 }, (_, w) => {
+      const x = new Date(Date.UTC(2023, 0, 1 + w * 7));
+      return dayMonth((x.getUTCMonth() + 1) + '-' + x.getUTCDate());
+    }));
+    function weekTip(s, c, w) {
+      if (c.state === 'future') return '';
+      const a = t('gp_week_of', { d: weekLabels.value[w] });
+      if (c.state === 'na') return `${a} · ${t('ph_legend_na')}`;
+      return `${nameOf(s.sci)} · ${a} · ${year.value === 'typ' ? t('gp_tip_typ', { p: fmtP(c.v * 100, 0) }) : t('ph_tip_heard', { h: c.h, r: c.r })}`;
     }
+    const datesOf = s => (s.status === 'seasonal' && s.dated ? `${dayMonth(s.arrival)} – ${dayMonth(s.departure)}` : '');
 
-    async function loadHourDetail(h) {
-      const sp   = mainSpecies.value;
-      const conf = fc.confidence.value;
-      const count = (_byHourCache && _byHourCache[h]) || 0;
-      const pct   = _totalDetCache ? Math.round(count / _totalDetCache * 100) : 0;
-      polarDetail.value = { visible: true, hour: h, count, pct, quarters: [], qMax: 0, topDets: [], loadingDets: true };
-      try {
-        const qRows = await birdQuery(...Q.analysesHourQuarters(sp, fp.dateFrom.value, fp.dateTo.value, h, conf));
-        const qMap = { 0:0, 15:0, 30:0, 45:0 };
-        qRows.forEach(r => { qMap[r.m] = r.n; });
-        const quarters = [0, 15, 30, 45].map(m => ({ m, n: qMap[m] || 0 }));
-        const qMax = Math.max(...quarters.map(q => q.n)) || 1;
-        const topDets = await birdQuery(...Q.analysesHourTopDetections(sp, fp.dateFrom.value, fp.dateTo.value, h, 5, conf));
-        polarDetail.value = { visible: true, hour: h, count, pct, quarters, qMax, topDets, loadingDets: false };
-      } catch(e) { polarDetail.value.loadingDets = false; }
+    // ── Hours ────────────────────────────────────────────────
+    const hourLabel = h => (lang.value === 'fr' ? h + NB + 'h' : lang.value === 'en' ? String(h).padStart(2, '0') + ':00' : h + NB + (lang.value === 'de' ? 'Uhr' : 'u'));
+    const clock = m => { const h = Math.floor(m / 60), x = String(m % 60).padStart(2, '0'); return lang.value === 'fr' ? `${h}${NB}h${NB}${x}` : `${String(h).padStart(2, '0')}:${x}`; };
+    const sunText = computed(() => {
+      const { rise, set } = data.value.sun;
+      return t('gp_sun', { a: clock(rise[0]), b: clock(rise[1]), c: clock(set[0]), d: clock(set[1]) });
+    });
+    const hourTip = (s, n, h) => `${nameOf(s.sci)} · ${hourLabel(h)} · ${t('gp_tip_hour', { n: fmtN(n), d: fmtN(s.days), p: fmtP(n / s.days * 100, 0) })}`;
+
+    // ── Years ────────────────────────────────────────────────
+    const richMax = computed(() => Math.max(...data.value.years.map(y => y.rich || 0), 0.1));
+    const detectorOf = y => (y.perch >= 0.9 ? 'BirdNET + Perch' : y.perch > 0.02 ? t('gp_det_part', { p: fmtP(y.perch * 100, 0) }) : 'BirdNET');
+
+    const vsText = y => t('gp_vs', { n: fmtN(y.change.days), a: fmtD(y.change.rich1), b: fmtD(y.change.rich0) }) + (y.sameDetectors ? '' : ' ' + t('gp_vs_detectors'));
+
+    // ── To check: never confirmed, the most heard first ──────
+    const toCheck = computed(() => heard.value.filter(s => !s.validations.confirmed || s.done));
+    const shownChecks = computed(() => (allChecks.value ? toCheck.value : toCheck.value.slice(0, CHECKS)));
+    function listen(s) {
+      const x = s.best;
+      BIRDASH.openSpectroModal({ fileName: x.file, speciesName: nameOf(s.sci), sciName: s.sci, confidence: x.conf, date: x.date, time: x.time });
     }
-
-    function renderPolarChart(chart, byHour, totalDet, maxVal, peakH) {
-      const sectorColors = byHour.map((v,i) => {
-        const p = v / maxVal;
-        if (i === peakH) return 'rgba(200,168,75,0.95)';
-        if (i === 5 || i === 6 || i === 20 || i === 21) return 'rgba(200,168,75,' + (0.28 + p * 0.55) + ')';
-        if (i >= 6 && i <= 20) return 'rgba(90,158,58,' + (0.22 + p * 0.65) + ')';
-        return 'rgba(74,138,181,' + (0.18 + p * 0.65) + ')';
-      });
-      const labelColors = byHour.map((v, i) => {
-        if (i === peakH) return '#c8a84b';
-        if (i === 5 || i === 6 || i === 19 || i === 20 || i === 21) return '#d4a840';
-        if (i >= 6 && i <= 19) return '#8abf8a';
-        return '#5a7ab5';
-      });
-      chart.setOption({
-        backgroundColor: 'transparent',
-        graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: totalDet.toLocaleString() + '\n' + t('detections').toLowerCase(), textAlign: 'center', fill: '#9abf9a', fontSize: 13, fontFamily: 'Lora, serif', lineHeight: 18 } }],
-        tooltip: { trigger: 'item', backgroundColor: 'rgba(10,20,12,0.92)', borderColor: 'rgba(90,158,58,.4)', borderWidth: 1, textStyle: { color: '#c8e6c0', fontFamily: 'Lora, serif', fontSize: 13 },
-          formatter: function(p) { const pct = totalDet ? Math.round(p.value / totalDet * 100) : 0; return '<b>' + p.name + '</b><br>' + t('analyses_tooltip_det', {n: p.value.toLocaleString(), pct}) + (p.dataIndex === peakH ? '<br>⭐ ' + t('analyses_peak_hour') : ''); }
-        },
-        angleAxis: { type: 'category', data: Array.from({length: 24}, (_, i) => i + 'h'), startAngle: 90, clockwise: true, boundaryGap: false, axisLine: { show: false }, axisTick: { show: false },
-          axisLabel: { color: (val, idx) => labelColors[idx], fontWeight: (val, idx) => idx === peakH ? 'bold' : 'normal', fontSize: 12, fontFamily: 'Lora, serif', margin: 10 }
-        },
-        radiusAxis: { type: 'value', min: 0, max: maxVal, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false }, splitLine: { lineStyle: { color: 'rgba(255,255,255,.06)' } } },
-        polar: { radius: ['6%', '85%'], center: ['50%', '50%'] },
-        series: [{ type: 'bar', coordinateSystem: 'polar', barMaxWidth: '100%',
-          data: byHour.map((v, i) => ({ value: v, name: i + 'h', itemStyle: { color: sectorColors[i], borderRadius: [2, 2, 0, 0] } })),
-          emphasis: { itemStyle: { opacity: 1, borderColor: '#c8a84b', borderWidth: 1 } }
-        }]
-      });
+    async function save(s, x, status) {
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(),
+        body: JSON.stringify({ detections: [{ date: x.date, time: x.time, sci_name: s.sci }], status }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
     }
-
-    function buildNarrative(byHour, rowsMin, totalDet, maxVal, peakH) {
-      if (!totalDet) return '<p>'+t('narr_no_data')+'</p>';
-      const ctx = selCtx.value;
-      const chip = (v,cls) => '<span class="stat-chip '+(cls||'')+'">'+v+'</span>';
-      const from = fmtDate(fp.dateFrom.value), to = fmtDate(fp.dateTo.value);
-
-      let html = '';
-      // Multi-species group intro
-      if (ctx.type !== 'single' && ctx.type !== 'none') {
-        const label = ctx.name || (ctx.count + ' ' + t('species').toLowerCase());
-        html += '<p>' + t('grp_narr_period', {
-          from: chip(from,'amber'), to: chip(to,'amber'),
-          name: '<strong>'+escHtml(label)+'</strong>',
-          species: chip(selectedSpecies.value.length),
-          total: chip(totalDet.toLocaleString())
-        }) + '</p>';
-        if (breakdown.value.length) {
-          const dom = breakdown.value[0];
-          html += '<p>' + t('grp_narr_dominant', { species: escHtml(spName(dom.name, dom.sci)), pct: dom.pct }) + '</p>';
-        }
-        html += '<p>' + t('grp_narr_peak', { time: chip(peakH + 'h') }) + '</p>';
-        return html;
-      }
-
-      // Single species narrative
-      const sp = mainSpecies.value;
-      const threshold = maxVal*0.10;
-      const peakM = rowsMin.length ? rowsMin[0].m : 0;
-      const peakLabel = zeroPad(peakH)+'h'+(peakM>0?zeroPad(peakM):'');
-      let startH=-1, endH=-1;
-      for (let h=0; h<24; h++) { if (byHour[h]>=threshold) { startH=h; break; } }
-      for (let h=23; h>=0; h--) { if (byHour[h]>=threshold) { endH=h; break; } }
-      let startLabel = startH>=0 ? zeroPad(startH)+'h' : '—';
-      let endLabel   = endH>=0   ? zeroPad(endH)+'h' : '—';
-      if (rowsMin.length) {
-        const ss = rowsMin.filter(r => r.h===startH).sort((a,b) => a.m-b.m);
-        const es = rowsMin.filter(r => r.h===endH).sort((a,b) => b.m-a.m);
-        if (ss.length) startLabel = zeroPad(startH)+'h'+(ss[0].m>0?zeroPad(ss[0].m):'');
-        if (es.length) endLabel   = zeroPad(endH)+'h'+(es[0].m>0?zeroPad(es[0].m):'');
-      }
-      const durationH = endH-startH;
-      const durLabel  = t(durationH>0?'narr_duration':'narr_duration_short',{n:durationH});
-      let habitKey;
-      if      (peakH>=5 &&peakH<=9)  habitKey='narr_habit_morning';
-      else if (peakH>=10&&peakH<=14) habitKey='narr_habit_midday';
-      else if (peakH>=15&&peakH<=19) habitKey='narr_habit_afternoon';
-      else if (peakH>=20||peakH<=4)  habitKey='narr_habit_night';
-      else                            habitKey='narr_habit_day';
-      const sorted2 = byHour.map((v,h)=>({h,v})).filter(x=>x.h!==peakH&&x.v>=maxVal*0.40).sort((a,b)=>b.v-a.v);
-      const secondaryLabel = sorted2.length ? zeroPad(sorted2[0].h)+'h' : null;
-      const peakPct  = Math.round(byHour[peakH]/totalDet*100);
-      const nightDet = byHour.slice(21).concat(byHour.slice(0,5)).reduce((a,b)=>a+b,0);
-      const nightPct = Math.round(nightDet/totalDet*100);
-      const spDisplay = spName(sp, sciFor(sp));
-      html += '<p>'+t('narr_period',{from:chip(from,'amber'),to:chip(to,'amber')})
-        +' <strong>'+escHtml(spDisplay)+'</strong> '+t('narr_is')+' <em>'+t(habitKey)+'</em>.'
-        +' '+t('narr_peak_at',{time:chip(peakLabel),pct:chip(peakPct+'%')})+'</p>';
-      if (startH>=0&&endH>=0) html += '<p>'+t('narr_activity_range',{start:chip(startLabel),end:chip(endLabel),duration:chip(durLabel,'blue')})+'</p>';
-      if (secondaryLabel) html += '<p>'+t('narr_second_peak',{time:chip(secondaryLabel)})+'</p>';
-      else if (nightPct>10) html += '<p>'+t('narr_night_pct',{pct:chip(nightPct+'%','amber')})+'</p>';
-      html += '<p style="margin-top:.3rem;font-size:.78rem;color:var(--text-muted);">'+t('narr_total',{n:'<strong>'+totalDet.toLocaleString()+'</strong>',h:'<strong>'+byHour.filter(v=>v>0).length+'</strong>'})+'</p>';
-      return html;
+    async function run(s, f) {
+      s.busy = true; saveError.value = '';
+      try { await f(); } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+      s.busy = false;
     }
-
-    async function loadSeriesChart(epoch) {
-      const species = selectedSpecies.value;
-      const conf    = fc.confidence.value;
-      if (!species.length) return;
-      const PALETTE = ['#4a8ab5','#5a9e3a','#c8a84b','#e06c4a','#9a5eb5','#2ab8c8','#d45a8a','#7a9e3a','#d4a040','#5a7ad4'];
-      try {
-        const daysDiff = (new Date(fp.dateTo.value)-new Date(fp.dateFrom.value))/86400000;
-        const byMonth  = resample.value==='daily' ? false : daysDiff>90;
-        let labels = [];
-
-        // For many species (>10) from same order: group by family
-        const ctx = selCtx.value;
-        const groupByFamily = species.length > 10 && (ctx.type === 'order' || ctx.type === 'family');
-        let datasets;
-
-        if (groupByFamily) {
-          // Group species by family
-          const famGroups = {};
-          for (const name of species) {
-            const tax = taxonomyData.value.find(t => t.comName === name);
-            const key = tax ? tax.familySci : 'other';
-            const label = tax ? tax.familyCom : 'Other';
-            if (!famGroups[key]) famGroups[key] = { label, sciNames: [] };
-            const sp = speciesList.value.find(s => s.name === name);
-            if (sp) famGroups[key].sciNames.push(sp.sci);
-          }
-          const families = Object.values(famGroups);
-          const dsPromises = families.map((fam, idx) => (async () => {
-            let data;
-            if (!byMonth) {
-              const rows = await birdQuery(...Q.analysesDailyByGroup(fam.sciNames, fp.dateFrom.value, fp.dateTo.value, conf));
-              const map = {}; rows.forEach(r => { map[r.Date] = r.n; });
-              if (idx === 0) { labels = []; let cur=new Date(fp.dateFrom.value), end=new Date(fp.dateTo.value); while(cur<=end){ labels.push(cur.getUTCDate()+' '+t('months_short')[cur.getUTCMonth()]+' '+cur.getUTCFullYear().toString().slice(2)); cur.setUTCDate(cur.getUTCDate()+1); } }
-              data = []; let cur2=new Date(fp.dateFrom.value), end2=new Date(fp.dateTo.value); while(cur2<=end2){ data.push(map[cur2.toISOString().slice(0,10)]||0); cur2.setDate(cur2.getDate()+1); }
-            } else {
-              const rows = await birdQuery(...Q.analysesMonthlyByGroup(fam.sciNames, fp.dateFrom.value, fp.dateTo.value, conf));
-              if (idx === 0) labels = rows.map(r => { const p=r.ym.split('-'); return t('months_short')[parseInt(p[1])-1]+' '+p[0].slice(2); });
-              data = rows.map(r => r.n);
-            }
-            const hex = PALETTE[idx%PALETTE.length]; const rr=parseInt(hex.slice(1,3),16),gg=parseInt(hex.slice(3,5),16),bb=parseInt(hex.slice(5,7),16);
-            return { label: fam.label, data, backgroundColor:'rgba('+rr+','+gg+','+bb+',.35)', borderColor:hex, borderWidth:1.5, pointRadius:byMonth?2:0, tension:0.3, fill:false };
-          })());
-          datasets = await Promise.all(dsPromises);
-        } else {
-          // Per-species lines/bars
-          const dsPromises = species.map((sp, idx) => (async () => {
-            let data;
-            if (!byMonth) {
-              const rows = await birdQuery(...Q.analysesDailySingle(sp, fp.dateFrom.value, fp.dateTo.value, conf));
-              const map = {}; rows.forEach(r => { map[r.Date] = r.n; });
-              if (idx === 0) { labels = []; let cur=new Date(fp.dateFrom.value), end=new Date(fp.dateTo.value); while(cur<=end){ labels.push(cur.getUTCDate()+' '+t('months_short')[cur.getUTCMonth()]+' '+cur.getUTCFullYear().toString().slice(2)); cur.setUTCDate(cur.getUTCDate()+1); } }
-              data = []; let cur2=new Date(fp.dateFrom.value), end2=new Date(fp.dateTo.value); while(cur2<=end2){ data.push(map[cur2.toISOString().slice(0,10)]||0); cur2.setDate(cur2.getDate()+1); }
-            } else {
-              const rows = await birdQuery(...Q.analysesMonthlySingle(sp, fp.dateFrom.value, fp.dateTo.value, conf));
-              if (idx === 0) labels = rows.map(r => { const p=r.ym.split('-'); return t('months_short')[parseInt(p[1])-1]+' '+p[0].slice(2); });
-              data = rows.map(r => r.n);
-            }
-            const isSingle = species.length===1;
-            const hex = PALETTE[idx%PALETTE.length]; const rr=parseInt(hex.slice(1,3),16),gg=parseInt(hex.slice(3,5),16),bb=parseInt(hex.slice(5,7),16);
-            return { label: spName(sp, sciFor(sp)), data, backgroundColor:isSingle&&!byMonth?'rgba(74,138,181,.40)':'rgba('+rr+','+gg+','+bb+',.35)', borderColor:hex, borderWidth:isSingle&&!byMonth?1:1.5, borderRadius:!byMonth?2:0, fill:byMonth&&isSingle, pointRadius:!byMonth?0:(isSingle?2:1.5), tension:0.3 };
-          })());
-          datasets = await Promise.all(dsPromises);
-        }
-        if (epoch !== _loadEpoch) return;
-
-        await nextTick();
-        const canvas = elSeries.value; if (!canvas) return;
-        if (_chartSeries) _chartSeries.destroy();
-        const multi = species.length > 1 || groupByFamily;
-        _chartSeries = new Chart(canvas.getContext('2d'), {
-          type: byMonth||multi ? 'line' : 'bar',
-          data: { labels, datasets },
-          options: {
-            responsive:true, maintainAspectRatio:false,
-            interaction:{mode:'index',intersect:false},
-            plugins:{
-              legend:{display:multi,labels:{color:'var(--text-muted)',font:{family:'Lora',size:11},boxWidth:12}},
-              tooltip:{callbacks:{label:c => ' '+c.dataset.label+' : '+c.raw.toLocaleString()+' '+t('detections').toLowerCase()}}
-            },
-            scales:{
-              x:{ticks:{maxTicksLimit:18,color:'#7a9a7a',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}},
-              y:{beginAtZero:true,ticks:{color:'#7a9a7a',font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}}
-            }
-          }
-        });
-      } catch(e) { console.error('[analyses] series:', e); }
-    }
-
-    async function loadCircadianChart(epoch) {
-      const species = selectedSpecies.value;
-      if (species.length < 2) return;
-      const conf = fc.confidence.value;
-      const COLORS = BIRD_CONFIG.chartColors;
-      try {
-        const dsPromises = species.map((sp, idx) => (async () => {
-          const rows = await birdQuery(...Q.analysesCircadian(sp, fp.dateFrom.value, fp.dateTo.value, conf));
-          const byHour = Array(24).fill(0);
-          rows.forEach(r => { byHour[r.hour] = r.n; });
-          const hex = COLORS[idx % COLORS.length];
-          const rr = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), bb = parseInt(hex.slice(5, 7), 16);
-          return {
-            label: spName(sp, sciFor(sp)),
-            data: byHour,
-            borderColor: hex,
-            backgroundColor: 'rgba(' + rr + ',' + gg + ',' + bb + ',.15)',
-            borderWidth: 2,
-            pointRadius: 2,
-            tension: 0.35,
-            fill: false,
-          };
-        })());
-        const datasets = await Promise.all(dsPromises);
-        if (epoch !== _loadEpoch) return;
-        await nextTick();
-        const canvas = elCircadian.value;
-        if (!canvas) return;
-        if (_chartCircadian) _chartCircadian.destroy();
-        _chartCircadian = new Chart(canvas.getContext('2d'), {
-          type: 'line',
-          data: {
-            labels: Array.from({ length: 24 }, (_, i) => i + 'h'),
-            datasets,
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { display: true, labels: { color: 'var(--text-muted)', font: { family: 'Lora', size: 11 }, boxWidth: 12 } },
-              tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ' : ' + c.raw.toLocaleString() + ' ' + t('detections').toLowerCase() } },
-            },
-            scales: {
-              x: { title: { display: true, text: t('hour') || 'Hour', color: '#7a9a7a', font: { size: 10 } }, ticks: { color: '#7a9a7a', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.03)' } },
-              y: { beginAtZero: true, ticks: { color: '#7a9a7a', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.04)' } },
-            },
-          },
-        });
-      } catch (e) { console.error('[analyses] circadian:', e); }
-    }
-
-    async function loadDailyHeatmap(epoch) {
-      const sciNames = selectedSciNames();
-      if (!sciNames.length) return;
-      const conf = fc.confidence.value;
-      heatmapLoading.value = true;
-      try {
-        const daysDiff = (new Date(fp.dateTo.value)-new Date(fp.dateFrom.value))/86400000;
-        const from = daysDiff > 120 ? daysAgo(89) : fp.dateFrom.value;
-        const rows = await birdQuery(...Q.analysesHeatmapSlots(sciNames, from, fp.dateTo.value, conf));
-        if (epoch !== _loadEpoch) return;
-        if (!rows.length) {
-          heatmapHtml.value = '<p style="color:var(--text-faint);font-size:.8rem;padding:.5rem;">' + t('analyses_no_data_period') + '</p>';
-          heatmapLoading.value = false; return;
-        }
-        const datesSet = new Set(rows.map(r => r.Date));
-        const dates = Array.from(datesSet).sort();
-        const grid = {};
-        rows.forEach(r => { if (!grid[r.Date]) grid[r.Date] = {}; grid[r.Date][r.slot] = (grid[r.Date][r.slot]||0) + r.n; });
-        const maxV = Math.max(...rows.map(r => r.n));
-        function heatClass(v) { if(!v) return 'dhm-0'; const p=v/maxV; if(p<.15) return 'dhm-1'; if(p<.35) return 'dhm-2'; if(p<.60) return 'dhm-3'; if(p<.85) return 'dhm-4'; return 'dhm-5'; }
-        const displayDates = dates.slice(-60);
-        const use12h = lang.value === 'en';
-        let html = '<table class="dhm-table"><thead><tr><th style="text-align:left;min-width:55px;">'+t('date')+'</th>';
-        for (let h=0;h<24;h++) { const lbl=use12h?(h===0?'12a':h<12?h+'a':h===12?'12p':(h-12)+'p'):h+'h'; html+='<th style="'+(h%3===0?'':'color:transparent;')+'">'+lbl+'</th>'; }
-        html += '</tr></thead><tbody>';
-        displayDates.forEach(date => {
-          const d=new Date(date); const mo=t('months_short')[d.getMonth()];
-          html += '<tr><th style="text-align:left;color:var(--text-muted);font-weight:400;padding-right:.4rem;">'+d.getDate()+' '+mo+'</th>';
-          for (let h=0;h<24;h++) { let total=0; for(let s=0;s<4;s++) total+=(grid[date]&&grid[date][h*4+s])||0; html+='<td class="'+heatClass(total)+'" title="'+(total?date+' '+zeroPad(h)+'h : '+total:'')+'"></td>'; }
-          html += '</tr>';
-        });
-        html += '</tbody></table>';
-        if (dates.length > 60) html = '<p style="font-size:.72rem;color:var(--text-faint);margin-bottom:.3rem;">'+t('analyses_last_60d',{total:dates.length})+'</p>'+html;
-        heatmapHtml.value = html;
-      } catch(e) { console.error('[analyses-heatmap]',e); heatmapHtml.value='<div class="error-msg">'+t('error')+'</div>'; }
-      heatmapLoading.value = false;
-    }
-
-    // ── Auto-apply ────────────────────────────────────────────────────────
-    // Tous les filtres déclenchent immédiatement la requête. Le slider de
-    // confiance est debounced (~250 ms), la résolution s'applique au radio,
-    // et le multiselect d'espèces s'applique à la fermeture du dropdown
-    // (un seul refresh même si l'utilisateur a coché plusieurs cases).
-    let _suppressAuto = false;
-    let _confTimer = null;
-    let _spSnapshotOnOpen = null;
-
-    watch(() => fc.confidence.value, () => {
-      if (_suppressAuto) return;
-      if (_confTimer) clearTimeout(_confTimer);
-      _confTimer = setTimeout(() => { _confTimer = null; applyFilters(); }, 250);
-    }, { flush: 'sync' });
-
-    watch(resample, () => {
-      if (_suppressAuto) return;
-      applyFilters();
-    }, { flush: 'sync' });
-
-    watch(pickerOpen, (open, wasOpen) => {
-      if (open && !wasOpen) {
-        _spSnapshotOnOpen = [...selectedSpecies.value].sort().join('|');
-      } else if (!open && wasOpen) {
-        const cur = [...selectedSpecies.value].sort().join('|');
-        if (cur !== _spSnapshotOnOpen) {
-          if (selectedSpecies.value.length) loadAnalysis();
-          else { kpis.value = []; breakdown.value = []; narrativeHtml.value = ''; heatmapHtml.value = ''; }
-        }
-        _spSnapshotOnOpen = null;
-      }
-    }, { flush: 'sync' });
-
-    // ── Watchers ───────────────────────────────────────────────────────────
-    watch(lang, async () => {
-      const tax = await BIRDASH_UTILS.loadTaxonomy(lang.value);
-      taxonomyData.value = tax.species || [];
-      if (selectedSpecies.value.length) loadAnalysis();
+    const validate = (s, status) => run(s, async () => {
+      const x = s.best;
+      await save(s, x, status);
+      s.validations[status]++;
+      s.done = { ...x, status };
+      // Confirmed: this clip stays. Rejected: the next best one takes its place.
+      if (status === 'confirmed') x.status = status;
+      else s.best = (await get('/groups/clip', { sci: s.sci, avoid: `${x.date}T${x.time}` })).best;
+    });
+    const undo = s => run(s, async () => {
+      const x = s.done;
+      await save(s, x, 'unreviewed');
+      s.validations[x.status]--;
+      s.done = null; s.best = { ...x, status: '' };
     });
 
-    function onResize() { if (_chartPolar) _chartPolar.resize(); }
-
-    const spSearchInput = ref(null);
-    function onKeydown(e) {
-      if (e.key === '/' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'TEXTAREA') {
-        e.preventDefault();
-        pickerOpen.value = true;
-        nextTick(() => { if (spSearchInput.value) spSearchInput.value.focus(); });
-      }
-    }
-
-    onMounted(async () => {
-      document.addEventListener('keydown', onKeydown);
-      // Read species param from URL
-      const urlSp = new URLSearchParams(window.location.search).get('species');
-      if (urlSp) selectedSpecies.value = [urlSp];
-      const tax = await BIRDASH_UTILS.loadTaxonomy(lang.value);
-      taxonomyData.value = tax.species || [];
-      await applyFilters();
-      window.addEventListener('resize', onResize);
-    });
     async function exportCsv() {
-      const sciNames = selectedSciNames();
-      if (!sciNames.length) return;
-      const conf = fc.confidence.value;
+      exporting.value = true; saveError.value = '';
       try {
-        const data = await birdQuery(...Q.analysesExport(sciNames, fp.dateFrom.value, fp.dateTo.value, 10000, conf));
-        if (!data.length) return;
-        const headers = ['Date','Time','Species','Scientific_Name','Confidence'];
-        const csvRows = [headers.join(',')];
-        for (const r of data) {
-          csvRows.push([
-            r.Date, r.Time,
-            '"' + (r.Com_Name || '').replace(/"/g, '""') + '"',
-            '"' + (r.Sci_Name || '').replace(/"/g, '""') + '"',
-            r.Confidence + '%'
-          ].join(','));
-        }
-        const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/export/detections`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: data.value.from, to: data.value.to, conf, sci: data.value.species.map(s => s.sci) }) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'birdash-analyses-' + localDateStr() + '.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      } catch(e) { console.error('[export]', e); }
+        a.href = URL.createObjectURL(await r.blob());
+        a.download = `birdash-${fold(title.value).replace(/[^a-z0-9]+/g, '-')}-${data.value.from}-${data.value.to}.csv`;
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+      exporting.value = false;
     }
 
-    onUnmounted(() => {
-      document.removeEventListener('keydown', onKeydown);
-      window.removeEventListener('resize', onResize);
-      if (_chartPolar)     { _chartPolar.dispose(); _chartPolar = null; }
-      if (_chartSeries)    { _chartSeries.destroy(); _chartSeries = null; }
-      if (_chartCircadian) { _chartCircadian.destroy(); _chartCircadian = null; }
+    async function loadFamilies() {
+      const tax = await BIRDASH_UTILS.loadTaxonomy(lang.value);
+      families.value = Object.fromEntries((tax.species || []).filter(s => s.familySci).map(s => [s.familySci, s.familyCom]));
+      return tax.species || [];
+    }
+    watch(lang, loadFamilies);
+    const back = () => { readUrl(); over.value = null; data.value = null; load(); };
+    onMounted(async () => {
+      window.addEventListener('popstate', back);
+      const q = readUrl();
+      birdQuery(...BIRDASH_QUERIES.speciesWithCounts()).then(l => { speciesList.value = l; }).catch(e => console.error('[groups] species', e));
+      const tax = loadFamilies().catch(e => { console.error('[groups] families', e); return []; });
+      // From a species' page: its guild, with the species marked.
+      const asked = q.get('sci') || q.get('species');
+      if (asked && !q.get('by')) {
+        const s = (await tax).find(x => x.sciName === asked || x.comName === asked);
+        if (s) { key.value = BirdGuilds.of(s.order, s.familySci); highlight.value = s.sciName; }
+      }
+      load();
     });
+    onUnmounted(() => window.removeEventListener('popstate', back));
 
     return {
-      lang, t, spName, sciFor,
-      fp, fc, resample,
-      fOrder, fFamily, fGuild, guildOptions, selectGuild, taxonomyOrders, availableFamilies, onOrderChange, onFamilyChange,
-      speciesList, selectedSpecies, mainSpecies, spSearch, spSearchInput, pickerOpen, topN,
-      filteredSpeciesList, selCtx, headerTitle,
-      loading, kpis, breakdown, narrativeHtml, narrativeLoading, narrativeLoadingVisible,
-      heatmapHtml, heatmapLoading, heatmapLoadingVisible, safeHtml,
-      navigateTo, thumbUrl, elPolar, elSeries, elCircadian, polarDetail, polarDetLoadingVisible,
-      speciesLabel, polarTitle, seriesTitle, heatmapTitle,
-      playingFile, fmtTime, zeroPad, fmtTimeFull, toggleAudioFile, photoUrl,
-      resetDefaults, applyFilters, toggleSpecies, removeTag, selectTopN, selectAllFiltered, clearSelection, allFiltersSelected, exportCsv,
+      t, KINDS, PERIODS, CHECKS, FEW, by, key, period, chosen, highlight, over, data, loading, failed, saveError, year, allChecks, exporting,
+      fmtN, fmtD, fmtP, fmtDate, one, pct, shade, sunShade, photoUrl, shortModel, spName, isKind, inGroup, nameOf, famName, labelOf, title, hrefOf,
+      setKind, setPeriod, open, pickText, pickOpen, pickAt, pickRoot, found, pickMove, toggle, remove,
+      trendOf, checkedGroup, heard, unheard, summary, link, heardText, checkedText, modelText,
+      yearChoices, blocks, cellsOf, monthCols, weekTip, datesOf, hourLabel, sunText, hourTip, richMax, detectorOf, vsText,
+      toCheck, shownChecks, listen, validate, undo, exportCsv,
     };
   }
 });

@@ -909,7 +909,8 @@ public/
 │   ├── chart.umd.min.js             # Chart.js (vendored)
 │   ├── bird-config.js               # Navigation, API config, defaults
 │   ├── bird-shared.js               # Utilities, DSP, favorites, notes API
-│   ├── bird-queries.js              # 55+ parameterized SQL queries (incl. analyses)
+│   ├── bird-queries.js              # 55+ parameterized SQL queries
+│   ├── bird-guilds.js               # Ecological guilds, shared by the pages and the server
 │   ├── bird-icons.js                # 98 Lucide SVG icons + <bird-icon> component
 │   ├── bird-vue-core.js             # Vue composables, i18n, shell component (1846 lines)
 │   └── bird-spectro-modal.js        # SpectroModal component (extracted, 390 lines)
@@ -986,7 +987,7 @@ The shell wraps every page and provides:
 | Favorites | `favorites.html` | Species |
 | Weather | `weather.html` | Indicators |
 | Statistics | `stats.html` | Indicators |
-| Analyses | `analyses.html` | Indicators |
+| Groups | `analyses.html` | Indicators |
 | Biodiversity | `biodiversity.html` | Indicators |
 | Phenology | `phenology.html` | Indicators |
 | Seasons | `comparison.html` | Indicators |
@@ -1017,7 +1018,7 @@ This is what keeps a slow Robin response from painting into the Tit
 detail view after the user navigated on, or from `Chart.destroy()`-ing
 the chart a fresher response just built. The pattern is uniform
 across 20+ pages and every multi-loader sub-function (see e.g.
-`species.html` `loadDetail`, `analyses.html` `loadAnalysis`,
+`species.html` `loadDetail`, `analyses.html` `load`,
 `weather.html` `runSearch` which uses the equivalent `_searchSeq`).
 Polling pages (`liveboard.html`, `dashboard.html`,
 `dashboard-kiosk.html`) are intentionally **not** guarded because

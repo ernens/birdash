@@ -16,6 +16,7 @@
   <script src="js/birdash-local.js" onerror=""></script>
   <script src="js/bird-config.js"></script>
   <script src="js/bird-shared.js"></script>
+  <script src="js/bird-guilds.js"></script>
   <script src="js/bird-queries.js"></script>
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
@@ -341,9 +342,7 @@ const app = createApp({
       return Object.values(map).sort((a, b) => a.com.localeCompare(b.com));
     });
 
-    const GUILDS = BIRDASH_UTILS.ECOLOGICAL_GUILDS;
-    const guildOptions = computed(() => Object.keys(GUILDS).filter(k => k !== 'other').concat(['other'])
-      .map(key => ({ key, label: t('guild_' + key) })));
+    const guildOptions = computed(() => BirdGuilds.KEYS.map(key => ({ key, label: t('guild_' + key) })));
 
     function onOrderChange()  { fFamily.value = ''; applyFilters(); }
     function onFamilyChange() { applyFilters(); }
@@ -356,7 +355,7 @@ const app = createApp({
       for (const s of taxonomyData.value) {
         if (fOrder.value && s.order !== fOrder.value) continue;
         if (fFamily.value && s.familySci !== fFamily.value) continue;
-        if (fGuild.value && BIRDASH_UTILS.getSpeciesGuild(s.order, s.familySci) !== fGuild.value) continue;
+        if (fGuild.value && BirdGuilds.of(s.order, s.familySci) !== fGuild.value) continue;
         set.add(s.comName);
       }
       return set;
@@ -567,7 +566,7 @@ const app = createApp({
       else if (p && QUICK_PERIODS.includes(p)) fp.setPeriod(p);
       const conf = parseInt(q.get('conf'));
       if (conf >= 0 && conf <= 100) fc.confidence.value = conf / 100;
-      if (q.get('guild')) fGuild.value = q.get('guild');
+      if (q.get('guild')) fGuild.value = BirdGuilds.known(q.get('guild'));
       if (q.get('order')) fOrder.value = q.get('order');
       if (q.get('family')) fFamily.value = q.get('family');
       favOnly.value = q.get('fav') === '1';

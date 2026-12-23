@@ -134,7 +134,7 @@
               </div>
               <bird-icon name="chevron-right" :size="18"></bird-icon>
             </a>
-            <a class="sp-action-card" :href="'analyses.html?species=' + encodeURIComponent(sp.name)">
+            <a class="sp-action-card" :href="'analyses.html?species=' + encodeURIComponent(sp.name) + (sp.sci ? '&sci=' + encodeURIComponent(sp.sci) : '')">
               <div class="sp-action-icon"><bird-icon name="microscope" :size="24"></bird-icon></div>
               <div class="sp-action-body">
                 <div class="sp-action-title">{{t('analyze_deep')}}</div>

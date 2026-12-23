@@ -95,7 +95,7 @@ birdash/
 │   ├── biodiversity.html      # Biodiversity matrix & heatmaps
 │   ├── rarities.html          # Rare species tracker
 │   ├── stats.html             # Statistics & rankings
-│   ├── analyses.html          # Advanced multi-species analysis
+│   ├── analyses.html          # Groups of species
 │   ├── system.html            # System health (CPU, RAM, disk)
 │   ├── settings.html          # Settings (10 lazy-loaded tabs)
 │   ├── settings/              # Tab fragment HTML files
@@ -148,7 +148,7 @@ birdash/
 | Layer | Technology |
 |-------|-----------|
 | **Frontend** | Vue 3 via CDN (no build step), Composition API |
-| **Charts** | Chart.js (line/bar), ECharts (polar/heatmap) |
+| **Charts** | Chart.js (line/bar), ECharts (Biodiversity) |
 | **Audio** | Web Audio API (real-time filters: gain, highpass, lowpass, spectral subtraction) |
 | **Backend** | Node.js HTTP (native `http` module), better-sqlite3 (read-only + dedicated write for deletions) |
 | **Proxy** | Caddy with zstd/gzip compression |
