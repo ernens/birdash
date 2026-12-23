@@ -16,7 +16,6 @@
  */
 const groups = require('../lib/groups');
 const guilds = require('../../public/js/bird-guilds.js');
-const trends = require('../lib/trends');
 const trendsRoute = require('./trends');
 const resultCache = require('../lib/result-cache');
 const { toEbird } = require('../lib/taxonomy-synonyms');
@@ -52,7 +51,7 @@ function params(req, db) {
   const qs = new URL(req.url, 'http://x').searchParams;
   const conf = require('../lib/config').confParam(qs.get('conf'));
   const today = localDateStr();
-  const idx = trends.index(trendsRoute.rows(db, conf, today));
+  const idx = trendsRoute.indexed(db, conf, today);
   let from = qs.get('from'), to = qs.get('to');
   const all = !ISO.test(from || '');
   if (!ISO.test(to || '') || to > today) to = today;

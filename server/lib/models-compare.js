@@ -16,7 +16,8 @@ const parse = (s, d) => { try { return JSON.parse(s) ?? d; } catch { return d; }
 /** The journal, oldest first, each change with its values when both are known. */
 function journal(rows) {
   let before = {};
-  return [...rows].sort((a, b) => (a.At < b.At ? -1 : 1)).map(r => {
+  // 'list' rows date the geographic filter of older engines (lib/species-list.js).
+  return rows.filter(r => r.Kind !== 'list').sort((a, b) => (a.At < b.At ? -1 : 1)).map(r => {
     const now = parse(r.Settings, {}), keys = parse(r.Changed, []);
     const out = { at: r.At, kind: r.Kind, changes: (Array.isArray(keys) ? keys : []).map(k => ({ key: String(k), ...(k in before && k in now ? { from: before[k], to: now[k] } : {}) })) };
     before = now;

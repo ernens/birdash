@@ -68,6 +68,14 @@ disagreement). It shows:
   favours one of them (`server/lib/models-compare.js`, `SAME_FOR_BOTH` lists
   those that do not). A change in how the engine counts raises
   `COUNTING_RULES` in `engine/engine.py`.
+- **Changes of the species list** (`Kind` = `list`, since 1.107.0): the days
+  BirdNET's list of possible species was renewed after staying still, on an
+  engine older than this journal. Nothing writes them: they are added by hand
+  where the history shows them, `At` being the day and `Changed` `["list"]`; the
+  last one is the day from which the list follows the calendar. Arrivals within
+  14 days after such a day, and departures within 14 days before, are shown as
+  « at the latest » and « at the earliest » and left out of the usual dates
+  (`server/lib/species-list.js`). Without such rows nothing changes.
 - **The other way of the agreement** (`quality_agreement`): for each BirdNET row,
   Perch's best score for that species in the windows of the same moment.
   `bn_heard` at Perch's own threshold, `bn_faint` from 0.15, `bn_alone` below.

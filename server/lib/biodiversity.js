@@ -69,6 +69,9 @@ function months(idx, rows, from, to, vouched) {
   return out;
 }
 
+/** What the listens say of a species, all periods together. */
+const trustOf = (c = {}) => (c.confirmed ? 'confirmed' : c.rejected >= REJECTED_MIN ? 'doubted' : c.rejected ? 'few' : 'unheard');
+
 /** Every species of the period: days heard, share of the days recorded, class. */
 function species(idx, rows, from, to, checks = new Map()) {
   const rec = inside(idx, from, to).length, m = new Map();
@@ -84,7 +87,7 @@ function species(idx, rows, from, to, checks = new Map()) {
     const share = rec ? s.days / rec : 0, c = checks.get(s.sci) || {}, confirmed = c.confirmed || 0, rejected = c.rejected || 0;
     return { ...s, share: r3(share), checks: { confirmed, rejected },
       kind: rec < STRUCT_DAYS ? null : share >= REGULAR ? 'regular' : s.days <= BRIEF ? 'brief' : share >= FREQUENT ? 'frequent' : 'occasional',
-      trust: confirmed ? 'confirmed' : rejected >= REJECTED_MIN ? 'doubted' : rejected ? 'few' : 'unheard' };
+      trust: trustOf(c) };
   }).sort((a, b) => b.days - a.days || b.hours - a.hours || a.sci.localeCompare(b.sci));
 }
 
@@ -139,4 +142,4 @@ function tree(list, taxOf, familyName) {
     .map(o => ({ ...o, families: [...o.families.values()].sort((a, b) => b.species.length - a.species.length || a.key.localeCompare(b.key)) }));
 }
 
-module.exports = { MONTH_DAYS, STRUCT_DAYS, REJECTED_MIN, diversity, months, species, recordedMonths, turnover, tree, sumBy };
+module.exports = { MONTH_DAYS, STRUCT_DAYS, REJECTED_MIN, diversity, months, species, recordedMonths, turnover, tree, sumBy, trustOf, kindOf };

@@ -47,13 +47,12 @@ test('GET /api/stats/daily returns today data', async ({ request }) => {
   expect(Array.isArray(data)).toBeTruthy();
 });
 
-test('GET /api/comparison/weekly returns year-over-year data', async ({ request }) => {
-  const resp = await request.get(`${BASE}/api/comparison/weekly?week=15&year=2026`);
+test('GET /api/seasons/report returns the season under way', async ({ request }) => {
+  const resp = await request.get(`${BASE}/api/seasons/report`);
   expect(resp.ok()).toBeTruthy();
   const data = await resp.json();
-  expect(data.week).toBe(15);
-  expect(data.years).toBeDefined();
-  expect(Object.keys(data.years).length).toBeGreaterThan(0);
+  expect(data.key).toBe(data.current);
+  expect(data.years.length).toBeGreaterThan(0);
 });
 
 test('GET /api/reports/weekly?generate=true returns report', async ({ request }) => {

@@ -197,7 +197,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/microscope.svg" width="16" align="top" alt=""> **Groups** — guilds, families, orders, your favourites or your own choice: which species are there and when (one line per species over the weeks of the year, seasonal ones by arrival), their hours against the real sunrise and sunset, the same dates from year to year, and the species never confirmed by hand, to listen to and check in place
 - <img src="docs/icons/dna.svg" width="16" align="top" alt=""> Biodiversity — Shannon index, adaptive richness chart, taxonomy heatmap
 - <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Phenology calendar** — observed annual cycle per species on calendar weeks: days heard over days recorded (weeks not recorded shown apart from absences), a typical year, settled arrivals and departures per season, detector changes marked; abundance per day recorded, time of day, week zoom with recordings to listen to
-- <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Seasons** — seasonal ornithological report (spring/summer/autumn/winter). Migratory arrivals with date comparison vs previous year (earlier/later), departures, season-exclusive species, multi-year evolution chart, best days, top species with year-over-year delta
+- <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Seasons** — the season under way or any past one, compared with the same dates of the other years when detectors and recorded days allow it. Settled arrivals and departures next to those of every year, species expected soon, species per recorded day year by year, first times with clips to judge in place, richest days
 - <img src="docs/icons/git-compare.svg" width="16" align="top" alt=""> **Compare** — two species side by side: how often they are heard within 5 seconds of each other, against chance (the same detections looked up 1 to 3 days before and after), the moments to listen to and check in place, checks done by hand, weeks of the year, hours of the day, confidence per detector. Suggests the station's own pairs, the ones heard together far more than by chance
 
 **Navigation**
@@ -520,7 +520,7 @@ birdash/
 │   ├── analyses.html              # Groups of species: who is there and when, hours, years, to check
 │   ├── biodiversity.html          # Who makes up the birdlife, how evenly, month by month
 │   ├── phenology.html             # Observed phenology calendar (per species)
-│   ├── comparison.html            # Seasonal report (migratory arrivals, departures, evolution)
+│   ├── comparison.html            # Seasons (arrivals, departures, expected species, year by year)
 │   ├── compare.html               # Compare 2 species (disambiguation: identity, verdict, 24h, phenology, confidence)
 │   ├── spectrogram.html           # Live spectrogram + clip playback
 │   ├── settings.html              # Full settings (9 tabs)

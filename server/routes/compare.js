@@ -69,7 +69,7 @@ function compare(req, res, ctx) {
   if (a === b) return bad('two different species required');
   const conf = require('../lib/config').confParam(qs.get('conf'));
   const today = localDateStr();
-  const idx = trends.index(trendsRoute.rows(db, conf, today));
+  const idx = trendsRoute.indexed(db, conf, today);
   let from = qs.get('from'), to = qs.get('to');
   if (!ISO.test(to || '')) to = today;
   if (!ISO.test(from || '')) from = '2000-01-01';

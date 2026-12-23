@@ -13,6 +13,7 @@
 const resultCache = require('../lib/result-cache');
 const trends = require('../lib/trends');
 const { localDateStr } = require('../lib/local-date');
+const { listChanges } = require('../lib/species-list');
 
 const ROWS_TTL = 30 * 60 * 1000;
 const LONG_TTL = 5 * 60 * 1000;
@@ -38,6 +39,13 @@ function rows(db, conf, today) {
   return past.concat(now);
 }
 
+/** The station's index, with the days its species list changed (for arrivals). */
+function indexed(db, conf, today) {
+  const idx = trends.index(rows(db, conf, today));
+  idx.lists = listChanges(db);
+  return idx;
+}
+
 /**
  * GET /api/phenology?sci=&conf= — one species week by week (lib/phenology.js),
  * against the days the station recorded and the detectors it used.
@@ -54,7 +62,7 @@ function phenology(req, res, ctx) {
       return;
     }
     const today = localDateStr();
-    const idx = trends.index(rows(db, conf, today));
+    const idx = indexed(db, conf, today);
     const sp = db.prepare(`
       SELECT Date as d, CAST(SUBSTR(Time,1,2) AS INTEGER) as h, Model as m, COUNT(*) as n
       FROM active_detections WHERE Sci_Name = ? AND Confidence >= ?
@@ -62,7 +70,7 @@ function phenology(req, res, ctx) {
     const out = require('../lib/phenology').build(idx, sp, today);
     const known = idx.species.get(sci);
     res.writeHead(200, JSON_CT);
-    res.end(JSON.stringify({ sci, com: known ? known.com : null, conf, changes: trends.history(idx).changes, ...out }));
+    res.end(JSON.stringify({ sci, com: known ? known.com : null, conf, changes: trends.history(idx).changes, lists: idx.lists, ...out }));
   } catch (e) {
     console.error('[phenology]', e.message);
     res.writeHead(500, JSON_CT);
@@ -107,4 +115,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, rows };
+module.exports = { handle, rows, indexed };

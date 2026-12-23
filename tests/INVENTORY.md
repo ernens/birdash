@@ -169,7 +169,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | `weather.html` | 118 | 53 | 0 | 10 | — |
 | `stats.html` | 164 | 64 | 27 | 11 | — |
 | `analyses.html` | 188 | 64 | 7 | 10 | — |
-| `comparison.html` | 149 | 53 | 51 | 15 | — |
+| `comparison.html` | — | — | — | — | réécrite en 1.107.0, voir 6.20 |
 | `compare.html` | 101 | 53 | 0 | 10 | — |
 | `phenology.html` | 96 | 53 | 0 | 10 | — |
 | `settings.html` | 153 | 96 | 0 | 10 | 42 spécifiques onglet `detection` au boot — `settings-tab-{detection|audio|notif|station|services|species|backup|database|terminal|external-display|monitoring}`, `settings-save-bar`, `settings-save`, `settings-reset-defaults`, `settings-tabs`, et tous les `settings-detection-*` listés ci-dessous |
@@ -521,17 +521,13 @@ suivantes :
 - **Testids spécifiques** : `groups-choice`, `groups-kind` (`data-kind`), `groups-period` (`data-period`), `groups-card` (`data-key`), `groups-head` (`data-key`), `groups-back`, `groups-select`, `groups-csv`, `groups-weeks`, `groups-year` (`data-year` = `typ` ou une année), `groups-line` (`data-sci`), `groups-check`, `groups-check-card` (`data-sci`), `groups-listen`, `groups-confirm`, `groups-reject`, `groups-undo`, `groups-check-all`, `groups-hours`, `groups-sun`, `groups-years`, `groups-yearline`, `groups-table`, `groups-species` (`data-sci`). Conditionnels : `groups-detectors` (détecteurs différents un an plus tôt), `groups-search` et `groups-tag-remove` (sélection libre), `groups-empty`, `groups-failed`.
 - **API au boot** : shell standard, `POST /api/query` (liste des espèces), `GET /api/taxonomy`, `GET /api/groups`, puis `GET /api/groups/detail` ; `GET /api/groups/clip` après un rejet ; validation : `POST /api/bulk-validate` ; export : `POST /api/export/detections`.
 
-### 6.20 `comparison.html` — Saisons
+### 6.20 `comparison.html` — Saisons (1.107.0, onglet de Statistiques)
 
-- **Title** : `Heinsch, Belgium — Bird Flow` ⚠ titre i18n erroné (fall-back sur la clé `dashboard`)
+- **Title** : `<station> — Hiver 2026–2027` (la saison affichée)
 - **H1** : `Saisons`
-- **Interactive** : 149 / 53 / 51 / 15
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - Pills saisons (« Printemps / Été / Automne / Hiver ») → `comparison-season` `:data-season`
-  - Boutons navigation gauche/droite (`btn btn-secondary`) → `comparison-prev`, `comparison-next`
-- **API au boot** : `GET /api/seasons/report?season=spring&year=2026`, shell standard, `POST /api/query`.
-- **Notes** : Trois des quatre pills sont disabled (`ssn-pill disabled`) en fonction de la date.
+- **Adresse** : `?s=winter-2026` (un hiver porte l'année où il commence) ; sans rien, la saison en cours. Les anciennes adresses `?season=winter&year=2027` (année de fin) sont comprises.
+- **Testids spécifiques** : `season-name` (`data-season`), `season-prev`, `season-next`, `season-pick`, `season-headline`, `season-arrivals`, `season-departures`, `season-move` (`data-sci`, `data-unsure`), `season-more`, `season-years`, `season-year` (`data-season`), `season-species`, `season-sp` (`data-sci`), `season-species-more`, `season-best`. Conditionnels : `season-current` (autre saison affichée), `season-compared` ou `season-why` (`data-why` = `detectors|days|list`), `season-list-note`, `season-expected`, `season-expected-row` (`data-sci`), `season-fresh`, `season-card` (`data-sci`), `season-listen`, `season-confirm`, `season-reject`, `season-undo`, `season-failed`.
+- **API au boot** : shell standard, `GET /api/seasons/report?s=` ; écoute : `GET /api/groups/clip` ; validation : `POST /api/bulk-validate`.
 
 ### 6.21 `compare.html` — Comparer (1.102.0)
 
@@ -647,13 +643,11 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 - [ ] **weather.html** : `weather-preset` (5 valeurs), `weather-{temp|wind|precip}-{min|max}`, `weather-toggle`.
 - [ ] **stats.html** : `stats-tab`, `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `stats-models-col` `:data-col`.
 - [x] **analyses.html** : `groups-kind`, `groups-period`, `groups-card`, `groups-line`, `groups-check-card` (1.103.0).
-- [ ] **comparison.html** : `comparison-season`, `comparison-prev`, `comparison-next`.
 - [x] **compare.html** : `compare-species` `:data-side`, `compare-swap`, `compare-period` (1.102.0).
 - [ ] **phenology.html** : `phenology-species-trigger`, `phenology-suggestion` `:data-species`.
 - [ ] **system.html** : `system-tab`, `system-service-action` `:data-service` `:data-action`.
 - [ ] **log.html** : `log-pause`, `log-clear`, `log-filter` `:data-channel`.
 - [ ] **liveboard.html / dashboard-kiosk.html** : `liveboard-fullscreen`, `kiosk-fullscreen` ; et **réparer l'i18n du titre** (reste en `BirdStation —`).
-- [ ] **comparison.html** : réparer l'i18n du titre (`Bird Flow` au lieu de `Saisons`).
 
 ### P2 — finition / cosmétique
 

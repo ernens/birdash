@@ -14,6 +14,8 @@
  * often a mistake.
  */
 
+const { afterChange, beforeChange } = require('./species-list');
+
 const WEEKS = 52;
 const SETTLED_DAYS = 2;
 const GAP_SHARE = 0.05;      // a typical week under this share counts as absence
@@ -41,7 +43,8 @@ function weekRange(year, w) {
 const slotOf = h => (h < 4 || h >= 22 ? 0 : h < 8 ? 1 : h < 18 ? 2 : 3);
 
 /**
- * @param {object} station  trends.index() of the station: days (date -> { fam }), first
+ * @param {object} station  trends.index() of the station: days (date -> { fam }), first,
+ *                          lists (days the species list changed, lib/species-list.js)
  * @param {Array}  rows     the species: { d, h, m, n } per day, hour and model
  * @param {string} today    'YYYY-MM-DD'
  */
@@ -156,11 +159,13 @@ function build(station, rows, today) {
         return false;
       };
       const yr = L => Math.floor(L / WEEKS), wk = L => L % WEEKS;
+      // `list`: next to a change of the species list, the date is the list's.
+      const dated = (L, date, u, near) => { const list = near(station.lists, date); return { year: yr(L), week: wk(L), date, unsure: u || list, list }; };
       const label = Math.floor((y * WEEKS + start) / WEEKS) === Math.floor((y * WEEKS + start + len - 1) / WEEKS) ? String(y) : `${y}–${String(y + 1).slice(2)}`;
       seasons.push({
         label,
-        arrival: arr === null ? null : { year: yr(arr), week: wk(arr), date: cell(arr).firstHeard, unsure: unsure(Math.max(a, arr - 3), arr - 1) },
-        departure: dep === null ? null : { year: yr(dep), week: wk(dep), date: cell(dep).lastHeard, unsure: unsure(dep + 1, Math.min(b, dep + 3)) },
+        arrival: arr === null ? null : dated(arr, cell(arr).firstHeard, unsure(Math.max(a, arr - 3), arr - 1), afterChange),
+        departure: dep === null ? null : dated(dep, cell(dep).lastHeard, unsure(dep + 1, Math.min(b, dep + 3)), beforeChange),
       });
     }
   }

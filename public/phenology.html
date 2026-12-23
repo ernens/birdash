@@ -154,7 +154,7 @@
                 </button>
               </div>
               <span class="pb-dates">
-                <span v-for="m in row.marks" :key="m.sym+m.date" class="pb-dm" :class="{unsure: m.unsure}">{{m.sym}}&nbsp;<b>{{shortDate(m.date)}}</b>{{m.unsure ? '?' : ''}}</span>
+                <span v-for="m in row.marks" :key="m.sym+m.date" class="pb-dm" :class="{unsure: m.unsure}" :title="m.list ? t(m.sym === '▼' ? 'sn_at_latest' : 'sn_at_earliest', {date: shortDate(m.date)}) : ''">{{m.sym}}&nbsp;<b>{{shortDate(m.date)}}</b>{{m.unsure ? '?' : ''}}</span>
               </span>
             </div>
           </div>
@@ -229,12 +229,12 @@
         <div v-if="data.status==='seasonal'" class="ph-phase-card info" data-testid="ph-arrivals">
           <div class="ph-phase-label"><bird-icon name="plane-landing" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_arrival')}}</div>
           <div class="ph-phase-value small">{{data.typicalArrival ? t('ph_typically', {date: longMd(data.typicalArrival)}) : '–'}}</div>
-          <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.arrival)" :key="'a'+s.label">{{s.label}}{{t('ph_season_sep')}}{{shortDate(s.arrival.date)}}{{s.arrival.unsure ? ' ?' : ''}}</div></div>
+          <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.arrival)" :key="'a'+s.label">{{s.label}}{{t('ph_season_sep')}}{{s.arrival.list ? t('sn_at_latest', {date: shortDate(s.arrival.date)}) : shortDate(s.arrival.date) + (s.arrival.unsure ? ' ?' : '')}}</div></div>
         </div>
         <div v-if="data.status==='seasonal'" class="ph-phase-card info">
           <div class="ph-phase-label"><bird-icon name="plane-takeoff" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_departure')}}</div>
           <div class="ph-phase-value small">{{data.typicalDeparture ? t('ph_typically', {date: longMd(data.typicalDeparture)}) : '–'}}</div>
-          <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.departure)" :key="'d'+s.label">{{s.label}}{{t('ph_season_sep')}}{{shortDate(s.departure.date)}}{{s.departure.unsure ? ' ?' : ''}}</div></div>
+          <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.departure)" :key="'d'+s.label">{{s.label}}{{t('ph_season_sep')}}{{s.departure.list ? t('sn_at_earliest', {date: shortDate(s.departure.date)}) : shortDate(s.departure.date) + (s.departure.unsure ? ' ?' : '')}}</div></div>
         </div>
         <div v-if="data.peak" class="ph-phase-card">
           <div class="ph-phase-label"><bird-icon name="trending-up" :size="14" class="ph-phase-icon"></bird-icon>{{t('pheno_phase_peak')}}</div>
@@ -253,6 +253,7 @@
         </div>
       </div>
 
+      <div v-if="data && data.lists && data.lists.length && data.seasons.some(s => (s.arrival && s.arrival.list) || (s.departure && s.departure.list))" class="ph-disclaimer" data-testid="ph-list-note">{{t('sn_list_note', {date: shortDate(data.lists[data.lists.length - 1]) + ' ' + data.lists[data.lists.length - 1].slice(0, 4)})}}</div>
       <div class="ph-disclaimer"><bird-icon name="info" :size="13"></bird-icon>{{t('ph_disclaimer')}}</div>
     </template>
 
@@ -401,7 +402,7 @@ BIRDASH.ready.then(() => {
         for (const s of (data.value ? data.value.seasons : [])) {
           for (const [k, sym] of [['arrival', '▼'], ['departure', '▲']]) {
             const x = s[k]; if (!x) continue;
-            (out[x.year] = out[x.year] || []).push({ sym, date: x.date, unsure: x.unsure });
+            (out[x.year] = out[x.year] || []).push({ sym, date: x.date, unsure: x.unsure, list: x.list });
           }
         }
         return out;

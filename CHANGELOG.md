@@ -2,6 +2,29 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.107.0] — 2026-12-23
+
+### Fixed — seasons
+
+- The winter under way could not be reached, one winter in the list was skipped, and 29 February was forgotten.
+- « Arrivals » were the first detection of the calendar year (96 of them in one winter, residents included); « departures » were species simply not heard yet in a season that had just begun.
+- Totals were compared across different detectors and unfinished seasons (+1,644,300 % for one species).
+- Chart axes were unreadable on dark backgrounds; the browser tab said « Bird Flow ».
+
+### Fixed — arrival dates
+
+- An older engine could keep the same weekly list of possible species for months: migrants already singing were dropped, and all « arrived » the day the list was renewed. Where these days are known they can be written in `engine_settings` (`Kind` = `list`, see `docs/QUALITY_METRICS.md`): the arrivals just after and the departures just before are then shown as « at the latest » and « at the earliest » in Seasons and Phenology, and no longer count in the usual dates, here, in Analyses and in Compare.
+
+### Changed — seasons
+
+- Opens on the season under way, named by its years (Winter 2026–2027); previous, next and a list of all seasons; the address can be shared. Older addresses still work.
+- One sentence first: species, species per recorded day, days recorded, next to the same dates a year earlier, or the reason why they cannot be compared.
+- Arrivals and departures from settled presence, winter visitors included, each on a line with the other years; earlier or later than usual only with two sure years.
+- Species expected: usual arrival near or past, not settled yet.
+- The same season year by year, in species per recorded day; seasons that do not compare are hatched and say why.
+- Species of the season as a share of the recorded days; first times with a clip to listen to, confirm, reject or undo in place; richest days leading to the day.
+- `GET /api/seasons/report?s=winter-2026`, one answer for the whole page.
+
 ## [1.106.0] — 2026-12-23
 
 ### Fixed — biodiversity
