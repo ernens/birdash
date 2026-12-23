@@ -544,17 +544,13 @@ suivantes :
 - **API au boot** : `GET /api/seasons/report?season=spring&year=2026`, shell standard, `POST /api/query`.
 - **Notes** : Trois des quatre pills sont disabled (`ssn-pill disabled`) en fonction de la date.
 
-### 6.21 `compare.html` — Comparer
+### 6.21 `compare.html` — Comparer (1.102.0)
 
-- **Title** : `Heinsch, Belgium — Comparer`
+- **Title** : `<station> — Comparer`
 - **H1** : `Comparer`
-- **Interactive** : 101 / 53 / 0 / 10
-- **Testids spécifiques** : aucun.
-- **Critical missing testids** :
-  - 2× combobox espèce (`cmp2-cb-input`) → `compare-species` `:data-side="a|b"`
-  - Bouton swap → `compare-swap`
-  - Pills période « 30 j / 90 j / Saison / Année » → `compare-period` `:data-period`
-- **API au boot** : shell standard, `POST /api/query`.
+- **Adresse** : `?a=<sci>&b=<sci>&range=30d|90d|1y|all` (`year` et `season` des anciens liens valent `1y`) ; sans espèces, la première paire de la station.
+- **Testids spécifiques** : `compare-choice`, `compare-species` (`data-side` = `a|b`, champ avec flèches et Entrée), `compare-swap`, `compare-period` (`data-period`), `compare-pairs`, `compare-pair` et `compare-classic` (`data-a`, `data-b`), `compare-verdict` (`data-verdict` = `more|chance|rarely|few`), `compare-card` (`data-side`), `compare-checked`, `compare-moments`, `compare-moment`, `compare-listen`, `compare-confirm`, `compare-reject`, `compare-undo`, `compare-weeks`, `compare-year` (`data-year`). Conditionnel : `compare-same` (deux fois la même espèce).
+- **API au boot** : shell standard, `POST /api/query` (liste des espèces), `GET /api/compare/pairs`, `GET /api/compare?a=&b=&from=&conf=` ; validation : `POST /api/bulk-validate`.
 
 ### 6.22 `phenology.html` — Calendrier phénologique (1.100.0)
 
@@ -668,7 +664,7 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 - [ ] **stats.html** : `stats-tab`, `stats-reset`, `stats-refresh`, `stats-export-csv`, `stats-qplay`, `stats-models-col` `:data-col`.
 - [ ] **analyses.html** : `analyses-guild`, `analyses-tag-remove` `:data-species`, `analyses-grain` `:data-grain`.
 - [ ] **comparison.html** : `comparison-season`, `comparison-prev`, `comparison-next`.
-- [ ] **compare.html** : `compare-species` `:data-side`, `compare-swap`, `compare-period`.
+- [x] **compare.html** : `compare-species` `:data-side`, `compare-swap`, `compare-period` (1.102.0).
 - [ ] **phenology.html** : `phenology-species-trigger`, `phenology-suggestion` `:data-species`.
 - [ ] **system.html** : `system-tab`, `system-service-action` `:data-service` `:data-action`.
 - [ ] **log.html** : `log-pause`, `log-clear`, `log-filter` `:data-channel`.

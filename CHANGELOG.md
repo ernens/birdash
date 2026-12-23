@@ -2,6 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.102.0] — 2026-12-23
+
+### Fixed — compare
+
+- The verdict said « strong seasonal separation » for 93 % of all pairs, Blackbird and Magpie included, sometimes with « peaks 0 weeks apart »; « possible confusion » fell on unrelated species and on none of the pairs the page proposed.
+- Axes and legends of the charts were black on dark; confidence mixed BirdNET and Perch, on an axis from 10 % although nothing is stored under 50 %; weeks added raw detections over the years (Perch) and read an outage as an absence.
+- The page opened empty; the species search missed names typed without accents and had no keyboard; choosing the same species twice gave a verdict; « Season » covered three weeks in December; photos were cropped.
+- Weather: « 1 h of rain expected » in the singular (French).
+
+### Changed — compare
+
+- The verdict rests on a direct measure: detections of the rarer species with the other within 5 seconds, against the same detections looked up at the same time 1, 2 and 3 days before and after. Four answers: far more than by chance, not clearly more, almost never, too little data. It never says a confusion is proven: birds that live together give the same figure.
+- Moments to listen to: both detections side by side, with the spectrogram player, and to confirm or reject in place.
+- Checks done by hand on each species' card, with a warning when none was ever confirmed.
+- The station's own pairs, computed over the whole history once a day (months read one by one, other requests in between); the page opens on the first.
+- Weeks as two bands a year (days heard out of days recorded), hours as a share of the days the species is heard, confidence per detector, periods 30 d, 90 d, 12 months, all.
+- `GET /api/compare`, `GET /api/compare/pairs`.
+
 ## [1.101.0] — 2026-12-22
 
 ### Fixed — weather

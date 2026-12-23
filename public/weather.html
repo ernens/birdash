@@ -347,10 +347,10 @@ const app = createApp({
       const c = k => e.conditions.find(x => x.key === k);
       const rain = c('rain'), wind = c('wind');
       if (f.rainHours && rain && rain.station && rain.station.ratio < 0.9) {
-        notes.push(t('wx_fc_note_rain', { n: f.rainHours, p: Math.round((1 - rain.station.ratio) * 100) }));
+        notes.push(t(f.rainHours === 1 ? 'wx_fc_note_rain_one' : 'wx_fc_note_rain', { n: f.rainHours, p: Math.round((1 - rain.station.ratio) * 100) }));
       }
       if (f.windHours && wind && wind.station && wind.station.ratio < 0.9) {
-        notes.push(t('wx_fc_note_wind', { n: f.windHours, v: fmtWind(30), p: Math.round((1 - wind.station.ratio) * 100) }));
+        notes.push(t(f.windHours === 1 ? 'wx_fc_note_wind_one' : 'wx_fc_note_wind', { n: f.windHours, v: fmtWind(30), p: Math.round((1 - wind.station.ratio) * 100) }));
       }
       if (!notes.length && (f.rainHours === 0 && f.windHours === 0)) notes.push(t('wx_fc_note_calm'));
       return notes;

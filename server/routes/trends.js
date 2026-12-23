@@ -107,4 +107,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle };
+module.exports = { handle, rows };

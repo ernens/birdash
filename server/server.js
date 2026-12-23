@@ -33,6 +33,7 @@ const _refinementRoutes = require('./routes/refinement');
 const _settingsRoutes = require('./routes/settings');
 const _comparisonRoutes = require('./routes/comparison');
 const _trendsRoutes = require('./routes/trends');
+const _compareRoutes = require('./routes/compare');
 const _weatherEffectsRoutes = require('./routes/weather-effects');
 const _updateRoutes  = require('./routes/updates');
 const _changelogRoutes = require('./routes/changelog');
@@ -375,6 +376,7 @@ const server = http.createServer((req, res) => {
   if (_settingsRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_comparisonRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_trendsRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_compareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_updateRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_changelogRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_bugReportRoutes.handle(req, res, pathname, _routeCtx)) return;
