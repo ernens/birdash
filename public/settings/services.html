@@ -71,6 +71,23 @@
             <p v-if="storage.msg" :class="storage.err ? 'bkp-err' : 'nt-ok'" role="status">{{storage.msg}}</p>
             <p v-if="storage.last && storage.last.count" class="bkp-hint" data-testid="settings-storage-last">{{t('sto_last', {date: fmtDateTimeFull(storage.last.at), n: num(storage.last.count), size: fmtSize(storage.last.bytes)})}}</p>
             <p v-if="storage.last && storage.last.short && conf.AUDIO_CLEANUP !== 'keep'" class="bkp-hint st-note">{{t('sto_short')}}</p>
+
+            <h3 class="st-sub">{{t('sto_images')}}</h3>
+            <p class="bkp-hint">{{t('sto_img_d')}}</p>
+            <label class="set-toggle-card st-mode" :class="{'is-active': conf.SPECTRO_IMAGES === '1'}">
+              <input type="checkbox" v-model="conf.SPECTRO_IMAGES" true-value="1" false-value="0" data-testid="settings-storage-images">
+              <span><strong>{{t('sto_img_keep')}}</strong><small>{{t('sto_img_keep_d')}}</small></span>
+            </label>
+            <div v-if="storage.images && storage.images.running" data-testid="settings-storage-images-running">
+              <p class="bkp-hint st-note" role="status">{{t('sto_img_run', {n: num(storage.images.now.removed), day: storage.images.now.day ? fmtDay(storage.images.now.day) : ''})}}</p>
+              <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(storage.images.now.share * 100)" :style="{'--p': storage.images.now.share}"><i></i></div>
+              <div class="nt-actions"><button type="button" class="btn-outline" @click="stopImages" data-testid="settings-storage-images-stop">{{t('pg_stop')}}</button></div>
+            </div>
+            <template v-else>
+              <div v-if="imagesLeft && conf.SPECTRO_IMAGES !== '1'" class="nt-actions"><button type="button" class="btn-outline" @click="deleteImages" data-testid="settings-storage-images-delete">{{t('sto_img_delete', {size: fmtSize(storage.media.images.bytes)})}}</button></div>
+              <p v-if="imagesText" class="bkp-hint" role="status" data-testid="settings-storage-images-last">{{imagesText}}</p>
+            </template>
+            <p v-if="storage.imgMsg" class="bkp-err" role="status">{{storage.imgMsg}}</p>
           </div>
 
         </div>

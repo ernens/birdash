@@ -357,6 +357,8 @@ RECS_DIR=$SONGS_DIR
 AUDIO_CLEANUP=$_CLEANUP
 PURGE_THRESHOLD=95
 AUDIO_RETENTION_DAYS=$_RETENTION_DAYS
+# 1: also save a spectrogram picture next to each sound (several times its size)
+SPECTRO_IMAGES=0
 
 # Perch. These values suit Perch running alone; step 10 lowers the threshold
 # once BirdNET is there to confirm it.

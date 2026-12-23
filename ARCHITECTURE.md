@@ -219,7 +219,7 @@ Companion script `scripts/cleanup_throttle.py` applies the same rule retroactive
 #### 7. Post-Processing (async, non-blocking)
 
 - MP3 extraction of detection clips
-- Spectrogram PNG generation
+- Spectrogram PNG generation, only with `SPECTRO_IMAGES=1` (the pages draw from the sound)
 - SQLite INSERT of detections
 - **Heuristic bbox computation** (`bbox.py`) → `detection_bbox_v1`
 - **Stability-check enqueue** if confidence < threshold (`stability.py`, opt-in via `[stability_check]` section in `config.toml`) → `stability_queue`

@@ -2,6 +2,7 @@
 /** Settings > Services: room taken by the recordings, and what may be deleted. */
 const cleanup = require('../lib/cleanup');
 const sizes = require('../lib/backup/sizes');
+const images = require('../lib/spectro-images');
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -17,7 +18,7 @@ function handle(req, res, pathname, ctx) {
   const answer = p => p.then(d => json(200, d), e => json(e instanceof SyntaxError ? 400 : 500, { error: e.message }));
 
   if (req.method === 'GET' && pathname === '/api/storage') {
-    answer((async () => ({ disk: await cleanup.disk(ctx.SONGS_DIR), media: sizes.media(), backedUp: cleanup.backedUp(), ...cleanup.status() }))());
+    answer((async () => ({ disk: await cleanup.disk(ctx.SONGS_DIR), media: sizes.media(), backedUp: cleanup.backedUp(), images: images.status(), ...cleanup.status() }))());
     return true;
   }
 
@@ -39,6 +40,24 @@ function handle(req, res, pathname, ctx) {
       cleanup.clean(ctx).catch(e => console.error('[cleanup]', e.message));
       json(202, { started: true });
     }).catch(e => json(e instanceof SyntaxError ? 400 : 500, { error: e.message }));
+    return true;
+  }
+
+  // The spectrogram pictures, for good. `confirm` as above.
+  if (req.method === 'POST' && pathname === '/api/storage/images') {
+    if (!ctx.requireAuth(req, res)) return true;
+    readJsonBody(req).then(async b => {
+      if (b.confirm !== true) return json(400, { error: 'confirm required' });
+      if (images.status().running) return json(409, { error: 'already running' });
+      if ((await ctx.parseBirdnetConf()).SPECTRO_IMAGES === '1') return json(409, { error: 'set to keep the pictures' });
+      images.clean(ctx.SONGS_DIR, sizes.recount).catch(e => console.error('[images]', e.message));
+      json(202, { started: true });
+    }).catch(e => json(e instanceof SyntaxError ? 400 : 500, { error: e.message }));
+    return true;
+  }
+  if (req.method === 'POST' && pathname === '/api/storage/images/stop') {
+    if (!ctx.requireAuth(req, res)) return true;
+    json(200, { ok: images.stop() });
     return true;
   }
   return false;

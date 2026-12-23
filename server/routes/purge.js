@@ -25,7 +25,6 @@ const resultCache = require('../lib/result-cache');
 const { refreshDaysLater, pendingDays } = require('./detections');
 const { displayConfidence } = require('../lib/config');
 const { openStream } = require('../lib/event-stream');
-const { logSafe } = require('../lib/log-safe');
 
 const FILTER_KEYS = ['view', 'status', 'sci', 'from', 'to', 'min', 'max', 'det', 'nosound', 'batch'];
 let _job = null;   // { stop }
@@ -150,7 +149,7 @@ function handle(req, res, pathname, ctx) {
       if (out.days) refreshDaysLater([...out.days], dbWrite);
       const { days, failed, ...rest } = out;
       const answer = { ok: true, ...rest, asked: items.length, failed: failed.length, why: failed.slice(0, 5), days: days ? days.size : 0 };
-      console.log(`[purge] ${logSafe(what)}: ${out.done} of ${items.length}${failed.length ? `, ${failed.length} failed` : ''}`);
+      console.log('[purge]', { trash: 'trash', restore: 'restore', delete: 'delete' }[what], ':', out.done, 'done,', failed.length, 'failed');
       if (stream) { say(answer); res.end(); } else send(200, answer);
     } finally { _job = null; }
   }).catch(e => {

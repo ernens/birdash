@@ -150,3 +150,41 @@ test('mp3SampleRate reads the first frame header, after an ID3 tag', () => {
   assert.equal(U.mp3SampleRate(new Uint8Array([0xff, 0xfb, 0x94, 0x64, 0, 0]).buffer), 48000);   // MPEG-1
   assert.equal(U.mp3SampleRate(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer), null);
 });
+const devices='**** List of CAPTURE Hardware Devices ****\ncard 0: AIMicro [RØDE AI-Micro], device 0: USB Audio [USB Audio]';
+for (const rec of ['dsnoop:CARD=AIMicro,DEV=0','default','plughw:CARD=Other,DEV=0']) {
+const conf={REC_CARD:rec};
+const id = ((conf.REC_CARD || '').match(/CARD=([^,]+)/) || [])[1];
+const named = id && devices.match(new RegExp('^card \\d+: ' + id.replace(/[^\w-]/g, '') + ' \\[([^\\]]+)\\]', 'm'));
+console.log(rec,'→',named ? named[1] : null);}
+
+test('one scale for all clips: dB above the noise of the clip', () => {
+  const sr = 24000, noise = (n, a, seed = 1) => { const p = new Float32Array(n); let x = seed; for (let i = 0; i < n; i++) { x = (x * 16807) % 2147483647; p[i] = a * (x / 1073741823.5 - 1); } return p; };
+  const opts = { fftSize: 1024, hopSize: 256 };
+  const quiet = noise(sr * 2, 0.003), loud = noise(sr * 2, 0.03);          // 20 dB apart
+  const a = U.computeSpectrogram(quiet, sr, opts), b = U.computeSpectrogram(loud, sr, opts);
+  assert.ok(Math.abs(b.ref - a.ref - 20) < 0.5);
+  assert.ok(Math.abs((a.hi - a.lo) - (b.hi - b.lo)) < 1e-9, 'the same range');
+  assert.equal(a.lo - a.ref, U.SPECTRO_DB[0]); assert.equal(a.hi - a.ref, U.SPECTRO_DB[1]);
+  // A loud call does not darken the rest, as it did with a scale of its own.
+  const call = tone(sr, 0.1, 5000, 0.3), c = quiet.slice(); c.set(call, sr);
+  assert.ok(Math.abs(U.computeSpectrogram(c, sr, opts).ref - a.ref) < 0.5);
+  // A cleaned sound is compared with the original.
+  const cleaned = quiet.map(v => v / 10), k = U.computeSpectrogram(cleaned, sr, { ...opts, ref: a.ref });
+  assert.equal(k.ref, a.ref);
+  assert.ok(Math.abs(U.computeSpectrogram(cleaned, sr, opts).ref - (a.ref - 20)) < 0.5);
+  // Silence: a scale all the same.
+  assert.equal(U.computeSpectrogram(new Float32Array(sr), sr, opts).ref, -98);
+  // The reading under the mouse.
+  const s = U.computeSpectrogram(tone(sr, 1, 3000, 0.01), sr, { ...opts, ref: -100 });
+  assert.ok(Math.abs(U.spectroDbAt(s, 0.5, 3000) - (s.frames[46][128] + 100)) < 1e-9);
+  assert.equal(U.spectroDbAt(s, 5, 3000), null);
+  assert.equal(U.spectroDbAt(s, 0.5, 13000), null);
+});
+
+test('the large view shows the scale; the cleaned sound keeps the noise of the original', () => {
+  const js = pub('js/bird-spectro-modal.js');
+  assert.match(js, /data-testid="spectro-scale"/);
+  assert.match(js, /ref: rawNoise/);
+  assert.match(pub('today.html'), /samples === pcm \? \{\} : \{ ref: noise \}/);
+  for (const l of ['fr', 'en', 'de', 'nl']) { const j = JSON.parse(pub(`i18n/${l}.json`)); assert.ok(j.spectro_scale && j.spectro_scale_tip); }
+});

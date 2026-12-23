@@ -54,6 +54,9 @@ function refresh() {
     .finally(() => { _scan = null; });
 }
 
+/** After a large clean-up: count again now, not tomorrow. */
+function recount() { _failedAt = 0; refresh(); }
+
 /** Room left at a destination, as last seen by a test or a backup. */
 function rememberFree(label, free) {
   if (!label || !Number.isFinite(free)) return;
@@ -92,4 +95,4 @@ function media() {
   return { scanning: !!_scan, at: m && m.at, audio: m && m.audio, images: m && m.images };
 }
 
-module.exports = { summary, media, scan, rememberFree };
+module.exports = { summary, media, scan, recount, rememberFree };

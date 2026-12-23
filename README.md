@@ -552,7 +552,7 @@ birdash/
 │   ├── engine.py                  # BirdEngine orchestrator + main (~850 lines)
 │   ├── audio.py                   # I/O · sound-level · sound cleaning · split_signal
 │   ├── models.py                  # TFLite wrappers (BirdNET v1/v2.4, Perch v2) + factory
-│   ├── clips.py                   # MP3 extraction + plasma-colormap spectrogram PNG
+│   ├── clips.py                   # MP3 extraction (spectrogram PNG on request)
 │   ├── birdweather.py             # Soundscape + per-detection upload
 │   ├── db.py                      # SQLite bootstrap + write_detection
 │   ├── watcher.py                 # WavHandler (one-behind rotation trick)

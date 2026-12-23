@@ -844,8 +844,10 @@
    *   background:false } — background:true removes each frequency's own
    *   floor (its median level over the clip), so a steady hum or a band of
    *   distant traffic fades and short calls stand out. Display only.
-   * @returns {{frames:Float32Array[], maxBin:number, binHz:number,
-   *            hopSec:number, duration:number, lo:number, hi:number}|null}
+   *   ref: noise to measure from, in dB, when it is not that of this signal
+   *   (a filtered or cleaned sound is compared with the original).
+   * @returns {{frames:Float32Array[], maxBin:number, binHz:number, hopSec:number,
+   *            duration:number, ref:number, lo:number, hi:number}|null}
    */
   function computeSpectrogram(pcm, sr, opts) {
     opts = opts || {};
@@ -894,21 +896,41 @@
       for (let f = 0; f < n; f++) frames[f] = out[f];
     }
 
-    // Colour range from percentiles. A sample of the values is enough and
-    // keeps long or finely sliced clips fast.
-    const total = frames.length * maxBin;
-    const stride = Math.max(1, Math.floor(total / 200000));
-    const sample = [];
-    for (let k = 0; k < total; k += stride) sample.push(frames[Math.floor(k / maxBin)][k % maxBin]);
-    sample.sort((a, b) => a - b);
-    const loP = opts.background ? 0.55 : 0.05;
-    const lo  = sample[Math.floor(sample.length * loP)];
-    const hi  = sample[Math.floor(sample.length * 0.995)];
+    // One colour scale for every clip: dB above the usual noise of the clip.
+    // Each clip used to have its own (its faintest and loudest points), so the
+    // same colour meant another level in the next one; and the empty band the
+    // MP3 leaves above 11.6 kHz pulled the black 40 dB under the real noise,
+    // which painted the background orange.
+    const ref = opts.background ? 0 : Number.isFinite(opts.ref) ? opts.ref : noiseLevel(frames, maxBin, sr / FFT);
+    const [lo, hi] = opts.background ? SPECTRO_DB_FADED : SPECTRO_DB;
     return {
       frames, maxBin, binHz: sr / FFT, hopSec: HOP / sr,
-      duration: pcm.length / sr,
-      lo: isFinite(lo) ? lo : -80, hi: isFinite(hi) ? hi : -10,
+      duration: pcm.length / sr, ref, lo: ref + lo, hi: ref + hi,
     };
+  }
+
+  /** What the colours cover, in dB above the noise of the clip. */
+  const SPECTRO_DB = [-2, 42];
+  /** The same with « fade background »: each frequency starts from its own floor. */
+  const SPECTRO_DB_FADED = [2, 34];
+
+  /**
+   * The usual noise of a clip, in dB: the median between 500 Hz and 11 kHz.
+   * What the MP3 left empty is not noise. -98 dB for a clip with nothing in it.
+   */
+  function noiseLevel(frames, maxBin, binHz) {
+    const b0 = Math.min(maxBin - 1, Math.ceil(500 / binHz)), b1 = Math.min(maxBin, Math.max(b0 + 1, Math.floor(11000 / binHz)));
+    const total = frames.length * (b1 - b0), stride = Math.max(1, Math.floor(total / 100000)), v = [];
+    for (let k = 0; k < total; k += stride) { const x = frames[Math.floor(k / (b1 - b0))][b0 + k % (b1 - b0)]; if (x > -125) v.push(x); }
+    if (v.length < 20) return -98;
+    v.sort((a, b) => a - b);
+    return v[v.length >> 1];
+  }
+
+  /** Level of one point of a spectrogram, in dB above the noise; null outside. */
+  function spectroDbAt(spec, t, hz) {
+    const f = spec && spec.frames[Math.floor(t / spec.hopSec)], b = spec ? Math.floor(hz / spec.binHz) : -1;
+    return f && b >= 0 && b < spec.maxBin ? f[b] - spec.ref : null;
   }
 
   /**
@@ -953,13 +975,16 @@
    * @param {Float32Array} pcm — mono audio samples
    * @param {number} sr — sample rate
    * @param {HTMLCanvasElement} canvas — target canvas
-   * @param {object} [opts] — { fftSize:512, hopSize:128, maxHz:12000, background:false }
+   * @param {object} [opts] — { fftSize:512, hopSize:128, maxHz:12000, background:false, ref }
+   * @returns {number|null} the noise it was measured from, to draw the same
+   *   clip again, cleaned, on the same scale
    */
   function renderSpectrogram(pcm, sr, canvas, opts) {
     opts = opts || {};
     const spec = computeSpectrogram(pcm, sr, opts);
-    if (!spec) return;
+    if (!spec) return null;
     drawSpectrogramView(spec, canvas);   // paints every pixel: no clearing needed
+    return spec.ref;
   }
 
   /**
@@ -1270,6 +1295,8 @@
     drawSpectrogramFromPcm: renderSpectrogram,
     computeSpectrogram: computeSpectrogram,
     drawSpectrogramView: drawSpectrogramView,
+    SPECTRO_DB: SPECTRO_DB,
+    spectroDbAt: spectroDbAt,
     filterPcmOffline: filterPcmOffline,
     modelWindow: modelWindow,
     mp3SampleRate: mp3SampleRate,

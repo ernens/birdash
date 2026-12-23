@@ -71,6 +71,8 @@
       let basePcm = null;                         // what playback uses
       let audioBuf = null;
       let spec = null;                            // what the picture shows
+      let rawNoise;                               // noise of the clip as recorded, in dB
+      const scale = ref(null);                    // { lo, hi } in dB above the noise
 
       // Cleaning: 'off' | 'quick' (browser) | 'advanced' (station)
       const cleanMode = ref('off');
@@ -310,6 +312,8 @@
           if (token !== _loadToken) return;
           rawPcm = buf.getChannelData(0).slice();
           sr = buf.sampleRate;
+          const plain = U.computeSpectrogram(rawPcm, sr, { fftSize: 1024, hopSize: 1024, maxHz: 12000 });
+          rawNoise = plain ? plain.ref : undefined;
           duration.value = buf.duration;
           topHz.value = Math.min(16000, sr / 2);
           resetZoom();
@@ -396,7 +400,8 @@
         // 1024 points (23 Hz at 24 kHz), one column every 4 ms: fine enough
         // to zoom on a short call, light enough for a phone.
         const hop = Math.max(64, Math.round(sr * 0.004));
-        spec = U.computeSpectrogram(pcm, sr, { fftSize: 1024, hopSize: hop, maxHz: topHz.value, background: background.value });
+        spec = U.computeSpectrogram(pcm, sr, { fftSize: 1024, hopSize: hop, maxHz: topHz.value, background: background.value, ref: rawNoise });
+        scale.value = spec ? { lo: spec.lo - spec.ref, hi: spec.hi - spec.ref } : null;
         draw();
       }
 
@@ -410,6 +415,21 @@
         if (c.width !== W) c.width = W;
         if (c.height !== H) c.height = H;
         U.drawSpectrogramView(spec, c, view);
+      }
+      // ── Scale of the colours, and the point under the mouse ─────────────
+      const dbTicks = computed(() => {
+        const s = scale.value;
+        if (!s) return [];
+        return [0, 10, 20, 30, 40, 50].filter(v => v >= s.lo && v <= s.hi).map(v => ({ v, p: (v - s.lo) / (s.hi - s.lo) * 100, label: v ? '+' + v : '0' }));
+      });
+      const dbColors = 'linear-gradient(var(--dir), ' + Array.from({ length: 17 }, (_, i) => { const c = Math.round(i / 16 * 255) * 3; return `rgb(${U.COLOR_LUT[c]},${U.COLOR_LUT[c + 1]},${U.COLOR_LUT[c + 2]})`; }).join(',') + ')';
+      const probe = ref(null);
+      function onHover(e) {
+        if (e.pointerType !== 'mouse' || !spec || !plot.value) return;
+        const r = plot.value.getBoundingClientRect();
+        const s = view.t0 + (e.clientX - r.left) / r.width * (view.t1 - view.t0), hz = view.f1 - (e.clientY - r.top) / r.height * (view.f1 - view.f0);
+        const db = U.spectroDbAt(spec, s, hz);
+        probe.value = db == null ? null : { s: s.toFixed(2) + ' s', f: (hz / 1000).toFixed(1) + ' kHz', db: db <= spec.lo - spec.ref ? null : (db > 0 ? '+' : '') + Math.round(db) + ' dB', p: clamp((db - (spec.lo - spec.ref)) / (spec.hi - spec.lo) * 100, 0, 100) };
       }
       let _drawQueued = false;
       function queueDraw() {
@@ -540,6 +560,7 @@
         e.preventDefault();
       }
       function onPointerMove(e) {
+        onHover(e);
         if (!pointers.has(e.pointerId) || !gesture) return;
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (gesture.kind === 'select') {
@@ -641,7 +662,7 @@
         _loadToken++; _specToken++;
         if (sourceNode) { const n = sourceNode; sourceNode = null; try { n.stop(); } catch { /* stopped */ } }
         if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {});
-        audioCtx = null; audioBuf = null; rawPcm = null; basePcm = null; spec = null;
+        audioCtx = null; audioBuf = null; rawPcm = null; basePcm = null; spec = null; rawNoise = undefined; scale.value = null; probe.value = null;
         quickPcm = null; quickFor = null; advPcm = null; advFor = null;
         cancelAnimationFrame(rafId);
         clearTimeout(_filterTimer);
@@ -695,7 +716,7 @@
         bboxEnabled, toggleBbox, bboxMeta, bboxBox,
         speciesFreqRange, freqOverlayOn, toggleFreqOverlay, bandBox,
         zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, topKHz,
-        timeTicks, freqTicks, cursorX, xPct,
+        timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
         loopStart, loopEnd, loopActive, hasLoop, clearLoop,
         togglePlay, seekBar, close,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
@@ -738,6 +759,7 @@
     <div class="sm-stage">
       <div ref="plot" class="sm-plot" data-testid="spectro-plot"
            @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
+           @pointerleave="probe = null"
            @wheel="onWheel" @dblclick="resetZoom">
         <canvas ref="canvas" class="sm-canvas"></canvas>
         <div v-if="windowShade" class="sm-shade" :style="{left:0, width: windowShade.leftW+'%'}"></div>
@@ -765,6 +787,14 @@
       <div class="sm-taxis" aria-hidden="true">
         <span v-for="tk in timeTicks" :key="'t'+tk.v" :style="{left: tk.x+'%'}">{{tk.label}}</span>
       </div>
+      <div v-if="scale" class="sm-scale" :title="t('spectro_scale_tip')" data-testid="spectro-scale">
+        <span class="sm-scale-name">{{t('spectro_scale')}}</span>
+        <div class="sm-scale-bar" role="img" :aria-label="t('spectro_scale_tip')" :style="{background: dbColors}">
+          <i v-if="probe" class="sm-scale-at" :style="{'--p': probe.p+'%'}"></i>
+          <span v-for="k in dbTicks" :key="k.v" :style="{'--p': k.p+'%'}">{{k.label}}</span>
+        </div>
+      </div>
+      <div v-if="probe" class="sm-probe" data-testid="spectro-probe">{{probe.s}} · {{probe.f}}<b v-if="probe.db"> · {{probe.db}}</b></div>
     </div>
 
     <div class="sm-toolbar" role="toolbar">

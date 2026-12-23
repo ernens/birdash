@@ -358,8 +358,10 @@ const app = createApp({
     let pcm = null, rate = 22050, blob = null;
     const dropBlob = () => { if (blob) URL.revokeObjectURL(blob); blob = null; };
     const togglePlay = () => play(spectro.value.url);
+    let noise;   // of the clip as recorded: a cleaned one is shown against it
     function draw(samples) {
-      drawSpectrogramFromPcm(samples, rate, spectroCanvas.value);
+      const ref = drawSpectrogramFromPcm(samples, rate, spectroCanvas.value, samples === pcm ? {} : { ref: noise });
+      if (samples === pcm) noise = ref;
       showBboxForFile(spectroCanvas.value, clipOf(now.value).file, { duration: audioDuration.value, maxHz: 12000 });
     }
     async function open(i, byHand) {

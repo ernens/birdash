@@ -606,7 +606,7 @@ const app = createApp({
           BIRDASH_ALERT_ON_TEMP: '1', BIRDASH_ALERT_TEMP_WARN: '70', BIRDASH_ALERT_ON_DISK: '1', BIRDASH_ALERT_DISK_WARN: '85',
           BIRDASH_ALERT_ON_RAM: '1', BIRDASH_ALERT_RAM_WARN: '90', BIRDASH_ALERT_ON_SVC_DOWN: '1', BIRDASH_ALERT_ON_NO_DET: '1',
           BIRDASH_ALERT_NO_DET_H: '12', BIRDASH_ALERT_ON_SOUND: '1', BIRDASH_ALERT_SOUND_LOW_DBFS: '-90',
-          AUDIO_CLEANUP: 'keep', AUDIO_RETENTION_DAYS: '90', PURGE_THRESHOLD: '95',
+          AUDIO_CLEANUP: 'keep', AUDIO_RETENTION_DAYS: '90', PURGE_THRESHOLD: '95', SPECTRO_IMAGES: '0',
           AUTH_MODE: 'off',
           AUTH_USERNAME: '',
           AUTH_SESSION_HOURS: '168',
@@ -790,7 +790,7 @@ const app = createApp({
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
       : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_)/.test(k) ? 'station'
-      : /^(AUDIO_CLEANUP|AUDIO_RETENTION_DAYS|PURGE_THRESHOLD)$/.test(k) ? 'services' : 'detection';
+      : /^(AUDIO_CLEANUP|AUDIO_RETENTION_DAYS|PURGE_THRESHOLD|SPECTRO_IMAGES)$/.test(k) ? 'services' : 'detection';
     const _saved = reactive({});
     const _copy = v => JSON.parse(JSON.stringify(v ?? null));
     const _read = n => _parts[n][0]();
@@ -891,7 +891,7 @@ const app = createApp({
     const configureZram = () => tryOut('zram', async () => { await _postJson(API + '/zram/configure', {}); await loadZramStatus(); return t('srv_memory_done'); });
 
     // ── Room for the recordings ──────────────────────────────────
-    const storage = reactive({ loaded: false, disk: null, media: null, backedUp: true, running: false, last: null, preview: null, busy: false, msg: '', err: false });
+    const storage = reactive({ loaded: false, disk: null, media: null, backedUp: true, running: false, last: null, preview: null, busy: false, msg: '', err: false, images: null, imgMsg: '' });
     const _cleanupKeys = ['AUDIO_CLEANUP', 'AUDIO_RETENTION_DAYS', 'PURGE_THRESHOLD'];
     const _cleanupConf = () => Object.fromEntries(_cleanupKeys.map(k => [k, conf[k]]));
     const cleanupChanged = () => _changed('conf') && _changedKeys('conf').some(k => _cleanupKeys.includes(k));
@@ -900,7 +900,7 @@ const app = createApp({
         const r = await fetch(API + '/storage');
         if (r.ok) Object.assign(storage, await r.json(), { loaded: true });
       } catch (e) { /* the choices still work without the sizes */ }
-      if (activeTab.value === 'services' && (storage.running || (storage.media && storage.media.scanning))) setTimeout(loadStorage, 4000);
+      if (activeTab.value === 'services' && (storage.running || (storage.images && storage.images.running) || (storage.media && storage.media.scanning))) setTimeout(loadStorage, 4000);
     }
     let _previewTurn = 0;
     async function previewCleanup() {
@@ -940,6 +940,25 @@ const app = createApp({
         await previewCleanup();
       } catch (e) { Object.assign(storage, { msg: t('srv_error', { error: e.message }), err: true }); }
     }
+
+    // The spectrogram pictures: no page shows them any more.
+    const imagesLeft = computed(() => {
+      const n = (storage.media && storage.media.images && storage.media.images.files) || 0, l = storage.images && storage.images.last;
+      return l && !l.stopped && !l.error && n <= l.kept ? 0 : n;   // only those without a sound are left: they stay
+    });
+    const imagesText = computed(() => {
+      const l = storage.images && storage.images.last;
+      return !l ? '' : [t(l.stopped || l.error ? 'sto_img_stopped' : 'sto_img_done', { date: fmtDateTimeFull(l.at), n: num(l.removed), size: fmt.fmtSize(l.bytes) }),
+        l.linked && t('sto_img_linked', { size: fmt.fmtSize(l.linked) }), l.kept && t('sto_img_kept', { n: num(l.kept) }),
+        l.errors && t('sto_img_errors', { n: num(l.errors) }), l.error].filter(Boolean).join(' ');
+    });
+    async function deleteImages() {
+      storage.imgMsg = '';
+      if (!confirm([t('sto_img_ask', { n: num(imagesLeft.value), size: fmt.fmtSize(storage.media.images.bytes) }), t('sto_img_ask_end')].join('\n\n'))) return;
+      try { await _postJson(API + '/storage/images', { confirm: true }); await loadStorage(); }
+      catch (e) { storage.imgMsg = t('srv_error', { error: e.message }); }
+    }
+    const stopImages = () => _postJson(API + '/storage/images/stop', {}).catch(e => { storage.imgMsg = t('srv_error', { error: e.message }); });
 
     // ── Help system ──────────────────────────────────────────────────────
     const helpKey = ref(null);
@@ -2060,7 +2079,7 @@ const app = createApp({
     const settingsCtx = {
       t, lang, safeHtml, conf, models, languages,
       stationServices, svcFailed, toggleServiceLog, zram, zramState, configureZram, fmtSize: fmt.fmtSize,
-      storage, cleanupText, cleanupReady, cleanNow,
+      storage, cleanupText, cleanupReady, cleanNow, imagesLeft, imagesText, deleteImages, stopImages,
       tabs, activeTab, switchTab,
       audioConf, soundPreview, soundPreviewOld, runSoundPreview,
       microphones, micLoaded, micConf, micVolume, micMissing, micChanged, loadMicrophones,

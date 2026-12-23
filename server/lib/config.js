@@ -218,6 +218,7 @@ const SETTINGS_VALIDATORS = {
   BIRDWEATHER_MIN_CONFIDENCE: v => v === '' || (!isNaN(v) && v >= 0 && v <= 1),
   EBIRD_API_KEY:   v => typeof v === 'string' && v.length <= 64,
   AUDIO_CLEANUP:   v => ['keep','full','age'].includes(v),
+  SPECTRO_IMAGES:  v => v == 0 || v == 1,
   PURGE_THRESHOLD: v => !isNaN(v) && v >= 50 && v <= 99,
   DUAL_MODEL_ENABLED: v => v == 0 || v == 1,
   SECONDARY_MODEL: v => typeof v === 'string' && v.length <= 100,

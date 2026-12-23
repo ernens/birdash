@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.112.0] — 2026-12-23
+
+### Changed — spectrograms
+
+- One colour scale for every spectrogram drawn from a clip: decibels above the usual background noise of the clip. Each clip used to be stretched between its own faintest and loudest points, so the same colour meant another level in the next one, and the background came out orange. A faint call now looks faint.
+- The large view shows that scale, beside the picture or under it on a phone, and the time, frequency and level of the point under the mouse. It is not a real sound level: the microphone is not calibrated.
+- A filtered or cleaned sound is shown against the noise of the original: what was removed is really darker.
+
+### Changed — storage
+
+- The engine no longer saves a spectrogram picture next to each sound. No page showed them any more, and they took several times the room of the sounds. New setting `SPECTRO_IMAGES` (off) in Settings > Services to keep making them.
+- Settings > Services can delete the existing pictures, on request only. A picture whose sound is gone is kept, sounds are never touched, and it can be stopped and resumed. New `POST /api/storage/images` and `/api/storage/images/stop`.
+
+### Security
+
+- The journal line of the Purge page no longer holds any text from the request.
+
 ## [1.111.0] — 2026-12-23
 
 ### Fixed — live processing

@@ -1,6 +1,8 @@
-"""BirdEngine — MP3 clip extraction + matching dashboard-style spectrogram PNG.
+"""BirdEngine — MP3 clip extraction, and a spectrogram picture on request.
 
-Extracted from engine.py during the refactor; behavior unchanged.
+The pages draw their spectrograms from the sound. The picture (<clip>.mp3.png)
+is only made with SPECTRO_IMAGES=1 in birdnet.conf: it takes several times the
+room of the sound and 0.4 s per detection on a Pi 5.
 """
 
 import logging
@@ -119,11 +121,11 @@ def extract_clip(wav_path, det, config):
         except OSError:
             return None
 
-        # Generate spectrogram from the clip (Python, matching dashboard colormap)
-        try:
-            _generate_clip_spectrogram(mp3_path, png_path)
-        except Exception as e:
-            log.warning("Spectrogram generation failed: %s", e)
+        if config.get("spectro_images"):
+            try:
+                _generate_clip_spectrogram(mp3_path, png_path)
+            except Exception as e:
+                log.warning("Spectrogram generation failed: %s", e)
 
         _cleanup_empty()  # In case the spectrogram step left a 0-byte PNG
         return clip_name
