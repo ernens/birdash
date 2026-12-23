@@ -41,14 +41,13 @@
     .ll-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
     .st-chips--wrap { margin-bottom: .5rem; }
     .dl-btn { display: inline-flex; align-items: center; gap: .3rem; }
-    .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .75rem; color: var(--text-muted); margin-top: .5rem; }
+    .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; }
     .st-sw { display: inline-block; width: .85rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
     .st-sw--perch { background: rgba(74,126,181,.35); }
     .st-sw--off { background: rgba(150,150,150,.4); }
     .st-empty { font-size: .82rem; color: var(--text-muted); padding: .4rem 0; }
     .st-trends { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.6rem; }
     @media (max-width: 760px) { .st-trends { grid-template-columns: minmax(0, 1fr); } }
-    .st-trends-h { display: flex; align-items: center; gap: .35rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; margin: .2rem 0 .35rem; }
     .st-rising { color: var(--accent); stroke: var(--accent); }
     .st-falling { color: #e0915a; stroke: #e0915a; }
     .st-tr { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto 6.8rem; gap: .55rem; align-items: center; padding: .3rem 0;
@@ -61,7 +60,7 @@
     .st-tr-rate b { font-weight: 600; color: var(--text-main); }
     .st-tr-rate b.st-rising { color: var(--accent); } .st-tr-rate b.st-falling { color: #e0915a; }
     .st-spark { width: 6.8rem; height: 1.5rem; }
-    .st-spark-legend { font-size: .72rem; color: var(--text-faint, var(--text-muted)); margin-top: .5rem; }
+    .st-spark-legend { font-size: .8rem; color: var(--text-faint, var(--text-muted)); margin-top: .5rem; }
     @media (max-width: 480px) { .st-tr { grid-template-columns: 1.9rem minmax(0, 1fr) auto; } .st-tr .st-spark { grid-column: 2 / -1; width: 100%; } }
     .st-rank { display: flex; align-items: center; gap: .6rem; margin-bottom: .45rem; cursor: pointer; }
     .st-rank-i { font-size: .7rem; color: var(--text-faint); min-width: 18px; text-align: right; font-family: monospace; }
@@ -205,7 +204,7 @@
             <template v-if="trendSet">
               <div class="st-trends">
                 <div v-for="side in ['rising','falling']" :key="side">
-                  <div class="st-trends-h" :class="'st-'+side"><bird-icon :name="side==='rising' ? 'arrow-up' : 'arrow-down'" :size="14"></bird-icon> {{t('st_'+side)}}</div>
+                  <div class="tile-title" :class="'st-'+side"><bird-icon :name="side==='rising' ? 'arrow-up' : 'arrow-down'" :size="14"></bird-icon> {{t('st_'+side)}}</div>
                   <div v-if="!trendSet[side].length" class="st-empty">{{t('st_trends_none')}}</div>
                   <a v-for="s in trendSet[side]" :key="s.sci" class="st-tr" :class="{'st-tr--ns': !s.spark}" :href="speciesHref(s)" data-testid="st-trend" :data-side="side" :data-sci="s.sci">
                     <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>

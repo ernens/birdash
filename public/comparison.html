@@ -20,8 +20,7 @@
   <script src="js/bird-setup-wizard.js"></script>
   <style>
     .sn-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .sn-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; } .sn-title b { color: var(--text-main); }
-    .sn-hint { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .6rem; } .sn-warn, .sn-sub.sn-warn { color: var(--warning, #f59e0b); }
+    .sn-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .6rem; } .sn-warn, .sn-sub.sn-warn { color: var(--warning, #f59e0b); }
     .sn-btn { display: inline-flex; align-items: center; gap: .3rem; font: inherit; font-size: .8rem; padding: .4rem .7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; } .sn-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } .sn-btn:disabled { opacity: .4; cursor: default; }
     .sn-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; } .sn-name { display: flex; align-items: center; gap: .5rem; font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; } .sn-name svg { color: var(--accent); } .sn-gap { flex: 1; }
     .sn-nav select { font: inherit; font-size: .82rem; padding: .38rem .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); }
@@ -90,7 +89,7 @@
       <!-- Who came, who left -->
       <div class="sn-two">
         <div v-for="side in SIDES" :key="side" class="sn-card" :data-testid="'season-' + side">
-          <div class="sn-title">{{t('sn_' + side)}} ({{fmtN(data[side].length)}})</div>
+          <div class="card-title">{{t('sn_' + side)}} ({{fmtN(data[side].length)}})</div>
           <div class="sn-hint">{{t('sn_' + side + '_hint')}}</div>
           <div v-if="!data[side].length" class="sn-hint" style="margin:0;">{{t('sn_' + side + '_none')}}</div>
           <div v-for="m in (open[side] ? data[side] : data[side].slice(0, ROWS))" :key="m.sci" class="sn-m" data-testid="season-move" :data-sci="m.sci" :data-unsure="m.unsure">
@@ -110,7 +109,7 @@
 
       <!-- Expected -->
       <div v-if="data.running" class="sn-card" data-testid="season-expected">
-        <div class="sn-title">{{t('sn_expected')}}</div>
+        <div class="card-title">{{t('sn_expected')}}</div>
         <div class="sn-hint">{{t(data.expected.length ? 'sn_expected_hint' : 'sn_expected_none')}}</div>
         <div class="sn-cards"><div v-for="s in data.expected" :key="s.sci" class="sn-k" data-testid="season-expected-row" :data-sci="s.sci"><div class="sn-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
           <div><a :href="link(s)">{{spName(s.com, s.sci)}}</a><small>{{t(s.late ? 'sn_exp_late' : 'sn_exp_soon', {date: md(s.date)})}} <template v-if="s.sure < 2">{{t('sn_exp_one')}}</template><br>{{t('sn_exp_last', {date: fmtDate(s.last)})}}<br>{{t('sn_t_' + s.trust)}}</small></div><span></span></div></div>
@@ -118,7 +117,7 @@
 
       <!-- Every year -->
       <div class="sn-card" data-testid="season-years">
-        <div class="sn-title">{{t('sn_years')}}</div>
+        <div class="card-title">{{t('sn_years')}}</div>
         <div class="sn-hint">{{t(data.running ? 'sn_years_hint_run' : 'sn_years_hint', {date: md(data.me.to)})}}</div>
         <div class="sn-y sn-y--h"><span></span><span>{{t('sn_col_per_day')}}</span><span></span><span>{{t('sn_col_days')}}</span><span></span></div>
         <div v-for="y in data.years" :key="y.key" class="sn-y" :class="{on: y.key === data.key}" data-testid="season-year" :data-season="y.key"><a :href="'?s=' + y.key" @click.prevent="go(y.key)">{{yearOf(y)}}</a><span class="sn-bar" :class="{few: y.why.length}"><i :style="{width: y.perDay / topPerDay * 100 + '%'}"></i></span><span>{{dec(y.perDay)}}</span><span>{{t('sn_days_of', {d: fmtN(y.days), n: fmtN(y.possible)})}}, {{kindName(y.kind)}}</span><span>{{y.why.map(w => t('sn_y_' + w)).join(', ')}}</span></div>
@@ -126,7 +125,7 @@
 
       <!-- Species -->
       <div class="sn-card" data-testid="season-species">
-        <div class="sn-title">{{t('sn_species')}} ({{fmtN(data.species.length)}})</div>
+        <div class="card-title">{{t('sn_species')}} ({{fmtN(data.species.length)}})</div>
         <div class="sn-hint">{{t('sn_species_hint')}}{{data.why.length ? ' ' + t('sn_species_nocmp') : ''}}</div>
         <div class="sn-s sn-s--h"><span></span><span></span><span></span><span>{{data.why[0] === 'none' ? '' : nameOf(data.before.key)}}</span></div>
         <div v-for="s in (open.species ? data.species : data.species.slice(0, LIST))" :key="s.sci" class="sn-s" data-testid="season-sp" :data-sci="s.sci"><a :href="link(s)">{{spName(s.com, s.sci)}}</a><span class="sn-bar me"><i :style="{width: s.share + '%'}"></i></span><span>{{fmtP(s.share)}}</span><span><span v-if="s.before !== null"><span class="sn-ph-only">{{nameOf(data.before.key) + t('ph_season_sep')}}</span>{{beforeText(s)}}</span></span></div>
@@ -135,7 +134,7 @@
 
       <!-- First times -->
       <div v-if="data.fresh.length" class="sn-card" data-testid="season-fresh">
-        <div class="sn-title">{{t('sn_fresh')}} ({{fmtN(data.fresh.length)}})</div>
+        <div class="card-title">{{t('sn_fresh')}} ({{fmtN(data.fresh.length)}})</div>
         <div class="sn-hint">{{t('sn_fresh_hint')}}</div>
         <div class="sn-cards"><div v-for="s in (open.fresh ? data.fresh : data.fresh.slice(0, CARDS))" :key="s.sci" class="sn-k" data-testid="season-card" :data-sci="s.sci">
           <div class="sn-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
@@ -154,7 +153,7 @@
       </div>
 
       <div class="sn-card" data-testid="season-best">
-        <div class="sn-title">{{t('sn_best')}}</div>
+        <div class="card-title">{{t('sn_best')}}</div>
         <div class="sn-days"><a v-for="d in data.best" :key="d.date" :href="'today.html?date=' + d.date"><b>{{fmtDate(d.date)}}</b>{{t(one(d.species) ? 'gp_heard_all_one' : 'bd_n_species', {n: fmtN(d.species)})}}</a></div>
       </div>
       </template>

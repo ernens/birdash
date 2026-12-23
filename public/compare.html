@@ -23,8 +23,7 @@
     :root { --cp-a: #5b9bd5; --cp-b: #e89a3a; }
     .cp-a { color: var(--cp-a); } .cp-b { color: var(--cp-b); }
     .cp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .cp-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; }
-    .cp-hint { font-size: .76rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
+    .cp-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
     /* Choice */
     .cp-pickers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .6rem; align-items: center; }
     .cp-pick { position: relative; }
@@ -92,7 +91,7 @@
     .cp-c.future { background: transparent; }
     .cp-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: .68rem; color: var(--text-muted); }
     .cp-months span { white-space: nowrap; }
-    .cp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .74rem; color: var(--text-muted); margin-top: .5rem; }
+    .cp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; }
     .cp-legend i { display: inline-block; width: 12px; height: 9px; min-width: 0; margin-right: .3rem; vertical-align: 0; }
     .cp-confs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
     .cp-chart { position: relative; height: 210px; }
@@ -180,7 +179,7 @@
 
       <!-- Moments to listen to -->
       <div class="cp-card" data-testid="compare-moments">
-        <div class="cp-title">{{t('cmp_moments')}}</div>
+        <div class="card-title">{{t('cmp_moments')}}</div>
         <div class="cp-hint">{{t(data.moments.length ? 'cmp_moments_hint' : 'cmp_moments_none', {w: data.window})}}</div>
         <div v-for="(m, i) in data.moments" :key="i" class="cp-moment" data-testid="compare-moment">
           <span class="cp-when">{{fmtDate(m.a.date)}} {{m.a.time.slice(0, 5)}}</span>
@@ -204,7 +203,7 @@
 
       <!-- Weeks -->
       <div class="cp-card" data-testid="compare-weeks">
-        <div class="cp-title">{{t('cmp_weeks')}}</div>
+        <div class="card-title">{{t('cmp_weeks')}}</div>
         <div class="cp-hint">{{t('cmp_weeks_hint')}}</div>
         <div class="cp-scroll"><div class="cp-weeks">
           <div class="cp-w"><span class="cp-w-l"></span><div class="cp-months"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div></div>
@@ -223,14 +222,14 @@
 
       <!-- Hours -->
       <div class="cp-card">
-        <div class="cp-title">{{t('cmp_hours')}}</div>
+        <div class="card-title">{{t('cmp_hours')}}</div>
         <div class="cp-hint">{{t('cmp_hours_hint')}}</div>
         <div class="cp-chart"><canvas ref="hoursEl"></canvas></div>
       </div>
 
       <!-- Confidence by detector -->
       <div class="cp-card">
-        <div class="cp-title">{{t('cmp_conf')}}</div>
+        <div class="card-title">{{t('cmp_conf')}}</div>
         <div class="cp-hint">{{t('cmp_conf_hint')}}</div>
         <div class="cp-confs">
           <div v-show="hasModel('birdnet')"><div class="cp-hint" style="margin:0 0 .3rem;">BirdNET</div><div class="cp-chart"><canvas ref="confBEl"></canvas></div></div>

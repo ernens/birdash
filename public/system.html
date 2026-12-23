@@ -54,7 +54,7 @@
         </div>
       </div>
 
-      <h2 class="sys-section-title">{{t('sup_sec_station')}}</h2>
+      <h2 class="page-section">{{t('sup_sec_station')}}</h2>
       <div class="grid-3 sys-layer">
 
         <div class="card">
@@ -144,7 +144,7 @@
         </div>
       </div>
 
-      <h2 class="sys-section-title">{{t('sup_sec_machine')}}</h2>
+      <h2 class="page-section">{{t('sup_sec_machine')}}</h2>
       <div class="card sys-layer">
         <div v-if="health.loading" class="spinner"><div></div><div></div><div></div></div>
         <div v-else-if="health.error" class="error-msg">{{health.error}}</div>
@@ -185,7 +185,7 @@
         </div>
       </div>
 
-      <h2 class="sys-section-title">{{t('sup_sec_net')}}</h2>
+      <h2 class="page-section">{{t('sup_sec_net')}}</h2>
       <div class="grid-2 sys-layer">
         <div class="card">
           <div class="card-title">{{t('sys_network_title')}}</div>
@@ -244,7 +244,7 @@
         </div>
       </div>
 
-      <h2 class="sys-section-title">{{t('sys_hardware_title')}}</h2>
+      <h2 class="page-section">{{t('sys_hardware_title')}}</h2>
       <div class="card">
         <div v-if="hw.loading" class="spinner"><div></div><div></div><div></div></div>
         <div v-else-if="hw.error" class="error-msg">{{hw.error}}</div>
@@ -314,12 +314,12 @@
           </div>
           <div class="grid-2">
             <div>
-              <h3 class="sup-sub">{{t('mod_conf_dist')}}</h3>
+              <h3 class="tile-title">{{t('mod_conf_dist')}}</h3>
               <div class="chart-wrap sup-chart"><canvas ref="canvasModConf"></canvas></div>
               <p class="bkp-hint">{{t('sup_conf_hint', {th: analysis.confidenceThreshold})}}</p>
             </div>
             <div data-testid="sup-night">
-              <h3 class="sup-sub">{{t('sup_night_title')}} <span class="cmp-badge" :class="mod.night.length > 5 ? 'cmp-badge-err' : 'cmp-badge-ok'">{{mod.nightTotal}}</span></h3>
+              <h3 class="tile-title">{{t('sup_night_title')}} <span class="cmp-badge" :class="mod.night.length > 5 ? 'cmp-badge-err' : 'cmp-badge-ok'">{{mod.nightTotal}}</span></h3>
               <p class="bkp-hint">{{t('sup_night_hint')}}</p>
               <div v-if="!mod.night.length" class="sup-muted">{{t('cmp_none')}}</div>
               <div v-else class="cmp-species-list sup-scroll">
@@ -371,7 +371,7 @@
           </div>
           <div class="grid-2 sup-gap">
             <div v-for="g in [['gained', cmp.gained, 'cmp-badge-ok'], ['lost', cmp.lost, 'cmp-badge-err']]" :key="g[0]">
-              <h3 class="sup-sub">{{t('cmp_species_' + g[0])}} <span class="cmp-badge" :class="g[2]">{{g[1].length}}</span></h3>
+              <h3 class="tile-title">{{t('cmp_species_' + g[0])}} <span class="cmp-badge" :class="g[2]">{{g[1].length}}</span></h3>
               <div v-if="!g[1].length" class="sup-muted">{{t('cmp_none')}}</div>
               <div v-else class="cmp-species-list sup-scroll">
                 <div v-for="sp in g[1]" :key="sp.name" class="cmp-sp-row">
@@ -381,7 +381,7 @@
               </div>
             </div>
           </div>
-          <h3 class="sup-sub sup-gap">{{t('cmp_species_detail')}}</h3>
+          <h3 class="tile-title sup-gap">{{t('cmp_species_detail')}}</h3>
           <div class="cmp-table-wrap">
             <table class="cmp-table">
               <thead><tr><th class="sup-left">{{t('species_name')}}</th><th>{{t('cmp_before')}}</th><th>{{t('cmp_after')}}</th><th>{{t('cmp_change')}}</th><th>{{t('mod_confidence')}}</th></tr></thead>
@@ -552,7 +552,7 @@
         </div>
 
         <div v-if="svcDetail && svcDetail.logs && svcDetail.logs.length" class="svc-modal-logs-section">
-          <div class="svc-modal-logs-title">{{t('sys_svc_logs')}}</div>
+          <div class="tile-title">{{t('sys_svc_logs')}}</div>
           <div class="svc-modal-logs"><pre>{{svcDetail.logs.join('\n')}}</pre></div>
         </div>
       </div>

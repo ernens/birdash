@@ -103,14 +103,14 @@
        3-column grid (single column on narrow viewports). */
     /* Slightly more breathing room between the section title and the
        primary card — user noted the block felt vertically tight. */
-    .wn-card-wrap .card-title { margin-bottom: 1rem; }
+    .wn-card-wrap .card-title { margin-bottom: .8rem; }
 
     /* Card subtitle — small framing line under a card-title. Currently
        used by Top espèces to explicitly say "vs 7j précédents" so the
        ×N badges aren't read as magic numbers. */
     .card-subtitle {
-      font-size: .72rem; color: var(--text-muted);
-      margin: -.45rem 0 .6rem; line-height: 1.3;
+      font-size: .8rem; color: var(--text-muted);
+      margin: 0 0 .6rem; line-height: 1.3;
     }
     .wn-primary {
       display: flex; gap: 1.25rem; align-items: flex-start;
@@ -234,7 +234,7 @@
     .wn-secondary--clickable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
     .wn-sec-eyebrow {
       display: flex; align-items: center; gap: .3rem;
-      font-size: .62rem; letter-spacing: .08em; text-transform: uppercase;
+      font-size: .8rem;
       font-weight: 600; color: var(--text-muted);
       margin-bottom: .3rem;
     }
@@ -249,13 +249,6 @@
     /* ── Context cards regrouped by family (Phase 4 hierarchy polish) ─ */
     .ctx-family { margin-bottom: .9rem; }
     .ctx-family:last-child { margin-bottom: 0; }
-    .ctx-family-header {
-      font-size: .68rem; letter-spacing: .1em; text-transform: uppercase;
-      color: var(--text-muted); font-weight: 600;
-      padding: 0 .15rem .35rem;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: .55rem;
-    }
   </style>
   <script src="js/vue.global.prod.min.js"></script>
   <script src="js/chart.umd.min.js"></script>
@@ -533,7 +526,7 @@
 
         <!-- Family 1: Conditions (weather + acoustic + lunar context) -->
         <div v-if="weatherToday || whatsNew.context.acoustic_quality.data || whatsNew.context.moon_phase.data" class="ctx-family">
-          <div class="ctx-family-header">{{t('overview_ctx_family_conditions')}}</div>
+          <div class="sub-title">{{t('overview_ctx_family_conditions')}}</div>
           <div class="wn-context-grid" style="grid-template-columns:1fr;">
             <a v-if="weatherToday" href="weather.html" class="wn-ctx-card" style="text-decoration:none;color:inherit;">
               <div class="wn-ctx-icon"><bird-icon name="thermometer" :size="16"></bird-icon></div>
@@ -562,7 +555,7 @@
 
         <!-- Family 2: Ecological reading (dawn chorus + diversity trend) -->
         <div v-if="whatsNew.context.dawn_chorus.data || whatsNew.context.species_richness.data" class="ctx-family">
-          <div class="ctx-family-header">{{t('overview_ctx_family_ecological')}}</div>
+          <div class="sub-title">{{t('overview_ctx_family_ecological')}}</div>
           <div class="wn-context-grid" style="grid-template-columns:1fr;">
             <div class="wn-ctx-card" v-if="whatsNew.context.dawn_chorus.data">
               <div class="wn-ctx-icon">☀</div>
@@ -585,7 +578,7 @@
 
         <!-- Family 3: Editorial signal (species of the month) -->
         <div v-if="whatsNew.context.species_of_month?.active" class="ctx-family">
-          <div class="ctx-family-header">{{t('overview_ctx_family_editorial')}}</div>
+          <div class="sub-title">{{t('overview_ctx_family_editorial')}}</div>
           <div class="wn-context-grid" style="grid-template-columns:1fr;">
             <a :href="'species.html?species=' + encodeURIComponent(whatsNew.context.species_of_month.data.com_name)"
                class="wn-ctx-card" style="text-decoration:none;color:inherit;">

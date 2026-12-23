@@ -29,7 +29,7 @@
     .wx-fc-item { color: var(--text-muted); font-size: .85rem; }
     .wx-fc-note { margin-top: .55rem; font-size: .84rem; color: var(--text-main); line-height: 1.5; }
     .wx-fc-note .bird-icon { vertical-align: -2px; margin-right: .3rem; color: var(--text-muted); }
-    .wx-hint { font-size: .78rem; color: var(--text-muted); margin: -.2rem 0 .8rem; line-height: 1.5; }
+    .wx-hint { font-size: .8rem; color: var(--text-muted); margin: 0 0 .8rem; line-height: 1.5; }
     /* Station effect */
     .wx-eff { display: flex; flex-direction: column; gap: .45rem; font-size: .84rem; }
     .wx-eff-row { display: grid; grid-template-columns: minmax(9rem, 13rem) 4.5rem minmax(0, 1fr) 8.6rem; grid-template-areas: "name hours bar pct"; gap: .3rem .8rem; align-items: center; }
@@ -47,7 +47,6 @@
     }
     /* Species by condition */
     .wx-lb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; }
-    .wx-lb-sec { font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: .35rem 0 .15rem; display: flex; align-items: center; gap: .25rem; }
     .weather-lb-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
     .wx-ratio { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .74rem; }
     .wx-hrs { font-variant-numeric: tabular-nums; font-size: .68rem; color: var(--text-muted); min-width: 4.8rem; text-align: right; }
@@ -55,12 +54,12 @@
     /* Species × temperature */
     .weather-heatmap td.hm-cell { font-size: .68rem; }
     .weather-heatmap tr.hm-station td { font-weight: 600; border-bottom: 2px solid var(--border); }
-    .wx-legend { display: flex; align-items: center; gap: .5rem; font-size: .72rem; color: var(--text-muted); margin-top: .5rem; flex-wrap: wrap; }
+    .wx-legend { display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; flex-wrap: wrap; }
     .wx-legend i { display: inline-block; width: 1.4rem; height: .7rem; border-radius: 2px; }
     /* Search */
     .ws-result-row { grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; }
     .ws-ratio { font-variant-numeric: tabular-nums; font-size: .78rem; text-align: right; font-weight: 600; }
-    .ws-head { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; gap: .75rem; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); padding: 0 .4rem .2rem; }
+    .ws-head { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; gap: .75rem; font-size: .8rem; color: var(--text-muted); padding: 0 .4rem .2rem; }
     .ws-head span:nth-child(n+4) { text-align: right; }
     @media (max-width: 640px) { .ws-result-row, .ws-head { grid-template-columns: 1.4rem minmax(0, 1fr) 4rem 3.6rem; } .ws-sci, .ws-conf, .ws-head span:nth-child(3), .ws-head span:nth-child(6) { display: none; } }
     .ws-copied { font-size: .74rem; color: var(--accent); align-self: center; }
@@ -142,7 +141,7 @@
             <span class="weather-lb-cond">{{condLabel(c.key)}}</span>
           </div>
           <template v-for="side in ['more','less']" :key="side">
-            <div class="wx-lb-sec" :class="side==='more' ? 'wx-more' : 'wx-less'"><bird-icon :name="side==='more' ? 'arrow-up' : 'arrow-down'" :size="11"></bird-icon>{{t('wx_'+side)}}</div>
+            <div class="tile-title" :class="side==='more' ? 'wx-more' : 'wx-less'"><bird-icon :name="side==='more' ? 'arrow-up' : 'arrow-down'" :size="11"></bird-icon>{{t('wx_'+side)}}</div>
             <div v-if="!c[side].length" class="wx-none">{{t('wx_none_'+side)}}</div>
             <ol v-else class="weather-lb-list">
               <li v-for="sp in c[side].slice(0,5)" :key="sp.sci" style="cursor:pointer;" @click="goSpecies(sp.com)" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">

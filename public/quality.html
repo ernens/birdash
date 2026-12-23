@@ -21,8 +21,7 @@
   <style>
     :root { --ql-birdnet: #5a9e3a; --ql-perch: #5b8fd9; }
     .ql-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .ql-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; }
-    .ql-hint { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
+    .ql-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
     .ql-warn { color: var(--warning, #f59e0b); }
     .ql-num { font-variant-numeric: tabular-nums; }
     .ql-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); }
@@ -57,7 +56,7 @@
     /* Tables */
     .ql-scroll { overflow-x: auto; }
     .ql-t { width: 100%; border-collapse: collapse; font-size: .82rem; }
-    .ql-t th { text-align: left; font-weight: 500; font-size: .74rem; color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); }
+    .ql-t th { text-align: left; font-weight: 500; font-size: .8rem; color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); }
     .ql-t td { padding: .42rem .5rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
     .ql-t tr:last-child td { border-bottom: 0; }
     .ql-t tr.on td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
@@ -95,7 +94,7 @@
     .ql-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
     .ql-rec { display: grid; gap: 2px; margin-top: 4px; } .ql-rec i { height: 7px; border-radius: 1px; background: var(--border); }
     .ql-x { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
-    .ql-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .74rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
+    .ql-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
     .ql-notes { font-size: .78rem; color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
     .ql-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .ql-method summary { cursor: pointer; font-weight: 600; } .ql-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
@@ -148,7 +147,7 @@
       <template v-if="round">
         <!-- Right by confidence -->
         <div class="ql-card" data-testid="quality-reliability">
-          <div class="ql-title">{{t('ql_rel')}}</div>
+          <div class="card-title">{{t('ql_rel')}}</div>
           <div class="ql-hint">{{t('ql_rel_hint')}}</div>
           <div v-if="data.reliability.rounds.length > 1" class="ql-row" style="margin-bottom:.7rem;">
             <span>{{t('ql_rounds')}}</span>
@@ -171,7 +170,7 @@
 
         <!-- What a threshold keeps and loses -->
         <div class="ql-card" data-testid="quality-thresholds">
-          <div class="ql-title">{{t('ql_th')}}</div>
+          <div class="card-title">{{t('ql_th')}}</div>
           <div class="ql-hint">{{t('ql_th_hint', {th: fmtP(data.conf * 100)})}}</div>
           <div class="ql-row" style="margin-bottom:.5rem;">
             <button v-for="d in ['both', ...DETS]" :key="d" type="button" class="ql-chip" :class="{on: who===d}" @click="who = d" data-testid="quality-who" :data-who="d">{{d === 'both' ? t('ql_both') : NAMES[d]}}</button>
@@ -195,7 +194,7 @@
       <div :style="busy ? 'opacity:.5' : ''">
       <!-- Species to review -->
       <div class="ql-card" data-testid="quality-species">
-        <div class="ql-title">{{t('ql_sp')}}</div>
+        <div class="card-title">{{t('ql_sp')}}</div>
         <div class="ql-row" style="margin-bottom:.6rem;">
           <button v-for="k in ['doubted', 'never']" :key="k" type="button" class="ql-chip" :class="{on: list===k}" @click="list = k; allCards = false" data-testid="quality-list" :data-list="k">{{t('ql_sp_' + k)}} ({{fmtN(data.species[k + 'Total'])}})</button>
         </div>
@@ -233,7 +232,7 @@
 
       <!-- Agreement, counted by the engine -->
       <details class="ql-card ql-fold" :open="!PHONE" data-testid="quality-agreement">
-        <summary class="ql-title">{{t('ql_ag')}}</summary>
+        <summary class="card-title">{{t('ql_ag')}}</summary>
         <div v-if="!ag.since || !agAll" class="ql-hint" style="margin:0;" data-testid="quality-agreement-none">{{t('ql_ag_none')}}</div>
         <template v-else>
           <div class="ql-hint">{{agHint}}</div>
@@ -248,7 +247,7 @@
 
       <!-- From the recording to the detection kept -->
       <details class="ql-card ql-fold" :open="!PHONE" v-if="data.chain" data-testid="quality-chain">
-        <summary class="ql-title">{{t('ql_ch')}}</summary>
+        <summary class="card-title">{{t('ql_ch')}}</summary>
         <div class="ql-hint">{{t('ql_ch_hint', {from: fmtDate(data.chain.from), to: fmtDate(data.chain.to)})}}</div>
         <div class="ql-chain">
           <div v-for="k in STEPS" :key="k" class="ql-step" :data-step="k" data-testid="quality-step"><b>{{fmtN(data.chain.counters[k].n)}}</b><span>{{t('ql_ch_' + k)}}</span>{{t('ql_ch_day', {n: fmtN(data.chain.counters[k].perDay)})}}<template v-if="data.chain.counters[k].since"><br>{{t('ql_since', {date: fmtDate(data.chain.counters[k].since)})}}</template></div>
@@ -259,7 +258,7 @@
 
       <!-- Day by day -->
       <div class="ql-card" data-testid="quality-days">
-        <div class="ql-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
+        <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
         <div class="ql-hint">{{t('ql_days_hint', {max: fmtN(dayMax)})}}</div>
         <div class="ql-scroll" ref="daysEl"><div class="ql-days">
           <div class="ql-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="ql-col" :class="{out: !d.days}" :title="dayTip(d)"><i class="p" :style="{height: barH(d.perch, d)}"></i><i class="b" :style="{height: barH(d.birdnet, d)}"></i></div></div>

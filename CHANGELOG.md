@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.108.0] — 2026-12-23
+
+### Changed — titles
+
+- Titles were small grey capitals (10 to 12 px), smaller than the text they announce, with a style of its own on each page. One scale now serves every page: part of a page, card, part of a card, small tile. They are larger, in the colour of the text, without capitals.
+- Parts of a card (« All year », « Part of the year ») are set apart by a coloured bar, a line and space above; in Analyses they also say how many species follow.
+- Labels, legends, table heads and hints are 12 px at least, in a readable grey instead of the faint one.
+- A test refuses small grey titles from now on.
+
 ## [1.107.0] — 2026-12-23
 
 ### Fixed — seasons

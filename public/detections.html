@@ -41,7 +41,7 @@
       <div class="filter-panel">
         <!-- ── TAXONOMIE ── -->
         <div class="fp-group">
-          <h4 class="fp-section-title">{{t('det_section_taxonomy')}}</h4>
+          <h4 class="sub-title">{{t('det_section_taxonomy')}}</h4>
           <div v-if="taxonomyOrders.length">
             <span class="fp-label">{{t('guild_filter')}}</span>
             <!-- No emoji in the options: they show as empty squares on screens without an emoji font. -->
@@ -108,7 +108,7 @@
 
         <!-- ── STATUT ── -->
         <div class="fp-group">
-          <h4 class="fp-section-title">{{t('det_section_status')}}</h4>
+          <h4 class="sub-title">{{t('det_section_status')}}</h4>
           <div class="fp-checks">
             <label class="fp-check">
               <input type="checkbox" v-model="favOnly" @change="applyFilters" data-testid="filter-favorites-only">
@@ -123,7 +123,7 @@
 
         <!-- ── TEMPS & CONFIANCE ── -->
         <div class="fp-group">
-          <h4 class="fp-section-title">{{t('det_section_time_conf')}}</h4>
+          <h4 class="sub-title">{{t('det_section_time_conf')}}</h4>
           <div>
             <span class="fp-label">{{t('date_range')}}</span>
             <filter-period

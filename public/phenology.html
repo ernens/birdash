@@ -28,7 +28,6 @@
     .ph-status { margin-top: .45rem; font-size: .88rem; color: var(--text-main); }
     /* Weekly ribbon */
     .pb-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem 1rem; margin-bottom: 1rem; }
-    .pb-title { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: .6rem; }
     .pb-scroll { overflow-x: auto; padding-bottom: .3rem; }
     .pb-grid { min-width: 620px; }
     .pb-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 8.4rem; gap: .55rem; align-items: center; padding-top: 11px; }
@@ -54,8 +53,8 @@
     .pb-dates b { font-weight: 600; color: var(--text-main); }
     .pb-dates .unsure { opacity: .65; }
     .pb-dm { display: inline-block; margin-right: .45rem; white-space: nowrap; }
-    .pb-hint { font-size: .72rem; color: var(--text-muted); margin-top: .55rem; }
-    .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: .72rem; color: var(--text-muted); margin-top: .5rem; }
+    .pb-hint { font-size: .8rem; color: var(--text-muted); margin-top: .55rem; }
+    .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; }
     .pb-sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
     .pb-sw.na { box-shadow: inset 0 0 0 1px var(--border); background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 30%, transparent) 3px 4px); }
     .pb-sw.perch { height: 3px; width: 14px; background: #4a7eb5; vertical-align: 2px; }
@@ -126,7 +125,7 @@
 
       <!-- ── Weekly ribbon ───────────────────────────────────────── -->
       <div class="pb-card" data-testid="ph-ribbon">
-        <div class="pb-title">{{t('pheno_weekly_ribbon')}}</div>
+        <div class="card-title">{{t('pheno_weekly_ribbon')}}</div>
         <div class="pb-scroll" ref="scrollEl">
           <div class="pb-grid">
             <div class="pb-row pb-row--head">
@@ -194,7 +193,7 @@
         <div v-if="!zoom" style="text-align:center;padding:1rem;color:var(--text-muted);font-size:.85rem;">{{t('pheno_week_loading')}}</div>
         <div v-else class="ph-zoom-grid">
           <div>
-            <div class="ph-zoom-section-title">{{t('pheno_week_hourly_dist')}}</div>
+            <div class="sub-title">{{t('pheno_week_hourly_dist')}}</div>
             <div class="ph-hist">
               <div v-for="h in 24" :key="'hb'+h" class="ph-hist-col">
                 <div class="ph-hist-bar" :class="{empty: hourCount(h-1)===0}"
@@ -205,7 +204,7 @@
             <div class="ph-hist-labels"><span v-for="h in 24" :key="'hl'+h">{{(h-1)%4===0 ? (h-1)+' h' : ''}}</span></div>
           </div>
           <div v-if="zoom.top.length">
-            <div class="ph-zoom-section-title">{{t('pheno_week_top_detections')}}</div>
+            <div class="sub-title">{{t('pheno_week_top_detections')}}</div>
             <div class="ph-top-list">
               <div v-for="(d,i) in zoom.top" :key="'td'+i" class="ph-top-row">
                 <span class="ph-top-date">{{fmtDate(d.Date)}} · {{d.Time.substring(0,5)}}</span>

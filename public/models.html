@@ -21,8 +21,7 @@
   <style>
     :root { --mo-birdnet: #5a9e3a; --mo-perch: #5b8fd9; --mo-both: #c98a1b; }
     .mo-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .mo-title { font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: .35rem; }
-    .mo-hint { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
+    .mo-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
     .mo-warn { color: var(--warning, #f59e0b); }
     .mo-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); }
     .mo-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
@@ -66,7 +65,7 @@
     .mo-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
     .mo-col.cut::before { content: ''; position: absolute; inset: 0 auto 0 -1px; border-left: 1px dashed var(--text-main); opacity: .7; }
     .mo-x { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
-    .mo-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .74rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
+    .mo-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
     .mo-notes { font-size: .78rem; color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
     .mo-h { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .2rem .8rem; align-items: center; font-size: .78rem; padding: .25rem 0; font-variant-numeric: tabular-nums; } .mo-h > div { display: grid; grid-template-columns: minmax(0, 1fr) 3.2rem; gap: .15rem .5rem; align-items: center; } .mo-h .mo-track { margin: 0; }
     .mo-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .mo-method summary { cursor: pointer; font-weight: 600; } .mo-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
@@ -126,7 +125,7 @@
       <div :style="busy ? 'opacity:.5' : ''">
       <!-- Species by species -->
       <div v-if="C && data.engines.length > 1" class="mo-card" ref="speciesEl" data-testid="models-species">
-        <div class="mo-title">{{t('mo_sp')}}</div>
+        <div class="card-title">{{t('mo_sp')}}</div>
         <div class="mo-row" style="margin-bottom:.6rem;">
           <button v-for="k in ['all', ...KINDS]" :key="k" type="button" class="mo-chip" :class="{on: kind===k}" @click="kind = k; all = false" data-testid="models-kind" :data-kind="k">{{t('mo_kind_' + k)}} ({{fmtN(k === 'all' ? C.species.length : tot[k])}})</button>
         </div>
@@ -160,7 +159,7 @@
 
       <!-- Each one checks the other -->
       <div v-if="data.engines.length > 1" class="mo-card" data-testid="models-checks">
-        <div class="mo-title">{{t('mo_ck')}}</div>
+        <div class="card-title">{{t('mo_ck')}}</div>
         <div v-if="!K || !(K.perchBoth + K.perchAlone + K.birdnetBoth + K.birdnetAlone)" class="mo-hint" style="margin:0;" data-testid="models-checks-none">{{t('mo_ck_none')}}</div>
         <template v-else>
           <div class="mo-hint">{{t('mo_ck_hint')}}</div>
@@ -173,7 +172,7 @@
 
       <!-- Day by day -->
       <div class="mo-card" data-testid="models-days">
-        <div class="mo-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
+        <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
         <div class="mo-hint">{{t('mo_days_hint', {max: fmtN(dayMax)})}}</div>
         <div class="mo-scroll" ref="daysEl"><div class="mo-days">
           <div class="mo-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="mo-col" :class="{out: !d.days, cut: cutsIn(d)}" :title="colTip(d)"><i class="perch" :style="{height: barH(d.perch, d)}"></i><i class="birdnet" :style="{height: barH(d.birdnet, d)}"></i></div></div>
@@ -186,7 +185,7 @@
 
       <!-- How confidences spread -->
       <details v-if="C && bands.length" class="mo-card mo-fold" data-testid="models-histogram">
-        <summary class="mo-title">{{t('mo_hist')}}</summary>
+        <summary class="card-title">{{t('mo_hist')}}</summary>
         <div class="mo-hint">{{t('mo_hist_hint')}}</div>
         <div v-for="b in bands" :key="b" class="mo-h"><span>{{b * 10}} – {{fmtP((b + 1) * 10)}}</span>
           <div><template v-for="d in DETS" :key="d"><template v-if="C.histogram[d]"><span class="mo-track" :class="d"><i class="mo-fill" :style="{width: C.histogram[d][b] + '%'}"></i></span><span>{{fmtP(C.histogram[d][b])}}</span></template></template></div></div>

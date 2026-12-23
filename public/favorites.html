@@ -103,10 +103,10 @@
     <template v-else>
       <template v-for="g in GROUPS" :key="g.id">
         <component :is="g.fold ? 'details' : 'section'" v-if="groups[g.id].length" class="fav-section" :class="{ 'fav-section--collapsible': g.fold }" :data-group="g.id">
-          <component :is="g.fold ? 'summary' : 'h2'" class="fav-section-title">
+          <component :is="g.fold ? 'summary' : 'h2'" class="page-section fav-section-title">
             <span class="fav-section-dot" :class="'fav-dot-' + g.id"></span>
             {{t(g.label)}}
-            <span class="fav-section-count">{{groups[g.id].length}}</span>
+            <span class="sub-title-n">{{groups[g.id].length}}</span>
           </component>
           <div class="fv-grid">
             <div v-for="f in groups[g.id]" :key="f.sci_name || f.com_name" class="card fv-card" :class="{ faded: g.id === 'dormant' || g.id === 'never' }"

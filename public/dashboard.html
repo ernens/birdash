@@ -32,7 +32,7 @@
       <!-- ── ZONE 1: MIC ──────────────────────────────────────── -->
       <div class="bf-zone bf-zone-mic" :class="{pulse:micActive}">
         <div class="bf-mic-glow"></div>
-        <div class="bf-zone-hdr"><span class="bf-dot" :class="micActive?'live':''"></span>{{t('dash_listening')}}</div>
+        <div class="tile-title bf-zone-hdr"><span class="bf-dot" :class="micActive?'live':''"></span>{{t('dash_listening')}}</div>
         <div class="bf-mic-bars">
           <div v-for="(h,i) in micBars" :key="i" class="bf-mic-bar" :class="{hot:h>65}" :style="{height:h+'%'}"></div>
         </div>
@@ -44,7 +44,7 @@
 
       <!-- ── ZONE 2: ENGINE (pipeline + dual AI unified) ──────── -->
       <div class="bf-zone bf-zone-engine" :class="{pulse:enginePulse}">
-        <div class="bf-zone-hdr"><span class="bf-dot" :class="pipelineDotClass"></span>{{t('dash_pipeline')}}<template v-if="status.secondaryModel"> + {{t('dash_dual_ai')}}<bird-help term="dual_ai"></bird-help></template></div>
+        <div class="tile-title bf-zone-hdr"><span class="bf-dot" :class="pipelineDotClass"></span>{{t('dash_pipeline')}}<template v-if="status.secondaryModel"> + {{t('dash_dual_ai')}}<bird-help term="dual_ai"></bird-help></template></div>
 
         <!-- Pipeline stages
              Phase 1 — pipePulseClass triggers a discrete transit pulse
@@ -91,7 +91,7 @@
 
       <!-- ── ZONE 3: DETECTION ────────────────────────────────── -->
       <div class="bf-zone bf-zone-det" :class="{pulse:detPulse, fresh:detFresh}">
-        <div class="bf-zone-hdr"><span class="bf-dot" :class="lastDet?'live':''"></span>{{t('dash_latest')}}</div>
+        <div class="tile-title bf-zone-hdr"><span class="bf-dot" :class="lastDet?'live':''"></span>{{t('dash_latest')}}</div>
         <div v-if="lastDet" class="bf-det-main" :class="{['bf-det-enter']:detEnter}">
           <div class="bf-det-photo-wrap">
             <bird-img class="bf-det-photo" :src="photoUrl(lastDet.sciName)" :alt="lastDet.comName"></bird-img>
@@ -133,7 +133,7 @@
     <!-- ════ BOTTOM ═════════════════════════════════════════════ -->
     <div class="bf-bottom">
       <div class="bf-card">
-        <div class="bf-card-hdr"><span>{{t('dash_key_events')}}</span><span style="font-size:.58rem">{{keyEvents.length}}</span></div>
+        <div class="card-title bf-card-hdr"><span>{{t('dash_key_events')}}</span><span class="sub-title-n">{{keyEvents.length}}</span></div>
         <div v-if="keyEvents.length===0" style="padding:.5rem;text-align:center;color:var(--text-muted);font-size:.75rem">{{t('dash_waiting')}}</div>
         <div v-for="ev in keyEvents" :key="ev.id" class="bf-evt" :class="{fresh: ev._fresh}">
           <div class="bf-evt-dot" :class="ev.dotClass"></div>
@@ -142,7 +142,7 @@
         </div>
       </div>
       <div class="bf-card">
-        <div class="bf-card-hdr"><span>{{t('dash_recent_species')}}</span><span style="font-size:.58rem">{{recentSpecies.length}}</span></div>
+        <div class="card-title bf-card-hdr"><span>{{t('dash_recent_species')}}</span><span class="sub-title-n">{{recentSpecies.length}}</span></div>
         <a v-for="sp in recentSpecies" :key="sp.sciName" class="bf-sp-item" data-testid="species-card" :data-species="sp.sciName" :href="'species.html?species='+encodeURIComponent(sp.comName)">
           <bird-img class="bf-sp-img" :src="photoUrl(sp.sciName)" alt=""></bird-img>
           <span class="bf-sp-name">{{spName(sp.comName,sp.sciName)}}</span>
@@ -150,7 +150,7 @@
         </a>
       </div>
       <div class="bf-card">
-        <div class="bf-card-hdr"><span>{{t('dash_sys_title')}}</span></div>
+        <div class="card-title bf-card-hdr"><span>{{t('dash_sys_title')}}</span></div>
         <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_backlog')}}</span><span class="bf-sys-val" :class="status.backlog>5?'delayed':'ok'">{{status.backlog}}</span></div>
         <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_lag')}}</span><span class="bf-sys-val" :class="status.lagSecs>60?'delayed':'ok'">{{fmtLag(status.lagSecs)}}</span></div>
         <div class="bf-sys-row"><span class="bf-sys-label">{{t('dash_sys_sensitivity')}}</span><span class="bf-sys-val">{{status.sensitivity}}</span></div>

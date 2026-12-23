@@ -288,13 +288,13 @@
           <div class="kpi-card"><div class="kpi-value">{{fmtN(Math.round(weatherProfile.stats.avg_wind))}} km/h</div><div class="kpi-label">{{t('weather_profile_avg_wind')}}</div></div>
           <div class="kpi-card"><div class="kpi-value blue">{{fmtPct(weatherProfile.stats.pct_with_precip / 100)}}</div><div class="kpi-label">{{t('weather_profile_pct_precip')}}</div></div>
         </div>
-        <div class="sp-wp-title">{{t('sp_weather_by_condition')}}</div>
+        <div class="sub-title">{{t('sp_weather_by_condition')}}</div>
         <div v-for="c in weatherProfile.conditions" :key="c.condition" class="wp-bar-row">
           <span class="wp-bar-label"><bird-icon :name="wpIcon(c.condition)" :size="14"></bird-icon> {{wpLabel(c.condition)}}</span>
           <div class="wp-bar-track"><div class="wp-bar-fill" :style="{width: (c.n / weatherProfile.maxCond * 100) + '%'}"></div></div>
           <span class="wp-bar-val">{{fmtN(c.n)}}</span>
         </div>
-        <div class="sp-wp-title">{{t('temperature')}}</div>
+        <div class="sub-title">{{t('temperature')}}</div>
         <div class="wp-temp-hist">
           <div v-for="b in weatherProfile.temp_bins" :key="b.idx" class="wp-temp-col" :title="b.label + ' °C : ' + fmtN(b.n)">
             <div class="wp-temp-bar" :style="{height: (b.n / weatherProfile.maxTemp * 100) + '%'}"></div>

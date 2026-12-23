@@ -166,7 +166,7 @@
           </div>
 
           <div v-if="hasRemarkableSignals" class="cal-panel-section cal-panel-signals">
-            <div class="cal-panel-section-title">{{t('cal_remarkable_signals')}}</div>
+            <div class="sub-title">{{t('cal_remarkable_signals')}}</div>
             <div v-for="g in signalGroups" :key="g.key" class="cal-signal-group">
               <span class="cal-signal-label" :class="g.cls">{{g.sym}} {{t(g.label)}}</span>
               <a v-for="s in g.names" :key="g.key + s.com" class="cal-signal-chip" href="#" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
@@ -176,7 +176,7 @@
           </div>
 
           <div class="cal-panel-section">
-            <div class="cal-panel-section-title">{{t('cal_top_species')}}</div>
+            <div class="sub-title">{{t('cal_top_species')}}</div>
             <template v-if="selectedDayDetailsState === 'loading'">
               <div v-for="n in 3" :key="'skel-'+n" class="cal-panel-skel-row" aria-hidden="true">
                 <div class="cal-panel-skel-thumb"></div>
