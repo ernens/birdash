@@ -311,7 +311,7 @@ suivantes :
 
 - **Nav desktop** : `nav-{section-home|section-realtime|section-history|section-species|section-indicators|section-system}` (6 sections) + `nav-{overview|today|dashboard|liveboard|dashboard_kiosk|spectrogram|calendar|timeline|detections|review|species|rarities|recordings|favorites|quality|weather|stats|analyses|models|comparison|compare|phenology|settings|system|log|purge}` (26 items).
 - **Mobile bottom nav** : `mobile-nav`, `mobile-nav-{overview|today|species|stats|more}`.
-- **Header utils** : `header-{model-link|search-toggle|search-input|search-clear|search-results|search-result(*data-sci)|login|logout|birdweather|bug-report|power|notifications|notifications-panel|theme-toggle|theme-menu|theme-option(*data-theme)|lang-toggle|lang-menu|lang-option(*data-lang)}`.
+- **Header utils** : `header-{model-link|search-toggle|search-input|search-clear|search-results|search-result(*data-sci)|login|logout|birdweather|bug-report|power|tasks *(seulement pendant une tâche)*|tasks-panel|task(*data-kind)|notifications|notifications-panel|theme-toggle|theme-menu|theme-option(*data-theme)|lang-toggle|lang-menu|lang-option(*data-lang)}`.
 - **Modals globaux** : `update-banner`, `update-banner-view`, `update-modal`, `update-modal-{close|install|skip|defer|rollback|rollback-failed|reload|force|dismiss}` ; `bug-report-modal`, `bug-report-{close|title|description|attach-logs|cancel|submit}` ; `power-modal`, `power-{close|restart-service|reboot|shutdown|confirm-cancel|slide-track|slide-cancel}`.
 - **Skip link** « Aller au contenu » : présent partout, sans testid (P2 — `header-skip-link` à poser).
 

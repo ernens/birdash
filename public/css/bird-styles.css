@@ -3268,6 +3268,34 @@ a.kpi-card[href]:hover, button.kpi-card:not(:disabled):hover, .kpi-card--link:ho
 }
 .hdr-bug-btn:hover { color: #fff; background: var(--danger, #e53935); }
 
+/* ── Long tasks ───────────────────────────────────────────────────────────── */
+.hdr-task { position: relative; }
+.hdr-task-btn { position: relative; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; background: none; border: 0; border-radius: 50%; color: var(--accent); cursor: pointer; }
+.hdr-task-btn:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.hdr-task-btn > * { grid-area: 1 / 1; }
+.hdr-task-btn svg circle { fill: none; stroke-width: 2.5; }
+.tk-bg { stroke: color-mix(in srgb, var(--text-muted) 28%, transparent); }
+.tk-ring { stroke: currentColor; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dasharray .5s; }
+.is-unknown .tk-ring { animation: tk-turn 1.4s linear infinite; }
+.hdr-task-btn:not(.is-ok):not(.is-partial):not(.is-stopped):not(.is-failed) .tk-icon { animation: tk-turn 3s linear infinite; }
+.hdr-task-btn.is-ok .tk-bg { stroke: currentColor; } .hdr-task-btn.is-partial, .hdr-task-btn.is-stopped { color: var(--warning); } .hdr-task-btn.is-failed { color: var(--danger); }
+.is-ok .tk-icon, .is-partial .tk-icon, .is-stopped .tk-icon, .is-failed .tk-icon { animation: tk-pop .35s cubic-bezier(.2,1.6,.4,1); }
+.tk-n { justify-self: end; align-self: start; min-width: 14px; height: 14px; margin: -1px -2px 0 0; padding: 0 3px; box-sizing: border-box; border-radius: 7px; background: var(--accent); color: var(--bg-deep); font-size: .62rem; font-weight: 700; line-height: 14px; text-align: center; }
+.hdr-task-panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 200; width: 300px; max-width: calc(100vw - 1.5rem); box-sizing: border-box; padding: .7rem .8rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.tk-title { font-size: .82rem; font-weight: 600; color: var(--text-main); }
+.tk-row { display: block; margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--border); color: var(--text-main); text-decoration: none; }
+a.tk-row:hover b { color: var(--accent); text-decoration: underline; }
+.tk-line { display: flex; align-items: center; gap: .45rem; font-size: .85rem; }
+.tk-pct { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+.tk-row .prog { display: block; margin: .4rem 0 .3rem; height: 6px; }
+.tk-info { font-size: .78rem; color: var(--text-muted); }
+.toast-link { margin-left: .7rem; color: inherit; font-weight: 600; text-decoration: underline; }
+/* On a phone the icon is in the middle of its row: the panel takes the width. */
+@media (max-width: 640px) { .hdr-task { position: static; } .hdr-task-panel { left: .75rem; right: .75rem; top: 100%; width: auto; max-width: none; } }
+@keyframes tk-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes tk-pop { from { transform: scale(.3); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tk-ring, .tk-icon { animation: none !important; } }
+
 /* ── Power button ─────────────────────────────────────────────────────────── */
 .hdr-power-btn {
   background: none; border: none; cursor: pointer; color: var(--text-muted);
@@ -5017,12 +5045,16 @@ html.spectro-modal-open { overflow: hidden; }
 .prog--run > i { animation: prog-run var(--d, 45s) linear calc(-1 * var(--e, 0s)) both; }
 .prog--guess > i { animation: prog-guess calc(var(--d, 5s) * 1.6) linear calc(-1 * var(--e, 0s)) both; }
 .prog--guess::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); transform: translateX(-100%); animation: prog-sheen 1.5s ease-in-out infinite; }
+/* No idea how long: a short piece going by, never a level. */
+.prog--wait > i { width: 35%; right: auto; transform: none; animation: prog-wait 1.6s ease-in-out infinite; }
 .prog--done > i { transform: none; animation: prog-done .4s cubic-bezier(.2,.7,.3,1) both; }
 @keyframes prog-run { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes prog-guess { from { transform: scaleX(0); } 62.5% { transform: scaleX(.86); animation-timing-function: ease-out; } to { transform: scaleX(.95); } }
 @keyframes prog-done { from { transform: scaleX(var(--from, 0)); } to { transform: none; } }
+@keyframes prog-wait { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
 @keyframes prog-sheen { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
   .prog--run > i { animation-timing-function: steps(15, end); } .prog--guess::after { display: none; }
   .prog--done > i { animation: none; } .prog > i { transition: none; }
+  .prog--wait > i { width: 100%; opacity: .35; animation: none; }
 }

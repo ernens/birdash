@@ -204,7 +204,7 @@ async function backup({ scheduled = false } = {}) {
     if (err) Object.assign(entry, { code: err.code, detail: err.detail });
     if (target && target.warnings.length) entry.warnings = target.warnings;
     try { writeJson(HISTORY_PATH, [...readHistory(), entry].slice(-HISTORY_MAX)); } catch (e) { log(`history: ${e.message}`); }
-    report({ state: state === 'success' || state === 'partial' ? 'completed' : state, percent: state === 'success' ? 100 : status.percent, step: '', code: entry.code, detail: entry.detail });
+    report({ state: state === 'success' || state === 'partial' ? 'completed' : state, percent: state === 'success' ? 100 : status.percent, step: '', partial: state === 'partial', code: entry.code, detail: entry.detail });
     log(`${state}${err ? ` (${err.code}: ${err.detail})` : ''}, ${Math.round((Date.now() - startedAt) / 1000)} s, ${bytes} bytes`);
   };
   const cleanUp = async () => {

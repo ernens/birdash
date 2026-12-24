@@ -830,10 +830,12 @@ function handle(req, res, pathname, ctx) {
         // Delegate to the standalone download script (same logic as install.sh uses).
         const scriptPath = path.join(PROJECT_ROOT, 'engine', 'download_birdnet.sh');
         const { spawn } = require('child_process');
-        const proc = spawn('bash', [scriptPath, modelsDir], { stdio: 'pipe' });
+        const proc = spawn('bash', [scriptPath, modelsDir], { stdio: 'pipe' }), task = require('../lib/tasks').begin('models');
+        proc.on('error', () => task.end('failed'));
         proc.stdout.on('data', d => process.stdout.write('[download-birdnet] ' + d));
         proc.stderr.on('data', d => process.stderr.write('[download-birdnet] ' + d));
         proc.on('close', code => {
+          task.end(code === 0 ? 'ok' : 'failed');
           if (code === 0) console.log('[BIRDASH] BirdNET models downloaded');
           else console.error('[download-birdnet] Process exited with code', code);
         });

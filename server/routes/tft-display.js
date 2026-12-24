@@ -333,7 +333,7 @@ function handle(req, res, pathname, ctx) {
       const started = { state: 'running', pid: child.pid, startedAt: new Date().toISOString() };
       write(started);
       child.on('exit', code => write({ ...started, state: code === 0 ? 'done' : code === 10 ? 'reboot' : 'failed', code, endedAt: new Date().toISOString() }));
-      child.on('error', e => write({ ...started, state: 'failed', error: e.message }));
+      child.on('error', e => write({ ...started, state: 'failed', error: e.message, endedAt: new Date().toISOString() }));
       child.unref();
       res.writeHead(202, JSON_CT);
       res.end(JSON.stringify({ ok: true, started: true }));
@@ -366,4 +366,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle };
+module.exports = { handle, installState: _installState };

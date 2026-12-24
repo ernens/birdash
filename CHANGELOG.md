@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.114.0] — 2026-12-24
+
+### Added — tasks in progress
+
+- A small animated icon in the header of every page while the station is busy with a long task: backup, update, trash, restoring, permanent deletion, deleting old sounds or pictures, downloading photos or models, database check, external display installation, recomputing daily totals. Nothing shows the rest of the time.
+- The ring fills up with the progress. Passing over it, touching it or reaching it with the keyboard shows the task, its step, how much is done and for how long; it turns without a level when the progress is not known. Each line leads to the page of the task.
+- When a task ends, a message says whether it succeeded, on whatever page one is, with a link. Work the station does by itself (photos, totals) ends without a message.
+- New `GET /api/tasks`, asked every 2 seconds during a task, every 20 seconds otherwise, never from a hidden tab.
+
 ## [1.113.0] — 2026-12-24
 
 ### Fixed — where the call is

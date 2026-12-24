@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ensurePhotoCached, PHOTO_CACHE_DIR } = require('../routes/photos');
+const tasks = require('./tasks');
 
 // One-time cleanup of photo-cache orphans left by an April 2026 version
 // that keyed photos by a single word ("Cuculus.jpg", "livia.jpg").
@@ -67,10 +68,12 @@ function _speciesToCheck(full) {
 async function run(full = false) {
   if (_running || !_db) return { skipped: true };
   _running = true;
+  let task = null;
   const stats = { checked: 0, fetched: 0, upgraded: 0, notfound: 0, errors: 0 };
   try {
     const list = _speciesToCheck(full);
     for (const sci of list) {
+      if (task) task.progress(stats.checked);
       if (stats.fetched + stats.upgraded + stats.errors >= MAX_PER_RUN) break;
       stats.checked++;
       let r;
@@ -80,6 +83,8 @@ async function run(full = false) {
       else if (r === 'upgraded') stats.upgraded++;
       else if (r === 'notfound') stats.notfound++;
       else if (r === 'error') stats.errors++;
+      // Most rounds have nothing to fetch: a task only from the first photo on.
+      if (!task && (r === 'fetched' || r === 'upgraded')) task = tasks.begin('photos', { total: list.length, quiet: true });
       if (r !== 'cached') await sleep(PAUSE_MS);
     }
     if (stats.fetched || stats.upgraded || stats.errors) {
@@ -89,6 +94,7 @@ async function run(full = false) {
     console.error('[photo-prefetch]', e.message);
   } finally {
     _running = false;
+    if (task) task.end();
   }
   return stats;
 }

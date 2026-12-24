@@ -32,6 +32,7 @@ const _qualityRoutes = require('./routes/quality');
 const _modelsCompareRoutes = require('./routes/models-compare');
 const _biodiversityRoutes = require('./routes/biodiversity');
 const _refinementRoutes = require('./routes/refinement');
+const _tasksRoutes  = require('./routes/tasks');
 const _settingsRoutes = require('./routes/settings');
 const _comparisonRoutes = require('./routes/comparison');
 const _todayRoutes = require('./routes/today');
@@ -335,7 +336,8 @@ const server = http.createServer((req, res) => {
 
   const pathname = req.url.split('?')[0].replace(/\/$/, '') || '/';
   if (!pathname.startsWith('/api/')) res.setHeader('Content-Security-Policy', CSP);
-  console.log(`[BIRDASH] ${req.method} ${req.url} → pathname: ${pathname}`);
+  // Asked every few seconds by every open page: not worth a line in the journal.
+  if (pathname !== '/api/tasks') console.log(`[BIRDASH] ${req.method} ${req.url} → pathname: ${pathname}`);
 
   // Slow-route log — mirror of the slow-query log added in 1.54. Whole-
   // endpoint wall time, captured by wrapping res.end. Catches latency
@@ -379,6 +381,7 @@ const server = http.createServer((req, res) => {
   if (_modelsCompareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_biodiversityRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_refinementRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_tasksRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_storageRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_databaseRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_settingsRoutes.handle(req, res, pathname, _routeCtx)) return;

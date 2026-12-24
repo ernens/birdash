@@ -24,6 +24,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const { localDateOffset } = require('./local-date');
+const tasks = require('./tasks');
 
 const CONFIG_DIR = path.join(__dirname, '..', '..', 'config');
 const STATE_FILE = path.join(CONFIG_DIR, 'auto-purge.json');
@@ -177,16 +178,19 @@ async function remove(f) {
 async function clean(ctx) {
   if (_running) return { skipped: 'running' };
   _running = true;
+  let task = null;
   try {
     const p = policy(await ctx.parseBirdnetConf());
     if (p.mode === 'keep') return { skipped: 'keep' };
     const todo = await plan(ctx, p, true);
     const mark = ctx.dbWrite.prepare('UPDATE detections SET Audio_Purged_At = ? WHERE rowid = ? AND Audio_Purged_At IS NULL');
-    let count = 0, errors = 0;
+    let count = 0, errors = 0, stopped = false;
+    task = todo.rows.length ? tasks.begin('sounds', { total: todo.rows.length }) : null;
     if (todo.rows.length) log(`start mode=${p.mode} days=${p.days} threshold=${p.threshold} disk=${todo.disk.percent}% files=${todo.rows.length} until=${todo.rows[todo.rows.length - 1].date}`);
     for (let i = 0; i < todo.rows.length; i++) {
       // Back to "keep everything" in the page: stop there.
-      if (i % BATCH === 0 && policy(await ctx.parseBirdnetConf()).mode === 'keep') { log('stopped: set to keep everything'); break; }
+      if (i % BATCH === 0 && policy(await ctx.parseBirdnetConf()).mode === 'keep') { log('stopped: set to keep everything'); stopped = true; break; }
+      if (i % BATCH === 0) task.progress(i);
       const r = todo.rows[i];
       try {
         const sound = await remove(r.file);
@@ -199,8 +203,9 @@ async function clean(ctx) {
     const res = { count, bytes: count ? todo.bytes : 0, errors, short: todo.short, percent: after && after.percent };
     if (count || errors || todo.short) log(`done deleted=${count} bytes=${res.bytes} errors=${errors} disk=${res.percent}%${todo.short ? ' (nothing more may be deleted)' : ''}`);
     saveState({ last_run_at: new Date().toISOString(), last_run_mode: p.mode, last_run_count: count, last_run_bytes: res.bytes, last_run_errored: errors, last_run_short: todo.short });
+    if (task) task.end(stopped ? 'stopped' : errors ? 'partial' : 'ok');
     return res;
-  } finally { _running = false; }
+  } finally { _running = false; if (task) task.end('failed'); }
 }
 
 /** Are the sounds part of the backup made from Settings > Backup? */

@@ -17,6 +17,7 @@ const fsp = fs.promises;
 const path = require('path');
 const { trashRoot } = require('./purge');
 const { STATE_DIR } = require('./backup/config');
+const tasks = require('./tasks');
 
 const STATE_FILE = path.join(STATE_DIR, 'spectro-images.json');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,13 +55,14 @@ async function folder(dir, job) {
 async function clean(songsDir, onEnd = () => {}) {
   if (_job) return { skipped: 'running' };
   const job = _job = { stop: false, n: fresh() };
-  const startedAt = new Date().toISOString();
+  const startedAt = new Date().toISOString(), task = tasks.begin('images', { total: 1, count: false });
   let error;
   try {
     const roots = [songsDir, trashRoot(songsDir)], days = [];
     for (const r of roots) for (const d of await dirs(r)) if (DAY.test(d)) days.push(path.join(r, d));
     for (let i = 0; i < days.length && !job.stop; i++) {
       job.n.day = path.basename(days[i]); job.n.share = i / days.length;
+      task.progress(job.n.share);
       for (const sp of await dirs(days[i])) { if (job.stop) break; await folder(path.join(days[i], sp), job); }
     }
   } catch (e) { error = e.message; }
@@ -69,6 +71,7 @@ async function clean(songsDir, onEnd = () => {}) {
   try { fs.mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(STATE_FILE, JSON.stringify(res, null, 2)); } catch (e) { console.warn('[images] state:', e.message); }
   console.log(`[images] ${res.removed} pictures deleted, ${res.kept} kept without a sound, ${res.errors} errors${res.stopped ? ', stopped' : ''}`);
   _job = null;
+  task.end(error ? 'failed' : job.stop ? 'stopped' : res.errors ? 'partial' : 'ok');
   onEnd();
   return res;
 }

@@ -238,6 +238,10 @@ Companion script `scripts/cleanup_throttle.py` applies the same rule retroactive
 
 `GET /api/detections/clip?file=` gives the analysed window, the place and the check; `POST /api/detections/locate` asks the model. An `unstable` detection is listed on the review page (`recentering_unstable` in `config/detection_rules.json`). Details in [`engine/ENGINE.md`](engine/ENGINE.md). [`docs/refinement/SPEC-v2.md`](docs/refinement/SPEC-v2.md) describes the first version, replaced in 1.113.0.
 
+### Tasks in progress
+
+`server/lib/tasks.js` gathers the long tasks for the icon of the header (`GET /api/tasks`). Work done by the server calls `begin(kind, { total })`, then `progress(n)` and `end(outcome)`; work done elsewhere that already writes its state in a file (backup, update, external display) is read by a `watch()` in `server/routes/tasks.js`. A new kind needs `task_<kind>` in the four languages, an icon and, if it has one, a page in `useTasks` (`public/js/bird-vue-core.js`); `tests/tasks.test.js` checks it.
+
 ---
 
 ### Notifications

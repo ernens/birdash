@@ -29,10 +29,14 @@ function refreshDaysLater(days, dbWrite) {
   if (_pendingDays.size > 3 && !_marked) { _marked = true; try { fs.writeFileSync(REBUILD_MARK, ''); } catch (e) { console.warn('[aggregates]', e.message); } }
   if (_refreshing) return;
   _refreshing = true;
+  // One day is over before anyone looks: a task from a few days on.
+  let task = null, done = 0;
   const step = () => {
+    if (!task && _pendingDays.size > 3) task = require('../lib/tasks').begin('totals', { quiet: true });
+    if (task) task.progress(done, done + _pendingDays.size);
     const day = _pendingDays.values().next().value;
-    if (!day) { _refreshing = false; if (_marked) { _marked = false; fs.rmSync(REBUILD_MARK, { force: true }); } return; }
-    _pendingDays.delete(day);
+    if (!day) { _refreshing = false; if (task) task.end(); if (_marked) { _marked = false; fs.rmSync(REBUILD_MARK, { force: true }); } return; }
+    _pendingDays.delete(day); done++;
     try { aggregates.refreshToday(dbWrite, day); } catch (e) { console.warn('[bulk-validate] aggregates:', e.message); }
     // A day takes about a second on a Pi 5: the pages get their turn between two.
     setTimeout(step, 400);

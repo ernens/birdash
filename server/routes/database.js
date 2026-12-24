@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
+const tasks = require('../lib/tasks');
 
 const CHECKER = path.join(__dirname, '..', 'lib', 'db-check.js');
 let _checking = null;
@@ -54,11 +55,13 @@ function handle(req, res, pathname, ctx) {
     if (!ctx.requireAuth(req, res)) return true;
     if (!_checking) {
       const list = files(ctx.db);
+      const task = tasks.begin('dbcheck');
       _checking = new Promise(resolve => {
         execFile(process.execPath, [CHECKER, ...list.map(f => f.file)], { timeout: 10 * 60 * 1000, maxBuffer: 1 << 20 }, (err, stdout) => {
           let result;
           try { result = JSON.parse(stdout).map((r, i) => ({ ...r, file: undefined, name: list[i].name })); }
           catch { result = { error: err ? err.message : 'no answer' }; }
+          task.end(Array.isArray(result) && result.every(r => r.ok !== false && !r.error) ? 'ok' : 'failed');
           resolve(result);
         });
       }).finally(() => { _checking = null; });

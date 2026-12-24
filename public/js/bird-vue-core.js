@@ -21,6 +21,9 @@
     navigator.serviceWorker.register('sw.js').catch(e => console.warn('[SW] registration failed:', e.message));
   }
 
+  let _lookAtTasks = () => {};   // set by useTasks
+  const TASK_STARTS = /\/(backup-run|apply-update|rollback-update|purge\/(trash|restore|delete)|database\/check|storage\/(clean|images)|download-birdnet|tft-display\/install)$/;
+
   // ── Global fetch interceptor: 401 → redirect to login ───────────────────
   // When AUTH_MODE is on, any API endpoint that requires auth answers 401.
   // Wrap fetch so the user lands on the login page instead of seeing an
@@ -32,7 +35,10 @@
     const _origFetch = window.fetch.bind(window);
     const onLogin = /\/login\.html(\?|$)/.test(location.pathname);
     window.fetch = async function(input, init) {
-      const res = await _origFetch(input, init);
+      const asked = _origFetch(input, init);
+      // A long task starts: its icon shows up without waiting for the next look.
+      if (init && init.method === 'POST' && TASK_STARTS.test(String(input))) setTimeout(() => _lookAtTasks(), 700);
+      const res = await asked;
       if (res.status === 401 && !onLogin) {
         const url = (typeof input === 'string') ? input : (input && input.url) || '';
         // Don't redirect on auth probe endpoints — they're allowed to return
@@ -677,9 +683,9 @@
   let _toastId = 0;
 
   function useToast() {
-    function show(msg, type = 'error', duration = 4000) {
+    function show(msg, type = 'error', duration = 4000, href = null) {
       const id = ++_toastId;
-      _toasts.value.push({ id, msg, type });
+      _toasts.value.push({ id, msg, type, href });
       setTimeout(() => {
         _toasts.value = _toasts.value.filter(t => t.id !== id);
       }, duration);
@@ -694,6 +700,81 @@
       });
     }
     return { toasts: _toasts, showToast: show };
+  }
+
+  // ── useTasks ────────────────────────────────────────────────────────────
+  /**
+   * Long tasks of the station (GET /api/tasks), for the icon of the header.
+   * Asked every 2 s while one runs, every 20 s otherwise, never from a hidden
+   * tab. The end is announced to whoever saw the task run, on any page.
+   * A request that starts one (TASK_STARTS) is followed by a look at once.
+   */
+  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', display: 'settings.html#external-display' };
+  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', display: 'monitor', totals: 'bar-chart-3' };
+  const TASKS_SEEN = 'shell:tasks';
+
+  function useTasks(t, showToast) {
+    const tasks = ref([]), now = ref(Date.now()), justEnded = ref(null);
+    let timer = 0, endTimer = 0, asking = false, seen = {};
+    try { seen = JSON.parse(sessionStorage.getItem(TASKS_SEEN) || '{}'); } catch {}
+    const here = href => !!href && location.pathname.endsWith('/' + href.split('#')[0]) && (!href.includes('#') || location.hash === '#' + href.split('#')[1]);
+
+    function ended(kind, e) {
+      const good = e.outcome === 'ok';
+      justEnded.value = { kind, outcome: e.outcome };
+      clearTimeout(endTimer); endTimer = setTimeout(() => { justEnded.value = null; }, 8000);
+      if ((good && e.quiet) || here(TASK_PAGE[kind])) return;      // its own page says it better
+      showToast(t('task_end_' + e.outcome, { task: t('task_' + kind) }), good ? 'success' : e.outcome === 'failed' ? 'error' : 'warning', good ? 6000 : 12000, TASK_PAGE[kind]);
+    }
+    async function look() {
+      clearTimeout(timer);
+      if (document.hidden || asking) return;
+      asking = true;
+      try {
+        const r = await fetch(BIRD_CONFIG.apiUrl + '/tasks', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          now.value = Date.now();
+          tasks.value = d.running;
+          for (const x of d.running) if (!seen[x.kind]) seen[x.kind] = now.value;
+          for (const k of Object.keys(seen)) {
+            if (d.running.some(x => x.kind === k)) continue;
+            // The clocks may differ: the last end of that kind, if it is told at all.
+            const e = d.ended.filter(x => x.kind === k).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
+            delete seen[k];
+            if (e) ended(k, e);
+          }
+          try { sessionStorage.setItem(TASKS_SEEN, JSON.stringify(seen)); } catch {}
+        }
+      } catch { /* the station restarts: what was running stays shown */ }
+      asking = false;
+      clearTimeout(timer);
+      timer = setTimeout(look, tasks.value.length ? 2000 : 20000);
+    }
+    _lookAtTasks = look;
+    onMounted(() => { look(); document.addEventListener('visibilitychange', look); });
+    onUnmounted(() => { clearTimeout(timer); document.removeEventListener('visibilitychange', look); });
+
+    const rows = computed(() => tasks.value.map(x => {
+      const min = x.startedAt ? Math.max(0, Math.floor((now.value - Date.parse(x.startedAt)) / 60000)) : null;
+      return {
+        kind: x.kind, name: t('task_' + x.kind), icon: TASK_ICON[x.kind] || 'loader', href: here(TASK_PAGE[x.kind]) ? null : TASK_PAGE[x.kind],
+        percent: x.percent, p: x.percent === null ? null : x.percent / 100,
+        info: [x.step && t('bkp_step_' + x.step), x.total && t('task_count', { n: fmtNumber(x.done), total: fmtNumber(x.total) }),
+          min === null ? null : min < 1 ? t('task_since_now') : min < 120 ? t('task_since_min', { n: min }) : t('task_since_h', { n: Math.floor(min / 60) })].filter(Boolean).join(' · '),
+      };
+    }));
+    // One ring for all: the least advanced one whose progress is known.
+    const known = computed(() => { const l = rows.value.filter(r => r.percent !== null); return l.length && l.length === rows.value.length ? Math.min(...l.map(r => r.percent)) : null; });
+    const label = computed(() => (rows.value.length ? rows.value.map(r => r.name + (r.percent === null ? '' : ' ' + r.percent + ' %')).join(', ') : justEnded.value ? t('task_end_' + justEnded.value.outcome, { task: t('task_' + justEnded.value.kind) }) : ''));
+
+    // Opened by the mouse passing over, the keyboard or a touch; a click keeps it.
+    const open = ref(false); let pinned = false, leave = 0;
+    const enter = e => { if (e.pointerType && e.pointerType !== 'mouse') return; clearTimeout(leave); open.value = true; };
+    const out = () => { if (!pinned) leave = setTimeout(() => { open.value = false; }, 250); };
+    const toggle = () => { clearTimeout(leave); pinned = !pinned; open.value = pinned; };
+    const close = () => { clearTimeout(leave); pinned = false; open.value = false; };
+    return { rows, known, label, justEnded, open, enter, out, toggle, close };
   }
 
   // ── useDelayedLoading ─────────────────────────────────────────────────────
@@ -1215,7 +1296,8 @@
       const { lang, t, setLang, langs } = useI18n();
       const { theme, themes, setTheme } = useTheme();
       const { navItems, navSections, siteName, brandName, siteElev, siteCoords } = useNav(props.page);
-      const { toasts } = useToast();
+      const { toasts, showToast } = useToast();
+      const task = Vue.reactive(useTasks(t, showToast));
       // Open the section containing the current page by default
       const openSection = ref(-1); // dropdown closed by default
       const hoverSection = ref(-1);
@@ -1716,6 +1798,18 @@
       }
 
       function openUpdateModal() { updateModalOpen.value = true; }
+      // '#update' is no page: the window of the update, with where it stands.
+      async function openTask(e, href) {
+        if (href !== '#update') return;
+        e.preventDefault(); task.close(); openUpdateModal();
+        if (_updatePollTimer) return;
+        try {
+          const p = await (await fetch(`${BIRD_CONFIG.apiUrl}/update-status?progress=1`)).json();
+          if (p.state === 'idle') return;
+          updateProgress.value = p;
+          if (p.state === 'running') _startProgressPoll(); else if (p.state === 'failed') _fetchUpdateLog();
+        } catch { /* the station restarts */ }
+      }
       function closeUpdateModal() { updateModalOpen.value = false; }
 
       async function _snoozeUpdate(action, days) {
@@ -2142,7 +2236,7 @@
       // Expose openPower so child pages (e.g. the Settings → Station
       // 'Manage power' button) can trigger the shell-level modal.
       if (window.BIRDASH) window.BIRDASH.openPower = () => power.open();
-      return { lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2210,6 +2304,22 @@
         <button v-else class="hdr-bug-btn" @click="gotoLogin" :title="t('auth_sign_in')" data-testid="header-login">
           <bird-icon name="log-in" :size="16"></bird-icon>
         </button>
+      </div>
+      <!-- Long tasks: only there while one runs, and a few seconds after its end -->
+      <div v-if="task.rows.length || task.justEnded" class="hdr-task" v-click-outside="task.close" @pointerenter="task.enter" @pointerleave="task.out" @keydown.esc="task.close">
+        <button type="button" class="hdr-task-btn" :class="task.rows.length ? {'is-unknown': task.known === null} : 'is-' + task.justEnded.outcome" @click="task.toggle" :aria-expanded="task.open" :aria-label="task.label" data-testid="header-tasks">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle class="tk-bg" cx="12" cy="12" r="10"/><circle v-if="task.rows.length" class="tk-ring" cx="12" cy="12" r="10" pathLength="100" :style="{strokeDasharray: (task.known === null ? 28 : Math.max(3, task.known)) + ' 100'}"/></svg>
+          <bird-icon :key="task.rows.length ? 'run' : 'end'" :name="task.rows.length ? 'loader' : task.justEnded.outcome === 'ok' ? 'check' : 'alert-triangle'" :size="13" class="tk-icon"></bird-icon>
+          <span v-if="task.rows.length > 1" class="tk-n">{{task.rows.length}}</span>
+        </button>
+        <div v-if="task.open" class="hdr-task-panel" data-testid="header-tasks-panel">
+          <div class="tk-title">{{task.rows.length ? t('task_title') : task.label}}</div>
+          <component :is="r.href ? 'a' : 'div'" v-for="r in task.rows" :key="r.kind" :href="r.href" @click="openTask($event, r.href)" class="tk-row" :data-kind="r.kind" data-testid="header-task">
+            <span class="tk-line"><bird-icon :name="r.icon" :size="14"></bird-icon><b>{{r.name}}</b><span class="tk-pct">{{r.percent === null ? t('task_running') : r.percent + ' %'}}</span></span>
+            <span class="prog" :class="{'prog--wait': r.p === null}" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="r.percent" :aria-label="r.name" :style="{'--p': r.p}"><i></i></span>
+            <span class="tk-info">{{r.info}}</span>
+          </component>
+        </div>
       </div>
       <!-- BirdWeather: open this station on app.birdweather.com (new tab) -->
       <a v-if="birdweatherStationId" class="hdr-bug-btn"
@@ -2566,7 +2676,7 @@
     </div>
   </div>
   <div v-if="toasts.length" style="position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:.4rem;max-width:90vw;">
-    <div v-for="t in toasts" :key="t.id" :style="{padding:'.5rem 1rem',borderRadius:'8px',fontSize:'.82rem',boxShadow:'0 2px 12px rgba(0,0,0,.3)',color:'#fff',background:t.type==='error'?'var(--danger,#e53935)':t.type==='success'?'var(--accent,#4caf50)':'var(--warning,#ff9800)'}">{{t.msg}}</div>
+    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" :style="{padding:'.5rem 1rem',borderRadius:'8px',fontSize:'.82rem',boxShadow:'0 2px 12px rgba(0,0,0,.3)',color:'#fff',background:x.type==='error'?'var(--danger,#e53935)':x.type==='success'?'var(--accent,#4caf50)':'var(--warning,#ff9800)'}">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a></div>
   </div>
   <nav class="mobile-bottom-nav" aria-label="Mobile navigation" data-testid="mobile-nav">
     <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>

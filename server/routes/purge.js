@@ -25,6 +25,7 @@ const resultCache = require('../lib/result-cache');
 const { refreshDaysLater, pendingDays } = require('./detections');
 const { displayConfidence } = require('../lib/config');
 const { openStream } = require('../lib/event-stream');
+const tasks = require('../lib/tasks');
 
 const FILTER_KEYS = ['view', 'status', 'sci', 'from', 'to', 'min', 'max', 'det', 'nosound', 'batch'];
 let _job = null;   // { stop }
@@ -113,6 +114,7 @@ function handle(req, res, pathname, ctx) {
   readBody(req).then(async body => {
     if (_job) return send(409, { error: 'busy' });
     const job = _job = { stop: false };
+    let task = null;
     try {
       const numbers = l => (Array.isArray(l) ? l.filter(Number.isInteger) : []);
       let items;
@@ -136,10 +138,11 @@ function handle(req, res, pathname, ctx) {
       if (stream) openStream(res);
       const say = o => { if (stream && !res.destroyed && !res.writableEnded) res.write(`data: ${JSON.stringify(o)}\n\n`); };
       let told = 0;
+      task = tasks.begin(what, { total: items.length });
       say({ progress: 0, total: items.length });
       const opts = {
         force: body.force === true,
-        tick: n => { const now = Date.now(); if (now - told > 120 || n === items.length) { told = now; say({ progress: n, total: items.length }); } return !job.stop; },
+        tick: n => { task.progress(n); const now = Date.now(); if (now - told > 120 || n === items.length) { told = now; say({ progress: n, total: items.length }); } return !job.stop; },
         // The numbers of the rejected rows are read again: a restored one has a
         // new number, and a freed number may serve again.
         step: () => { if (ctx.refreshRejected) ctx.refreshRejected(); },
@@ -148,10 +151,11 @@ function handle(req, res, pathname, ctx) {
       resultCache.clearAll();
       if (out.days) refreshDaysLater([...out.days], dbWrite);
       const { days, failed, ...rest } = out;
+      task.end(job.stop ? 'stopped' : failed.length ? 'partial' : 'ok');
       const answer = { ok: true, ...rest, asked: items.length, failed: failed.length, why: failed.slice(0, 5), days: days ? days.size : 0 };
       console.log('[purge]', { trash: 'trash', restore: 'restore', delete: 'delete' }[what], ':', out.done, 'done,', failed.length, 'failed');
       if (stream) { say(answer); res.end(); } else send(200, answer);
-    } finally { _job = null; }
+    } finally { _job = null; if (task) task.end('failed'); }   // already ended when all went well
   }).catch(e => {
     console.error('[purge]', e.message);
     if (!res.headersSent) send(e instanceof SyntaxError ? 400 : 500, { error: e.message });
