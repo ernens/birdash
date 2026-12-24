@@ -954,6 +954,7 @@ The shell wraps every page and provides:
 | Groups | `analyses.html` | Indicators |
 | Biodiversity | `biodiversity.html` | Indicators |
 | Phenology | `phenology.html` | Indicators |
+| Migrations | `migrations.html` | Indicators |
 | Seasons | `comparison.html` | Indicators |
 | Compare | `compare.html` | Indicators |
 | Settings | `settings.html` | Station |
@@ -1334,6 +1335,12 @@ Auto-flagging rules for the Review page:
 What is then asked is decided by `server/lib/review-queue.js`, for `GET /api/flagged-detections` and `GET /api/today` alike: one question per song (`moments` of `server/lib/today.js`) at the display threshold (`conf=`; `all=1` adds the songs under it, counted in `below`), without the two rules on the hour when both detectors name the bird with at least 70 %.
 
 The sheet of the review page (`view=sheet`, `public/js/bird-review-sheet.js`) asks for one species at a time. `queue=1` adds `summary.queue`, the number of songs of every species that waits, whatever the one asked for; `source=unjudged` replaces the flagged songs by all those nobody has judged and whose sound is still there (`unjudged` of `review-queue.js`). Its settings stay on the device (`localStorage`, `rv_sheet`).
+
+The rule `out_of_season` reads the migration calendar (`oddWeek` of `server/lib/migration.js`): a week in which both public reports and the geographic model give next to nothing for the species. `species_months` serves the species the calendar does not know, and all of them as long as there is no calendar.
+
+### Migration calendar
+
+`data/migrations.json` (not versioned, made again after a year or when the station moves). Built by `server/lib/migration-data.js`, three minutes after the start when it is missing, then looked at every half hour while no other task runs: 480 requests to GBIF one after the other (reports of each species, week by week, over ten whole years), then `engine/range_year.py` (chance of each species each week). Kept: the species that both curves show missing for part of the year (`migrates`). For each: `n` reports, `seen` and `model` (48 values from 0 to 100), `years` (share of each year). `server/lib/migration.js` reads the events in these curves; `GET /api/migrations` and `GET /api/migrations/news` serve them.
 
 ### review-quiet.json
 

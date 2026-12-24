@@ -21,6 +21,7 @@ const _calendarRoutes = require('./routes/calendar');
 const _systemRoutes  = require('./routes/system');
 const { logSafe }   = require('./lib/log-safe');
 const _homeRoutes   = require('./routes/home');
+const _migrationRoutes = require('./routes/migrations');
 const _dataRoutes    = require('./routes/data');
 const _detectionRoutes = require('./routes/detections');
 const _detectionListRoutes = require('./routes/detections-list');
@@ -261,6 +262,8 @@ _weatherPrefetch.start(parseBirdnetConf);
 _photoPrefetch.start(db);
 // The clips of the day are measured for the sound of the home page.
 _homeRoutes.start({ db, SONGS_DIR });
+// The migration calendar of the region: made once a year, from public reports.
+_migrationRoutes.start({ parseBirdnetConf });
 // Weekly digest: every Monday 08:00 local (opt-in via NOTIFY_DIGEST_ENABLED)
 _weeklyDigest.startWeeklyDigestCron(db, parseBirdnetConf);
 // Nightly: deletes old recordings, only where AUDIO_CLEANUP asks for it.
@@ -376,6 +379,7 @@ const server = http.createServer((req, res) => {
   if (_calendarRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_systemRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_homeRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_migrationRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_dataRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_detectionRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_detectionListRoutes.handle(req, res, pathname, _routeCtx)) return;
@@ -455,6 +459,7 @@ function gracefulShutdown() {
   if (_rateBucketCleanup) clearInterval(_rateBucketCleanup);
   _backupRoutes.shutdown();
   _homeRoutes.stop();
+  _migrationRoutes.stop();
   _notifWatcher.stop();
   _weatherWatcher.stop();
   _weatherPrefetch.stop();

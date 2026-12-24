@@ -548,6 +548,7 @@
     'liveboard':        'page_title_liveboard',
     'log':              'page_title_log',
     'login':            'page_title_login',
+    'migrations':       'page_title_migrations',
     'models':           'page_title_models',
     'overview':         'page_title_overview',
     'phenology':        'page_title_phenology',
@@ -603,6 +604,7 @@
     settings:     'nav_settings',
     system:       'nav_system',
     phenology:    'nav_phenology',
+    migrations:   'nav_migrations',
     comparison:   'nav_comparison',
     favorites:    'nav_favorites',
     lifelist:     'nav_lifelist',
@@ -718,6 +720,40 @@
    *  text, takes the offer away: what it undid is undone. */
   function offerUndo(text, run) { window.dispatchEvent(new CustomEvent('birdash:undo', { detail: text ? { text, run } : null })); }
 
+  // ── Migrations ──────────────────────────────────────────────────────────
+  // What begins around the station (GET /api/migrations/news): the header and
+  // the home page announce it once, the page Migrations tells the rest. What was
+  // seen, and whether to announce at all, stay on the device.
+  const MIGR = { seen: 'birdash_migr_seen', off: 'birdash_migr_off', news: 'shell:migrations' };
+  const _migrNews = ref([]), _migrSeen = ref([]), _migrOn = ref(true);
+  let _migrAsked = null;
+  try { _migrSeen.value = JSON.parse(localStorage.getItem(MIGR.seen) || '[]'); _migrOn.value = localStorage.getItem(MIGR.off) !== '1'; } catch {}
+  function useMigrations() {
+    const { t, lang } = useI18n();
+    if (!_migrAsked) _migrAsked = (async () => {
+      try { const o = JSON.parse(sessionStorage.getItem(MIGR.news) || 'null'); if (o && Date.now() - o.at < 30 * 60000 && o.day === U.localDateStr()) { _migrNews.value = o.events; return; } } catch {}
+      const d = await sharedJson('/migrations/news');
+      _migrNews.value = (d && d.events) || [];
+      if (d) try { sessionStorage.setItem(MIGR.news, JSON.stringify({ at: Date.now(), day: U.localDateStr(), events: _migrNews.value })); } catch {}
+    })();
+    const fresh = computed(() => (_migrOn.value ? _migrNews.value.filter(e => !_migrSeen.value.includes(e.id)) : []));
+    const markSeen = (ids = _migrNews.value.map(e => e.id)) => {
+      _migrSeen.value = [...new Set([..._migrSeen.value, ...ids])].slice(-200);
+      try { localStorage.setItem(MIGR.seen, JSON.stringify(_migrSeen.value)); } catch {}
+    };
+    const announce = computed({ get: () => _migrOn.value, set: v => { _migrOn.value = v; try { v ? localStorage.removeItem(MIGR.off) : localStorage.setItem(MIGR.off, '1'); } catch {} } });
+    // Weeks are told as people do: early, mid, late in a month. Never a date to the day.
+    const month = m => new Date(2025, +m - 1, 15).toLocaleDateString(lang.value, { month: 'long' });
+    const when = d => t(['mg_early', 'mg_mid', 'mg_mid', 'mg_late'][Math.min(3, Math.floor((+d.slice(3) - 1) / 7))], { m: month(d.slice(0, 2)) });
+    const range = (a, b) => (when(a) === when(b) ? when(a) : t('mg_range', { a: when(a), b: when(b) }));
+    const what = e => t(e.kind === 'passage' ? 'mg_passage' + (e.towards ? '_' + e.towards : '') : e.kind === 'arrival' ? 'mg_arrival' + (e.season ? '_' + e.season : '') : 'mg_departure');
+    const days = l => l.map(d => new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long' })).join(', ');
+    // Inside a sentence; German names keep their capital.
+    const low = s => (lang.value === 'de' ? s : s.charAt(0).toLocaleLowerCase(lang.value) + s.slice(1));
+    const say = (e, name) => t(e.inDays > 6 ? 'mg_say_next' : e.inDays > 0 ? 'mg_say_soon' : 'mg_say_now', { sp: name, what: low(what(e)) });
+    return { low, news: _migrNews, fresh, markSeen, announce, when, range, what, days, say };
+  }
+
   // ── useToast ────────────────────────────────────────────────────────────
   const _toasts = ref([]);
   let _toastId = 0;
@@ -755,8 +791,8 @@
    * tab. The end is announced to whoever saw the task run, on any page.
    * A request that starts one (TASK_STARTS) is followed by a look at once.
    */
-  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', display: 'settings.html#external-display' };
-  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', display: 'monitor', totals: 'bar-chart-3' };
+  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', display: 'settings.html#external-display', migrations: 'migrations.html' };
+  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', display: 'monitor', totals: 'bar-chart-3', migrations: 'flock' };
   const TASKS_SEEN = 'shell:tasks';
 
   function useTasks(t, showToast) {
@@ -2260,7 +2296,8 @@
       }
       onMounted(() => document.addEventListener('keydown', onWindowKey));
       onUnmounted(() => document.removeEventListener('keydown', onWindowKey));
-      return { undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
+      return { migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2361,6 +2398,8 @@
       <button class="hdr-power-btn" @click="power.open()" :title="t('power_title')" data-testid="header-power">
         <bird-icon name="power" :size="16"></bird-icon>
       </button>
+      <!-- A passage that begins: most of the year, nothing -->
+      <a v-if="migr.fresh.value.length && page !== 'migrations'" class="bell-btn hdr-migr" href="migrations.html" :title="migrTitle" :aria-label="migrTitle" data-testid="header-migrations"><bird-icon name="flock" :size="19"></bird-icon><span class="bell-badge">{{migr.fresh.value.length}}</span></a>
       <!-- Notification bell (unified, 3 severities) -->
       <div class="hdr-bell" v-click-outside="()=>bellOpen=false">
         <button class="bell-btn" @click="toggleBell" :aria-label="bellTitle" :title="bellTitle" data-testid="header-notifications">
@@ -3121,7 +3160,7 @@
 
   // ── Export global ─────────────────────────────────────────────────────────
   window.BIRDASH = {
-    sharedJson, detectors, useStationVersion, judge, offerUndo,
+    sharedJson, detectors, useStationVersion, judge, offerUndo, useMigrations,
     // Vue composables
     useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables

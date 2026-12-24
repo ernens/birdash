@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation</title>
+  <meta property="og:title" content="BirdStation — Migrations">
+  <meta property="og:description" content="Bird detection dashboard">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/birds/img/robin-logo.svg">
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .mg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); } .mg .card { margin: 0; } .mg .card-title { margin: 0; }
+    .mg-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s2) var(--s5); } .mg-top .lead { margin: 0; }
+    .mg-soft { color: var(--text-muted); font-size: var(--t2); }
+    .mg-a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s4); align-items: start; }
+    .mg-hero { padding: 0; overflow: hidden; } .mg-pic { position: relative; height: 420px; } .mg-pic > * { width: 100%; height: 100%; } .mg-pic img:not(.img-fill) { object-fit: contain; }
+    .mg-body { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5) var(--s5); } .mg-body p { margin: 0; line-height: 1.5; } .mg-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); } .mg-name h3 { margin: 0; font: 700 var(--t6)/1.2 var(--font-display); }
+    .mg-list { display: grid; } .mg-list + .card-title { margin-top: var(--s4); } .mg-here { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--border); } .mg-here:first-child { margin-top: 0; }
+    .mg-row { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: .55rem 0; border-top: 1px solid var(--border); color: var(--text-main); text-decoration: none; } .mg-row:first-child { border-top: 0; } .mg-row:hover b { color: var(--accent-ink); }
+    .mg-im { width: 60px; height: 48px; overflow: hidden; border-radius: var(--radius); } .mg-im > * { width: 100%; height: 100%; } .mg-row b { font-size: var(--t2); } .mg-row small { display: block; color: var(--text-muted); font-size: var(--t1); } .mg-row .tag { white-space: nowrap; }
+    .mg-names { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin-top: var(--s2); font-size: var(--t2); } .mg-names a { color: var(--text-main); text-decoration: none; } .mg-names a:hover { color: var(--accent-ink); } .mg-names small { color: var(--text-muted); font-size: var(--t1); }
+    .mg-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); margin: var(--s3) 0; } .mg-tools .in-icon { width: 230px; } .mg-key { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin-left: auto; } .mg-key span { display: inline-flex; align-items: center; gap: .4rem; color: var(--text-muted); font-size: var(--t1); } .mg-key i { width: 18px; height: 4px; border-radius: 2px; background: var(--k); } .mg-key i.big { height: 12px; }
+    .mg-line { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--s3); align-items: center; padding: .3rem 0; } .mg-line > a { min-width: 0; color: var(--text-main); font-size: var(--t2); text-decoration: none; } .mg-line > a:hover { color: var(--accent-ink); } .mg-line small { display: block; color: var(--text-muted); font-size: var(--t1); line-height: 1.35; }
+    .mg-bar { position: relative; height: 30px; overflow: hidden; border-radius: 3px; background-color: var(--bg-card2); background-repeat: no-repeat; background-size: 100% 100%, 100% 100%; } .mg-bar i { position: absolute; left: 0; right: 0; bottom: 3px; height: 5px; } .mg-bar u { position: absolute; top: 0; bottom: 0; left: var(--now); width: 2px; background: var(--text-main); }
+    .mg-end, .mg-more { margin: var(--s3) 0 0; }
+    .mg-months { display: grid; grid-template-columns: repeat(12, 1fr); color: var(--text-muted); font-size: var(--t1); }
+    @media (max-width: 900px) { .mg-a { grid-template-columns: minmax(0, 1fr); } .mg-pic { height: 260px; } }
+    @media (max-width: 640px) { .mg-line { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: .4rem 0; } .mg-line.mg-head > span:first-child { display: none; } .mg-bar { height: 24px; } .mg-key { margin-left: 0; } .mg-tools .in-icon { width: 100%; } .mg-body { padding: var(--s4); } .mg-row { grid-template-columns: 52px minmax(0, 1fr); } .mg-im { width: 52px; } .mg-row .tag { grid-column: 2; justify-self: start; } }
+  </style>
+</head>
+<body>
+<div id="app" v-cloak>
+  <birdash-shell page="migrations" :title="t('nav_migrations')">
+  <div class="mg">
+    <div class="mg-top">
+      <div><h2 class="page-title">{{t('nav_migrations')}}</h2><p v-if="d && d.state === 'ready'" class="lead" data-testid="migr-lead">{{t('mg_lead', {r: fmtN(d.radius), a: d.from, b: d.to})}}</p></div>
+      <label class="sw"><input type="checkbox" v-model="migr.announce.value" data-testid="migr-announce"> {{t('mg_announce')}}</label>
+    </div>
+
+    <div v-if="failed" class="note note-bad" role="alert">{{t('mg_failed')}}</div>
+    <div v-else-if="!d" class="hint-empty"><div class="spinner"></div></div>
+    <div v-else-if="d.state !== 'ready'" class="note" data-testid="migr-state" :data-state="d.state"><bird-icon name="flock" :size="17"></bird-icon><span>{{t('mg_' + d.state)}}</span></div>
+
+    <template v-else>
+      <div class="mg-a">
+        <article v-if="top" class="card mg-hero" data-testid="migr-hero" :data-sci="top.sci">
+          <div class="mg-pic"><bird-img :src="photoUrl(top.sci)" :alt="nameOf(top)" blur-fill></bird-img></div>
+          <div class="mg-body">
+            <div class="mg-name"><h3>{{nameOf(top)}}</h3><span v-if="top.last" class="tag" :class="{'tag-good': top.last === d.date}">{{heardOf(top)}}</span></div>
+            <p><b>{{migr.what(top)}}.</b> {{t('mg_usual', {r: migr.range(top.from, top.to)})}}<template v-if="top.spread">{{' ' + t('mg_spread', {r: migr.range(top.spread.first, top.spread.last)})}}</template></p>
+            <p v-if="top.good.length" :title="t('mg_wind_tip')" data-testid="migr-wind"><bird-icon name="wind" :size="15"></bird-icon> {{t('mg_wind', {d: migr.days(top.good)})}}</p>
+            <p v-if="top.first" class="mg-soft" :title="t('mg_first_tip')" data-testid="migr-first" :data-is="top.first.is">{{t('mg_first_' + top.first.is, {d: dayMonth(top.first.date)})}}<template v-if="top.before">{{' ' + t('mg_before', {d: dayMonth(top.before)})}}</template></p>
+            <div><a class="btn" :href="speciesUrl(top)">{{t('mg_species')}}</a></div>
+          </div>
+        </article>
+        <section class="card" data-testid="migr-lists">
+          <p v-if="!now.length && !soon.length && !here.length && !top" class="mg-soft">{{t('mg_none')}}</p>
+          <template v-for="g in [{k: 'mg_now', l: now}, {k: 'mg_soon', l: soon}]" :key="g.k">
+            <div v-if="g.l.length" class="card-title">{{t(g.k)}}</div>
+            <div v-if="g.l.length" class="mg-list" :data-testid="g.k.replace('mg_', 'migr-')">
+              <a v-for="e in g.l" :key="e.id" class="mg-row" :href="speciesUrl(e)" :data-sci="e.sci" :data-kind="e.kind" data-testid="migr-event">
+                <span class="mg-im"><bird-img :src="photoUrl(e.sci, 160)" alt=""></bird-img></span>
+                <span><b>{{nameOf(e)}}</b><small>{{migr.what(e)}}<template v-if="e.first">{{'. ' + t('mg_first_' + e.first.is, {d: dayMonth(e.first.date)})}}</template></small></span>
+                <span class="tag">{{g.k === 'mg_soon' ? migr.when(e.from) : migr.range(e.from, e.to)}}</span>
+              </a>
+            </div>
+          </template>
+          <div v-for="s in ['winter', 'summer']" :key="s"><div v-if="here.some(x => x.season === s)" class="mg-here" :data-testid="'migr-here-' + s">
+            <div class="card-title">{{t('mg_here_' + s)}}</div>
+            <div class="mg-names"><a v-for="x in here.filter(y => y.season === s)" :key="x.sci" :href="speciesUrl(x)">{{nameOf(x)}} <small>{{t('mg_until', {w: migr.when(x.until)})}}</small></a></div>
+          </div></div>
+        </section>
+      </div>
+      <section v-if="never.length" class="card" data-testid="migr-never"><div class="card-title">{{t('mg_never')}}</div><div class="mg-names"><span v-for="e in never" :key="e.id">{{nameOf(e)}} <small>{{migr.low(migr.what(e))}}, {{migr.when(e.from)}}</small></span></div></section>
+
+      <section class="card" data-testid="migr-calendar">
+        <div class="card-title">{{t('mg_calendar')}}</div>
+        <div class="mg-tools">
+          <span class="seg" role="group"><button type="button" :aria-pressed="!all" @click="all = false" data-testid="migr-heard">{{t('mg_f_heard')}}</button><button type="button" :aria-pressed="all" @click="all = true" data-testid="migr-all">{{t('mg_f_all')}}</button></span>
+          <span class="in-icon"><bird-icon name="search" :size="15"></bird-icon><input v-model.trim="q" class="in" type="search" :placeholder="t('mg_search')" :aria-label="t('mg_search')" data-testid="migr-search"></span>
+          <span class="mg-key"><span><i class="big" :style="{'--k': 'var(--accent)'}"></i>{{t('mg_key_seen')}}</span><span><i :style="{'--k': 'var(--warning)'}"></i>{{t('mg_key_heard')}}</span><span v-if="anyOdd"><i :style="{'--k': 'var(--danger)'}"></i>{{t('mg_key_odd')}}</span></span>
+        </div>
+        <div class="mg-line mg-head"><span></span><span class="mg-months" aria-hidden="true"><span v-for="m in months" :key="m.k">{{m.t}}</span></span></div>
+        <div v-for="s in shown" :key="s.sci" class="mg-line" data-testid="migr-line" :data-sci="s.sci">
+          <a :href="speciesUrl(s)" :title="yearText(s)">{{nameOf(s)}}<small>{{yearText(s)}}</small></a>
+          <span class="mg-bar" role="img" :aria-label="yearText(s)" :style="{backgroundImage: curveBg(s), '--now': (d.week + .5) / 48 * 100 + '%'}"><i :style="{backgroundImage: heardBg(s)}"></i><u></u></span>
+        </div>
+        <p v-if="!lines.length" class="mg-soft" data-testid="migr-empty">{{t('mg_empty')}}</p>
+        <button v-if="lines.length > shown.length" type="button" class="btn mg-more" @click="open = true" data-testid="migr-more">{{t('mg_more', {n: fmtN(lines.length)})}}</button>
+        <p v-if="anyOdd" class="mg-end"><a class="link" href="review.html?view=sheet&reason=out_of_season&p=all" data-testid="migr-check">{{t('mg_check')}} →</a></p>
+        <p class="mg-soft mg-end">{{t('mg_source', {n: fmtN(d.reports), d: dayMonth(d.made, true)})}}</p>
+      </section>
+    </template>
+  </div>
+  </birdash-shell>
+</div>
+
+<script>
+const { createApp, ref, computed, watch, onMounted, onBeforeUnmount } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, useMigrations, photoUrl, registerComponents } = BIRDASH;
+const FIRST = 20, KNOWN = 3;
+
+const app = createApp({
+  setup() {
+    const { t, lang } = useI18n();
+    useTheme(); useNav('migrations');
+    const { spName } = useSpeciesNames(), migr = useMigrations();
+    const d = ref(null), failed = ref(false), all = ref(false), open = ref(false), q = ref('');
+    let again = null;
+    async function load() {
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/migrations`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        d.value = await r.json(); failed.value = false;
+        if (d.value.state === 'ready') migr.markSeen(); else again = setTimeout(load, 20000);
+      } catch { failed.value = !d.value; }
+    }
+    // Read here: no longer announced elsewhere.
+    watch(migr.news, () => { if (d.value && d.value.state === 'ready') migr.markSeen(); });
+    onMounted(load); onBeforeUnmount(() => clearTimeout(again));
+
+    const nameOf = s => spName(s.com, s.sci);
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const speciesUrl = s => `species.html?species=${encodeURIComponent(s.com)}&sci=${encodeURIComponent(s.sci)}`;
+    const dayMonth = (x, year) => new Date(x + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
+    const heardOf = e => (e.last === d.value.date ? t('mg_heard_today') : t('mg_heard_last', { d: dayMonth(e.last, e.last.slice(0, 4) !== d.value.date.slice(0, 4)) }));
+
+    const mine = l => l.filter(e => e.days >= KNOWN);
+    // The one shown large: what passes or begins, before what leaves.
+    const top = computed(() => { const l = [...mine(d.value.now), ...mine(d.value.soon)]; return l.slice().sort((a, b) => b.score - a.score)[0] || null; });
+    const rest = l => mine(l).filter(e => !top.value || e.id !== top.value.id).slice(0, 7);
+    const now = computed(() => rest(d.value.now)), soon = computed(() => rest(d.value.soon)), here = computed(() => mine(d.value.here));
+    const never = computed(() => [...d.value.now, ...d.value.soon].filter(e => !e.days && e.kind !== 'departure').slice(0, 14));
+
+    // ── The year ────────────────────────────────────────────────
+    const lines = computed(() => {
+      const f = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), k = f(q.value);
+      return d.value.calendar.filter(s => (k ? f(nameOf(s)).includes(k) || f(s.sci).includes(k) : all.value || s.days >= KNOWN));
+    });
+    const shown = computed(() => (open.value || q.value ? lines.value : lines.value.slice(0, FIRST)));
+    watch(all, () => { open.value = false; });
+    const anyOdd = computed(() => shown.value.some(s => s.heard.includes(2)));
+    const months = computed(() => Array.from({ length: 12 }, (_, i) => ({ k: i, t: new Date(2025, i, 15).toLocaleDateString(lang.value, { month: 'short' }).replace('.', '').slice(0, 4) })));
+    const steps = (l, colour) => 'linear-gradient(90deg,' + l.map((v, i) => `${colour(v)} ${(i / 48 * 100).toFixed(2)}% ${((i + 1) / 48 * 100).toFixed(2)}%`).join(',') + ')';
+    const curveBg = s => steps(s.curve, v => (v < 6 ? 'transparent' : `color-mix(in srgb, var(--accent) ${Math.round(8 + v * .8)}%, transparent)`));
+    const heardBg = s => steps(s.heard, v => ['transparent', 'var(--warning)', 'var(--danger)'][v]);
+    const yearText = s => s.events.map(e => migr.what(e) + ' ' + migr.range(e.from, e.to)).join('. ');
+
+    return { t, lang, migr, d, failed, all, open, q, nameOf, fmtN, speciesUrl, dayMonth, heardOf, photoUrl, top, now, soon, here, never, lines, shown, anyOdd, months, curveBg, heardBg, yearText };
+  }
+});
+BIRDASH.ready.then(() => registerComponents(app).mount('#app'));
+</script>
+</body>
+</html>

@@ -97,6 +97,7 @@ export const pages = [
   }},
   { name: 'biodiversity',path: '/birds/biodiversity.html', wait: 4000 },
   // Phenology: pre-select Verdier d'Europe, year 2025, and open week 22 zoom.
+  { name: 'migrations',  path: '/birds/migrations.html' },
   { name: 'phenology',   path: "/birds/phenology.html?species=Verdier%20d'Europe",
                          wait: 4000, ready: '.ph-ribbon .ph-cell', action: async (page) => {
     // Switch year dropdown to 2025 if available

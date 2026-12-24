@@ -45,6 +45,8 @@ config/noise_profile.wav
 config/auto-purge.json
 config/auto-purge.log
 data/weather-cache.json
+# Migration calendar of the region, made again once a year
+data/migrations.json
 
 # Auto-screenshot hook artifacts
 screenshots/.auto-capture.log

@@ -91,6 +91,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Indicateurs | `comparison` | `comparison.html` | rapport saisonnier |
 | Indicateurs | `compare` | `compare.html` | comparaison période |
 | Indicateurs | `phenology` | `phenology.html` | calendrier phénologique |
+| Indicateurs | `migrations` | `migrations.html` | passages dans la région (1.126.0) : `migr-hero` (`data-sci`), `migr-now`, `migr-soon`, `migr-event` (`data-sci`, `data-kind`), `migr-here-{winter|summer}`, `migr-never`, `migr-calendar`, `migr-{heard|all|search|more|check}`, `migr-line`, `migr-announce`, `migr-state` (`data-state` = making, waiting, no_place) ; ailleurs : `header-migrations`, `overview-migration`, `overview-migration-{see|close}` |
 | Station | `settings` | `settings.html` | config (10 onglets lazy) |
 | Station | `system` | `system.html` | supervision |
 | Station | `log` | `log.html` | log live (SSE) |

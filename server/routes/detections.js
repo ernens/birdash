@@ -64,14 +64,15 @@ async function toReview(ctx, dateFrom, dateTo = dateFrom, conf = confParam()) {
   if (!rules.auto_flag || !rules.rules) return { open: [], below: [] };
   // Kept a minute, cleared by any validation through clearQueryCache.
   const mtime = p => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
-  const range = `${dateFrom}:${dateTo}:${mtime(DETECTION_RULES_PATH)}`, key = `review:${range}:${conf}:${mtime(QUIET_PATH)}`;
+  const calendar = require('../lib/migration-data').current();
+  const range = `${dateFrom}:${dateTo}:${mtime(DETECTION_RULES_PATH)}:${calendar ? calendar.at : ''}`, key = `review:${range}:${conf}:${mtime(QUIET_PATH)}`;
   let out = resultCache.get(key);
   if (!out) {
     // What the rules flag does not depend on the threshold: read once.
     let all = resultCache.get('flagged:' + range);
     if (!all) {
       const c = await ctx.parseBirdnetConf();
-      all = flagDetections(ctx.db, rules, { dateFrom, dateTo, lat: parseFloat(c.LATITUDE || c.LAT), lon: parseFloat(c.LONGITUDE || c.LON) });
+      all = flagDetections(ctx.db, rules, { dateFrom, dateTo, lat: parseFloat(c.LATITUDE || c.LAT), lon: parseFloat(c.LONGITUDE || c.LON), calendar });
       resultCache.set('flagged:' + range, all, 60 * 1000);
     }
     out = await reviewQueue.songs(ctx.db, all, { conf, quiet: ctx.readJsonFile(QUIET_PATH) });

@@ -75,6 +75,7 @@ const BIRD_CONFIG = {
     { section: 'nav_sec_indicators', icon: 'trending-up', items: [
       { id: 'stats',        icon: 'trending-up', file: 'stats.html'        },
       { id: 'phenology',    icon: 'calendar-days', file: 'phenology.html'    },
+      { id: 'migrations',   icon: 'flock', file: 'migrations.html'   },
       { id: 'weather',      icon: 'cloud-sun', file: 'weather.html'     },
       { id: 'compare',      icon: 'split', file: 'compare.html'      },
       { id: 'analyses',     icon: 'microscope', file: 'analyses.html'     },

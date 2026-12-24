@@ -521,6 +521,7 @@ birdash/
 │   ├── analyses.html              # Groups of species: who is there and when, hours, years, to check
 │   ├── biodiversity.html          # Who makes up the birdlife, how evenly, month by month
 │   ├── phenology.html             # Observed phenology calendar (per species)
+│   ├── migrations.html            # What passes around the station, and when
 │   ├── comparison.html            # Seasons (arrivals, departures, expected species, year by year)
 │   ├── compare.html               # Compare 2 species (disambiguation: identity, verdict, 24h, phenology, confidence)
 │   ├── spectrogram.html           # Live spectrogram + clip playback

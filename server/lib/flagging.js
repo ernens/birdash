@@ -12,6 +12,11 @@
  * day bird from one hour after sunset to one hour before sunrise
  * (`margin_minutes`). `"mode": "hours"` keeps the fixed hours of the file.
  *
+ * Out of season: the calendar of the region (migration-data.js), for every
+ * species that migrates there; the months written in the file for the others,
+ * and for all of them as long as there is no calendar, or one made
+ * without the geographic model (both curves have to agree).
+ *
  * Only the rows a rule flags are read: the species of the time rules at
  * the flagged hours of each date, the season species, the species with
  * few detections that day, the unstable clips and the non-European names.
@@ -19,6 +24,7 @@
  */
 const SunCalc = require('suncalc');
 const { STABILITY } = require('./call-location');
+const { oddWeek, weekOf } = require('./migration');
 
 const CODES = ['nocturnal_day', 'diurnal_night', 'out_of_season', 'isolated_low_confidence', 'non_european', 'recentering_unstable'];
 const DEFAULT_MARGIN = 60;
@@ -77,7 +83,7 @@ function timeRules(rules, lat, lon) {
  * applied. Two models reporting the same second for the same species give
  * one item (`models` lists both): they share one validation.
  */
-function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
+function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon, calendar = null }) {
   const r = (rulesFile && rulesFile.rules) || {};
   const on = code => !!(r[code] && r[code].enabled);
   const forDate = timeRules(r, lat, lon);
@@ -117,7 +123,16 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
     }
   }
   // Season rule: its species, months checked below.
-  const seasonal = on('out_of_season') ? Object.keys(r.out_of_season.species_months || {}) : [];
+  const known = on('out_of_season') && calendar && calendar.model ? calendar.species : {}, odd = (sci, date) => !!known[sci] && oddWeek(known[sci], weekOf(date));
+  if (Object.keys(known).length) {
+    db.exec(`CREATE TEMP TABLE IF NOT EXISTS flag_season (d TEXT, s TEXT, PRIMARY KEY (d, s));
+             DELETE FROM temp.flag_season;`);
+    const ins = db.prepare('INSERT INTO temp.flag_season VALUES (?, ?)');
+    const days = db.prepare('SELECT DISTINCT Date AS d, Sci_Name AS s FROM detections WHERE Date BETWEEN ? AND ?').all(dateFrom, dateTo);
+    db.transaction(() => { for (const x of days) if (odd(x.s, x.d)) ins.run(x.d, x.s); })();
+    add(db.prepare(`SELECT ${COLS} FROM temp.flag_season f JOIN active_detections a ON a.Date = f.d AND a.Sci_Name = f.s`).all());
+  }
+  const seasonal = on('out_of_season') ? Object.keys(r.out_of_season.species_months || {}).filter(s => !known[s]) : [];
   if (seasonal.length) {
     const mm = sp => (r.out_of_season.species_months[sp] || []).map(m => String(m).padStart(2, '0'));
     const clause = seasonal.map(sp => `(a.Sci_Name = ? AND substr(a.Date, 6, 2) NOT IN (${list(mm(sp)) || "''"}))`).join(' OR ');
@@ -180,7 +195,8 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
     const m = toMin(d.Time), w = forDate(d.Date);
     if (on('nocturnal_day') && r.nocturnal_day.species.includes(d.Sci_Name) && w.isDay(m)) codes.push('nocturnal_day');
     if (on('diurnal_night') && r.diurnal_night.species.includes(d.Sci_Name) && w.isNight(m)) codes.push('diurnal_night');
-    if (seasonal.length) {
+    if (odd(d.Sci_Name, d.Date)) codes.push('out_of_season');
+    else if (seasonal.length && !known[d.Sci_Name]) {
       const months = r.out_of_season.species_months[d.Sci_Name];
       if (months && !months.includes(+d.Date.slice(5, 7))) codes.push('out_of_season');
     }

@@ -119,7 +119,7 @@ function discoverPages(includeSubpages) {
     'calendar.html', 'timeline.html', 'detections.html', 'review.html',
     'species.html', 'rarities.html', 'gallery.html', 'recordings.html', 'favorites.html',
     'weather.html', 'stats.html', 'analyses.html', 'biodiversity.html',
-    'models.html', 'phenology.html',
+    'models.html', 'phenology.html', 'migrations.html',
     'settings.html', 'system.html',
   ];
 

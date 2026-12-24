@@ -1148,3 +1148,6 @@
 .sh-lot { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; } .sh-lot b { white-space: nowrap; }
 @media (max-width: 640px) { .sh-top .seg { margin-left: 0; } .sh-top .seg button { padding: 0 .6rem; } .sh-bar { bottom: 4.4rem; gap: var(--s2); padding: .5rem .6rem; } .sh-lot { width: 100%; } .sh-lot b { flex: 1; } .sh-lot .btn { padding: 0 .6rem; } .sh-hint, .sh-less { display: none; } .sh-view canvas { height: 200px; } }
 @media (pointer: coarse) { .sh-cap { min-height: 40px; } .sh-cap input { width: 20px; height: 20px; } }
+
+/* ── A passage that begins, in the header (1.126.0) ── */
+.hdr-migr { position: relative; color: var(--accent-ink); text-decoration: none; } .hdr-migr .bell-badge { background: var(--fill); color: var(--on-fill); }

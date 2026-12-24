@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.126.0] — 2026-12-25
+
+### Added — Migrations
+
+- A page that says which birds pass around the station now, which ones come soon and which ones are here for the season, with the year of each species against the weeks the station heard it. It works anywhere in the world.
+- The calendar is made once a year by the station itself, from ten years of public reports within 100 km (GBIF, which holds those of eBird and Observation.org; a wider circle where few people watch birds) and from the geographic model of BirdNET. GBIF receives the position of the station rounded to about 10 km, nothing else.
+- Early, mid or late in a month, and for a passage how much its middle moved from year to year. Never a date to the day.
+- When a passage or an arrival begins, a sign in the header and a line on the home page say so, for species the station has heard before. Both go away once seen, and can be switched off on the page.
+- For the common crane in western Europe, the days of the week ahead when the wind helps. The only species where ten years of reports showed that the wind counts; it does not change the period.
+- The first sure hearing of the season: earlier, as usual or later, next to the year before.
+
+### Changed
+
+- To check, « Out of season »: the rule follows the calendar of the region, for every species that migrates there, instead of twelve species and months written by hand for western Europe. As long as there is no calendar, nothing changes.
+
 ## [1.125.0] — 2026-12-25
 
 ### Added — the sheet, to check a species at a glance

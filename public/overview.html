@@ -31,6 +31,7 @@
     .hm-top p { margin: .3rem 0 0; color: var(--text-muted); } .hm-top p b { color: var(--text-main); font-weight: 600; }
     .hm-sky { display: flex; flex-wrap: wrap; gap: .5rem; }
     .hm-day { margin-top: .7rem; }
+    .hm-migr { align-items: center; } .hm-migr .hm-im { flex: none; width: 60px; height: 48px; border-radius: var(--radius); overflow: hidden; } .hm-migr > div:nth-child(2) { flex: 1; min-width: 0; } .hm-migr small { display: block; } @media (max-width: 640px) { .hm-migr { flex-wrap: wrap; } .hm-migr > div:nth-child(2) { flex: 1 1 60%; } }
     .hm-sky > * { min-height: 32px; padding: 0 .85rem; font-size: var(--t2); font-weight: 500; text-decoration: none; white-space: nowrap; }
     .hm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
     .hm-a { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
@@ -96,6 +97,14 @@
           <span v-if="d.sunrise && d.sunset" class="tag"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(d.sunrise)}} – {{fmtTime(d.sunset)}}</span>
           <span class="tag"><bird-icon name="moon" :size="14"></bird-icon>{{t('wn_moon_' + d.moon.phase)}}</span>
         </div>
+      </div>
+
+      <!-- A passage that begins: told once -->
+      <div v-if="passing" class="note hm-migr" data-testid="overview-migration" :data-sci="passing.sci">
+        <div class="hm-im"><bird-img :src="photoUrl(passing.sci, 160)" alt=""></bird-img></div>
+        <div><b>{{migr.say(passing, nameOf(passing))}}</b><small v-if="passing.good.length" :title="t('mg_wind_tip')">{{t('mg_wind', {d: migr.days(passing.good)})}}</small></div>
+        <a class="btn" href="migrations.html" data-testid="overview-migration-see">{{t('mg_see')}}</a>
+        <button type="button" class="btn btn-quiet btn-icon" @click="migr.markSeen()" :aria-label="t('close')" :title="t('close')" data-testid="overview-migration-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
 
       <div class="hm-a">
@@ -195,7 +204,7 @@
 
 <script>
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, useFormat, fmtTime, photoUrl, buildAudioUrl, freshnessLabel, fetchAndDecodeAudio, drawSpectrogramFromPcm } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, useMigrations, useFormat, fmtTime, photoUrl, buildAudioUrl, freshnessLabel, fetchAndDecodeAudio, drawSpectrogramFromPcm } = BIRDASH;
 const SHOWN = 22;
 
 const app = createApp({
@@ -204,6 +213,7 @@ const app = createApp({
     useTheme(); useNav('overview');
     const { spName } = useSpeciesNames(), { fmtTemp, fmtWind } = useFormat();
     const nameOf = s => spName(s.com, s.sci);
+    const migr = useMigrations(), passing = computed(() => migr.fresh.value[0] || null);
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
@@ -345,7 +355,7 @@ const app = createApp({
     });
     onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', back); stop(); });
 
-    return { t, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
+    return { t, migr, passing, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
       nameOf, speciesUrl, photoUrl, detector, whenOf, factOf, hoursOf, hours, shown, playing, progress, toggle, detail, heroCanvas, soundCanvas };
   }
 });
