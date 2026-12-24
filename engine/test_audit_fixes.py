@@ -422,6 +422,30 @@ class WhereTheModelHeard(unittest.TestCase):
         r = S.locate.locate(HearsBetween(), self.clip(at=None), "Turdus merula", 1.5)
         self.assertEqual((r["found"], "t0" in r), (False, False))
 
+    def test_batch_one_model_at_a_time_and_one_bad_clip_does_not_stop(self):
+        import io
+        import json as J
+        loaded = []
+
+        def load(name, sens):
+            loaded.append(name)
+            return HearsBetween() if name != "gone" else None
+
+        def decode(path, sr):
+            if path == "bad":
+                raise ValueError("unreadable")
+            return self.clip()
+        qs = [("a", "ok", "P"), ("b", "bad", "P"), ("c", "ok", "P"), ("d", "ok", "gone")]
+        lines = [J.dumps({"file": f, "clip": c, "sci": "Turdus merula", "model": m, "offset": 9}) for f, c, m in qs] + [""]
+        out = io.StringIO()
+        with mock.patch.object(S.locate, "load_model", load), mock.patch.object(S.locate, "decode", decode):
+            S.locate.batch(1.0, lines, out)
+        r = [J.loads(x) for x in out.getvalue().splitlines()]
+        self.assertEqual([x["file"] for x in r], ["a", "b", "c", "d"])
+        self.assertEqual(loaded, ["P", "gone"])
+        self.assertTrue(r[0]["found"] and r[2]["found"])
+        self.assertEqual((r[1]["error"], r[3]["error"]), ("ValueError", "no_model"))
+
     def test_window_start(self):
         w = S.locate.window_start
         self.assertEqual([w(8, 9, 5), w(6.5, 0, 5), w(4.5, 1, 3), w(8, 0, 5), w(6, 40, 5), w(6, 12, 3)], [1.5, 0, 1.5, 1.5, 1.5, 1.5])

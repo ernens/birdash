@@ -182,7 +182,7 @@ Raspberry Pi 5 + SSD
 - <img src="docs/icons/calendar-days.svg" width="16" align="top" alt=""> **Calendar** — monthly grid with per-day species count, detection count, activity heatmap, new species badges (★) and rare species badges (◆). Click a cell with badges to see a popover with species photos and names. Click any day to open the detail view
 - <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Timeline** — full-page interactive timeline with drag-to-zoom, unified bird density slider (0-100%), SVG sunrise/sunset/moon icons, type filter badges with blink highlight, confidence-mapped vertical layout
 - <img src="docs/icons/list.svg" width="16" align="top" alt=""> **Detections** — full filterable table with favorites, new species filter, per-detection delete, CSV/eBird export
-- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Review** — auto-flagged detections by group or one by one, keyboard triage, undo, spectro modal; rejected ones go to Purge
+- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Review** — auto-flagged detections one by one, by group, or on a sheet that shows the songs of a species side by side at the same scale; keyboard triage, undo, spectro modal; rejected ones go to Purge
 
 **Species**
 - <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Species cards with photos (iNaturalist + Wikipedia), length, wingspan and weight (Wikidata), IUCN status, favorites (SQLite-backed), personal notes (per-species and per-detection), best recordings to listen to, month × hour activity grid, monthly presence for every year, all at the station's confidence threshold, chart PNG export, Web Share API; a life list with each species' first recording to listen to, the species still to check (few detections, none confirmed) checked in place, and the number of species over time; rarities measured over the station's whole history (a period only picks the rare species heard then), marked when eBird observers reported them nearby; the best recording of each species, preferring one confirmed by hand or heard by both models; favourites followed as cards with their last detection to listen to, their season, and an alert when one is heard again
@@ -540,6 +540,7 @@ birdash/
 │   │   ├── bird-vue-core.js       # Vue composables, i18n (4 langs), shell
 │   │   ├── bird-guilds.js        # Ecological guilds, for the pages and the server
 │   │   ├── bird-spectro-modal.js # SpectroModal component (extracted)
+│   │   ├── bird-review-sheet.js  # The sheet of To check: one species, its songs side by side
 │   │   ├── bird-mini-spectro.js  # Small spectrograms drawn from the sound, on demand
 │   │   ├── bird-weather-chip.js   # &lt;weather-chip&gt; component + global cache
 │   │   ├── bird-setup-wizard.js   # &lt;setup-wizard&gt; 7-step onboarding modal

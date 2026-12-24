@@ -47,7 +47,7 @@ test('every kind of task has a name in the four languages, an icon and known out
   const table = name => Object.fromEntries([...core.match(new RegExp(`const ${name} = \\{(.*)\\};`))[1].matchAll(/(\w+): '([^']+)'/g)].map(m => [m[1], m[2]]));
   const icon = table('TASK_ICON'), page = table('TASK_PAGE');
   for (const k of kinds) assert.ok(icon[k] && icons.includes(`'${icon[k]}':`), `icon of ${k}`);
-  for (const p of Object.values(page)) assert.ok(fs.existsSync(path.join(ROOT, 'public', p.split('#')[0])), p);
+  for (const p of Object.values(page)) assert.ok(fs.existsSync(path.join(ROOT, 'public', p.split(/[?#]/)[0])), p);
   for (const l of ['fr', 'en', 'de', 'nl']) {
     const j = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of [...[...kinds].map(k => 'task_' + k), ...['ok', 'partial', 'stopped', 'failed'].map(o => 'task_end_' + o)]) assert.ok(j[k], `${l}: ${k}`);

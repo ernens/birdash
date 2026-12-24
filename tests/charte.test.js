@@ -70,7 +70,7 @@ const PIECES = {
 };
 for (const [name, get] of Object.entries(PIECES)) test(`${name}: shared buttons, fields and sizes`, () => {
   const body = without(get(), '<!--', '-->');
-  for (const tag of tags(without(body, '<span class="seg', '</span>'), 'button')) assert.match(cls(tag), /(^|\s)(btn|chip|link|pw-tile|rn-item|w-last)(\s|$)/, tag);
+  for (const tag of tags(without(body, '<span class="seg', '</span>'), 'button')) assert.match(cls(tag), /(^|\s)(btn|chip|link|pw-tile|rn-item|w-last|sh-sp)(\s|$)/, tag);
   for (const tag of tags(body, 'select', 'textarea', 'input')) if (!/type="(checkbox|radio)"/.test(tag)) assert.match(cls(tag), /(^|\s)(in|range)(\s|$)/, tag);
   assert.ok(!/ style="(?!--)/.test(body), 'no style written in the tag');
 });

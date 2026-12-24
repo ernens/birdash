@@ -2,6 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.125.0] — 2026-12-25
+
+### Added — the sheet, to check a species at a glance
+
+- To check has a third view. The species that wait are listed with their number; the songs of one are shown side by side, twenty-four at a time, on the same scale of time, frequency and colour, so that the one that does not belong stands out. When a species is done the next one opens.
+- Three framings: the whole clip, a fixed length around the call with its box drawn, or only what the boxes hold.
+- Settings kept for each species on the device: band, length, contrast, background, columns, listening volume and high-pass filter. The large view opens with them.
+- One song is open beside the sheet (under its row on a phone), with the sound a key away: arrows to go from one to the other, space to listen, C, D and R to judge, X to mark, U to undo.
+- Judge together: mark the ones that do not belong, answer them, then answer the others. Nothing is ticked beforehand, a lot never holds more than what is on the screen, and a song whose picture could not be drawn is left aside.
+- « Every song never judged »: the same sheet for any species, flagged or not.
+- At night (1 to 5 o'clock, an hour at most, lowest priority), the model says where the call is in the clips that wait to be checked: the box is then right about nine times out of ten instead of six. Not on a station too slow for it, and never while another task runs.
+
+### Fixed
+
+- To check: undoing a rejection took it out of the count of « Manage in Purge » only while its row was still on the page.
+
 ## [1.124.0] — 2026-12-24
 
 ### Changed — the Today page

@@ -287,6 +287,8 @@ const _routeCtx = {
   writeBirdnetConf, SETTINGS_VALIDATORS, BIRDNET_CONF,
   EBIRD_API_KEY, BW_STATION_ID,
 };
+// At night, the place of the call in the clips that wait to be checked.
+require('./lib/locate-ahead').start(_routeCtx, async () => (await require('./routes/detections').toReview(_routeCtx, '2000-01-01', require('./lib/local-date').localDateStr())).open);
 
 // ── HTTP server ──────────────────────────────────────────────────────────────
 const MAX_BODY_SIZE = 1024 * 1024;

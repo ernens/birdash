@@ -78,6 +78,14 @@ async function describe(db, file) {
   return { known: true, offset, chunk: isPerch(d.Model) ? 5 : 3, call, ask: !call && offset !== null && !await obstacle(d.Model), stability: s || null };
 }
 
+/** Keeps an answer of the model: { found, t0, t1, heard, share }. */
+function keep(dbWrite, file, r) {
+  dbWrite.prepare(`INSERT INTO detection_bbox_v1 (file_name, t_min_s, t_max_s, f_min_hz, f_max_hz, peak_t_s, peak_energy, snr_estimate, truncated, algorithm_version, created_at)
+    VALUES (?, ?, ?, 0, 0, ?, ?, ?, 0, ?, ?) ON CONFLICT(file_name) DO UPDATE SET t_min_s = excluded.t_min_s, t_max_s = excluded.t_max_s, f_min_hz = 0, f_max_hz = 0,
+    peak_t_s = excluded.peak_t_s, peak_energy = excluded.peak_energy, snr_estimate = excluded.snr_estimate, truncated = 0, algorithm_version = excluded.algorithm_version, created_at = excluded.created_at`)
+    .run(file, r.t0 || 0, r.t1 || 0, r.found ? (r.t0 + r.t1) / 2 : null, r.heard, r.share, r.found ? FOUND : NOT_FOUND, Math.floor(Date.now() / 1000));
+}
+
 let _busy = false;
 /** Asks the model. { error } when it cannot be: busy, unavailable, slow, memory, not found. */
 async function ask(ctx, file, conf) {
@@ -95,12 +103,9 @@ async function ask(ctx, file, conf) {
       { timeout: 60000, maxBuffer: 1 << 20 }, (e, so, se) => (e ? reject(new Error(String(se || '').trim().split('\n').pop() || e.message)) : resolve(so))));
     const r = JSON.parse(out.trim().split('\n').pop());
     if (r.error) return { error: 'unavailable' };
-    ctx.dbWrite.prepare(`INSERT INTO detection_bbox_v1 (file_name, t_min_s, t_max_s, f_min_hz, f_max_hz, peak_t_s, peak_energy, snr_estimate, truncated, algorithm_version, created_at)
-      VALUES (?, ?, ?, 0, 0, ?, ?, ?, 0, ?, ?) ON CONFLICT(file_name) DO UPDATE SET t_min_s = excluded.t_min_s, t_max_s = excluded.t_max_s, f_min_hz = 0, f_max_hz = 0,
-      peak_t_s = excluded.peak_t_s, peak_energy = excluded.peak_energy, snr_estimate = excluded.snr_estimate, truncated = 0, algorithm_version = excluded.algorithm_version, created_at = excluded.created_at`)
-      .run(file, r.t0 || 0, r.t1 || 0, r.found ? (r.t0 + r.t1) / 2 : null, r.heard, r.share, r.found ? FOUND : NOT_FOUND, Math.floor(Date.now() / 1000));
+    keep(ctx.dbWrite, file, r);
     return answerOf(saved(ctx.db, file)) || { error: 'failed' };
   } catch (e) { console.warn('[locate]', e.message); return { error: 'failed' }; } finally { _busy = false; }
 }
 
-module.exports = { SCHEMA, FOUND, NOT_FOUND, STABILITY, detectionOf, offsetOf, obstacle, describe, ask };
+module.exports = { SCRIPT, keep, SCHEMA, FOUND, NOT_FOUND, STABILITY, detectionOf, offsetOf, obstacle, describe, ask };

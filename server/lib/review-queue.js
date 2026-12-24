@@ -35,6 +35,17 @@ function cleanQuiet(raw) {
   return out;
 }
 
+/** A song as the review page reads it; all: its rows, the weak ones included. */
+function item(date, m, all, sci, com, codes) {
+  const byConf = [...all].sort((a, b) => b.conf - a.conf), clip = byConf.find(r => r.file);
+  return {
+    date, time: m.time, times: [...new Set(all.map(r => r.time))].sort(), sci_name: sci, com_name: com,
+    confidence: byConf[0].conf, model: byConf[0].model, file_name: clip ? clip.file : null, clip_time: clip ? clip.time : m.time,
+    models: byConf.map(r => ({ model: r.model, confidence: r.conf, file_name: r.file })),
+    reason_codes: codes, stability_status: null, validation: m.status === 'doubtful' ? 'doubtful' : 'unreviewed',
+  };
+}
+
 // `+Time`: the rows are found by date and species, then sorted; the index on
 // date and time would read the whole day for each species.
 const ROWS = `SELECT Time as t, Model as m, Confidence as k, File_Name as f, Audio_Purged_At as gone
@@ -74,14 +85,7 @@ async function songs(db, flagged, { conf = 0, quiet = {} } = {}) {
         const sure = agreed(m.rows);
         const codes = [...new Set(hits.flatMap(h => h.reason_codes))].filter(c => !HOUR_RULES.includes(c) || !(sure || mute[c].includes(sci)));
         if (!codes.length) continue;
-        const all = to === open ? whole(m) : m.rows, byConf = [...all].sort((a, b) => b.conf - a.conf), clip = byConf.find(r => r.file);
-        to.push({
-          date, time: m.time, times: [...new Set(all.map(r => r.time))].sort(), sci_name: sci, com_name: com,
-          confidence: byConf[0].conf, model: byConf[0].model, file_name: clip ? clip.file : null, clip_time: clip ? clip.time : m.time,
-          models: byConf.map(r => ({ model: r.model, confidence: r.conf, file_name: r.file })),
-          reason_codes: codes, stability_status: (hits.find(h => h.stability_status) || {}).stability_status || null,
-          validation: m.status === 'doubtful' ? 'doubtful' : 'unreviewed',
-        });
+        to.push({ ...item(date, m, to === open ? whole(m) : m.rows, sci, com, codes), stability_status: (hits.find(h => h.stability_status) || {}).stability_status || null });
       }
     };
     ask(rows.filter(r => r.k >= conf), open);
@@ -91,4 +95,36 @@ async function songs(db, flagged, { conf = 0, quiet = {} } = {}) {
   return { open: open.sort(newest), below: below.sort(newest) };
 }
 
-module.exports = { AGREE, HOUR_RULES, songs, agreed, cleanQuiet };
+/**
+ * The songs nobody has judged yet, whatever the rules think of them: one
+ * species for its list, all of them for the number of each. Only what can be
+ * listened to: a song whose sound is gone cannot be judged from its picture.
+ * sci: → the items of songs(), without a reason, newest first
+ * no sci: → [{ sci_name, com_name, count }], the most first
+ */
+const SPECIES = `SELECT Sci_Name AS s, MAX(Com_Name) AS c FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Sci_Name`;
+// By the index on the species: a period of any length costs one read of it.
+const LIFE = `SELECT Date AS d, Time AS t, Model AS m, Confidence AS k, File_Name AS f, Audio_Purged_At AS gone
+  FROM detections WHERE Sci_Name = ? AND Date BETWEEN ? AND ? ORDER BY Date, Time`;
+async function unjudged(db, { dateFrom, dateTo, conf = 0, sci = null, status = 'open' }) {
+  const read = db.prepare(LIFE), judged = db.prepare('SELECT date, time, status FROM vdb.validations WHERE sci_name = ?'), out = [];
+  const names = sci ? [{ s: sci, c: (db.prepare('SELECT Com_Name AS c FROM detections WHERE Sci_Name = ? ORDER BY Date DESC LIMIT 1').get(sci) || {}).c || sci }]
+    : db.prepare(SPECIES).all(dateFrom, dateTo, conf);
+  for (const { s, c } of names) {
+    const said = new Map(judged.all(s).map(v => [v.date + v.time, v.status])), days = new Map();
+    for (const r of read.all(s, dateFrom, dateTo)) { r.st = said.get(r.d + r.t); if (!days.has(r.d)) days.set(r.d, []); days.get(r.d).push(r); }
+    let count = 0;
+    for (const [date, rows] of days) {
+      const shown = moments(rows.filter(r => r.k >= conf)).filter(m => m.status !== 'confirmed' && m.status !== 'rejected' && (status === 'open' || (m.status === 'doubtful') === (status === 'doubtful')) && m.rows.some(r => r.file));
+      if (!sci) { count += shown.length; continue; }
+      if (!shown.length) continue;
+      const whole = wholeSong(rows, conf);
+      for (const m of shown) out.push(item(date, m, whole(m), s, c, []));
+    }
+    if (!sci && count) out.push({ sci_name: s, com_name: c, count });
+    await new Promise(r => setImmediate(r));
+  }
+  return sci ? out.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)) : out.sort((a, b) => b.count - a.count || a.sci_name.localeCompare(b.sci_name));
+}
+
+module.exports = { AGREE, HOUR_RULES, songs, unjudged, agreed, cleanQuiet };

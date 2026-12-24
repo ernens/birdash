@@ -1111,3 +1111,40 @@
 .ss-months { display: flex; gap: 3px; font-size: var(--t1); color: var(--text-muted); }
 .ss-months span { flex: 1; text-align: center; }
 .ss-line { font-size: var(--t1); color: var(--text-muted); }
+
+/* ── review-sheet (1.125.0): the songs of one species side by side ── */
+.sh { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.sh.is-wide { grid-template-columns: 200px minmax(0, 1fr) 372px; gap: var(--s4); }
+.sh-main { min-width: 0; } .sh-muted { color: var(--text-muted); font-size: var(--t1); }
+.sh-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.sh-top { margin-bottom: var(--s3); } .sh-top .card-title { margin: 0; } .sh-top .seg { margin-left: auto; }
+.sh-queue { display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: 4px; }
+.sh-sp { flex: none; display: flex; align-items: center; gap: .55rem; min-height: var(--h); padding: .3rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text-main); font: 500 var(--t2)/1.25 var(--font-body); text-align: left; cursor: pointer; }
+.sh-sp:hover { border-color: var(--accent-ink); } .sh-sp:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; } .sh-sp .rv-photo { flex: none; width: 32px; height: 32px; }
+.sh-sp b { margin-left: auto; font-variant-numeric: tabular-nums; } .sh-sp[aria-current=true] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+.is-wide .sh-queue { flex-direction: column; gap: 3px; max-height: calc(100vh - var(--top, 1rem) - 1rem); overflow: hidden auto; position: sticky; top: var(--top, 1rem); } .is-wide .sh-sp { border-color: transparent; background: none; } .is-wide .sh-sp[aria-current=true] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+.sh-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); align-items: end; margin-bottom: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+.sh-set p { grid-column: 1 / -1; margin: 0; } .sh-set .ck { grid-column: span 2; } .sh-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .sh-two .in { padding-left: .5rem; padding-right: 1.4rem; background-position-x: calc(100% - 12px), calc(100% - 7px); }
+.sh-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--s2); }
+/* Narrow cells keep the date, and leave the confidence to the open song. */
+@container (max-width: 160px) { .sh-cap span:last-child { display: none; } }
+.sh-cell { container-type: inline-size; order: var(--order); position: relative; overflow: hidden; border: 2px solid var(--border); border-radius: var(--radius); background: var(--bg-card); cursor: pointer; scroll-margin: calc(var(--top, 1rem) + .3rem) 0 7rem; }
+.sh-cell canvas { display: block; width: 100%; aspect-ratio: 3 / 2; background: #000; } .is-clip .sh-cell canvas { aspect-ratio: 5 / 2; } .is-box .sh-cell canvas { aspect-ratio: 1; }
+.sh-cell:hover { border-color: var(--control); } .sh-cell.is-marked { border-color: var(--warning); } .sh-cell.is-on { border-color: var(--accent-ink); box-shadow: 0 0 0 2px var(--accent-ink); }
+.sh-cap { display: flex; align-items: center; gap: .45rem; min-height: 30px; padding: 0 8px; color: var(--text-muted); font-size: var(--t1); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; cursor: pointer; } .sh-cap span:last-child { margin-left: auto; } .sh-cap input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--warning); cursor: pointer; }
+.sh-cell.is-marked .sh-cap { background: color-mix(in srgb, var(--warning) 16%, var(--bg-card)); color: var(--text-main); }
+.sh-nobox { position: absolute; top: 6px; left: 6px; padding: .1rem .45rem; border-radius: var(--round); background: rgba(0,0,0,.66); color: #fff; font-size: var(--t1); }
+.sh-wait { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s2); color: #ddd; font-size: var(--t1); text-align: center; pointer-events: none; }
+.sh-detail { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+.sh-under { scroll-margin: calc(var(--top, 1rem) + .3rem) 0 5rem; order: var(--order); grid-column: 1 / -1; border-color: var(--accent-ink); } .sh-side { position: sticky; top: var(--top, 1rem); } .sh-side .sh-close { display: none; }
+.sh-dhead { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; font-size: var(--t2); } .sh-close { margin-left: auto; }
+.sh-plot { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 2px 4px; } .sh-hz, .sh-secs { position: relative; color: var(--text-muted); font-size: var(--t1); font-variant-numeric: tabular-nums; }
+.sh-hz span { position: absolute; right: 0; top: var(--at); translate: 0 -50%; } .sh-secs { grid-column: 2; height: 1.2rem; } .sh-secs span { position: absolute; left: var(--at); translate: -50% 0; white-space: nowrap; }
+.sh-view { position: relative; overflow: hidden; border-radius: var(--radius); cursor: pointer; } .sh-view canvas { display: block; width: 100%; height: 230px; background: #000; } .sh-cursor { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; background: #fff; }
+.sh-play { flex: 1; } .sh-three .btn { flex: 1 1 auto; padding: 0 .5rem; } .sh-why { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.sh-bar { position: sticky; bottom: .6rem; z-index: 8; display: flex; align-items: center; gap: var(--s2) var(--s5); flex-wrap: wrap; margin-top: var(--s3); padding: .6rem .8rem; border: 1px solid var(--accent-ink); border-radius: var(--radius-lg); background: var(--bg-card2); font-size: var(--t2); }
+/* Under an open song the bar waits at the foot of the sheet: it would cover its buttons. */
+.sh.is-open .sh-bar { position: static; }
+.sh-lot { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; } .sh-lot b { white-space: nowrap; }
+@media (max-width: 640px) { .sh-top .seg { margin-left: 0; } .sh-top .seg button { padding: 0 .6rem; } .sh-bar { bottom: 4.4rem; gap: var(--s2); padding: .5rem .6rem; } .sh-lot { width: 100%; } .sh-lot b { flex: 1; } .sh-lot .btn { padding: 0 .6rem; } .sh-hint, .sh-less { display: none; } .sh-view canvas { height: 200px; } }
+@media (pointer: coarse) { .sh-cap { min-height: 40px; } .sh-cap input { width: 20px; height: 20px; } }

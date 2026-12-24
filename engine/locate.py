@@ -12,6 +12,8 @@ are louder than most birds.
 
 `offset` is how far into its recording the window began.
 
+    locate.py --batch [<sensitivity>]    # a list on the standard input: batch()
+
 prints one JSON line: see locate(). Used by the dashboard, on request
 (server/routes/refinement.js), and by the recentring check (stability.py).
 """
@@ -151,7 +153,35 @@ def load_model(name, sensitivity=1.0):
     return None
 
 
+def batch(sensitivity, lines, out):
+    """One JSON line per clip in ({file, clip, sci, model, offset}), one out:
+    the answer of locate() with `file`, or an error. Clips of one model follow
+    each other: only one model is in memory at a time."""
+    loaded, model = None, None
+    for line in lines:
+        if not line.strip():
+            continue
+        q = json.loads(line)
+        try:
+            if q["model"] != loaded:
+                model, loaded = None, q["model"]
+                model = load_model(loaded, sensitivity)
+            if model is None:
+                r = {"error": "no_model"}
+            else:
+                audio = decode(q["clip"], model.sample_rate)
+                start = window_start(len(audio) / model.sample_rate, float(q["offset"]), model.chunk_duration)
+                r = locate(model, audio, q["sci"], start)
+        except Exception as e:  # one unreadable clip does not stop the others
+            r = {"error": type(e).__name__}
+        out.write(json.dumps({"file": q["file"], **r}) + "\n")
+        out.flush()
+
+
 def main():
+    if sys.argv[1:2] == ["--batch"]:
+        batch(float(sys.argv[2]) if len(sys.argv) > 2 else 1.0, sys.stdin, sys.stdout)
+        return 0
     path, sci_name, name, offset = sys.argv[1:5]
     model = load_model(name, float(sys.argv[5]) if len(sys.argv) > 5 else 1.0)
     if model is None:

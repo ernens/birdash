@@ -313,6 +313,9 @@ function handle(req, res, pathname, ctx) {
   // every match (for actions on a whole filter). `summary` counts by rule,
   // species and group (with its three newest detections) after the species
   // and status filters; `unreviewed` counts the whole range (menu badge).
+  // queue=1 adds `summary.queue`, the number of each species whatever the
+  // one asked for. source=unjudged: every song nobody has judged, flagged or
+  // not, for one species (scientific name).
   if (req.method === 'GET' && pathname === '/api/flagged-detections') {
     (async () => {
       try {
@@ -331,14 +334,28 @@ function handle(req, res, pathname, ctx) {
         const reason = qs.get('reason') || '';
         const status = ['unreviewed', 'doubtful'].includes(qs.get('status')) ? qs.get('status') : 'open';
         const maxConf = qs.has('maxConf') ? parseFloat(qs.get('maxConf')) : null;
-        if (!rules.auto_flag || !rules.rules) {
+        const unjudged = qs.get('source') === 'unjudged';
+        if (!unjudged && (!rules.auto_flag || !rules.rules)) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ flagged: [], dateFrom, dateTo, total: 0, returned: 0, unreviewed: 0, below: 0, quiet: [], summary: null }));
           return;
         }
 
-        const queue = await toReview(ctx, dateFrom, dateTo, confParam(qs.get('conf')));
+        const conf = confParam(qs.get('conf'));
+        const queue = unjudged ? { open: species ? await reviewQueue.unjudged(db, { dateFrom, dateTo, conf, sci: species, status }) : [], below: [] }
+          : await toReview(ctx, dateFrom, dateTo, conf);
         const open = qs.get('all') === '1' ? [...queue.open, ...queue.below].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)) : queue.open;
+
+        const waiting = async () => {
+          if (unjudged) return reviewQueue.unjudged(db, { dateFrom, dateTo, conf, status });
+          const by = new Map();
+          for (const d of open) {
+            if ((status !== 'open' && d.validation !== status) || (reason && !d.reason_codes.includes(reason))) continue;
+            const x = by.get(d.sci_name) || { sci_name: d.sci_name, com_name: d.com_name, count: 0 };
+            x.count++; by.set(d.sci_name, x);
+          }
+          return [...by.values()].sort((a, b) => b.count - a.count || a.sci_name.localeCompare(b.sci_name));
+        };
 
         // Species (scientific or common name, the Today page sends the
         // latter) → status → counts by rule, species, group → rule →
@@ -364,6 +381,9 @@ function handle(req, res, pathname, ctx) {
           }
         }
         summary.species = [...sp.values()].sort((a, b) => b.count - a.count);
+        // Every species that waits, whatever the one looked at: the list beside
+        // the sheet. Asked for, since the unjudged songs take a read of the period.
+        if (qs.get('queue') === '1') summary.queue = await waiting();
         summary.groups = [...gr.values()].sort((a, b) => b.count - a.count);
 
         let list = byStatus;

@@ -234,6 +234,7 @@ Companion script `scripts/cleanup_throttle.py` applies the same rule retroactive
 |---|---|---|---|
 | First box, from the sound | clip shown (detailed view, Today) | in the browser | `locateCall`, `bird-shared.js` |
 | Place found by the model | clip left open in the detailed view | a few seconds, once per clip | `engine/locate.py`, `server/lib/call-location.js`, `detection_bbox_v1` |
+| The same, ahead of time | at night, for the clips that wait to be checked | an hour at most, one process at the lowest priority | `server/lib/locate-ahead.js`, `locate.py --batch` |
 | Recentring check | confidence < 0.6, opt-in worker | a few seconds per detection | `engine/stability.py`, `detection_stability_v1` |
 
 `GET /api/detections/clip?file=` gives the analysed window, the place and the check; `POST /api/detections/locate` asks the model. An `unstable` detection is listed on the review page (`recentering_unstable` in `config/detection_rules.json`). Details in [`engine/ENGINE.md`](engine/ENGINE.md). [`docs/refinement/SPEC-v2.md`](docs/refinement/SPEC-v2.md) describes the first version, replaced in 1.113.0.
@@ -1331,6 +1332,8 @@ Auto-flagging rules for the Review page:
 - Non-European species (geographic filtering)
 
 What is then asked is decided by `server/lib/review-queue.js`, for `GET /api/flagged-detections` and `GET /api/today` alike: one question per song (`moments` of `server/lib/today.js`) at the display threshold (`conf=`; `all=1` adds the songs under it, counted in `below`), without the two rules on the hour when both detectors name the bird with at least 70 %.
+
+The sheet of the review page (`view=sheet`, `public/js/bird-review-sheet.js`) asks for one species at a time. `queue=1` adds `summary.queue`, the number of songs of every species that waits, whatever the one asked for; `source=unjudged` replaces the flagged songs by all those nobody has judged and whose sound is still there (`unjudged` of `review-queue.js`). Its settings stay on the device (`localStorage`, `rv_sheet`).
 
 ### review-quiet.json
 

@@ -755,15 +755,15 @@
    * tab. The end is announced to whoever saw the task run, on any page.
    * A request that starts one (TASK_STARTS) is followed by a look at once.
    */
-  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', display: 'settings.html#external-display' };
-  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', display: 'monitor', totals: 'bar-chart-3' };
+  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', display: 'settings.html#external-display' };
+  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', display: 'monitor', totals: 'bar-chart-3' };
   const TASKS_SEEN = 'shell:tasks';
 
   function useTasks(t, showToast) {
     const tasks = ref([]), now = ref(Date.now()), justEnded = ref(null);
     let timer = 0, endTimer = 0, asking = false, seen = {};
     try { seen = JSON.parse(sessionStorage.getItem(TASKS_SEEN) || '{}'); } catch {}
-    const here = href => !!href && location.pathname.endsWith('/' + href.split('#')[0]) && (!href.includes('#') || location.hash === '#' + href.split('#')[1]);
+    const here = href => !!href && location.pathname.endsWith('/' + href.split(/[?#]/)[0]) && (!href.includes('#') || location.hash === '#' + href.split('#')[1]);
 
     function ended(kind, e) {
       const good = e.outcome === 'ok';
