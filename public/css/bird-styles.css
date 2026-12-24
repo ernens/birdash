@@ -2332,7 +2332,7 @@ input[type="radio"] {
   margin-bottom: var(--s4);
 }
 .card:last-child { margin-bottom: 0; }
-.grid-2 > .card, .kpi-grid > .card { margin-bottom: 0; }
+.grid-2 > .card, .kpi-grid > .card { margin-bottom: 0; min-width: 0; }   /* a long name is cut, it does not widen the page */
 
 /* One scale of titles for every page (tests/titles.test.js keeps it):
    .page-section  a part of the page, above its cards
@@ -2983,27 +2983,10 @@ input[type="radio"] {
 .spectro-loop-btn:hover { background: rgba(52, 211, 153, .35); }
 
 /* ── Gallery tabs (segment control) ───────────────────────────────────────── */
-.gallery-tabs {
-  display: inline-flex; gap: 0; margin-bottom: 1rem;
-  background: var(--bg-card2, #1a2a2a);
-  border: 1px solid var(--border);
-  border-radius: 10px; padding: 3px;
-}
-.gallery-tab {
-  padding: .45rem 1rem; font-size: .82rem; font-weight: 500;
-  text-decoration: none; color: var(--text-muted);
-  border: none; background: transparent;
-  border-radius: 8px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: .35rem;
-  transition: color .15s, background .15s;
-  font-family: inherit; line-height: 1.3;
-}
-.gallery-tab:hover { color: var(--text-main); background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.gallery-tab.active {
-  color: var(--on-fill); background: var(--fill);
-  font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.2);
-}
-@media (max-width: 480px) { .gallery-tabs { max-width: 100%; } .gallery-tab { padding: .45rem .6rem; } }
+.gallery-tabs { display: flex; gap: var(--s5); margin-bottom: var(--s4); overflow-x: auto; border-bottom: 1px solid var(--border); }
+.gallery-tab { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: -1px; padding: .5rem .1rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: 500 var(--t3)/1.3 var(--font-body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.gallery-tab:hover { color: var(--text-main); opacity: 1; }
+.gallery-tab.active { border-color: var(--accent); color: var(--text-main); font-weight: 600; }
 
 /* (.weather-widget was removed — weather chips now use the dedicated
    <weather-chip> component, inline-styled, no shared CSS class needed.) */
@@ -3347,26 +3330,6 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 .spectro-modal-sci { font-size: .8rem; color: var(--text-muted); font-style: italic; }
 .spectro-modal-meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .3rem; font-size: .75rem; color: var(--text-muted); }
 .weather-chip { display: inline-flex; align-items: center; gap: .35rem; padding: 0 .45rem; border-radius: .8rem; background: var(--card-bg-faint, rgba(255,255,255,.05)); border: 1px solid var(--border-faint, rgba(255,255,255,.08)); font-size: .72rem; }
-/* ── Phase C analytics: leaderboards + heatmap ───────────────────────── */
-.weather-lb { background: var(--bg-deep); border-radius: var(--radius); padding: .6rem; }
-.weather-lb-title { display: flex; align-items: center; gap: .35rem; font-weight: 600; font-size: .82rem; margin-bottom: .4rem; }
-.weather-lb-cond { margin-left: auto; font-size: .68rem; color: var(--text-muted); font-weight: 400; }
-.weather-lb-list { list-style: none; padding: 0; margin: 0; font-size: .78rem; }
-.weather-lb-list li { display: grid; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: .35rem; padding: .25rem 0; border-top: 1px solid var(--border); }
-.weather-lb-list li:first-child { border-top: 0; }
-.weather-lb-list li:hover { background: rgba(255,255,255,.03); }
-.weather-lb-rank { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; font-size: .72rem; }
-.weather-lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.weather-lb-count { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; font-size: .72rem; }
-.weather-heatmap-wrap { overflow-x: auto; margin-top: .4rem; }
-.weather-heatmap { border-collapse: collapse; font-size: .7rem; width: 100%; }
-.weather-heatmap th, .weather-heatmap td { padding: .25rem .4rem; text-align: center; border: 1px solid var(--border); }
-.weather-heatmap th.hm-sp { text-align: left; min-width: 12rem; position: sticky; left: 0; background: var(--bg-card); z-index: 1; }
-.weather-heatmap td.hm-sp { text-align: left; min-width: 12rem; position: sticky; left: 0; background: var(--bg-card); font-weight: 500; z-index: 1; }
-.weather-heatmap td.hm-sp:hover { background: rgba(255,255,255,.05); }
-.weather-heatmap th.hm-h { font-weight: 500; color: var(--text-muted); white-space: nowrap; }
-.weather-heatmap th.hm-tot, .weather-heatmap td.hm-tot { font-weight: 600; background: var(--bg-deep); }
-.weather-heatmap td.hm-cell { font-variant-numeric: tabular-nums; min-width: 2.5rem; }
 /* ── Weather profile (species page) ──────────────────────────────────── */
 .wp-bar-row { display: grid; grid-template-columns: 9rem 1fr 3rem; align-items: center; gap: .5rem; padding: .15rem 0; font-size: .78rem; }
 .wp-bar-label { display: inline-flex; align-items: center; gap: .35rem; color: var(--text-muted); }
@@ -3377,58 +3340,6 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 .wp-temp-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
 .wp-temp-bar { width: 80%; min-height: 2px; background: linear-gradient(180deg, #4a8ec3, #1f4f78); border-radius: 2px 2px 0 0; }
 .wp-temp-label { font-size: .8rem; color: var(--text-muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
-/* ── Weather custom search (phase B on weather.html) ─────────────────── */
-.ws-title-tag { font-weight: 400; color: var(--accent-ink); font-size: .82rem; margin-left: .35rem; }
-.ws-presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
-.ws-preset { padding: .35rem .8rem; font-size: .75rem; font-weight: 500; border: 1px solid var(--border); border-radius: 1rem; background: var(--bg-card); color: var(--text-main); cursor: pointer; transition: all .15s; }
-.ws-preset:hover { border-color: var(--accent); color: var(--accent-ink); }
-.ws-preset.active { background: var(--fill); color: var(--on-fill); border-color: var(--accent); }
-.ws-filters { display: flex; flex-direction: column; gap: .15rem; padding: .35rem; background: var(--bg-deep); border-radius: var(--radius); }
-.ws-row { display: grid; grid-template-columns: 12rem 1fr; align-items: center; gap: 1rem; padding: .5rem .6rem; border-radius: 4px; transition: opacity .2s, background .15s; }
-@media (max-width: 640px) { .ws-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
-.ws-row:hover:not(.ws-row-off) { background: rgba(255,255,255,.025); }
-.ws-row-off { opacity: .45; }
-.ws-toggle { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 500; font-size: .82rem; user-select: none; }
-.ws-toggle input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); flex-shrink: 0; }
-.ws-inputs { display: flex; min-width: 0; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
-.ws-grp { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; max-width: 100%; }
-.ws-grp-lbl { font-size: .8rem; color: var(--text-muted); min-width: 1.4rem; text-align: right; }
-.ws-grp input[type="number"], .ws-grp input[type="date"] {
-  padding: .3rem .45rem; border-radius: 4px; border: 1px solid var(--border);
-  background: var(--bg-card); color: var(--text-main);
-  font-size: .82rem; font-variant-numeric: tabular-nums;
-  font-family: inherit;
-}
-.ws-grp input[type="number"] { width: 4.5rem; text-align: right; }
-.ws-grp input[type="date"] { font-size: .78rem; min-width: 0; }
-.ws-grp input:disabled { background: var(--bg-deep); cursor: not-allowed; color: var(--text-muted); }
-.ws-grp input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(90,158,58,.15); }
-.ws-unit { font-size: .7rem; color: var(--text-muted); }
-.ws-cond-pills { display: flex; flex-wrap: wrap; gap: .35rem; }
-.ws-cond-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .65rem; border-radius: 1rem;
-  border: 1px solid var(--border); background: var(--bg-card); cursor: pointer; font-size: .75rem;
-  user-select: none; transition: all .15s; }
-.ws-cond-pill input { display: none; }
-.ws-cond-pill:hover:not(.disabled) { border-color: var(--accent); }
-.ws-cond-pill.active { background: var(--fill); color: var(--on-fill); border-color: var(--accent); }
-.ws-cond-pill.disabled { cursor: not-allowed; opacity: .5; }
-.ws-summary { display: flex; align-items: center; gap: .5rem; padding: .75rem .25rem .25rem; font-size: .85rem; border-top: 1px solid var(--border); margin-top: .5rem; }
-.ws-summary strong { color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-.ws-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .65rem; font-size: .75rem;
-  border: 1px solid var(--border); border-radius: 4px; background: var(--bg-card); color: var(--text-main);
-  cursor: pointer; transition: all .15s; }
-.ws-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); }
-.ws-btn:disabled { opacity: .4; cursor: not-allowed; }
-.ws-results { margin-top: .5rem; }
-.ws-result-row { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5.5rem 3.5rem; align-items: center; gap: .75rem;
-  padding: .4rem .5rem; border-top: 1px solid var(--border); font-size: .82rem; }
-.ws-result-row:first-child { border-top: 0; }
-.ws-result-row:hover { background: rgba(255,255,255,.04); }
-.ws-rank { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; font-size: .72rem; }
-.ws-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ws-sci { color: var(--text-muted); font-style: italic; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ws-count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent-ink); text-align: right; }
-.ws-conf { font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: .72rem; min-width: 3rem; text-align: right; }
 .weather-chip .weather-precip, .weather-chip .weather-wind { display: inline-flex; align-items: center; gap: .15rem; padding-left: .35rem; border-left: 1px solid var(--border-faint, rgba(255,255,255,.08)); }
 .spectro-modal-close {
   background: none; border: none; font-size: 1.5rem; color: var(--text-muted);
@@ -3898,7 +3809,7 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 .kpi-tone--blue       { --kpi-tone: var(--info); --kpi-ink: var(--info-ink); }
 [class*="kpi-tone--"] .kpi-value { color: var(--kpi-ink); }
 
-button.kpi-card { font: inherit; color: inherit; width: 100%; -webkit-appearance: none; appearance: none; }
+button.kpi-card { display: flex; flex-direction: column; font: inherit; color: inherit; width: 100%; -webkit-appearance: none; appearance: none; }
 .kpi-card--link, .kpi-card--filter { cursor: pointer; border-color: var(--control); color: inherit; text-decoration: none; transition: background-color .15s, border-color .15s; }
 a.kpi-card--link:hover { opacity: 1; }
 .kpi-card--link:hover, .kpi-card--filter:hover:not(:disabled) { border-color: var(--accent-ink); background: var(--bg-hover); }

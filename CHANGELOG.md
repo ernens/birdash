@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.118.0] — 2026-12-24
+
+### Changed — the shared look, third group of pages
+
+- Statistics, Biodiversity, Seasons, Phenology and Weather take the shared buttons, choices, fields, messages, titles and sizes. The links between sister pages (Statistics, Biodiversity, Seasons…) are tabs.
+- What leads to a species is a real link, reached with the keyboard, in the rankings of Statistics and the lists of Weather.
+- Weather: the colours of the temperature table leave its figures readable in every theme; the conditions to search for are chips.
+
+### Fixed — species page
+
+- In German and Dutch the summary was in French when the page had been read in English before. In Dutch the raven showed a list of homonyms.
+- The weight mixed that of the adult with the weight at birth (a magpie of « 9.9–221 g »): one species in three with a weight. An egg weighed apart is left out too, and a range across the kilogram has one unit (« 0.69–1.6 kg », it read « 689–1.6 kg »).
+- A site that never answered (Wikipedia, Wikidata, iNaturalist) kept the species without its fresh text until the next restart: given up after 10 seconds. Without the text in the language asked for, or when Wikidata refuses for a while (too many requests), it is asked again after an hour, not a week.
+- Phenology: the bars of the hours of a week hung from the top; the weekly band takes the whole width when the species has no arrival nor departure date.
+
 ## [1.117.0] — 2026-12-24
 
 ### Changed — the shared look, second group of pages

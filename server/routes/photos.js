@@ -25,12 +25,15 @@ function photoCacheKey(sciName) {
   return sciName.replace(/[^a-zA-Z0-9_\-]/g, '_').replace(/__+/g, '_');
 }
 
+// Wikimedia asks for a way to reach the author, and answers 429 sooner without it.
+const UA = 'BIRDASH/1.0 (https://github.com/ernens/birdash)';
+
 // Fetch HTTPS avec redirect (max 3 sauts) — retourne Buffer ou null.
 // Only photo hosts, redirects included.
 function fetchBuffer(url, hops = 3) {
   return new Promise((resolve) => {
     if (hops <= 0 || !isPhotoUrl(url)) return resolve(null);
-    https.get(url, { headers: { 'User-Agent': 'BIRDASH/1.0' } }, (res) => {
+    https.get(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30000) }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         let next;
@@ -46,12 +49,13 @@ function fetchBuffer(url, hops = 3) {
   });
 }
 
-// Fetch JSON depuis une URL HTTPS
-function fetchJson(url, extraHeaders = {}) {
+// Fetch JSON depuis une URL HTTPS. Null after 10 s: an answer that never came
+// kept the species waiting until the next restart.
+function fetchJson(url, extraHeaders = {}, ms = 10000) {
   return new Promise((resolve) => {
     const lib = url.startsWith('https') ? https : require('http');
-    const headers = { 'User-Agent': 'BIRDASH/1.0', 'Accept': 'application/json', ...extraHeaders };
-    lib.get(url, { headers }, (res) => {
+    const headers = { 'User-Agent': UA, 'Accept': 'application/json', ...extraHeaders };
+    lib.get(url, { headers, signal: AbortSignal.timeout(ms) }, (res) => {
       if (res.statusCode !== 200) { res.resume(); return resolve(null); }
       let body = '';
       res.on('data', c => { body += c; });
@@ -311,7 +315,7 @@ async function serveJpeg(req, res, file, extraHeaders = {}) {
 }
 
 // ── species-info result cache — persisted to disk, survives restarts ──────
-const _speciesInfoCache = new Map(); // key: "v4|sciName|lang" → { json, ts }
+const _speciesInfoCache = new Map(); // key: "v5|sciName|lang" → { json, ts }
 const _refreshing = new Map();         // key → promise of the fetch in progress
 const SPECIES_INFO_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days (photos rarely change)
 const SPECIES_INFO_DISK = path.join(PHOTO_CACHE_DIR, '_species-info-cache.json');
@@ -325,10 +329,10 @@ try {
 } catch(e) { /* no cache file yet */ }
 
 // What is written to disk. Expired entries are kept: they are served while
-// a fresh copy is fetched. Entries made before 1.94.0 (v3) go once a v4 one
+// a fresh copy is fetched. Entries made before 1.118.0 (v4) go once a v5 one
 // exists for them.
 function speciesInfoEntries() {
-  return [..._speciesInfoCache.entries()].filter(([k]) => k.startsWith('v4|') || (k.startsWith('v3|') && !_speciesInfoCache.has('v4' + k.slice(2))));
+  return [..._speciesInfoCache.entries()].filter(([k]) => k.startsWith('v5|') || (k.startsWith('v4|') && !_speciesInfoCache.has('v5' + k.slice(2))));
 }
 
 // Persist cache to disk periodically (every 5 min)
@@ -355,8 +359,17 @@ function saveSpeciesInfoSoon() {
  * A length or a mass from Wikidata claims, in cm or g, as text ("14 cm",
  * "14–16 cm"). The amount comes with its unit (mm, cm, m, inch, g, kg…):
  * the unit was ignored and a sparrow got a 239 cm wingspan (239 mm).
- * Unknown units are left out.
+ * Unknown units are left out, and so are the weight at birth and the measures
+ * of a part (an egg, a feather): a magpie weighed "9.9–221 g". Where the
+ * weight of the adult is told apart, it alone counts.
  */
+const WD_BIRTH = 'Q4128476', WD_ADULT = 'Q78101716';   // roles (P3831) of a weight
+function wikidataAdult(claims) {
+  const role = (c, id) => ((c.qualifiers && c.qualifiers.P3831) || []).some(q => q && q.datavalue && q.datavalue.value && q.datavalue.value.id === id);
+  const whole = claims.filter(c => c && !(c.qualifiers && c.qualifiers.P518) && !role(c, WD_BIRTH));   // P518: applies to part
+  const adult = whole.filter(c => role(c, WD_ADULT));
+  return adult.length ? adult : whole;
+}
 const WD_UNITS = {
   Q174789: ['cm', 0.1], Q174728: ['cm', 1], Q11573: ['cm', 100], Q218593: ['cm', 2.54], Q3710: ['cm', 30.48],
   Q41803: ['g', 1], Q11570: ['g', 1000], Q100995: ['g', 453.592], Q48013: ['g', 28.3495],
@@ -364,7 +377,7 @@ const WD_UNITS = {
 function wikidataMeasure(claims, props, kind) {
   for (const prop of props) {
     const vals = [];
-    for (const c of (claims && claims[prop]) || []) {
+    for (const c of wikidataAdult((claims && claims[prop]) || [])) {
       const v = c && c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value;
       if (!v || v.amount == null) continue;
       const u = WD_UNITS[String(v.unit || '').split('/').pop()];
@@ -379,9 +392,27 @@ function wikidataMeasure(claims, props, kind) {
       : `${n < 10 ? Math.round(n * 10) / 10 : Math.round(n)}${kind === 'g' ? ' g' : ' cm'}`;
     const lo = Math.min(...vals), hi = Math.max(...vals);
     if (hi / lo < 1.05) return fmt((lo + hi) / 2);
+    if (kind === 'g' && lo < 1000 && hi >= 1000) return `${Math.round(lo / 10) / 100}–${fmt(hi)}`;   // one unit for both: "689–1.6 kg"
     return `${fmt(lo).replace(/ (cm|g|kg)$/, '')}–${fmt(hi)}`;
   }
   return '';
+}
+
+/**
+ * First lines of the Wikipedia article of a species in a language, or ''.
+ * The scientific name may lead to a list of homonyms (« Corvus corax » in
+ * Dutch: a bird, a film, a band): the article then comes from the links
+ * between languages of the English one.
+ */
+async function wikipediaText(lang, sciName) {
+  const page = title => fetchJson(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`);
+  let w = await page(sciName);
+  if (w && w.type === 'disambiguation' && lang !== 'en') {
+    const l = await fetchJson(`https://en.wikipedia.org/w/api.php?action=query&prop=langlinks&titles=${encodeURIComponent(sciName)}&redirects=1&lllang=${lang}&format=json&formatversion=2`);
+    const title = l?.query?.pages?.[0]?.langlinks?.[0]?.title;
+    w = title ? await page(title) : null;
+  }
+  return w && w.type !== 'disambiguation' && w.extract || '';
 }
 
 const _speciesNamesCache = {}; // lang → { sci: comName }
@@ -609,7 +640,7 @@ function handle(req, res, pathname, ctx) {
             const ghLang = lang.replace('-', '_');
             const url = `https://raw.githubusercontent.com/birdnet-team/BirdNET-Analyzer/main/birdnet_analyzer/labels/V2.4/BirdNET_GLOBAL_6K_V2.4_Labels_${ghLang}.txt`;
             const txt = await new Promise((resolve, reject) => {
-              https.get(url, { headers: { 'User-Agent': 'birdash' } }, r => {
+              https.get(url, { headers: { 'User-Agent': UA } }, r => {
                 if (r.statusCode !== 200) { reject(new Error(`HTTP ${r.statusCode}`)); return; }
                 let d = ''; r.on('data', c => d += c); r.on('end', () => resolve(d));
               }).on('error', reject);
@@ -662,7 +693,8 @@ function handle(req, res, pathname, ctx) {
         // Check cache first — use sciName only (photos/taxonomy are lang-independent)
         // v3: carousel photos large + own file for index 0 + source URL (orig)
         // v4: length, wingspan and weight with their Wikidata unit
-        const infoCacheKey = `v4|${sciName}|${infoLang}`;
+        // v5: weight of the adult alone, summary in the language asked for
+        const infoCacheKey = `v5|${sciName}|${infoLang}`;
         const _banned = getBanned(db, sciName);
         const sendInfo = (jsonStr) => {
           let out = jsonStr;
@@ -678,15 +710,18 @@ function handle(req, res, pathname, ctx) {
         let answered = false;
         const respond = (json) => { if (!answered) { answered = true; sendInfo(json); } };
         const infoCached = _speciesInfoCache.get(infoCacheKey);
+        let known = null;
+        try { known = infoCached ? JSON.parse(infoCached.json) : null; } catch {}
         if (infoCached && (Date.now() - infoCached.ts) < SPECIES_INFO_TTL) {
           respond(infoCached.json);
           return;
         }
         if (infoCached) respond(infoCached.json);
         else {
-          // A copy made before 1.94.0: same photos and text, sizes left out.
-          const old = _speciesInfoCache.get(`v3|${sciName}|${infoLang}`);
-          if (old) { try { const o = JSON.parse(old.json); o.size = ''; o.wingspan = ''; respond(JSON.stringify(o)); } catch {} }
+          // A copy made before 1.118.0: same photos, without the weight, nor
+          // the text when it may be in another language than the one asked for.
+          const old = _speciesInfoCache.get(`v4|${sciName}|${infoLang}`);
+          if (old) { try { const o = JSON.parse(old.json); o.weight = ''; if (infoLang !== 'fr') o.summaryFr = ''; known = o; respond(JSON.stringify(o)); } catch {} }
         }
         if (_refreshing.has(infoCacheKey)) { if (!answered) await _refreshing.get(infoCacheKey).catch(() => {}); const c = _speciesInfoCache.get(infoCacheKey); if (c) respond(c.json); if (answered) return; }
         let doneRefresh;
@@ -694,14 +729,18 @@ function handle(req, res, pathname, ctx) {
         try {
         // Also check other lang variant — reuse photos/taxonomy, just fetch missing summary
         const altLang = infoLang === 'en' ? 'fr' : 'en';
-        const altCached = _speciesInfoCache.get(`v4|${sciName}|${altLang}`);
+        const altCached = _speciesInfoCache.get(`v5|${sciName}|${altLang}`);
 
+        // Without the text in the language asked for, or when Wikidata did not
+        // answer (429), the copy lasts an hour, not a week.
+        let partial = false;
+        const stamp = () => Date.now() - (partial || (infoLang !== 'en' && !result.summaryFr) ? SPECIES_INFO_TTL - 3600000 : 0);
         const result = { photos: [], summary: '', summaryFr: '', habitat: '', range: '', conservation: '', family: '', order: '', wingspan: '', size: '', weight: '', diet: '' };
         const tn = encodeURIComponent(sciName);
         const wikiTitle = sciName.replace(/ /g, '_');
 
         // If we have a cached result for another lang, reuse photos/taxonomy
-        if (altCached) {
+        if (altCached && Date.now() - altCached.ts < SPECIES_INFO_TTL - 3600000) {   // complete and fresh
           try {
             const alt = JSON.parse(altCached.json);
             result.photos = alt.photos;
@@ -713,17 +752,17 @@ function handle(req, res, pathname, ctx) {
             result.weight = alt.weight || '';
             result.diet = alt.diet;
             result.summary = alt.summary;
-            result.summaryFr = alt.summaryFr;
-            // Just fetch the missing localized Wikipedia summary
-            if (infoLang !== 'en' && !result.summaryFr) {
-              const wl = await fetchJson(`https://${infoLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
-              if (wl?.extract) result.summaryFr = wl.extract;
+            // summaryFr is the text in the language asked for (old name). The one
+            // of the other copy is in its own language: German and Dutch pages
+            // showed French.
+            if (infoLang !== 'en') {
+              result.summaryFr = await wikipediaText(infoLang, sciName);
             } else if (infoLang === 'en' && !result.summary) {
               const we = await fetchJson(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
               if (we?.extract) result.summary = we.extract;
             }
             const jsonStr = JSON.stringify(result);
-            _speciesInfoCache.set(infoCacheKey, { json: jsonStr, ts: Date.now() });
+            _speciesInfoCache.set(infoCacheKey, { json: jsonStr, ts: stamp() });
             saveSpeciesInfoSoon();
             respond(jsonStr);
             return;
@@ -789,10 +828,7 @@ function handle(req, res, pathname, ctx) {
 
         // 3. Localized Wikipedia
         if (infoLang !== 'en') {
-          const wikiLocal = await fetchJson(
-            `https://${infoLang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`
-          );
-          if (wikiLocal?.extract) result.summaryFr = wikiLocal.extract;
+          result.summaryFr = await wikipediaText(infoLang, sciName);
         }
 
         // 4. Wikidata for structured data
@@ -801,11 +837,13 @@ function handle(req, res, pathname, ctx) {
             `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${tn}&language=en&format=json&limit=1`
           );
           const wdId = wdSearch?.search?.[0]?.id;
+          if (!wdSearch) partial = true;
           if (wdId) {
             const wdEntity = await fetchJson(
               `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${wdId}&props=claims&format=json`
             );
             const claims = wdEntity?.entities?.[wdId]?.claims;
+            if (!claims) partial = true;
             if (claims) {
               result.wingspan = wikidataMeasure(claims, ['P2050'], 'cm');
               result.size = wikidataMeasure(claims, ['P2043', 'P2048'], 'cm');   // length, else height
@@ -818,7 +856,9 @@ function handle(req, res, pathname, ctx) {
               }
             }
           }
-        } catch(e) { /* Wikidata optional */ }
+        } catch(e) { partial = true; /* Wikidata optional */ }
+        // Refused this time: keep the measures already known.
+        if (partial && known) for (const k of ['wingspan', 'size', 'weight', 'conservation']) result[k] = result[k] || known[k] || '';
 
         // Deduplicate photos by URL
         const seen = new Set();
@@ -846,7 +886,7 @@ function handle(req, res, pathname, ctx) {
         const jsonStr = JSON.stringify(result);
         // Only cache if we got meaningful data (at least 1 photo or a summary)
         if (result.photos.length > 0 || result.summary || result.summaryFr) {
-          _speciesInfoCache.set(infoCacheKey, { json: jsonStr, ts: Date.now() });
+          _speciesInfoCache.set(infoCacheKey, { json: jsonStr, ts: stamp() });
           saveSpeciesInfoSoon();
         }
 
@@ -860,7 +900,7 @@ function handle(req, res, pathname, ctx) {
             }));
             const updatedResult = JSON.parse(jsonStr);
             updatedResult.photos = updated;
-            _speciesInfoCache.set(infoCacheKey, { json: JSON.stringify(updatedResult), ts: Date.now() });
+            _speciesInfoCache.set(infoCacheKey, { json: JSON.stringify(updatedResult), ts: stamp() });
             saveSpeciesInfoSoon();
           }).catch(() => {});
         respond(jsonStr);
@@ -958,4 +998,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, wikidataMeasure, speciesInfoEntries, _speciesInfoCache, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached, photoId, inatSize, wikiSized, photoSmallOf };
+module.exports = { handle, wikidataMeasure, fetchJson, speciesInfoEntries, _speciesInfoCache, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached, photoId, inatSize, wikiSized, photoSmallOf };

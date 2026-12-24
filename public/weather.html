@@ -23,24 +23,58 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    .wx-sub { font-size: .72rem; color: var(--text-muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
+    .weather-lb { background: var(--bg-deep); border-radius: var(--radius); padding: .6rem; }
+    .weather-lb-title { display: flex; align-items: center; gap: .35rem; font-weight: 600; font-size: var(--t2); margin-bottom: .4rem; }
+    .weather-lb-cond { margin-left: auto; font-size: var(--t1); color: var(--text-muted); font-weight: 400; }
+    .weather-lb-list { list-style: none; padding: 0; margin: 0; font-size: var(--t2); }
+    .weather-lb-list li { display: grid; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: .35rem; padding: .25rem 0; border-top: 1px solid var(--border); }
+    .weather-lb-list li:first-child { border-top: 0; }
+    .weather-lb-name, .hm-sp a { color: var(--text-main); } .weather-lb-name:hover, .hm-sp a:hover { color: var(--accent-ink); }
+    .weather-lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .weather-heatmap-wrap { overflow-x: auto; margin-top: .4rem; }
+    .weather-heatmap { border-collapse: collapse; font-size: var(--t1); width: 100%; }
+    .weather-heatmap th, .weather-heatmap td { padding: .25rem .4rem; text-align: center; border: 1px solid var(--border); }
+    .weather-heatmap th.hm-sp { text-align: left; min-width: 12rem; position: sticky; left: 0; background: var(--bg-card); z-index: 1; }
+    .weather-heatmap td.hm-sp { text-align: left; min-width: 12rem; position: sticky; left: 0; background: var(--bg-card); font-weight: 500; z-index: 1; }
+    .weather-heatmap th.hm-h { font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+    .weather-heatmap td.hm-cell { font-variant-numeric: tabular-nums; min-width: 2.5rem; }
+    .ws-title-tag { font-weight: 400; color: var(--accent-ink); font-size: var(--t1); margin-left: .35rem; }
+    .ws-filters { display: flex; flex-direction: column; gap: .15rem; padding: .35rem; background: var(--bg-deep); border-radius: var(--radius); }
+    .ws-row { display: grid; grid-template-columns: 12rem 1fr; align-items: center; gap: 1rem; padding: .5rem .6rem; border-radius: var(--radius); transition: opacity .2s, background .15s; }
+    @media (max-width: 640px) { .ws-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
+    .ws-inputs { display: flex; min-width: 0; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+    .ws-grp { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; max-width: 100%; }
+    .ws-grp-lbl { font-size: var(--t1); color: var(--text-muted); min-width: 1.4rem; text-align: right; }
+    .ws-unit { font-size: var(--t1); color: var(--text-muted); }
+    .ws-summary { display: flex; align-items: center; gap: .5rem; padding: .75rem .25rem .25rem; font-size: var(--t2); border-top: 1px solid var(--border); margin-top: .5rem; }
+    .ws-results { margin-top: .5rem; }
+    .ws-result-row { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5.5rem 3.5rem; align-items: center; gap: .75rem;
+      padding: .4rem .5rem; border-top: 1px solid var(--border); font-size: var(--t2); }
+    .ws-result-row:first-child { border-top: 0; }
+    .ws-result-row { color: inherit; text-decoration: none; } .ws-result-row:hover { background: var(--bg-hover); }
+    .ws-rank { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; font-size: var(--t1); }
+    .ws-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ws-sci { color: var(--text-muted); font-style: italic; font-size: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ws-count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent-ink); text-align: right; }
+    .ws-conf { font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: var(--t1); min-width: 3rem; text-align: right; }
+
+    .wx-sub { font-size: var(--t1); color: var(--text-muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
     .wx-fc { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; align-items: baseline; }
-    .wx-fc-main { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .wx-fc-item { color: var(--text-muted); font-size: .85rem; }
-    .wx-fc-note { margin-top: .55rem; font-size: .84rem; color: var(--text-main); line-height: 1.5; }
+    .wx-fc-main { font-size: var(--t5); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .wx-fc-item { color: var(--text-muted); font-size: var(--t2); }
+    .wx-fc-note { margin-top: .55rem; font-size: var(--t2); color: var(--text-main); line-height: 1.5; }
     .wx-fc-note .bird-icon { vertical-align: -2px; margin-right: .3rem; color: var(--text-muted); }
-    .wx-hint { font-size: .8rem; color: var(--text-muted); margin: 0 0 .8rem; line-height: 1.5; }
     /* Station effect */
-    .wx-eff { display: flex; flex-direction: column; gap: .45rem; font-size: .84rem; }
+    .wx-eff { display: flex; flex-direction: column; gap: .45rem; font-size: var(--t2); }
     .wx-eff-row { display: grid; grid-template-columns: minmax(9rem, 13rem) 4.5rem minmax(0, 1fr) 8.6rem; grid-template-areas: "name hours bar pct"; gap: .3rem .8rem; align-items: center; }
     .wx-eff-name { grid-area: name; display: flex; align-items: center; gap: .4rem; }
-    .wx-eff-name small { color: var(--text-muted); font-size: .72rem; }
-    .wx-eff-h { grid-area: hours; color: var(--text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; text-align: right; }
-    .wx-eff-bar { grid-area: bar; position: relative; height: 10px; background: var(--bg-deep); border-radius: 5px; }
+    .wx-eff-name small { color: var(--text-muted); font-size: var(--t1); }
+    .wx-eff-h { grid-area: hours; color: var(--text-muted); font-size: var(--t1); font-variant-numeric: tabular-nums; text-align: right; }
+    .wx-eff-bar { grid-area: bar; position: relative; height: 10px; background: var(--bg-deep); border-radius: var(--radius); }
     .wx-eff-bar::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-muted); opacity: .5; }
-    .wx-eff-fill { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+    .wx-eff-fill { position: absolute; top: 0; bottom: 0; border-radius: var(--radius); }
     .wx-eff-pct { grid-area: pct; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; white-space: nowrap; }
-    .wx-less { color: #6fa8dc; } .wx-more { color: #e0915a; }
+    .wx-less { color: var(--info-ink); } .wx-more { color: var(--warning-ink); }
     @media (max-width: 620px) {
       .wx-eff-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pct" "bar bar"; }
       .wx-eff-h { display: none; }
@@ -48,27 +82,30 @@
     /* Species by condition */
     .wx-lb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; }
     .weather-lb-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
-    .wx-ratio { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .74rem; }
-    .wx-hrs { font-variant-numeric: tabular-nums; font-size: .68rem; color: var(--text-muted); min-width: 4.8rem; text-align: right; }
-    .wx-none { font-size: .74rem; color: var(--text-muted); padding: .2rem 0 .3rem; }
+    .wx-ratio { font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--t1); }
+    .wx-hrs { font-variant-numeric: tabular-nums; font-size: var(--t1); color: var(--text-muted); min-width: 4.8rem; text-align: right; }
+    .wx-none { font-size: var(--t1); color: var(--text-muted); padding: .2rem 0 .3rem; }
     /* Species × temperature */
-    .weather-heatmap td.hm-cell { font-size: .68rem; }
+    .weather-heatmap td.hm-cell { font-size: var(--t1); }
     .weather-heatmap tr.hm-station td { font-weight: 600; border-bottom: 2px solid var(--border); }
-    .wx-legend { display: flex; align-items: center; gap: .5rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; flex-wrap: wrap; }
+    .wx-legend { display: flex; align-items: center; gap: .5rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; flex-wrap: wrap; }
     .wx-legend i { display: inline-block; width: 1.4rem; height: .7rem; border-radius: 2px; }
     /* Search */
     .ws-result-row { grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; }
-    .ws-ratio { font-variant-numeric: tabular-nums; font-size: .78rem; text-align: right; font-weight: 600; }
-    .ws-head { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; gap: .75rem; font-size: .8rem; color: var(--text-muted); padding: 0 .4rem .2rem; }
+    .ws-ratio { font-variant-numeric: tabular-nums; font-size: var(--t1); text-align: right; font-weight: 600; }
+    .ws-head { display: grid; grid-template-columns: 1.8rem 1.5fr 1.2fr 5rem 4.4rem 3.5rem; gap: .75rem; font-size: var(--t1); color: var(--text-muted); padding: 0 .4rem .2rem; }
     .ws-head span:nth-child(n+4) { text-align: right; }
     @media (max-width: 640px) { .ws-result-row, .ws-head { grid-template-columns: 1.4rem minmax(0, 1fr) 4rem 3.6rem; } .ws-sci, .ws-conf, .ws-head span:nth-child(3), .ws-head span:nth-child(6) { display: none; } }
-    .ws-copied { font-size: .74rem; color: var(--accent-ink); align-self: center; }
+    .wx-rel { position: relative; } .wx-after { margin: var(--s3) 0 0; } .wx-eff-name { flex-wrap: wrap; }
+    .ws-presets { align-items: center; margin-bottom: var(--s3); } .ws-row .ck { font-weight: 500; } .ws-grp .in { width: auto; font-variant-numeric: tabular-nums; } .ws-grp .in[type=number] { width: 5rem; text-align: right; } .ws-row .chip:disabled { opacity: .45; cursor: default; }
+    .ws-acts { display: flex; align-items: center; gap: var(--s2); margin-left: auto; } .ws-copied { color: var(--accent-ink); }
   </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="weather" :title="t('nav_weather')">
 
+    <h2 class="page-title">{{t('nav_weather')}}</h2>
     <!-- Today -->
     <div class="kpi-strip" v-if="now" data-testid="wx-today">
       <div class="kpi-card">
@@ -77,7 +114,7 @@
         <div class="wx-sub" v-if="now.min != null">{{t('wx_min_max', {min: fmtTemp(now.min), max: fmtTemp(now.max)})}}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value blue">{{fmtNum(now.rainSoFar, 1)}} mm</div>
+        <div class="kpi-value">{{fmtNum(now.rainSoFar, 1)}} mm</div>
         <div class="kpi-label">{{t(now.hourly ? 'wx_rain_so_far' : 'precipitation')}}</div>
         <div class="wx-sub" v-if="now.hourly">{{t('wx_rain_to_come', {mm: fmtNum(now.rainToCome, 1)})}}</div>
       </div>
@@ -87,7 +124,7 @@
         <div class="wx-sub" v-if="now.windMax != null">{{t('wx_wind_max', {v: fmtWind(now.windMax)})}}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-value" :style="{color: now.detToday > 0 ? 'var(--accent)' : 'var(--text-muted)'}">{{fmtNum(now.detToday)}}</div>
+        <div class="kpi-value">{{fmtNum(now.detToday)}}</div>
         <div class="kpi-label">{{t('detections')}} {{t('today_label')}}<span class="conf-note">{{confNote}}</span></div>
       </div>
     </div>
@@ -107,7 +144,7 @@
     <!-- 30 days -->
     <div class="card">
       <div class="card-title" :title="t('activity_tooltip')">{{t('weather_activity')}}</div>
-      <div class="chart-wrap chart-wrap-tall" style="position:relative;">
+      <div class="chart-wrap chart-wrap-tall wx-rel">
         <canvas ref="canvasWeather" v-show="!loading && !error"></canvas>
         <div v-show="loading" class="spinner chart-state-overlay"><div></div><div></div><div></div></div>
         <div v-show="error" class="error-msg chart-state-overlay">{{error}}</div>
@@ -115,10 +152,10 @@
     </div>
 
     <!-- Station effect, like with like -->
-    <div class="card" style="margin-top:1rem;" data-testid="wx-effects">
+    <div class="card" data-testid="wx-effects">
       <div class="card-title">{{t('wx_effect_title')}}</div>
-      <div class="wx-hint">{{t('wx_effect_hint', {n: fmtNum(eff ? eff.hours : 0), from: eff && eff.from ? fmtDate(eff.from) : '…'})}}</div>
-      <div v-if="!eff" class="hint-empty" style="padding:1rem;"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
+      <div class="card-hint">{{t('wx_effect_hint', {n: fmtNum(eff ? eff.hours : 0), from: eff && eff.from ? fmtDate(eff.from) : '…'})}}</div>
+      <div v-if="!eff" class="hint-empty"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
       <div v-else class="wx-eff">
         <div v-for="c in shownConditions" :key="c.key" class="wx-eff-row">
           <span class="wx-eff-name"><bird-icon :name="COND[c.key].icon" :size="14"></bird-icon>{{t('wx_cond_'+c.key)}} <small>{{condLabel(c.key)}}</small></span>
@@ -127,13 +164,13 @@
           <span class="wx-eff-pct" :class="effClass(c.station.ratio)" data-testid="wx-effect" :data-cond="c.key" :data-ratio="c.station.ratio">{{effText(c.station.ratio)}}</span>
         </div>
       </div>
-      <div class="wx-hint" style="margin:.8rem 0 0;" v-if="eff">{{t('wx_effect_note')}}</div>
+      <div class="card-hint wx-after" v-if="eff">{{t('wx_effect_note')}}</div>
     </div>
 
     <!-- Species more or less heard than usual -->
-    <div class="card" style="margin-top:1rem;" v-if="eff" data-testid="wx-species">
+    <div class="card" v-if="eff" data-testid="wx-species">
       <div class="card-title">{{t('wx_species_title')}}</div>
-      <div class="wx-hint">{{t('wx_species_hint')}}</div>
+      <div class="card-hint">{{t('wx_species_hint')}}</div>
       <div class="wx-lb-grid">
         <div v-for="c in shownConditions" :key="c.key" class="weather-lb" data-testid="wx-lb" :data-cond="c.key">
           <div class="weather-lb-title">
@@ -144,8 +181,8 @@
             <div class="tile-title" :class="side==='more' ? 'wx-more' : 'wx-less'"><bird-icon :name="side==='more' ? 'arrow-up' : 'arrow-down'" :size="11"></bird-icon>{{t('wx_'+side)}}</div>
             <div v-if="!c[side].length" class="wx-none">{{t('wx_none_'+side)}}</div>
             <ol v-else class="weather-lb-list">
-              <li v-for="sp in c[side].slice(0,5)" :key="sp.sci" style="cursor:pointer;" @click="goSpecies(sp.com)" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">
-                <span class="weather-lb-name">{{spName(sp.com, sp.sci)}}</span>
+              <li v-for="sp in c[side].slice(0,5)" :key="sp.sci" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">
+                <a class="weather-lb-name" :href="speciesHref(sp.com)">{{spName(sp.com, sp.sci)}}</a>
                 <span class="wx-hrs">{{t('wx_heard_short', {h: sp.heard, e: fmtNum(sp.expected, 0)})}}</span>
                 <span class="wx-ratio" :class="side==='more' ? 'wx-more' : 'wx-less'">×{{fmtNum(sp.ratio, 2)}}</span>
               </li>
@@ -156,11 +193,11 @@
     </div>
 
     <!-- Species × temperature -->
-    <div class="card" style="margin-top:1rem;" data-testid="wx-temp">
+    <div class="card" data-testid="wx-temp">
       <div class="card-title">{{t('wx_temp_title')}}</div>
-      <div class="wx-hint">{{t('wx_temp_hint')}}</div>
-      <div v-if="!eff" class="hint-empty" style="padding:2rem;"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
-      <div v-else-if="!eff.temperature.species.length" class="hint-empty" style="padding:2rem;">{{t('no_data')}}</div>
+      <div class="card-hint">{{t('wx_temp_hint')}}</div>
+      <div v-if="!eff" class="hint-empty"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
+      <div v-else-if="!eff.temperature.species.length" class="hint-empty">{{t('no_data')}}</div>
       <div v-else class="weather-heatmap-wrap">
         <table class="weather-heatmap">
           <thead>
@@ -175,7 +212,7 @@
               <td v-for="b in eff.temperature.bins" :key="'s'+b.lo" class="hm-cell" :style="ratioCell(b.station)">{{ratioShort(b.station)}}</td>
             </tr>
             <tr v-for="sp in eff.temperature.species" :key="sp.sci">
-              <td class="hm-sp" style="cursor:pointer;" @click="goSpecies(sp.com)">{{spName(sp.com, sp.sci)}}</td>
+              <td class="hm-sp"><a :href="speciesHref(sp.com)">{{spName(sp.com, sp.sci)}}</a></td>
               <td v-for="(c, i) in sp.cells" :key="i" class="hm-cell" :style="c ? ratioCell(c.ratio) : null"
                   :title="c ? spName(sp.com, sp.sci) + ' · ' + binLabel(eff.temperature.bins[i]) + ' · ' + t('wx_heard_vs', {h: c.heard, e: fmtNum(c.expected, 1)}) : t('wx_too_few')">{{c ? ratioShort(c.ratio) : ''}}</td>
             </tr>
@@ -188,61 +225,60 @@
     </div>
 
     <!-- Search -->
-    <div class="card" style="margin-top:1rem;" data-testid="wx-search">
+    <div class="card" data-testid="wx-search">
       <div class="card-title">
         {{t('weather_search_title')}}
         <span v-if="searchSummary" class="ws-title-tag">· {{searchSummary}}</span>
       </div>
-      <div class="ws-presets">
-        <button v-for="p in presets" :key="p.key" class="ws-preset" :class="{active: activePreset===p.key}" @click="applyPreset(p)">{{t(p.label)}}</button>
-        <button class="ws-preset" @click="resetFilters">{{t('weather_search_reset')}}</button>
+      <div class="chips ws-presets">
+        <button v-for="p in presets" :key="p.key" type="button" class="chip" :aria-pressed="activePreset===p.key" @click="applyPreset(p)">{{t(p.label)}}</button>
+        <button type="button" class="btn btn-quiet btn-sm" @click="resetFilters">{{t('weather_search_reset')}}</button>
       </div>
 
       <div class="ws-filters">
         <div v-for="r in RANGE_ROWS" :key="r.key" class="ws-row" :class="{'ws-row-off': !filters[r.key].on}">
-          <label class="ws-toggle">
+          <label class="ck">
             <input type="checkbox" v-model="filters[r.key].on" @change="onFilterChange">
             <span>{{t(r.label)}}</span>
           </label>
           <div class="ws-inputs">
             <span class="ws-grp">
               <span class="ws-grp-lbl">{{t(r.key==='hour' ? 'wx_from_h' : 'wx_min')}}</span>
-              <input type="number" v-model.number="filters[r.key].min" :step="r.step" :disabled="!filters[r.key].on" @input="onFilterChange">
+              <input class="in" type="number" :aria-label="t(r.label) + ' : ' + t(r.key==='hour' ? 'wx_from_h' : 'wx_min')" v-model.number="filters[r.key].min" :step="r.step" :disabled="!filters[r.key].on" @input="onFilterChange">
               <span class="ws-unit">{{unitOf(r.key)}}</span>
             </span>
             <span class="ws-grp">
               <span class="ws-grp-lbl">{{t(r.key==='hour' ? 'wx_to_h' : 'wx_max')}}</span>
-              <input type="number" v-model.number="filters[r.key].max" :step="r.step" :disabled="!filters[r.key].on" @input="onFilterChange">
+              <input class="in" type="number" :aria-label="t(r.label) + ' : ' + t(r.key==='hour' ? 'wx_to_h' : 'wx_max')" v-model.number="filters[r.key].max" :step="r.step" :disabled="!filters[r.key].on" @input="onFilterChange">
               <span class="ws-unit">{{unitOf(r.key)}}</span>
             </span>
           </div>
         </div>
         <div class="ws-row ws-row-cond" :class="{'ws-row-off': !filters.codes.on}">
-          <label class="ws-toggle">
+          <label class="ck">
             <input type="checkbox" v-model="filters.codes.on" @change="onFilterChange">
             <span>{{t('weather_search_conditions')}}</span>
           </label>
-          <div class="ws-cond-pills">
-            <label v-for="c in conditionOptions" :key="c.key" class="ws-cond-pill" :class="{active: filters.codes.set.has(c.key), disabled: !filters.codes.on}">
-              <input type="checkbox" :checked="filters.codes.set.has(c.key)" :disabled="!filters.codes.on" @change="toggleCondition(c.key, $event.target.checked)">
+          <div class="chips">
+            <button v-for="c in conditionOptions" :key="c.key" type="button" class="chip" :aria-pressed="filters.codes.set.has(c.key)" :disabled="!filters.codes.on" @click="toggleCondition(c.key, !filters.codes.set.has(c.key))">
               <bird-icon :name="c.icon" :size="12"></bird-icon>
               <span>{{t(c.label)}}</span>
-            </label>
+            </button>
           </div>
         </div>
         <div class="ws-row" :class="{'ws-row-off': !filters.date.on}">
-          <label class="ws-toggle">
+          <label class="ck">
             <input type="checkbox" v-model="filters.date.on" @change="onFilterChange">
             <span>{{t('weather_search_dates')}}</span>
           </label>
           <div class="ws-inputs">
             <span class="ws-grp">
               <span class="ws-grp-lbl">{{t('wx_from_d')}}</span>
-              <input type="date" v-model="filters.date.from" :disabled="!filters.date.on" @change="onFilterChange" class="ws-date">
+              <input type="date" :aria-label="t('wx_from_d')" v-model="filters.date.from" :disabled="!filters.date.on" @change="onFilterChange" class="in">
             </span>
             <span class="ws-grp">
               <span class="ws-grp-lbl">{{t('wx_to_d')}}</span>
-              <input type="date" v-model="filters.date.to" :disabled="!filters.date.on" @change="onFilterChange" class="ws-date">
+              <input type="date" :aria-label="t('wx_to_d')" v-model="filters.date.to" :disabled="!filters.date.on" @change="onFilterChange" class="in">
             </span>
           </div>
         </div>
@@ -251,25 +287,25 @@
       <div class="ws-summary">
         <span v-if="search.loading" class="spinner-inline" :aria-label="t('loading')"><i></i><i></i><i></i></span>
         <span v-else data-testid="wx-search-summary">{{t('wx_search_summary', {h: fmtNum(search.hours), d: fmtNum(search.detections), s: search.species})}}</span>
-        <div style="margin-left:auto;display:flex;gap:.4rem;">
+        <div class="ws-acts">
           <span v-if="copied" class="ws-copied">{{t('wx_link_copied')}}</span>
-          <button class="ws-btn" @click="copyShareLink" :title="t('weather_search_share_tip')"><bird-icon name="link" :size="12"></bird-icon> {{t('weather_search_share')}}</button>
-          <button class="ws-btn" @click="exportCsv" :disabled="!search.rows.length"><bird-icon name="download" :size="12"></bird-icon> CSV</button>
+          <button type="button" class="btn btn-sm" @click="copyShareLink" :title="t('weather_search_share_tip')"><bird-icon name="link" :size="12"></bird-icon> {{t('weather_search_share')}}</button>
+          <button type="button" class="btn btn-sm" @click="exportCsv" :disabled="!search.rows.length"><bird-icon name="download" :size="12"></bird-icon> CSV</button>
         </div>
       </div>
 
       <div v-if="search.rows.length" class="ws-results">
         <div class="ws-head"><span></span><span>{{t('species')}}</span><span></span><span>{{t('detections')}}</span><span :title="t('wx_ratio_tip')">{{t('wx_vs_usual')}}</span><span>{{t('wx_conf')}}</span></div>
-        <div v-for="(sp, i) in search.rows" :key="sp.sci_name" class="ws-result-row" style="cursor:pointer;" @click="goSpecies(sp.com_name)">
+        <a v-for="(sp, i) in search.rows" :key="sp.sci_name" class="ws-result-row" :href="speciesHref(sp.com_name)">
           <span class="ws-rank">{{i + 1}}</span>
           <span class="ws-name">{{spName(sp.com_name, sp.sci_name)}}</span>
           <span class="ws-sci">{{sp.sci_name}}</span>
           <span class="ws-count">{{fmtNum(sp.detections)}}</span>
           <span class="ws-ratio" :class="effClass(sp.ratio)" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">{{sp.ratio == null ? '–' : '×' + fmtNum(sp.ratio, 2)}}</span>
           <span class="ws-conf">{{fmtNum(sp.avg_conf, 1)}}&nbsp;%</span>
-        </div>
+        </a>
       </div>
-      <div v-else-if="!search.loading" class="hint-empty" style="padding:1.5rem;">{{t('weather_no_match')}}</div>
+      <div v-else-if="!search.loading" class="hint-empty">{{t('weather_no_match')}}</div>
     </div>
 
   </birdash-shell>
@@ -278,7 +314,7 @@
 <script>
 const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        birdQuery, localDateStr, daysAgo, navigateTo, chartDefaults, fmtDate } = BIRDASH;
+        birdQuery, localDateStr, daysAgo, chartDefaults, fmtDate } = BIRDASH;
 
 const app = createApp({
   setup() {
@@ -330,13 +366,13 @@ const app = createApp({
     function ratioCell(r) {
       if (r == null) return {};
       const x = Math.max(-1, Math.min(1, Math.log2(r)));
-      const a = Math.abs(x) * 0.75;
-      return { background: x < 0 ? `rgba(111,168,220,${a.toFixed(2)})` : `rgba(224,145,90,${a.toFixed(2)})`, color: a > 0.5 ? '#fff' : 'inherit' };
+      const a = Math.abs(x) * 0.38;   // pale enough for the text of every theme
+      return { background: x < 0 ? `rgba(111,168,220,${a.toFixed(2)})` : `rgba(224,145,90,${a.toFixed(2)})` };
     }
     // Only the cells that differ get a number; the colour carries the rest.
     const ratioShort = r => (r == null || Math.abs(r - 1) < 0.15 ? '' : '×' + fmtNum(r, 1));
     const binLabel = b => `${Math.round(fromApi.temp(b.lo))}…${Math.round(fromApi.temp(b.hi))}${BirdFmt.unitLabel('temp')}`;
-    const goSpecies = com => navigateTo('species.html', { species: com });
+    const speciesHref = com => 'species.html?species=' + encodeURIComponent(com);
 
     // ── Today, tomorrow and the 30-day chart ─────────────────
     const forecastNotes = computed(() => {
@@ -587,7 +623,7 @@ const app = createApp({
       confNote: '≥ ' + Math.round(conf * 100) + '\u00a0%',
       lang, t, spName, fmtDate, fmtTemp, fmtWind, fmtNum, unitOf,
       loading, error, now, forecast, forecastNotes, eff, canvasWeather,
-      COND, condLabel, shownConditions, effText, effClass, effBar, ratioCell, ratioShort, binLabel, goSpecies,
+      COND, condLabel, shownConditions, effText, effClass, effBar, ratioCell, ratioShort, binLabel, speciesHref,
       RANGE_ROWS, filters, search, presets, activePreset, copied, conditionOptions, searchSummary,
       onFilterChange, toggleCondition, applyPreset, resetFilters, copyShareLink, exportCsv,
     };

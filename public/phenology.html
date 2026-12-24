@@ -23,20 +23,20 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    .ph-photo-wrap { width: 180px; height: 180px; border-radius: 14px; overflow: hidden; flex-shrink: 0; background: var(--bg-card2); }
+    .ph-photo-wrap { width: 180px; height: 180px; border-radius: var(--radius-lg); overflow: hidden; flex-shrink: 0; background: var(--bg-card2); }
     .ph-photo-wrap .bird-img, .ph-photo-wrap img { width: 100%; height: 100%; object-fit: contain; }
-    .ph-status { margin-top: .45rem; font-size: .88rem; color: var(--text-main); }
+    .ph-status { margin-top: .45rem; font-size: var(--t2); color: var(--text-main); }
     /* Weekly ribbon */
-    .pb-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem 1rem; margin-bottom: 1rem; }
     .pb-scroll { overflow-x: auto; padding-bottom: .3rem; }
     .pb-grid { min-width: 620px; }
     .pb-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 8.4rem; gap: .55rem; align-items: center; padding-top: 11px; }
+    .pb-plain { min-width: 480px; } .pb-plain .pb-row { grid-template-columns: 4.6rem minmax(0, 1fr); } .pb-plain .pb-dates { display: none; }
     .pb-row--head { padding-top: 0; }
     .pb-row--head .pb-lab { padding-top: 0; margin-top: 0; align-self: stretch; }
     .pb-row--typ { margin-bottom: .45rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--border); }
-    .pb-lab { position: sticky; left: 0; z-index: 3; background: var(--bg-card); font-size: .78rem; color: var(--text-main); font-variant-numeric: tabular-nums; padding: 12px .2rem 7px 0; margin: -12px 0 -7px; }
-    .pb-row--typ .pb-lab { color: var(--text-muted); font-size: .74rem; }
-    .pb-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: .68rem; color: var(--text-muted); }
+    .pb-lab { position: sticky; left: 0; z-index: 3; background: var(--bg-card); font-size: var(--t1); color: var(--text-main); font-variant-numeric: tabular-nums; padding: 12px .2rem 7px 0; margin: -12px 0 -7px; }
+    .pb-row--typ .pb-lab { color: var(--text-muted); font-size: var(--t1); }
+    .pb-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: var(--t1); color: var(--text-muted); }
     .pb-months span { white-space: nowrap; overflow: visible; }
     .pb-cells { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
     .pb-c { position: relative; height: 18px; min-width: 9px; border-radius: 2px; border: 0; padding: 0; background: var(--border); cursor: default; font: inherit; }
@@ -46,46 +46,147 @@
     .pb-c.future { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent); }
     .pb-c.now { outline: 1.5px solid var(--accent); outline-offset: 1px; }
     .pb-c.sel { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
-    .pb-perch { position: absolute; left: -1px; right: -1px; bottom: -5px; height: 2px; background: #4a7eb5; border-radius: 1px; pointer-events: none; }
-    .pb-mk { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-size: 9px; line-height: 1; color: var(--text-main); pointer-events: none; }
+    .pb-perch { position: absolute; left: -1px; right: -1px; bottom: -5px; height: 2px; background: #4a7eb5; border-radius: 2px; pointer-events: none; }
+    .pb-mk { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-size: var(--t1); scale: .75; line-height: 1; color: var(--text-main); pointer-events: none; }
     .pb-mk.unsure { color: var(--text-muted); }
-    .pb-dates { font-size: .72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
+    .pb-dates { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
     .pb-dates b { font-weight: 600; color: var(--text-main); }
     .pb-dates .unsure { opacity: .65; }
     .pb-dm { display: inline-block; margin-right: .45rem; white-space: nowrap; }
-    .pb-hint { font-size: .8rem; color: var(--text-muted); margin-top: .55rem; }
-    .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; }
+    .pb-hint { font-size: var(--t1); color: var(--text-muted); margin-top: .55rem; }
+    .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .pb-sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
     .pb-sw.na { box-shadow: inset 0 0 0 1px var(--border); background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 30%, transparent) 3px 4px); }
     .pb-sw.perch { height: 3px; width: 14px; background: #4a7eb5; vertical-align: 2px; }
     .pb-scale { display: inline-flex; gap: 2px; margin-right: .3rem; vertical-align: -1px; }
     /* Week zoom additions */
-    .ph-top-row .ph-top-play { border: 0; background: transparent; color: var(--text-muted); cursor: pointer; padding: 0 .2rem; }
-    .ph-top-row .ph-top-play:hover { color: var(--accent-ink); }
-    .ph-phase-value.small { font-size: .9rem; }
-    .ph-season-list { font-size: .76rem; color: var(--text-muted); margin-top: .3rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
-    .ph-disclaimer .bird-icon { vertical-align: -2px; margin-right: .3rem; }
+    .ph-season-list { font-size: var(--t1); color: var(--text-muted); margin-top: .3rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+      .ph-hero { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .ph-meta { display: flex; gap: 1rem; margin-top: .5rem; font-size: var(--t1); color: var(--text-muted); flex-wrap: wrap; }
+    .ph-meta strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
+
+    /* ── Species picker (custom combobox) ──────────────────────── */
+    .ph-species-picker { position: relative; flex: 1; min-width: 240px; max-width: 360px; }
+    .ph-species-trigger-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ph-species-trigger-placeholder { flex: 1; color: var(--text-muted); }
+    .ph-species-dropdown {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0,0,0,.25);
+      z-index: 50; padding: .4rem;
+      display: flex; flex-direction: column; gap: .35rem;
+      max-height: 400px;
+    }
+    .ph-species-list {
+      flex: 1; overflow-y: auto; max-height: 320px;
+      display: flex; flex-direction: column;
+    }
+    .ph-species-item:hover { background: var(--bg-card2); }
+    .ph-species-item-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%; }
+    .ph-species-item-name { font-weight: 500; }
+    .ph-species-item-sci { font-size: var(--t1); color: var(--text-muted); font-style: italic; }
+    .ph-species-empty { padding: 1rem; text-align: center; color: var(--text-muted); font-size: var(--t1); }
+
+    /* ── Week zoom panel ───────────────────────────────────────── */
+    .ph-zoom-dates {
+      font-size: var(--t1); color: var(--text-muted); margin-top: .15rem;
+    }
+    .ph-zoom-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: .6rem; margin-bottom: 1rem;
+    }
+    .ph-hist {
+      display: flex; align-items: flex-end; gap: 2px;
+      height: 90px; padding: 0 .25rem; margin-bottom: .35rem;
+    }
+    .ph-hist-col {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-end; height: 100%; position: relative;
+    }
+    .ph-hist-bar {
+      width: 100%; min-height: 1px;
+      border-radius: 2px 2px 0 0;
+      transition: opacity .15s;
+    }
+    .ph-hist-bar:hover { opacity: .75; }
+    .ph-hist-bar.empty { background: var(--border); opacity: .35; }
+    .ph-hist-labels {
+      display: flex; gap: 2px; padding: 0 .25rem;
+      font-size: var(--t1); color: var(--text-muted);
+    }
+    .ph-hist-labels > span { flex: 1; width: 0; white-space: nowrap; }
+    .ph-top-list {
+      display: flex; flex-direction: column; gap: .3rem;
+    }
+    .ph-top-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: .35rem .55rem;
+      background: var(--bg-card2); border-radius: var(--radius);
+      font-size: var(--t1);
+    }
+    .ph-top-row > :last-child { display: inline-flex; align-items: center; gap: .6rem; }
+    .ph-top-date { color: var(--text-main); font-variant-numeric: tabular-nums; }
+    .ph-top-conf {
+      font-weight: 700; color: var(--accent-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .ph-zoom-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .ph-zoom-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── Phases panel ──────────────────────────────────────────── */
+    .ph-phases {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: .75rem;
+      margin-bottom: 1rem;
+    }
+    .ph-phase-value {
+      font-size: var(--t3); font-weight: 700; line-height: 1.3;
+    }
+    .ph-phase-sub {
+      font-size: var(--t1); color: var(--text-muted); margin-top: .15rem;
+    }
+
+    .ph-empty {
+      text-align: center; padding: 3rem 1rem;
+      color: var(--text-muted); font-size: var(--t2);
+    }
+    .ph-empty-title { font-size: var(--t4); font-weight: 700; color: var(--text-main); margin-bottom: .5rem; }
+
+
+    .ph-controls { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin-bottom: var(--s4); }
+    .ph-species-trigger { width: 100%; justify-content: flex-start; text-align: left; } .ph-caret { margin-left: auto; color: var(--text-muted); }
+    .ph-species-item { display: block; width: 100%; padding: .4rem .55rem; border: 0; border-radius: var(--radius); background: none; color: var(--text-main); font: 400 var(--t2)/1.35 var(--font-body); text-align: left; cursor: pointer; } .ph-species-item[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 15%, var(--bg-card)); color: var(--accent-ink); }
+    .ph-species-item-count { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .ph-hero .page-section { margin: 0; } .ph-hero small { display: block; font: italic 400 var(--t3)/1.4 var(--font-body); color: var(--text-muted); }
+    .ph-week-zoom { border-color: var(--accent-ink); } .ph-zoom-stats .kpi-card, .ph-phases .kpi-card { padding: var(--s3) var(--s4); } .ph-zoom-stats .kpi-value { font-size: var(--t4); } .ph-phases .kpi-label { display: flex; align-items: center; gap: .35rem; }
+    .note { margin-bottom: var(--s4); }
   </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="phenology" :title="t('phenology_title')">
 
+    <h2 class="page-title">{{t('phenology_title')}}</h2>
     <!-- ── Species picker and view ─────────────────────────────── -->
     <div class="ph-controls">
       <div class="ph-species-picker" v-click-outside="closeSpeciesDropdown">
-        <button class="ph-species-trigger" :class="{open: speciesDropdownOpen}" @click="toggleSpeciesDropdown" data-testid="ph-species">
+        <button type="button" class="btn ph-species-trigger" :aria-expanded="speciesDropdownOpen" @click="toggleSpeciesDropdown" data-testid="ph-species">
           <span v-if="currentSci" class="ph-species-trigger-name">{{spName(currentCom, currentSci)}}</span>
           <span v-else class="ph-species-trigger-placeholder">{{t('pheno_pick_species')}}</span>
-          <bird-icon :name="speciesDropdownOpen ? 'chevron-up' : 'chevron-down'" :size="14" class="ph-species-trigger-caret"></bird-icon>
+          <bird-icon :name="speciesDropdownOpen ? 'chevron-up' : 'chevron-down'" :size="14" class="ph-caret"></bird-icon>
         </button>
         <div v-if="speciesDropdownOpen" class="ph-species-dropdown">
           <input ref="speciesSearchInput" type="text" v-model="speciesFilter"
-                 :placeholder="t('search_species_ph')" class="ph-species-filter"
+                 :placeholder="t('search_species_ph')" class="in" :aria-label="t('search_species_ph')"
                  @click.stop @keydown.esc="closeSpeciesDropdown" @keydown.enter.prevent="pickFirstFiltered">
           <div class="ph-species-list">
-            <button v-for="sp in filteredSpeciesList" :key="sp.Sci_Name" class="ph-species-item"
-                    :class="{active: sp.Sci_Name === currentSci}" @click.stop="pickSpecies(sp)">
+            <button v-for="sp in filteredSpeciesList" :key="sp.Sci_Name" type="button" class="row-btn ph-species-item"
+                    :aria-pressed="sp.Sci_Name === currentSci" @click.stop="pickSpecies(sp)">
               <div class="ph-species-item-row">
                 <span class="ph-species-item-name">{{spName(sp.Com_Name, sp.Sci_Name)}}</span>
                 <span v-if="sp.n != null" class="ph-species-item-count">{{fmtN(sp.n)}}</span>
@@ -96,11 +197,11 @@
           </div>
         </div>
       </div>
-      <div v-if="currentSci" class="ph-mode-group" role="group">
-        <button class="ph-mode-btn" :class="{active: viewMode==='presence'}" @click="viewMode='presence'" data-testid="ph-mode" data-mode="presence">{{t('pheno_view_presence')}}</button>
-        <button class="ph-mode-btn" :class="{active: viewMode==='abundance'}" @click="viewMode='abundance'" data-testid="ph-mode" data-mode="abundance">{{t('pheno_view_abundance')}}</button>
-        <button class="ph-mode-btn" :class="{active: viewMode==='hourly'}" @click="viewMode='hourly'" data-testid="ph-mode" data-mode="hourly">{{t('ph_view_time')}}</button>
-      </div>
+      <span class="seg" v-if="currentSci" role="group">
+        <button type="button" :aria-pressed="viewMode==='presence'" @click="viewMode='presence'" data-testid="ph-mode" data-mode="presence">{{t('pheno_view_presence')}}</button>
+        <button type="button" :aria-pressed="viewMode==='abundance'" @click="viewMode='abundance'" data-testid="ph-mode" data-mode="abundance">{{t('pheno_view_abundance')}}</button>
+        <button type="button" :aria-pressed="viewMode==='hourly'" @click="viewMode='hourly'" data-testid="ph-mode" data-mode="hourly">{{t('ph_view_time')}}</button>
+      </span>
     </div>
 
     <div v-if="!currentSci && listLoaded" class="ph-empty">
@@ -113,8 +214,7 @@
       <div class="ph-hero">
         <div class="ph-photo-wrap"><bird-img :src="photoUrl(currentSci)" :alt="currentCom" blur-fill></bird-img></div>
         <div>
-          <div class="ph-title">{{spName(currentCom, currentSci)}}</div>
-          <div class="ph-sci">{{currentSci}}</div>
+          <h3 class="page-section">{{spName(currentCom, currentSci)}} <small>{{currentSci}}</small></h3>
           <div class="ph-meta">
             <span><strong>{{fmtN(data.total)}}</strong> {{t('detections')}}</span>
             <span><strong>{{data.heardWeeks}}</strong> {{t('ph_weeks_heard')}}</span>
@@ -124,10 +224,10 @@
       </div>
 
       <!-- ── Weekly ribbon ───────────────────────────────────────── -->
-      <div class="pb-card" data-testid="ph-ribbon">
+      <div class="card" data-testid="ph-ribbon">
         <div class="card-title">{{t('pheno_weekly_ribbon')}}</div>
         <div class="pb-scroll" ref="scrollEl">
-          <div class="pb-grid">
+          <div class="pb-grid" :class="{'pb-plain': !data.typicalArrival && !data.typicalDeparture && !rows.some(r => r.marks.length)}">
             <div class="pb-row pb-row--head">
               <span class="pb-lab"></span>
               <div class="pb-months"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div>
@@ -176,21 +276,21 @@
       </div>
 
       <!-- ── Week zoom ───────────────────────────────────────────── -->
-      <div v-if="sel" class="ph-week-zoom" ref="zoomEl" data-testid="ph-week-zoom">
-        <div class="ph-zoom-head">
+      <div v-if="sel" class="card ph-week-zoom" ref="zoomEl" data-testid="ph-week-zoom">
+        <div class="card-head">
           <div>
-            <div class="ph-zoom-title">{{rangeLabel(sel.cell.from, sel.cell.to)}} {{sel.year}}</div>
+            <div class="card-title">{{rangeLabel(sel.cell.from, sel.cell.to)}} {{sel.year}}</div>
             <div class="ph-zoom-dates">{{detectorLabel(sel.cell)}}</div>
           </div>
-          <button class="ph-zoom-close" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('pheno_week_close')}}</button>
+          <button type="button" class="btn btn-sm" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('pheno_week_close')}}</button>
         </div>
         <div class="ph-zoom-stats">
-          <div class="ph-zoom-stat"><div class="ph-zoom-stat-val">{{fmtN(sel.cell.n)}}</div><div class="ph-zoom-stat-lbl">{{t('detections')}}</div></div>
-          <div class="ph-zoom-stat"><div class="ph-zoom-stat-val">{{sel.cell.heard}} / {{sel.cell.rec}}</div><div class="ph-zoom-stat-lbl">{{t('ph_days_heard_recorded')}}</div></div>
-          <div class="ph-zoom-stat" v-if="zoom && zoom.first_time"><div class="ph-zoom-stat-val">{{zoom.first_time.substring(0,5)}} → {{zoom.last_time.substring(0,5)}}</div><div class="ph-zoom-stat-lbl">{{t('pheno_week_first_last')}}</div></div>
-          <div class="ph-zoom-stat" v-if="prevCell"><div class="ph-zoom-stat-val">{{prevCell.state==='ok' ? prevCell.heard + ' / ' + prevCell.rec : '–'}}</div><div class="ph-zoom-stat-lbl">{{t('ph_same_week_year', {y: sel.year - 1})}}</div></div>
+          <div class="kpi-card"><div class="kpi-value">{{fmtN(sel.cell.n)}}</div><div class="kpi-label">{{t('detections')}}</div></div>
+          <div class="kpi-card"><div class="kpi-value">{{sel.cell.heard}} / {{sel.cell.rec}}</div><div class="kpi-label">{{t('ph_days_heard_recorded')}}</div></div>
+          <div class="kpi-card" v-if="zoom && zoom.first_time"><div class="kpi-value">{{zoom.first_time.substring(0,5)}} → {{zoom.last_time.substring(0,5)}}</div><div class="kpi-label">{{t('pheno_week_first_last')}}</div></div>
+          <div class="kpi-card" v-if="prevCell"><div class="kpi-value">{{prevCell.state==='ok' ? prevCell.heard + ' / ' + prevCell.rec : '–'}}</div><div class="kpi-label">{{t('ph_same_week_year', {y: sel.year - 1})}}</div></div>
         </div>
-        <div v-if="!zoom" style="text-align:center;padding:1rem;color:var(--text-muted);font-size:.85rem;">{{t('pheno_week_loading')}}</div>
+        <div v-if="!zoom" class="hint-empty">{{t('pheno_week_loading')}}</div>
         <div v-else class="ph-zoom-grid">
           <div>
             <div class="sub-title">{{t('pheno_week_hourly_dist')}}</div>
@@ -210,7 +310,7 @@
                 <span class="ph-top-date">{{fmtDate(d.Date)}} · {{d.Time.substring(0,5)}}</span>
                 <span>
                   <span class="ph-top-conf">{{fmtDec(d.conf)}}&nbsp;%</span>
-                  <button v-if="d.File_Name" class="ph-top-play" :title="t('rr_listen_spectro')" @click="openSpectro(d)"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+                  <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="openSpectro(d)"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
                 </span>
               </div>
             </div>
@@ -220,44 +320,44 @@
 
       <!-- ── What the weeks say ──────────────────────────────────── -->
       <div class="ph-phases" data-testid="ph-phases">
-        <div class="ph-phase-card" :class="data.status==='seasonal' ? 'warn' : 'info'">
-          <div class="ph-phase-label"><bird-icon :name="data.status==='resident' ? 'home' : data.status==='seasonal' ? 'globe' : 'sparkles'" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_status')}}</div>
-          <div class="ph-phase-value small">{{t('ph_status_'+data.status)}}</div>
+        <div class="kpi-card">
+          <div class="kpi-label"><bird-icon :name="data.status==='resident' ? 'home' : data.status==='seasonal' ? 'globe' : 'sparkles'" :size="14"></bird-icon>{{t('ph_card_status')}}</div>
+          <div class="ph-phase-value">{{t('ph_status_'+data.status)}}</div>
           <div class="ph-phase-sub">{{statusSub}}</div>
         </div>
-        <div v-if="data.status==='seasonal'" class="ph-phase-card info" data-testid="ph-arrivals">
-          <div class="ph-phase-label"><bird-icon name="plane-landing" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_arrival')}}</div>
-          <div class="ph-phase-value small">{{data.typicalArrival ? t('ph_typically', {date: longMd(data.typicalArrival)}) : '–'}}</div>
+        <div v-if="data.status==='seasonal'" class="kpi-card" data-testid="ph-arrivals">
+          <div class="kpi-label"><bird-icon name="plane-landing" :size="14"></bird-icon>{{t('ph_card_arrival')}}</div>
+          <div class="ph-phase-value">{{data.typicalArrival ? t('ph_typically', {date: longMd(data.typicalArrival)}) : '–'}}</div>
           <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.arrival)" :key="'a'+s.label">{{s.label}}{{t('ph_season_sep')}}{{s.arrival.list ? t('sn_at_latest', {date: shortDate(s.arrival.date)}) : shortDate(s.arrival.date) + (s.arrival.unsure ? ' ?' : '')}}</div></div>
         </div>
-        <div v-if="data.status==='seasonal'" class="ph-phase-card info">
-          <div class="ph-phase-label"><bird-icon name="plane-takeoff" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_departure')}}</div>
-          <div class="ph-phase-value small">{{data.typicalDeparture ? t('ph_typically', {date: longMd(data.typicalDeparture)}) : '–'}}</div>
+        <div v-if="data.status==='seasonal'" class="kpi-card">
+          <div class="kpi-label"><bird-icon name="plane-takeoff" :size="14"></bird-icon>{{t('ph_card_departure')}}</div>
+          <div class="ph-phase-value">{{data.typicalDeparture ? t('ph_typically', {date: longMd(data.typicalDeparture)}) : '–'}}</div>
           <div class="ph-season-list"><div v-for="s in data.seasons.filter(s => s.departure)" :key="'d'+s.label">{{s.label}}{{t('ph_season_sep')}}{{s.departure.list ? t('sn_at_earliest', {date: shortDate(s.departure.date)}) : shortDate(s.departure.date) + (s.departure.unsure ? ' ?' : '')}}</div></div>
         </div>
-        <div v-if="data.peak" class="ph-phase-card">
-          <div class="ph-phase-label"><bird-icon name="trending-up" :size="14" class="ph-phase-icon"></bird-icon>{{t('pheno_phase_peak')}}</div>
-          <div class="ph-phase-value small">{{rangeLabel(weekGeneric(data.peak.from).from, weekGeneric(data.peak.to).to)}}</div>
+        <div v-if="data.peak" class="kpi-card">
+          <div class="kpi-label"><bird-icon name="trending-up" :size="14"></bird-icon>{{t('pheno_phase_peak')}}</div>
+          <div class="ph-phase-value">{{rangeLabel(weekGeneric(data.peak.from).from, weekGeneric(data.peak.to).to)}}</div>
           <div class="ph-phase-sub">{{t('ph_peak_sub')}}</div>
         </div>
-        <div v-if="slotMain" class="ph-phase-card">
-          <div class="ph-phase-label"><bird-icon name="clock" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_time')}}</div>
-          <div class="ph-phase-value small">{{t('pheno_legend_'+SLOTS[slotMain.i])}} · {{slotMain.pct}}&nbsp;%</div>
+        <div v-if="slotMain" class="kpi-card">
+          <div class="kpi-label"><bird-icon name="clock" :size="14"></bird-icon>{{t('ph_card_time')}}</div>
+          <div class="ph-phase-value">{{t('pheno_legend_'+SLOTS[slotMain.i])}} · {{slotMain.pct}}&nbsp;%</div>
           <div class="ph-phase-sub">{{SLOTS.map((s,i) => t('pheno_legend_'+s) + ' ' + slotPct(i) + '\u00a0%').join(' · ')}}</div>
         </div>
-        <div class="ph-phase-card info">
-          <div class="ph-phase-label"><bird-icon name="calendar" :size="14" class="ph-phase-icon"></bird-icon>{{t('ph_card_detections')}}</div>
-          <div class="ph-phase-value small">{{data.firstDet ? fmtDate(data.firstDet) + ' → ' + fmtDate(data.lastDet) : '–'}}</div>
+        <div class="kpi-card">
+          <div class="kpi-label"><bird-icon name="calendar" :size="14"></bird-icon>{{t('ph_card_detections')}}</div>
+          <div class="ph-phase-value">{{data.firstDet ? fmtDate(data.firstDet) + ' → ' + fmtDate(data.lastDet) : '–'}}</div>
           <div class="ph-phase-sub">{{t('ph_detections_sub')}}</div>
         </div>
       </div>
 
-      <div v-if="data && data.lists && data.lists.length && data.seasons.some(s => (s.arrival && s.arrival.list) || (s.departure && s.departure.list))" class="ph-disclaimer" data-testid="ph-list-note">{{t('sn_list_note', {date: shortDate(data.lists[data.lists.length - 1]) + ' ' + data.lists[data.lists.length - 1].slice(0, 4)})}}</div>
-      <div class="ph-disclaimer"><bird-icon name="info" :size="13"></bird-icon>{{t('ph_disclaimer')}}</div>
+      <div v-if="data && data.lists && data.lists.length && data.seasons.some(s => (s.arrival && s.arrival.list) || (s.departure && s.departure.list))" class="note" data-testid="ph-list-note">{{t('sn_list_note', {date: shortDate(data.lists[data.lists.length - 1]) + ' ' + data.lists[data.lists.length - 1].slice(0, 4)})}}</div>
+      <div class="note"><bird-icon name="info" :size="16"></bird-icon><span>{{t('ph_disclaimer')}}</span></div>
     </template>
 
     <div v-else-if="failed" class="ph-empty">{{t('ph_failed')}}</div>
-    <div v-else style="text-align:center;padding:2rem;color:var(--text-muted);">{{t('loading')}}…</div>
+    <div v-else class="hint-empty">{{t('loading')}}…</div>
 
   </birdash-shell>
 </div>

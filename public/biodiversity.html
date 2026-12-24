@@ -24,54 +24,45 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    .bi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .bi-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; } .bi-warn { color: var(--warning-ink); }
-    .bi-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); } .bi-gap { flex: 1; }
-    .bi-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
-    .bi-chip:hover { border-color: var(--accent); color: var(--accent-ink); } .bi-chip.on { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-    .bi-btn { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .8rem; padding: .36rem .75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; } .bi-btn:hover { color: var(--accent-ink); border-color: var(--accent); }
-    .bi-big { font-size: 1.15rem; font-weight: 600; line-height: 1.4; } .bi-sub { font-size: .84rem; color: var(--text-muted); line-height: 1.55; margin-top: .3rem; } .bi-sub b { color: var(--text-main); } .bi-sub.bi-warn { color: var(--warning-ink); }
+    .bi-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t2); color: var(--text-muted); } .bi-gap { flex: 1; } .bi-warn { color: var(--warning-ink); }
+    .bi-big { font-size: var(--t4); font-weight: 600; line-height: 1.4; } .bi-sub { font-size: var(--t2); color: var(--text-muted); line-height: 1.55; margin-top: .3rem; } .bi-sub b { color: var(--text-main); } .bi-sub.bi-warn { color: var(--warning-ink); }
     /* Classes of species */
     .regular { --c: #2f9e6e; } .frequent { --c: #5b8fd9; } .occasional { --c: #c98a1b; } .brief { --c: #8a94a0; }
     .confirmed { --c: #2f9e6e; } .few { --c: #8a94a0; } .unheard { --c: #5b8fd9; } .doubted { --c: #c98a1b; }
-    .bi-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: .8rem; }
-    .bi-tile { display: flex; flex-direction: column; font: inherit; text-align: left; border: 1px solid var(--border); border-left: 4px solid var(--c); border-radius: 8px; padding: .55rem .75rem; background: transparent; color: var(--text-muted); font-size: .76rem; line-height: 1.4; cursor: pointer; }
-    .bi-tile:hover, .bi-tile.on { border-color: var(--c); } .bi-tile.on { background: color-mix(in srgb, var(--c) 12%, transparent); } .bi-tile b { font-size: 1.5rem; color: var(--text-main); font-variant-numeric: tabular-nums; } .bi-tile span { color: var(--text-main); font-size: .84rem; }
-    .bi-names { display: flex; flex-wrap: wrap; gap: .3rem .35rem; }
-    .bi-name { font-size: .78rem; line-height: 1.3; padding: .18rem .5rem; border: 1px solid var(--border); border-radius: 5px; color: var(--text-main); text-decoration: none; } .bi-name:hover { color: var(--accent-ink); border-color: var(--accent); } .bi-name small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .bi-more { font: inherit; font-size: .78rem; border: 0; background: transparent; color: var(--accent-ink); cursor: pointer; padding: .18rem .3rem; }
+    .bi-tools { margin-bottom: var(--s4); } .card .bi-row, .card > .chips { margin-bottom: var(--s2); } .bi-all { margin-top: var(--s3); } .card .note { margin-top: var(--s3); }
+    .bi-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); } .bi-tiles .kpi-card { padding: var(--s3); } .bi-tiles .kpi-label { color: var(--text-main); } .bi-tiles small { display: block; font-size: var(--t1); color: var(--text-muted); } .bi-tiles .is-active small { color: inherit; }
+    .bi-t-l .bi-names, .bi-f .bi-names { margin: 0; } .bi-names small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .bi-names { margin-top: var(--s3); display: flex; flex-wrap: wrap; gap: .3rem .35rem; }
     .bi-chart { position: relative; height: 260px; }
-    .bi-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; align-items: center; } .bi-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+    .bi-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; align-items: center; } .bi-legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
     .bi-off, .bi-cell.bi-off { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
-    .bi-notes { font-size: .78rem; color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
+    .bi-notes { font-size: var(--t1); color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
     /* Calendar: one line per species, one cell per month */
-    .bi-cal { display: grid; grid-template-columns: minmax(9rem, 14rem) repeat(12, minmax(0, 1fr)) 3.6rem; gap: 2px; align-items: center; font-size: .78rem; font-variant-numeric: tabular-nums; }
-    .bi-cal--h { color: var(--text-muted); font-size: .72rem; text-align: center; padding-bottom: .25rem; } .bi-cal--h > :first-child { text-align: left; }
+    .bi-cal { display: grid; grid-template-columns: minmax(9rem, 14rem) repeat(12, minmax(0, 1fr)) 3.6rem; gap: 2px; align-items: center; font-size: var(--t2); font-variant-numeric: tabular-nums; }
+    .bi-cal--h { color: var(--text-muted); font-size: var(--t1); text-align: center; padding-bottom: .25rem; } .bi-cal--h > :first-child { text-align: left; }
     .bi-cal + .bi-cal { margin-top: 2px; } .bi-cal > a { color: var(--text-main); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bi-cal > a:hover { color: var(--accent-ink); }
     .bi-cell { height: 20px; border-radius: 2px; background: var(--bg-deep); } .bi-cal > :last-child { text-align: right; color: var(--text-muted); }
     .bi-scale { display: inline-flex; gap: 2px; margin: 0 .3rem; } .bi-legend .bi-scale i { margin: 0; }
     /* Listens */
     .bi-bar { display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: var(--bg-deep); margin-bottom: .6rem; } .bi-bar i { display: block; background: var(--c); } .bi-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: .35rem; }
     .bi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: .5rem; }
-    .bi-k { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .6rem; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; }
-    .bi-ph { width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-card2); } .bi-ph .img-wrap { width: 100%; height: 100%; } .bi-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .bi-k { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .6rem; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); padding: .4rem .5rem; font-size: var(--t2); }
+    .bi-ph { width: 44px; height: 44px; border-radius: var(--radius); overflow: hidden; background: var(--bg-card2); } .bi-ph .img-wrap { width: 100%; height: 100%; } .bi-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
     .bi-k a { color: inherit; text-decoration: none; font-weight: 600; } .bi-k a:hover { color: var(--accent-ink); } .bi-k small { display: block; color: var(--text-muted); line-height: 1.4; } .bi-act { display: flex; gap: .25rem; }
-    .bi-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
-    .bi-ib:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); } .bi-ib.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); } .bi-ib:disabled { opacity: .4; cursor: default; }
     /* Turnover */
-    .bi-t { border-top: 1px solid var(--border); padding: .6rem 0; font-size: .82rem; } .bi-t:first-of-type { border-top: 0; padding-top: 0; }
-    .bi-t-h { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; margin-bottom: .35rem; } .bi-t-h b { font-size: .9rem; } .bi-t-h span { color: var(--text-muted); font-size: .78rem; } .bi-t-h .bi-warn { color: var(--warning-ink); }
-    .bi-t-l { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .3rem .6rem; align-items: start; margin-top: .25rem; } .bi-t-l > span { color: var(--text-muted); font-size: .78rem; line-height: 1.8; }
+    .bi-t { border-top: 1px solid var(--border); padding: .6rem 0; font-size: var(--t2); } .bi-t:first-of-type { border-top: 0; padding-top: 0; }
+    .bi-t-h { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline; margin-bottom: .35rem; } .bi-t-h b { font-size: var(--t2); } .bi-t-h span { color: var(--text-muted); font-size: var(--t1); } .bi-t-h .bi-warn { color: var(--warning-ink); }
+    .bi-t-l { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .3rem .6rem; align-items: start; margin-top: .25rem; } .bi-t-l > span { color: var(--text-muted); font-size: var(--t1); line-height: 1.8; }
     /* Tree */
-    .bi-o { border-top: 1px solid var(--border); } .bi-o:first-of-type { border-top: 0; } .bi-o > summary { display: grid; grid-template-columns: 1rem minmax(0, 17rem) minmax(0, 1fr) 6.5rem; gap: .7rem; align-items: center; padding: .45rem 0; cursor: pointer; font-size: .84rem; list-style: none; } .bi-o > summary::-webkit-details-marker { display: none; }
-    .bi-o > summary svg { transition: transform .15s; } .bi-o[open] > summary > :first-child { transform: rotate(90deg); } .bi-o summary small { color: var(--text-muted); font-style: italic; margin-left: .3rem; } .bi-o summary > :last-child { text-align: right; color: var(--text-muted); font-size: .78rem; }
+    .bi-o { border-top: 1px solid var(--border); } .bi-o:first-of-type { border-top: 0; } .bi-o > summary { display: grid; grid-template-columns: 1rem minmax(0, 17rem) minmax(0, 1fr) 6.5rem; gap: .7rem; align-items: center; padding: .45rem 0; cursor: pointer; font-size: var(--t2); list-style: none; } .bi-o > summary::-webkit-details-marker { display: none; }
+    .bi-o > summary svg { transition: transform .15s; } .bi-o[open] > summary > :first-child { transform: rotate(90deg); } .bi-o summary small { color: var(--text-muted); font-style: italic; margin-left: .3rem; } .bi-o summary > :last-child { text-align: right; color: var(--text-muted); font-size: var(--t1); }
     .bi-track { height: 8px; border-radius: 3px; background: var(--bg-deep); overflow: hidden; } .bi-track i { display: block; height: 100%; background: var(--accent); }
-    .bi-f { padding: .1rem 0 .6rem 1.7rem; } .bi-f > div { font-size: .78rem; color: var(--text-muted); margin-bottom: .3rem; } .bi-f > div a { color: var(--text-main); }
+    .bi-f { padding: .1rem 0 .6rem 1.7rem; } .bi-f > div { font-size: var(--t1); color: var(--text-muted); margin-bottom: .3rem; } .bi-f > div a { color: var(--text-main); }
     .bi-fold > summary { cursor: pointer; } .bi-fold:not([open]) > summary { margin: 0; }
-    .bi-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .bi-method summary { cursor: pointer; font-weight: 600; } .bi-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .bi-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; } .bi-method summary { cursor: pointer; font-weight: 600; } .bi-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
       .bi-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .bi-cal { grid-template-columns: repeat(12, minmax(0, 1fr)) 2.8rem; } .bi-cal > :first-child { grid-column: 1 / -1; padding-top: .25rem; } .bi-cal--h > :first-child { display: none; } .bi-cal--h { font-size: .62rem; }
+      .bi-cal { grid-template-columns: repeat(12, minmax(0, 1fr)) 2.8rem; } .bi-cal > :first-child { grid-column: 1 / -1; padding-top: .25rem; } .bi-cal--h > :first-child { display: none; } .bi-cal--h { font-size: var(--t1); }
       .bi-cards { grid-template-columns: minmax(0, 1fr); } .bi-t-l { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
       .bi-o > summary { grid-template-columns: 1rem minmax(0, 1fr) 6rem; } .bi-o summary .bi-track { display: none; } .bi-o summary small { display: block; margin: 0; } .bi-f { padding-left: .4rem; }
     }
@@ -82,42 +73,43 @@
   <birdash-shell page="stats" :title="t('nav_biodiversity')">
     <div class="gallery-tabs">
       <a href="stats.html" class="gallery-tab"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
-      <a href="biodiversity.html" class="gallery-tab active"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
+      <a href="biodiversity.html" class="gallery-tab active" aria-current="page"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
       <a href="comparison.html" class="gallery-tab"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
     </div>
 
-    <div class="bi-card bi-row" data-testid="bio-choice">
-      <span>{{t('cmp_period')}}</span>
-      <button v-for="p in PERIODS" :key="p" type="button" class="bi-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="bio-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
+    <h2 class="page-title">{{t('nav_biodiversity')}}</h2>
+    <div class="bi-row bi-tools" data-testid="bio-choice">
+      <span class="seg" role="group" :aria-label="t('cmp_period')">
+      <button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="bio-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
       <span class="bi-gap"></span>
-      <button v-if="data && data.species.length" type="button" class="bi-btn" @click="exportCsv" data-testid="bio-csv"><bird-icon name="download" :size="14"></bird-icon>CSV</button>
+      <button v-if="data && data.species.length" type="button" class="btn btn-sm" @click="exportCsv" data-testid="bio-csv"><bird-icon name="download" :size="14"></bird-icon>CSV</button>
     </div>
 
-    <div v-if="failed" class="bi-card" data-testid="bio-failed">{{t('ql_failed')}}</div>
+    <div v-if="failed" class="card" data-testid="bio-failed">{{t('ql_failed')}}</div>
     <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
-    <div v-else-if="!data.species.length" class="bi-card bi-hint">{{t('no_data')}}</div>
+    <div v-else-if="!data.species.length" class="card hint-empty">{{t('no_data')}}</div>
 
     <div v-else :style="busy ? 'opacity:.5' : ''">
       <!-- Headline -->
-      <div class="bi-card" data-testid="bio-headline">
+      <div class="card" data-testid="bio-headline">
         <div class="bi-big">{{t(one(data.days) ? 'bd_head_one' : 'bd_head', {n: fmtN(data.species.length), d: fmtN(data.days)})}}</div>
         <div v-if="data.diversity.effective" class="bi-sub" data-testid="bio-effective"><i18n-parts :text="t('bd_eff')" :v="fmtN(Math.round(data.diversity.effective))"></i18n-parts></div>
-        <div v-if="mixed" class="bi-sub bi-warn" data-testid="bio-mixed">{{t('bd_mixed')}}</div>
+        <div v-if="mixed" class="note note-warn" data-testid="bio-mixed">{{t('bd_mixed')}}</div>
         <div v-if="sorted" class="bi-tiles">
-          <button v-for="k in KINDS" :key="k" type="button" class="bi-tile" :class="[k, {on: kind===k}]" @click="kind = kind === k ? '' : k; allNames = false" :aria-expanded="kind === k" data-testid="bio-kind" :data-kind="k"><b>{{fmtN(of(k).length)}}</b><span>{{t('bd_k_' + k)}}</span>{{t('bd_k_' + k + '_sub')}}</button>
+          <button v-for="k in KINDS" :key="k" type="button" class="kpi-card kpi-card--filter" :class="{'is-active': kind===k}" :aria-pressed="kind === k" @click="kind = kind === k ? '' : k; allNames = false" :aria-expanded="kind === k" data-testid="bio-kind" :data-kind="k"><div class="kpi-value">{{fmtN(of(k).length)}}</div><div class="kpi-label">{{t('bd_k_' + k)}}<small>{{t('bd_k_' + k + '_sub')}}</small></div></button>
         </div>
         <div v-else class="bi-sub">{{t('bd_short', {n: data.enough})}}</div>
-        <div v-if="sorted && kind" class="bi-names" style="margin-top:.8rem;" data-testid="bio-names">
-          <a v-for="s in (allNames ? of(kind) : of(kind).slice(0, NAMES))" :key="s.sci" class="bi-name" :href="href(s)">{{spName(s.com, s.sci)}} <small>{{kind === 'brief' ? t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: s.days}) : fmtP(s.share * 100)}}</small></a>
-          <button v-if="!allNames && of(kind).length > NAMES" type="button" class="bi-more" @click="allNames = true">{{t('bd_more', {n: fmtN(of(kind).length - NAMES)})}}</button>
+        <div v-if="sorted && kind" class="bi-names" data-testid="bio-names">
+          <a v-for="s in (allNames ? of(kind) : of(kind).slice(0, NAMES))" :key="s.sci" class="btn btn-sm" :href="href(s)">{{spName(s.com, s.sci)}} <small>{{kind === 'brief' ? t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: s.days}) : fmtP(s.share * 100)}}</small></a>
+          <button v-if="!allNames && of(kind).length > NAMES" type="button" class="btn btn-quiet btn-sm" @click="allNames = true">{{t('bd_more', {n: fmtN(of(kind).length - NAMES)})}}</button>
         </div>
       </div>
 
       <!-- Month by month -->
-      <div v-if="measured.length > 2" class="bi-card" data-testid="bio-months">
+      <div v-if="measured.length > 2" class="card" data-testid="bio-months">
         <div class="card-title">{{t('bd_months')}}</div>
-        <div class="bi-row" style="margin-bottom:.5rem;"><button v-for="m in ['effective', 'perDay']" :key="m" type="button" class="bi-chip" :class="{on: metric===m}" @click="metric = m" data-testid="bio-metric" :data-metric="m">{{t('bd_m_' + m)}}</button></div>
-        <div class="bi-hint">{{t('bd_m_' + metric + '_hint')}}</div>
+        <div class="bi-row"><span class="seg" role="group"><button v-for="m in ['effective', 'perDay']" :key="m" type="button" :aria-pressed="metric===m" @click="metric = m" data-testid="bio-metric" :data-metric="m">{{t('bd_m_' + m)}}</button></span></div>
+        <div class="card-hint">{{t('bd_m_' + metric + '_hint')}}</div>
         <div class="bi-chart"><canvas ref="canvas" role="img" :aria-label="t('bd_months')"></canvas></div>
         <div class="bi-legend"><span v-if="bands.some(b => b.kind === 'perch')"><i style="background:rgba(74,126,181,.35)"></i>{{t('st_band_perch')}}</span><span v-if="bands.some(b => b.kind === 'off')"><i style="background:rgba(150,150,150,.4)"></i>{{t('bd_band_off')}}</span><span v-if="metric === 'effective' && data.months.some(m => m.birdnetLow)">{{t('bd_low')}}</span></div>
         <div class="bi-notes"><div v-for="c in data.changes" :key="c.date">{{t('st_note_change', {date: fmtDate(c.date), from: kindName(c.from), to: kindName(c.to)})}}</div>
@@ -125,67 +117,67 @@
       </div>
 
       <!-- Calendar -->
-      <div v-if="sorted" class="bi-card" data-testid="bio-calendar">
+      <div v-if="sorted" class="card" data-testid="bio-calendar">
         <div class="card-title">{{t('bd_cal')}}</div>
-        <div class="bi-row" style="margin-bottom:.5rem;"><span>{{t('bd_sort')}}</span><button v-for="k in SORTS" :key="k" type="button" class="bi-chip" :class="{on: sort===k}" @click="sort = k; allCal = false" data-testid="bio-sort" :data-sort="k">{{t('bd_sort_' + k)}}</button></div>
-        <div class="bi-hint">{{t('bd_cal_hint')}}</div>
+        <div class="bi-row"><span>{{t('bd_sort')}}</span><span class="seg" role="group" :aria-label="t('bd_sort')"><button v-for="k in SORTS" :key="k" type="button" :aria-pressed="sort===k" @click="sort = k; allCal = false" data-testid="bio-sort" :data-sort="k">{{t('bd_sort_' + k)}}</button></span></div>
+        <div class="card-hint">{{t('bd_cal_hint')}}</div>
         <div class="bi-cal bi-cal--h"><span></span><span v-for="(m, i) in monthNames" :key="i" :title="recTip(i)">{{m}}</span><span>{{t('bd_col_days')}}</span></div>
         <div v-for="s in calendar" :key="s.sci" class="bi-cal" data-testid="bio-cal-row" :data-sci="s.sci"><a :href="href(s)" :title="s.sci">{{spName(s.com, s.sci)}}</a><span v-for="(n, i) in s.md" :key="i" class="bi-cell" :class="{'bi-off': data.recorded[i] < data.enough}" :style="cell(s, i)" :title="cellTip(s, i)"></span><span>{{fmtP(s.share * 100)}}</span></div>
-        <button v-if="!allCal && data.species.length > ROWS" type="button" class="bi-btn" style="margin-top:.7rem;" @click="allCal = true" data-testid="bio-cal-more">{{t('ql_sp_more', {n: fmtN(data.species.length)})}}</button>
+        <button v-if="!allCal && data.species.length > ROWS" type="button" class="btn btn-sm bi-all" @click="allCal = true" data-testid="bio-cal-more">{{t('ql_sp_more', {n: fmtN(data.species.length)})}}</button>
         <div class="bi-legend"><span>{{t('bd_leg_never')}} <span class="bi-scale"><i v-for="v in [0, .25, .5, .75, 1]" :key="v" :style="{background: shade(v)}"></i></span> {{t('bd_leg_best')}}</span><span v-if="data.recorded.some(n => n < data.enough)"><i class="bi-off"></i>{{t('bd_leg_off')}}</span></div>
       </div>
 
       <!-- How sure the list is -->
-      <div class="bi-card" data-testid="bio-trust">
+      <div class="card" data-testid="bio-trust">
         <div class="card-title">{{t('bd_trust')}}</div>
-        <div class="bi-hint">{{t('bd_trust_hint')}}</div>
+        <div class="card-hint">{{t('bd_trust_hint')}}</div>
         <div class="bi-bar"><i v-for="k in TRUST" :key="k" :class="k" :style="{width: by(k).length / data.species.length * 100 + '%'}"></i></div>
-        <div class="bi-row" style="margin-bottom:.6rem;"><button v-for="k in TRUST" :key="k" type="button" class="bi-chip" :class="[k, {on: trust===k}]" @click="trust = k; allCards = false" data-testid="bio-trust-kind" :data-trust="k"><i class="bi-dot"></i>{{t('bd_t_' + k)}} ({{fmtN(by(k).length)}})</button></div>
-        <div class="bi-cards">
+        <div class="chips"><button v-for="k in TRUST" :key="k" type="button" class="chip" :class="k" :aria-pressed="trust===k" @click="trust = k; allCards = false" data-testid="bio-trust-kind" :data-trust="k"><i class="bi-dot"></i>{{t('bd_t_' + k)}} <small>{{fmtN(by(k).length)}}</small></button></div>
+        <div class="cards">
           <div v-for="s in cards" :key="s.sci" class="bi-k" data-testid="bio-card" :data-sci="s.sci">
             <div class="bi-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
             <div><a :href="href(s)">{{spName(s.com, s.sci)}}</a><small>{{t(one(s.days) ? 'bd_heard_one' : 'bd_heard', {n: fmtN(s.days)})}}<template v-if="s.checks.confirmed || s.checks.rejected"><br>{{t('ql_sp_checks', {c: fmtN(s.checks.confirmed), r: fmtN(s.checks.rejected)})}}</template><template v-if="s.none"><br>{{t('gp_no_clip')}}</template></small></div>
             <div class="bi-act">
-              <button v-if="!s.none" type="button" class="bi-ib" :disabled="s.busy" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="bio-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+              <button v-if="!s.none" type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="bio-listen"><bird-icon name="play" :size="13"></bird-icon></button>
               <template v-if="s.clip && !s.clip.status">
-                <button type="button" class="bi-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="bio-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
-                <button type="button" class="bi-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="bio-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+                <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="bio-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+                <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="bio-reject"><bird-icon name="x" :size="13"></bird-icon></button>
               </template>
-              <button v-if="s.done" type="button" class="bi-ib" :disabled="s.busy" :title="t('ll_undo') + ' (' + t('validation_' + s.done.status) + ')'" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="bio-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+              <button v-if="s.done" type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('ll_undo') + ' (' + t('validation_' + s.done.status) + ')'" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="bio-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
             </div>
           </div>
         </div>
-        <button v-if="!allCards && by(trust).length > CARDS" type="button" class="bi-btn" style="margin-top:.7rem;" @click="allCards = true" data-testid="bio-cards-more">{{t('ql_sp_more', {n: fmtN(by(trust).length)})}}</button>
-        <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+        <button v-if="!allCards && by(trust).length > CARDS" type="button" class="btn btn-sm bi-all" @click="allCards = true" data-testid="bio-cards-more">{{t('ql_sp_more', {n: fmtN(by(trust).length)})}}</button>
+        <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
       </div>
 
       <!-- Turnover -->
-      <div v-if="data.turnover.length" class="bi-card" data-testid="bio-turnover">
+      <div v-if="data.turnover.length" class="card" data-testid="bio-turnover">
         <div class="card-title">{{t('bd_turn')}}</div>
-        <div class="bi-hint">{{t('bd_turn_hint')}}</div>
+        <div class="card-hint">{{t('bd_turn_hint')}}</div>
         <div v-for="x in (allTurn ? data.turnover : data.turnover.slice(0, TURNS))" :key="x.m" class="bi-t" data-testid="bio-turn" :data-month="x.m">
           <div class="bi-t-h"><b>{{t('bd_turn_from', {a: monthYear(x.prev), b: monthYear(x.m)})}}</b><span v-if="x.same">{{t('bd_turn_same', {n: fmtN(x.both), p: fmtP(x.similar)})}}</span><span v-if="x.same && x.settings" class="bi-warn" data-testid="bio-turn-settings">{{t('bd_turn_settings', {date: fmtDate(x.settings)})}}</span><span v-if="!x.same" class="bi-warn">{{t('bd_turn_det')}}</span></div>
           <template v-if="x.same">
-            <div v-for="g in ['gained', 'lost']" :key="g" class="bi-t-l"><span>{{t(one(x[g].length) ? 'bd_' + g + '_one' : 'bd_' + g, {n: fmtN(x[g].length)})}}</span><div class="bi-names"><a v-for="s in x[g].slice(0, open === x.m + g ? 999 : TURN_NAMES)" :key="s.sci" class="bi-name" :href="href(s)">{{spName(s.com, s.sci)}} <small>{{t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: s.days})}}</small></a><button v-if="open !== x.m + g && x[g].length > TURN_NAMES" type="button" class="bi-more" @click="open = x.m + g">{{t('bd_more', {n: fmtN(x[g].length - TURN_NAMES)})}}</button></div></div>
+            <div v-for="g in ['gained', 'lost']" :key="g" class="bi-t-l"><span>{{t(one(x[g].length) ? 'bd_' + g + '_one' : 'bd_' + g, {n: fmtN(x[g].length)})}}</span><div class="bi-names"><a v-for="s in x[g].slice(0, open === x.m + g ? 999 : TURN_NAMES)" :key="s.sci" class="btn btn-sm" :href="href(s)">{{spName(s.com, s.sci)}} <small>{{t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: s.days})}}</small></a><button v-if="open !== x.m + g && x[g].length > TURN_NAMES" type="button" class="btn btn-quiet btn-sm" @click="open = x.m + g">{{t('bd_more', {n: fmtN(x[g].length - TURN_NAMES)})}}</button></div></div>
           </template>
         </div>
-        <button v-if="!allTurn && data.turnover.length > TURNS" type="button" class="bi-btn" @click="allTurn = true" data-testid="bio-turn-more">{{t('bd_turn_more', {n: fmtN(data.turnover.length)})}}</button>
+        <button v-if="!allTurn && data.turnover.length > TURNS" type="button" class="btn btn-sm" @click="allTurn = true" data-testid="bio-turn-more">{{t('bd_turn_more', {n: fmtN(data.turnover.length)})}}</button>
       </div>
 
       <!-- Orders, families, species -->
-      <details class="bi-card bi-fold" :open="!PHONE" data-testid="bio-tree">
+      <details class="card bi-fold" :open="!PHONE" data-testid="bio-tree">
         <summary class="card-title">{{t('bd_tree')}}</summary>
-        <div class="bi-hint">{{t('bd_tree_hint', {o: fmtN(data.tree.length), f: fmtN(families)})}}</div>
+        <div class="card-hint">{{t('bd_tree_hint', {o: fmtN(data.tree.length), f: fmtN(families)})}}</div>
         <details v-for="o in data.tree" :key="o.key" class="bi-o" data-testid="bio-order" :data-order="o.key">
           <summary><bird-icon name="chevron-right" :size="14"></bird-icon><span>{{orderName(o.key)}}<small v-if="o.key && orderName(o.key) !== o.key">{{o.key}}</small></span><span class="bi-track"><i :style="{width: o.species / data.species.length * 100 + '%'}"></i></span><span>{{t(one(o.species) ? 'gp_heard_all_one' : 'bd_n_species', {n: fmtN(o.species)})}}</span></summary>
           <div v-for="f in o.families" :key="f.key" class="bi-f">
             <div><a v-if="f.key" :href="'analyses.html?by=family&key=' + encodeURIComponent(f.key)">{{f.name}}</a> <template v-if="f.key && f.name !== f.key">({{f.key}})</template></div>
-            <div class="bi-names"><a v-for="s in f.species" :key="s" class="bi-name" :href="href(at(s))">{{spName(at(s).com, s)}} <small>{{fmtP(at(s).share * 100)}}</small></a></div>
+            <div class="bi-names"><a v-for="s in f.species" :key="s" class="btn btn-sm" :href="href(at(s))">{{spName(at(s).com, s)}} <small>{{fmtP(at(s).share * 100)}}</small></a></div>
           </div>
         </details>
       </details>
 
-      <details class="bi-card bi-method">
+      <details class="card bi-method">
         <summary>{{t('cmp_methodology')}}</summary>
         <ul><li>{{t('bd_me_hours')}}</li><li>{{t('bd_me_hill', {h: dec(data.diversity.shannon), j: dec(data.diversity.evenness), d: dec(data.diversity.simpson)})}}</li><li>{{t('bd_me_classes')}}</li><li v-if="detectors.both">{{t('bd_me_perch')}}</li><li>{{t('bd_me_limits')}}</li></ul>
       </details>

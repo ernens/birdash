@@ -26,55 +26,43 @@
   <script src="js/bird-setup-wizard.js"></script>
   <style>
     .st-busy { opacity: .6; transition: opacity .2s; }
-    .st-note { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .8rem; margin-bottom: .9rem; border-radius: var(--radius);
-               border: 1px solid color-mix(in srgb, #4a7eb5 45%, var(--border)); background: color-mix(in srgb, #4a7eb5 9%, var(--bg-card));
-               font-size: .84rem; line-height: 1.45; color: var(--text-main); }
-    .st-note .bird-icon { flex-shrink: 0; margin-top: .12rem; color: #4a7eb5; }
-    .st-note--warn { border-color: color-mix(in srgb, var(--warning, #f59e0b) 45%, var(--border)); background: color-mix(in srgb, var(--warning, #f59e0b) 8%, var(--bg-card)); margin: .2rem 0 .8rem; }
-    .st-note--warn .bird-icon { color: var(--warning-ink); }
-    .st-note--err .bird-icon { color: var(--danger-ink); }
-    .st-note-changes { color: var(--text-muted); margin-top: .15rem; }
-    .st-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem .8rem; flex-wrap: wrap; margin-bottom: .6rem; }
     .st-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
-    .ll-chips { display: flex; gap: .35rem; flex-wrap: wrap; }
-    .ll-chip { font: inherit; font-size: .75rem; padding: .22rem .6rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
-    .ll-chip.on { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-    .st-chips--wrap { margin-bottom: .5rem; }
-    .dl-btn { display: inline-flex; align-items: center; gap: .3rem; }
-    .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; }
+    .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .st-sw { display: inline-block; width: .85rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
     .st-sw--perch { background: rgba(74,126,181,.35); }
     .st-sw--off { background: rgba(150,150,150,.4); }
-    .st-empty { font-size: .82rem; color: var(--text-muted); padding: .4rem 0; }
+    .st-empty { font-size: var(--t2); color: var(--text-muted); padding: .4rem 0; }
     .st-trends { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.6rem; }
     @media (max-width: 760px) { .st-trends { grid-template-columns: minmax(0, 1fr); } }
+    .note { margin-bottom: var(--s4); }
     .st-rising { color: var(--accent-ink); stroke: var(--accent); }
-    .st-falling { color: #e0915a; stroke: #e0915a; }
-    .st-tr { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto 6.8rem; gap: .55rem; align-items: center; padding: .3rem 0;
-             border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: .83rem; }
+    .st-falling { color: var(--warning-ink); stroke: #e0915a; }
+    .st-tr { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto 6.8rem; gap: .55rem; align-items: center; padding: .35rem 0;
+             border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: var(--t2); }
     .st-tr:hover .st-tr-name { color: var(--accent-ink); }
     .st-new .st-tr, .st-tr.st-tr--ns { grid-template-columns: 1.9rem minmax(0, 1fr) auto; }
     .st-tr-img { width: 1.9rem; height: 1.9rem; border-radius: 50%; overflow: hidden; background: var(--bg-card2); }
     .st-tr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .st-tr-rate { font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; font-size: .78rem; }
+    .st-tr-rate { font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; font-size: var(--t1); }
     .st-tr-rate b { font-weight: 600; color: var(--text-main); }
-    .st-tr-rate b.st-rising { color: var(--accent-ink); } .st-tr-rate b.st-falling { color: #e0915a; }
+    .st-tr-rate b.st-rising { color: var(--accent-ink); } .st-tr-rate b.st-falling { color: var(--warning-ink); }
     .st-spark { width: 6.8rem; height: 1.5rem; }
-    .st-spark-legend { font-size: .8rem; color: var(--text-faint, var(--text-muted)); margin-top: .5rem; }
+    .st-spark-legend { font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     @media (max-width: 480px) { .st-tr { grid-template-columns: 1.9rem minmax(0, 1fr) auto; } .st-tr .st-spark { grid-column: 2 / -1; width: 100%; } }
-    .st-rank { display: flex; align-items: center; gap: .6rem; margin-bottom: .45rem; cursor: pointer; }
-    .st-rank-i { font-size: .7rem; color: var(--text-muted); min-width: 18px; text-align: right; font-family: monospace; }
+    .st-rank { display: flex; align-items: center; gap: .6rem; margin-bottom: .45rem; }
+    .st-rank-i { font-size: var(--t1); color: var(--text-muted); min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; }
     .st-rank-img { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: var(--bg-card2); }
     .st-rank-body { flex: 1; min-width: 0; }
     .st-rank-line { display: flex; align-items: center; justify-content: space-between; }
-    .st-rank-name { font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .st-rank-val { font-size: .78rem; color: var(--accent-ink); margin-left: .5rem; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .st-rank-name { color: var(--text-main); font-size: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-rank-val { font-size: var(--t1); color: var(--accent-ink); margin-left: .5rem; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .st-bar { height: 3px; background: var(--bg-card2); border-radius: 2px; margin-top: 3px; }
     .st-bar > div { height: 100%; border-radius: 2px; }
-    .qplay-btn .bird-icon { vertical-align: -2px; }
     .st-records { display: flex; flex-direction: column; gap: .75rem; padding: .25rem 0; }
     .st-records .det-item > .bird-icon { color: var(--text-muted); }
-    .st-rec-l { font-size: .78rem; color: var(--text-muted); }
+    .st-rec-l { font-size: var(--t1); color: var(--text-muted); }
+    .st-rec-t { flex: 1; } .st-rec-v { font: 700 var(--t5)/1.2 var(--font-display); }
+    .grid-2 .seg { margin-bottom: var(--s2); } @media (max-width: 480px) { .card-head .seg { flex-wrap: wrap; } }
   </style>
 </head>
 <body>
@@ -82,10 +70,11 @@
   <birdash-shell page="stats" :title="t('nav_stats')">
 
     <div class="gallery-tabs">
-      <a href="stats.html" class="gallery-tab active"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
+      <a href="stats.html" class="gallery-tab active" aria-current="page"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
       <a href="biodiversity.html" class="gallery-tab"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
       <a href="comparison.html" class="gallery-tab"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
     </div>
+    <h2 class="page-title">{{t('nav_stats')}}</h2>
 
     <div>
       <div class="det-layout filters-open">
@@ -107,14 +96,14 @@
               @update:conf-edit-val="v => fc.confEditVal.value = v">
             </filter-confidence>
           </div>
-          <button class="btn btn-secondary" style="width:100%;" @click="resetDefaults" data-testid="stats-reset">{{t('default_btn')}}</button>
-          <button class="btn btn-secondary" style="width:100%;" @click="loadAll" data-testid="stats-refresh"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
+          <button type="button" class="btn" @click="resetDefaults" data-testid="stats-reset">{{t('default_btn')}}</button>
+          <button type="button" class="btn" @click="loadAll" data-testid="stats-refresh"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
         </div>
 
         <div :class="{'st-busy': busy}">
-          <div v-if="failed" class="st-note st-note--err"><bird-icon name="alert-circle" :size="15"></bird-icon><span>{{t('st_failed')}}</span></div>
+          <div v-if="failed" class="note note-bad" role="alert"><bird-icon name="alert-circle" :size="16"></bird-icon><span>{{t('st_failed')}}</span></div>
 
-          <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="st-note" data-testid="st-period-note">
+          <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
             <bird-icon name="info" :size="15"></bird-icon>
             <div>
               <template v-if="P.notes.changes.length">
@@ -131,24 +120,24 @@
             </template>
             <template v-else>
               <div class="kpi-card" data-testid="st-kpi-total"><div class="kpi-value">{{fmtN(P.kpis.total)}}</div><div class="kpi-label">{{t('detections')}}</div></div>
-              <div class="kpi-card" data-testid="st-kpi-species"><div class="kpi-value amber">{{P.kpis.species}}</div><div class="kpi-label">{{t('sys_species_distinct')}}</div></div>
-              <div class="kpi-card" data-testid="st-kpi-new" :title="P.newSpecies.map(s => spName(s.com, s.sci)).join(', ')"><div class="kpi-value blue">{{P.kpis.newSpecies}}</div><div class="kpi-label">{{t(one(P.kpis.newSpecies) ? 'st_kpi_new_one' : 'st_kpi_new')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-species"><div class="kpi-value">{{P.kpis.species}}</div><div class="kpi-label">{{t('sys_species_distinct')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-new" :title="P.newSpecies.map(s => spName(s.com, s.sci)).join(', ')"><div class="kpi-value">{{P.kpis.newSpecies}}</div><div class="kpi-label">{{t(one(P.kpis.newSpecies) ? 'st_kpi_new_one' : 'st_kpi_new')}}</div></div>
               <div class="kpi-card" data-testid="st-kpi-per-day"><div class="kpi-value">{{fmtN(P.kpis.perDay)}}</div><div class="kpi-label">{{t('st_kpi_per_day')}}</div></div>
-              <div class="kpi-card" data-testid="st-kpi-rich"><div class="kpi-value amber">{{fmtDec(P.kpis.rich)}}</div><div class="kpi-label">{{t('st_kpi_rich')}}</div></div>
+              <div class="kpi-card" data-testid="st-kpi-rich"><div class="kpi-value">{{fmtDec(P.kpis.rich)}}</div><div class="kpi-label">{{t('st_kpi_rich')}}</div></div>
               <div class="kpi-card" data-testid="st-kpi-days" :title="t('st_kpi_days_hint')"><div class="kpi-value">{{fmtN(P.kpis.days)}}</div><div class="kpi-label">{{t(one(P.kpis.days) ? 'st_kpi_day_one' : 'sys_days_recorded')}}</div></div>
             </template>
           </div>
 
           <!-- Activity over the period, with model phases and outages -->
           <div class="card">
-            <div class="st-head">
-              <div class="card-title" style="margin:0;">{{timeResLabel}}</div>
+            <div class="card-head">
+              <div class="card-title">{{timeResLabel}}</div>
               <div class="st-tools">
-                <div v-if="P && (P.resolution==='weekly' || P.resolution==='monthly')" class="ll-chips st-chips" role="group">
-                  <button class="ll-chip" :class="{on: mainMetric==='perDay'}" @click="mainMetric='perDay'" data-testid="st-main-metric" data-metric="perDay">{{t('st_metric_per_day')}}</button>
-                  <button class="ll-chip" :class="{on: mainMetric==='totals'}" @click="mainMetric='totals'" data-testid="st-main-metric" data-metric="totals">{{t('st_metric_totals')}}</button>
-                </div>
-                <button @click="exportCsv" class="btn btn-sm" data-testid="stats-export-csv" :title="t('st_csv')"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
+                <span class="seg" v-if="P && (P.resolution==='weekly' || P.resolution==='monthly')" role="group">
+                  <button type="button" :aria-pressed="mainMetric==='perDay'" @click="mainMetric='perDay'" data-testid="st-main-metric" data-metric="perDay">{{t('st_metric_per_day')}}</button>
+                  <button type="button" :aria-pressed="mainMetric==='totals'" @click="mainMetric='totals'" data-testid="st-main-metric" data-metric="totals">{{t('st_metric_totals')}}</button>
+                </span>
+                <button type="button" @click="exportCsv" class="btn btn-sm" data-testid="stats-export-csv" :title="t('st_csv')"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
               </div>
             </div>
             <div v-if="mainHint" class="card-hint">{{mainHint}}</div>
@@ -161,12 +150,12 @@
 
           <!-- Year by year -->
           <div class="card" v-if="L && L.yoy.length">
-            <div class="st-head">
-              <div class="card-title" style="margin:0;">{{t('st_yoy_title')}}</div>
-              <div class="ll-chips st-chips" role="group">
-                <button class="ll-chip" :class="{on: yoyMetric==='rich'}" @click="yoyMetric='rich'" data-testid="st-yoy-metric" data-metric="rich">{{t('st_kpi_rich')}}</button>
-                <button class="ll-chip" :class="{on: yoyMetric==='perDay'}" @click="yoyMetric='perDay'" data-testid="st-yoy-metric" data-metric="perDay">{{t('st_kpi_per_day')}}</button>
-              </div>
+            <div class="card-head">
+              <div class="card-title">{{t('st_yoy_title')}}</div>
+              <span class="seg" role="group">
+                <button type="button" :aria-pressed="yoyMetric==='rich'" @click="yoyMetric='rich'" data-testid="st-yoy-metric" data-metric="rich">{{t('st_kpi_rich')}}</button>
+                <button type="button" :aria-pressed="yoyMetric==='perDay'" @click="yoyMetric='perDay'" data-testid="st-yoy-metric" data-metric="perDay">{{t('st_kpi_per_day')}}</button>
+              </span>
             </div>
             <div class="card-hint">{{t('st_yoy_hint')}}<template v-if="hasPerch">{{' ' + t('st_dashed_perch')}}</template>{{' '}}<a href="comparison.html">{{t('st_see_seasons')}}</a></div>
             <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasYoy"></canvas></div>
@@ -174,18 +163,18 @@
 
           <!-- Species rising and falling -->
           <div class="card" v-if="L" data-testid="st-trends">
-            <div class="st-head">
-              <div class="card-title" style="margin:0;">{{t('st_trends_title')}}</div>
-              <div class="ll-chips st-chips" role="group">
-                <button class="ll-chip" :class="{on: trendMode==='year'}" @click="trendMode='year'" data-testid="st-trend-mode" data-mode="year">{{t('st_trend_mode_year')}}</button>
-                <button class="ll-chip" :class="{on: trendMode==='season'}" @click="trendMode='season'" data-testid="st-trend-mode" data-mode="season">{{t('st_trend_mode_season')}}</button>
-              </div>
+            <div class="card-head">
+              <div class="card-title">{{t('st_trends_title')}}</div>
+              <span class="seg" role="group">
+                <button type="button" :aria-pressed="trendMode==='year'" @click="trendMode='year'" data-testid="st-trend-mode" data-mode="year">{{t('st_trend_mode_year')}}</button>
+                <button type="button" :aria-pressed="trendMode==='season'" @click="trendMode='season'" data-testid="st-trend-mode" data-mode="season">{{t('st_trend_mode_season')}}</button>
+              </span>
             </div>
             <!-- 12 months against the 12 before -->
             <template v-if="trendMode==='year'">
               <template v-if="L.trends.enough">
                 <div class="card-hint">{{t('st_trends_hint', {from: fmtDate(L.trends.from1), e1: L.trends.effort1, e0: L.trends.effort0})}}</div>
-                <div v-if="L.trends.crossesModelChange" class="st-note st-note--warn" data-testid="st-trends-warn">
+                <div v-if="L.trends.crossesModelChange" class="note note-warn" data-testid="st-trends-warn">
                   <bird-icon name="alert-triangle" :size="15"></bird-icon>
                   <span>{{t('st_trends_warn', {changes: changesText(L.trends.changes)})}}<template v-if="L.season.comparable">{{' ' + t('st_trends_warn_season')}}</template></span>
                 </div>
@@ -195,7 +184,7 @@
             <!-- The last 3 months against the same months a year before -->
             <template v-else>
               <div v-if="L.season.comparable" class="card-hint">{{t('st_season_hint', {from: fmtDate(L.season.from1), to: fmtDate(L.season.to1), e1: L.season.effort1, e0: L.season.effort0, kind: kindLabel(L.season.kinds1[0])})}}</div>
-              <div v-else class="st-note" data-testid="st-season-not-yet">
+              <div v-else class="note" data-testid="st-season-not-yet">
                 <bird-icon name="info" :size="15"></bird-icon>
                 <span v-if="L.season.reason==='models'">{{t('st_season_models', {from0: fmtDate(L.season.from0), to0: fmtDate(L.season.to0), k0: kindsText(L.season.kinds0), from1: fmtDate(L.season.from1), to1: fmtDate(L.season.to1), k1: kindsText(L.season.kinds1)})}}</span>
                 <span v-else>{{t('st_season_effort', {e0: L.season.effort0, e1: L.season.effort1})}}</span>
@@ -224,9 +213,9 @@
             <!-- Species per month compared with the other years -->
             <div class="card" v-if="L && L.months.length">
               <div class="card-title">{{t('st_months_title')}}</div>
-              <div class="ll-chips st-chips st-chips--wrap" role="group">
-                <button v-for="y in monthYears" :key="y" data-testid="st-month-year" :data-year="y" class="ll-chip" :class="{on: monthYear===y}" @click="monthYear=y">{{y}}</button>
-              </div>
+              <span class="seg" role="group">
+                <button v-for="y in monthYears" :key="y" data-testid="st-month-year" :data-year="y" type="button" :aria-pressed="monthYear===y" @click="monthYear=y">{{y}}</button>
+              </span>
               <div class="card-hint">{{t('st_months_hint')}}</div>
               <div class="chart-wrap"><canvas ref="canvasMonths"></canvas></div>
             </div>
@@ -244,16 +233,17 @@
               <div v-if="!P" class="spinner"><div></div><div></div><div></div></div>
               <div v-else-if="!topCount.length" class="st-empty">{{t('no_data')}}</div>
               <div v-else>
-                <div v-for="(r,i) in topCount" :key="r.sci" class="st-rank" @click="goSpecies(r)">
+                <div v-for="(r,i) in topCount" :key="r.sci" class="st-rank">
                   <div class="st-rank-i">{{i+1}}</div>
                   <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="r.com"></bird-img>
                   <div class="st-rank-body">
                     <div class="st-rank-line">
-                      <span class="st-rank-name">{{spName(r.com, r.sci)}} <button class="qplay-btn" data-testid="stats-qplay" :title="t('quick_play')" @click.stop="quickPlay(r.com)"><bird-icon name="volume-2" :size="13"></bird-icon></button></span>
+                      <a class="st-rank-name" :href="speciesHref(r)">{{spName(r.com, r.sci)}}</a>
                       <span class="st-rank-val">{{fmtN(r.n)}}</span>
                     </div>
                     <div class="st-bar"><div :style="{width:Math.round(r.n/topCount[0].n*100)+'%',background:chartColor(i)}"></div></div>
                   </div>
+                  <button type="button" class="btn btn-icon btn-sm" data-testid="stats-qplay" :title="t('quick_play')" :aria-label="t('quick_play')" @click="quickPlay(r.com)"><bird-icon name="play" :size="13"></bird-icon></button>
                 </div>
               </div>
             </div>
@@ -264,16 +254,17 @@
               <div v-if="!P" class="spinner"><div></div><div></div><div></div></div>
               <div v-else-if="!topConf.length" class="st-empty">{{t('no_data')}}</div>
               <div v-else>
-                <div v-for="(r,i) in topConf" :key="r.sci" class="st-rank" @click="goSpecies(r)">
+                <div v-for="(r,i) in topConf" :key="r.sci" class="st-rank">
                   <div class="st-rank-i">{{i+1}}</div>
                   <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="r.com"></bird-img>
                   <div class="st-rank-body">
                     <div class="st-rank-line">
-                      <span class="st-rank-name">{{spName(r.com, r.sci)}} <button class="qplay-btn" data-testid="stats-qplay" :title="t('quick_play')" @click.stop="quickPlay(r.com)"><bird-icon name="volume-2" :size="13"></bird-icon></button></span>
+                      <a class="st-rank-name" :href="speciesHref(r)">{{spName(r.com, r.sci)}}</a>
                       <span class="st-rank-val">{{fmtPct(r.avg)}}</span>
                     </div>
                     <div class="st-bar"><div :style="{width:Math.round(r.avg/topConf[0].avg*100)+'%',background:chartColor(i)}"></div></div>
                   </div>
+                  <button type="button" class="btn btn-icon btn-sm" data-testid="stats-qplay" :title="t('quick_play')" :aria-label="t('quick_play')" @click="quickPlay(r.com)"><bird-icon name="play" :size="13"></bird-icon></button>
                 </div>
               </div>
             </div>
@@ -286,28 +277,28 @@
               <div v-else class="st-records">
                 <div class="det-item">
                   <bird-icon name="bar-chart-3" :size="16"></bird-icon>
-                  <div style="flex:1;">
+                  <div class="st-rec-t">
                     <div class="st-rec-l">{{t('stats_record_most_det')}}</div>
                     <div><strong>{{P.records.maxDet ? fmtDate(P.records.maxDet.date) : '–'}}</strong></div>
                   </div>
-                  <div class="kpi-value" style="font-size:1.4rem;">{{P.records.maxDet ? fmtN(P.records.maxDet.n) : '–'}}</div>
+                  <div class="st-rec-v">{{P.records.maxDet ? fmtN(P.records.maxDet.n) : '–'}}</div>
                 </div>
                 <div class="det-item">
                   <bird-icon name="bird" :size="16"></bird-icon>
-                  <div style="flex:1;">
+                  <div class="st-rec-t">
                     <div class="st-rec-l">{{t('stats_record_most_sp')}}</div>
                     <div><strong>{{P.records.maxSp ? fmtDate(P.records.maxSp.date) : '–'}}</strong></div>
                   </div>
-                  <div class="kpi-value amber" style="font-size:1.4rem;">{{P.records.maxSp ? P.records.maxSp.n : '–'}}</div>
+                  <div class="st-rec-v">{{P.records.maxSp ? P.records.maxSp.n : '–'}}</div>
                 </div>
                 <div class="det-item">
                   <bird-icon name="target" :size="16"></bird-icon>
-                  <div style="flex:1;">
+                  <div class="st-rec-t">
                     <div class="st-rec-l">{{t('stats_record_max_conf')}}</div>
-                    <div style="font-size:.85rem;"><strong>{{P.records.maxConf ? spName(P.records.maxConf.com, P.records.maxConf.sci) : '–'}}</strong></div>
+                    <div><strong>{{P.records.maxConf ? spName(P.records.maxConf.com, P.records.maxConf.sci) : '–'}}</strong></div>
                     <div class="st-rec-l">{{P.records.maxConf ? fmtDate(P.records.maxConf.date) : ''}}</div>
                   </div>
-                  <div class="conf-badge conf-high" style="font-size:.9rem;">{{P.records.maxConf ? fmtPct(P.records.maxConf.conf) : '–'}}</div>
+                  <div class="conf-badge conf-high">{{P.records.maxConf ? fmtPct(P.records.maxConf.conf) : '–'}}</div>
                 </div>
               </div>
             </div>

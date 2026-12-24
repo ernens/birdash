@@ -8,7 +8,7 @@ const NODE_GLOBALS = {
   __dirname: 'readonly', __filename: 'readonly',
   Buffer: 'readonly', console: 'readonly',
   process: 'readonly', global: 'readonly',
-  setTimeout: 'readonly', clearTimeout: 'readonly',
+  setTimeout: 'readonly', clearTimeout: 'readonly', AbortSignal: 'readonly',
   setInterval: 'readonly', clearInterval: 'readonly',
   setImmediate: 'readonly', clearImmediate: 'readonly',
   module: 'readonly', require: 'readonly', exports: 'writable',

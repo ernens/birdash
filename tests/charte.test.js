@@ -11,7 +11,7 @@ const T = require('../scripts/theme-inks');
 const PUB = path.join(__dirname, '..', 'public'), read = f => fs.readFileSync(path.join(PUB, f), 'utf8');
 const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js');
 
-const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline'];
+const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity', 'comparison', 'phenology', 'weather'];
 
 /** What is between two marks, removed. */
 const without = (s, a, b) => s.split(a).map((p, i) => { if (!i) return p; const k = p.indexOf(b); return k < 0 ? '' : p.slice(k + b.length); }).join('');
@@ -43,13 +43,13 @@ test('every theme of the menu: text at 4.5, outlines at 3', () => {
   }
 });
 
-const BUTTON = /(^|[\s"'])(btn|chip|kpi-card|link|row-btn|td-sp|td-m|hm-spec|rc-spectro|sp-thumb|sp-video-poster|freq-toggle-btn|spectro-expand-btn|ms-tag-x|det-chip-x)(?=[\s"']|$)/;
+const BUTTON = /(^|[\s"'])(btn|chip|kpi-card|link|row-btn|td-sp|td-m|hm-spec|rc-spectro|sp-thumb|sp-video-poster|pb-c|freq-toggle-btn|spectro-expand-btn|ms-tag-x|det-chip-x)(?=[\s"']|$)/;
 for (const p of CHARTED) test(`${p}: shared buttons, fields, sizes and corners`, () => {
   const src = read(p + '.html'), raw = (src.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1], style = without(raw, '/*', '*/'), body = without(src.slice(src.indexOf('<birdash-shell'), src.indexOf('</birdash-shell>')), '<!--', '-->');
   for (const [, v] of style.matchAll(/font-size:\s*([^;}]+)/g)) assert.match(v.trim(), /^(var\(--t[1-7]\)|inherit)$/, `font-size: ${v}`);
   for (const [, v] of style.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(v.trim(), /^(var\(--(radius|radius-lg|round)\)|50%|0|[23]px|[23]px [23]px 0 0)$/, `border-radius: ${v}`);
   for (const [, v] of style.matchAll(/(?<![-\w])color:\s*var\((--\w+)\)/g)) assert.ok(!['--accent', '--danger', '--warning', '--amber', '--info', '--blue', '--success', '--text-faint'].includes(v), `text in ${v}: use its -ink`);
-  assert.ok(/class="page-title"/.test(body), 'the page starts with its title');
+  assert.ok(/class="page-title[" ]/.test(body), 'the page starts with its title');
   for (const m of body.matchAll(/kpi-value (accent|amber|blue|red|green|muted|danger)"/g)) assert.fail(`a figure takes its colour from .kpi-tone--*, not from ${m[1]}`);
   for (const tag of tags(without(body, '<span class="seg', '</span>'), 'button')) assert.match(cls(tag), BUTTON, tag);
   for (const tag of tags(body, 'select', 'textarea', 'input')) if (!/type="(checkbox|radio)"/.test(tag)) assert.match(cls(tag), /(^|\s)(in|range)(\s|$)/, tag);

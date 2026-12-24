@@ -19,32 +19,27 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    .sn-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .sn-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .6rem; } .sn-warn, .sn-sub.sn-warn { color: var(--warning-ink); }
-    .sn-btn { display: inline-flex; align-items: center; gap: .3rem; font: inherit; font-size: .8rem; padding: .4rem .7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; } .sn-btn:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); } .sn-btn:disabled { opacity: .4; cursor: default; }
-    .sn-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; } .sn-name { display: flex; align-items: center; gap: .5rem; font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; } .sn-name svg { color: var(--accent-ink); } .sn-gap { flex: 1; }
-    .sn-nav select { font: inherit; font-size: .82rem; padding: .38rem .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); }
-    .sn-big { font-size: 1.15rem; font-weight: 600; line-height: 1.4; } .sn-sub { font-size: .84rem; color: var(--text-muted); line-height: 1.55; margin-top: .3rem; }
-    .sn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
-    .sn-ph { width: 40px; height: 40px; border-radius: 6px; overflow: hidden; background: var(--bg-card2); } .sn-ph .img-wrap { width: 100%; height: 100%; } .sn-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .sn-m { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: .7rem; padding: .5rem 0; border-top: 1px solid var(--border); font-size: .82rem; } .sn-m:first-of-type { border-top: 0; }
-    .sn-l { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; } .sn-l a { color: var(--text-main); text-decoration: none; font-weight: 600; } .sn-l a:hover { color: var(--accent-ink); } .sn-date { font-variant-numeric: tabular-nums; } .sn-l small, .sn-o { color: var(--text-muted); font-size: .76rem; font-variant-numeric: tabular-nums; line-height: 1.5; }
-    .sn-tag { font-size: .72rem; padding: .08rem .42rem; border-radius: 4px; background: var(--bg-card2); color: var(--text-muted); white-space: nowrap; } .sn-tag.doubted { color: var(--warning-ink); } .sn-tag.early { color: var(--accent-ink); }
+    .sn-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; } .sn-name { display: flex; align-items: center; gap: var(--s2); margin: 0; } .sn-name svg { color: var(--accent-ink); } .sn-gap { flex: 1; } .sn-all { margin-top: var(--s3); } .card .note { margin-top: var(--s3); }
+    .sn-nav .in { width: auto; }
+    .sn-big { font-size: var(--t4); font-weight: 600; line-height: 1.4; } .sn-sub { font-size: var(--t2); color: var(--text-muted); line-height: 1.55; margin-top: .3rem; }
+    .sn-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: start; margin-bottom: var(--s4); } .sn-two > .card { margin: 0; }
+    .sn-ph { width: 40px; height: 40px; border-radius: var(--radius); overflow: hidden; background: var(--bg-card2); } .sn-ph .img-wrap { width: 100%; height: 100%; } .sn-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .sn-m { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: .7rem; padding: .5rem 0; border-top: 1px solid var(--border); font-size: var(--t2); } .sn-m:first-of-type { border-top: 0; }
+    .sn-l { display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: baseline; } .sn-l a { color: var(--text-main); text-decoration: none; font-weight: 600; } .sn-l a:hover { color: var(--accent-ink); } .sn-date { font-variant-numeric: tabular-nums; } .sn-l small, .sn-o { color: var(--text-muted); font-size: var(--t1); font-variant-numeric: tabular-nums; line-height: 1.5; }
     /* The season as a line: this year full, the others hollow */
     .sn-track { position: relative; height: 12px; margin: .25rem 6px .1rem; } .sn-track::before { content: ''; position: absolute; left: -6px; right: -6px; top: 5px; height: 2px; background: var(--border); }
     .sn-track i { position: absolute; top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 2px solid var(--text-muted); background: var(--bg-card); box-sizing: border-box; } .sn-track i.unsure { border-style: dotted; opacity: .7; } .sn-track i.me { top: 0; width: 12px; height: 12px; margin-left: -6px; border: 0; background: var(--accent); }
     /* Year by year, species */
-    .sn-y { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3.4rem 15rem minmax(0, 15rem); gap: .2rem .9rem; align-items: center; padding: .35rem 0; border-top: 1px solid var(--border); font-size: .82rem; font-variant-numeric: tabular-nums; } .sn-y--h { border: 0; color: var(--text-muted); font-size: .74rem; } .sn-y.on { font-weight: 600; } .sn-y > :nth-child(n+4) { color: var(--text-muted); font-weight: 400; font-size: .78rem; } .sn-y > :nth-child(3) { text-align: right; } .sn-y a { color: inherit; }
+    .sn-y { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 3.4rem 15rem minmax(0, 15rem); gap: .2rem .9rem; align-items: center; padding: .35rem 0; border-top: 1px solid var(--border); font-size: var(--t2); font-variant-numeric: tabular-nums; } .sn-y--h { border: 0; color: var(--text-muted); font-size: var(--t1); } .sn-y.on { font-weight: 600; } .sn-y > :nth-child(n+4) { color: var(--text-muted); font-weight: 400; font-size: var(--t1); } .sn-y > :nth-child(3) { text-align: right; } .sn-y a { color: inherit; }
     .sn-bar { height: 12px; border-radius: 3px; background: var(--bg-deep); overflow: hidden; } .sn-bar i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--accent) 45%, var(--bg-deep)); } .on .sn-bar i, .sn-bar.me i { background: var(--accent); } .sn-bar.few i { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, var(--bg-deep)) 0 4px, var(--bg-deep) 4px 7px); }
-    .sn-s { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 4rem 9rem; gap: .2rem .9rem; align-items: center; padding: .28rem 0; font-size: .82rem; font-variant-numeric: tabular-nums; } .sn-s a { color: var(--text-main); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sn-s a:hover { color: var(--accent-ink); } .sn-s > :nth-child(3) { text-align: right; } .sn-s > :last-child { color: var(--text-muted); font-size: .78rem; } .sn-s--h { color: var(--text-muted); font-size: .74rem; }
-    .sn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: .5rem; } .sn-k { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: .6rem; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: .4rem .5rem; font-size: .8rem; } .sn-k a { color: inherit; text-decoration: none; font-weight: 600; } .sn-k a:hover { color: var(--accent-ink); } .sn-k small { display: block; color: var(--text-muted); line-height: 1.45; } .sn-act { display: flex; gap: .25rem; }
-    .sn-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; } .sn-ib:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); } .sn-ib.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); } .sn-ib:disabled { opacity: .4; cursor: default; }
-    .sn-days { display: flex; flex-wrap: wrap; gap: .5rem; } .sn-days a { border: 1px solid var(--border); border-radius: 8px; padding: .45rem .75rem; font-size: .8rem; color: var(--text-muted); text-decoration: none; } .sn-days a:hover { border-color: var(--accent); } .sn-days b { display: block; color: var(--text-main); }
-    .sn-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .sn-method summary { cursor: pointer; font-weight: 600; } .sn-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .sn-s { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 4rem 9rem; gap: .2rem .9rem; align-items: center; padding: .28rem 0; font-size: var(--t2); font-variant-numeric: tabular-nums; } .sn-s a { color: var(--text-main); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sn-s a:hover { color: var(--accent-ink); } .sn-s > :nth-child(3) { text-align: right; } .sn-s > :last-child { color: var(--text-muted); font-size: var(--t1); } .sn-s--h { color: var(--text-muted); font-size: var(--t1); }
+    .sn-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: .5rem; } .sn-k { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: .6rem; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); padding: .4rem .5rem; font-size: var(--t2); } .sn-k a { color: inherit; text-decoration: none; font-weight: 600; } .sn-k a:hover { color: var(--accent-ink); } .sn-k small { display: block; color: var(--text-muted); line-height: 1.45; } .sn-act { display: flex; gap: .25rem; }
+    .sn-days { display: flex; flex-wrap: wrap; gap: .5rem; } .sn-days .kpi-card { padding: var(--s3) 2.4rem var(--s3) var(--s3); font-size: var(--t1); color: var(--text-muted); } .sn-days b { display: block; color: var(--text-main); }
+    .sn-method.card { margin-top: var(--s4); } .sn-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; } .sn-method summary { cursor: pointer; font-weight: 600; } .sn-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     .sn-ph-only { display: none; } .sn-note { margin-bottom: 1rem; }
     @media (max-width: 760px) {
       .sn-ph-only { display: inline; }
-      .sn-two, .sn-cards { grid-template-columns: minmax(0, 1fr); } .sn-name { order: -1; width: 100%; font-size: 1.2rem; } .sn-gap { display: none; }
+      .sn-two, .sn-cards { grid-template-columns: minmax(0, 1fr); } .sn-name { order: -1; width: 100%; } .sn-gap { display: none; }
       .sn-y { grid-template-columns: 5.5rem minmax(0, 1fr) 3.2rem; } .sn-y > :nth-child(n+4) { grid-column: 1 / -1; } .sn-y > :nth-child(5):empty, .sn-y--h > :nth-child(n+4) { display: none; }
       .sn-s { grid-template-columns: minmax(0, 1fr) 3.4rem; } .sn-s > .sn-bar { grid-column: 1 / -1; grid-row: 2; } .sn-s > :last-child { grid-column: 1 / -1; }
       .sn-s--h { display: none; }
@@ -57,30 +52,30 @@
     <div class="gallery-tabs">
       <a href="stats.html" class="gallery-tab"><bird-icon name="trending-up" :size="14"></bird-icon> {{t('nav_stats')}}</a>
       <a href="biodiversity.html" class="gallery-tab"><bird-icon name="leaf" :size="14"></bird-icon> {{t('nav_biodiversity')}}</a>
-      <a href="comparison.html" class="gallery-tab active"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
+      <a href="comparison.html" class="gallery-tab active" aria-current="page"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
     </div>
 
-    <div v-if="failed" class="sn-card" data-testid="season-failed">{{t('ql_failed')}} <a href="comparison.html">{{t('sn_to_current')}}</a></div>
+    <div v-if="failed" class="card" data-testid="season-failed">{{t('ql_failed')}} <a href="comparison.html">{{t('sn_to_current')}}</a></div>
     <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <template v-else>
       <div class="sn-nav">
-        <button type="button" class="sn-btn" :disabled="!data.prev" @click="go(data.prev)" data-testid="season-prev"><bird-icon name="chevron-left" :size="15"></bird-icon>{{data.prev ? nameOf(data.prev) : t('sn_before')}}</button>
-        <div class="sn-name" data-testid="season-name" :data-season="data.key"><bird-icon :name="ICONS[data.season]" :size="20"></bird-icon>{{nameOf(data.key)}}</div>
-        <button type="button" class="sn-btn" :disabled="!data.next" @click="go(data.next)" data-testid="season-next">{{data.next ? nameOf(data.next) : t('sn_after')}}<bird-icon name="chevron-right" :size="15"></bird-icon></button>
+        <button type="button" class="btn" :disabled="!data.prev" @click="go(data.prev)" data-testid="season-prev"><bird-icon name="chevron-left" :size="15"></bird-icon>{{data.prev ? nameOf(data.prev) : t('sn_before')}}</button>
+        <h2 class="page-title sn-name" data-testid="season-name" :data-season="data.key"><bird-icon :name="ICONS[data.season]" :size="20"></bird-icon>{{nameOf(data.key)}}</h2>
+        <button type="button" class="btn" :disabled="!data.next" @click="go(data.next)" data-testid="season-next">{{data.next ? nameOf(data.next) : t('sn_after')}}<bird-icon name="chevron-right" :size="15"></bird-icon></button>
         <span class="sn-gap"></span>
-        <button v-if="data.key !== data.current" type="button" class="sn-btn" @click="go(data.current)" data-testid="season-current">{{t('sn_to_current')}}</button>
-        <select :value="data.key" @change="go($event.target.value)" :aria-label="t('nav_seasons')" data-testid="season-pick"><option v-for="k in [...data.seasons].reverse()" :key="k" :value="k">{{nameOf(k)}}</option></select>
+        <button v-if="data.key !== data.current" type="button" class="btn" @click="go(data.current)" data-testid="season-current">{{t('sn_to_current')}}</button>
+        <select class="in" :value="data.key" @change="go($event.target.value)" :aria-label="t('nav_seasons')" data-testid="season-pick"><option v-for="k in [...data.seasons].reverse()" :key="k" :value="k">{{nameOf(k)}}</option></select>
       </div>
 
       <div :style="busy ? 'opacity:.5' : ''">
       <!-- Headline -->
-      <div class="sn-card" data-testid="season-headline">
+      <div class="card" data-testid="season-headline">
         <template v-if="data.me.days">
           <div class="sn-big">{{t(data.running ? 'sn_head_run' : 'sn_head', {n: fmtN(data.me.species), p: dec(data.me.perDay)})}}</div>
           <div class="sn-sub">{{t(data.running ? 'sn_when_run' : 'sn_when', {from: fmtDate(data.me.from), to: fmtDate(data.me.to), d: fmtN(data.me.days), n: fmtN(data.me.possible)})}}</div>
           <div v-if="!data.why.length" class="sn-sub" data-testid="season-compared">{{t('sn_cmp', {p: dec(data.before.perDay), name: nameOf(data.before.key), n: fmtN(data.before.species)})}}</div>
-          <div v-else-if="data.why[0] !== 'none'" class="sn-sub sn-warn" data-testid="season-why" :data-why="data.why.join(' ')">{{t('sn_not_cmp', {name: nameOf(data.before.key)})}} {{data.why.map(w => whyText(w, data.me, data.before)).join(' ')}}</div>
+          <div v-else-if="data.why[0] !== 'none'" class="note note-warn" data-testid="season-why" :data-why="data.why.join(' ')">{{t('sn_not_cmp', {name: nameOf(data.before.key)})}} {{data.why.map(w => whyText(w, data.me, data.before)).join(' ')}}</div>
         </template>
         <div v-else class="sn-big">{{t('no_data')}}</div>
       </div>
@@ -88,78 +83,78 @@
       <template v-if="data.me.days">
       <!-- Who came, who left -->
       <div class="sn-two">
-        <div v-for="side in SIDES" :key="side" class="sn-card" :data-testid="'season-' + side">
-          <div class="card-title">{{t('sn_' + side)}} ({{fmtN(data[side].length)}})</div>
-          <div class="sn-hint">{{t('sn_' + side + '_hint')}}</div>
-          <div v-if="!data[side].length" class="sn-hint" style="margin:0;">{{t('sn_' + side + '_none')}}</div>
+        <div v-for="side in SIDES" :key="side" class="card" :data-testid="'season-' + side">
+          <div class="card-title">{{t('sn_' + side)}} <span class="tag">{{fmtN(data[side].length)}}</span></div>
+          <div class="card-hint">{{t('sn_' + side + '_hint')}}</div>
+          <div v-if="!data[side].length" class="sn-sub">{{t('sn_' + side + '_none')}}</div>
           <div v-for="m in (open[side] ? data[side] : data[side].slice(0, ROWS))" :key="m.sci" class="sn-m" data-testid="season-move" :data-sci="m.sci" :data-unsure="m.unsure">
             <div class="sn-ph"><bird-img :src="photoUrl(m.sci, 160)" :alt="spName(m.com, m.sci)" blur-fill></bird-img></div>
             <div>
               <div class="sn-l"><a :href="link(m)">{{spName(m.com, m.sci)}}</a><span class="sn-date">{{when(m, side)}}</span>
-                <span v-if="m.shift !== null && m.shift !== 0" class="sn-tag" :class="{early: m.shift < 0}">{{t(m.shift < 0 ? 'sn_earlier' : 'sn_later', {n: Math.abs(m.shift)})}}</span>
-                <span v-if="m.trust !== 'confirmed'" class="sn-tag" :class="m.trust">{{t('sn_t_' + m.trust)}}</span></div>
+                <span v-if="m.shift !== null && m.shift !== 0" class="tag" :class="{'tag-good': m.shift < 0}">{{t(m.shift < 0 ? 'sn_earlier' : 'sn_later', {n: Math.abs(m.shift)})}}</span>
+                <span v-if="m.trust !== 'confirmed'" class="tag" :class="{'tag-warn': m.trust === 'doubted'}">{{t('sn_t_' + m.trust)}}</span></div>
               <div class="sn-track" :title="t('sn_track')"><i v-for="y in near(m)" :key="y.label" :class="{unsure: y.unsure}" :style="{left: place(m, y.off) + '%'}"></i><i class="me" :style="{left: place(m, 0) + '%'}"></i></div>
               <div class="sn-o">{{near(m).length ? near(m).map(y => y.label + t('ph_season_sep') + when(y, side)).join(' · ') : t('sn_no_other')}}</div>
             </div>
           </div>
-          <button v-if="!open[side] && data[side].length > ROWS" type="button" class="sn-btn" style="margin-top:.5rem;" @click="open[side] = true" data-testid="season-more">{{t('ql_sp_more', {n: fmtN(data[side].length)})}}</button>
+          <button v-if="!open[side] && data[side].length > ROWS" type="button" class="btn btn-sm sn-all" @click="open[side] = true" data-testid="season-more">{{t('ql_sp_more', {n: fmtN(data[side].length)})}}</button>
         </div>
       </div>
-      <div v-if="listNote" class="sn-card sn-hint sn-note" data-testid="season-list-note">{{t('sn_list_note', {date: fmtDate(data.lists[data.lists.length - 1])})}}</div>
+      <div v-if="listNote" class="note sn-note" data-testid="season-list-note">{{t('sn_list_note', {date: fmtDate(data.lists[data.lists.length - 1])})}}</div>
 
       <!-- Expected -->
-      <div v-if="data.running" class="sn-card" data-testid="season-expected">
+      <div v-if="data.running" class="card" data-testid="season-expected">
         <div class="card-title">{{t('sn_expected')}}</div>
-        <div class="sn-hint">{{t(data.expected.length ? 'sn_expected_hint' : 'sn_expected_none')}}</div>
-        <div class="sn-cards"><div v-for="s in data.expected" :key="s.sci" class="sn-k" data-testid="season-expected-row" :data-sci="s.sci"><div class="sn-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
+        <div class="card-hint">{{t(data.expected.length ? 'sn_expected_hint' : 'sn_expected_none')}}</div>
+        <div class="cards"><div v-for="s in data.expected" :key="s.sci" class="sn-k" data-testid="season-expected-row" :data-sci="s.sci"><div class="sn-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
           <div><a :href="link(s)">{{spName(s.com, s.sci)}}</a><small>{{t(s.late ? 'sn_exp_late' : 'sn_exp_soon', {date: md(s.date)})}} <template v-if="s.sure < 2">{{t('sn_exp_one')}}</template><br>{{t('sn_exp_last', {date: fmtDate(s.last)})}}<br>{{t('sn_t_' + s.trust)}}</small></div><span></span></div></div>
       </div>
 
       <!-- Every year -->
-      <div class="sn-card" data-testid="season-years">
+      <div class="card" data-testid="season-years">
         <div class="card-title">{{t('sn_years')}}</div>
-        <div class="sn-hint">{{t(data.running ? 'sn_years_hint_run' : 'sn_years_hint', {date: md(data.me.to)})}}</div>
+        <div class="card-hint">{{t(data.running ? 'sn_years_hint_run' : 'sn_years_hint', {date: md(data.me.to)})}}</div>
         <div class="sn-y sn-y--h"><span></span><span>{{t('sn_col_per_day')}}</span><span></span><span>{{t('sn_col_days')}}</span><span></span></div>
         <div v-for="y in data.years" :key="y.key" class="sn-y" :class="{on: y.key === data.key}" data-testid="season-year" :data-season="y.key"><a :href="'?s=' + y.key" @click.prevent="go(y.key)">{{yearOf(y)}}</a><span class="sn-bar" :class="{few: y.why.length}"><i :style="{width: y.perDay / topPerDay * 100 + '%'}"></i></span><span>{{dec(y.perDay)}}</span><span>{{t('sn_days_of', {d: fmtN(y.days), n: fmtN(y.possible)})}}, {{kindName(y.kind)}}</span><span>{{y.why.map(w => t('sn_y_' + w)).join(', ')}}</span></div>
       </div>
 
       <!-- Species -->
-      <div class="sn-card" data-testid="season-species">
-        <div class="card-title">{{t('sn_species')}} ({{fmtN(data.species.length)}})</div>
-        <div class="sn-hint">{{t('sn_species_hint')}}{{data.why.length ? ' ' + t('sn_species_nocmp') : ''}}</div>
+      <div class="card" data-testid="season-species">
+        <div class="card-title">{{t('sn_species')}} <span class="tag">{{fmtN(data.species.length)}}</span></div>
+        <div class="card-hint">{{t('sn_species_hint')}}{{data.why.length ? ' ' + t('sn_species_nocmp') : ''}}</div>
         <div class="sn-s sn-s--h"><span></span><span></span><span></span><span>{{data.why[0] === 'none' ? '' : nameOf(data.before.key)}}</span></div>
         <div v-for="s in (open.species ? data.species : data.species.slice(0, LIST))" :key="s.sci" class="sn-s" data-testid="season-sp" :data-sci="s.sci"><a :href="link(s)">{{spName(s.com, s.sci)}}</a><span class="sn-bar me"><i :style="{width: s.share + '%'}"></i></span><span>{{fmtP(s.share)}}</span><span><span v-if="s.before !== null"><span class="sn-ph-only">{{nameOf(data.before.key) + t('ph_season_sep')}}</span>{{beforeText(s)}}</span></span></div>
-        <button v-if="!open.species && data.species.length > LIST" type="button" class="sn-btn" style="margin-top:.6rem;" @click="open.species = true" data-testid="season-species-more">{{t('ql_sp_more', {n: fmtN(data.species.length)})}}</button>
+        <button v-if="!open.species && data.species.length > LIST" type="button" class="btn btn-sm sn-all" @click="open.species = true" data-testid="season-species-more">{{t('ql_sp_more', {n: fmtN(data.species.length)})}}</button>
       </div>
 
       <!-- First times -->
-      <div v-if="data.fresh.length" class="sn-card" data-testid="season-fresh">
-        <div class="card-title">{{t('sn_fresh')}} ({{fmtN(data.fresh.length)}})</div>
-        <div class="sn-hint">{{t('sn_fresh_hint')}}</div>
-        <div class="sn-cards"><div v-for="s in (open.fresh ? data.fresh : data.fresh.slice(0, CARDS))" :key="s.sci" class="sn-k" data-testid="season-card" :data-sci="s.sci">
+      <div v-if="data.fresh.length" class="card" data-testid="season-fresh">
+        <div class="card-title">{{t('sn_fresh')}} <span class="tag">{{fmtN(data.fresh.length)}}</span></div>
+        <div class="card-hint">{{t('sn_fresh_hint')}}</div>
+        <div class="cards"><div v-for="s in (open.fresh ? data.fresh : data.fresh.slice(0, CARDS))" :key="s.sci" class="sn-k" data-testid="season-card" :data-sci="s.sci">
           <div class="sn-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
           <div><a :href="link(s)">{{spName(s.com, s.sci)}}</a><small>{{t('sn_first_on', {date: fmtDate(s.date)})}}, {{t(one(s.days) ? 'bd_heard_one' : 'bd_heard', {n: fmtN(s.days)})}}<br><span v-if="s.done" class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span><template v-else>{{s.none ? t('gp_no_clip') : t('sn_t_' + s.trust)}}</template></small></div>
           <div class="sn-act">
-            <button v-if="!s.none" type="button" class="sn-ib" :disabled="s.busy" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="season-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+            <button v-if="!s.none" type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="season-listen"><bird-icon name="play" :size="13"></bird-icon></button>
             <template v-if="s.clip && !s.clip.status">
-              <button type="button" class="sn-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="season-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
-              <button type="button" class="sn-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="season-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="season-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="season-reject"><bird-icon name="x" :size="13"></bird-icon></button>
             </template>
-            <button v-if="s.done" type="button" class="sn-ib" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="season-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+            <button v-if="s.done" type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="season-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
           </div>
         </div></div>
-        <button v-if="!open.fresh && data.fresh.length > CARDS" type="button" class="sn-btn" style="margin-top:.6rem;" @click="open.fresh = true">{{t('ql_sp_more', {n: fmtN(data.fresh.length)})}}</button>
-        <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+        <button v-if="!open.fresh && data.fresh.length > CARDS" type="button" class="btn btn-sm sn-all" @click="open.fresh = true">{{t('ql_sp_more', {n: fmtN(data.fresh.length)})}}</button>
+        <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
       </div>
 
-      <div class="sn-card" data-testid="season-best">
+      <div class="card" data-testid="season-best">
         <div class="card-title">{{t('sn_best')}}</div>
-        <div class="sn-days"><a v-for="d in data.best" :key="d.date" :href="'today.html?date=' + d.date"><b>{{fmtDate(d.date)}}</b>{{t(one(d.species) ? 'gp_heard_all_one' : 'bd_n_species', {n: fmtN(d.species)})}}</a></div>
+        <div class="sn-days"><a class="kpi-card kpi-card--link" v-for="d in data.best" :key="d.date" :href="'today.html?date=' + d.date"><b>{{fmtDate(d.date)}}</b>{{t(one(d.species) ? 'gp_heard_all_one' : 'bd_n_species', {n: fmtN(d.species)})}}</a></div>
       </div>
       </template>
       </div>
 
-      <details class="sn-card sn-method">
+      <details class="card sn-method">
         <summary>{{t('cmp_methodology')}}</summary>
         <ul><li>{{t('sn_m_seasons')}}</li><li>{{t('sn_m_settled')}}</li><li>{{t('sn_m_dates')}}</li><li>{{t('sn_m_cmp')}}</li></ul>
       </details>

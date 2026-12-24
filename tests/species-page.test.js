@@ -60,6 +60,11 @@ test('Wikidata lengths and masses use their unit', () => {
   assert.equal(wikidataMeasure({ P2067: [q('+1500', 'Q41803')] }, ['P2067'], 'g'), '1.5 kg');
   assert.equal(wikidataMeasure({ P2050: [q('+2', 'Q999')] }, ['P2050'], 'cm'), '', 'unknown unit left out');
   assert.equal(wikidataMeasure({}, ['P2050'], 'cm'), '');
+  const as = (c, role) => ({ ...c, qualifiers: { P3831: [{ datavalue: { value: { id: role } } }] } }), g = 'Q41803', birth = 'Q4128476', adult = 'Q78101716';
+  assert.equal(wikidataMeasure({ P2067: [as(q('+9.9', g), birth), as(q('+221', g), adult), as(q('+191', g), adult)] }, ['P2067'], 'g'), '191–221 g', 'the weight at birth left out (magpie)');
+  assert.equal(wikidataMeasure({ P2067: [as(q('+60', g), birth), q('+925', g)] }, ['P2067'], 'g'), '925 g');
+  assert.equal(wikidataMeasure({ P2067: [q('+1041', g), { ...q('+25', g), qualifiers: { P518: [{}] } }] }, ['P2067'], 'g'), '1 kg', 'an egg is not a raven');
+  assert.equal(wikidataMeasure({ P2067: [q('+689', g), q('+1.6', 'Q11570')] }, ['P2067'], 'g'), '0.69–1.6 kg', 'one unit for both ends');
 });
 
 test('weather chips fill in when their weather arrives after the rows', () => {
@@ -71,9 +76,19 @@ test('weather chips fill in when their weather arrives after the rows', () => {
 test('species-info cache on disk keeps the older copies a newer one does not replace', () => {
   const { speciesInfoEntries, _speciesInfoCache: c } = require('../server/routes/photos');
   c.clear();
-  c.set('v3|Passer domesticus|fr', { json: '{}', ts: 1 });
-  c.set('v4|Passer domesticus|fr', { json: '{}', ts: 2 });
-  c.set('v3|Turdus merula|fr', { json: '{}', ts: 1 });
-  assert.deepEqual(speciesInfoEntries().map(([k]) => k).sort(), ['v3|Turdus merula|fr', 'v4|Passer domesticus|fr']);
+  c.set('v4|Passer domesticus|fr', { json: '{}', ts: 1 });
+  c.set('v5|Passer domesticus|fr', { json: '{}', ts: 2 });
+  c.set('v4|Turdus merula|fr', { json: '{}', ts: 1 });
+  assert.deepEqual(speciesInfoEntries().map(([k]) => k).sort(), ['v4|Turdus merula|fr', 'v5|Passer domesticus|fr']);
   c.clear();
+});
+
+test('a site that never answers does not keep a species waiting', async () => {
+  const { fetchJson } = require('../server/routes/photos');
+  const srv = require('http').createServer((req, res) => { if (req.url === '/half') { res.writeHead(200); res.write('{"a":'); } });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  assert.equal(await fetchJson(base + '/none', {}, 150), null);
+  assert.equal(await fetchJson(base + '/half', {}, 150), null, 'an answer cut half way');
+  srv.closeAllConnections(); srv.close();
 });
