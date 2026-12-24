@@ -2,27 +2,27 @@
 
         <!-- ═══ Which models listen ═══ -->
         <div class="card" data-testid="settings-detection-analysis">
-          <div class="section-title"><bird-icon name="cpu" :size="14"></bird-icon> {{t('det_analysis')}} <button type="button" class="info-btn" @click="helpKey='model'" :aria-label="t('help_aria')">i</button></div>
+          <div class="card-title"><bird-icon name="cpu" :size="14"></bird-icon> {{t('det_analysis')}} <button type="button" class="info-btn" @click="helpKey='model'" :aria-label="t('help_aria')">i</button></div>
 
           <div class="dt-modes" role="radiogroup" :aria-label="t('det_analysis')">
-            <label v-for="m in analysisModes" :key="m.id" class="set-toggle-card st-mode" :class="{'is-active': analysisMode === m.id, 'is-off': !m.possible}">
+            <label v-for="m in analysisModes" :key="m.id" class="st-mode" :class="{'is-active': analysisMode === m.id, 'is-off': !m.possible}">
               <input type="radio" name="analysis-mode" :value="m.id" v-model="analysisMode" :disabled="!m.possible" :data-testid="'settings-detection-mode-' + m.id">
               <span><strong>{{t('det_mode_' + m.id)}}</strong><small>{{t('det_mode_' + m.id + '_d')}}</small></span>
             </label>
           </div>
-          <p v-if="analysisMode === 'other'" class="bkp-hint st-note">{{t('det_mode_other', { a: modelLabel(conf.MODEL), b: modelLabel(conf.SECONDARY_MODEL || '') })}}</p>
+          <p v-if="analysisMode === 'other'" class="note note-warn">{{t('det_mode_other', { a: modelLabel(conf.MODEL), b: modelLabel(conf.SECONDARY_MODEL || '') })}}</p>
 
           <div class="dt-cols">
             <div v-if="analysisMode !== 'perch' && birdnetModels.length > 1" class="bkp-field">
               <label for="dt-birdnet">{{t('det_birdnet_version')}}</label>
-              <select id="dt-birdnet" v-model="birdnetModel" class="set-select" data-testid="settings-detection-birdnet-model">
+              <select id="dt-birdnet" v-model="birdnetModel" class="in" data-testid="settings-detection-birdnet-model">
                 <option v-for="m in birdnetModels" :key="m" :value="m">{{modelLabel(m)}}{{m === 'BirdNET_6K_GLOBAL_MODEL' ? ' — ' + t('det_old_version') : ''}}</option>
               </select>
             </div>
             <div v-if="(analysisMode === 'both' || analysisMode === 'perch') && perchModels.length > 1" class="bkp-field">
               <label for="dt-perch">{{t('det_perch_version')}}</label>
               <div>
-                <select id="dt-perch" v-model="perchModel" class="set-select" data-testid="settings-detection-perch-model">
+                <select id="dt-perch" v-model="perchModel" class="in" data-testid="settings-detection-perch-model">
                   <option v-for="m in perchModels" :key="m" :value="m">{{modelLabel(m)}}</option>
                 </select>
                 <p class="bkp-hint">{{modelDescription(perchModel)}}</p>
@@ -31,10 +31,10 @@
           </div>
 
           <!-- BirdNET is not shipped: its licence has to be accepted first -->
-          <div v-if="!birdnetModels.length" class="bkp-hint st-note">
+          <div v-if="!birdnetModels.length" class="note note-warn">
             <strong>{{t('set_birdnet_missing')}}</strong> {{t('set_birdnet_license_notice')}}
-            <label class="set-check" style="margin:.5rem 0;"><input type="checkbox" v-model="birdnetLicenseAccepted" data-testid="settings-detection-birdnetlicenseaccepted"> {{t('set_birdnet_accept')}}</label>
-            <button type="button" class="btn-outline" :disabled="!birdnetLicenseAccepted || birdnetDownloading" @click="downloadBirdnet">{{t('det_birdnet_download')}}</button>
+            <label class="ck"><input type="checkbox" v-model="birdnetLicenseAccepted" data-testid="settings-detection-birdnetlicenseaccepted"> {{t('set_birdnet_accept')}}</label>
+            <button type="button" class="btn" :disabled="!birdnetLicenseAccepted || birdnetDownloading" @click="downloadBirdnet">{{t('det_birdnet_download')}}</button>
           </div>
 
           <!-- What the engine says, not what was asked for -->
@@ -49,22 +49,22 @@
           <div class="dt-stack">
           <!-- ═══ What is recorded ═══ -->
           <div class="card" data-testid="settings-detection-profiles">
-            <div class="section-title"><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('det_strictness')}}</div>
+            <div class="card-title"><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('det_strictness')}}</div>
             <p class="bkp-hint">{{t('det_strictness_d')}}</p>
-            <div class="dt-pills" role="group" :aria-label="t('det_strictness')">
-              <button v-for="(p, id) in detectionProfiles" :key="id" type="button" class="dt-pill" :class="{active: id === matchingProfile}"
+            <div class="chips" role="group" :aria-label="t('det_strictness')">
+              <button v-for="(p, id) in detectionProfiles" :key="id" type="button" class="chip"
                       :aria-pressed="id === matchingProfile" @click="applyDetectionProfile(id)" :data-testid="'settings-detection-profile-' + id">{{profileLabel(id)}}</button>
-              <span v-if="!matchingProfile && Object.keys(detectionProfiles).length" class="dt-pill is-custom" data-testid="settings-detection-profile-custom">{{t('det_custom')}}</span>
+              <span v-if="!matchingProfile && Object.keys(detectionProfiles).length" class="tag tag-info" data-testid="settings-detection-profile-custom">{{t('det_custom')}}</span>
             </div>
             <div class="dt-links">
-              <button v-if="!matchingProfile && !profileNaming" type="button" class="dt-link" @click="profileNaming = true" data-testid="settings-detection-profile-save-as">{{t('det_profile_save')}}</button>
-              <button v-if="matchingProfile && !detectionProfiles[matchingProfile].builtin" type="button" class="dt-link" @click="deleteDetectionProfile(matchingProfile)" data-testid="settings-detection-profile-delete">{{t('det_profile_delete', { name: profileLabel(matchingProfile) })}}</button>
+              <button v-if="!matchingProfile && !profileNaming" type="button" class="link" @click="profileNaming = true" data-testid="settings-detection-profile-save-as">{{t('det_profile_save')}}</button>
+              <button v-if="matchingProfile && !detectionProfiles[matchingProfile].builtin" type="button" class="link" @click="deleteDetectionProfile(matchingProfile)" data-testid="settings-detection-profile-delete">{{t('det_profile_delete', { name: profileLabel(matchingProfile) })}}</button>
             </div>
             <form v-if="profileNaming" class="dt-name" @submit.prevent="saveAsDetectionProfile">
               <label for="dt-name">{{t('det_profile_name')}}</label>
-              <input id="dt-name" v-model="profileName" class="set-input" maxlength="60" data-testid="settings-detection-profile-name">
-              <button type="button" class="btn-outline" @click="profileNaming = false">{{t('cancel')}}</button>
-              <button type="submit" class="btn-outline" :disabled="!profileName.trim()" data-testid="settings-detection-profile-save">{{t('set_save')}}</button>
+              <input id="dt-name" v-model="profileName" class="in" maxlength="60" data-testid="settings-detection-profile-name">
+              <button type="button" class="btn" @click="profileNaming = false">{{t('cancel')}}</button>
+              <button type="submit" class="btn" :disabled="!profileName.trim()" data-testid="settings-detection-profile-save">{{t('set_save')}}</button>
             </form>
             <p v-if="detectionProfileErr" class="bkp-err" role="alert">{{detectionProfileErr}}</p>
 
@@ -75,7 +75,7 @@
 
           <!-- ═══ What pages show ═══ -->
             <div class="card" data-testid="settings-display-threshold">
-              <div class="section-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('set_display_title')}}</div>
+              <div class="card-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('set_display_title')}}</div>
               <set-slider :model-value="conf.DISPLAY_CONFIDENCE || displayConfidence" @update:model-value="conf.DISPLAY_CONFIDENCE = $event" :label="t('set_display_conf')" min="0.30" max="0.95" step="0.05" :text="pct(conf.DISPLAY_CONFIDENCE || displayConfidence)" :hint="t('set_display_explain')" testid="settings-display-confidence"></set-slider>
               <p v-if="hiddenRange" class="bkp-hint" data-testid="settings-detection-hidden">{{t('det_hidden', hiddenRange)}}</p>
             </div>
@@ -83,27 +83,27 @@
 
           <!-- ═══ Voices and dogs ═══ -->
           <div class="card">
-            <div class="section-title"><bird-icon name="shield" :size="14"></bird-icon> {{t('det_sounds')}}</div>
-            <p v-if="filterProblem" class="bkp-alert st-open" role="alert" data-testid="settings-detection-filter-off">{{t('det_filter_off', { error: filterProblem })}}</p>
+            <div class="card-title"><bird-icon name="shield" :size="14"></bird-icon> {{t('det_sounds')}}</div>
+            <p v-if="filterProblem" class="note note-bad" role="alert" data-testid="settings-detection-filter-off">{{t('det_filter_off', { error: filterProblem })}}</p>
 
             <div class="dt-opt">
-              <div class="dt-line"><label class="set-check"><input type="checkbox" v-model="conf.PRIVACY_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-enabled"> <strong>{{t('det_voice')}}</strong></label><button type="button" class="info-btn" @click="helpKey='yamnet_privacy'" :aria-label="t('help_aria')">i</button></div>
+              <div class="dt-line"><label class="ck"><input type="checkbox" v-model="conf.PRIVACY_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-enabled"> <strong>{{t('det_voice')}}</strong></label><button type="button" class="info-btn" @click="helpKey='yamnet_privacy'" :aria-label="t('help_aria')">i</button></div>
               <p class="bkp-hint">{{t('det_voice_d')}}</p>
               <div v-if="conf.PRIVACY_FILTER_ENABLED == 1" class="dt-sub">
                 <set-slider v-model="conf.PRIVACY_FILTER_THRESHOLD" :label="t('det_sure')" min="0.05" max="0.95" step="0.05" :text="pct(conf.PRIVACY_FILTER_THRESHOLD)" :hint="t('det_sure_voice')" testid="settings-detection-privacy-filter-threshold"></set-slider>
-                <label class="set-check"><input type="checkbox" v-model="conf.PRIVACY_FILTER_DELETE_AUDIO" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-delete-audio"> {{t('det_voice_delete')}}</label>
+                <label class="ck"><input type="checkbox" v-model="conf.PRIVACY_FILTER_DELETE_AUDIO" true-value="1" false-value="0" data-testid="settings-detection-privacy-filter-delete-audio"> {{t('det_voice_delete')}}</label>
                 <p class="bkp-hint">{{t('det_voice_delete_d')}}</p>
               </div>
             </div>
 
             <div class="dt-opt">
-              <div class="dt-line"><label class="set-check"><input type="checkbox" v-model="conf.DOG_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dog-filter-enabled"> <strong>{{t('det_dog')}}</strong></label><button type="button" class="info-btn" @click="helpKey='yamnet_dog'" :aria-label="t('help_aria')">i</button></div>
+              <div class="dt-line"><label class="ck"><input type="checkbox" v-model="conf.DOG_FILTER_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dog-filter-enabled"> <strong>{{t('det_dog')}}</strong></label><button type="button" class="info-btn" @click="helpKey='yamnet_dog'" :aria-label="t('help_aria')">i</button></div>
               <p class="bkp-hint">{{t('det_dog_d')}}</p>
               <div v-if="conf.DOG_FILTER_ENABLED == 1" class="dt-sub">
                 <set-slider v-model="conf.DOG_FILTER_THRESHOLD" :label="t('det_sure')" min="0.05" max="0.95" step="0.05" :text="pct(conf.DOG_FILTER_THRESHOLD)" testid="settings-detection-dog-filter-threshold"></set-slider>
                 <div class="dt-num">
                   <label for="dt-dog">{{t('det_dog_delay')}}</label>
-                  <span class="st-unit"><input id="dt-dog" type="number" min="0" max="600" step="5" v-model="conf.DOG_FILTER_COOLDOWN_SEC" class="set-input" data-testid="settings-detection-dog-filter-cooldown-sec"> s</span>
+                  <span class="st-unit"><input id="dt-dog" type="number" min="0" max="600" step="5" v-model="conf.DOG_FILTER_COOLDOWN_SEC" class="in" data-testid="settings-detection-dog-filter-cooldown-sec"> s</span>
                 </div>
               </div>
             </div>
@@ -112,15 +112,15 @@
 
         <!-- ═══ Advanced ═══ -->
         <details class="card dt-adv" data-testid="settings-detection-advanced">
-          <summary><span class="section-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('det_advanced')}}</span><span class="bkp-hint">{{t('det_advanced_d')}}</span></summary>
+          <summary><span class="card-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('det_advanced')}}</span><span class="bkp-hint">{{t('det_advanced_d')}}</span></summary>
 
           <div class="dt-adv-grid">
             <section v-if="analysisMode === 'both'">
               <h3 class="st-sub">{{t('det_check')}} <button type="button" class="info-btn" @click="helpKey='dual_confirm'" :aria-label="t('help_aria')">i</button></h3>
-              <label class="set-check"><input type="checkbox" v-model="conf.DUAL_CONFIRM_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dual-confirm-enabled"> {{t('det_check_on')}}</label>
+              <label class="ck"><input type="checkbox" v-model="conf.DUAL_CONFIRM_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dual-confirm-enabled"> {{t('det_check_on')}}</label>
               <template v-if="conf.DUAL_CONFIRM_ENABLED == 1">
                 <set-slider v-model="conf.PERCH_STANDALONE_CONFIDENCE" :label="t('det_alone')" help="perch_standalone" min="0.50" max="0.99" step="0.01" :text="pct(conf.PERCH_STANDALONE_CONFIDENCE)" testid="settings-detection-perch-standalone-confidence"></set-slider>
-                <p v-if="Number(conf.PERCH_CONFIDENCE) >= Number(conf.PERCH_STANDALONE_CONFIDENCE)" class="bkp-hint st-note">{{t('det_alone_useless')}}</p>
+                <p v-if="Number(conf.PERCH_CONFIDENCE) >= Number(conf.PERCH_STANDALONE_CONFIDENCE)" class="note note-warn">{{t('det_alone_useless')}}</p>
                 <set-slider v-model="conf.BIRDNET_ECHO_CONFIDENCE" :label="t('det_echo')" help="birdnet_echo" min="0.05" max="0.50" step="0.01" :text="pct(conf.BIRDNET_ECHO_CONFIDENCE)" testid="settings-detection-birdnet-echo-confidence"></set-slider>
               </template>
             </section>
@@ -128,11 +128,11 @@
             <section>
               <h3 class="st-sub">{{t('det_repeat')}}</h3>
               <set-slider v-model="conf.DETECTION_MERGE_GAP_SECONDS" :label="t('set_merge_gap')" min="-1" max="60" step="1" :text="conf.DETECTION_MERGE_GAP_SECONDS < 0 ? t('set_merge_off') : conf.DETECTION_MERGE_GAP_SECONDS + ' s'" :hint="t('det_merge_d')" testid="settings-detection-merge-gap"></set-slider>
-              <div class="dt-line"><label class="set-check"><input type="checkbox" v-model="conf.NOISY_THROTTLE_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-noisy-throttle-enabled"> {{t('det_limit')}}</label><button type="button" class="info-btn" @click="helpKey='noisy_throttle'" :aria-label="t('help_aria')">i</button></div>
+              <div class="dt-line"><label class="ck"><input type="checkbox" v-model="conf.NOISY_THROTTLE_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-noisy-throttle-enabled"> {{t('det_limit')}}</label><button type="button" class="info-btn" @click="helpKey='noisy_throttle'" :aria-label="t('help_aria')">i</button></div>
               <template v-if="conf.NOISY_THROTTLE_ENABLED == 1">
                 <div class="dt-num">
                   <label for="dt-limit">{{t('det_limit_delay')}}</label>
-                  <span class="st-unit"><input id="dt-limit" type="number" min="10" max="3600" step="10" v-model="conf.THROTTLE_COOLDOWN_SECONDS" class="set-input" data-testid="settings-detection-throttle-cooldown-seconds"> s</span>
+                  <span class="st-unit"><input id="dt-limit" type="number" min="10" max="3600" step="10" v-model="conf.THROTTLE_COOLDOWN_SECONDS" class="in" data-testid="settings-detection-throttle-cooldown-seconds"> s</span>
                 </div>
                 <set-slider v-model="conf.THROTTLE_BYPASS_CONFIDENCE" :label="t('det_limit_except')" min="0.50" max="1.00" step="0.005" :text="pct(conf.THROTTLE_BYPASS_CONFIDENCE, 1)" testid="settings-detection-throttle-bypass-confidence"></set-slider>
               </template>
@@ -159,13 +159,13 @@
               <set-slider v-model="conf.OVERLAP" :label="t('det_overlap')" help="overlap" min="0" max="2.9" step="0.05" :text="num(conf.OVERLAP) + ' s'" testid="settings-detection-overlap"></set-slider>
               <div class="dt-num">
                 <label for="dt-rec">{{t('det_rec_length')}} <button type="button" class="info-btn" @click.prevent="helpKey='rec_length'" :aria-label="t('help_aria')">i</button></label>
-                <span class="st-unit"><input id="dt-rec" v-model="conf.RECORDING_LENGTH" type="number" min="6" max="120" class="set-input" data-testid="settings-detection-recording-length"> s</span>
+                <span class="st-unit"><input id="dt-rec" v-model="conf.RECORDING_LENGTH" type="number" min="6" max="120" class="in" data-testid="settings-detection-recording-length"> s</span>
               </div>
-              <p v-if="workload" class="bkp-hint" :class="{'st-note': workload.late}" data-testid="settings-detection-workload">{{t(workload.late ? 'det_load_late' : 'det_load', workload)}}</p>
+              <p v-if="workload" :class="workload.late ? 'note note-warn' : 'bkp-hint'" data-testid="settings-detection-workload">{{t(workload.late ? 'det_load_late' : 'det_load', workload)}}</p>
             </section>
           </div>
 
-          <div class="set-defaults"><button type="button" class="btn-outline" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('det_defaults')}}</button></div>
+          <div class="st-buttons"><button type="button" class="btn" @click="resetDefaults" data-testid="settings-reset-defaults">{{t('det_defaults')}}</button></div>
         </details>
 
       </div>

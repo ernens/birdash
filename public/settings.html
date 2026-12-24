@@ -21,43 +21,328 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    /* Choices written out in full: a card with its circle or its box. */
+    .st-mode { display: flex; align-items: flex-start; gap: .7rem; margin-bottom: var(--s2); padding: .65rem .8rem; border: 1px solid var(--control); border-radius: var(--radius); cursor: pointer; } .st-mode:hover { border-color: var(--accent-ink); } .st-mode.is-active { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+    .st-mode input { flex: none; width: 18px; height: 18px; margin: .1rem 0 0; accent-color: var(--fill); } .st-mode strong { font-size: var(--t2); } .st-mode small { display: block; margin-top: .15rem; color: var(--text-muted); font-size: var(--t1); } .st-mode.is-active small { color: var(--text-main); } .st-mode.is-off { border-style: dashed; cursor: not-allowed; } .st-mode.is-off:not(.is-active) strong { color: var(--text-muted); }
+    .set .card-title { display: flex; align-items: center; gap: var(--s2); } .set .card-title.is-next { margin-top: var(--s5); }
+    .set .note { display: block; margin: var(--s2) 0; } .set p.link, .set a.link { display: inline-flex; align-items: center; gap: .35rem; overflow-wrap: anywhere; } .set .note .link { display: inline; } .dt .ck { min-height: 0; padding: .3rem 0; }
+    /* Ten tabs: two rows where they fit, one row to slide on a phone, whose end fades to say that there is more. */
+    @media (min-width: 601px) { .set-tabs { flex-wrap: wrap; row-gap: 0; } }
+    @media (max-width: 600px) { .set-tabs { padding-right: 2.5rem; scrollbar-width: none; -webkit-mask-image: linear-gradient(to left, transparent, #000 2.5rem); mask-image: linear-gradient(to left, transparent, #000 2.5rem); } }
+    .set-grow { flex: 1; min-width: 0; } .set-ok { color: var(--accent-ink); font-size: var(--t2); } .set-more { margin-top: var(--s2); } .mono { font-family: monospace; }
+    .info-scope { margin-bottom: .6rem; color: var(--text-muted); font-size: var(--t1); } .set-wait { display: flex; justify-content: center; padding: 2rem; } .dt-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .4rem 0; }
+    .info-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 1rem; background: var(--overlay-scrim); }
+    .info-modal { position: relative; box-sizing: border-box; width: min(480px, 100%); max-height: 80vh; overflow-y: auto; padding: var(--s5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: 0 8px 32px rgba(0,0,0,.25); } .info-modal > .btn { position: absolute; top: .6rem; right: .6rem; } .info-modal .card-title { padding-right: 2.5rem; }
+    .info-modal-body { font-size: var(--t2); line-height: 1.6; } .info-modal-body code { padding: .1rem .35rem; border-radius: 3px; background: var(--bg-card2); font-size: var(--t1); } .info-modal-body .info-rec { margin-top: .6rem; padding: .5rem .7rem; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+    .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    @media(max-width:768px) { .settings-grid { grid-template-columns:minmax(0,1fr); } }
+    /* Floats over the page, and only when something has changed. */
+    .save-bar {
+      position:sticky; bottom:1rem; z-index:20; margin-top:1rem; padding:.7rem .8rem .7rem 1.1rem;
+      display:flex; align-items:center; gap:.6rem;
+      background:var(--bg-page); border:1px solid var(--accent); border-radius:var(--radius-lg);
+      box-shadow:0 6px 24px rgba(0,0,0,.28);
+    }
+    .save-bar.is-error { border-color:var(--danger); }
+    .save-bar-text { flex:1; min-width:0; font-size:var(--t2); color:var(--text-main); overflow-wrap:anywhere; }
+    .save-bar-text strong { font-weight:600; }
+    .save-bar.is-error .save-bar-text strong { color:var(--danger-ink); }
+    .save-bar-text span { display:block; font-size:var(--t1); color:var(--text-muted); }
+    .save-bar-enter-active, .save-bar-leave-active { transition:opacity .18s, transform .18s; }
+    .save-bar-enter-from, .save-bar-leave-to { opacity:0; transform:translateY(12px); }
+    @media (prefers-reduced-motion:reduce) { .save-bar-enter-active, .save-bar-leave-active { transition:none; } }
+    @media (max-width:768px) {
+      /* Above the navigation bar of the phone layout, which used to hide it. */
+      .save-bar { bottom:calc(64px + env(safe-area-inset-bottom, 0px)); padding:.6rem .7rem .6rem .9rem; }
+      .save-bar.is-error { flex-wrap:wrap; justify-content:flex-end; }
+      .save-bar.is-error .save-bar-text { flex-basis:100%; }
+    }
+    /* Species lists */
+    .sp-lists { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap:1rem; align-items:start; }
+    .sp-lists > .card { margin:0; overflow:visible; }
+    .sp-editor { margin-top:.6rem; }
+    .sp-find { position:relative; }
+    .sp-options { position:absolute; z-index:30; top:calc(100% + 4px); left:0; right:0; margin:0; padding:.3rem; list-style:none;
+      background:var(--bg-page); border:1px solid var(--border); border-radius:var(--radius); box-shadow:0 8px 24px rgba(0,0,0,.28); }
+    .sp-options li, .sp-rows li { display:flex; align-items:center; gap:.8rem; padding:.5rem .6rem; border-radius:var(--radius); }
+    .sp-options li { cursor:pointer; }
+    .sp-options li.is-on { background:color-mix(in srgb, var(--accent) 16%, transparent); }
+    .sp-options li.sp-none { cursor:default; color:var(--text-muted); font-size:var(--t2); }
+    .sp-options span, .sp-rows span { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .sp-options strong, .sp-rows strong { font-weight:600; font-size:var(--t2); }
+    .sp-options em, .sp-rows em { font-size:var(--t1); color:var(--text-muted); }
+    .sp-options small, .sp-rows small { flex:none; font-size:var(--t1); color:var(--text-muted); font-variant-numeric:tabular-nums; }
+    .sp-rows { margin:.6rem 0 0; padding:0; list-style:none; border:1px solid var(--border); border-radius:var(--radius); }
+    .sp-rows li { border-radius:0; }
+    .sp-rows li + li { border-top:1px solid var(--border); }
+    .sp-text { margin-top:.7rem; font-size:var(--t1); color:var(--text-muted); }
+    .sp-text summary { cursor:pointer; }
+    .sp-text textarea { margin-top:.4rem; width:100%; }
+    .set-tab-dot { flex:none; width:.5rem; height:.5rem; border-radius:50%; background:var(--accent); }
+    .info-btn {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:18px; height:18px; border-radius:50%; border:1.5px solid var(--accent);
+      color:var(--accent-ink); font-size:var(--t1); font-weight:700; font-style:italic;
+      cursor:pointer; flex-shrink:0; margin-left:.4rem;
+      font-family:Georgia,serif; line-height:1; transition:all .15s;
+      background:transparent; padding:0;
+    }
+    .info-btn:hover { background:var(--fill); color:var(--on-fill); }
+    /* Backup state badges */
+    .bkp .card { margin-top:1rem; }
+    .bkp .settings-grid > .card { margin:0; }
+    .bkp .settings-grid { margin-top:1rem; align-items:start; }
+    .bkp-state { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+    /* Keeps the Save button at hand while filling in the form. */
+    .bkp-state.is-dirty { position:sticky; top:.5rem; z-index:10; box-shadow:0 4px 16px rgba(0,0,0,.35); }
+    .bkp-state-main { display:flex; align-items:flex-start; gap:.75rem; flex:1 1 320px; min-width:0; }
+    .bkp-state-title { font-weight:600; }
+    .bkp-muted, .bkp-hint { font-size:var(--t1); color:var(--text-muted); overflow-wrap:anywhere; }
+    .bkp-hint { margin:.3rem 0 0; }
+    .bkp p.bkp-hint { margin:.2rem 0 .8rem; }
+    .bkp-err { font-size:var(--t1); color:var(--danger-ink); overflow-wrap:anywhere; }
+    .bkp-warn { color:var(--warning-ink); }
+    .bkp-dot { flex:none; width:.7rem; height:.7rem; margin-top:.35rem; border-radius:50%; background:var(--text-faint); }
+    .bkp-dot.is-success { background:var(--accent); }
+    .bkp-dot.is-partial, .bkp-dot.is-stopped { background:var(--warning,#c8a84b); }
+    .bkp-dot.is-failed { background:var(--danger); }
+    .bkp-dot.is-running { background:var(--accent); animation:bkp-pulse 1.5s ease-in-out infinite; }
+    @keyframes bkp-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .bkp-field { display:grid; grid-template-columns:minmax(120px,38%) minmax(0,1fr); gap:.6rem; align-items:start; padding:.4rem 0; }
+    .bkp-field > label { font-size:var(--t2); font-weight:500; color:var(--text-main); padding-top:.5rem; }
+        .bkp-field .in[type=time], .bkp-field .in[type=number] { width:9rem; }
+    .bkp-field .bkp-bad { border-color:var(--danger); }
+    .bkp-check { display:flex; gap:.6rem; padding:.4rem 0; cursor:pointer; }
+    .bkp-check input { flex:none; width:18px; height:18px; margin-top:.1rem; accent-color:var(--accent); }
+    .bkp-check-text { flex:1; min-width:0; font-size:var(--t2); }
+    .bkp-size { flex:none; font-size:var(--t2); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .bkp-check .bkp-size-note { color:var(--text-main); }
+    .bkp-total { margin-top:.5rem; padding-top:.5rem; border-top:1px solid var(--border); }
+    .bkp-total > div { display:flex; justify-content:space-between; gap:1rem; padding:.3rem 0; font-weight:600; }
+    .bkp-total small { display:block; font-size:var(--t1); font-weight:400; color:var(--text-muted); }
+    .bkp-summary { margin:.4rem 0 0; padding:.6rem .8rem; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t2); }
+    .bkp-check small { display:block; font-size:var(--t1); color:var(--text-muted); }
+    .bkp-test { margin-top:.8rem; padding:.7rem .9rem; border-radius:var(--radius); border:1px solid var(--border); font-size:var(--t2); }
+    .bkp-test.is-ok { border-color:var(--accent); }
+    .bkp-test.is-ko { border-color:var(--danger); }
+    .bkp-test ul { display:flex; flex-wrap:wrap; gap:.2rem 1rem; margin:0; padding:0; list-style:none; color:var(--text-muted); font-size:var(--t1); }
+    .bkp-test p { margin:.5rem 0 0; }
+    .bkp-test code { font-size:var(--t1); overflow-wrap:anywhere; }
+    .bkp-test .btn { margin-top:.6rem; }
+    .bkp-row { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; gap:.3rem .8rem; padding:.5rem 0; border-top:1px solid var(--border); font-size:var(--t1); }
+    .bkp-row:first-of-type { border-top:none; }
+    .bkp-row-what { color:var(--text-muted); overflow-wrap:anywhere; }
+    .bkp-row-what .bkp-err { display:block; }
+    .bkp-part { margin-left:.6rem; white-space:nowrap; }
+    .bkp-part.is-ko { color:var(--danger-ink); }
+    @media(max-width:600px) {
+      .bkp-field { grid-template-columns:minmax(0,1fr); gap:.2rem; }
+      .bkp-field > label { padding-top:0; }
+      .bkp-row { grid-template-columns:auto minmax(0,1fr) auto; }
+      .bkp-row-what { grid-column:2 / -1; grid-row:2; }
+    }
+    /* Station settings */
+    .st { display:flex; flex-direction:column; gap:1rem; }
+    .st .card { margin:0; }
+    .st-sub { display:flex; align-items:center; margin:1.1rem 0 .2rem; font-family:inherit; font-size:var(--t2); font-weight:600; color:var(--text-main); letter-spacing:normal; }
+    .card-title + .st-sub { margin-top:0; }
+    .st p.bkp-hint { margin:.2rem 0 .5rem; }
+    .st-map-box { position:relative; margin-top:.6rem; }
+    /* Its own stacking context: Leaflet's layers must stay under the menus. */
+    .st-map { height:300px; isolation:isolate; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-deep); }
+    .st-map-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; margin:0; padding:1.5rem; border-radius:var(--radius); background:var(--bg-deep); color:var(--text-muted); font-size:var(--t2); text-align:center; }
+    .st-coords { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; }
+    .st-prefs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:.8rem; }
+    .st-coords label, .st-prefs label { display:block; margin-bottom:.25rem; font-size:var(--t2); font-weight:500; color:var(--text-main); }
+    .st-tip { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:var(--s4); align-items:center; margin-top:var(--s4); }
+    .st-tip-demo { position:relative; display:flex; align-items:end; gap:6px; height:96px; } .st-tip-demo > i { flex:1; border-radius:3px 3px 0 0; background:var(--accent); } .st-tip-demo > .tip { position:absolute; top:20px; left:50%; translate:-50% 0; }
+    .st-geo { margin-top:.7rem; }
+    .st-unit { display:flex; align-items:center; gap:.4rem; color:var(--text-muted); font-size:var(--t2); }
+    .st-flash { animation: st-flash 1.6s ease-out; }
+    @keyframes st-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+    .st-secret { position:relative; }
+    .st-secret .in { padding-right:2.2rem; }
+    .st-eye { position:absolute; right:.35rem; top:50%; transform:translateY(-50%); background:none; border:0; padding:.25rem; color:var(--text-muted); cursor:pointer; display:flex; }
+    .st-eye:hover { color:var(--accent-ink); }
+    .st-action { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.5rem 0; font-size:var(--t2); }
+    .st-action > :first-child { min-width:0; overflow-wrap:anywhere; }
+    .st-action > button { flex:none; }
+    .st-action + .st-action { margin-top:.4rem; padding-top:.9rem; border-top:1px solid var(--border); }
+    .st-action code { display:block; margin-top:.3rem; padding:.4rem .6rem; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t1); overflow-wrap:anywhere; }
+    .st-buttons { display:flex; justify-content:flex-end; gap:.6rem; margin-top:.6rem; }
+    @media(max-width:600px) { .st-action { flex-wrap:wrap; } }
+    /* Detection settings */
+    .sl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15rem .8rem; padding:.55rem 0; }
+    .sl > label { font-size:var(--t2); font-weight:500; color:var(--text-main); }
+    .sl > output { font-size:var(--t2); font-weight:600; color:var(--accent-ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .sl > input { grid-column:1 / -1; width:100%; min-width:0; height:6px; margin:.5rem 0; accent-color:var(--accent); cursor:pointer; }
+    .sl > p.bkp-hint { grid-column:1 / -1; margin:0; }
+    .dt-stack { display:flex; flex-direction:column; gap:1rem; }
+    .dt-stack > :last-child { flex:1; }
+    .dt-line { display:flex; align-items:center; gap:.2rem; }
+    .dt-modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:.7rem; }
+    .dt-modes .st-mode { margin:0; }
+    .dt-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:0 1.5rem; margin-top:.6rem; }
+    .dt-engine { display:flex; align-items:flex-start; gap:.6rem; margin:.8rem 0 0; padding-top:.8rem; border-top:1px solid var(--border); font-size:var(--t2); color:var(--text-main); }
+    .dt-engine .bkp-dot { margin-top:.3rem; }
+    .dt-engine.is-warn { color:var(--text-main); font-weight:500; }
+    .dt-name { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:.4rem 0; }
+    .dt-name label { flex-basis:100%; font-size:var(--t2); }
+    .dt-name .in { flex:1 1 160px; }
+    .dt-opt { position:relative; padding:.3rem 0 .6rem; }
+    .dt-opt + .dt-opt { padding-top:.9rem; border-top:1px solid var(--border); }
+    .dt .ck { display:inline-flex; align-items:flex-start; font-size:var(--t2); }
+    .dt .ck input { flex:none; margin:.1rem 0 0; }
+    .dt-opt > .bkp-hint, .dt-sub { margin-left:1.65rem !important; }
+    .dt-sub .bkp-hint { margin-top:0; }
+    .dt-num { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.45rem 0; font-size:var(--t2); }
+    .dt-num > label { font-weight:500; color:var(--text-main); }
+    .dt-num .in { width:5.5rem; text-align:right; }
+    .dt-adv > summary { cursor:pointer; list-style-position:outside; }
+    .dt-adv > summary::-webkit-details-marker { display:none; }
+    .dt-adv > summary { position:relative; padding-right:1.8rem; display:flex; flex-wrap:wrap; align-items:center; gap:.2rem 1rem; list-style:none; }
+    .dt-adv > summary .card-title { margin:0; }
+    .dt-adv > summary::after { content:'▾'; position:absolute; right:.2rem; top:0; font-size:var(--t4); color:var(--accent-ink); transition:transform .15s; }
+    .dt-adv[open] > summary::after { transform:rotate(180deg); }
+    .dt-adv-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem 2rem; margin-top:1rem; }
+    .dt-adv-grid .st-sub { margin-top:0; padding-bottom:.3rem; border-bottom:1px solid var(--border); margin-bottom:.4rem; }
+    .dt-range { padding:.5rem .7rem; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t1); }
+    .dt-range summary { cursor:pointer; }
+    .dt-range .is-old { opacity:.5; }
+    .dt-range ul { max-height:240px; overflow-y:auto; margin:.5rem 0 0; padding:0; list-style:none; line-height:1.7; }
+    .dt-range em { color:var(--text-muted); font-size:var(--t1); }
+    @media(max-width:768px) { .dt-adv-grid { grid-template-columns:minmax(0,1fr); } }
+    .au-state { display:flex; align-items:flex-start; gap:.6rem; margin:0 0 .6rem; font-size:var(--t2); color:var(--text-main); }
+    .au-state .bkp-dot { margin-top:.35rem; }
+    .au-nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:0; }
+    .au-nums dt { font-size:var(--t1); color:var(--text-muted); }
+    .au-nums dd { margin:.1rem 0 0; font-size:var(--t4); font-weight:600; font-variant-numeric:tabular-nums; }
+    .au-spark { display:block; width:100%; height:46px; margin:.7rem 0 .2rem; }
+    .au-live { display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; margin-top:.6rem; font-size:var(--t2); font-variant-numeric:tabular-nums; }
+    .au-meter { position:relative; flex:1 1 120px; height:12px; overflow:hidden; border-radius:var(--radius); background:var(--bg-deep); }
+    .au-meter > span { position:absolute; inset:0 auto 0 0; border-radius:var(--radius); background:var(--accent); transition:width .3s; }
+    .au-meter > i { position:absolute; top:0; bottom:0; width:3px; background:var(--text-main); transition:left .3s; }
+    .au-shots { display:flex; flex-direction:column; gap:.8rem; margin-top:.8rem; }
+    .au-shots.is-old { opacity:.5; }
+    .au-shots figure { margin:0; }
+    .au-shots figcaption { margin-bottom:.25rem; font-size:var(--t1); font-weight:500; color:var(--text-main); }
+    .au-shots img { display:block; width:100%; border:1px solid var(--border); border-radius:var(--radius); }
+    [data-testid=settings-audio-mic] .st-mode { margin:0 0 .5rem; }
+    /* Notifications. The fields of a card line up, whatever the unit. */
+    .nt-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.8rem; min-height:2.6rem; padding:.15rem 0; font-size:var(--t2); line-height:1.35; }
+    .nt-row > label:not(.ck) { font-size:var(--t2); font-weight:500; color:var(--text-main); }
+    .nt-field { display:grid; grid-template-columns:5rem 2.6rem; align-items:center; gap:.4rem; color:var(--text-muted); font-size:var(--t2); }
+    .nt-field .in { width:100%; text-align:right; } .nt-field.is-wide { grid-template-columns:11rem 2.6rem; } .nt-field.is-wide .in { text-align:left; }
+    .nt-row > label { min-width:0; overflow-wrap:anywhere; }
+    .nt-field .in:disabled { opacity:.5; }
+    .dt .card p.nt-under { margin:-.2rem 0 .4rem 1.65rem; }
+    .nt-off { opacity:.55; }
+    .nt-address { margin-top:.8rem; }
+    .nt-address label { display:block; margin-bottom:.25rem; font-size:var(--t2); font-weight:500; color:var(--text-main); }
+    .nt-address textarea { width:100%; min-height:2.6rem; resize:vertical; font-family:monospace; font-size:var(--t2); }
+    .nt-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem .8rem; margin-top:.6rem; font-size:var(--t2); }
+    .nt-examples { margin-top:.8rem; font-size:var(--t2); }
+    .nt-examples summary { cursor:pointer; color:var(--accent-ink); }
+    .nt-examples dl { margin:.6rem 0 0; }
+    .nt-examples dl > div { display:grid; grid-template-columns:6rem minmax(0,1fr); gap:.6rem; padding:.2rem 0; }
+    .nt-examples dl.srv-sizes > div { display:flex; }
+    .nt-examples dd { margin:0; overflow-wrap:anywhere; }
+    .nt-digest { margin:.8rem 0 0; padding:.7rem .8rem; border-radius:var(--radius); background:var(--bg-deep); font-family:inherit; font-size:var(--t2); line-height:1.6; white-space:pre-wrap; }
+    .nt-list { margin:0; padding:0; list-style:none; }
+    .nt-list li { display:grid; grid-template-columns:11rem minmax(0,1fr); gap:.8rem; padding:.6rem 0; border-top:1px solid var(--border); font-size:var(--t2); }
+    .nt-list.is-plain li { display:block; padding:.4rem 0; }
+    .nt-list li:first-child { border-top:none; }
+    .nt-list time { color:var(--text-muted); font-size:var(--t1); font-variant-numeric:tabular-nums; }
+    .nt-list li div > span { display:block; margin:.1rem 0 0; white-space:pre-line; overflow-wrap:anywhere; }
+    @media(max-width:600px) { .nt-row { padding:.35rem 0; } .nt-field { grid-template-columns:4.5rem 2.4rem; } .nt-list li { grid-template-columns:minmax(0,1fr); gap:.1rem; } }
+    /* Services and storage */
+    .srv-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.2rem .7rem; align-items:start; padding:.8rem 0; border-top:1px solid var(--border); font-size:var(--t2); }
+    .srv-row .bkp-dot { margin-top:.35rem; }
+    .st .srv-row p { margin:.1rem 0; }
+    .srv-state { font-size:var(--t1); color:var(--text-main); }
+    .srv-log { max-height:220px; margin:.4rem 0 0; padding:.6rem .7rem; overflow:auto; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t1); line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .srv-memory { padding-top:.8rem; border-top:1px solid var(--border); font-size:var(--t2); }
+    .srv-memory p { margin:0; }
+    .srv-disk { margin:0; font-size:var(--t2); font-weight:500; }
+    .srv-sizes { margin:.6rem 0; font-size:var(--t2); }
+    .srv-sizes > div { display:flex; justify-content:space-between; gap:1rem; padding:.2rem 0; }
+    .srv-sizes dt { color:var(--text-main); }
+    .srv-sizes dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    [data-testid=settings-storage] .st-mode { margin:0 0 .5rem; }
+    @media(max-width:600px) { .srv-row { grid-template-columns:auto minmax(0,1fr); } .srv-row > :last-child { grid-column:2; justify-self:start; } }
+    .srv-state-line { display:flex; align-items:center; gap:.5rem; margin:.2rem 0 .6rem; font-size:var(--t2); }
+    .tft-text p { margin:0 0 .7rem; font-size:var(--t2); line-height:1.55; }
+    /* Terminal */
+    .term-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem 1rem; margin-bottom:.6rem; }
+    .term-head .card-title { margin:0; }
+    .term-actions { margin:0; gap:.4rem; }
+    .term-note { margin:0 0 .6rem; }
+    .term-state { padding:.5rem 0; font-size:var(--t2); }
+    .term-state p { margin:0 0 .8rem; max-width:44rem; }
+    .term-tip { margin:.6rem 0 0; }
+    .term-card.is-full { position:fixed; inset:0; z-index:200; margin:0; border-radius:0; padding:.6rem .8rem; }
+    /* Its own layer, under the menus; hidden while one is open, since some
+       browsers paint a frame above a blurred menu whatever its z-index. */
+    .term-frame { position:relative; z-index:0; isolation:isolate; }
+    .term-frame iframe { display:block; width:100%; height:max(320px, calc(100dvh - 330px)); box-sizing:border-box; border:1px solid var(--border); border-radius:var(--radius); background:#000; }
+    body:has(.nav-dropdown:not([style*="none"])) .term-frame iframe { visibility:hidden; }
+    @media (max-width:768px) { .term-frame iframe { height:max(300px, calc(100dvh - 210px)); } }
+    /* Database */
+    .dbq-file { font-size:var(--t1); color:var(--text-muted); }
+    .dbq-field { display:flex; flex-direction:column; gap:.35rem; margin:.8rem 0 0; font-size:var(--t2); font-weight:500; }
+    .dbq-field select { max-width:100%; }
+    .dbq-keys { margin:0; }
+    @media (hover:none) { .dbq-keys { display:none; } }
+    .dbq-group { margin:.7rem 0 .3rem; font-size:var(--t1); font-weight:600; }
+    .dbq-tables { display:flex; flex-wrap:wrap; gap:.35rem; }
+    .dbq-card { margin-top:1rem; }
+    .dbq-head { justify-content:space-between; margin:0 0 .5rem; }
+    .dbq-scroll { max-height:70vh; overflow:auto; border:1px solid var(--border); border-radius:var(--radius); }
+    .dbq-result { width:100%; border-collapse:collapse; font-size:var(--t1); font-variant-numeric:tabular-nums; }
+    .dbq-result caption { text-align:left; font-size:var(--t1); font-weight:600; padding:.6rem 0 .3rem; }
+    .st .dbq-result th { text-transform:none; letter-spacing:0; position:sticky; top:0; text-align:left; padding:.4rem .6rem; background:var(--bg-card2, var(--bg-deep)); font-weight:600; white-space:nowrap; }
+    .dbq-result td { padding:.3rem .6rem; border-top:1px solid var(--border); max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .dbq-result td.is-null { opacity:.45; font-style:italic; }
+    .dbq-schema { margin-top:.4rem; }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="settings" :title="t('nav_settings')">
 
     <!-- Info modal -->
-    <div class="info-overlay" @click.self="helpKey=null" :style="{display: helpKey ? 'flex' : 'none'}">
+    <div class="info-overlay" role="dialog" aria-modal="true" :aria-label="helpTitle" @click.self="helpKey=null" :style="{display: helpKey ? 'flex' : 'none'}">
       <div class="info-modal">
-        <button class="info-modal-close" @click="helpKey=null">&times;</button>
-        <div class="info-modal-title">ⓘ {{helpTitle}}</div>
+        <button type="button" class="btn btn-icon btn-quiet" @click="helpKey=null" :title="t('close')" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
+        <div class="card-title">{{helpTitle}}</div>
         <div class="info-modal-body" v-html="safeHtml(helpBody)"></div>
       </div>
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" style="display:flex;justify-content:center;padding:3rem;">
+    <div v-if="loading">
       <div class="spinner"><div></div><div></div><div></div></div>
     </div>
 
     <template v-else>
 
       <!-- ── Tab Navigation ──────────────────────────────────────── -->
-      <div class="set-tabs" data-testid="settings-tabs">
-        <button v-for="tab in tabs" :key="tab.id"
-                class="set-tab-btn" :class="{active: activeTab === tab.id}"
-                :data-testid="'settings-tab-' + tab.id"
-                @click="switchTab(tab.id)">
-          <span class="set-tab-icon"><bird-icon :name="tab.icon" :size="16" ></bird-icon></span>
-          <span class="set-tab-label">{{tab.label || t(tab.labelKey)}}</span>
+      <h2 class="page-title">{{t('nav_settings')}}</h2>
+      <nav class="gallery-tabs set-tabs" :aria-label="t('nav_settings')" data-testid="settings-tabs">
+        <button v-for="tab in tabs" :key="tab.id" type="button" class="gallery-tab" :class="{active: activeTab === tab.id}" :aria-current="activeTab === tab.id ? 'page' : null"
+                :data-testid="'settings-tab-' + tab.id" @click="switchTab(tab.id)">
+          <bird-icon :name="tab.icon" :size="14"></bird-icon> {{tab.label || t(tab.labelKey)}}
           <span v-if="dirtyTabs.includes(tab.id)" class="set-tab-dot" role="img" :aria-label="t('set_unsaved')" :title="t('set_unsaved')"></span>
         </button>
-      </div>
+      </nav>
 
       <!-- ══ Lazy-loaded tab content ═════════════════════════════════ -->
+      <div class="set">
       <keep-alive>
         <component :is="tabComponents[activeTab]" :key="activeTab"></component>
       </keep-alive>
+      </div>
 
 
       <!-- ═══ Save bar: only there when there is something to save ═══
@@ -69,9 +354,9 @@
             <strong v-else-if="saving">{{saveMsg || t('set_saving')}}</strong>
             <template v-else><strong>{{t('set_unsaved')}}</strong><span>{{dirtyTabLabels}}</span></template>
           </div>
-          <button v-if="isDirty" class="btn-outline" @click="discardChanges" :disabled="saving" data-testid="settings-discard">{{t('cancel')}}</button>
-          <button v-else-if="saveErr" class="btn-outline" @click="saveErr = false" data-testid="settings-save-dismiss">{{t('close')}}</button>
-          <button v-if="isDirty || saving" class="btn-save" @click="saveAll" :disabled="saving" data-testid="settings-save">{{t('set_save')}}</button>
+          <button v-if="isDirty" type="button" class="btn" @click="discardChanges" :disabled="saving" data-testid="settings-discard">{{t('cancel')}}</button>
+          <button v-else-if="saveErr" type="button" class="btn" @click="saveErr = false" data-testid="settings-save-dismiss">{{t('close')}}</button>
+          <button v-if="isDirty || saving" type="button" class="btn btn-primary" @click="saveAll" :disabled="saving" data-testid="settings-save">{{t('set_save')}}</button>
         </div>
       </transition>
 
@@ -1359,7 +1644,7 @@ const app = createApp({
       let html = '';
       if (scope) {
         const label = t('set_help_scope') || 'Applies to';
-        html += `<div class="info-scope" style="font-size:.78rem;color:var(--text-muted);margin:0 0 .6rem;padding:.3rem .55rem;border-left:2px solid var(--accent);background:var(--bg-deep);border-radius:0 4px 4px 0;"><strong>${label}</strong> · ${scope}</div>`;
+        html += `<div class="info-scope"><strong>${label}</strong> · ${scope}</div>`;
       }
       html += h.body;
       if (h.rec) html += `<div class="info-rec"><bird-icon name="lightbulb" :size="14" ></bird-icon> ${h.rec}</div>`;
@@ -1912,7 +2197,7 @@ const app = createApp({
             }))
           ),
         loadingComponent: {
-          template: '<div style="display:flex;justify-content:center;padding:2rem;"><div class="spinner"><div></div><div></div><div></div></div></div>'
+          template: '<div class="set-wait"><div class="spinner"><div></div><div></div><div></div></div></div>'
         },
       });
     }
@@ -1928,7 +2213,7 @@ const app = createApp({
         <div class="sl">
           <label :for="testid">{{label}} <button v-if="help" type="button" class="info-btn" @click.prevent="openHelp" :aria-label="t('help_aria')">i</button></label>
           <output :for="testid">{{text}}</output>
-          <input :id="testid" type="range" :min="min" :max="max" :step="step" :value="modelValue" :aria-valuetext="text" @input="$emit('update:modelValue', $event.target.value)" :data-testid="testid">
+          <input :id="testid" class="range" type="range" :min="min" :max="max" :step="step" :value="modelValue" :aria-valuetext="text" @input="$emit('update:modelValue', $event.target.value)" :data-testid="testid">
           <p v-if="hint" class="bkp-hint">{{hint}}</p>
         </div>`,
     });
@@ -1939,7 +2224,7 @@ const app = createApp({
       template: `
         <div class="sp-editor">
           <div class="sp-find">
-            <input type="search" class="set-input" v-model="speciesQuery[id]" :placeholder="t('sp_add')" :aria-label="t('sp_add')" autocomplete="off" spellcheck="false"
+            <input type="search" class="in" v-model="speciesQuery[id]" :placeholder="t('sp_add')" :aria-label="t('sp_add')" autocomplete="off" spellcheck="false"
                    role="combobox" aria-autocomplete="list" :aria-expanded="speciesFocus === id && speciesMatches.length > 0" :aria-controls="'sp-opt-' + id"
                    @focus="speciesFocus = id" @blur="speciesFocus = ''" @keydown="onSpeciesKey($event, id)" :data-testid="'species-search-' + id">
             <ul v-if="speciesFocus === id && speciesQuery[id].trim()" class="sp-options" role="listbox" :id="'sp-opt-' + id">
@@ -1954,14 +2239,14 @@ const app = createApp({
             <li v-for="s in speciesRows[id]" :key="s.sci">
               <span><strong>{{s.name || s.sci}}</strong> <em v-if="s.name">{{s.sci}}</em></span>
               <small>{{s.count ? t('sp_seen', {n: fmtNumber(s.count)}) : t('sp_never')}}</small>
-              <button type="button" @click="removeSpecies(id, s.sci)" :aria-label="t('sp_remove', {name: s.name || s.sci})" :title="t('sp_remove', {name: s.name || s.sci})">×</button>
+              <button type="button" class="btn btn-icon btn-sm btn-quiet" @click="removeSpecies(id, s.sci)" :aria-label="t('sp_remove', {name: s.name || s.sci})" :title="t('sp_remove', {name: s.name || s.sci})"><bird-icon name="x" :size="14"></bird-icon></button>
             </li>
           </ul>
           <p v-else-if="id === 'exclude'" class="bkp-hint">{{t('sp_none_ignored')}}</p>
           <details class="sp-text">
             <summary>{{t('sp_text')}}</summary>
-            <textarea v-if="id === 'include'" v-model="includeList" class="set-textarea" rows="6" :placeholder="'Pica pica\\nTurdus merula'" data-testid="settings-species-includelist"></textarea>
-            <textarea v-else v-model="excludeList" class="set-textarea" rows="6" :placeholder="'Homo sapiens\\nCanis lupus familiaris'" data-testid="settings-species-excludelist"></textarea>
+            <textarea v-if="id === 'include'" v-model="includeList" class="in mono" rows="6" :placeholder="'Pica pica\\nTurdus merula'" data-testid="settings-species-includelist"></textarea>
+            <textarea v-else v-model="excludeList" class="in mono" rows="6" :placeholder="'Homo sapiens\\nCanis lupus familiaris'" data-testid="settings-species-excludelist"></textarea>
           </details>
         </div>`,
     });
@@ -1991,6 +2276,14 @@ const app = createApp({
       };
       openServices();
       watch(activeTab, openServices);
+      // The chosen tab stays in sight where the row of tabs has to slide.
+      const showTab = () => nextTick(() => {
+        const bar = document.querySelector('.set-tabs'), on = bar && bar.querySelector('.active');
+        if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+      });
+      window.addEventListener('keydown', e => { if (e.key === 'Escape') helpKey.value = null; });
+      watch([activeTab, loading, lang], showTab);
+      showTab();
       let typing;
       watch(() => activeTab.value === 'services' && !loading.value && conf.AUDIO_CLEANUP !== 'keep' && JSON.stringify(_cleanupConf()), on => {
         clearTimeout(typing);

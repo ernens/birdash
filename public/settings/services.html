@@ -3,31 +3,31 @@
 
           <!-- ═══ Services ═══ -->
           <div class="card" data-testid="settings-services-list">
-            <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('srv_title')}}</div>
+            <div class="card-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('srv_title')}}</div>
             <p class="bkp-hint">{{t('srv_title_d')}}</p>
 
-            <p v-if="svcFailed" class="bkp-alert st-open" role="alert">{{t('srv_unknown')}}</p>
+            <p v-if="svcFailed" class="note note-bad" role="alert">{{t('srv_unknown')}}</p>
             <div v-for="s in stationServices" :key="s.name" class="srv-row" :data-testid="'settings-services-' + s.name">
               <span class="bkp-dot" :class="s.busy ? 'is-running' : {active:'is-success', failed:'is-failed'}[s.state] || 'is-stopped'"></span>
               <div>
                 <strong>{{t('srv_' + s.key)}}</strong>
                 <p class="bkp-hint">{{t('srv_' + s.key + '_d')}}</p>
                 <p class="srv-state" role="status">{{s.busy ? t('srv_restarting') : s.state === 'active' ? t('srv_on', {date: fmtDateTimeFull(new Date(Date.now() - s.uptime * 1000))}) : t(s.state === 'failed' ? 'srv_failed' : 'srv_off')}}</p>
-                <p v-if="s.msg" :class="s.err ? 'bkp-err' : 'nt-ok'" role="status">{{s.msg}}</p>
-                <button type="button" class="dt-link" :aria-expanded="!!s.logs" @click="toggleServiceLog(s)" :data-testid="'settings-services-log-' + s.name">{{t(s.logs ? 'srv_log_hide' : 'srv_log')}}</button>
+                <p v-if="s.msg" :class="s.err ? 'bkp-err' : 'set-ok'" role="status">{{s.msg}}</p>
+                <button type="button" class="link" :aria-expanded="!!s.logs" @click="toggleServiceLog(s)" :data-testid="'settings-services-log-' + s.name">{{t(s.logs ? 'srv_log_hide' : 'srv_log')}}</button>
                 <pre v-if="s.logs" class="srv-log" tabindex="0">{{s.logs}}</pre>
               </div>
-              <button v-if="s.name !== 'ttyd'" type="button" class="btn-outline" :disabled="s.busy" @click="restartService(s)" :aria-label="t(s.state === 'active' ? 'srv_restart' : 'srv_start') + ' : ' + t('srv_' + s.key)" :data-testid="'settings-services-restart-' + s.name">{{t(s.state === 'active' ? 'srv_restart' : 'srv_start')}}</button>
-              <button v-else type="button" class="dt-link" @click="switchTab('terminal')">{{t('srv_terminal_open')}}</button>
+              <button v-if="s.name !== 'ttyd'" type="button" class="btn" :disabled="s.busy" @click="restartService(s)" :aria-label="t(s.state === 'active' ? 'srv_restart' : 'srv_start') + ' : ' + t('srv_' + s.key)" :data-testid="'settings-services-restart-' + s.name">{{t(s.state === 'active' ? 'srv_restart' : 'srv_start')}}</button>
+              <button v-else type="button" class="link" @click="switchTab('terminal')">{{t('srv_terminal_open')}}</button>
             </div>
 
             <div v-if="zram.loaded" class="srv-memory" data-testid="settings-services-memory">
               <p><strong>{{t('srv_memory')}}</strong> {{t('srv_memory_' + zramState)}}</p>
               <p v-if="zramState === 'advised'" class="bkp-hint">{{t('srv_memory_d')}}</p>
               <div v-if="zramState === 'advised'" class="nt-actions">
-                <button type="button" class="btn-outline" :disabled="trial.busy === 'zram'" @click="configureZram" data-testid="settings-services-memory-apply">{{t(trial.busy === 'zram' ? 'srv_memory_wait' : 'srv_memory_apply')}}</button>
+                <button type="button" class="btn" :disabled="trial.busy === 'zram'" @click="configureZram" data-testid="settings-services-memory-apply">{{t(trial.busy === 'zram' ? 'srv_memory_wait' : 'srv_memory_apply')}}</button>
               </div>
-              <span v-if="trial.of === 'zram' && trial.msg" :class="trial.err ? 'bkp-err' : 'nt-ok'" role="status">{{trial.msg}}</span>
+              <span v-if="trial.of === 'zram' && trial.msg" :class="trial.err ? 'bkp-err' : 'set-ok'" role="status">{{trial.msg}}</span>
               <details v-if="zram.device" class="nt-examples">
                 <summary>{{t('srv_detail')}}</summary>
                 <p class="bkp-hint">{{t('srv_memory_use', {size: fmtSize(zram.device.diskSizeBytes), used: fmtSize((zram.device.usedKb || 0) * 1024), real: fmtSize(zram.device.totalBytes)})}}</p>
@@ -37,23 +37,23 @@
 
           <!-- ═══ Storage ═══ -->
           <div class="card" data-testid="settings-storage">
-            <div class="section-title"><bird-icon name="save" :size="14"></bird-icon> {{t('sto_title')}}</div>
+            <div class="card-title"><bird-icon name="save" :size="14"></bird-icon> {{t('sto_title')}}</div>
 
-            <p v-if="storage.loaded && !storage.disk" class="bkp-alert st-open" role="alert">{{t('sto_missing')}}</p>
+            <p v-if="storage.loaded && !storage.disk" class="note note-bad" role="alert">{{t('sto_missing')}}</p>
             <template v-if="storage.disk">
               <p class="srv-disk" data-testid="settings-storage-disk">{{t('sto_disk', {used: fmtSize(storage.disk.used), total: fmtSize(storage.disk.total), percent: storage.disk.percent})}}</p>
-              <div class="bkp-bar" aria-hidden="true"><div :style="{width: storage.disk.percent + '%'}"></div></div>
+              <div class="prog" aria-hidden="true" :style="{'--p': storage.disk.percent / 100}"><i></i></div>
             </template>
             <dl v-if="storage.media && storage.media.audio" class="srv-sizes">
               <div><dt>{{t('sto_sounds')}}</dt><dd>{{fmtSize(storage.media.audio.bytes)}}</dd></div>
               <div><dt>{{t('sto_images')}}</dt><dd>{{fmtSize(storage.media.images.bytes)}}</dd></div>
             </dl>
             <p v-else-if="storage.media" class="bkp-hint">{{t('sto_counting')}}</p>
-            <p v-if="storage.loaded && !storage.backedUp" class="bkp-hint st-note" data-testid="settings-storage-no-backup">{{t('sto_no_backup')}} <button type="button" class="dt-link" @click="switchTab('backup')">{{t('sto_backup_open')}}</button></p>
+            <p v-if="storage.loaded && !storage.backedUp" class="note note-warn" data-testid="settings-storage-no-backup">{{t('sto_no_backup')}} <button type="button" class="link" @click="switchTab('backup')">{{t('sto_backup_open')}}</button></p>
 
             <h3 class="st-sub">{{t('sto_old')}}</h3>
             <div role="radiogroup" :aria-label="t('sto_old')">
-              <label v-for="m in ['keep', 'full', 'age']" :key="m" class="set-toggle-card st-mode" :class="{'is-active': conf.AUDIO_CLEANUP === m}">
+              <label v-for="m in ['keep', 'full', 'age']" :key="m" class="st-mode" :class="{'is-active': conf.AUDIO_CLEANUP === m}">
                 <input type="radio" name="cleanup" :value="m" v-model="conf.AUDIO_CLEANUP" :data-testid="'settings-storage-' + m">
                 <span><strong>{{t('sto_' + m)}}</strong><small>{{t('sto_' + m + '_d')}}</small></span>
               </label>
@@ -63,28 +63,28 @@
               <set-slider v-if="conf.AUDIO_CLEANUP === 'age'" v-model="conf.AUDIO_RETENTION_DAYS" :label="t('sto_days')" min="7" max="365" step="1" :text="t('sto_days_n', {n: conf.AUDIO_RETENTION_DAYS})" testid="settings-storage-days"></set-slider>
               <set-slider v-model="conf.PURGE_THRESHOLD" :label="t('sto_limit')" min="50" max="99" step="1" :text="conf.PURGE_THRESHOLD + ' %'" testid="settings-storage-limit"></set-slider>
               <p class="bkp-hint">{{t('sto_rules')}}</p>
-              <p class="bkp-hint st-note" role="status" data-testid="settings-storage-preview">{{cleanupText}}</p>
+              <p class="note note-warn" role="status" data-testid="settings-storage-preview">{{cleanupText}}</p>
               <div v-if="cleanupReady" class="nt-actions">
-                <button type="button" class="btn-outline" @click="cleanNow" :disabled="storage.running" data-testid="settings-storage-clean">{{t(storage.running ? 'sto_running' : 'sto_now')}}</button>
+                <button type="button" class="btn" @click="cleanNow" :disabled="storage.running" data-testid="settings-storage-clean">{{t(storage.running ? 'sto_running' : 'sto_now')}}</button>
               </div>
             </template>
-            <p v-if="storage.msg" :class="storage.err ? 'bkp-err' : 'nt-ok'" role="status">{{storage.msg}}</p>
+            <p v-if="storage.msg" :class="storage.err ? 'bkp-err' : 'set-ok'" role="status">{{storage.msg}}</p>
             <p v-if="storage.last && storage.last.count" class="bkp-hint" data-testid="settings-storage-last">{{t('sto_last', {date: fmtDateTimeFull(storage.last.at), n: num(storage.last.count), size: fmtSize(storage.last.bytes)})}}</p>
-            <p v-if="storage.last && storage.last.short && conf.AUDIO_CLEANUP !== 'keep'" class="bkp-hint st-note">{{t('sto_short')}}</p>
+            <p v-if="storage.last && storage.last.short && conf.AUDIO_CLEANUP !== 'keep'" class="note note-warn">{{t('sto_short')}}</p>
 
             <h3 class="st-sub">{{t('sto_images')}}</h3>
             <p class="bkp-hint">{{t('sto_img_d')}}</p>
-            <label class="set-toggle-card st-mode" :class="{'is-active': conf.SPECTRO_IMAGES === '1'}">
+            <label class="st-mode" :class="{'is-active': conf.SPECTRO_IMAGES === '1'}">
               <input type="checkbox" v-model="conf.SPECTRO_IMAGES" true-value="1" false-value="0" data-testid="settings-storage-images">
               <span><strong>{{t('sto_img_keep')}}</strong><small>{{t('sto_img_keep_d')}}</small></span>
             </label>
             <div v-if="storage.images && storage.images.running" data-testid="settings-storage-images-running">
-              <p class="bkp-hint st-note" role="status">{{t('sto_img_run', {n: num(storage.images.now.removed), day: storage.images.now.day ? fmtDay(storage.images.now.day) : ''})}}</p>
+              <p class="note note-warn" role="status">{{t('sto_img_run', {n: num(storage.images.now.removed), day: storage.images.now.day ? fmtDay(storage.images.now.day) : ''})}}</p>
               <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(storage.images.now.share * 100)" :style="{'--p': storage.images.now.share}"><i></i></div>
-              <div class="nt-actions"><button type="button" class="btn-outline" @click="stopImages" data-testid="settings-storage-images-stop">{{t('pg_stop')}}</button></div>
+              <div class="nt-actions"><button type="button" class="btn" @click="stopImages" data-testid="settings-storage-images-stop">{{t('pg_stop')}}</button></div>
             </div>
             <template v-else>
-              <div v-if="imagesLeft && conf.SPECTRO_IMAGES !== '1'" class="nt-actions"><button type="button" class="btn-outline" @click="deleteImages" data-testid="settings-storage-images-delete">{{t('sto_img_delete', {size: fmtSize(storage.media.images.bytes)})}}</button></div>
+              <div v-if="imagesLeft && conf.SPECTRO_IMAGES !== '1'" class="nt-actions"><button type="button" class="btn" @click="deleteImages" data-testid="settings-storage-images-delete">{{t('sto_img_delete', {size: fmtSize(storage.media.images.bytes)})}}</button></div>
               <p v-if="imagesText" class="bkp-hint" role="status" data-testid="settings-storage-images-last">{{imagesText}}</p>
             </template>
             <p v-if="storage.imgMsg" class="bkp-err" role="status">{{storage.imgMsg}}</p>

@@ -2,24 +2,24 @@
 
         <!-- The usual need: silence a recurring false detection -->
         <div class="card" data-testid="species-exclude">
-          <div class="section-title">{{t('sp_ignore')}} <button class="info-btn" @click="helpKey='species_lists'" :aria-label="t('help_aria')">i</button></div>
+          <div class="card-title">{{t('sp_ignore')}} <button type="button" class="info-btn" @click="helpKey='species_lists'" :aria-label="t('help_aria')">i</button></div>
           <p class="bkp-hint">{{t('sp_ignore_desc')}}</p>
           <sp-editor id="exclude"></sp-editor>
         </div>
 
         <!-- The rare one, and the one that can silence a station -->
         <div class="card" data-testid="species-include">
-          <div class="section-title">{{t('sp_detect')}}</div>
-          <label class="bkp-check">
+          <div class="card-title">{{t('sp_detect')}}</div>
+          <label class="st-mode" :class="{'is-active': !speciesOnly}">
             <input type="radio" name="sp-mode" :checked="!speciesOnly" @change="setSpeciesOnly(false)" data-testid="species-mode-all">
-            <span class="bkp-check-text">{{t('sp_all')}}<small>{{t('sp_all_desc')}}</small></span>
+            <span><strong>{{t('sp_all')}}</strong><small>{{t('sp_all_desc')}}</small></span>
           </label>
-          <label class="bkp-check">
+          <label class="st-mode" :class="{'is-active': speciesOnly}">
             <input type="radio" name="sp-mode" :checked="speciesOnly" @change="setSpeciesOnly(true)" data-testid="species-mode-only">
-            <span class="bkp-check-text">{{t('sp_only')}}<small>{{t('sp_only_desc')}}</small></span>
+            <span><strong>{{t('sp_only')}}</strong><small>{{t('sp_only_desc')}}</small></span>
           </label>
           <template v-if="speciesOnly">
-            <p class="sp-warn" :class="{'is-strong': speciesRows.include.length}" role="status" data-testid="species-only-warning">{{speciesRows.include.length
+            <p class="note" :class="{'note-bad': speciesRows.include.length}" role="status" data-testid="species-only-warning">{{speciesRows.include.length
               ? t('sp_only_warn', {n: speciesRows.include.length, dropped: speciesDropped, total: speciesDetected.length})
               : t('sp_only_empty')}}</p>
             <sp-editor id="include"></sp-editor>

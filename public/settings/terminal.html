@@ -1,33 +1,33 @@
       <div class="st dt">
         <div class="card term-card" :class="{'is-full': term.full}" data-testid="settings-terminal">
           <div class="term-head">
-            <div class="section-title"><bird-icon name="terminal" :size="14"></bird-icon> {{t('term_title')}}</div>
+            <div class="card-title"><bird-icon name="terminal" :size="14"></bird-icon> {{t('term_title')}}</div>
             <div v-if="termShown" class="nt-actions term-actions">
-              <button type="button" class="btn-outline" @click="term.full = !term.full" :aria-pressed="term.full" data-testid="settings-terminal-full">{{t(term.full ? 'term_small' : 'term_full')}}</button>
-              <button type="button" class="btn-outline" @click="terminalKey++" data-testid="settings-terminal-reload">{{t('term_reload')}}</button>
-              <button type="button" class="btn-outline" :disabled="term.closing" @click="closeTerminal" data-testid="settings-terminal-close">{{t(term.closing ? 'term_closing' : 'term_close')}}</button>
+              <button type="button" class="btn" @click="term.full = !term.full" :aria-pressed="term.full" data-testid="settings-terminal-full">{{t(term.full ? 'term_small' : 'term_full')}}</button>
+              <button type="button" class="btn" @click="terminalKey++" data-testid="settings-terminal-reload">{{t('term_reload')}}</button>
+              <button type="button" class="btn" :disabled="term.closing" @click="closeTerminal" data-testid="settings-terminal-close">{{t(term.closing ? 'term_closing' : 'term_close')}}</button>
             </div>
           </div>
 
-          <p v-if="termInsecure && !term.full" class="bkp-hint st-note term-note" role="note" data-testid="settings-terminal-http">{{t('term_http')}} <a :href="termSecureUrl">{{t('term_http_link')}}</a></p>
-          <p v-if="term.msg" :class="term.err ? 'bkp-err' : 'nt-ok'" class="term-note" role="status">{{term.msg}}</p>
+          <p v-if="termInsecure && !term.full" class="note note-warn" role="note" data-testid="settings-terminal-http">{{t('term_http')}} <a :href="termSecureUrl">{{t('term_http_link')}}</a></p>
+          <p v-if="term.msg" :class="term.err ? 'bkp-err' : 'set-ok'" class="term-note" role="status">{{term.msg}}</p>
 
           <div v-if="!term.loaded" class="bkp-hint">{{t('term_loading')}}</div>
           <div v-else-if="!term.installed" class="term-state" data-testid="settings-terminal-missing"><p>{{t('term_missing')}}</p></div>
           <div v-else-if="!term.configured" class="term-state" data-testid="settings-terminal-nopassword">
             <p>{{t('term_title_d')}}</p>
             <p>{{t('term_nopassword')}}</p>
-            <button type="button" class="btn-outline" @click="switchTab('station')">{{t('term_nopassword_btn')}}</button>
+            <button type="button" class="btn" @click="switchTab('station')">{{t('term_nopassword_btn')}}</button>
           </div>
           <div v-else-if="!term.signedIn" class="term-state" data-testid="settings-terminal-signin">
             <p>{{t('term_title_d')}}</p>
             <p>{{t('term_signin')}}</p>
-            <a class="btn-outline" :href="'login.html?redirect=' + encodeURIComponent(location.pathname + '#terminal')">{{t('term_signin_btn')}}</a>
+            <a class="btn" :href="'login.html?redirect=' + encodeURIComponent(location.pathname + '#terminal')">{{t('term_signin_btn')}}</a>
           </div>
           <div v-else-if="!term.running" class="term-state" data-testid="settings-terminal-stopped">
             <p>{{t('term_title_d')}}</p>
             <p>{{t('term_stopped')}}</p>
-            <button type="button" class="btn-outline" :disabled="term.starting" @click="startTerminal" data-testid="settings-terminal-start">{{t(term.starting ? 'term_starting' : 'term_start')}}</button>
+            <button type="button" class="btn" :disabled="term.starting" @click="startTerminal" data-testid="settings-terminal-start">{{t(term.starting ? 'term_starting' : 'term_start')}}</button>
           </div>
           <template v-else>
             <div class="term-frame">

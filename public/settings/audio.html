@@ -4,19 +4,19 @@
 
           <!-- ═══ Microphone ═══ -->
           <div class="card" data-testid="settings-audio-mic">
-            <div class="section-title"><bird-icon name="mic" :size="14"></bird-icon> {{t('au_mic')}}</div>
+            <div class="card-title"><bird-icon name="mic" :size="14"></bird-icon> {{t('au_mic')}}</div>
 
-            <p v-if="micMissing && microphones.length" class="bkp-hint st-note" data-testid="settings-audio-mic-missing">{{t('au_mic_missing')}}</p>
-            <p v-if="micLoaded && !microphones.length" class="bkp-alert st-open" role="alert">{{t('au_mic_none')}}</p>
+            <p v-if="micMissing && microphones.length" class="note note-warn" data-testid="settings-audio-mic-missing">{{t('au_mic_missing')}}</p>
+            <p v-if="micLoaded && !microphones.length" class="note note-bad" role="alert">{{t('au_mic_none')}}</p>
 
             <div role="radiogroup" :aria-label="t('au_mic')">
-              <label v-for="m in microphones" :key="m.id" class="set-toggle-card st-mode" :class="{'is-active': micConf.id === m.id}">
+              <label v-for="m in microphones" :key="m.id" class="st-mode" :class="{'is-active': micConf.id === m.id}">
                 <input type="radio" name="microphone" :value="m.id" v-model="micConf.id" data-testid="settings-audio-mic-choice">
                 <span><strong>{{m.name}}</strong><small>{{m.current ? t('au_mic_used') : t('au_mic_available')}}{{m.usb ? ' · USB' : ''}}</small></span>
               </label>
             </div>
-            <p v-if="micChanged" class="bkp-hint st-note" data-testid="settings-audio-mic-change">{{t('au_mic_change')}}</p>
-            <button type="button" class="dt-link" @click="loadMicrophones" data-testid="settings-audio-mic-refresh">{{t('au_mic_refresh')}}</button>
+            <p v-if="micChanged" class="note note-warn" data-testid="settings-audio-mic-change">{{t('au_mic_change')}}</p>
+            <button type="button" class="link" @click="loadMicrophones" data-testid="settings-audio-mic-refresh">{{t('au_mic_refresh')}}</button>
 
             <set-slider v-if="micVolume.available && !micChanged" :model-value="micConf.db" @update:model-value="micConf.db = Number($event)" :label="t('au_volume')"
                         :min="String(micVolume.min_db)" :max="String(micVolume.max_db)" step="0.5" :text="(micConf.db > 0 ? '+' : '') + num(Math.round(micConf.db * 10) / 10) + ' dB'" :hint="t('au_volume_d')" testid="settings-audio-volume"></set-slider>
@@ -24,7 +24,7 @@
 
           <!-- ═══ Level received ═══ -->
           <div class="card" data-testid="settings-audio-level">
-            <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('au_level')}}</div>
+            <div class="card-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('au_level')}}</div>
             <p v-if="soundState" class="au-state" role="status">
               <span class="bkp-dot" :class="{ok:'is-success', weak:'is-partial', loud:'is-partial', none:'is-failed'}[soundState]"></span>
               <span data-testid="settings-audio-level-state">{{t('au_level_' + soundState)}}</span>
@@ -39,7 +39,7 @@
               <p class="bkp-hint">{{t('au_level_d')}}</p>
             </template>
             <div class="au-live">
-              <button type="button" class="btn-outline" @click="toggleLiveLevel" :aria-pressed="liveLevel.on" data-testid="settings-audio-live">{{t(liveLevel.on ? 'au_live_stop' : 'au_live')}}</button>
+              <button type="button" class="btn" @click="toggleLiveLevel" :aria-pressed="liveLevel.on" data-testid="settings-audio-live">{{t(liveLevel.on ? 'au_live_stop' : 'au_live')}}</button>
               <template v-if="liveLevel.on">
                 <span class="au-meter" aria-hidden="true"><span :style="{width: Math.max(0, Math.min(100, (liveLevel.rms + 70) / 70 * 100)) + '%'}"></span><i :style="{left: Math.max(0, Math.min(99, (liveLevel.peak + 70) / 70 * 100)) + '%'}"></i></span>
                 <output>{{num(Math.round(liveLevel.rms))}} dB</output>
@@ -49,11 +49,11 @@
 
           <!-- ═══ Sound cleaning ═══ -->
           <div class="card" data-testid="settings-audio-cleaning">
-            <div class="section-title"><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('au_clean')}}</div>
+            <div class="card-title"><bird-icon name="sliders-horizontal" :size="14"></bird-icon> {{t('au_clean')}}</div>
             <p class="bkp-hint">{{t('au_clean_d')}}</p>
 
             <div class="dt-opt">
-              <label class="set-check"><input type="checkbox" v-model="audioConf.highpass_enabled" data-testid="settings-audio-highpass-enabled"> <strong>{{t('au_low')}}</strong></label>
+              <label class="ck"><input type="checkbox" v-model="audioConf.highpass_enabled" data-testid="settings-audio-highpass-enabled"> <strong>{{t('au_low')}}</strong></label>
               <p class="bkp-hint">{{t('au_low_d')}}</p>
               <div v-if="audioConf.highpass_enabled" class="dt-sub">
                 <set-slider :model-value="audioConf.highpass_cutoff_hz" @update:model-value="audioConf.highpass_cutoff_hz = Number($event)" :label="t('au_below')" min="50" max="300" step="10" :text="audioConf.highpass_cutoff_hz + ' Hz'" :hint="audioConf.highpass_cutoff_hz > 150 ? t('au_low_warn') : ''" testid="settings-audio-highpass-cutoff-hz"></set-slider>
@@ -61,7 +61,7 @@
             </div>
 
             <div class="dt-opt">
-              <label class="set-check"><input type="checkbox" v-model="audioConf.lowpass_enabled" data-testid="settings-audio-lowpass-enabled"> <strong>{{t('au_high')}}</strong></label>
+              <label class="ck"><input type="checkbox" v-model="audioConf.lowpass_enabled" data-testid="settings-audio-lowpass-enabled"> <strong>{{t('au_high')}}</strong></label>
               <p class="bkp-hint">{{t('au_high_d')}}</p>
               <div v-if="audioConf.lowpass_enabled" class="dt-sub">
                 <set-slider :model-value="audioConf.lowpass_cutoff_hz" @update:model-value="audioConf.lowpass_cutoff_hz = Number($event)" :label="t('au_above')" min="4000" max="15000" step="500" :text="num(audioConf.lowpass_cutoff_hz / 1000) + ' kHz'" :hint="audioConf.lowpass_cutoff_hz < 10000 ? t('au_high_warn') : ''" testid="settings-audio-lowpass-cutoff-hz"></set-slider>
@@ -69,7 +69,7 @@
             </div>
 
             <div class="dt-opt">
-              <label class="set-check"><input type="checkbox" v-model="audioConf.denoise_enabled" data-testid="settings-audio-denoise-enabled"> <strong>{{t('au_noise')}}</strong></label>
+              <label class="ck"><input type="checkbox" v-model="audioConf.denoise_enabled" data-testid="settings-audio-denoise-enabled"> <strong>{{t('au_noise')}}</strong></label>
               <p class="bkp-hint">{{t('au_noise_d')}}</p>
               <div v-if="audioConf.denoise_enabled" class="dt-sub">
                 <set-slider :model-value="audioConf.denoise_strength" @update:model-value="audioConf.denoise_strength = Number($event)" :label="t('au_noise_strength')" min="0.1" max="1" step="0.05" :text="pct(audioConf.denoise_strength)" testid="settings-audio-denoise-strength"></set-slider>
@@ -77,22 +77,22 @@
             </div>
 
             <div class="dt-opt">
-              <label class="set-check"><input type="checkbox" v-model="audioConf.rms_normalize" data-testid="settings-audio-rms-normalize"> <strong>{{t('au_even')}}</strong></label>
+              <label class="ck"><input type="checkbox" v-model="audioConf.rms_normalize" data-testid="settings-audio-rms-normalize"> <strong>{{t('au_even')}}</strong></label>
               <p class="bkp-hint">{{t('au_even_d')}}</p>
             </div>
           </div>
 
           <!-- ═══ Before and after ═══ -->
           <div class="card" data-testid="settings-audio-preview">
-            <div class="section-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('au_preview')}}</div>
+            <div class="card-title"><bird-icon name="eye" :size="14"></bird-icon> {{t('au_preview')}}</div>
             <p class="bkp-hint">{{t('au_preview_d')}}</p>
-            <button type="button" class="btn-outline" @click="runSoundPreview" :disabled="soundPreview.busy" data-testid="settings-audio-preview-run">{{t(soundPreview.busy ? 'au_preview_busy' : 'au_preview_run')}}</button>
+            <button type="button" class="btn" @click="runSoundPreview" :disabled="soundPreview.busy" data-testid="settings-audio-preview-run">{{t(soundPreview.busy ? 'au_preview_busy' : 'au_preview_run')}}</button>
             <p v-if="soundPreview.error" class="bkp-err" role="alert">{{soundPreview.error}}</p>
             <div v-if="soundPreview.data" class="au-shots" :class="{'is-old': soundPreviewOld}" :aria-busy="soundPreview.busy">
               <figure><figcaption>{{t('au_before')}}</figcaption><img :src="soundPreview.data.before" :alt="t('au_before')"></figure>
               <figure><figcaption>{{t('au_after')}}</figcaption><img :src="soundPreview.data.after" :alt="t('au_after')"></figure>
             </div>
-            <p v-if="soundPreviewOld" class="bkp-hint st-note" data-testid="settings-audio-preview-old">{{t('au_preview_old')}}</p>
+            <p v-if="soundPreviewOld" class="note note-warn" data-testid="settings-audio-preview-old">{{t('au_preview_old')}}</p>
             <p v-else-if="soundPreview.data" class="bkp-hint">{{t('au_preview_when', { time: soundPreview.data.time, s: Math.round(soundPreview.data.seconds) })}}</p>
           </div>
         </div>

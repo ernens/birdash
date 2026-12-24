@@ -2,33 +2,33 @@
         <!-- ═══ No screen installed ═══ -->
         <div v-if="tftStatus.loaded && !tftStatus.service.installed" class="settings-grid">
           <div class="card tft-text" data-testid="settings-external-display-about">
-            <div class="section-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('tft_title')}}</div>
+            <div class="card-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('tft_title')}}</div>
             <p>{{t('tft_about')}}</p>
             <p>{{t('tft_supported')}}</p>
-            <p class="bkp-hint st-note">{{t('tft_none')}}</p>
+            <p class="note note-warn">{{t('tft_none')}}</p>
           </div>
 
           <div class="card" data-testid="settings-external-display-install">
-            <div class="section-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('tft_install_title')}}</div>
+            <div class="card-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('tft_install_title')}}</div>
             <template v-if="!tftStatus.install || tftStatus.install.state === 'failed' || tftInstalling">
-              <p>{{t('tft_install_what')}}</p>
-              <ul class="nt-list">
+              <p class="bkp-check-text">{{t('tft_install_what')}}</p>
+              <ul class="nt-list is-plain">
                 <li>{{t('tft_install_spi')}}</li>
                 <li>{{t('tft_install_boot')}}</li>
                 <li>{{t('tft_install_pkgs')}}</li>
                 <li>{{t('tft_install_reboot')}}</li>
               </ul>
-              <p class="bkp-hint st-note">{{t('tft_install_only')}}</p>
+              <p class="note note-warn">{{t('tft_install_only')}}</p>
               <div class="nt-actions">
-                <button type="button" class="btn-outline" :disabled="tftInstalling || tftUi.busy === 'install'" @click="runTftInstall" data-testid="settings-external-display-install-btn">{{t(tftInstalling ? 'tft_installing' : 'tft_install_btn')}}</button>
+                <button type="button" class="btn" :disabled="tftInstalling || tftUi.busy === 'install'" @click="runTftInstall" data-testid="settings-external-display-install-btn">{{t(tftInstalling ? 'tft_installing' : 'tft_install_btn')}}</button>
               </div>
             </template>
             <p v-if="tftStatus.install && tftStatus.install.state === 'failed'" class="bkp-err" role="alert">{{t('tft_install_failed')}}</p>
             <template v-if="tftStatus.install && (tftStatus.install.state === 'reboot' || tftStatus.install.state === 'done')">
-              <p class="nt-ok" role="status">{{t(tftStatus.install.state === 'reboot' ? 'tft_install_reboot_now' : 'tft_install_done')}}</p>
-              <div v-if="tftStatus.install.state === 'reboot'" class="nt-actions"><button type="button" class="btn-outline" @click="openPower">{{t('tft_reboot_btn')}}</button></div>
+              <p class="set-ok" role="status">{{t(tftStatus.install.state === 'reboot' ? 'tft_install_reboot_now' : 'tft_install_done')}}</p>
+              <div v-if="tftStatus.install.state === 'reboot'" class="nt-actions"><button type="button" class="btn" @click="openPower">{{t('tft_reboot_btn')}}</button></div>
             </template>
-            <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'nt-ok'" role="status">{{tftUi.msg}}</p>
+            <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'set-ok'" role="status">{{tftUi.msg}}</p>
             <pre v-if="tftUi.cmds.length" class="srv-log" tabindex="0">{{tftUi.cmds.join('\n')}}</pre>
             <details v-if="tftStatus.install && tftStatus.install.lines && tftStatus.install.lines.length" class="nt-examples" :open="tftInstalling || tftStatus.install.state === 'failed'">
               <summary>{{t('tft_install_log')}}</summary>
@@ -40,48 +40,48 @@
         <!-- ═══ Screen installed ═══ -->
         <div v-else-if="tftStatus.loaded" class="settings-grid">
           <div class="card" data-testid="settings-external-display-display">
-            <div class="section-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('tft_display_title')}}</div>
-            <label class="set-toggle-card st-mode" :class="{'is-active': tftStatus.config.enabled}">
+            <div class="card-title"><bird-icon name="monitor" :size="14"></bird-icon> {{t('tft_display_title')}}</div>
+            <label class="st-mode" :class="{'is-active': tftStatus.config.enabled}">
               <input type="checkbox" v-model="tftStatus.config.enabled" data-testid="settings-external-display-config-enabled">
               <span><strong>{{t('tft_enable')}}</strong><small>{{t('tft_enable_d')}}</small></span>
             </label>
             <div class="nt-row">
               <label for="tft-mode">{{t('tft_mode')}}</label>
-              <span class="nt-field"><select id="tft-mode" v-model="tftStatus.config.mode" class="set-select" data-testid="settings-external-display-config-mode">
+              <span class="nt-field is-wide"><select id="tft-mode" v-model="tftStatus.config.mode" class="in" data-testid="settings-external-display-config-mode">
                 <option v-for="m in tftModes" :key="m" :value="m">{{t('tft_mode_' + m)}}</option>
               </select></span>
             </div>
             <div v-if="tftStatus.config.mode === 'cycle'" class="nt-row">
               <label for="tft-cycle">{{t('tft_cycle_sec')}}</label>
-              <span class="nt-field"><input id="tft-cycle" type="number" min="10" max="600" step="5" v-model.number="tftStatus.config.cycleSec" class="set-input" data-testid="settings-external-display-config-cyclesec"> <span>s</span></span>
+              <span class="nt-field"><input id="tft-cycle" type="number" min="10" max="600" step="5" v-model.number="tftStatus.config.cycleSec" class="in" data-testid="settings-external-display-config-cyclesec"> <span>s</span></span>
             </div>
             <div class="nt-row">
               <label for="tft-rot">{{t('tft_rotation')}}</label>
-              <span class="nt-field"><select id="tft-rot" v-model.number="tftStatus.config.rotation" class="set-select" data-testid="settings-external-display-config-rotation">
+              <span class="nt-field is-wide"><select id="tft-rot" v-model.number="tftStatus.config.rotation" class="in" data-testid="settings-external-display-config-rotation">
                 <option v-for="r in [0, 90, 180, 270]" :key="r" :value="r">{{r}}°</option>
               </select></span>
             </div>
             <div class="nt-row">
               <label for="tft-every">{{t('tft_refresh_sec')}}</label>
-              <span class="nt-field"><input id="tft-every" type="number" min="1" max="60" v-model.number="tftStatus.config.refreshSec" class="set-input" data-testid="settings-external-display-config-refreshsec"> <span>s</span></span>
+              <span class="nt-field"><input id="tft-every" type="number" min="1" max="60" v-model.number="tftStatus.config.refreshSec" class="in" data-testid="settings-external-display-config-refreshsec"> <span>s</span></span>
             </div>
           </div>
 
           <div class="card" data-testid="settings-external-display-state">
-            <div class="section-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('tft_state_title')}}</div>
-            <p v-if="!tftStatus.fbExists" class="bkp-alert st-open" role="alert">{{t('tft_no_fb')}}</p>
+            <div class="card-title"><bird-icon name="activity" :size="14"></bird-icon> {{t('tft_state_title')}}</div>
+            <p v-if="!tftStatus.fbExists" class="note note-bad" role="alert">{{t('tft_no_fb')}}</p>
             <p class="srv-state-line">
               <span class="bkp-dot" :class="tftStatus.service.active ? 'is-success' : tftStatus.service.failed ? 'is-failed' : 'is-stopped'"></span>
               {{tftStatus.service.active ? t('tft_running', {date: fmtDateTimeFull(tftStatus.service.since)}) : t(tftStatus.service.failed ? 'tft_failed' : 'tft_stopped')}}
             </p>
             <div class="nt-actions">
-              <button v-if="!tftStatus.service.active" type="button" class="btn-outline" :disabled="!!tftUi.busy" @click="tftServiceAction('start')" data-testid="settings-external-display-start">{{t('srv_start')}}</button>
+              <button v-if="!tftStatus.service.active" type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('start')" data-testid="settings-external-display-start">{{t('srv_start')}}</button>
               <template v-else>
-                <button type="button" class="btn-outline" :disabled="!!tftUi.busy" @click="tftServiceAction('restart')" data-testid="settings-external-display-restart">{{t('srv_restart')}}</button>
-                <button type="button" class="btn-outline" :disabled="!!tftUi.busy" @click="tftServiceAction('stop')" data-testid="settings-external-display-stop">{{t('tft_stop')}}</button>
+                <button type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('restart')" data-testid="settings-external-display-restart">{{t('srv_restart')}}</button>
+                <button type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('stop')" data-testid="settings-external-display-stop">{{t('tft_stop')}}</button>
               </template>
             </div>
-            <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'nt-ok'" role="status">{{tftUi.msg}}</p>
+            <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'set-ok'" role="status">{{tftUi.msg}}</p>
             <details class="nt-examples">
               <summary>{{t('srv_detail')}}</summary>
               <dl class="srv-sizes">

@@ -4,18 +4,18 @@
 
           <!-- ═══ Station: who and where ═══ -->
           <div class="card">
-            <div class="section-title"><bird-icon name="map-pin" :size="14"></bird-icon> {{t('set_tab_station')}}</div>
+            <div class="card-title"><bird-icon name="map-pin" :size="14"></bird-icon> {{t('set_tab_station')}}</div>
             <div class="bkp-field">
               <label for="st-brand">{{t('set_site_brand')}} <button type="button" class="info-btn" @click.prevent="helpKey='site_brand'" :aria-label="t('help_aria')">i</button></label>
-              <input id="st-brand" v-model="conf.SITE_BRAND" class="set-input" maxlength="50" placeholder="BirdStation" data-testid="settings-station-site-brand">
+              <input id="st-brand" v-model="conf.SITE_BRAND" class="in" maxlength="50" placeholder="BirdStation" data-testid="settings-station-site-brand">
             </div>
             <div class="bkp-field">
               <label for="st-name">{{t('set_site_name')}} <button type="button" class="info-btn" @click.prevent="helpKey='site_name'" :aria-label="t('help_aria')">i</button></label>
-              <input id="st-name" v-model="conf.SITE_NAME" class="set-input" maxlength="100" data-testid="settings-station-site-name">
+              <input id="st-name" v-model="conf.SITE_NAME" class="in" maxlength="100" data-testid="settings-station-site-name">
             </div>
             <div class="bkp-field">
               <label for="st-lang">{{t('set_language')}} <button type="button" class="info-btn" @click.prevent="helpKey='database_lang'" :aria-label="t('help_aria')">i</button></label>
-              <select id="st-lang" v-model="conf.DATABASE_LANG" class="set-select" data-testid="settings-station-database-lang">
+              <select id="st-lang" v-model="conf.DATABASE_LANG" class="in" data-testid="settings-station-database-lang">
                 <option v-for="l in languageOptions" :key="l.code" :value="l.code">{{l.name}}</option>
               </select>
             </div>
@@ -28,19 +28,19 @@
             <div class="st-coords">
               <div>
                 <label for="st-lat">{{t('set_latitude')}}</label>
-                <input id="st-lat" v-model="conf.LATITUDE" type="number" step="any" min="-90" max="90" class="set-input" data-testid="settings-station-latitude">
+                <input id="st-lat" v-model="conf.LATITUDE" type="number" step="any" min="-90" max="90" class="in" data-testid="settings-station-latitude">
               </div>
               <div>
                 <label for="st-lon">{{t('set_longitude')}}</label>
-                <input id="st-lon" v-model="conf.LONGITUDE" type="number" step="any" min="-180" max="180" class="set-input" data-testid="settings-station-longitude">
+                <input id="st-lon" v-model="conf.LONGITUDE" type="number" step="any" min="-180" max="180" class="in" data-testid="settings-station-longitude">
               </div>
               <div>
                 <label for="st-alt">{{t('set_elevation')}}</label>
-                <input id="st-alt" v-model="conf.ELEVATION" type="number" step="1" min="-500" max="9000" class="set-input" data-testid="settings-station-elevation">
+                <input id="st-alt" v-model="conf.ELEVATION" type="number" step="1" min="-500" max="9000" class="in" data-testid="settings-station-elevation">
               </div>
             </div>
             <!-- Browsers only give the position to pages served over https. -->
-            <button v-if="canGeolocate" type="button" class="btn-outline st-geo" @click="geolocateMe" :disabled="geoBusy" data-testid="settings-station-geolocate">
+            <button v-if="canGeolocate" type="button" class="btn st-geo" @click="geolocateMe" :disabled="geoBusy" data-testid="settings-station-geolocate">
               <bird-icon name="map-pin" :size="13"></bird-icon> {{t('set_my_location')}}
             </button>
             <p v-if="geoError" class="bkp-err" role="alert">{{geoError}}</p>
@@ -48,31 +48,31 @@
 
           <!-- ═══ External services ═══ -->
           <div class="card">
-            <div class="section-title"><bird-icon name="cloud-sun" :size="14"></bird-icon> {{t('set_services_ext')}}</div>
+            <div class="card-title"><bird-icon name="cloud-sun" :size="14"></bird-icon> {{t('set_services_ext')}}</div>
 
             <h3 class="st-sub">{{t('set_birdweather')}} <button type="button" class="info-btn" @click="helpKey='birdweather'" :aria-label="t('help_aria')">i</button></h3>
             <div class="bkp-field">
               <label for="st-bw">{{t('set_bw_id')}}</label>
               <div>
                 <div class="st-secret">
-                  <input id="st-bw" v-model.trim="conf.BIRDWEATHER_ID" class="set-input" maxlength="64" :type="bwIsToken && !bwShowToken ? 'password' : 'text'" autocomplete="new-password" data-lpignore="true" spellcheck="false" :placeholder="t('set_bw_empty')" data-testid="settings-station-birdweather-id">
+                  <input id="st-bw" v-model.trim="conf.BIRDWEATHER_ID" class="in" maxlength="64" :type="bwIsToken && !bwShowToken ? 'password' : 'text'" autocomplete="new-password" data-lpignore="true" spellcheck="false" :placeholder="t('set_bw_empty')" data-testid="settings-station-birdweather-id">
                   <button v-if="bwIsToken && !conf.BIRDWEATHER_ID.includes('••')" type="button" class="st-eye" @click="bwShowToken = !bwShowToken" :aria-label="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" :title="t(bwShowToken ? 'set_bw_hide' : 'set_bw_show')" data-testid="settings-station-bw-eye"><bird-icon :name="bwShowToken ? 'eye-off' : 'eye'" :size="15"></bird-icon></button>
                 </div>
-                <p class="bkp-hint" :class="{'st-note': bwState === 'number'}" data-testid="settings-station-bw-state" v-if="bwState">{{t('set_bw_' + bwState)}}</p>
+                <p :class="bwState === 'number' ? 'note note-warn' : 'bkp-hint'" data-testid="settings-station-bw-state" v-if="bwState">{{t('set_bw_' + bwState)}}</p>
               </div>
             </div>
             <div v-if="bwIsToken || conf.BIRDWEATHER_NUMBER" class="bkp-field">
               <label for="st-bw-num">{{t('set_bw_num')}}</label>
               <div>
-                <input id="st-bw-num" v-model.trim="conf.BIRDWEATHER_NUMBER" class="set-input" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" placeholder="1234" data-testid="settings-station-birdweather-number">
+                <input id="st-bw-num" v-model.trim="conf.BIRDWEATHER_NUMBER" class="in" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" placeholder="1234" data-testid="settings-station-birdweather-number">
                 <p class="bkp-hint">{{t('set_bw_num_hint')}}</p>
               </div>
             </div>
             <div v-if="conf.BIRDWEATHER_ID || bwUploads" class="bkp-field">
               <label for="st-bw-conf">{{t('set_birdweather_min_conf')}} <button type="button" class="info-btn" @click.prevent="helpKey='birdweather_min_conf'" :aria-label="t('help_aria')">i</button></label>
-              <div class="st-unit"><input id="st-bw-conf" v-model="bwMinConfPct" class="set-input" type="number" min="0" max="100" step="5" placeholder="0" data-testid="settings-station-bwminconfpct"> %</div>
+              <div class="st-unit"><input id="st-bw-conf" v-model="bwMinConfPct" class="in" type="number" min="0" max="100" step="5" placeholder="0" data-testid="settings-station-bwminconfpct"> %</div>
             </div>
-            <a v-if="bwNumber" class="st-link" :href="'https://app.birdweather.com/stations/' + bwNumber" target="_blank" rel="noopener">
+            <a v-if="bwNumber" class="link" :href="'https://app.birdweather.com/stations/' + bwNumber" target="_blank" rel="noopener">
               <bird-icon name="external-link" :size="13"></bird-icon> app.birdweather.com/stations/{{bwNumber}}
             </a>
 
@@ -80,9 +80,9 @@
             <p class="bkp-hint">{{t('set_ebird_desc')}}</p>
             <div class="bkp-field">
               <label for="st-ebird">{{t('set_ebird_key')}}</label>
-              <input id="st-ebird" v-model.trim="conf.EBIRD_API_KEY" class="set-input" type="text" maxlength="64" autocomplete="off" spellcheck="false" :placeholder="t('set_ebird_placeholder')" data-testid="settings-station-ebird-api-key">
+              <input id="st-ebird" v-model.trim="conf.EBIRD_API_KEY" class="in" type="text" maxlength="64" autocomplete="off" spellcheck="false" :placeholder="t('set_ebird_placeholder')" data-testid="settings-station-ebird-api-key">
             </div>
-            <a class="st-link" href="https://ebird.org/api/keygen" target="_blank" rel="noopener">
+            <a class="link" href="https://ebird.org/api/keygen" target="_blank" rel="noopener">
               <bird-icon name="external-link" :size="13"></bird-icon> {{t('set_ebird_get_key')}}
             </a>
           </div>
@@ -90,12 +90,12 @@
 
         <!-- ═══ Display: kept in this browser, applied at once ═══ -->
         <div class="card">
-          <div class="section-title"><bird-icon name="globe" :size="14"></bird-icon> {{t('set_region_title')}}</div>
+          <div class="card-title"><bird-icon name="globe" :size="14"></bird-icon> {{t('set_region_title')}}</div>
           <p class="bkp-hint">{{t('set_region_desc')}}</p>
           <div class="st-prefs">
             <div>
               <label for="st-units">{{t('set_units')}}</label>
-              <select id="st-units" v-model="unitsPref" class="set-select" data-testid="settings-station-unitspref">
+              <select id="st-units" v-model="unitsPref" class="in" data-testid="settings-station-unitspref">
                 <option value="auto">{{t('set_units_auto')}} ({{effUnits==='imperial' ? t('set_units_imperial') : t('set_units_metric')}})</option>
                 <option value="metric">{{t('set_units_metric')}}</option>
                 <option value="imperial">{{t('set_units_imperial')}}</option>
@@ -103,7 +103,7 @@
             </div>
             <div>
               <label for="st-time">{{t('set_time_format')}}</label>
-              <select id="st-time" v-model="timeFormatPref" class="set-select" data-testid="settings-station-timeformatpref">
+              <select id="st-time" v-model="timeFormatPref" class="in" data-testid="settings-station-timeformatpref">
                 <option value="auto">{{t('set_units_auto')}} ({{effTimeFormat==='12h' ? t('set_time_12h') : t('set_time_24h')}})</option>
                 <option value="24h">{{t('set_time_24h')}}</option>
                 <option value="12h">{{t('set_time_12h')}}</option>
@@ -111,7 +111,7 @@
             </div>
             <div>
               <label for="st-date">{{t('set_date_format')}}</label>
-              <select id="st-date" v-model="dateFormatPref" class="set-select" data-testid="settings-station-dateformatpref">
+              <select id="st-date" v-model="dateFormatPref" class="in" data-testid="settings-station-dateformatpref">
                 <option value="auto">{{t('set_units_auto')}} ({{effDateFormat==='mdy' ? t('set_date_mdy') : effDateFormat==='iso' ? t('set_date_iso') : t('set_date_dmy')}})</option>
                 <option value="dmy">{{t('set_date_dmy')}}</option>
                 <option value="mdy">{{t('set_date_mdy')}}</option>
@@ -120,7 +120,7 @@
             </div>
             <div>
               <label for="st-week">{{t('set_week_start')}}</label>
-              <select id="st-week" v-model="weekStartPref" class="set-select" data-testid="settings-station-weekstartpref">
+              <select id="st-week" v-model="weekStartPref" class="in" data-testid="settings-station-weekstartpref">
                 <option value="auto">{{t('set_units_auto')}} ({{effWeekStart==='sunday' ? t('set_week_sunday') : t('set_week_monday')}})</option>
                 <option value="monday">{{t('set_week_monday')}}</option>
                 <option value="sunday">{{t('set_week_sunday')}}</option>
@@ -140,67 +140,67 @@
 
           <!-- ═══ Security ═══ -->
           <div class="card" data-testid="settings-station-security">
-            <div class="section-title"><bird-icon name="shield" :size="14"></bird-icon> {{t('set_security')}}</div>
-            <p v-if="authConfigured === false && savedAuthMode !== 'off'" class="bkp-alert st-open" role="alert" data-testid="settings-station-auth-open">{{t('set_security_open')}}</p>
+            <div class="card-title"><bird-icon name="shield" :size="14"></bird-icon> {{t('set_security')}}</div>
+            <p v-if="authConfigured === false && savedAuthMode !== 'off'" class="note note-bad" role="alert" data-testid="settings-station-auth-open">{{t('set_security_open')}}</p>
 
             <h3 class="st-sub">{{t('set_security_creds')}}</h3>
             <p class="bkp-hint">{{t('set_security_creds_desc')}}</p>
             <div v-if="authConfigured && !authEdit" class="st-action">
               <div>{{t('set_security_user')}} : <strong>{{conf.AUTH_USERNAME}}</strong></div>
-              <button type="button" class="btn-outline" @click="openAuthEdit" data-testid="settings-station-auth-edit">{{t('set_security_change')}}</button>
+              <button type="button" class="btn" @click="openAuthEdit" data-testid="settings-station-auth-edit">{{t('set_security_change')}}</button>
             </div>
             <form v-else-if="authConfigured !== null" @submit.prevent="saveAuthCreds">
               <div class="bkp-field">
                 <label for="st-user">{{t('set_security_user')}}</label>
-                <input id="st-user" type="text" v-model.trim="authUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" class="set-input" data-testid="settings-station-authuser">
+                <input id="st-user" type="text" v-model.trim="authUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" class="in" data-testid="settings-station-authuser">
               </div>
               <div v-if="authConfigured" class="bkp-field">
                 <label for="st-pw0">{{t('set_security_password_current')}}</label>
-                <input id="st-pw0" type="password" v-model="authCurrentPw" autocomplete="current-password" class="set-input" data-testid="settings-station-authcurrentpw">
+                <input id="st-pw0" type="password" v-model="authCurrentPw" autocomplete="current-password" class="in" data-testid="settings-station-authcurrentpw">
               </div>
               <div class="bkp-field">
                 <label for="st-pw1">{{authConfigured ? t('set_security_password_new') : t('set_security_password')}}</label>
-                <input id="st-pw1" type="password" v-model="authNewPw" autocomplete="new-password" class="set-input" data-testid="settings-station-authnewpw">
+                <input id="st-pw1" type="password" v-model="authNewPw" autocomplete="new-password" class="in" data-testid="settings-station-authnewpw">
               </div>
               <div class="bkp-field">
                 <label for="st-pw2">{{t('set_security_password_confirm')}}</label>
-                <input id="st-pw2" type="password" v-model="authNewPw2" autocomplete="new-password" class="set-input" data-testid="settings-station-authnewpw2">
+                <input id="st-pw2" type="password" v-model="authNewPw2" autocomplete="new-password" class="in" data-testid="settings-station-authnewpw2">
               </div>
               <p v-if="authErr" class="bkp-err" role="alert" data-testid="settings-station-auth-error">{{authMsg}}</p>
               <div class="st-buttons">
-                <button v-if="authConfigured" type="button" class="btn-outline" @click="closeAuthEdit" :disabled="authSaving">{{t('cancel')}}</button>
-                <button type="submit" class="btn-save" :disabled="authSaving" data-testid="settings-station-auth-save">{{t('set_security_save')}}</button>
+                <button v-if="authConfigured" type="button" class="btn" @click="closeAuthEdit" :disabled="authSaving">{{t('cancel')}}</button>
+                <button type="submit" class="btn" :disabled="authSaving" data-testid="settings-station-auth-save">{{t('set_security_save')}}</button>
               </div>
             </form>
-            <p v-if="authMsg && !authErr" class="save-msg save-ok" role="status" data-testid="settings-station-auth-ok">{{authMsg}}</p>
+            <p v-if="authMsg && !authErr" class="tag tag-good" role="status" data-testid="settings-station-auth-ok">{{authMsg}}</p>
 
             <h3 class="st-sub" id="st-mode">{{t('set_security_mode')}}</h3>
             <p v-if="authConfigured === false" class="bkp-hint" data-testid="settings-station-auth-first">{{t('set_security_first')}}</p>
             <div role="radiogroup" aria-labelledby="st-mode">
-              <label v-for="opt in ['off','protected','public-read']" :key="opt" class="set-toggle-card st-mode"
+              <label v-for="opt in ['off','protected','public-read']" :key="opt" class="st-mode"
                      :class="{'is-active': conf.AUTH_MODE === opt, 'is-off': opt !== 'off' && !authConfigured && conf.AUTH_MODE !== opt}">
                 <input type="radio" name="auth-mode" :value="opt" v-model="conf.AUTH_MODE" :disabled="opt !== 'off' && !authConfigured" data-testid="settings-station-auth-mode">
                 <span><strong>{{t('set_security_mode_' + opt.replace('-', '_'))}}</strong><small>{{t('set_security_mode_' + opt.replace('-', '_') + '_desc')}}</small></span>
               </label>
             </div>
-            <a class="st-link" href="https://github.com/ernens/birdash#expose-on-the-internet" target="_blank" rel="noopener">
+            <a class="link" href="https://github.com/ernens/birdash#expose-on-the-internet" target="_blank" rel="noopener">
               <bird-icon name="external-link" :size="13"></bird-icon> {{t('set_security_expose_help')}}
             </a>
           </div>
 
           <!-- ═══ Maintenance ═══ -->
           <div class="card">
-            <div class="section-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('set_maintenance')}}</div>
+            <div class="card-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('set_maintenance')}}</div>
             <div class="st-action">
               <div><strong>{{t('set_wizard_title')}}</strong><p class="bkp-hint">{{t('set_wizard_desc')}}</p></div>
-              <button type="button" class="btn-outline" @click="openWizard()">{{t('set_wizard_open')}}</button>
+              <button type="button" class="btn" @click="openWizard()">{{t('set_wizard_open')}}</button>
             </div>
             <div class="st-action">
               <div>
                 <strong>{{t('power_title')}}</strong><p class="bkp-hint">{{t('power_desc')}}</p>
                 <p v-if="powerHint" class="bkp-hint" data-testid="settings-station-power-hint">{{t('power_sudo_hint')}} <code>{{powerHint}}</code></p>
               </div>
-              <button type="button" class="btn-outline" @click="openPower()">{{t('power_open')}}</button>
+              <button type="button" class="btn" @click="openPower()">{{t('power_open')}}</button>
             </div>
           </div>
         </div>

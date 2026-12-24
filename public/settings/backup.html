@@ -5,11 +5,11 @@
         <div class="card bkp-state" :class="{'is-dirty': bkpDirty}" data-testid="backup-state">
           <div class="bkp-state-main">
             <span class="bkp-dot" :class="'is-' + (bkpRunning ? 'running' : bkpLast ? bkpLast.status : 'none')"></span>
-            <div v-if="bkpRunning" style="flex:1;min-width:0;">
+            <div v-if="bkpRunning" class="set-grow">
               <div class="bkp-state-title">{{t('bkp_st_running')}} <span class="bkp-muted">{{t('bkp_step_' + (bkpProgress.step || 'init'))}}</span></div>
-              <div class="bkp-bar" role="progressbar" :aria-valuenow="bkpProgress.percent || 0" aria-valuemin="0" aria-valuemax="100"><div :style="{width: (bkpProgress.percent || 0) + '%'}"></div></div>
+              <div class="prog" role="progressbar" :aria-valuenow="bkpProgress.percent || 0" aria-valuemin="0" aria-valuemax="100" :style="{'--p': (bkpProgress.percent || 0) / 100}"><i></i></div>
             </div>
-            <div v-else style="flex:1;min-width:0;">
+            <div v-else class="set-grow">
               <div class="bkp-state-title">
                 <template v-if="bkpLast">{{t('bkp_last')}} : {{t('bkp_st_' + bkpLast.status)}}</template>
                 <template v-else>{{t('bkp_never')}}</template>
@@ -19,23 +19,23 @@
               <div class="bkp-muted">{{bkpNext ? t('bkp_next') + ' : ' + fmtDateTimeFull(bkpNext) : t('bkp_no_schedule')}}</div>
             </div>
           </div>
-          <button v-if="bkpRunning && bkpProgress.pid" class="btn-outline" @click="stopBackup" data-testid="backup-stop">{{t('bkp_stop')}}</button>
+          <button v-if="bkpRunning && bkpProgress.pid" type="button" class="btn" @click="stopBackup" data-testid="backup-stop">{{t('bkp_stop')}}</button>
           <!-- One button: it saves while something has changed, then backs up. -->
-          <span v-if="bkpSaved && !bkpDirty" class="save-msg save-ok" role="status" data-testid="backup-saved">{{t('set_saved')}}</span>
-          <button v-if="bkpDirty" class="btn-save has-changes" @click="saveBackupClick" :disabled="bkpSaving" data-testid="backup-save">{{t('set_save')}}</button>
-          <button v-else-if="!bkpRunning" class="btn-save" @click="runBackup" data-testid="backup-run">{{t('bkp_run_now')}}</button>
+          <span v-if="bkpSaved && !bkpDirty" class="tag tag-good" role="status" data-testid="backup-saved">{{t('set_saved')}}</span>
+          <button v-if="bkpDirty" type="button" class="btn btn-primary" @click="saveBackupClick" :disabled="bkpSaving" data-testid="backup-save">{{t('set_save')}}</button>
+          <button v-else-if="!bkpRunning" type="button" class="btn btn-primary" @click="runBackup" data-testid="backup-run">{{t('bkp_run_now')}}</button>
         </div>
 
-        <p v-if="bkpError" class="bkp-alert" role="alert" data-testid="backup-error">{{bkpErrText(bkpError)}}</p>
+        <p v-if="bkpError" class="note note-bad" role="alert" data-testid="backup-error">{{bkpErrText(bkpError)}}</p>
 
         <div v-if="bkpLoaded" class="settings-grid">
 
           <!-- Where -->
           <div class="card">
-            <div class="section-title">{{t('bkp_where')}} <button class="info-btn" @click="helpKey='backup'" :aria-label="t('help_aria')">i</button></div>
+            <div class="card-title">{{t('bkp_where')}} <button type="button" class="info-btn" @click="helpKey='backup'" :aria-label="t('help_aria')">i</button></div>
             <div class="bkp-field">
               <label for="bkp-dest">{{t('bkp_dest')}}</label>
-              <select id="bkp-dest" v-model="bkp.destination" class="set-select" data-testid="settings-backup-dest">
+              <select id="bkp-dest" v-model="bkp.destination" class="in" data-testid="settings-backup-dest">
                 <optgroup v-for="g in backupGroups" :key="g.labelKey" :label="t(g.labelKey)">
                   <option v-for="d in g.dests" :key="d" :value="d">{{t('bkp_d_' + d)}}</option>
                 </optgroup>
@@ -44,17 +44,17 @@
             <div v-for="[f, ph, type] in backupFields[bkp.destination]" :key="bkp.destination + f" class="bkp-field">
               <label :for="'bkp-' + f">{{t('bkp_f_' + f)}}</label>
               <div>
-                <input v-if="type === 'number'" :id="'bkp-' + f" v-model.number="bkp[bkp.destination][f]" type="number" min="1" max="65535" class="set-input" :placeholder="ph" :data-testid="'settings-backup-' + bkp.destination + '-' + f">
-                <input v-else :id="'bkp-' + f" v-model.trim="bkp[bkp.destination][f]" :type="type || 'text'" class="set-input" autocapitalize="off" spellcheck="false"
+                <input v-if="type === 'number'" :id="'bkp-' + f" v-model.number="bkp[bkp.destination][f]" type="number" min="1" max="65535" class="in" :placeholder="ph" :data-testid="'settings-backup-' + bkp.destination + '-' + f">
+                <input v-else :id="'bkp-' + f" v-model.trim="bkp[bkp.destination][f]" :type="type || 'text'" class="in" autocapitalize="off" spellcheck="false"
                        :autocomplete="type === 'password' ? 'new-password' : 'off'" :class="{'bkp-bad': bkpError && bkpError.field === f}"
                        :placeholder="type === 'password' && bkp[bkp.destination].hasSecret ? t('bkp_secret_kept') : ph"
                        :data-testid="'settings-backup-' + bkp.destination + '-' + f">
-                <div v-if="type === 'password'" class="bkp-hint">🔒 {{t('bkp_secret_note')}}</div>
+                <div v-if="type === 'password'" class="bkp-hint"><bird-icon name="lock" :size="12"></bird-icon> {{t('bkp_secret_note')}}</div>
               </div>
             </div>
             <p v-if="['local','nfs','sftp','gdrive','s3'].includes(bkp.destination)" class="bkp-hint">{{t('bkp_hint_' + bkp.destination)}}</p>
 
-            <button class="btn-outline" style="margin-top:.6rem;" @click="testBackup()" :disabled="bkpTesting || bkpRunning" data-testid="backup-test">{{bkpTesting ? t('bkp_testing') : t('bkp_test')}}</button>
+            <button type="button" class="btn set-more" @click="testBackup()" :disabled="bkpTesting || bkpRunning" data-testid="backup-test">{{bkpTesting ? t('bkp_testing') : t('bkp_test')}}</button>
 
             <div v-if="bkpTest" class="bkp-test" :class="bkpTest.ok ? 'is-ok' : 'is-ko'" role="status" data-testid="backup-test-result">
               <ul>
@@ -64,7 +64,7 @@
               <template v-else-if="bkpTestFailure">
                 <p><strong>{{bkpErrText(bkpTestFailure)}}</strong></p>
                 <details v-if="bkpTestFailure.detail"><summary>{{t('bkp_details')}}</summary><code>{{bkpTestFailure.detail}}</code></details>
-                <button v-if="bkpTestFailure.code === 'host_key_changed'" class="btn-outline" @click="testBackup(true)">{{t('bkp_accept_key')}}</button>
+                <button v-if="bkpTestFailure.code === 'host_key_changed'" type="button" class="btn" @click="testBackup(true)">{{t('bkp_accept_key')}}</button>
               </template>
               <p v-if="bkpTest.warnings.includes('same_disk')" class="bkp-warn">{{t('bkp_warn_same_disk')}}</p>
               <p v-if="bkpTest.fingerprint" class="bkp-hint">{{t('bkp_fingerprint')}} <code>{{bkpTest.fingerprint}}</code></p>
@@ -73,7 +73,7 @@
 
           <!-- What and when -->
           <div class="card">
-            <div class="section-title">{{t('bkp_what')}}</div>
+            <div class="card-title">{{t('bkp_what')}}</div>
             <label v-for="c in backupContent" :key="c" class="bkp-check">
               <input type="checkbox" :checked="bkp.content.includes(c)" @change="toggleBackupContent(c)" :data-testid="'settings-backup-content-' + c">
               <span class="bkp-check-text">{{t('bkp_c_' + c)}}<small>{{t('bkp_c_' + c + '_sub')}}</small><small v-if="bkpSizeNote(c)" class="bkp-size-note">{{bkpSizeNote(c)}}</small></span>
@@ -86,34 +86,34 @@
             <p v-if="bkpFree !== null && bkp.content.length" :class="bkpMissing > 0 ? 'bkp-err' : 'bkp-hint'" data-testid="backup-free">{{bkpMissing > 0 ? t('bkp_too_big', {size: fmtSize(bkpFree), missing: fmtSize(bkpMissing)}) : t('bkp_fits', {size: fmtSize(bkpFree)})}}</p>
             <p v-if="!bkp.content.length" class="bkp-err">{{t('bkp_content_empty')}}</p>
 
-            <div class="section-title" style="margin-top:1.4rem;">{{t('bkp_when')}}</div>
+            <div class="card-title is-next">{{t('bkp_when')}}</div>
             <div class="bkp-field">
               <label for="bkp-schedule">{{t('bkp_schedule')}}</label>
-              <select id="bkp-schedule" v-model="bkp.schedule" class="set-select" data-testid="settings-backup-schedule">
+              <select id="bkp-schedule" v-model="bkp.schedule" class="in" data-testid="settings-backup-schedule">
                 <option v-for="s in ['manual','daily','weekly']" :key="s" :value="s">{{t('bkp_s_' + s)}}</option>
               </select>
             </div>
             <div v-if="bkp.schedule === 'weekly'" class="bkp-field">
               <label for="bkp-weekday">{{t('bkp_weekday')}}</label>
-              <select id="bkp-weekday" v-model.number="bkp.weekday" class="set-select" data-testid="settings-backup-weekday">
+              <select id="bkp-weekday" v-model.number="bkp.weekday" class="in" data-testid="settings-backup-weekday">
                 <option v-for="d in [1,2,3,4,5,6,0]" :key="d" :value="d">{{bkpDayName(d)}}</option>
               </select>
             </div>
             <div v-if="bkp.schedule !== 'manual'" class="bkp-field">
               <label for="bkp-time">{{t('bkp_time')}}</label>
-              <input id="bkp-time" v-model="bkp.scheduleTime" type="time" class="set-input" data-testid="settings-backup-scheduletime">
+              <input id="bkp-time" v-model="bkp.scheduleTime" type="time" class="in" data-testid="settings-backup-scheduletime">
             </div>
             <div v-if="bkp.schedule !== 'manual' && bkpHasMedia" class="bkp-field">
               <label for="bkp-until">{{t('bkp_until')}}</label>
-              <div><input id="bkp-until" v-model="bkp.audioUntil" type="time" class="set-input" data-testid="settings-backup-audiountil">
+              <div><input id="bkp-until" v-model="bkp.audioUntil" type="time" class="in" data-testid="settings-backup-audiountil">
                 <div class="bkp-hint">{{t('bkp_until_hint')}}</div></div>
             </div>
             <template v-if="bkp.content.includes('db') || bkp.content.includes('config')">
-              <div class="section-title" style="margin-top:1.4rem;">{{t('bkp_back')}}</div>
+              <div class="card-title is-next">{{t('bkp_back')}}</div>
               <p class="bkp-hint">{{t('bkp_back_why')}}</p>
               <div class="bkp-field">
                 <label for="bkp-keep">{{t('bkp_keep')}}</label>
-                <input id="bkp-keep" v-model.number="bkp.keep" type="number" min="1" max="365" class="set-input" data-testid="settings-backup-keep">
+                <input id="bkp-keep" v-model.number="bkp.keep" type="number" min="1" max="365" class="in" data-testid="settings-backup-keep">
               </div>
               <label class="bkp-check">
                 <input type="checkbox" v-model="bkp.monthly" data-testid="settings-backup-monthly">
@@ -126,7 +126,7 @@
 
         <!-- History -->
         <div v-if="bkpHistory.length" class="card" data-testid="backup-history">
-          <div class="section-title">{{t('bkp_history')}}</div>
+          <div class="card-title">{{t('bkp_history')}}</div>
           <div v-for="h in bkpHistory.slice(0, 10)" :key="h.startedAt" class="bkp-row">
             <span class="bkp-dot" :class="'is-' + h.status"></span>
             <span>{{fmtDateTimeFull(h.startedAt)}}</span>

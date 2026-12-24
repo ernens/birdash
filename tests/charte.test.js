@@ -12,7 +12,9 @@ const PUB = path.join(__dirname, '..', 'public'), read = f => fs.readFileSync(pa
 const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js');
 
 const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity', 'comparison', 'phenology', 'weather',
-  'compare', 'analyses', 'quality', 'models', 'review', 'purge', 'dashboard', 'spectrogram', 'system', 'log'];
+  'compare', 'analyses', 'quality', 'models', 'review', 'purge', 'dashboard', 'spectrogram', 'system', 'log', 'settings'];
+// The tabs of Settings are files of their own, and two pieces are written in its script.
+const SETTINGS = () => fs.readdirSync(path.join(PUB, 'settings')).map(f => read('settings/' + f)).join('\n') + [...read('settings.html').matchAll(/template: `([\s\S]*?)`/g)].map(m => m[1]).join('\n');
 
 /** What is between two marks, removed. */
 const without = (s, a, b) => s.split(a).map((p, i) => { if (!i) return p; const k = p.indexOf(b); return k < 0 ? '' : p.slice(k + b.length); }).join('');
@@ -44,9 +46,9 @@ test('every theme of the menu: text at 4.5, outlines at 3', () => {
   }
 });
 
-const BUTTON = /(^|[\s"'])(btn|chip|kpi-card|link|row-btn|td-sp|td-m|hm-spec|rc-spectro|gallery-tab|pg-sp|lv-sp|lv-cell|det-feed-item|sp-thumb|sp-video-poster|pb-c|freq-toggle-btn|spectro-expand-btn|ms-tag-x|det-chip-x)(?=[\s"']|$)/;
+const BUTTON = /(^|[\s"'])(btn|chip|kpi-card|link|row-btn|td-sp|td-m|hm-spec|rc-spectro|gallery-tab|info-btn|st-eye|pg-sp|lv-sp|lv-cell|det-feed-item|sp-thumb|sp-video-poster|pb-c|freq-toggle-btn|spectro-expand-btn|ms-tag-x|det-chip-x)(?=[\s"']|$)/;
 for (const p of CHARTED) test(`${p}: shared buttons, fields, sizes and corners`, () => {
-  const src = read(p + '.html'), raw = (src.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1], style = without(raw, '/*', '*/'), body = without(src.slice(src.indexOf('<birdash-shell'), src.indexOf('</birdash-shell>')), '<!--', '-->');
+  const src = read(p + '.html'), raw = (src.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1], style = without(raw, '/*', '*/'), body = without(src.slice(src.indexOf('<birdash-shell'), src.indexOf('</birdash-shell>')) + (p === 'settings' ? SETTINGS() : ''), '<!--', '-->');
   for (const [, v] of style.matchAll(/font-size:\s*([^;}]+)/g)) assert.match(v.trim(), /^(var\(--t[1-7]\)|inherit)$/, `font-size: ${v}`);
   for (const [, v] of style.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(v.trim(), /^(var\(--(radius|radius-lg|round)\)|50%|0|[23]px|[23]px [23]px 0 0)$/, `border-radius: ${v}`);
   for (const [, v] of style.matchAll(/(?<![-\w])color:\s*var\((--\w+)\)/g)) assert.ok(!['--accent', '--danger', '--warning', '--amber', '--info', '--blue', '--success', '--text-faint'].includes(v), `text in ${v}: use its -ink`);

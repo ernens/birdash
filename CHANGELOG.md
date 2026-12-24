@@ -2,6 +2,19 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.121.0] — 2026-12-24
+
+### Changed — the shared look, sixth group: Settings
+
+- The ten tabs of Settings take the shared buttons, choices, fields, messages, titles and sizes. The page starts with its title, and the tabs show the same underlined names as elsewhere. Nothing changes in what a setting does or in how it is saved.
+- Every field has a visible outline and the height of a button; a choice written out in full is a card, marked while chosen.
+- On a phone the chosen tab is always in sight: with ten of them, the last seven opened a page that did not say where you were.
+
+### Fixed
+
+- External display: the choice of what is shown and the list of what the installation changes were squeezed into narrow columns.
+- The window of an « i » closes with the Escape key, like the others.
+
 ## [1.120.0] — 2026-12-24
 
 ### Changed — the shared look, fifth group of pages

@@ -3,7 +3,7 @@
 
           <!-- ═══ State ═══ -->
           <div class="card" data-testid="settings-database-state">
-            <div class="section-title"><bird-icon name="database" :size="14"></bird-icon> {{t('dbs_title')}}</div>
+            <div class="card-title"><bird-icon name="database" :size="14"></bird-icon> {{t('dbs_title')}}</div>
             <p v-if="dbs.error" class="bkp-err" role="alert">{{t('dbs_unread', {error: dbs.error})}}</p>
             <dl v-if="dbs.loaded && !dbs.error" class="srv-sizes" data-testid="settings-database-figures">
               <div><dt>{{t('dbs_detections')}}</dt><dd>{{num(dbs.detections)}}</dd></div>
@@ -16,19 +16,19 @@
             <h3 class="st-sub">{{t('dbs_check')}}</h3>
             <p class="bkp-hint">{{t('dbs_check_d')}}</p>
             <div class="nt-actions">
-              <button type="button" class="btn-outline" :disabled="dbs.checking" @click="checkDatabase" data-testid="settings-database-check">{{t(dbs.checking ? 'dbs_checking' : 'dbs_check_btn')}}</button>
+              <button type="button" class="btn" :disabled="dbs.checking" @click="checkDatabase" data-testid="settings-database-check">{{t(dbs.checking ? 'dbs_checking' : 'dbs_check_btn')}}</button>
             </div>
-            <p v-if="dbs.check" :class="dbs.check.ok ? 'nt-ok' : 'bkp-err'" role="status" data-testid="settings-database-check-result">{{dbs.check.text}}</p>
+            <p v-if="dbs.check" :class="dbs.check.ok ? 'set-ok' : 'bkp-err'" role="status" data-testid="settings-database-check-result">{{dbs.check.text}}</p>
           </div>
 
           <!-- ═══ Queries ═══ -->
           <div class="card" data-testid="settings-database-query">
-            <div class="section-title"><bird-icon name="search" :size="14"></bird-icon> {{t('dbq_title')}}</div>
+            <div class="card-title"><bird-icon name="search" :size="14"></bird-icon> {{t('dbq_title')}}</div>
             <p class="bkp-hint">{{t('dbq_title_d')}}</p>
 
             <label class="dbq-field">
               <span>{{t('dbq_examples')}}</span>
-              <select class="set-select" :value="''" @change="useExample($event.target.value); $event.target.value = ''" data-testid="settings-database-examples">
+              <select class="in" :value="''" @change="useExample($event.target.value); $event.target.value = ''" data-testid="settings-database-examples">
                 <option value="" disabled>{{t('dbq_examples_pick')}}</option>
                 <option v-for="e in dbExamples" :key="e.key" :value="e.key">{{t('dbq_ex_' + e.key)}}</option>
               </select>
@@ -36,11 +36,11 @@
 
             <label class="dbq-field">
               <span>{{t('dbq_sql')}}</span>
-              <textarea v-model="dbSql" rows="5" class="dbq-sql" spellcheck="false" autocapitalize="off" autocomplete="off"
+              <textarea v-model="dbSql" rows="5" class="in mono" spellcheck="false" autocapitalize="off" autocomplete="off"
                         @keydown.ctrl.enter.prevent="dbExec" @keydown.meta.enter.prevent="dbExec" data-testid="settings-database-dbsql"></textarea>
             </label>
             <div class="nt-actions">
-              <button type="button" class="btn-outline" :disabled="dbLoading || !dbSql.trim()" @click="dbExec" data-testid="settings-database-run">{{t(dbLoading ? 'dbq_running' : 'dbq_run')}}</button>
+              <button type="button" class="btn" :disabled="dbLoading || !dbSql.trim()" @click="dbExec" data-testid="settings-database-run">{{t(dbLoading ? 'dbq_running' : 'dbq_run')}}</button>
               <span class="bkp-hint dbq-keys">{{t('dbq_keys')}}</span>
             </div>
             <p v-if="dbError" class="bkp-err" role="alert" data-testid="settings-database-error">{{dbError}}</p>
@@ -52,7 +52,7 @@
               <template v-for="g in dbTableGroups" :key="g.schema">
                 <p class="dbq-group">{{t(g.schema === 'main' ? 'dbs_file_main' : 'dbs_file_birdash')}}</p>
                 <div class="dbq-tables">
-                  <button v-for="tb in g.tables" :key="tb.name" type="button" class="dbq-table-btn" :class="{'is-active': dbSelected === g.schema + '.' + tb.name}" @click="dbSelectTable(tb)">{{tb.name}} <span>{{num(tb.count)}}</span></button>
+                  <button v-for="tb in g.tables" :key="tb.name" type="button" class="btn btn-sm" :aria-pressed="dbSelected === g.schema + '.' + tb.name" @click="dbSelectTable(tb)">{{tb.name}} <span>{{num(tb.count)}}</span></button>
                 </div>
               </template>
               <p v-if="dbInternal.length" class="bkp-hint">{{t('dbq_internal', {names: dbInternal.join(', ')})}}</p>
@@ -69,7 +69,7 @@
         <div v-if="dbColumns.length" class="card dbq-card" data-testid="settings-database-result">
           <div class="nt-actions dbq-head">
             <span class="bkp-hint">{{dbShownText}}</span>
-            <button v-if="dbRows.length" type="button" class="dt-link" @click="dbDownload" data-testid="settings-database-csv">{{t('dbq_csv')}}</button>
+            <button v-if="dbRows.length" type="button" class="link" @click="dbDownload" data-testid="settings-database-csv">{{t('dbq_csv')}}</button>
           </div>
           <div class="dbq-scroll" tabindex="0" :aria-label="t('dbq_result')">
             <table class="dbq-result">
