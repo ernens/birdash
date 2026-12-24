@@ -923,7 +923,8 @@ The shell wraps every page and provides:
 
 - **Navigation**: 6 intent-based sections in sidebar, mobile bottom nav (4 quick links + hamburger drawer)
 - **Global search**: species + date search across all data
-- **Notification bell**: review badge counter
+- **Notification bell**: the number of songs to check (same count as the menu and the review page), a dot for news and alerts not seen yet
+- **Answers**: every page goes through `BIRDASH.judge(dets, status)`, which fires `birdash:review-changed`; `BIRDASH.offerUndo(text, run)` shows « Undo » for ten seconds
 - **Update banner**: red banner when new version available (click to view release notes)
 - **Bug report button**: red bug icon in header, submits to GitHub Issues
 - **Spectrogram modal**: full-screen spectrogram viewer with gain/highpass/lowpass filters, loop selection
@@ -1328,6 +1329,12 @@ Auto-flagging rules for the Review page:
 - Out-of-season migrants (species-month mapping)
 - Low-confidence isolated detections
 - Non-European species (geographic filtering)
+
+What is then asked is decided by `server/lib/review-queue.js`, for `GET /api/flagged-detections` and `GET /api/today` alike: one question per song (`moments` of `server/lib/today.js`) at the display threshold (`conf=`; `all=1` adds the songs under it, counted in `below`), without the two rules on the hour when both detectors name the bird with at least 70 %.
+
+### review-quiet.json
+
+Path: `config/review-quiet.json` (not versioned, in the settings backup). Species no longer asked about at an unusual hour: `{ "diurnal_night": ["Pica pica"], "nocturnal_day": [] }`. Written by `POST /api/review-quiet` `{ sci, rule, quiet }`.
 
 ### birdash-local.js
 

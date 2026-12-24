@@ -112,3 +112,23 @@ for (const mig of CADDY_MIGRATIONS) {
     }
   });
 }
+
+test('migration 024: the site opens on the home page, only where today.html was named', () => {
+  const run = txt => {
+    const f = path.join(os.tmpdir(), `Caddyfile.home.${process.pid}`);
+    fs.writeFileSync(f, txt);
+    try {
+      const r = spawnSync('bash', [SANDBOX, path.join(MIGR_DIR, '024-caddy-home-first.sh'), f], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      return { out: r.stdout, txt: fs.readFileSync(f, 'utf8') };
+    } finally { for (const x of [f, `${f}.before-024-caddy-home-first`]) try { fs.unlinkSync(x); } catch {} }
+  };
+  const mine = FIXTURE_CADDYFILE.replace('\t\theader Cache-Control "public, no-cache"', '\t\ttry_files {path} /today.html\n\t\theader Cache-Control "public, no-cache"').replace('redir / /birds/ permanent', 'redir / /birds/today.html permanent');
+  const a = run(mine);
+  assert.match(a.txt, /^\tredir \/ \/birds\/$/m);
+  assert.match(a.txt, /^\t\ttry_files \{path\} \/overview\.html$/m);
+  assert.doesNotMatch(a.txt, /today\.html/);
+  assert.match(run(a.txt).out, /nothing to change/, 'a second run does nothing');
+  assert.equal(run(FIXTURE_CADDYFILE).txt, FIXTURE_CADDYFILE, 'a Caddyfile of the installer is left alone');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'), /url=overview\.html/);
+});

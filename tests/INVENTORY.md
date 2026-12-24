@@ -39,13 +39,13 @@ est respectée intégralement.
   `useFilterPeriod`, `useFilterConfidence`, `useChart`, `useAudio`,
   `useFavorites`, etc.). `public/js/bird-config.js` déclare la nav.
 - **Caddy** sert n'importe quel chemin `*.html` avec le shell ; un fichier
-  inexistant donne **200** et fallback sur **`today.html`** (via
-  `try_files {path} /today.html` dans le bloc `@birds`, et
-  `redir / /birds/today.html` pour la racine — commit `84ce71e`).
+  inexistant donne **200** et fallback sur **`overview.html`** (via
+  `try_files {path} /overview.html` dans le bloc `@birds`, et
+  `redir / /birds/` pour la racine — migration 024).
   Toujours **vérifier `document.title`** ou `<h1>` après navigation pour
   distinguer un 404 silencieux.
 - **Redirections observées au boot** (côté JS, en plus du fallback Caddy) :
-  - `index.html` → `today.html`
+  - `index.html` → `overview.html`
   - `login.html` → `overview.html` (si déjà authentifié)
   - `recent.html` → `calendar.html`
   - `gallery.html` → `recordings.html`
@@ -70,7 +70,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Section (i18n) | id config | URL | Notes |
 |---|---|---|---|
 | Accueil | `overview` | `overview.html` | dashboard d'entrée |
-| Accueil | `today` | `today.html` | cible de `index.html` |
+| Accueil | `today` | `today.html` | la journée en détail |
 | En direct | `dashboard` | `dashboard.html` | « Traitement en direct » — chaque enregistrement, étape par étape |
 | En direct | `liveboard` | `liveboard.html` | mosaïque KPI kiosque |
 | En direct | `dashboard_kiosk` | `dashboard-kiosk.html` | « Bird Pulse » — affichage TV |
@@ -98,7 +98,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 
 **Hors-nav** mais accessibles : `login.html`, `biodiversity.html`,
 `gallery.html`→recordings, `recent.html`→calendar,
-`index.html`→today.
+`index.html`→overview.
 
 **Deep-links via querystring** :
 
@@ -222,7 +222,7 @@ suivantes :
 |---|---|---|
 | 1 000 ms | tick d'un countdown UI | (UI only) |
 | 2 000 ms | `_updatePollTimer` | `GET /api/update-status` |
-| 5 min | `refreshAllAlerts` | recharge la bell + bandeau update |
+| 5 min | `refreshAllAlerts` | recharge la bell, le nombre à vérifier (`bell-review-count`, `bell-review`, `bell-unseen`) et le bandeau update |
 | 10 min | `loadBirdsAlerts` | rare/nouvelles espèces pour la bell |
 
 ### 5.3 Polling par page (mesuré ou tiré du source)
@@ -318,7 +318,7 @@ suivantes :
 
 ### 6.1 `overview.html` — Accueil (1.115.0)
 
-- **H2** : la date du jour, `overview-title` ; phrase du jour `overview-reading` (`:data-level` = less, same, more)
+- **H2** : la date du jour, `overview-title` ; lien `overview-today` ; phrase du jour `overview-reading` (`:data-level` = less, same, more)
 - **Testids** : `overview-sky`, `overview-hero` (`:data-sci`, `:data-kind` = first, back, rare, season, record, sound), `overview-hero-play`, `overview-confirm`, `overview-reject`, `overview-undo`, `overview-next`, `overview-live`, `overview-last`, `overview-live-play`, `overview-news`, `overview-news-all`, `overview-news-card`, `overview-sound`, `overview-sound-play`, `overview-hours`, `overview-birds`, `overview-bird`, `overview-awaited`, `overview-failed`
 - **API** : `GET /api/home` (toutes les 60 s), `GET /api/live/last?n=5` (toutes les 20 s), `GET /api/weather?days=1` (30 min), `POST /api/bulk-validate` ; rien depuis un onglet caché.
 
@@ -519,7 +519,7 @@ suivantes :
 - **Title** : `<station> — Comparer`
 - **H1** : `Comparer`
 - **Adresse** : `?a=<sci>&b=<sci>&range=30d|90d|1y|all` (`year` et `season` des anciens liens valent `1y`) ; sans espèces, la première paire de la station.
-- **Testids spécifiques** : `compare-choice`, `compare-species` (`data-side` = `a|b`, champ avec flèches et Entrée), `compare-swap`, `compare-period` (`data-period`), `compare-pairs`, `compare-pair` et `compare-classic` (`data-a`, `data-b`), `compare-verdict` (`data-verdict` = `more|chance|rarely|few`), `compare-card` (`data-side`), `compare-checked`, `compare-moments`, `compare-moment`, `compare-listen`, `compare-confirm`, `compare-reject`, `compare-undo`, `compare-weeks`, `compare-year` (`data-year`). Conditionnel : `compare-same` (deux fois la même espèce).
+- **Testids spécifiques** : `compare-choice`, `compare-species` (`data-side` = `a|b`, champ avec flèches et Entrée), `compare-swap`, `compare-period` (`data-period`), `compare-pairs` (`data-kind` = `pairs|classics`, champ avec recherche), `compare-pair` (`data-a`, `data-b`), `compare-verdict` (`data-verdict` = `more|chance|rarely|few`), `compare-card` (`data-side`), `compare-checked`, `compare-moments`, `compare-moment`, `compare-listen`, `compare-confirm`, `compare-reject`, `compare-undo`, `compare-weeks`, `compare-year` (`data-year`). Conditionnel : `compare-same` (deux fois la même espèce).
 - **API au boot** : shell standard, `POST /api/query` (liste des espèces), `GET /api/compare/pairs`, `GET /api/compare?a=&b=&from=&conf=` ; validation : `POST /api/bulk-validate`.
 
 ### 6.22 `phenology.html` — Calendrier phénologique (1.100.0)

@@ -678,14 +678,54 @@
     return U.buildSpeciesLinks(comName, sciName, _lang.value);
   }
 
+  // ── Answers given on a song ─────────────────────────────────────────────
+  // Every page that confirms or rejects goes through judge(): the menu and the
+  // bell then count again by themselves.
+  const HEAR = /listen|play/;
+  let _pressed = null;
+  if (typeof document !== 'undefined') document.addEventListener('click', e => { _pressed = e.target.closest ? e.target.closest('button[data-testid]') : null; }, true);
+
+  /**
+   * dets: [{ date, time, sci_name }]; status: confirmed, rejected, doubtful or
+   * unreviewed (undoes). onward: in a list, brings the next question under the
+   * eyes once the page has drawn the answer. Throws when it is not saved.
+   */
+  async function judge(dets, status, { notes, onward } = {}) {
+    const from = onward && _pressed, name = from && from.dataset.testid;
+    const same = () => [...document.querySelectorAll(`button[data-testid="${name}"]`)].filter(b => b.offsetParent);
+    const at = name ? same().indexOf(from) : -1;
+    const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: U.authHeaders(),
+      body: JSON.stringify({ detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status, ...(notes ? { notes } : {}) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+    offerUndo();   // the one before can no longer be undone from here
+    window.dispatchEvent(new Event('birdash:review-changed'));
+    if (at >= 0 && status !== 'unreviewed') setTimeout(() => { const l = same(); if (!l.includes(from) && l[at]) showNext(l[at]); }, 120);
+    return j;
+  }
+  /** The row of the next question: in view, marked a moment, its listen button
+   *  under the space bar (never the one that confirms). */
+  function showNext(button) {
+    let row = button.parentElement, hear = null;
+    while (row && row !== document.body && !(hear = [...row.querySelectorAll('button[data-testid]')].find(b => HEAR.test(b.dataset.testid)))) row = row.parentElement;
+    if (!hear) return;
+    row.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    hear.focus({ preventScroll: true });
+    row.classList.add('next-up');
+    setTimeout(() => row.classList.remove('next-up'), 1600);
+  }
+  /** Ten seconds to go back on the last answer: `run` undoes it. Without a
+   *  text, takes the offer away: what it undid is undone. */
+  function offerUndo(text, run) { window.dispatchEvent(new CustomEvent('birdash:undo', { detail: text ? { text, run } : null })); }
+
   // ── useToast ────────────────────────────────────────────────────────────
   const _toasts = ref([]);
   let _toastId = 0;
 
   function useToast() {
-    function show(msg, type = 'error', duration = 4000, href = null) {
+    function show(msg, type = 'error', duration = 4000, href = null, undo = null) {
       const id = ++_toastId;
-      _toasts.value.push({ id, msg, type, href });
+      _toasts.value.push({ id, msg, type, href, undo });
       setTimeout(() => {
         _toasts.value = _toasts.value.filter(t => t.id !== id);
       }, duration);
@@ -698,8 +738,14 @@
       window.addEventListener('birdash:success', (e) => {
         show(e.detail || 'OK', 'success', 2500);
       });
+      // Only the last answer can be undone from here.
+      window.addEventListener('birdash:undo', (e) => {
+        _toasts.value = _toasts.value.filter(x => !x.undo);
+        if (e.detail) show(e.detail.text, 'success', 10000, null, e.detail.run);
+      });
     }
-    return { toasts: _toasts, showToast: show };
+    function undoToast(x) { _toasts.value = _toasts.value.filter(y => y.id !== x.id); x.undo(); }
+    return { toasts: _toasts, showToast: show, undoToast };
   }
 
   // ── useTasks ────────────────────────────────────────────────────────────
@@ -1296,7 +1342,7 @@
       const { lang, t, setLang, langs } = useI18n();
       const { theme, themes, setTheme } = useTheme();
       const { navItems, navSections, siteName, brandName, siteElev, siteCoords } = useNav(props.page);
-      const { toasts, showToast } = useToast();
+      const { toasts, showToast, undoToast } = useToast();
       const task = Vue.reactive(useTasks(t, showToast));
       // Open the section containing the current page by default
       const openSection = ref(-1); // dropdown closed by default
@@ -1569,13 +1615,19 @@
       const bellUnseenBirds    = computed(() => bellBirds.value.length    > 0 && _bellHash(bellBirds.value)    !== bellSeenHash.value.birds    ? bellBirds.value.length    : 0);
       const bellUnseen = computed(() => bellUnseenCritical.value + bellUnseenWarning.value + bellUnseenBirds.value);
 
-      // Highest severity present (for badge color)
-      const bellSeverity = computed(() => {
-        if (bellUnseenCritical.value > 0 || bellCritical.value.length > 0) return 'critical';
-        if (bellUnseenWarning.value > 0  || bellWarning.value.length > 0)  return 'warning';
-        if (bellBirds.value.length > 0) return 'birds';
-        return 'none';
-      });
+      // Colour of the dot: the most serious notice not seen yet.
+      const bellSeverity = computed(() => (bellUnseenCritical.value ? 'critical' : bellUnseenWarning.value ? 'warning' : 'birds'));
+      // The number is what waits to be checked, as in the menu and on the review
+      // page, and stays until it is done; what is new only lights the dot.
+      const reviewCount = ref(0);
+      function refreshReviewCount(e) {
+        sharedJson(`/flagged-detections?dateFrom=${U.daysAgo(6)}&dateTo=${U.localDateStr()}&limit=1`, { fresh: !!e })
+          .then(d => { if (d) reviewCount.value = d.unreviewed || 0; }).catch(() => {});
+      }
+      refreshReviewCount();
+      window.addEventListener('birdash:review-changed', refreshReviewCount);
+      const reviewText = n => t(n === 1 ? 'bell_review_one' : 'bell_review', { n: Number(n).toLocaleString(lang.value) });
+      const bellTitle = computed(() => [t('notifications'), reviewCount.value ? reviewText(reviewCount.value) : '', bellUnseen.value ? t('bell_unseen', { n: bellUnseen.value }) : ''].filter(Boolean).join(', '));
 
       // ── Source 1: birds — green: the news of the day, as on the home page ──
       const NEWS_ICON = { first: 'sparkles', back: 'refresh-cw', rare: 'gem', season: 'alert-triangle', record: 'trending-up' };
@@ -1618,26 +1670,10 @@
         }).catch(() => { bellCritical.value = items; });
       }
 
-      // ── Source 3: warnings (review queue + backlog/lag) ─────────────
+      // ── Source 3: warnings (backlog/lag) ────────────────────────────
       function refreshWarning() {
         const items = [];
-        const today = U.localDateStr();
-        const weekAgo = U.daysAgo(6); // last 7 days, matching review.html default
-        // Review queue (same date range + limit as review.html)
-        sharedJson(`/flagged-detections?dateFrom=${weekAgo}&dateTo=${today}&limit=1`)
-          .then(d => {
-            const unreviewed = (d && d.unreviewed) || 0;
-            if (unreviewed > 0) {
-              items.push({
-                icon: 'check-circle',
-                text: unreviewed + ' ' + t('bell_review_pending'),
-                sub: t('bell_review_sub'),
-                href: 'review.html',
-              });
-            }
-            // Then check backlog/lag
-            return sharedJson('/analysis-status');
-          })
+        sharedJson('/analysis-status')
           .then(d => {
             if (d && d.state !== 'engine' && d.state !== 'recorder' && d.lagSecs > 90 && d.lagSecs <= 300) {
               items.push({
@@ -1654,7 +1690,10 @@
       function refreshAllAlerts() {
         refreshCritical();
         refreshWarning();
+        refreshReviewCount();
       }
+      // Coming back to a tab left open: another page may have answered.
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshReviewCount(true); });
       // Initial + periodic refresh
       setTimeout(refreshAllAlerts, 1500);
       setInterval(refreshAllAlerts, 5 * 60 * 1000); // 5 min
@@ -1970,18 +2009,6 @@
         return Object.values(groups).filter(g => g.commits.length > 0);
       });
 
-      // Review badge count
-      const reviewCount = ref(0);
-      function refreshReviewCount(e) {
-        sharedJson(`/flagged-detections?dateFrom=${U.daysAgo(6)}&dateTo=${U.localDateStr()}&limit=1`, { fresh: !!e })
-          .then(d => {
-            if (!d) return;
-            reviewCount.value = d.unreviewed || 0;
-          }).catch(() => {});
-      }
-      refreshReviewCount();
-      window.addEventListener('birdash:review-changed', refreshReviewCount);
-
       // Bug report
       const bugReportOpen = ref(false);
       const bugReportForm = reactive({ title: '', description: '', attachLogs: true, sending: false, sent: false, error: '',
@@ -2233,7 +2260,7 @@
       }
       onMounted(() => document.addEventListener('keydown', onWindowKey));
       onUnmounted(() => document.removeEventListener('keydown', onWindowKey));
-      return { task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2336,12 +2363,17 @@
       </button>
       <!-- Notification bell (unified, 3 severities) -->
       <div class="hdr-bell" v-click-outside="()=>bellOpen=false">
-        <button class="bell-btn" @click="toggleBell" :aria-label="t('notifications')" data-testid="header-notifications">
+        <button class="bell-btn" @click="toggleBell" :aria-label="bellTitle" :title="bellTitle" data-testid="header-notifications">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span v-if="bellUnseen > 0" class="bell-badge" :class="'sev-' + bellSeverity">{{bellUnseen}}</span>
+          <span v-if="reviewCount > 0" class="bell-badge" data-testid="bell-review-count">{{reviewCount > 99 ? '99+' : reviewCount}}</span>
+          <span v-if="bellUnseen > 0" class="bell-dot" :class="'sev-' + bellSeverity" data-testid="bell-unseen"></span>
         </button>
         <div class="bell-panel" v-show="bellOpen" data-testid="header-notifications-panel">
-          <div v-if="bellCritical.length === 0 && bellWarning.length === 0 && bellBirds.length === 0" style="padding:1rem;text-align:center;opacity:.5;font-size:.8rem;">
+          <a v-if="reviewCount > 0" href="review.html" class="bell-item bell-review" data-testid="bell-review">
+            <span class="bell-icon"><bird-icon name="check-circle" :size="16"></bird-icon></span>
+            <div class="bell-text"><div class="bell-name">{{reviewText(reviewCount)}}</div><div class="bell-sub">{{t('bell_review_sub')}}</div></div>
+          </a>
+          <div v-if="!reviewCount && bellCritical.length === 0 && bellWarning.length === 0 && bellBirds.length === 0" style="padding:1rem;text-align:center;opacity:.5;font-size:.8rem;">
             {{t('wn_empty')}}
           </div>
           <!-- Critical -->
@@ -2652,7 +2684,7 @@
     </div>
   </div>
   <div v-if="toasts.length" class="toasts">
-    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a></div>
+    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a><button v-if="x.undo" type="button" class="link toast-link" @click="undoToast(x)" data-testid="toast-undo">{{t('ll_undo')}}</button></div>
   </div>
   <nav class="mobile-bottom-nav" aria-label="Mobile navigation" data-testid="mobile-nav">
     <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>
@@ -3089,7 +3121,7 @@
 
   // ── Export global ─────────────────────────────────────────────────────────
   window.BIRDASH = {
-    sharedJson, detectors, useStationVersion,
+    sharedJson, detectors, useStationVersion, judge, offerUndo,
     // Vue composables
     useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables

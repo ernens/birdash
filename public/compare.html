@@ -16,6 +16,7 @@
   <script src="js/bird-queries.js"></script>
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-lookalikes.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
@@ -35,6 +36,7 @@
     .cp-opt small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .cp-none { padding: .7rem; font-size: var(--t1); color: var(--text-muted); text-align: center; }
     .cp-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .75rem; font-size: var(--t1); color: var(--text-muted); }
+    .cp-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: .9rem; } .cp-lists .cp-opt span { min-width: 0; } .cp-lists .cp-opt.now { font-weight: 600; }
     /* Verdict */
     .cp-verdict { border-left: 4px solid var(--text-muted); }
     .cp-verdict--more { border-left-color: var(--warning, #f59e0b); }
@@ -90,8 +92,7 @@
       .cp-id { grid-template-columns: 84px minmax(0, 1fr); }
       .cp-photo { width: 84px; height: 84px; }
       .cp-moment { grid-template-columns: minmax(0, 1fr); gap: .3rem; padding: .6rem 0; }
-      .cp-pairs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
-      .cp-pairs > * { flex: none; white-space: nowrap; }
+      .cp-lists { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 520px) {
       .cp-pickers { grid-template-columns: minmax(0, 1fr) auto; }
@@ -116,14 +117,11 @@
         <span>{{t('cmp_period')}}</span>
         <span class="seg" role="group" :aria-label="t('cmp_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="compare-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
       </div>
-      <div class="cp-row cp-pairs" v-if="pairs.length" data-testid="compare-pairs">
-        <span :title="t('cmp_pairs_tip')">{{t('cmp_pairs')}}</span>
-        <button v-for="p in pairs" :key="p.a+p.b" type="button" class="chip" :aria-pressed="isPair(p)" :title="t('cmp_pair_tip', {o: fmtN(p.observed), n: fmtN(p.n), e: fmtD(p.expected)})"
-                @click="pickPair(p)" data-testid="compare-pair" :data-a="p.a" :data-b="p.b">{{nameOf(p.a)}} / {{nameOf(p.b)}} <small>{{fmtP(p.share)}}</small></button>
-      </div>
-      <div class="cp-row cp-pairs" v-if="classics.length">
-        <span>{{t('cmp_classics')}}</span>
-        <button v-for="p in classics" :key="p.a+p.b" type="button" class="chip" :aria-pressed="isPair(p)" @click="pickPair(p)" data-testid="compare-classic" :data-a="p.a" :data-b="p.b">{{nameOf(p.a)}} / {{nameOf(p.b)}}</button>
+      <div class="cp-lists" v-if="pairs.length || classics.length">
+        <div v-if="pairs.length" class="field"><b :title="t('cmp_pairs_tip')">{{t('cmp_pairs')}}</b>
+          <pair-pick kind="pairs" :list="pairs" :name="nameOf" :current="isPair" @pick="pickPair"></pair-pick></div>
+        <div v-if="classics.length" class="field"><b :title="t('cmp_classics_tip')">{{t('cmp_classics')}}</b>
+          <pair-pick kind="classics" :list="classics" :name="nameOf" :current="isPair" @pick="pickPair"></pair-pick></div>
       </div>
     </div>
 
@@ -244,13 +242,6 @@ const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, pho
 const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Pairs known to be confused by ear, proposed when the station hears both.
-const CLASSICS = [
-  ['Phylloscopus collybita', 'Phylloscopus trochilus'], ['Poecile palustris', 'Poecile montanus'],
-  ['Phoenicurus ochruros', 'Phoenicurus phoenicurus'], ['Anthus pratensis', 'Anthus trivialis'],
-  ['Sylvia atricapilla', 'Sylvia borin'], ['Passer domesticus', 'Passer montanus'],
-  ['Turdus merula', 'Turdus viscivorus'], ['Corvus corone', 'Corvus frugilegus'],
-  ['Emberiza cirlus', 'Emberiza citrinella'],
-];
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const OLD_PERIODS = { year: '1y', season: '1y' };
 
@@ -297,6 +288,40 @@ const SpeciesPick = {
 </div>`,
 };
 
+/** A list of pairs: opens whole, narrows as one types part of either name. */
+const PairPick = {
+  props: { kind: String, list: { type: Array, default: () => [] }, name: Function, current: Function },
+  emits: ['pick'],
+  setup(props, { emit }) {
+    const { t, lang } = useI18n();
+    const open = ref(false), text = ref(''), at = ref(0), root = ref(null);
+    const label = p => props.name(p.a) + ' / ' + props.name(p.b);
+    const shown = computed(() => { const p = props.list.find(props.current); return p ? label(p) : ''; });
+    const found = computed(() => { const q = fold(text.value.trim()).split(/\s+/).filter(Boolean); return props.list.filter(p => { const s = fold(label(p) + ' ' + p.a + ' ' + p.b); return q.every(w => s.includes(w)); }); });
+    const side = p => (p.how ? t('cmp_like_' + p.how) : new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: p.share >= 10 ? 0 : 1 }).format(p.share / 100));
+    const tip = p => (p.how ? '' : t('cmp_pair_tip', { o: Number(p.observed).toLocaleString(lang.value), n: Number(p.n).toLocaleString(lang.value), e: Number(p.expected).toLocaleString(lang.value, { maximumFractionDigits: 1 }) }));
+    function show() { open.value = true; text.value = ''; at.value = Math.max(0, props.list.findIndex(props.current)); nextTick(look); }
+    function close() { open.value = false; text.value = ''; }
+    function look() { const el = root.value && root.value.querySelector('.cp-opt.on'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+    function choose(p) { if (!p) return; emit('pick', p); close(); root.value.querySelector('input').blur(); }
+    function move(d) { if (!open.value) return show(); at.value = Math.max(0, Math.min(found.value.length - 1, at.value + d)); nextTick(look); }
+    function type(e) { text.value = e.target.value; open.value = true; at.value = 0; }
+    return { t, open, text, at, root, label, shown, found, side, tip, show, close, choose, move, type };
+  },
+  template: `
+<div class="cp-pick" ref="root">
+  <input class="in" type="text" role="combobox" autocomplete="off" :aria-expanded="open" :aria-label="t('cmp_' + kind)"
+         :value="open ? text : shown" :placeholder="t('cmp_pair_pick', { n: list.length })" data-testid="compare-pairs" :data-kind="kind"
+         @focus="show" @blur="close" @input="type" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
+         @keydown.enter.prevent="choose(found[at])" @keydown.esc="$event.target.blur()">
+  <div v-if="open" class="cp-list" role="listbox">
+    <div v-if="!found.length" class="cp-none">{{ t('cmp_pair_none') }}</div>
+    <div v-for="(p, i) in found" :key="p.a + p.b" class="cp-opt" role="option" :aria-selected="i === at" :class="{ on: i === at, now: current(p) }" :title="tip(p)"
+         @mousedown.prevent="choose(p)" @mousemove="at = i" data-testid="compare-pair" :data-a="p.a" :data-b="p.b"><span>{{ label(p) }}</span><small>{{ side(p) }}</small></div>
+  </div>
+</div>`,
+};
+
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
@@ -330,8 +355,9 @@ const app = createApp({
     const same = computed(() => !!sciA.value && sciA.value === sciB.value);
     const samePair = (p, a, b) => (p.a === a && p.b === b) || (p.a === b && p.b === a);
     const isPair = p => samePair(p, sciA.value, sciB.value);
-    const classics = computed(() => CLASSICS.map(([a, b]) => ({ a, b }))
-      .filter(p => [p.a, p.b].every(s => { const x = bySci.value.get(s); return x && x.n >= 20; }) && !pairs.value.some(q => samePair(q, p.a, p.b))));
+    const classics = computed(() => window.BIRDASH_LOOKALIKES.map(([a, b, how]) => ({ a, b, how }))
+      .filter(p => bySci.value.has(p.a) && bySci.value.has(p.b))
+      .sort((p, q) => nameOf(p.a).localeCompare(nameOf(q.a), lang.value) || nameOf(p.b).localeCompare(nameOf(q.b), lang.value)));
     function pick(side, sci) { (side === 'a' ? sciA : sciB).value = sci; load(); }
     function pickPair(p) { sciA.value = p.a; sciB.value = p.b; load(); }
     function swap() { [sciA.value, sciB.value] = [sciB.value, sciA.value]; load(); }
@@ -387,10 +413,7 @@ const app = createApp({
     async function validate(x, s, status) {
       x.busy = true; saveError.value = '';
       try {
-        const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(),
-          body: JSON.stringify({ detections: [{ date: x.date, time: x.time, sci_name: s.d.sci }], status }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+        await BIRDASH.judge([{ date: x.date, time: x.time, sci_name: s.d.sci }], status, { onward: true });
         const v = s.d.validations, now = status === 'unreviewed' ? '' : status;
         if (x.status in v) v[x.status]--;
         if (now in v) v[now]++;
@@ -467,6 +490,7 @@ const app = createApp({
   }
 });
 app.component('species-pick', SpeciesPick);
+app.component('pair-pick', PairPick);
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>

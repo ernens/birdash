@@ -15,7 +15,10 @@ const { toEbird } = require('../lib/taxonomy-synonyms');
 const { familyNames } = require('../lib/family-names');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
-const { flagDetections, LABELS_FR: FLAG_LABELS } = require('../lib/flagging');
+const { flagDetections } = require('../lib/flagging');
+const reviewQueue = require('../lib/review-queue');
+const { confParam } = require('../lib/config');
+const safeConfig = require('../lib/safe-config');
 
 // Days whose daily totals wait to be recomputed after a validation, one
 // per turn of the event loop so that requests keep being served.
@@ -47,34 +50,34 @@ const pendingDays = () => _pendingDays.size;
 
 const DETECTION_RULES_PATH = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
 
-/** Detections a rule flags and nobody has judged yet (review and Today pages). */
-async function flaggedOpen(ctx, dateFrom, dateTo = dateFrom, rules = ctx.readJsonFile(DETECTION_RULES_PATH) || {}) {
-  if (!rules.auto_flag || !rules.rules) return [];
-  // The list without validations, kept a minute (cleared by any
-  // validation through clearQueryCache).
-  let mtime = 0;
-  try { mtime = fs.statSync(DETECTION_RULES_PATH).mtimeMs; } catch {}
-  const cacheKey = `flagged:${dateFrom}:${dateTo}:${mtime}`;
-  let all = resultCache.get(cacheKey);
-  if (!all) {
-    const conf = await ctx.parseBirdnetConf();
-    const lat = parseFloat(conf.LATITUDE || conf.LAT), lon = parseFloat(conf.LONGITUDE || conf.LON);
-    all = flagDetections(ctx.db, rules, { dateFrom, dateTo, lat, lon });
-    resultCache.set(cacheKey, all, 60 * 1000);
-  }
-  const validations = new Map();
-  try {
-    for (const v of ctx.birdashDb.prepare('SELECT date, time, sci_name, status FROM validations WHERE date >= ? AND date <= ?').all(dateFrom, dateTo)) {
-      validations.set(`${v.date}|${v.time}|${v.sci_name}`, v.status);
+/** The species set aside, with the names the station gives them. */
+const quietList = (db, raw) => Object.entries(reviewQueue.cleanQuiet(raw)).flatMap(([rule, l]) => l.map(sci => ({ rule, sci_name: sci, com_name: db.prepare('SELECT Com_Name FROM detections WHERE Sci_Name = ? LIMIT 1').pluck().get(sci) || sci })));
+const QUIET_PATH = path.join(PROJECT_ROOT, 'config', 'review-quiet.json');
+
+/**
+ * The songs to check between two dates (lib/review-queue.js): the same list,
+ * and so the same number, for the menu, the bell, the review page and Today.
+ * → { open, below }: at or above the threshold, and under it.
+ */
+async function toReview(ctx, dateFrom, dateTo = dateFrom, conf = confParam()) {
+  const rules = ctx.readJsonFile(DETECTION_RULES_PATH) || {};
+  if (!rules.auto_flag || !rules.rules) return { open: [], below: [] };
+  // Kept a minute, cleared by any validation through clearQueryCache.
+  const mtime = p => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
+  const range = `${dateFrom}:${dateTo}:${mtime(DETECTION_RULES_PATH)}`, key = `review:${range}:${conf}:${mtime(QUIET_PATH)}`;
+  let out = resultCache.get(key);
+  if (!out) {
+    // What the rules flag does not depend on the threshold: read once.
+    let all = resultCache.get('flagged:' + range);
+    if (!all) {
+      const c = await ctx.parseBirdnetConf();
+      all = flagDetections(ctx.db, rules, { dateFrom, dateTo, lat: parseFloat(c.LATITUDE || c.LAT), lon: parseFloat(c.LONGITUDE || c.LON) });
+      resultCache.set('flagged:' + range, all, 60 * 1000);
     }
-  } catch {}
-  const open = [];
-  for (const d of all) {
-    const v = validations.get(`${d.date}|${d.time}|${d.sci_name}`);
-    if (v === 'confirmed' || v === 'rejected') continue;
-    open.push(Object.assign({}, d, { validation: v || 'unreviewed', reasons: d.reason_codes.map(c => FLAG_LABELS[c]) }));
+    out = await reviewQueue.songs(ctx.db, all, { conf, quiet: ctx.readJsonFile(QUIET_PATH) });
+    resultCache.set(key, out, 60 * 1000);
   }
-  return open;
+  return out;
 }
 
 function handle(req, res, pathname, ctx) {
@@ -302,8 +305,9 @@ function handle(req, res, pathname, ctx) {
   // ══════════════════════════════════════════════════════════════════════════
 
   // ── Route : GET /api/flagged-detections ─────────────────────────────────
-  // Detections that match the flagging rules (server/lib/flagging.js), with
-  // their validation. Filters: species (scientific or common name), status
+  // The songs to check (server/lib/review-queue.js), with their validation.
+  // conf: display threshold by default; `all=1` adds the songs under it, whose
+  // number is always given (`below`). Filters: species (scientific or common name), status
   // (unreviewed | doubtful | open = both, the default), reason (rule code),
   // maxConf. Paging: offset, limit (≤ 2000). keys=1 returns only the keys of
   // every match (for actions on a whole filter). `summary` counts by rule,
@@ -329,11 +333,12 @@ function handle(req, res, pathname, ctx) {
         const maxConf = qs.has('maxConf') ? parseFloat(qs.get('maxConf')) : null;
         if (!rules.auto_flag || !rules.rules) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ flagged: [], dateFrom, dateTo, total: 0, returned: 0, unreviewed: 0, summary: null }));
+          res.end(JSON.stringify({ flagged: [], dateFrom, dateTo, total: 0, returned: 0, unreviewed: 0, below: 0, quiet: [], summary: null }));
           return;
         }
 
-        const open = await flaggedOpen(ctx, dateFrom, dateTo, rules);
+        const queue = await toReview(ctx, dateFrom, dateTo, confParam(qs.get('conf')));
+        const open = qs.get('all') === '1' ? [...queue.open, ...queue.below].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)) : queue.open;
 
         // Species (scientific or common name, the Today page sends the
         // latter) → status → counts by rule, species, group → rule →
@@ -351,7 +356,8 @@ function handle(req, res, pathname, ctx) {
             const k = d.sci_name + '|' + c;
             const g = gr.get(k) || { sci_name: d.sci_name, com_name: d.com_name, reason: c, count: 0, min_conf: 1, max_conf: 0, first: d.date, last: d.date, samples: [] };
             g.count++;
-            if (g.samples.length < 3) g.samples.push({ date: d.date, time: d.time, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, file_name: d.file_name }); g.min_conf = Math.min(g.min_conf, d.confidence); g.max_conf = Math.max(g.max_conf, d.confidence);
+            if (g.samples.length < 3) g.samples.push({ date: d.date, time: d.time, clip_time: d.clip_time, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, file_name: d.file_name });
+            g.min_conf = Math.min(g.min_conf, d.confidence); g.max_conf = Math.max(g.max_conf, d.confidence);
             if (d.date < g.first) g.first = d.date;
             if (d.date > g.last) g.last = d.date;
             gr.set(k, g);
@@ -363,7 +369,7 @@ function handle(req, res, pathname, ctx) {
         let list = byStatus;
         if (reason) list = list.filter(d => d.reason_codes.includes(reason));
         summary.below = {};
-        for (const th of [30, 40, 50, 60, 70, 80]) summary.below[th] = list.filter(d => d.confidence < th / 100).length;
+        for (const th of [30, 40, 50, 60, 70, 80, 90]) summary.below[th] = list.filter(d => d.confidence < th / 100).length;
         if (maxConf != null && !isNaN(maxConf)) list = list.filter(d => d.confidence < maxConf);
         if (qs.get('sort') === 'conf') list = list.slice().sort((a, b) => a.confidence - b.confidence);
 
@@ -371,7 +377,7 @@ function handle(req, res, pathname, ctx) {
         if (qs.get('keys') === '1') {
           res.end(JSON.stringify({
             total: list.length,
-            keys: list.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, validation: d.validation })),
+            keys: list.map(d => ({ date: d.date, time: d.time, times: d.times, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, validation: d.validation })),
           }));
           return;
         }
@@ -380,6 +386,7 @@ function handle(req, res, pathname, ctx) {
           flagged: page, dateFrom, dateTo,
           total: list.length, returned: page.length, offset,
           unreviewed: open.filter(d => d.validation === 'unreviewed').length,
+          below: queue.below.length, quiet: quietList(db, readJsonFile(QUIET_PATH)),
           summary,
         }));
       } catch (e) {
@@ -387,6 +394,31 @@ function handle(req, res, pathname, ctx) {
         res.end(JSON.stringify({ error: e.message }));
       }
     })();
+    return true;
+  }
+
+  // ── Route : POST /api/review-quiet ──────────────────────────────────────
+  // { sci, rule, quiet }: stops asking about a species at an unusual hour
+  // (rules nocturnal_day, diurnal_night), or asks again.
+  if (req.method === 'POST' && pathname === '/api/review-quiet') {
+    if (!requireAuth(req, res)) return true;
+    let body = '';
+    req.on('data', chunk => { body += chunk; if (body.length > 2000) req.destroy(); });
+    req.on('end', async () => {
+      const send = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+      let q;
+      try { q = JSON.parse(body); } catch { return send(400, { error: 'Invalid JSON' }); }
+      const { sci, rule, quiet } = q || {};
+      if (!reviewQueue.HOUR_RULES.includes(rule) || typeof quiet !== 'boolean' || !reviewQueue.cleanQuiet({ [rule]: [sci] })[rule].length) return send(400, { error: 'sci, rule and quiet required' });
+      try {
+        const next = await safeConfig.updateConfig(QUIET_PATH, cur => {
+          const c = reviewQueue.cleanQuiet(cur);
+          c[rule] = c[rule].filter(s => s !== sci).concat(quiet ? [sci] : []);
+          return reviewQueue.cleanQuiet(c);
+        }, null, { label: 'POST /api/review-quiet' });
+        send(200, { ok: true, quiet: quietList(db, next) });
+      } catch (e) { console.error('[review-quiet]', e.message); send(500, { error: 'could not be saved' }); }
+    });
     return true;
   }
 
@@ -452,4 +484,4 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, flaggedOpen, refreshDaysLater, pendingDays };
+module.exports = { handle, toReview, refreshDaysLater, pendingDays };

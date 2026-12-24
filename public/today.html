@@ -134,7 +134,7 @@
               </span>
               <span class="td-num"><bird-icon v-if="isFavorite(s.com)" name="star" :size="12"></bird-icon> {{fmtN(s.n)}}<small>{{fmtTime(s.last)}}</small></span>
             </button>
-            <div v-if="!list.length" class="td-none" style="order:1;">{{t(search ? 'td_no_match' : 'no_data')}}</div>
+            <div v-if="!list.length" class="td-none" style="order:1;">{{t(search ? 'td_no_match' : filter === 'review' ? 'jd_none' : 'no_data')}}</div>
           </div>
         </div>
 
@@ -188,7 +188,7 @@
                 <button type="button" class="btn" :disabled="busy" @click="validate('unreviewed')" data-testid="today-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
               </template>
             </div>
-            <div v-if="now.why.length" class="td-why" data-testid="today-why">{{t('td_why')}}{{t('ph_season_sep')}}{{now.why.map(c => t('rv_reason_' + c)).join(', ')}}</div>
+            <div v-if="now.why.length && wait(now)" class="td-why" data-testid="today-why">{{t('td_why')}}{{t('ph_season_sep')}}{{now.why.map(c => t('rv_reason_' + c)).join(', ')}}</div>
             <div v-if="saveError" class="td-why" role="alert" style="color:var(--danger-ink);">{{saveError}}</div>
 
             <details class="td-more" data-testid="today-listening">
@@ -207,7 +207,7 @@
             <button v-for="(m, i) in (allMoments ? moments : moments.slice(0, SHOWN))" :key="m.time + m.rows[0].model" type="button" class="td-m" :class="[m.status, {active: i === at}]" @click="open(i, true)" data-testid="today-moment" :data-time="m.time" :data-status="m.status">
               <span class="td-now-t">{{fmtTime(m.time)}}</span>
               <span v-for="r in m.rows" :key="r.model" class="tag">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
-              <span class="td-m-why">{{m.why.map(c => t('rv_reason_' + c)).join(', ')}}</span>
+              <span class="td-m-why" v-if="wait(m)">{{m.why.map(c => t('rv_reason_' + c)).join(', ')}}</span>
               <span><span v-if="m.status" class="sc-done" :class="m.status">{{t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="tag">{{t('gp_no_clip')}}</span></span>
             </button>
             <div v-if="!allMoments && moments.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(moments.length)})}}</button></div>
@@ -254,7 +254,9 @@ const app = createApp({
       const d = new Date(data.value.date + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       return data.value.date === data.value.today ? t('today_label') + ' · ' + d : d.charAt(0).toUpperCase() + d.slice(1);
     });
-    const count = id => data.value.species.filter(TEST[id]).length;
+    // To check: songs, as on the review page; the other tiles count species.
+    const left = computed(() => (data.value ? data.value.species.reduce((n, s) => n + s.review, 0) : 0));
+    const count = id => (id === 'review' ? left.value : data.value.species.filter(TEST[id]).length);
     const list = computed(() => {
       const q = search.value.trim().toLowerCase();
       const l = data.value.species.filter(s => TEST[filter.value](s) && (!q || nameOf(s).toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q)));
@@ -319,22 +321,24 @@ const app = createApp({
     const player = ref(null);
     let pick = 0;
     function close() { pick++; stopAudio(); sel.value = ''; moments.value = []; at.value = -1; spectro.value = { state: 'idle' }; }
-    async function choose(sci, byHand) {
-      if (sci === sel.value) { if (byHand && PHONE.matches) { close(); address(false); } return; }
+    async function choose(sci, byHand, want) {
+      if (byHand) goOn = false;
+      if (sci === sel.value && !want) { if (byHand && PHONE.matches) { close(); address(false); } return; }
       close();
       sel.value = sci; allMoments.value = false; saveError.value = '';
       address(false);
       if (byHand && PHONE.matches) nextTick(() => { const el = document.querySelector('.td-sp.active'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-      await readMoments(false);
+      await readMoments(false, want);
     }
-    async function readMoments(keep) {
+    /** want: 'doubt', the first song to check; or the time of one song. */
+    async function readMoments(keep, want) {
       const my = pick, sci = sel.value;
       try {
         const d = await api(`today/moments?date=${data.value.date}&sci=${encodeURIComponent(sci)}`);
         if (my !== pick) return;
         // Come to check: the first flagged moment, not the best one.
-        const doubt = filter.value === 'review' && d.moments.find(m => m.why.length);
-        const time = keep && now.value ? now.value.time : (doubt || { time: d.best }).time;
+        const doubt = (want === 'doubt' || filter.value === 'review') && d.moments.find(m => m.why.length);
+        const time = keep && now.value ? now.value.time : d.moments.some(m => m.time === want) ? want : (doubt || { time: d.best }).time;
         moments.value = d.moments;
         const i = Math.max(0, d.moments.findIndex(m => m.time === time));
         if (i >= SHOWN) allMoments.value = true;
@@ -350,7 +354,9 @@ const app = createApp({
     const clean = ref(false), strength = ref(0.75), cleaning = ref(false);
     let pcm = null, rate = 22050, blob = null;
     const dropBlob = () => { if (blob) URL.revokeObjectURL(blob); blob = null; };
-    const togglePlay = () => play(spectro.value.url);
+    // heard: the reader played this song; goOn: the next one then starts by itself.
+    let heard = false, goOn = false;
+    const togglePlay = () => { heard = true; play(spectro.value.url); };
     let noise;   // of the clip as recorded: a cleaned one is shown against it
     function draw(samples) {
       const ref = drawSpectrogramFromPcm(samples, rate, spectroCanvas.value, samples === pcm ? {} : { ref: noise });
@@ -359,6 +365,7 @@ const app = createApp({
     }
     async function open(i, byHand) {
       const my = pick, m = moments.value[i];
+      const start = goOn && !byHand; heard = goOn = false;
       stopAudio(); dropBlob(); clean.value = false; pcm = null; at.value = i; saveError.value = '';
       if (!m) return;
       if (byHand && player.value) { const top = player.value.querySelector('.spectro-wrap'); if (top) top.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -374,6 +381,7 @@ const app = createApp({
         pcm = a.pcm; rate = a.sr; audioDuration.value = a.duration;
         draw(pcm);
         spectro.value = { state: 'ready', url, original: url };
+        if (start) togglePlay();
       } catch (e) {
         if (my !== pick || at.value !== i) return;
         spectro.value = { state: 'error', msg: t(e.status === 404 ? 'audio_not_found' : 'audio_decode_error') };
@@ -415,19 +423,49 @@ const app = createApp({
 
     // ── Listens ──────────────────────────────────────────────────
     const busy = ref(false), saveError = ref('');
+    const wait = m => !m.status || m.status === 'doubtful';
+    const songOf = (m, sci, date) => m.times.map(time => ({ date, time, sci_name: sci }));
     async function validate(status) {
-      const m = now.value, sci = sel.value;
+      const m = now.value, sci = sel.value, date = data.value.date, name = nameOf(cur.value), asked = m.why.length > 0, order = list.value.map(s => s.sci);
       busy.value = true; saveError.value = '';
       try {
-        const times = [...new Set(m.rows.map(r => r.time))];
-        const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: times.map(time => ({ date: data.value.date, time, sci_name: sci })), status }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+        await BIRDASH.judge(songOf(m, sci, date), status);
         m.status = status === 'unreviewed' ? '' : status;
-        // Counts and lists follow; a bird entirely rejected stays until the
-        // reader leaves it, so that it can still be undone.
         const old = cur.value, d = await api('today' + (day ? '?date=' + encodeURIComponent(day) : ''));
-        if (d.date === data.value.date) { if (sel.value === sci && !d.species.some(s => s.sci === sci)) d.species.push({ ...old, n: 0, review: 0 }); data.value = d; }
+        if (d.date === date && data.value.date === date && sel.value === sci) {
+          // The next one. A song to check leads to the next to check, of this
+          // bird then of the others down the list; any other, to the next song
+          // of this bird without an answer.
+          const l = moments.value, after = [...l.keys()].slice(at.value + 1).concat(asked ? [...l.keys()].slice(0, at.value) : []);
+          const i = status === 'unreviewed' ? -1 : after.find(k => wait(l[k]) && (asked ? l[k].why.length : !l[k].why.length));
+          const p = order.indexOf(sci), other = status !== 'unreviewed' && asked && !(i >= 0) && [...order.slice(p + 1), ...order.slice(0, Math.max(0, p))].find(s => d.species.some(x => x.sci === s && x.review));
+          // A bird entirely rejected stays while it is on screen.
+          if (!other && !d.species.some(s => s.sci === sci)) d.species.push({ ...old, n: 0, review: 0 });
+          data.value = d;
+          goOn = heard;
+          if (i >= 0) { if (i >= SHOWN) allMoments.value = true; open(i); } else if (other) next(other); else goOn = false;
+          if (status !== 'unreviewed') {
+            const more = asked ? ' ' + t(!left.value ? 'jd_none' : one(left.value) ? 'jd_left_one' : 'jd_left', { n: fmtN(left.value) }) : '';
+            BIRDASH.offerUndo(t('jd_' + status, { sp: name }) + more, () => undo(songOf(m, sci, date), sci, m.time));
+          }
+        }
+      } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+      busy.value = false;
+    }
+    /** Another bird, reached without a click: on a phone its player opens lower in the list. */
+    function next(sci, want = 'doubt') {
+      const r = choose(sci, false, want);
+      if (PHONE.matches) nextTick(() => { const el = document.querySelector('.td-sp.active'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      return r;
+    }
+    async function undo(song, sci, time) {
+      busy.value = true;
+      try {
+        await BIRDASH.judge(song, 'unreviewed');
+        if (data.value.date === song[0].date) {
+          const d = await api('today' + (day ? '?date=' + encodeURIComponent(day) : ''));
+          if (d.date === song[0].date) { data.value = d; await next(sci, time); }
+        }
       } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
       busy.value = false;
     }
@@ -463,7 +501,7 @@ const app = createApp({
       t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, selIndex, cur, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
-      clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate,
+      clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,
     };
   }
 });

@@ -115,7 +115,7 @@ async function computePairs(db) {
     }
     await new Promise(r => setImmediate(r));
   }
-  return cmp.stationPairs(times, counter.pairs, recordedDays(db))
+  return (await cmp.stationPairs(times, counter.pairs, recordedDays(db)))
     .map(p => ({ ...p, comA: names.get(p.a), comB: names.get(p.b) }));
 }
 function pairs(db) {

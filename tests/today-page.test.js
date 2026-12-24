@@ -63,7 +63,7 @@ function station() {
   ins.run(today, '00:00:07', 'Pica pica', 'Pie bavarde', 0.5, PERCH, 'p.mp3');
   db.exec(`CREATE TABLE daily_stats (date, sci_name, com_name, count, count_07, max_conf);
     INSERT INTO daily_stats SELECT Date, Sci_Name, Com_Name, COUNT(*), SUM(Confidence >= 0.7), MAX(Confidence) FROM detections GROUP BY Date, Sci_Name`);
-  const rules = { auto_flag: true, rules: { non_european: { enabled: false }, diurnal_night: { enabled: true, night_start_hour: 23, night_end_hour: 4, species: ['Turdus merula'] } } };
+  const rules = { auto_flag: true, rules: { non_european: { enabled: false }, diurnal_night: { enabled: true, night_start_hour: 23, night_end_hour: 4, species: ['Turdus merula', 'Upupa epops'] } } };
   return { today, db, ctx: { db, birdashDb: { prepare: q => db.prepare(q.replace('FROM validations', 'FROM vdb.validations')) }, ebirdFreq: null, readJsonFile: () => rules, parseBirdnetConf: async () => ({ LATITUDE: '49.7', LONGITUDE: '5.7' }) } };
 }
 async function call(ctx, url) {
@@ -82,10 +82,11 @@ test('GET /api/today', async () => {
   assert.deepEqual(Object.keys(by).sort(), ['Strix aluco', 'Turdus merula', 'Upupa epops'], 'under the threshold: not listed');
   assert.deepEqual([by['Turdus merula'].fresh, by['Turdus merula'].back], [false, null], 'a stopped station makes nobody come back');
   assert.equal(by['Strix aluco'].back, localDateOffset(-85)); assert.equal(by['Upupa epops'].fresh, true);
-  // Same flags as the review page.
-  assert.ok(by['Turdus merula'].review > 0);
+  // Same songs as the review page: one detector alone is asked, both together are not.
+  assert.deepEqual([by['Upupa epops'].review, by['Turdus merula'].review], [1, 0]);
+  assert.deepEqual((await call(ctx, '/api/today/moments?sci=Upupa%20epops&conf=0.7')).body.moments.map(x => x.why), [['diurnal_night']]);
   const m = (await call(ctx, '/api/today/moments?sci=Turdus%20merula&conf=0.7')).body;
-  assert.equal(m.moments.length, 1); assert.equal(m.moments[0].rows.length, 2); assert.deepEqual(m.moments[0].why, ['diurnal_night']);
+  assert.equal(m.moments.length, 1); assert.equal(m.moments[0].rows.length, 2); assert.deepEqual(m.moments[0].why, []);
   db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,'rejected','','')").run(today, '00:00:01', 'Turdus merula'); db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,'rejected','','')").run(today, '00:00:03', 'Turdus merula');
   assert.equal((await call(ctx, '/api/today?conf=0.7')).body.species.length, 2);
   const after = (await call(ctx, '/api/today/moments?sci=Turdus%20merula&conf=0.7')).body;

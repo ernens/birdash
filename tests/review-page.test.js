@@ -149,10 +149,10 @@ test('GET /api/flagged-detections: filters, summary, keys, paging; bulk-validate
   const ins = db.prepare("INSERT INTO detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model) VALUES (?,?,?,?,?,?,?)");
   for (let i = 0; i < 60; i++) ins.run('2026-12-18', `23:${String(i).padStart(2, '0')}:00`, 'Pica pica', 'Pie bavarde', 0.5 + i / 200, `p${i}.mp3`, 'BirdNET_GLOBAL_6K_V2.4_Model_FP16');
   ins.run('2026-12-18', '12:00:00', 'Strix aluco', 'Chouette hulotte', 0.9, 'o.mp3', 'BirdNET_GLOBAL_6K_V2.4_Model_FP16');
-  ins.run('2026-12-18', '12:00:00', 'Strix aluco', 'Chouette hulotte', 0.7, 'o2.mp3', 'perch_v2_original');
+  ins.run('2026-12-18', '12:00:00', 'Strix aluco', 'Chouette hulotte', 0.65, 'o2.mp3', 'perch_v2_original');
   db.close();
   const api = 'http://127.0.0.1:17511/api';
-  const get = async q => (await fetch(`${api}/flagged-detections?dateFrom=2026-12-18&dateTo=2026-12-18&${q}`)).json();
+  const get = async q => (await fetch(`${api}/flagged-detections?dateFrom=2026-12-18&dateTo=2026-12-18&all=1&${q}`)).json();
   const post = async (detections, status) => (await fetch(`${api}/bulk-validate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ detections, status }) })).json();
 
   let d = await get('limit=50');
@@ -162,7 +162,6 @@ test('GET /api/flagged-detections: filters, summary, keys, paging; bulk-validate
   assert.deepEqual(d.summary.reasons, { diurnal_night: 60, nocturnal_day: 1 });
   assert.deepEqual(d.summary.groups.map(g => [g.sci_name, g.reason, g.count, g.samples.length]), [['Pica pica', 'diurnal_night', 60, 3], ['Strix aluco', 'nocturnal_day', 1, 1]]);
   assert.equal(d.summary.groups[0].samples[0].time, '23:59:00', 'newest first');
-  assert.equal(d.flagged[0].reasons[0], 'Espèce diurne détectée de nuit', 'older pages still get a label');
   assert.equal((await get('limit=50&offset=50')).returned, 11);
   const owl = (await get('species=Strix%20aluco')).flagged;
   assert.equal(owl.length, 1);
@@ -173,7 +172,7 @@ test('GET /api/flagged-detections: filters, summary, keys, paging; bulk-validate
   assert.equal((await get('reason=diurnal_night')).summary.below[60], 20);
   const k = await get('keys=1&reason=diurnal_night&maxConf=0.55');
   assert.equal(k.total, 10);
-  assert.deepEqual(Object.keys(k.keys[0]).sort(), ['com_name', 'confidence', 'date', 'sci_name', 'time', 'validation']);
+  assert.deepEqual(Object.keys(k.keys[0]).sort(), ['com_name', 'confidence', 'date', 'sci_name', 'time', 'times', 'validation']);
   assert.equal((await get('sort=conf&limit=1')).flagged[0].confidence, 0.5);
   assert.equal((await fetch(`${api}/flagged-detections?dateFrom=x`)).status, 400);
 

@@ -3,8 +3,8 @@
  * Suspicious detections for the review page (review.html).
  *
  * The rules live in config/detection_rules.json. Each flagged detection
- * carries rule codes (`reason_codes`), translated by the page, plus the
- * French labels (`reasons`) older pages still read.
+ * carries rule codes (`reason_codes`), translated by the page. What is then
+ * asked, song by song, is decided by review-queue.js.
  *
  * Day and night follow the sun (rules `nocturnal_day` and `diurnal_night`,
  * `"mode": "sun"`, the default when the station has coordinates): a night
@@ -21,14 +21,6 @@ const SunCalc = require('suncalc');
 const { STABILITY } = require('./call-location');
 
 const CODES = ['nocturnal_day', 'diurnal_night', 'out_of_season', 'isolated_low_confidence', 'non_european', 'recentering_unstable'];
-const LABELS_FR = {
-  nocturnal_day: 'Espèce nocturne détectée de jour',
-  diurnal_night: 'Espèce diurne détectée de nuit',
-  out_of_season: 'Hors saison migratoire',
-  isolated_low_confidence: 'Détection isolée à faible confiance',
-  non_european: 'Espèce non européenne',
-  recentering_unstable: 'Détection instable au recentrage',
-};
 const DEFAULT_MARGIN = 60;
 
 const toMin = t => (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) + (+t.slice(6, 8) || 0) / 60;
@@ -216,4 +208,4 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon }) {
   return out;
 }
 
-module.exports = { flagDetections, timeRules, sunMinutes, CODES, LABELS_FR };
+module.exports = { flagDetections, timeRules, sunMinutes, CODES };

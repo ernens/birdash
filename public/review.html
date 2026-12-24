@@ -49,6 +49,7 @@
     .rv-meta { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; font-size:var(--t1); color:var(--text-muted); }
     .rv-meta .model-tag { font-size:var(--t1); }
     .rv-reasons { display:flex; flex-wrap:wrap; gap:.3rem; }
+    .rv-reasons { align-items:center; } .rv-hush, .rv-quiet { font-size:var(--t1); } .rv-quiet { color:var(--text-muted); } .rv-quiet .tag { margin-left:.35rem; } .rv-aside { gap:.4rem 1.2rem; }
     .rv-tools { display:flex; gap:.3rem; }
     .rv-actions { display:flex; gap:.3rem; }
     .rv-pager { display:flex; align-items:center; justify-content:center; gap:1rem; padding:1rem 0; font-size:var(--t2); }
@@ -128,6 +129,12 @@
         <button type="button" class="btn btn-quiet rv-keys-btn" @click="showKeys=!showKeys" :aria-expanded="showKeys" data-testid="review-keys-btn"><bird-icon name="info" :size="15"></bird-icon> {{t('rv_keys')}}</button>
       </div>
       <div v-if="showKeys" class="rv-keys" data-testid="review-keys">{{t('rv_keys_help')}}</div>
+      <div class="rv-row rv-aside" v-if="!calibrationMode && (belowCount || showBelow || quiet.length)">
+        <label v-if="belowCount || showBelow" class="ck" :title="t('rv_low_tip')"><input type="checkbox" v-model="showBelow" data-testid="review-below"> {{t('rv_low', {n: fmtN(belowCount), p: fmtPct0(threshold)})}}</label>
+        <span v-if="quiet.length" class="rv-quiet" data-testid="review-quiet">{{t('rv_quiet_list')}}
+          <span v-for="q in quiet" :key="q.rule + q.sci_name" class="tag">{{t('rv_quiet_item_' + q.rule, {sp: spName(q.com_name, q.sci_name)})}} <button type="button" class="link" @click="setQuiet(q, q.rule, false)" data-testid="review-quiet-undo">{{t('rv_quiet_again')}}</button></span>
+        </span>
+      </div>
 
       <!-- Rules: filters, not actions -->
       <div class="chips" v-if="!calibrationMode && reasonList.length">
@@ -159,7 +166,7 @@
             <div class="rv-name">{{spName(g.com_name, g.sci_name)}} <span class="tag">{{fmtN(g.count)}}</span></div>
             <div class="rv-meta">
               <span class="tag tag-warn"><bird-icon :name="reasonIcon(g.reason)" :size="13"></bird-icon> {{t('rv_reason_' + g.reason)}}</span>
-              <span>{{t('rv_group_conf', {min: fmtPct(g.min_conf), max: fmtPct(g.max_conf)})}}</span>
+              <span>{{g.count === 1 ? fmtPct(g.max_conf) : t('rv_group_conf', {min: fmtPct(g.min_conf), max: fmtPct(g.max_conf)})}}</span>
               <span>{{g.first === g.last ? fmtDate(g.first) : t('rv_group_dates', {from: fmtDate(g.first), to: fmtDate(g.last)})}}</span>
             </div>
           </div>
@@ -177,6 +184,7 @@
         </div>
         <div class="rv-group-actions">
           <button type="button" class="btn btn-sm btn-quiet rv-see" @click="seeGroup(g)" data-testid="review-group-see"><bird-icon name="list" :size="14"></bird-icon> {{t('rv_group_see')}}</button>
+          <button v-if="isHour(g.reason)" type="button" class="btn btn-sm btn-quiet rv-see" @click="setQuiet(g, g.reason, true)" :title="t('rv_quiet_tip')" data-testid="review-group-quiet"><bird-icon name="eye-off" :size="14"></bird-icon> {{t('rv_quiet_' + g.reason)}}</button>
           <span class="rv-spacer"></span>
           <button type="button" class="btn btn-yes" @click="groupAction(g, 'confirmed')" data-testid="review-group-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('rv_confirm_all')}}</button>
           <button type="button" class="btn btn-maybe" @click="groupAction(g, 'doubtful')" data-testid="review-group-doubtful"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
@@ -192,7 +200,7 @@
         <button v-if="total > visible.length" type="button" class="btn" @click="selectFilter(null)" data-testid="review-select-filter">{{t('rv_select_filter', {n: fmtN(total)})}}</button>
         <select v-if="!calibrationMode" class="in" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
           <option value="">{{t('review_conf_select')}}…</option>
-          <option v-for="th in [50,60,70,80]" :key="th" :value="th">{{t('rv_below', {th, n: fmtN(below[th] || 0)})}}</option>
+          <option v-for="th in [50,60,70,80,90].filter(x => below[x])" :key="th" :value="th">{{t('rv_below', {th, n: fmtN(below[th] || 0)})}}</option>
         </select>
         <span class="rv-spacer"></span>
         <span class="rv-muted" data-testid="review-range">{{rangeText}}</span>
@@ -232,6 +240,7 @@
             </div>
             <div class="rv-reasons">
               <span v-for="c in codesOf(det)" :key="c" class="tag tag-warn" :title="t('rv_tip_' + c)"><bird-icon :name="reasonIcon(c)" :size="13"></bird-icon> {{t('rv_reason_' + c)}}</span>
+              <button v-for="c in codesOf(det).filter(isHour)" :key="'q' + c" type="button" class="link rv-hush" @click.stop="setQuiet(det, c, true)" :title="t('rv_quiet_tip')" data-testid="review-quiet-set">{{t('rv_quiet_' + c)}}</button>
               <span v-if="det.stability_status === 'stable'" class="tag tag-good" :title="t('bbox_info_stable_tip')">{{t('bbox_info_stable')}}</span>
               <span v-else-if="det.stability_status === 'inconclusive'" class="tag" :title="t('bbox_info_inconclusive_tip')">{{t('bbox_info_inconclusive')}}</span>
             </div>
@@ -320,6 +329,10 @@ const app = createApp({
     const total = ref(0);
     const offset = ref(0);
     const summary = ref(null);
+    // Songs under the display threshold, left aside unless asked for; and the
+    // species no longer asked about at an unusual hour.
+    const showBelow = ref(false), belowCount = ref(0), quiet = ref([]), threshold = BIRD_CONFIG.defaultConfidence || 0.7;
+    const isHour = c => c === 'diurnal_night' || c === 'nocturnal_day';
     const groups = computed(() => (summary.value && summary.value.groups) || []);
     const below = computed(() => (summary.value && summary.value.below) || {});
     const counts = computed(() => summary.value ? { unreviewed: summary.value.unreviewed, doubtful: summary.value.doubtful } : { unreviewed: 0, doubtful: 0 });
@@ -340,6 +353,7 @@ const app = createApp({
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }));
     const fmtPct = c => c == null ? '—' : pctFmt.value.format(c);
+    const fmtPct0 = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
     const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
     function modelKey(m) {
       const s = shortModel(m);
@@ -370,6 +384,7 @@ const app = createApp({
       if (status.value !== 'open') q.set('status', status.value);
       if (reason.value) q.set('reason', reason.value);
       if (sort.value === 'conf') q.set('sort', 'conf');
+      if (showBelow.value) q.set('all', '1');
       for (const [k, v] of Object.entries(extra)) if (v != null) q.set(k, v);
       return q;
     }
@@ -400,7 +415,7 @@ const app = createApp({
           if (my !== epoch) return;
           items.value = d.flagged || [];
           total.value = d.total || 0;
-          summary.value = d.summary;
+          summary.value = d.summary; belowCount.value = d.below || 0; quiet.value = d.quiet || [];
         }
       } catch (e) {
         console.error('review load:', e);
@@ -409,7 +424,7 @@ const app = createApp({
       if (my === epoch) loading.value = false;
     }
     function resetAndReload() { offset.value = 0; clearSelection(); reload(); }
-    watch([status, sort], () => { if (ready) resetAndReload(); });
+    watch([status, sort, showBelow], () => { if (ready) resetAndReload(); });
     watch(hideDone, v => { try { localStorage.setItem('rv_hide_done', v ? '1' : '0'); } catch {} });
 
     function setView(v) { view.value = v; resetAndReload(); }
@@ -434,6 +449,7 @@ const app = createApp({
       if (view.value !== 'list') q.set('view', view.value);
       if (status.value !== 'open') q.set('status', status.value);
       if (sort.value !== 'recent') q.set('sort', sort.value);
+      if (showBelow.value) q.set('all', '1');
       if (offset.value) q.set('page', String(pageNo.value));
       const s = q.toString();
       const url = location.pathname + (s ? '?' + s : '');
@@ -447,6 +463,7 @@ const app = createApp({
       if (q.get('view') === 'groups' && !calibrationMode) view.value = 'groups';
       if (['unreviewed', 'doubtful'].includes(q.get('status'))) status.value = q.get('status');
       if (q.get('sort') === 'conf') sort.value = 'conf';
+      if (q.get('all') === '1') showBelow.value = true;
       const pg = parseInt(q.get('page'));
       if (pg > 1) offset.value = (pg - 1) * PAGE;
       const dt = q.get('date'), from = q.get('from'), to = q.get('to'), p = q.get('p');
@@ -458,7 +475,7 @@ const app = createApp({
 
     // ── Selection ───────────────────────────────────────────────
     const selected = reactive(new Map());   // key → {date, time, sci_name, com_name, confidence, validation}
-    const pick = d => ({ date: d.date, time: d.time, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, validation: d.validation });
+    const pick = d => ({ date: d.date, time: d.time, times: d.times, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, validation: d.validation });
     function toggleSelect(d) { const k = detKey(d); selected.has(k) ? selected.delete(k) : selected.set(k, pick(d)); }
     function clearSelection() { selected.clear(); }
     const pageAllSelected = computed(() => visible.value.length > 0 && visible.value.every(d => selected.has(detKey(d))));
@@ -484,12 +501,9 @@ const app = createApp({
     const statusLabel = s => ({ confirmed: t('review_confirmed_msg'), rejected: t('review_rejected_msg'), doubtful: t('review_doubtful_msg') }[s] || s);
 
     async function post(dets, st) {
-      const body = { detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status: st };
-      if (calibrationMode && st !== 'unreviewed') body.notes = 'calibration';
-      const resp = await fetch(`${API}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify(body) });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
-      return data;
+      // A song: every stored row of it gets the answer.
+      return BIRDASH.judge(dets.flatMap(d => (d.times || [d.time]).map(time => ({ date: d.date, time, sci_name: d.sci_name }))), st,
+        { notes: calibrationMode && st !== 'unreviewed' ? 'calibration' : '' });
     }
     // Apply on the page, count, offer undo.
     function applied(dets, st, prev) {
@@ -509,7 +523,11 @@ const app = createApp({
           if (st === 'doubtful') summary.value.doubtful++;
         }
       }
-      window.dispatchEvent(new Event('birdash:review-changed'));
+      // The rules and their numbers follow once the reader pauses; a page
+      // entirely answered brings the next one.
+      clearTimeout(later);
+      const over = hideDone.value && !visible.value.length;
+      if (!calibrationMode) later = setTimeout(() => (over && view.value === 'list' ? reload() : refreshSummary()), over ? 0 : 700);
       const text = dets.length === 1
         ? t('rv_done_one', { status: statusLabel(st), species: spName(dets[0].com_name, dets[0].sci_name) })
         : t('rv_done_many', { status: statusLabel(st), n: fmtN(dets.length) });
@@ -518,10 +536,15 @@ const app = createApp({
     // One validation after the other (about 0.1 to 0.8 s each on the Pi),
     // without blocking the next key: the row shows its new state once the
     // server has saved it.
-    let chain = Promise.resolve();
+    let chain = Promise.resolve(), later = null;
     function validate(det, st) {
       if (det._pending) return chain;
       det._pending = true;
+      // On to the next one at once; it plays if this one was listened to.
+      const list = visible.value, i = list.indexOf(det), next = list.slice(i + 1).find(d => !d._done && !d._pending);
+      const go = heard === detKey(det);
+      stopAudio();
+      if (next) { focusRow(list.indexOf(next)); if (go) playAudio(next); }
       const prev = new Map([[detKey(det), det.validation]]);
       chain = chain.then(async () => {
         try {
@@ -571,8 +594,21 @@ const app = createApp({
       if (calibrationMode) return;
       try {
         const d = await (await fetch(`${API}/flagged-detections?${query({ offset: offset.value, limit: 1 })}`)).json();
-        summary.value = d.summary;
+        summary.value = d.summary; belowCount.value = d.below || 0; quiet.value = d.quiet || [];
       } catch {}
+    }
+
+    // ── No longer asked at an unusual hour ──────────────────────
+    async function setQuiet(d, rule, on) {
+      try {
+        const r = await fetch(`${API}/review-quiet`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ sci: d.sci_name, rule, quiet: on }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+        stopAudio(); clearSelection(); offset.value = 0;
+        window.dispatchEvent(new Event('birdash:review-changed'));
+        await reload();
+        if (on) BIRDASH.offerUndo(t('rv_quiet_done_' + rule, { sp: spName(d.com_name, d.sci_name) }), () => setQuiet(d, rule, false)); else BIRDASH.offerUndo();
+      } catch (e) { window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('review_action_error') + ' : ' + e.message })); }
     }
 
     // ── Undo (10 s) ─────────────────────────────────────────────
@@ -602,16 +638,16 @@ const app = createApp({
         }
         session.done = Math.max(0, session.done - undo.dets.length);
         session.rejected = Math.max(0, session.rejected);
-        window.dispatchEvent(new Event('birdash:review-changed'));
         window.dispatchEvent(new CustomEvent('birdash:success', { detail: t('rv_undone') }));
-        await refreshSummary();
+        // The page has moved on since: what came back is read again.
+        if (!calibrationMode && undo.dets.some(d => !pool.some(x => detKey(x) === detKey(d)))) await reload(); else await refreshSummary();
       } catch (e) {
         window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('review_action_error') + ' : ' + e.message }));
       }
     }
 
     // ── Listening ───────────────────────────────────────────────
-    let _audio = null;
+    let _audio = null, heard = '';
     const playingDet = ref(null);
     function stopAudio() { if (_audio) { _audio.pause(); _audio = null; } playingDet.value = null; }
     function playAudio(det) {
@@ -619,13 +655,14 @@ const app = createApp({
       if (playingDet.value === key) { stopAudio(); return; }
       stopAudio();
       const url = buildAudioUrl(det.file_name); if (!url) return;
+      heard = key;
       _audio = new Audio(url);
       _audio.onended = () => { playingDet.value = null; _audio = null; };
       _audio.play().catch(() => { playingDet.value = null; });
       playingDet.value = key;
     }
     function openSpectro(det) {
-      BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: calibrationMode ? null : det.confidence, date: det.date, time: det.time });
+      BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: calibrationMode ? null : det.confidence, date: det.date, time: det.clip_time || det.time });
     }
 
     // ── Keyboard ────────────────────────────────────────────────
@@ -657,9 +694,7 @@ const app = createApp({
       else if (k === 'x' && d) toggleSelect(d);
       else if (k === 'u') runUndo();
       else if (d && (k === 'c' || k === 'd' || k === 'r')) {
-        stopAudio();
         validate(d, { c: 'confirmed', d: 'doubtful', r: 'rejected' }[k]);
-        focusRow(focusIdx.value + 1);   // on to the next one at once
       }
     }
 
@@ -675,7 +710,7 @@ const app = createApp({
       t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
       calibrationMode, calibAll, view, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
-      loading, loadError, session,
+      loading, loadError, session, showBelow, belowCount, threshold, quiet, setQuiet, isHour, fmtPct0,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
       selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
       bulkBusy, validate, ask, askBulk, groupAction, runAsk, undo, runUndo,

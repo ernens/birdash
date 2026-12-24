@@ -140,20 +140,23 @@ function pairCounter() {
 }
 
 /** The station's own pairs: together clearly more than chance, the largest
- *  share of the rarer species first. */
-function stationPairs(times, pairs, recorded, limit = 8) {
+ *  share of the rarer species first. Under MIN_SHARE of the rarer species a
+ *  pair says little. The measure of every pair takes about a second on a
+ *  Pi 5: the other requests get their turn on the way. */
+const MIN_SHARE = 2, MOST = 150;
+async function stationPairs(times, pairs, recorded, limit = MOST) {
   const out = [];
+  let i = 0;
   for (const [k, n] of pairs) {
     if (n < MIN_OBS) continue;
     const [a, b] = k.split('|');
     const m = Math.min(times.get(a).length, times.get(b).length);
-    if (m >= FEW) out.push([a, b, n / m]);
+    if (m < FEW) continue;
+    const p = { a, b, ...together(times.get(a), times.get(b), recorded) };
+    if (p.verdict === 'more' && p.share >= MIN_SHARE) out.push(p);
+    if (++i % 20 === 0) await new Promise(r => setImmediate(r));
   }
-  return out.sort((p, q) => q[2] - p[2]).slice(0, 150)
-    .map(([a, b]) => ({ a, b, ...together(times.get(a), times.get(b), recorded) }))
-    .filter(p => p.verdict === 'more')
-    .sort((p, q) => q.share - p.share)
-    .slice(0, limit);
+  return out.sort((p, q) => q.share - p.share).slice(0, limit);
 }
 
-module.exports = { secs, together, moments, hours, confidence, pairCounter, stationPairs, WINDOW, FEW, DAY };
+module.exports = { MIN_SHARE, secs, together, moments, hours, confidence, pairCounter, stationPairs, WINDOW, FEW, DAY };

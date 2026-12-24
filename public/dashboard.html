@@ -369,12 +369,16 @@ const app = createApp({
     }
     const listen = m => { const r = m.rows.find(x => x.file === clip(m)); BIRDASH.openSpectroModal({ fileName: r.file, speciesName: nameOf(m), sciName: m.sci, confidence: r.conf, date: m.date, time: r.time }); };
     async function judge(status) {
-      const m = last.value; saving.value = true; failed.value = ''; pick.value = m.date + m.time + m.sci;
+      const m = last.value, key = m.date + m.time + m.sci; saving.value = true; failed.value = ''; pick.value = key;
       try {
-        const r = await fetch(API + '/bulk-validate', { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: [...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+        await BIRDASH.judge([...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status);
         m.status = status === 'unreviewed' ? '' : status;
+        // Answered: the next bird without an answer, if there is one.
+        const next = m.status && latest.value.find(x => x !== m && !x.status);
+        if (next) {
+          pick.value = next.date + next.time + next.sci;
+          BIRDASH.offerUndo(t('jd_' + status, { sp: nameOf(m) }), () => { pick.value = key; if (last.value === m) judge('unreviewed'); });
+        }
       } catch (e) { failed.value = t('error') + t('ph_season_sep') + e.message; }
       saving.value = false;
     }

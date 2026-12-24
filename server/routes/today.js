@@ -6,13 +6,13 @@
  *       recorded         false: nothing was kept that day, the station was off
  *       near             the recorded days before and after such a day
  *       species          moments, hours, detectors, listens, first time or
- *                        back, rare, and how many wait on the review page
+ *                        back, rare, and how many songs wait on the review page
  *   GET /api/today/moments?sci=&date=&conf=
  *       every moment of one species, newest first, with why it is flagged
  */
 const lib = require('../lib/today');
 const { checksOf } = require('./quality');
-const { flaggedOpen } = require('./detections');
+const { toReview } = require('./detections');
 const { raresOf } = require('./data');
 const { localDateStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
@@ -43,17 +43,19 @@ async function day(ctx, date, conf, today) {
     after: db.prepare('SELECT MIN(Date) FROM detections WHERE Date > ?').pluck().get(date) || null,
   };
   const flagged = new Map();
-  for (const d of await flaggedOpen(ctx, date)) if (d.confidence >= conf) flagged.set(d.sci_name, (flagged.get(d.sci_name) || 0) + 1);
+  for (const d of (await toReview(ctx, date, date, conf)).open) flagged.set(d.sci_name, (flagged.get(d.sci_name) || 0) + 1);
   const rare = new Set(rows.length ? raresOf(ctx, date, conf).map(r => r.Sci_Name) : []);
   const species = lib.build(rows, { checks: checksOf(db), rare, flagged, before: earlier(db, date, conf) });
   return { date, today, conf, recorded, near, first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species };
 }
 
 async function ofSpecies(ctx, date, conf, sci) {
-  const rows = ctx.db.prepare(ROWS + ' AND d.Sci_Name = ? ORDER BY d.Time').all(date, conf, sci);
-  const why = new Map((await flaggedOpen(ctx, date)).filter(d => d.sci_name === sci).map(d => [d.time, d.reason_codes]));
+  const all = ctx.db.prepare(ROWS + ' AND d.Sci_Name = ? ORDER BY d.Time').all(date, 0, sci), rows = all.filter(r => r.k >= conf);
+  // Same songs, same threshold: a moment is found by its time.
+  const why = new Map((await toReview(ctx, date, date, conf)).open.filter(d => d.sci_name === sci).map(d => [d.time, d.reason_codes]));
+  const whole = lib.wholeSong(all, conf);
   const list = lib.moments(rows), best = lib.bestOf(list);
-  return { date, sci, best: best && best.time, moments: list.map(m => ({ ...m, why: [...new Set(m.rows.flatMap(r => why.get(r.time) || []))] })).reverse() };
+  return { date, sci, best: best && best.time, moments: list.map(m => ({ ...m, times: [...new Set(whole(m).map(r => r.time))], why: (m.status !== 'confirmed' && m.status !== 'rejected' && why.get(m.time)) || [] })).reverse() };
 }
 
 function handle(req, res, pathname, ctx) {

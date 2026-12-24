@@ -371,12 +371,7 @@ const app = createApp({
       const x = s.best;
       BIRDASH.openSpectroModal({ fileName: x.file, speciesName: spName(s.com, s.sci), sciName: s.sci, confidence: x.conf, date: x.date, time: x.time });
     }
-    async function save(s, x, status) {
-      const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(),
-        body: JSON.stringify({ detections: [{ date: x.date, time: x.time, sci_name: s.sci }], status }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
-    }
+    const save = (s, x, status) => BIRDASH.judge([{ date: x.date, time: x.time, sci_name: s.sci }], status, { onward: true });
     async function run(s, f) {
       s.busy = true; saveError.value = '';
       try { await f(); } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }

@@ -2877,7 +2877,10 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 .tk-pct { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
 .tk-row .prog { display: block; margin: .4rem 0 .3rem; height: 6px; }
 .tk-info { font-size: .78rem; color: var(--text-muted); }
-.toast-link { margin-left: .7rem; color: inherit; font-weight: 600; text-decoration: underline; }
+.toast-link { margin-left: .7rem; padding: .3rem .2rem; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+/* The next question of a list, once the one before is answered. */
+@keyframes nextUp { from { box-shadow: 0 0 0 2px var(--accent); } to { box-shadow: 0 0 0 2px transparent; } }
+.next-up { border-radius: var(--radius); animation: nextUp 1.6s ease-out; }
 /* On a phone the icon is in the middle of its row: the panel takes the width. */
 @media (max-width: 640px) { .hdr-task { position: static; } .hdr-task-panel { left: .75rem; right: .75rem; top: 100%; width: auto; max-width: none; } }
 @keyframes tk-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
@@ -3214,9 +3217,11 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 }
 
 /* ── Unified bell — severity sections ──────────────────────────────── */
-.bell-badge.sev-critical { background: #c62828; }
-.bell-badge.sev-warning  { background: #b45309; }
-.bell-badge.sev-birds    { background: #2e7d32; }
+.bell-badge { top: -4px; right: -7px; background: #b45309; }
+.bell-dot { position: absolute; top: 1px; left: 2px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg-page); }
+.bell-dot.sev-critical { background: #e53935; } .bell-dot.sev-warning { background: #ff9800; } .bell-dot.sev-birds { background: #4caf50; }
+.bell-review { border-left: 3px solid var(--warning); color: var(--text-main); text-decoration: none; } .bell-review .bell-icon { color: var(--warning-ink); } .bell-review .bell-name { font-weight: 600; }
+.bell-review + .bell-section { border-top: 1px solid var(--border); }
 
 .bell-panel { width: 320px; padding: .25rem 0; }
 .bell-section { padding: .15rem 0 .25rem; }
@@ -3443,7 +3448,9 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 /* News of the station, above the page. */
 .update-banner { align-items: center; margin: 0 0 var(--s4); border: 1px solid var(--ink); animation: banner-pulse 3s ease-in-out infinite; } .update-banner > .btn { margin-left: auto; } @keyframes banner-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 20%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .update-banner { animation: none; } }
-.toasts { position: fixed; bottom: 5rem; left: 50%; z-index: 9999; display: flex; flex-direction: column; gap: var(--s2); max-width: 90vw; transform: translateX(-50%); }
+.toasts { position: fixed; bottom: 5rem; left: 50%; z-index: 9999; display: flex; flex-direction: column; gap: var(--s2); width: max-content; max-width: 90vw; transform: translateX(-50%); }
+/* On a phone, at the top: at the bottom it covered the buttons that answer. */
+@media (max-width: 640px) { .toasts { top: .6rem; bottom: auto; } }
 .toast { --tone: var(--warning); --ink: var(--warning-ink); padding: .6rem 1rem; border: 1px solid var(--ink); border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 12%, var(--bg-card)); color: var(--text-main); font-size: var(--t2); box-shadow: 0 6px 24px rgba(0,0,0,.3); } .toast-error { --tone: var(--danger); --ink: var(--danger-ink); } .toast-success { --tone: var(--accent); --ink: var(--accent-ink); }
 
 /* Update window */

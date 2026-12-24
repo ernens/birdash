@@ -75,10 +75,7 @@
       async function validate(d, status) {
         d.busy = true; error.value = '';
         try {
-          const resp = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(),
-            body: JSON.stringify({ detections: [{ date: d.Date, time: d.Time, sci_name: props.sci }], status }) });
-          const data = await resp.json().catch(() => ({}));
-          if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
+          await BIRDASH.judge([{ date: d.Date, time: d.Time, sci_name: props.sci }], status, { onward: true });
           d.status = status === 'unreviewed' ? '' : status;
           emit('change', { confirmed: items.value.filter(x => x.status === 'confirmed').length, gone: gone() });
         } catch (e) { error.value = t('error') + ' : ' + (e.message || e); }

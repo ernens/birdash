@@ -71,3 +71,6 @@ config/tft-install.log
 config/tft-install.json
 config/tft-display.json
 config/db-stats.json
+
+# Species the person no longer wants to be asked about at odd hours
+config/review-quiet.json

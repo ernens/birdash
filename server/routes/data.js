@@ -313,6 +313,10 @@ function handle(req, res, pathname, ctx) {
         const _qt0 = Date.now();
         const stmt = db.prepare(sql);
         if (!stmt.reader) return answer(400, { error: 'This statement returns no rows' });
+        // SQLite's own verdict. The base is opened read-only, but the list of
+        // rejected detections is a temporary table: `WITH … REPLACE INTO temp.…
+        // RETURNING` got past the words refused above and could change it.
+        if (!stmt.readonly) return answer(400, { error: 'Query not allowed' });
         stmt.raw(true);
         // Stops reading once past the limit: loading a whole table first used
         // to hold the server for seconds before refusing it.

@@ -33,6 +33,21 @@ function moments(rows) {
   return out;
 }
 
+/**
+ * A moment shown at the threshold can have a weaker half, heard by the other
+ * detector: an answer goes to it too. rows: all of the species' day;
+ * → moment -> its own rows and the weak ones of the same song.
+ */
+function wholeSong(rows, conf) {
+  const by = new Map(), key = r => r.time + '|' + r.model;
+  for (const m of moments(rows)) for (const r of m.rows) by.set(key(r), m);
+  return m => {
+    const out = [...m.rows];
+    for (const r of m.rows) for (const x of (by.get(key(r)) || m).rows) if (x.conf < conf && !out.some(o => key(o) === key(x))) out.push(x);
+    return out;
+  };
+}
+
 /** The moment to open first: confirmed, then heard by both, then the surest. */
 function bestOf(list) {
   const rank = m => [m.rows.some(r => r.file) ? 1 : 0, m.status === 'confirmed' ? 1 : 0, m.rows.length, Math.max(...m.rows.map(r => r.conf))];
@@ -71,4 +86,4 @@ function build(rows, { checks, rare, flagged, before }) {
   return species.sort((a, b) => b.n - a.n || a.sci.localeCompare(b.sci));
 }
 
-module.exports = { SAME, BACK, realDate, moments, bestOf, build };
+module.exports = { SAME, BACK, realDate, moments, wholeSong, bestOf, build };

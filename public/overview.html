@@ -30,6 +30,7 @@
     .hm-top { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: end; justify-content: space-between; }
     .hm-top p { margin: .3rem 0 0; color: var(--text-muted); } .hm-top p b { color: var(--text-main); font-weight: 600; }
     .hm-sky { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .hm-day { margin-top: .7rem; }
     .hm-sky > * { min-height: 32px; padding: 0 .85rem; font-size: var(--t2); font-weight: 500; text-decoration: none; white-space: nowrap; }
     .hm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
     .hm-a { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
@@ -87,6 +88,7 @@
             <template v-if="d.day.species"><b>{{nSpecies(d.day.species)}}</b>{{level('species')}} <b>{{nMoments(d.day.moments)}}</b>{{level('moments')}}</template>
             <template v-else>{{t('home_none_yet') + (d.day.usual && d.day.usual.species ? ' ' + t('home_none_usual', {u: nSpecies(d.day.usual.species)}) : '')}}</template>
           </p>
+          <a class="btn hm-day" href="today.html" data-testid="overview-today"><bird-icon name="calendar-days" :size="15"></bird-icon>{{t('home_day_link')}}</a>
         </div>
         <div class="hm-sky" data-testid="overview-sky">
           <a v-if="weather" class="chip" href="weather.html"><bird-icon name="thermometer" :size="14"></bird-icon>{{weather.temp}}<template v-if="weather.rain">, {{weather.rain}}</template></a>
@@ -267,14 +269,19 @@ const app = createApp({
       toggle(x.clip, true);
     }
     async function judge(s) {
-      const x = held.value = top.value;
+      const x = held.value = top.value, heard = playedSci.value === x.sci;
       busy.value = true; saveError.value = '';
       try {
-        const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), status: s }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+        await BIRDASH.judge(x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), s);
         status.value = s === 'unreviewed' ? '' : s;
         await load();
+        // Answered: the next news without an answer, if there is one.
+        const more = status.value && d.value.news.find(y => y.sci !== x.sci && !y.confirmed && y.clip && y.moment);
+        if (more) {
+          stop(); held.value = more; status.value = '';
+          if (heard) toggle(more.clip, true);
+          BIRDASH.offerUndo(t('jd_' + s, { sp: nameOf(x) }), () => { stop(); held.value = x; status.value = s; judge('unreviewed'); });
+        }
       } catch (e) { saveError.value = t('error') + t('ph_season_sep') + e.message; }
       busy.value = false;
     }
@@ -299,7 +306,7 @@ const app = createApp({
     const shown = computed(() => (d.value.birds.length > SHOWN ? d.value.birds.slice(0, SHOWN - 1) : d.value.birds));
 
     // ── Sound ────────────────────────────────────────────────────
-    const playing = ref(''), progress = ref(0);
+    const playing = ref(''), progress = ref(0), playedSci = ref('');   // the news listened to
     let audio = null, frame = 0;
     function stop() { if (audio) { audio.pause(); audio = null; } cancelAnimationFrame(frame); playing.value = ''; progress.value = 0; }
     function toggle(clip, start) {
@@ -308,7 +315,7 @@ const app = createApp({
       stop();
       if (same) return;
       const a = audio = new Audio(buildAudioUrl(clip.file));
-      playing.value = clip.file;
+      playing.value = clip.file; playedSci.value = top.value && top.value.clip && top.value.clip.file === clip.file ? top.value.sci : '';
       a.addEventListener('ended', () => { if (audio === a) stop(); });
       a.play().catch(() => { if (audio === a) { stop(); window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('home_no_sound') })); } });
       const move = () => { if (audio !== a) return; if (a.duration) progress.value = a.currentTime / a.duration; frame = requestAnimationFrame(move); };

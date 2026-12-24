@@ -45,8 +45,8 @@ test('no emoji, numbers and percentages in the reader\'s format', () => {
 
 test('species-check panel: validations through bulk-validate, status rule', () => {
   const src = read('public/js/bird-species-check.js');
-  assert.match(src, /\/bulk-validate/);
-  assert.match(src, /BIRDASH\.authHeaders\(\)/);
+  assert.match(src, /BIRDASH\.judge\(/, 'the one way to answer, which tells the menu and the bell');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'bird-vue-core.js'), 'utf8'), /bulk-validate`, \{ method: 'POST', headers: U\.authHeaders\(\)/);
   const comps = {};
   const BIRDASH = { registerComponents: app => app };
   vm.runInNewContext(src, { window: { Vue: { ref() {}, watch() {}, onMounted() {} }, BIRDASH }, BIRD_CONFIG: {} });

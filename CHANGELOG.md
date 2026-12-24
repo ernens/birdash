@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.123.0] — 2026-12-24
+
+### Changed — checking songs, one after the other
+
+- An answer brings the next question by itself: on Today, To check, the home page and Live, the next song opens (and plays, if the last one was listened to); in the lists of the other pages the next one comes into view. « Undo » stays ten seconds, with the number left for the day.
+- One count everywhere. The menu, the bell, To check and Today count the same thing: songs, as heard, at the display threshold or above. BirdNET and Perch hearing the same bird make one question instead of two, and the answer goes to both. The songs under the threshold are one tick away on To check.
+- No more question about a bird at an unusual hour when both detectors name it with at least 70 %. One detector alone is still asked about, however sure it is.
+- « Stop asking at night » (or by day), for one species, on To check; undone at the top of the same page. Its detections are still counted.
+- The number on the bell is what waits to be checked, and stays until it is done. News and alerts light a dot, which goes out once the bell is opened.
+- The site opens on the home page, which leads to the whole day with a button. Stations whose Caddyfile names today.html are migrated (`024-caddy-home-first`).
+- Compare: the pairs heard together here and the species alike by ear are two lists with a search. The first now gives every pair above chance that makes at least 2 % of the rarer species; the second goes from nine written pairs to about fifty, each one described as close by ear by a guide or a published recording (`public/js/bird-lookalikes.js`).
+
+### Fixed
+
+- After an answer given anywhere but on To check, the menu kept the old number until the page was reloaded.
+- `POST /api/query` refuses whatever SQLite says is not a read. The database could not be changed, but the temporary list of rejected detections could.
+
 ## [1.122.0] — 2026-12-24
 
 ### Changed — the shared look, last group: windows and wall screens
