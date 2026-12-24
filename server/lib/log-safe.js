@@ -5,7 +5,7 @@
  * line in the journal; long values are cut.
  */
 function logSafe(v, max = 200) {
-  return String(v).replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, max);
+  return String(v).replace(/[\r\n]/g, ' ').replace(/[\x00-\x1f\x7f]/g, ' ').slice(0, max);
 }
 
 module.exports = { logSafe };

@@ -94,20 +94,20 @@
     <span class="sc-when">{{ fmtDate(d.Date) }} {{ d.Time.slice(0, 5) }}</span>
     <span class="sc-conf">{{ fmtPct(d.Confidence) }}</span>
     <span v-if="d.Model" class="model-tag">{{ shortModel(d.Model) }}</span>
-    <button type="button" class="btn btn-secondary sc-btn" @click="listen(d)" :disabled="!d.File_Name" data-testid="species-check-play">
+    <button type="button" class="btn btn-sm" @click="listen(d)" :disabled="!d.File_Name" data-testid="species-check-play">
       <bird-icon name="play" :size="12"></bird-icon> {{ t('play') }}
     </button>
     <template v-if="!d.status">
-      <button type="button" class="btn btn-secondary sc-btn ok" @click="validate(d, 'confirmed')" :disabled="d.busy" data-testid="ll-confirm">
+      <button type="button" class="btn btn-sm ok" @click="validate(d, 'confirmed')" :disabled="d.busy" data-testid="ll-confirm">
         <bird-icon name="check" :size="12"></bird-icon> {{ t('review_confirm') }}
       </button>
-      <button type="button" class="btn btn-secondary sc-btn ko" @click="validate(d, 'rejected')" :disabled="d.busy" data-testid="ll-reject">
+      <button type="button" class="btn btn-sm ko" @click="validate(d, 'rejected')" :disabled="d.busy" data-testid="ll-reject">
         <bird-icon name="x" :size="12"></bird-icon> {{ t('review_reject') }}
       </button>
     </template>
     <template v-else>
       <span class="sc-done" :class="d.status">{{ t('validation_' + d.status) }}</span>
-      <button type="button" class="btn btn-secondary sc-btn" @click="validate(d, 'unreviewed')" :disabled="d.busy" data-testid="ll-undo">
+      <button type="button" class="btn btn-sm" @click="validate(d, 'unreviewed')" :disabled="d.busy" data-testid="ll-undo">
         <bird-icon name="rotate-ccw" :size="12"></bird-icon> {{ t('ll_undo') }}
       </button>
     </template>

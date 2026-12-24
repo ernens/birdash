@@ -2,6 +2,27 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.116.0] — 2026-12-24
+
+### Added — one look for the whole site
+
+- A shared set of buttons, fields, choices, titles, tags and messages (« Charte », end of `bird-styles.css`), first applied to Home, Today, Detections, Favourites and Life list. The other pages follow.
+- Cards tell what they do without a click: nothing on a card that informs, an arrow on one that leads elsewhere, a funnel on one that filters. The filter stays marked while it is on, and a second press undoes it. Favourites can be filtered that way.
+- Every theme keeps its colours, and gains a readable version of each for texts and a visible outline for fields: 15 themes out of 20 had texts too pale to read. `scripts/theme-inks.js` works them out, a test keeps them right.
+- Detections, Favourites and Life list start with their title.
+
+### Added — translucent hints
+
+- Whatever opens under the pointer, on the charts and everywhere else, now has the look of the theme and lets the page show through, with what is behind blurred. Settings, Station: from 0 to 80 %, 50 % at first, for each browser. The boxes drawn by the browser itself are gone. The same hints appear with the keyboard; Escape closes them.
+
+### Fixed
+
+- On a tablet the header pushed every page wider than the screen.
+- Lists and dates of three light themes were drawn in dark colours.
+- Several names of colours used by the pages were never defined.
+- A chart gives its reading wherever the pointer is; on some, one had to aim at a point.
+- On a phone, the pages of Detections and the search of Weather went wider than the screen in German.
+
 ## [1.115.0] — 2026-12-24
 
 ### Changed — home page, rebuilt

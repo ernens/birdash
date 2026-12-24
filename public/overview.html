@@ -25,51 +25,45 @@
     /* Photos first, then few words: what is new, what sings now, what to listen to. */
     .hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .hm .card { margin: 0; padding: 1.1rem 1.2rem; } .hm .card-title { margin: 0 0 .8rem; }
-    .hm small, .hm-soft { color: var(--text-muted); font-size: .84rem; }
+    .hm small, .hm-soft { color: var(--text-muted); font-size: var(--t2); }
     .hm img { display: block; }
     .hm-top { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: end; justify-content: space-between; }
-    .hm-top h2 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; font-weight: 700; color: var(--text-main); }
     .hm-top p { margin: .3rem 0 0; color: var(--text-muted); } .hm-top p b { color: var(--text-main); font-weight: 600; }
     .hm-sky { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .hm-sky > * { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .75rem; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-card); color: var(--text-main); font-size: .85rem; text-decoration: none; white-space: nowrap; }
-    .hm-sky a:hover { border-color: var(--accent); }
+    .hm-sky > * { min-height: 32px; padding: 0 .85rem; font-size: var(--t2); font-weight: 500; text-decoration: none; white-space: nowrap; }
     .hm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-    .hm-link { padding: 0; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--accent); text-decoration: none; white-space: nowrap; cursor: pointer; } .hm-link:hover { text-decoration: underline; }
     .hm-a { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
     .hm .hm-hero { padding: 0; overflow: hidden; display: grid; grid-template-columns: 44% minmax(0, 1fr); min-height: 380px; }
     .hm-pic { position: relative; min-height: 0; } .hm-pic > * { position: absolute; inset: 0; width: 100%; height: 100%; }
     .hm-body { display: flex; flex-direction: column; gap: .7rem; padding: 1.3rem 1.4rem; min-width: 0; }
-    .hm-body h3 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; } .hm-body h3 a, .hm-name { color: var(--text-main); text-decoration: none; } .hm-body h3 a:hover, .hm-name:hover { color: var(--accent); }
+    .hm-body h3 { margin: 0; font-family: var(--font-display); font-size: var(--t6); line-height: 1.15; } .hm-body h3 a, .hm-name { color: var(--text-main); text-decoration: none; } .hm-body h3 a:hover, .hm-name:hover { color: var(--accent-ink); }
     .hm-body p { margin: 0; line-height: 1.5; }
-    .hm-tag { align-self: start; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .65rem; border: 0; border-radius: 99px; font: inherit; font-size: .8rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
-    .hm-tag--ask { color: color-mix(in srgb, var(--warning) 65%, var(--text-main)); background: color-mix(in srgb, var(--warning) 15%, transparent); } button.hm-tag { cursor: pointer; } button.hm-tag:hover { outline: 1px solid currentColor; }
+    .hm-body > .tag { align-self: start; }
     .hm-snd { display: flex; gap: .7rem; align-items: center; }
-    .hm-play { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg-deep); cursor: pointer; } .hm-play:hover { filter: brightness(1.1); } .hm-play svg { fill: currentColor; }
-    .hm-spec { position: relative; flex: 1; min-width: 0; height: 78px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #000; cursor: zoom-in; } .hm-spec canvas { width: 100%; height: 100%; display: block; } .hm-spec i { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+    .hm-spec { position: relative; flex: 1; min-width: 0; height: 78px; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: #000; cursor: zoom-in; } .hm-spec canvas { width: 100%; height: 100%; display: block; } .hm-spec i { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
     .hm-act { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: auto; }
-    .hm-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: .35rem .85rem; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: .88rem; cursor: pointer; } .hm-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } .hm-btn:disabled { opacity: .5; } .hm-btn--yes { border-color: var(--accent); color: var(--accent); }
     .hm-live { display: flex; flex-direction: column; } .hm-dot { display: inline-block; width: 9px; height: 9px; margin: 0 .6rem 0 .25rem; border-radius: 50%; background: var(--accent); animation: hm-beat 2.4s ease-out infinite; }
     @keyframes hm-beat { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 70%, to { box-shadow: 0 0 0 9px transparent; } }
-    .hm-now { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding-bottom: .9rem; } .hm-now .hm-im { width: 92px; height: 92px; border-radius: 12px; overflow: hidden; } .hm-now .hm-name { display: block; font-size: 1.08rem; font-weight: 600; }
-    .hm-last { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: .7rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); font-size: .92rem; } .hm-last .hm-im { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; } .hm-last .hm-play { width: 28px; height: 28px; background: none; color: var(--accent); }
+    .hm-now { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding-bottom: .9rem; } .hm-now .hm-im { width: 92px; height: 92px; border-radius: var(--radius-lg); overflow: hidden; } .hm-now .hm-name { display: block; font-size: var(--t4); font-weight: 600; }
+    .hm-last { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: .7rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); font-size: var(--t2); } .hm-last .hm-im { width: 40px; height: 40px; border-radius: var(--radius); overflow: hidden; } .hm-last .btn-play { width: 28px; min-height: 28px; border-color: transparent; background: none; color: var(--accent-ink); }
     .hm-in-enter-active { transition: opacity .5s, transform .5s; } .hm-in-enter-from { opacity: 0; transform: translateY(-8px); }
     .hm-news { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
-    .hm-new { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-deep); }
-    .hm-new .hm-im { position: relative; height: 135px; } .hm-new .hm-ph { height: 100%; } .hm-new .hm-play { position: absolute; right: .6rem; bottom: -18px; width: 36px; height: 36px; z-index: 1; }
-    .hm-new .hm-t { display: flex; flex-direction: column; gap: .2rem; flex: 1; padding: .75rem .8rem .8rem; } .hm-new .hm-name { font-weight: 600; padding-right: 2.4rem; } .hm-new .hm-tag { margin-top: auto; }  .hm-new .hm-fact { font-size: .88rem; }
+    .hm-new { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-deep); }
+    .hm-new .hm-im { position: relative; height: 135px; } .hm-new .hm-ph { height: 100%; } .hm-new .btn-play { position: absolute; right: .6rem; bottom: -18px; width: 36px; height: 36px; min-height: 36px; z-index: 1; }
+    .hm-new .hm-t { display: flex; flex-direction: column; gap: .2rem; flex: 1; padding: .75rem .8rem .8rem; } .hm-new .hm-name { font-weight: 600; padding-right: 2.4rem; } .hm-new .hm-t > .tag, .hm-new .hm-t > .btn { margin-top: auto; align-self: start; }  .hm-new .hm-fact { font-size: var(--t2); }
     .hm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } .hm-pair--one { grid-template-columns: minmax(0, 1fr); }
-    .hm-sd { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .9rem; align-items: center; margin-bottom: .8rem; } .hm-sd .hm-im { width: 110px; height: 110px; border-radius: 12px; overflow: hidden; } .hm-sd .hm-name { font-size: 1.12rem; font-weight: 600; } .hm-sd p { margin: .25rem 0 0; font-size: .92rem; }
+    .hm-sd { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .9rem; align-items: center; margin-bottom: .8rem; } .hm-sd .hm-im { width: 110px; height: 110px; border-radius: var(--radius-lg); overflow: hidden; } .hm-sd .hm-name { font-size: var(--t4); font-weight: 600; } .hm-sd p { margin: .25rem 0 0; font-size: var(--t2); }
     .hm-hours { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 150px; } .hm-hours div { position: relative; } .hm-hours i, .hm-hours u { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; } .hm-hours u { background: color-mix(in srgb, var(--text-muted) 22%, transparent); } .hm-hours i { background: var(--accent); min-height: 3px; } .hm-hours .cur { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 3px; }
     .hm-axis { display: flex; justify-content: space-between; margin: .4rem 0 .3rem; font-variant-numeric: tabular-nums; }
     .hm-birds { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .8rem .7rem; }
-    .hm-bird { position: relative; min-width: 0; overflow-wrap: anywhere; hyphens: auto; text-align: center; font-size: .82rem; line-height: 1.25; color: var(--text-main); text-decoration: none; } .hm-bird:hover { color: var(--accent); } .hm-bird .hm-im { aspect-ratio: 1; margin-bottom: .35rem; border-radius: 12px; overflow: hidden; } .hm-bird em { position: absolute; top: .35rem; right: .35rem; padding: .1rem .42rem; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; font-style: normal; font-weight: 700; font-size: .8rem; }
-    .hm-more { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed var(--border); border-radius: 12px; font-size: 1.05rem; font-weight: 600; }
-    .hm-wait { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; align-items: center; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); font-size: .9rem; } .hm-wait .sub-title { margin: 0; } .hm-wait a { display: flex; align-items: center; gap: .5rem; color: var(--text-main); text-decoration: none; } .hm-wait a:hover { color: var(--accent); } .hm-wait .hm-im { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; filter: grayscale(1); opacity: .7; }
+    .hm-bird { position: relative; min-width: 0; overflow-wrap: anywhere; hyphens: auto; text-align: center; font-size: var(--t1); line-height: 1.25; color: var(--text-main); text-decoration: none; } .hm-bird:hover { color: var(--accent-ink); } .hm-bird .hm-im { aspect-ratio: 1; margin-bottom: .35rem; border-radius: var(--radius-lg); overflow: hidden; } .hm-bird em { position: absolute; top: .35rem; right: .35rem; padding: .1rem .42rem; border-radius: var(--round); background: rgba(0,0,0,.72); color: #fff; font-style: normal; font-weight: 700; font-size: var(--t1); }
+    .hm-more { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed var(--border); border-radius: var(--radius-lg); font-size: var(--t3); font-weight: 600; }
+    .hm-wait { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; align-items: center; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); font-size: var(--t2); } .hm-wait .sub-title { margin: 0; } .hm-wait a { display: flex; align-items: center; gap: .5rem; color: var(--text-main); text-decoration: none; } .hm-wait a:hover { color: var(--accent-ink); } .hm-wait .hm-im { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; filter: grayscale(1); opacity: .7; }
     .hm-im > *, .hm-im img { width: 100%; height: 100%; object-fit: cover; } .hm .hm-im img { object-position: 50% 22%; }
     .hm-none { padding: 2.2rem 1rem; text-align: center; }
     @media (max-width: 1000px) { .hm-news { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-a { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 700px) {
-      .hm-pair, .hm .hm-hero { grid-template-columns: minmax(0, 1fr); } .hm-pic { height: 220px; } .hm-top h2 { font-size: 1.35rem; } .hm-body { padding: 1.1rem 1.2rem; }
+      .hm-pair, .hm .hm-hero { grid-template-columns: minmax(0, 1fr); } .hm-pic { height: 220px; } .hm-body { padding: 1.1rem 1.2rem; }
       .hm-sky { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
       .hm-news { display: flex; overflow-x: auto; margin-right: -1.2rem; padding-right: 1.2rem; scroll-snap-type: x proximity; } .hm-new { flex: 0 0 70%; scroll-snap-align: start; }
       .hm-birds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -81,24 +75,24 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="overview" :title="t('nav_overview')">
-    <div v-if="failed && !d" class="card" data-testid="overview-failed">{{t('home_failed')}} <button type="button" class="hm-link" @click="load">{{t('home_retry')}}</button></div>
+    <div v-if="failed && !d" class="card" data-testid="overview-failed">{{t('home_failed')}} <button type="button" class="link" @click="load">{{t('home_retry')}}</button></div>
     <div v-else-if="!d" style="padding:3rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <div v-else class="hm">
       <!-- The day in one sentence, against the same hour of the usual days -->
       <div class="hm-top">
         <div>
-          <h2 data-testid="overview-title">{{title}}</h2>
+          <h2 class="page-title" data-testid="overview-title">{{title}}</h2>
           <p data-testid="overview-reading" :data-level="d.day.usual ? d.day.usual.speciesLevel : ''">
             <template v-if="d.day.species"><b>{{nSpecies(d.day.species)}}</b>{{level('species')}} <b>{{nMoments(d.day.moments)}}</b>{{level('moments')}}</template>
             <template v-else>{{t('home_none_yet') + (d.day.usual && d.day.usual.species ? ' ' + t('home_none_usual', {u: nSpecies(d.day.usual.species)}) : '')}}</template>
           </p>
         </div>
         <div class="hm-sky" data-testid="overview-sky">
-          <a v-if="weather" href="weather.html"><bird-icon name="thermometer" :size="14"></bird-icon>{{weather.temp}}<template v-if="weather.rain">, {{weather.rain}}</template></a>
-          <a v-if="weather" href="weather.html"><bird-icon name="wind" :size="14"></bird-icon>{{weather.wind}}</a>
-          <span v-if="d.sunrise && d.sunset"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(d.sunrise)}} – {{fmtTime(d.sunset)}}</span>
-          <span><bird-icon name="moon" :size="14"></bird-icon>{{t('wn_moon_' + d.moon.phase)}}</span>
+          <a v-if="weather" class="chip" href="weather.html"><bird-icon name="thermometer" :size="14"></bird-icon>{{weather.temp}}<template v-if="weather.rain">, {{weather.rain}}</template></a>
+          <a v-if="weather" class="chip" href="weather.html"><bird-icon name="wind" :size="14"></bird-icon>{{weather.wind}}</a>
+          <span v-if="d.sunrise && d.sunset" class="tag"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(d.sunrise)}} – {{fmtTime(d.sunset)}}</span>
+          <span class="tag"><bird-icon name="moon" :size="14"></bird-icon>{{t('wn_moon_' + d.moon.phase)}}</span>
         </div>
       </div>
 
@@ -107,29 +101,29 @@
         <section v-if="top" class="card hm-hero" ref="heroEl" data-testid="overview-hero" :data-sci="top.sci" :data-kind="top.kind">
           <div class="hm-pic"><bird-img :src="photoUrl(top.sci)" :alt="nameOf(top)" blur-fill></bird-img></div>
           <div class="hm-body">
-            <span class="hm-tag">{{t(top.kind === 'sound' ? 'home_sound' : 'home_top')}}{{t('home_comma')}}{{whenOf(top, true)}}</span>
+            <span class="tag tag-good">{{t(top.kind === 'sound' ? 'home_sound' : 'home_top')}}{{t('home_comma')}}{{whenOf(top, true)}}</span>
             <h3><a :href="speciesUrl(top)">{{nameOf(top)}}</a></h3>
             <p :title="top.kind === 'back' ? t('home_days_tip') : null">{{factOf(top, true)}}</p>
             <p class="hm-soft">{{hoursOf(top)}}</p>
             <div v-if="top.clip" class="hm-snd">
-              <button type="button" class="hm-play" @click="toggle(top.clip)" :aria-label="t(playing === top.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(top)})" data-testid="overview-hero-play"><bird-icon :name="playing === top.clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
+              <button type="button" class="btn btn-primary btn-play" @click="toggle(top.clip)" :aria-label="t(playing === top.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(top)})" data-testid="overview-hero-play"><bird-icon :name="playing === top.clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
               <button type="button" class="hm-spec" @click="detail(top)" :aria-label="t('spectro_expand')" :title="t('spectro_expand')"><canvas ref="heroCanvas"></canvas><i v-if="playing === top.clip.file" :style="{left: progress * 100 + '%'}"></i></button>
             </div>
             <small v-if="top.clip">{{detector(top.clip.model)}}, {{fmtP(top.clip.conf)}}<template v-if="top.kind !== 'sound' && !status">. {{t(top.confirmed ? 'home_confirmed' : 'home_to_confirm')}}</template></small>
             <div class="hm-act">
               <template v-if="top.kind !== 'sound'">
                 <template v-if="status">
-                  <span class="hm-tag" :class="{'hm-tag--ask': status === 'rejected'}" role="status">{{t(status === 'rejected' ? 'home_rejected' : 'home_confirmed')}}</span>
-                  <button type="button" class="hm-btn" :disabled="busy" @click="judge('unreviewed')" data-testid="overview-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+                  <span class="tag" :class="status === 'rejected' ? 'tag-bad' : 'tag-good'" role="status">{{t(status === 'rejected' ? 'home_rejected' : 'home_confirmed')}}</span>
+                  <button type="button" class="btn" :disabled="busy" @click="judge('unreviewed')" data-testid="overview-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
                 </template>
                 <template v-else-if="!top.confirmed && top.clip">
-                  <button type="button" class="hm-btn hm-btn--yes" :disabled="busy" @click="judge('confirmed')" data-testid="overview-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
-                  <button type="button" class="hm-btn" :disabled="busy" @click="judge('rejected')" data-testid="overview-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
+                  <button type="button" class="btn btn-primary" :disabled="busy" @click="judge('confirmed')" data-testid="overview-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+                  <button type="button" class="btn" :disabled="busy" @click="judge('rejected')" data-testid="overview-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
                 </template>
-                <button v-if="d.news.length > 1" type="button" class="hm-btn" @click="next" data-testid="overview-next">{{t('home_next')}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
+                <button v-if="d.news.length > 1" type="button" class="btn" @click="next" data-testid="overview-next">{{t('home_next')}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
               </template>
             </div>
-            <small v-if="saveError" role="alert" style="color:var(--danger);">{{saveError}}</small>
+            <small v-if="saveError" role="alert" style="color:var(--danger-ink);">{{saveError}}</small>
           </div>
         </section>
         <section v-else class="card hm-none">{{t('home_quiet')}}</section>
@@ -142,27 +136,27 @@
             <div v-if="live[0]" class="hm-now" :key="live[0].key" data-testid="overview-last" :data-sci="live[0].sci">
               <div class="hm-im"><bird-img :src="photoUrl(live[0].sci, 320)" :alt="nameOf(live[0])"></bird-img></div>
               <div><a class="hm-name" :href="speciesUrl(live[0])">{{nameOf(live[0])}}</a><small>{{ago(live[0])}}, {{fmtP(live[0].conf)}}</small></div>
-              <button v-if="live[0].clip" type="button" class="hm-play" @click="toggle(live[0].clip)" :aria-label="t(playing === live[0].clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(live[0])})" data-testid="overview-live-play"><bird-icon :name="playing === live[0].clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
+              <button v-if="live[0].clip" type="button" class="btn btn-primary btn-play" @click="toggle(live[0].clip)" :aria-label="t(playing === live[0].clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(live[0])})" data-testid="overview-live-play"><bird-icon :name="playing === live[0].clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
             </div>
           </transition>
           <div v-for="m in live.slice(1)" :key="m.key" class="hm-last">
             <div class="hm-im"><bird-img :src="photoUrl(m.sci, 160)" :alt="nameOf(m)"></bird-img></div>
             <a class="hm-name" :href="speciesUrl(m)">{{nameOf(m)}}</a><small>{{m.date === d.date ? fmtTime(m.time) : ago(m)}}</small>
-            <button v-if="m.clip" type="button" class="hm-play" @click="toggle(m.clip)" :aria-label="t(playing === m.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(m)})"><bird-icon :name="playing === m.clip.file ? 'pause' : 'play'" :size="14"></bird-icon></button><span v-else></span>
+            <button v-if="m.clip" type="button" class="btn btn-primary btn-play" @click="toggle(m.clip)" :aria-label="t(playing === m.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(m)})"><bird-icon :name="playing === m.clip.file ? 'pause' : 'play'" :size="14"></bird-icon></button><span v-else></span>
           </div>
-          <a class="hm-link" href="dashboard.html" style="margin-top:auto;padding-top:.8rem;">{{t('home_live')}} →</a>
+          <a class="link" href="dashboard.html" style="margin-top:auto;padding-top:.8rem;">{{t('home_live')}} →</a>
         </section>
       </div>
 
       <section v-if="others.length" class="card" data-testid="overview-news">
-        <div class="hm-row"><div class="card-title">{{t('home_news')}}</div><button v-if="others.length > 4" type="button" class="hm-link" @click="all = !all" :aria-expanded="all" data-testid="overview-news-all">{{all ? t('home_less') : t('home_all', {n: others.length})}}</button></div>
+        <div class="hm-row"><div class="card-title">{{t('home_news')}}</div><button v-if="others.length > 4" type="button" class="link" @click="all = !all" :aria-expanded="all" data-testid="overview-news-all">{{all ? t('home_less') : t('home_all', {n: others.length})}}</button></div>
         <div class="hm-news">
           <article v-for="x in all ? others : others.slice(0, 4)" :key="x.sci" class="hm-new" :data-sci="x.sci" :data-kind="x.kind" data-testid="overview-news-card">
             <div class="hm-im"><div class="hm-ph"><bird-img :src="photoUrl(x.sci, 320)" :alt="nameOf(x)"></bird-img></div>
-              <button v-if="x.clip" type="button" class="hm-play" @click="toggle(x.clip)" :aria-label="t(playing === x.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(x)})"><bird-icon :name="playing === x.clip.file ? 'pause' : 'play'" :size="15"></bird-icon></button></div>
+              <button v-if="x.clip" type="button" class="btn btn-primary btn-play" @click="toggle(x.clip)" :aria-label="t(playing === x.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(x)})"><bird-icon :name="playing === x.clip.file ? 'pause' : 'play'" :size="15"></bird-icon></button></div>
             <div class="hm-t"><a class="hm-name" :href="speciesUrl(x)">{{nameOf(x)}}</a><span class="hm-fact" :title="x.kind === 'back' ? t('home_days_tip') : null">{{factOf(x)}}</span><small style="margin-bottom:.4rem;">{{whenOf(x)}}, {{fmtTime(x.latest === x.since ? x.time : x.times[0])}}</small>
-              <span v-if="x.confirmed" class="hm-tag"><bird-icon name="check" :size="12"></bird-icon>{{t('home_confirmed')}}</span>
-              <button v-else-if="x.clip" type="button" class="hm-tag hm-tag--ask" @click="bring(x)">{{t('home_ask')}}</button></div>
+              <span v-if="x.confirmed" class="tag tag-good"><bird-icon name="check" :size="12"></bird-icon>{{t('home_confirmed')}}</span>
+              <button v-else-if="x.clip" type="button" class="btn btn-sm" @click="bring(x)">{{t('home_ask')}}</button></div>
           </article>
         </div>
       </section>
@@ -172,12 +166,12 @@
           <div class="card-title">{{t(d.sound.date === d.date ? 'home_sound' : 'home_sound_yest')}}</div>
           <div class="hm-sd"><div class="hm-im"><bird-img :src="photoUrl(d.sound.sci, 320)" :alt="nameOf(d.sound)"></bird-img></div><div><a class="hm-name" :href="speciesUrl(d.sound)">{{nameOf(d.sound)}}</a> <small>{{fmtTime(d.sound.time)}}</small><p>{{t('home_sound_why')}}</p></div></div>
           <div class="hm-snd">
-            <button type="button" class="hm-play" @click="toggle(d.sound)" :aria-label="t(playing === d.sound.file ? 'home_stop' : 'home_listen', {sp: nameOf(d.sound)})" data-testid="overview-sound-play"><bird-icon :name="playing === d.sound.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
+            <button type="button" class="btn btn-primary btn-play" @click="toggle(d.sound)" :aria-label="t(playing === d.sound.file ? 'home_stop' : 'home_listen', {sp: nameOf(d.sound)})" data-testid="overview-sound-play"><bird-icon :name="playing === d.sound.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
             <button type="button" class="hm-spec" @click="detail({...d.sound, clip: d.sound})" :aria-label="t('spectro_expand')" :title="t('spectro_expand')"><canvas ref="soundCanvas"></canvas><i v-if="playing === d.sound.file" :style="{left: progress * 100 + '%'}"></i></button>
           </div>
         </section>
         <section class="card" data-testid="overview-hours">
-          <div class="hm-row"><div class="card-title">{{t('home_hours')}}</div><a class="hm-link" href="timeline.html">{{t('home_detail')}} →</a></div>
+          <div class="hm-row"><div class="card-title">{{t('home_hours')}}</div><a class="link" href="timeline.html">{{t('home_detail')}} →</a></div>
           <div class="hm-hours" role="img" :aria-label="hoursLabel"><div v-for="h in hours" :key="h.h" :class="{cur: h.cur}" :title="h.tip"><u v-if="h.usual" :style="{height: h.usual + '%'}"></u><i v-if="h.now" :style="{height: h.now + '%'}"></i></div></div>
           <div class="hm-axis"><small v-for="h in [0, 6, 12, 18, 24]" :key="h">{{h}} h</small></div>
           <small>{{t(d.day.usual ? 'home_hours_key' : 'home_hours_key0', {n: d.day.usual ? d.day.usual.days : 0})}}</small>
@@ -185,7 +179,7 @@
       </div>
 
       <section v-if="d.birds.length || d.awaited.length" class="card" data-testid="overview-birds">
-        <div class="hm-row"><div class="card-title">{{t('home_birds')}}</div><a class="hm-link" href="today.html">{{t('nav_today')}} →</a></div>
+        <div class="hm-row"><div class="card-title">{{t('home_birds')}}</div><a class="link" href="today.html">{{t('nav_today')}} →</a></div>
         <div class="hm-birds">
           <a v-for="b in shown" :key="b.sci" class="hm-bird" :href="'today.html?sci=' + encodeURIComponent(b.sci)" :data-sci="b.sci" data-testid="overview-bird"><div class="hm-im"><bird-img :src="photoUrl(b.sci, 160)" :alt="''"></bird-img></div><em :title="nMoments(b.n)">{{fmtN(b.n)}}</em>{{nameOf(b)}}</a>
           <a v-if="d.birds.length > shown.length" class="hm-bird" href="today.html"><span class="hm-more">+{{d.birds.length - shown.length}}</span></a>

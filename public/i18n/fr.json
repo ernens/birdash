@@ -2920,5 +2920,8 @@
   "home_around": "vers {t}",
   "home_l_same2": "comme d'habitude",
   "home_l_more2": "plus que d'habitude ({u})",
-  "home_l_less2": "moins que d'habitude ({u})"
+  "home_l_less2": "moins que d'habitude ({u})",
+  "set_tip_clear": "Transparence des infobulles",
+  "set_tip_clear_desc": "De 0 % (opaque) à 80 %. Vaut pour tout ce qui s'ouvre au passage de la souris, sur ce navigateur.",
+  "set_tip_demo": "Merle noir"
 }

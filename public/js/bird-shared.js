@@ -318,23 +318,132 @@
 
 
 
+  // ── Bubbles ────────────────────────────────────────────────────────────
+  // One bubble for the page: what a title="" says, and the readings of the
+  // charts. The browser draws its own title boxes, always opaque and never in
+  // the theme; the attribute is taken off while ours is shown and put back
+  // after. How much shows through is a choice of this browser (Settings).
+
+  const TIP_KEY = 'birdash_tip_clear', TIP_CLEAR = 50, TIP_MAX = 80;
+  /** Reads the transparency of the bubbles (percent), or sets it. */
+  function tipClear(v) {
+    let n = NaN;
+    if (v === undefined) { try { n = parseInt(localStorage.getItem(TIP_KEY), 10); } catch (e) {} }
+    else n = Math.round(Number(v));
+    n = Number.isFinite(n) ? Math.min(TIP_MAX, Math.max(0, n)) : TIP_CLEAR;
+    if (v !== undefined) { try { localStorage.setItem(TIP_KEY, String(n)); } catch (e) {} }
+    const root = document.documentElement;
+    if (root && root.style) root.style.setProperty('--tip-clear', n + '%');
+    return n;
+  }
+
+  let _tip = null, _tipOwner = null, _tipTimer = 0, _tipHidden = 0, _tipWatch = null;
+  function tipBox() {
+    if (!_tip) { _tip = document.createElement('div'); _tip.className = 'tip'; _tip.id = 'bird-tip'; _tip.setAttribute('role', 'tooltip'); }
+    if (!_tip.isConnected) document.body.appendChild(_tip);
+    return _tip;
+  }
+  /** Shows the bubble by a rectangle: under it, or over it when there is no room. */
+  function tipAt(r) {
+    const b = tipBox(), w = b.offsetWidth, h = b.offsetHeight, W = document.documentElement.clientWidth, H = window.innerHeight, gap = 8;
+    const y = r.bottom + gap + h <= H - 4 ? r.bottom + gap : Math.max(4, r.top - gap - h);
+    b.style.transform = `translate(${Math.round(Math.max(8, Math.min(W - w - 8, (r.left + r.right) / 2 - w / 2)))}px, ${Math.round(y)}px)`;
+    b.classList.add('on');
+  }
+  function tipHide() {
+    clearTimeout(_tipTimer);
+    if (_tip && _tip.classList.contains('on')) { _tip.classList.remove('on'); _tipHidden = Date.now(); }
+    if (_tipWatch) { _tipWatch.disconnect(); _tipWatch = null; }
+    const o = _tipOwner; _tipOwner = null;
+    if (o && o.el) {
+      if (!o.el.hasAttribute('title')) o.el.setAttribute('title', o.text);
+      if (o.named) o.el.removeAttribute('aria-label'); else if (o.el.getAttribute('aria-describedby') === 'bird-tip') o.el.removeAttribute('aria-describedby');
+    }
+  }
+  function tipTake(el, at) {
+    const text = el.getAttribute('title');
+    if (!text || !text.trim()) return;
+    tipHide();
+    const o = _tipOwner = { el, text, named: false, y: el.getBoundingClientRect().top };
+    el.removeAttribute('title');
+    // Its name may have come from the title alone.
+    if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby') && !(el.textContent || '').trim()) { el.setAttribute('aria-label', text); o.named = true; }
+    else if (!el.hasAttribute('aria-describedby')) el.setAttribute('aria-describedby', 'bird-tip');
+    const show = () => {
+      if (_tipOwner !== o || !el.isConnected) return;
+      tipBox().textContent = o.text;
+      const r = el.getBoundingClientRect();
+      // By a large zone, the bubble stays near the pointer.
+      tipAt(at && (r.width > 260 || r.height > 90) ? { left: at.x, right: at.x, top: at.y - 6, bottom: at.y + 14 } : r);
+    };
+    // The page may write a new title meanwhile (a button that changes state).
+    _tipWatch = new MutationObserver(() => { const n = el.getAttribute('title'); if (n === null) return; o.text = n; el.removeAttribute('title'); if (_tip && _tip.classList.contains('on')) show(); });
+    _tipWatch.observe(el, { attributes: true, attributeFilter: ['title'] });
+    _tipTimer = setTimeout(show, Date.now() - _tipHidden < 250 ? 0 : 350);
+  }
+  function tipOver(e) {
+    if (e.pointerType === 'touch' || !e.target.closest) return;
+    const el = e.target.closest('[title]'), cur = _tipOwner && _tipOwner.el;
+    if (cur && cur.contains(e.target) && !(el && el !== cur && cur.contains(el))) return;
+    if (el) tipTake(el, { x: e.clientX, y: e.clientY }); else if (cur) tipHide();
+  }
+
+  /** Reading of a chart (Chart.js « external » tooltip). */
+  function chartTip({ chart, tooltip }) {
+    if (!tooltip || !tooltip.opacity || !tooltip.body) { if (_tipOwner && _tipOwner.chart === chart) tipHide(); return; }
+    if (!_tipOwner || _tipOwner.chart !== chart) { tipHide(); _tipOwner = { chart, y: chart.canvas.getBoundingClientRect().top }; }
+    const b = tipBox(), line = (text, color) => {
+      const s = document.createElement('span');
+      if (typeof color === 'string') { const i = document.createElement('i'); i.style.background = color; s.appendChild(i); }
+      const v = document.createElement('span'); v.textContent = text; s.appendChild(v); b.appendChild(s);
+    };
+    b.textContent = '';
+    if (tooltip.title && tooltip.title.length) { const t = document.createElement('b'); t.textContent = tooltip.title.join('\n'); b.appendChild(t); }
+    (tooltip.beforeBody || []).forEach(x => line(x));
+    tooltip.body.forEach((x, i) => {
+      const c = (tooltip.labelColors || [])[i] || {}, solid = [c.borderColor, c.backgroundColor].find(k => typeof k === 'string' && !/transparent|, ?0\)$/.test(k));
+      [...(x.before || []), ...x.lines, ...(x.after || [])].forEach((l, k) => line(l, tooltip.options && tooltip.options.displayColors === false || k ? null : solid));
+    });
+    [...(tooltip.afterBody || []), ...(tooltip.footer || [])].forEach(x => line(x));
+    const r = chart.canvas.getBoundingClientRect(), k = r.width / (chart.width || r.width), x = r.left + tooltip.caretX * k, y = r.top + tooltip.caretY * k;
+    tipAt({ left: x, right: x, top: y - 6, bottom: y + 6 });
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener && document.documentElement && window.addEventListener) {
+    tipClear();
+    document.addEventListener('pointerover', tipOver, { passive: true });
+    document.addEventListener('pointerout', e => { if (!e.relatedTarget) tipHide(); }, { passive: true });
+    // Reached with the keyboard: the same bubble.
+    document.addEventListener('focusin', e => { const el = e.target; if (el.matches && el.matches('[title]:focus-visible')) tipTake(el); });
+    document.addEventListener('focusout', () => tipHide());
+    document.addEventListener('pointerdown', () => tipHide(), true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') tipHide(); });
+    // What it speaks of has moved: gone, until the pointer moves again.
+    window.addEventListener('scroll', () => {
+      const o = _tipOwner; if (!o) return;
+      const el = o.el || o.chart.canvas;
+      if (el && el.isConnected && Math.abs(el.getBoundingClientRect().top - o.y) < 2) return;
+      tipHide();
+      document.addEventListener('pointermove', tipOver, { passive: true, once: true });
+    }, { passive: true, capture: true });
+    // Charts that do not use chartDefaults().
+    if (typeof window !== 'undefined' && window.Chart) Object.assign(window.Chart.defaults.plugins.tooltip, { enabled: false, external: chartTip });
+  }
+
   // ── Chart.js defaults ──────────────────────────────────────────────────
 
   function chartDefaults() {
     var cs     = getComputedStyle(document.documentElement);
     var txtC   = cs.getPropertyValue('--text-muted').trim()  || '#7a8a8e';
     var gridC  = (cs.getPropertyValue('--border').trim()     || '#243030') + '40';
-    var accent = cs.getPropertyValue('--accent').trim()      || '#34d399';
     return {
       responsive: true,
       maintainAspectRatio: false,
+      // The reading of the nearest abscissa, wherever the pointer is: no need to aim at a point.
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { labels: { color: txtC, usePointStyle: true, pointStyle: 'circle', boxWidth: 6, boxHeight: 6, padding: 14 } },
-        tooltip: {
-          backgroundColor: cs.getPropertyValue('--bg-card').trim() || '#151b20',
-          borderColor: accent + '40', borderWidth: 1,
-          titleColor: '#fff', bodyColor: txtC,
-        },
+        tooltip: { enabled: false, external: chartTip },
       },
       scales: {
         x: { ticks: { color: txtC }, grid: { color: gridC, lineWidth: 0.5 }, border: { display: false } },
@@ -1369,6 +1478,7 @@
     fetchSpeciesImage: fetchSpeciesImage,
     photoUrl: photoUrl,
     chartDefaults: chartDefaults,
+    tipClear: tipClear,
     escHtml: escHtml,
     safeHtml: safeHtml,
     authHeaders: authHeaders,

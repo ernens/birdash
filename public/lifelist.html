@@ -28,24 +28,25 @@
 <div id="app" v-cloak>
   <birdash-shell page="lifelist" :title="t('nav_lifelist')">
 
-    <p class="page-intro">{{t('ll_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
+    <h2 class="page-title">{{t('nav_lifelist')}}</h2>
+    <p class="lead">{{t('ll_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
-    <div class="kpi-grid ll-kpis">
-      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'all' }" @click="setFilter('all')" data-testid="ll-kpi-all">
-        <div class="kpi-value amber">{{loading ? '—' : fmtN(live.length)}}</div>
+    <div class="kpi-grid">
+      <div class="kpi-card" data-testid="ll-kpi-all">
+        <div class="kpi-value">{{loading ? '—' : fmtN(live.length)}}</div>
         <div class="kpi-label">{{t('ll_total')}}</div>
         <div v-if="!loading" class="ll-kpi-sub">{{t('ll_confirmed_n', { n: fmtN(counts.confirmed) })}}</div>
-      </button>
-      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'new' }" @click="setFilter('new')" data-testid="ll-kpi-new">
-        <div class="kpi-value" style="color:var(--accent);">{{loading ? '—' : fmtN(counts.new)}}</div>
+      </div>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent" :class="{ 'is-active': filter === 'new' }" :aria-pressed="filter === 'new'" @click="setFilter('new')" data-testid="ll-kpi-new">
+        <div class="kpi-value">{{loading ? '—' : fmtN(counts.new)}}</div>
         <div class="kpi-label">{{t('ll_new_year', { year: thisYear })}}</div>
       </button>
-      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'recent' }" @click="setFilter('recent')" data-testid="ll-kpi-recent">
-        <div class="kpi-value blue">{{loading ? '—' : fmtN(counts.recent)}}</div>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--blue" :class="{ 'is-active': filter === 'recent' }" :aria-pressed="filter === 'recent'" @click="setFilter('recent')" data-testid="ll-kpi-recent">
+        <div class="kpi-value">{{loading ? '—' : fmtN(counts.recent)}}</div>
         <div class="kpi-label">{{t('ll_recent')}}</div>
       </button>
-      <button type="button" class="kpi-card ll-kpi" :class="{ on: filter === 'check' }" @click="setFilter('check')" data-testid="ll-kpi-check" :title="t('ll_to_check_tip', { n: FEW })">
-        <div class="kpi-value" style="color:var(--warning, #f59e0b);">{{loading ? '—' : fmtN(counts.check)}}</div>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--amber" :class="{ 'is-active': filter === 'check' }" :aria-pressed="filter === 'check'" @click="setFilter('check')" data-testid="ll-kpi-check" :title="t('ll_to_check_tip', { n: FEW })">
+        <div class="kpi-value">{{loading ? '—' : fmtN(counts.check)}}</div>
         <div class="kpi-label">{{t('ll_to_check')}}</div>
       </button>
       <div class="kpi-card">
@@ -54,34 +55,32 @@
       </div>
     </div>
 
-    <div v-if="!loading && live.length > 1" class="card ll-curve-card">
-      <div class="ll-curve-head">
-        <span class="card-title">{{t('ll_curve')}}</span>
-      </div>
+    <div v-if="!loading && live.length > 1" class="card">
+      <div class="card-title">{{t('ll_curve')}}</div>
       <div class="ll-curve"><canvas ref="canvasCurve"></canvas></div>
     </div>
 
     <div class="card" style="padding:0;overflow:hidden;">
       <div class="ll-toolbar">
-        <label class="ll-search">
-          <bird-icon name="search" :size="14"></bird-icon>
-          <input type="search" v-model="q" :placeholder="t('search_filter_ph')" data-testid="ll-search">
+        <label class="in-icon ll-search">
+          <bird-icon name="search" :size="16"></bird-icon>
+          <input class="in" type="search" v-model="q" :placeholder="t('search_filter_ph')" data-testid="ll-search">
         </label>
-        <select v-model="sortKey" class="bird-input" :title="t('td_sort_by')" data-testid="ll-sort">
+        <select v-model="sortKey" class="in" :title="t('td_sort_by')" data-testid="ll-sort">
           <option value="first_desc">{{t('ll_sort_first_desc')}}</option>
           <option value="first_asc">{{t('ll_sort_first_asc')}}</option>
           <option value="last_desc">{{t('ll_sort_last_desc')}}</option>
           <option value="n_desc">{{t('ll_sort_n_desc')}}</option>
           <option value="name">{{t('ll_sort_name')}}</option>
         </select>
-        <button class="btn btn-secondary" @click="exportCsv" :disabled="!shown.length" style="font-size:.78rem;">
+        <button type="button" class="btn" @click="exportCsv" :disabled="!shown.length">
           <bird-icon name="download" :size="13"></bird-icon> CSV
         </button>
       </div>
-      <div class="ll-chips" role="group">
-        <button v-for="f in FILTERS" :key="f" type="button" class="ll-chip" :class="{ on: filter === f, warn: f === 'check' }"
+      <div class="chips ll-chips" role="group">
+        <button v-for="f in FILTERS" :key="f" type="button" class="chip" :aria-pressed="filter === f"
                 @click="setFilter(f)" :data-testid="'ll-chip-' + f">
-          {{chipLabel(f)}} <span class="ll-chip-n">{{fmtN(f === 'all' ? live.length : counts[f])}}</span>
+          {{chipLabel(f)}} <small>{{fmtN(f === 'all' ? live.length : counts[f])}}</small>
         </button>
       </div>
       <p v-if="filter === 'check' && !loading" class="ll-hint">{{t('ll_check_hint', { n: FEW })}}</p>
@@ -100,12 +99,11 @@
               <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name"></bird-img>
               <span class="ll-sp-txt">
                 <a class="ll-name" :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">{{spName(r.Com_Name, r.Sci_Name)}}</a>
-                <span v-if="isNew(r)" class="ll-tag ll-new">{{thisYear}}</span>
-                <span v-if="r.status === 'confirmed' && !r._checked" class="ll-tag ll-ok" :title="t('ll_status_confirmed')">
+                <span v-if="isNew(r)" class="tag tag-good">{{thisYear}}</span>
+                <span v-if="r.status === 'confirmed' && !r._checked" class="tag tag-good" :title="t('ll_status_confirmed')">
                   <bird-icon name="check" :size="11"></bird-icon>
                 </span>
-                <button v-else-if="r.status === 'check' || r._checked" type="button" class="ll-tag"
-                        :class="r.status === 'confirmed' ? 'll-ok' : 'll-warn'" @click="toggleCheck(r)"
+                <button v-else-if="r.status === 'check' || r._checked" type="button" class="btn btn-sm ll-ask" :class="{ warn: r.status !== 'confirmed' }" @click="toggleCheck(r)"
                         :title="t('ll_to_check_tip', { n: FEW })" data-testid="ll-check-btn">
                   <bird-icon v-if="r.status === 'confirmed'" name="check" :size="11"></bird-icon>
                   {{r.status === 'confirmed' ? t('ll_status_confirmed') : t('ll_status_check')}}
@@ -115,7 +113,7 @@
               </span>
             </span>
             <span>
-              <button type="button" class="ll-date-btn" @click="listenFirst(r)" :title="t('ll_listen_first')" data-testid="ll-first">
+              <button type="button" class="link ll-date-btn" @click="listenFirst(r)" :title="t('ll_listen_first')" data-testid="ll-first">
                 {{fmtDate(r.first_date)}} <bird-icon name="play" :size="11"></bird-icon>
               </button>
             </span>
@@ -134,59 +132,33 @@
 </div>
 
 <style>
-  .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
-  .ll-kpis { margin-bottom: 1rem; }
-  button.ll-kpi { font: inherit; color: inherit; cursor: pointer; text-align: center; border: 1px solid var(--border); }
-  button.ll-kpi:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
-  button.ll-kpi.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  .ll-kpi-sub { font-size: .68rem; color: var(--text-muted); margin-top: .2rem; }
-  .ll-kpi-date { font-size: 1.25rem; line-height: 1.6; white-space: nowrap; color: var(--accent); }
-  .ll-curve-card { margin-bottom: 1rem; }
-  .ll-curve-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+  .ll-kpi-sub { font-size: var(--t1); color: var(--text-muted); }
+  .ll-kpi-date { font-size: var(--t5); line-height: 1.75; white-space: nowrap; }
   .ll-curve { position: relative; height: 220px; }
-  .ll-toolbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; padding: .7rem .8rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
-  .ll-search { flex: 1; min-width: 160px; display: flex; align-items: center; gap: .4rem; padding: 0 .55rem; border: 1px solid var(--border);
-               border-radius: 6px; background: var(--bg-deep, var(--bg-card)); color: var(--text-muted); }
-  .ll-search:focus-within { border-color: var(--accent); }
-  .ll-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-main); font: inherit; font-size: .85rem; padding: .45rem 0; }
-  .ll-chips { display: flex; gap: .35rem; flex-wrap: wrap; padding: .55rem .8rem; border-bottom: 1px solid var(--border); }
-  .ll-chip { font: inherit; font-size: .75rem; padding: .22rem .6rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
-  .ll-chip.on { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-  .ll-chip.warn.on { color: var(--warning, #f59e0b); border-color: var(--warning, #f59e0b); background: color-mix(in srgb, var(--warning, #f59e0b) 12%, transparent); }
-  .ll-chip-n { font-variant-numeric: tabular-nums; opacity: .8; margin-left: .2rem; }
-  .ll-hint { font-size: .8rem; color: var(--text-muted); margin: 0; padding: .55rem .8rem; border-bottom: 1px solid var(--border); }
-  .ll-row { display: grid; grid-template-columns: 2.2rem minmax(0, 2.4fr) 1fr 1fr .8fr .6fr; gap: .6rem; align-items: center;
-            padding: .45rem .8rem; border-bottom: 1px solid var(--border); font-size: .82rem; }
+  .ll-toolbar { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; padding: var(--s3); border-bottom: 1px solid var(--border); } .ll-toolbar > select { width: auto; }
+  .ll-search { flex: 1; min-width: 160px; }
+  .ll-chips { padding: var(--s3); border-bottom: 1px solid var(--border); }
+  .ll-hint { font-size: var(--t2); color: var(--text-muted); margin: 0; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); }
+  .ll-row { display: grid; grid-template-columns: 2.2rem minmax(0, 2.4fr) 1fr 1fr .8fr .6fr; gap: var(--s3); align-items: center; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); font-size: var(--t2); }
   .ll-row:not(.ll-head):hover { background: var(--bg-hover); }
-  .ll-row.gone { opacity: .45; }
-  .ll-row.gone .ll-name { text-decoration: line-through; }
-  .ll-head { font-size: .8rem; color: var(--text-muted); background: var(--bg-card2); }
-  .ll-idx { color: var(--text-faint); font-size: .72rem; text-align: right; }
-  .ll-sp { display: flex; align-items: center; gap: .6rem; min-width: 0; }
-  .ll-sp-txt { min-width: 0; }
-  .ll-photo { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
-  .ll-name { font-weight: 600; color: inherit; text-decoration: none; }
-  .ll-name:hover { text-decoration: underline; }
-  .ll-sci { display: block; font-style: italic; color: var(--text-muted); font-size: .72rem; }
-  .ll-first-m { display: none; font-size: .72rem; color: var(--text-muted); }
-  .ll-tag { display: inline-flex; align-items: center; vertical-align: 1px; font: inherit; font-size: .62rem; margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; border: 0; }
-  .ll-new { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-  .ll-ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-  .ll-warn { cursor: pointer; background: color-mix(in srgb, var(--warning, #f59e0b) 20%, transparent); color: var(--warning, #f59e0b); }
-  .ll-warn:hover { background: color-mix(in srgb, var(--warning, #f59e0b) 32%, transparent); }
+  .ll-row.gone { opacity: .45; } .ll-row.gone .ll-name { text-decoration: line-through; }
+  .ll-head { font-size: var(--t1); color: var(--text-muted); background: var(--bg-card2); }
+  .ll-idx { color: var(--text-muted); font-size: var(--t1); text-align: right; }
+  .ll-sp { display: flex; align-items: center; gap: var(--s3); min-width: 0; } .ll-sp-txt { min-width: 0; } .ll-sp-txt > .tag, .ll-ask { margin-left: var(--s2); vertical-align: 1px; }
+  .ll-photo { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; }
+  .ll-name { font-weight: 600; color: var(--text-main); } .ll-name:hover { color: var(--accent-ink); }
+  .ll-sci { display: block; font-style: italic; color: var(--text-muted); font-size: var(--t1); }
+  .ll-first-m { display: none; font-size: var(--t1); color: var(--text-muted); }
+  .ll-ask { min-height: 24px; } .ll-ask.warn { color: var(--warning-ink); border-color: var(--warning-ink); }
   .ll-num { text-align: right; font-variant-numeric: tabular-nums; }
-  .ll-date-btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: .3rem; }
-  .ll-date-btn .bird-icon-wrap { opacity: 0; color: var(--accent); transition: opacity .15s; }
-  .ll-row:hover .ll-date-btn .bird-icon-wrap, .ll-date-btn:focus-visible .bird-icon-wrap { opacity: 1; }
-  .ll-check { padding: .6rem .8rem .8rem 3.4rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
+  .ll-date-btn { display: inline-flex; align-items: center; gap: .3rem; }
+  .ll-check { padding: var(--s3) var(--s3) var(--s4) 3.4rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }
   @media (max-width: 700px) {
     .ll-row { grid-template-columns: minmax(0, 1fr) auto; }
     .ll-row > :nth-child(1), .ll-row > :nth-child(3), .ll-row > :nth-child(4), .ll-row > :nth-child(6) { display: none; }
-    .ll-first-m { display: block; }
-    .ll-check { padding-left: .8rem; }
-    .ll-curve { height: 180px; }
+    .ll-first-m { display: block; } .ll-check { padding-left: var(--s3); } .ll-curve { height: 180px; }
   }
-</style>
+  </style>
 
 <script>
 const { ref, computed, watch, nextTick } = Vue;

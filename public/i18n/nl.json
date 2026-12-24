@@ -2920,5 +2920,8 @@
   "home_around": "rond {t}",
   "home_l_same2": "zoals gewoonlijk",
   "home_l_more2": "meer dan gewoonlijk ({u})",
-  "home_l_less2": "minder dan gewoonlijk ({u})"
+  "home_l_less2": "minder dan gewoonlijk ({u})",
+  "set_tip_clear": "Doorzichtigheid van de infoballonnen",
+  "set_tip_clear_desc": "Van 0 % (ondoorzichtig) tot 80 %. Geldt voor alles wat onder de muisaanwijzer opent, in deze browser.",
+  "set_tip_demo": "Merel"
 }

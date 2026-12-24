@@ -2920,5 +2920,8 @@
   "home_around": "around {t}",
   "home_l_same2": "as usual",
   "home_l_more2": "more than usual ({u})",
-  "home_l_less2": "fewer than usual ({u})"
+  "home_l_less2": "fewer than usual ({u})",
+  "set_tip_clear": "Transparency of the pop-up hints",
+  "set_tip_clear_desc": "From 0 % (solid) to 80 %. Applies to everything that opens under the pointer, in this browser.",
+  "set_tip_demo": "Eurasian Blackbird"
 }

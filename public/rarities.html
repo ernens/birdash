@@ -92,7 +92,7 @@
         <div class="card" style="margin-bottom:1rem;">
           <div class="card-title" style="display:flex;align-items:center;gap:.4rem;">
             <bird-icon name="clock" :size="14"></bird-icon> {{t('rr_latest')}}
-            <span v-if="!loading" style="font-size:.72rem;color:var(--text-faint);">({{recent.length}})</span>
+            <span v-if="!loading" style="font-size:.72rem;color:var(--text-muted);">({{recent.length}})</span>
           </div>
           <div v-if="loading"><div class="skeleton-row" v-for="i in 3" :key="i"><div class="skeleton skeleton-avatar"></div><div style="flex:1"><div class="skeleton skeleton-text" style="width:55%"></div><div class="skeleton skeleton-text" style="width:35%"></div></div></div></div>
           <div v-else-if="!recent.length" class="hint-empty">
@@ -127,7 +127,7 @@
         <div class="card" style="padding:0;overflow:hidden;">
           <div class="rr-toolbar">
             <span class="card-title" style="margin-bottom:0;">{{t('rr_table_title', { n: fMaxDet })}}</span>
-            <span v-if="shown.length" style="font-size:.72rem;color:var(--text-faint);">({{shown.length}})</span>
+            <span v-if="shown.length" style="font-size:.72rem;color:var(--text-muted);">({{shown.length}})</span>
             <button v-if="tableFilter" class="rar-section-link" @click="setTableFilter(tableFilter)" style="font-size:.72rem;">
               <bird-icon name="x" :size="11"></bird-icon> {{t('reset_filter')}}
             </button>
@@ -194,12 +194,12 @@
   .rr-hint { font-size: .8rem; color: var(--text-muted); margin-top: .35rem; line-height: 1.35; }
   .rr-main { min-width: 0; }
   .rr-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .rr-kpis .kpi-tone--accent .kpi-value { color: var(--accent); }
+  .rr-kpis .kpi-tone--accent .kpi-value { color: var(--accent-ink); }
   .rr-kpis .kpi-tone--review .kpi-value { color: #f59e0b; }
   .rr-recent-row { display: grid; grid-template-columns: 34px 28px minmax(0, 1fr) auto auto auto 28px; gap: .55rem; align-items: center;
                    padding: .4rem 0; border-bottom: 1px solid var(--border); font-size: .82rem; }
   .rr-recent-row:last-child { border-bottom: 0; }
-  .rr-icon-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--accent);
+  .rr-icon-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--accent-ink);
                  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; }
   .rr-icon-btn:disabled { opacity: .35; cursor: default; }
   .rr-icon-btn:not(:disabled):hover { border-color: var(--accent); }
@@ -221,7 +221,7 @@
   .rr-head { font-size: .8rem; color: var(--text-muted); background: var(--bg-card2); }
   .rr-num { text-align: right; font-variant-numeric: tabular-nums; }
   .rr-m { display: none; font-size: .72rem; color: var(--text-muted); }
-  .rr-ebird { background: color-mix(in srgb, var(--info, #4a8ab5) 22%, transparent); color: var(--info, #6aa7d8); }
+  .rr-ebird { background: color-mix(in srgb, var(--info, #4a8ab5) 22%, transparent); color: var(--info-ink); }
   .ll-sp { display: flex; align-items: center; gap: .6rem; min-width: 0; }
   .ll-sp-txt { min-width: 0; }
   .ll-photo { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; }
@@ -230,8 +230,8 @@
   .ll-sci { display: block; font-style: italic; color: var(--text-muted); font-size: .72rem; }
   .ll-tag { display: inline-flex; align-items: center; gap: .2rem; vertical-align: 1px; font: inherit; font-size: .62rem; margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; border: 0; }
   button.ll-tag { cursor: pointer; }
-  .ll-new, .ll-ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
-  .ll-warn { background: color-mix(in srgb, var(--warning, #f59e0b) 20%, transparent); color: var(--warning, #f59e0b); }
+  .ll-new, .ll-ok { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-ink); }
+  .ll-warn { background: color-mix(in srgb, var(--warning, #f59e0b) 20%, transparent); color: var(--warning-ink); }
   .ll-plain { background: var(--bg-card2); color: var(--text-muted); border: 1px solid var(--border); }
   .ll-hint { font-size: .8rem; color: var(--text-muted); margin: 0; padding: .55rem .9rem; border-bottom: 1px solid var(--border); }
   .ll-check { padding: .6rem .9rem .8rem 3.4rem; border-bottom: 1px solid var(--border); background: var(--bg-card2); }

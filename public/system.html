@@ -543,11 +543,11 @@
           <span>{{ t({start:'sys_svc_starting', stop:'sys_svc_stopping', restart:'sys_svc_restarting'}[svcActionInProgress.action]) }}</span>
         </div>
         <div v-else-if="svcActionDone" class="svc-action-status is-success">
-          <span style="color:var(--accent);font-weight:600;">✓</span>
+          <span style="color:var(--accent-ink);font-weight:600;">✓</span>
           <span>{{ svcActionDone }}</span>
         </div>
 
-        <div v-if="svcError" style="font-size:.78rem;color:var(--danger);margin-bottom:.8rem;">
+        <div v-if="svcError" style="font-size:.78rem;color:var(--danger-ink);margin-bottom:.8rem;">
           {{svcError}}
         </div>
 

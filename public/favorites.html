@@ -27,57 +27,58 @@
 <div id="app" v-cloak>
   <birdash-shell page="favorites" :title="t('nav_favorites')">
 
-    <p class="page-intro">{{t('fv_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
+    <h2 class="page-title">{{t('nav_favorites')}}</h2>
+    <p class="lead">{{t('fv_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
-    <div class="kpi-grid fv-kpis">
+    <div class="kpi-grid">
       <div class="kpi-card" data-testid="fv-kpi-total">
         <div class="kpi-value">{{loading ? '—' : fmtN(list.length)}}</div>
         <div class="kpi-label">{{t('fav_total')}}</div>
       </div>
-      <div class="kpi-card" data-testid="fv-kpi-active">
-        <div class="kpi-value" style="color:var(--accent);">{{loading ? '—' : fmtN(groups.active.length)}}</div>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent" :class="{'is-active': only === 'active'}" :aria-pressed="only === 'active'" :disabled="loading || !groups.active.length" @click="only = only === 'active' ? '' : 'active'" data-testid="fv-kpi-active">
+        <div class="kpi-value">{{loading ? '—' : fmtN(groups.active.length)}}</div>
         <div class="kpi-label">{{t('fav_active_today')}}</div>
-      </div>
+      </button>
       <div class="kpi-card" data-testid="fv-kpi-today">
-        <div class="kpi-value blue">{{loading ? '—' : fmtN(todayTotal)}}</div>
+        <div class="kpi-value">{{loading ? '—' : fmtN(todayTotal)}}</div>
         <div class="kpi-label">{{t('fav_today_dets')}}</div>
       </div>
-      <div class="kpi-card" data-testid="fv-kpi-dormant">
-        <div class="kpi-value amber">{{loading ? '—' : fmtN(groups.dormant.length)}}</div>
+      <button type="button" class="kpi-card kpi-card--filter kpi-tone--amber" :class="{'is-active': only === 'dormant'}" :aria-pressed="only === 'dormant'" :disabled="loading || !groups.dormant.length" @click="only = only === 'dormant' ? '' : 'dormant'" data-testid="fv-kpi-dormant">
+        <div class="kpi-value">{{loading ? '—' : fmtN(groups.dormant.length)}}</div>
         <div class="kpi-label">{{t('fav_dormant_label')}}</div>
-      </div>
+      </button>
     </div>
 
     <!-- The « favourite heard for the first time today » alert -->
-    <p v-if="!loading" class="fv-notify" data-testid="fv-notify" :data-on="notifyOn">
+    <p v-if="!loading" class="lead fv-notify" data-testid="fv-notify" :data-on="notifyOn">
       <bird-icon name="bell" :size="14"></bird-icon>
       <template v-if="notifyOn">{{t('fv_notify_on')}} <a href="settings.html#notif">{{t('fv_notify_settings')}}</a></template>
       <template v-else>{{t('fv_notify_off')}} <a href="settings.html#notif">{{t('fv_notify_link')}}</a></template>
     </p>
 
     <!-- Favourites kept by an older version in this browser only -->
-    <div v-if="syncMissing.length" class="card fv-sync" data-testid="fv-sync">
+    <div v-if="syncMissing.length" class="note note-warn fv-line" data-testid="fv-sync">
       <bird-icon name="alert-triangle" :size="16"></bird-icon>
       <span>{{t('fav_sync_warning', { n: syncMissing.length })}}</span>
-      <button class="btn btn-secondary" @click="syncNow" :disabled="syncing">{{syncing ? t('fav_sync_progress') : t('fav_sync_btn')}}</button>
+      <button type="button" class="btn btn-sm" @click="syncNow" :disabled="syncing">{{syncing ? t('fav_sync_progress') : t('fav_sync_btn')}}</button>
     </div>
 
     <div class="card fv-toolbar">
-      <label class="fv-search">
-        <bird-icon name="search" :size="14"></bird-icon>
-        <input type="search" v-model="q" :placeholder="t('search') + '…'" data-testid="fv-search">
+      <label class="in-icon fv-search">
+        <bird-icon name="search" :size="16"></bird-icon>
+        <input class="in" type="search" v-model="q" :placeholder="t('search') + '…'" data-testid="fv-search">
       </label>
-      <button type="button" class="btn btn-secondary" @click="toggleAdd" :aria-expanded="addOpen" data-testid="fv-add-btn">
+      <button type="button" class="btn" @click="toggleAdd" :aria-expanded="addOpen" data-testid="fv-add-btn">
         <bird-icon name="plus" :size="14"></bird-icon> {{t('fv_add_btn')}}
       </button>
       <div v-if="addOpen" class="fv-add" data-testid="fv-add">
-        <label class="fv-search">
-          <bird-icon name="search" :size="14"></bird-icon>
-          <input type="search" v-model="addQ" :placeholder="t('fv_add_ph')" ref="addInput" data-testid="fv-add-search">
+        <label class="in-icon">
+          <bird-icon name="search" :size="16"></bird-icon>
+          <input class="in" type="search" v-model="addQ" :placeholder="t('fv_add_ph')" ref="addInput" data-testid="fv-add-search">
         </label>
         <div v-if="addLoading" class="spinner" style="padding:.6rem;"><div></div><div></div><div></div></div>
         <div v-else-if="!addMatches.length" class="fv-add-none">{{t('fv_add_none')}}</div>
-        <button v-for="s in addMatches" :key="s.sci" type="button" class="fv-add-item" @click="addFav(s)" :disabled="adding === s.sci" data-testid="fv-add-item" :data-sci="s.sci">
+        <button v-for="s in addMatches" :key="s.sci" type="button" class="row-btn fv-add-item" @click="addFav(s)" :disabled="adding === s.sci" data-testid="fv-add-item" :data-sci="s.sci">
           <bird-img class="fv-add-photo" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
           <span class="fv-add-name">{{spName(s.com, s.sci)}} <em>{{s.sci}}</em></span>
           <span class="fv-add-n">{{s.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(s.n) })}}</span>
@@ -87,9 +88,9 @@
     </div>
 
     <!-- Undo the last removal -->
-    <div v-if="pending" class="fv-undo" role="status" data-testid="fv-undo">
+    <div v-if="pending" class="note fv-line fv-undo" role="status" data-testid="fv-undo">
       <span>{{t('fv_removed', { name: spName(pending.f.com_name, pending.f.sci_name) })}}</span>
-      <button type="button" class="btn btn-secondary" @click="undoRemove" data-testid="fv-undo-btn">
+      <button type="button" class="btn btn-sm" @click="undoRemove" data-testid="fv-undo-btn">
         <bird-icon name="rotate-ccw" :size="13"></bird-icon> {{t('ll_undo')}}
       </button>
     </div>
@@ -102,7 +103,7 @@
 
     <template v-else>
       <template v-for="g in GROUPS" :key="g.id">
-        <component :is="g.fold ? 'details' : 'section'" v-if="groups[g.id].length" class="fav-section" :class="{ 'fav-section--collapsible': g.fold }" :data-group="g.id">
+        <component :is="g.fold ? 'details' : 'section'" v-if="groups[g.id].length && (!only || only === g.id)" :open="g.fold && only === g.id ? true : null" class="fav-section" :class="{ 'fav-section--collapsible': g.fold }" :data-group="g.id">
           <component :is="g.fold ? 'summary' : 'h2'" class="page-section fav-section-title">
             <span class="fav-section-dot" :class="'fav-dot-' + g.id"></span>
             {{t(g.label)}}
@@ -113,9 +114,9 @@
                  data-testid="species-card" :data-species="f.sci_name" :data-group="g.id">
               <a :href="speciesHref(f)" class="fv-hero">
                 <bird-img :src="photoUrl(f.sci_name, 'large')" :alt="f.com_name" :credit-sci="f.sci_name" class="fv-hero-img" blur-fill></bird-img>
-                <span class="fv-state" :class="g.id" data-testid="fv-state">{{stateLabel(f)}}</span>
+                <span class="tag tag-photo fv-state" :class="g.id" data-testid="fv-state">{{stateLabel(f)}}</span>
               </a>
-              <button type="button" class="fv-remove" @click="removeFav(f)" :title="t('fav_remove')" :aria-label="t('fav_remove')" data-testid="favorites-remove">
+              <button type="button" class="btn btn-photo fv-remove" @click="removeFav(f)" :title="t('fav_remove')" :aria-label="t('fav_remove')" data-testid="favorites-remove">
                 <bird-icon name="star" :size="16"></bird-icon>
               </button>
               <div class="fv-body">
@@ -131,11 +132,11 @@
                   <span class="fv-last-when">{{fmtDate(f.last_date)}} {{(f.last_time || '').slice(0, 5)}}</span>
                   <weather-chip v-if="f.last_time" :date="f.last_date" :time="f.last_time"></weather-chip>
                   <span class="fv-last-actions">
-                    <button type="button" class="fv-play" :class="{ playing: playing === f.sci_name }" @click="togglePlay(f)" :disabled="!f.last_file"
+                    <button type="button" class="btn btn-primary btn-play btn-sm" @click="togglePlay(f)" :disabled="!f.last_file"
                             :aria-label="playing === f.sci_name ? t('rc_stop') : t('play')" data-testid="fv-play">
                       <bird-icon :name="playing === f.sci_name ? 'square' : 'play'" :size="13"></bird-icon>
                     </button>
-                    <button type="button" class="fv-icon-btn" @click="openSpectro(f)" :disabled="!f.last_file" :title="t('rr_listen_spectro')" data-testid="fv-spectro">
+                    <button type="button" class="btn btn-icon btn-sm" @click="openSpectro(f)" :disabled="!f.last_file" :title="t('rr_listen_spectro')" data-testid="fv-spectro">
                       <bird-icon name="audio-lines" :size="13"></bird-icon>
                     </button>
                   </span>
@@ -153,63 +154,32 @@
 </div>
 
 <style>
-  .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
-  .fv-kpis { margin-bottom: .8rem; }
-  .fv-notify { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-size: .8rem; color: var(--text-muted); margin: 0 0 .8rem; }
-  .fv-notify a { color: var(--accent); }
-  .fv-sync { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; padding: .7rem .9rem; margin-bottom: .8rem; border: 1px solid var(--amber); font-size: .85rem; }
-  .fv-sync > span { flex: 1; min-width: 180px; }
-  .fv-toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: .6rem .8rem; margin-bottom: 1rem; }
-  .fv-search { flex: 1; min-width: 160px; display: flex; align-items: center; gap: .4rem; padding: 0 .55rem; border: 1px solid var(--border);
-               border-radius: 6px; background: var(--bg-deep, var(--bg-card)); color: var(--text-muted); }
-  .fv-search:focus-within { border-color: var(--accent); }
-  .fv-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-main); font: inherit; font-size: .85rem; padding: .45rem 0; }
-  .fv-add { flex-basis: 100%; display: flex; flex-direction: column; gap: .3rem; padding-top: .3rem; border-top: 1px solid var(--border); }
-  .fv-add-none { font-size: .8rem; color: var(--text-muted); padding: .4rem 0; }
-  .fv-add-item { display: flex; align-items: center; gap: .6rem; padding: .35rem .4rem; border: 0; border-radius: 6px; background: transparent; color: inherit;
-                 font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
-  .fv-add-item:hover:not(:disabled) { background: var(--bg-hover); }
-  .fv-add-item .bird-icon-wrap { color: var(--accent); }
+  .fv-notify { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .fv-line { align-items: center; flex-wrap: wrap; margin-bottom: var(--s3); } .fv-line > span { flex: 1; min-width: 180px; }
+  .fv-undo { position: sticky; top: var(--s2); z-index: 5; }
+  .fv-toolbar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; padding: var(--s3); }
+  .fv-search { flex: 1; min-width: 160px; }
+  .fv-add { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--s1); padding-top: var(--s3); border-top: 1px solid var(--border); }
+  .fv-add-none { font-size: var(--t2); color: var(--text-muted); padding: var(--s2) 0; }
+  .fv-add-item { display: flex; align-items: center; gap: var(--s3); }
   .fv-add-photo { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; }
-  .fv-add-name { flex: 1; min-width: 0; }
-  .fv-add-name em { color: var(--text-muted); font-size: .74rem; margin-left: .3rem; }
-  .fv-add-n { font-size: .74rem; color: var(--text-muted); }
-  .fv-undo { position: sticky; top: .5rem; z-index: 5; display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; padding: .55rem .8rem; margin-bottom: .8rem;
-             border-radius: var(--radius); background: var(--bg-card2); border: 1px solid var(--accent); font-size: .85rem; }
-  .fv-undo span { flex: 1; }
-  .fv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .9rem; }
+  .fv-add-name { flex: 1; min-width: 0; } .fv-add-name em, .fv-add-n { color: var(--text-muted); font-size: var(--t1); }
+  .fv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s4); }
   .fv-card { position: relative; padding: 0; margin: 0; overflow: hidden; display: flex; flex-direction: column; }
   .fv-card.faded .fv-hero { filter: saturate(.55); }
   .fv-hero { position: relative; display: block; height: 190px; background: var(--bg-card2); }
   .fv-hero-img, .fv-hero-img img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }
-  .fv-state { position: absolute; left: .55rem; top: .55rem; font-size: .7rem; padding: .12rem .45rem; border-radius: 4px; color: #fff;
-              background: color-mix(in srgb, var(--text-muted) 70%, #000); }
-  .fv-state.active { background: color-mix(in srgb, var(--accent) 80%, #000); }
-  .fv-state.recent { background: color-mix(in srgb, var(--info, #4a8ab5) 85%, #000); }
-  .fv-remove { position: absolute; right: .5rem; top: .5rem; width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer;
-               background: rgba(0,0,0,.45); color: #f5c542; display: inline-flex; align-items: center; justify-content: center; }
-  .fv-remove:hover { background: rgba(0,0,0,.7); }
-  .fv-body { padding: .7rem .8rem .8rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
-  .fv-name { font-weight: 600; font-size: .95rem; color: inherit; text-decoration: none; }
-  .fv-name:hover { color: var(--accent); }
-  .fv-sci { font-style: italic; font-size: .74rem; color: var(--text-muted); }
-  .fv-last { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; font-size: .78rem; margin-top: auto; }
-  .fv-last-label { color: var(--text-muted); }
+  .fv-state { left: var(--s2); top: var(--s2); } .fv-state.active { background: color-mix(in srgb, var(--fill) 55%, #000); }
+  .fv-remove { position: absolute; right: var(--s2); top: var(--s2); color: #fbbf24; } .fv-remove svg { fill: currentColor; }
+  .fv-body { padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); flex: 1; }
+  .fv-name { font-weight: 600; color: var(--text-main); } .fv-name:hover { color: var(--accent-ink); }
+  .fv-sci { font-style: italic; font-size: var(--t1); color: var(--text-muted); }
+  .fv-last { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; font-size: var(--t1); margin-top: auto; }
+  .fv-last-label, .fv-first { color: var(--text-muted); } .fv-first { font-size: var(--t1); }
   .fv-last-when { font-variant-numeric: tabular-nums; }
-  .fv-last-actions { margin-left: auto; display: inline-flex; gap: .35rem; }
-  .fv-play { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--accent); color: var(--bg-deep, #0b1014);
-             display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .fv-play.playing { background: var(--danger, #ef4444); color: #fff; }
-  .fv-icon-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text-muted);
-                 display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .fv-icon-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
-  .fv-play:disabled, .fv-icon-btn:disabled { opacity: .35; cursor: default; }
-  .fv-first { font-size: .74rem; color: var(--text-faint); }
-  @media (max-width: 500px) {
-    .fv-grid { grid-template-columns: minmax(0, 1fr); }
-    .fv-hero { height: 170px; }
-  }
-</style>
+  .fv-last-actions { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s2); }
+  @media (max-width: 500px) { .fv-grid { grid-template-columns: minmax(0, 1fr); } .fv-hero { height: 170px; } }
+  </style>
 
 <script>
 const { createApp, ref, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
@@ -266,6 +236,7 @@ const app = createApp({
       { id: 'dormant', label: 'fav_section_dormant', fold: true },
       { id: 'never', label: 'fav_section_never', fold: true },
     ];
+    const only = ref('');        // a key figure pressed: that group alone
     const pending = ref(null);   // a removal that can still be undone
     const q = ref('');
     const groups = computed(() => {
@@ -286,6 +257,7 @@ const app = createApp({
       return g;
     });
     const shownCount = computed(() => Object.values(groups.value).reduce((s, x) => s + x.length, 0));
+    watch(() => only.value && !groups.value[only.value].length, none => { if (none) only.value = ''; });
     const todayTotal = computed(() => list.value.reduce((s, f) => s + (f.today_detections || 0), 0));
 
     function stateLabel(f) {
@@ -402,7 +374,7 @@ const app = createApp({
     onUnmounted(() => { window.removeEventListener('pagehide', onLeave); stop(); });
     watch(favorites, () => load());
 
-    return { t, spName, fmtN, fmtDate, photoUrl, confNote, loading, list, groups, GROUPS, shownCount, todayTotal, notifyOn, season,
+    return { t, spName, fmtN, fmtDate, photoUrl, confNote, loading, list, groups, GROUPS, only, shownCount, todayTotal, notifyOn, season,
              q, stateLabel, neverLabel, playing, togglePlay, openSpectro, addOpen, addQ, addLoading, adding, addInput, addMatches,
              toggleAdd, addFav, pending, removeFav, undoRemove, syncMissing, syncing, syncNow, speciesHref };
   }

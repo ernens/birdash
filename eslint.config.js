@@ -18,7 +18,7 @@ const NODE_GLOBALS = {
 };
 
 const BROWSER_GLOBALS = {
-  window: 'readonly', document: 'readonly', navigator: 'readonly',
+  window: 'readonly', document: 'readonly', navigator: 'readonly', MutationObserver: 'readonly',
   location: 'readonly', history: 'readonly', screen: 'readonly',
   localStorage: 'readonly', sessionStorage: 'readonly',
   fetch: 'readonly', XMLHttpRequest: 'readonly',

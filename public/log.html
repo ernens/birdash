@@ -76,7 +76,7 @@
         <span class="log-unit">{{l.unit}}</span>
         <span class="log-msg">{{l.msg}}</span>
       </div>
-      <div v-if="!filteredLogs.length" style="padding:2rem;text-align:center;color:var(--text-faint);">
+      <div v-if="!filteredLogs.length" style="padding:2rem;text-align:center;color:var(--text-muted);">
         {{connected ? t('log_waiting') : t('log_disconnected')}}
       </div>
     </div>

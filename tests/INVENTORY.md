@@ -438,6 +438,7 @@ suivantes :
 ### 6.11b `lifelist.html` — Liste de vie (1.95.0)
 
 - **Title** : `<station> — Liste de vie`
+- **Cartes (1.116.0)** : `ll-kpi-{new|recent|check}` filtrent (`aria-pressed`) ; `ll-kpi-all` informe.
 - **Testids spécifiques** : `ll-kpi-{all|new|recent|check}`, `ll-search`, `ll-sort`, `ll-chip-{all|new|recent|confirmed|check}`, `ll-row` (`data-sci`, `data-status` = `confirmed` / `check` / vide), `ll-first` (écoute de la première détection), `ll-check-btn`. Conditionnels : `ll-check-panel`, `species-check` (panneau partagé avec les raretés, 1.96.0), `ll-confirm`, `ll-reject`, `ll-undo`.
 - **Adresse** : `?f=new|recent|confirmed|check`, `?sort=`, `?q=`.
 - **API au boot** : shell standard, `POST /api/query` (species_stats, validations). Vérifier : `POST /api/bulk-validate`.
@@ -461,6 +462,7 @@ suivantes :
 ### 6.14 `favorites.html` — Favoris (1.98.0)
 
 - **Title** : `<station> — Favoris`
+- **Filtres (1.116.0)** : `fv-kpi-active` et `fv-kpi-dormant` sont des boutons (`aria-pressed`), un second appui enlève le filtre ; `fv-kpi-total` et `fv-kpi-today` informent.
 - **Testids spécifiques** : `fv-kpi-{total|active|today|dormant}`, `fv-notify` (`data-on`), `fv-search`, `fv-add-btn`, `species-card` (`data-species`, `data-group` = `active|recent|dormant|never`), `fv-state`, `fv-season`, `fv-last`, `fv-play`, `fv-spectro`, `favorites-remove`. Conditionnels : `fv-sync`, `fv-add`, `fv-add-search`, `fv-add-item` (`data-sci`), `fv-undo`, `fv-undo-btn`, `fv-empty`.
 - **API au boot** : `GET /api/favorites`, `GET /api/favorites/stats?conf=` (dernière détection date et heure, totaux au seuil, par nom scientifique ; `notify_favorites`), `POST /api/query` (saisonnalité, espèces entendues pour l'ajout), `GET /api/weather/range`, shell standard.
 
@@ -588,6 +590,11 @@ suivantes :
 | `stats.html?tab=models` | `models.html` | Ancienne adresse |
 
 ---
+
+### Infobulles (1.116.0, toutes les pages)
+
+- Une seule bulle, `#bird-tip` (`role="tooltip"`, classe `on` quand elle est visible) : l'attribut `title` de l'élément survolé est retiré le temps de l'affichage, puis remis. Un test qui lit `title` doit le faire avant de survoler.
+- Réglage : `settings.html#station`, `settings-tip-clear` (curseur de 0 à 80) et `settings-tip-value` ; `localStorage.birdash_tip_clear`, 50 par défaut.
 
 ## 7. Backlog d'instrumentation P0/P1/P2
 

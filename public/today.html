@@ -25,62 +25,55 @@
   <style>
     /* One bird a line: name first, then what is worth knowing about it. */
     .td-day { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .35rem; }
-    .td-day h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700; color: var(--text-main); }
-    .td-btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 34px; min-height: 34px; box-sizing: border-box; font: inherit; font-size: .82rem; padding: .3rem .6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); text-decoration: none; cursor: pointer; }
-    .td-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); } .td-btn:disabled { opacity: .4; cursor: default; }
-    .td-btn.ok:hover:not(:disabled) { color: var(--success, #34d399); border-color: var(--success, #34d399); } .td-btn.ko:hover:not(:disabled) { color: var(--danger, #ef4444); border-color: var(--danger, #ef4444); }
-    .td-line { font-size: .84rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .8rem; } .td-line b { color: var(--text-main); }
+    .td-day h2 { margin: 0; } .td-day .in { width: auto; }
+    .td-line { font-size: var(--t2); color: var(--text-muted); line-height: 1.5; margin-bottom: .8rem; } .td-line b { color: var(--text-main); }
     .td-off { padding: 2rem 1rem; text-align: center; line-height: 1.6; } .td-off div { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .8rem; }
     .td-layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 1rem; align-items: start; }
-    .td-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .td-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
     .td-head { padding: .75rem .85rem; border-bottom: 1px solid var(--border); } .td-tools { display: flex; gap: .4rem; }
-    .td-tools select, .td-tools input { box-sizing: border-box; width: 0; font: inherit; font-size: .82rem; min-width: 0; flex: 1; padding: .35rem .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); }
+    .td-tools > .in { flex: 1 1 0; width: 0; }
     .td-sp { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .65rem; align-items: center; width: 100%; box-sizing: border-box; padding: .5rem .85rem; border: 0; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .td-sp:last-child { border-bottom: 0; } .td-sp:hover { background: var(--bg-card2); } .td-sp.active { background: var(--bg-card2); border-left-color: var(--accent); } .td-sp:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .td-ph { width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-deep); } .td-ph .img-wrap { width: 100%; height: 100%; } .td-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .td-name { display: block; font-size: .92rem; font-weight: 600; line-height: 1.25; color: var(--text-main); overflow-wrap: anywhere; }
-    .td-sci { display: block; font-size: .78rem; font-style: italic; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .td-ph { width: 44px; height: 44px; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); } .td-ph .img-wrap { width: 100%; height: 100%; } .td-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .td-name { display: block; font-size: var(--t2); font-weight: 600; line-height: 1.25; color: var(--text-main); overflow-wrap: anywhere; }
+    .td-sci { display: block; font-size: var(--t1); font-style: italic; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .td-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; } .td-tags:empty { display: none; }
-    .td-tag { font-size: .74rem; line-height: 1.35; padding: .05rem .4rem; border-radius: 4px; background: var(--bg-card2); color: var(--text-muted); border: 1px solid var(--border); } .active .td-tag { background: var(--bg-card); }
-    .td-tag.new { color: var(--danger, #ef4444); } .td-tag.rare, .td-tag.confirmed { color: var(--accent); } .td-tag.review, .td-tag.doubted { color: var(--warning, #f59e0b); }
-    .td-num { text-align: right; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; } .td-num small { display: block; font-size: .76rem; font-weight: 400; color: var(--text-muted); }
-    .td-num .bird-icon { color: var(--amber, #fbbf24); }
-    .td-none { padding: 1.4rem .85rem; font-size: .84rem; color: var(--text-muted); text-align: center; }
+    .td-num { text-align: right; font-size: var(--t2); font-weight: 700; font-variant-numeric: tabular-nums; } .td-num small { display: block; font-size: var(--t1); font-weight: 400; color: var(--text-muted); }
+    .td-num .bird-icon { color: var(--warning-ink); }
+    .td-none { padding: 1.4rem .85rem; font-size: var(--t2); color: var(--text-muted); text-align: center; }
     /* The player stays in view while the list scrolls. */
-    .td-player { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .td-player { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
     @media (min-width: 861px) { .td-player { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; } }
     .td-p-head { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: .9rem; padding: .9rem 1rem; align-items: start; } .td-p-head .td-ph { width: 76px; height: 76px; }
-    .td-p-name { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--text-main); text-decoration: none; } .td-p-name:hover { color: var(--accent); }
-    .td-p-line { font-size: .84rem; color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; } .td-links { display: flex; flex-wrap: wrap; gap: .1rem 1rem; font-size: .84rem; margin-top: .2rem; } .td-links a { color: var(--accent); text-decoration: none; } .td-links a:hover { text-decoration: underline; }
+    .td-p-name { font-family: var(--font-display); font-size: var(--t4); font-weight: 700; color: var(--text-main); text-decoration: none; } .td-p-name:hover { color: var(--accent-ink); }
+    .td-p-line { font-size: var(--t2); color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; } .td-links { display: flex; flex-wrap: wrap; gap: .1rem 1rem; font-size: var(--t2); margin-top: .2rem; } .td-links a { color: var(--accent-ink); text-decoration: none; } .td-links a:hover { text-decoration: underline; }
     .td-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; align-items: end; height: 46px; padding: 0 1rem; } .td-hours i { display: block; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--border); } .td-hours i.on { background: var(--accent); }
-    .td-hl { display: grid; grid-template-columns: repeat(4, 1fr); padding: .15rem 1rem .6rem; font-size: .8rem; color: var(--text-muted); }
+    .td-hl { display: grid; grid-template-columns: repeat(4, 1fr); padding: .15rem 1rem .6rem; font-size: var(--t1); color: var(--text-muted); }
     .td-now { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; padding: .7rem 1rem; border-top: 1px solid var(--border); } .td-now-t { font-weight: 700; font-variant-numeric: tabular-nums; } .td-gap { flex: 1; }
-    .td-play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent, #fff); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; } .td-play:disabled { opacity: .4; }
-    .td-det { font-size: .78rem; font-variant-numeric: tabular-nums; padding: .1rem .45rem; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; } .td-det b { color: var(--text-main); font-weight: 600; }
-    .td-why { padding: 0 1rem .7rem; font-size: .82rem; color: var(--warning, #f59e0b); }
-    .td-more { border-top: 1px solid var(--border); padding: .6rem 1rem; font-size: .82rem; } .td-more summary { cursor: pointer; font-weight: 600; color: var(--text-muted); } .td-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .55rem; } .td-row > span:first-child { min-width: 7rem; color: var(--text-muted); }
-    .td-row input[type=range] { flex: 1; min-width: 90px; max-width: 220px; accent-color: var(--accent); }
-    .td-mhead { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; padding: .7rem 1rem .3rem; border-top: 1px solid var(--border); } .td-mhead .sub-title { flex: 1; margin: 0; } .td-mhead a { font-size: .82rem; color: var(--accent); text-decoration: none; }
-    .td-m { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; width: 100%; box-sizing: border-box; min-height: 38px; padding: .35rem 1rem; border: 0; border-top: 1px solid var(--border); border-left: 3px solid transparent; background: transparent; color: inherit; font: inherit; font-size: .84rem; text-align: left; cursor: pointer; }
-    .td-m:hover { background: var(--bg-card2); } .td-m.active { background: var(--bg-card2); border-left-color: var(--accent); } .td-m.rejected { opacity: .55; } .td-m.rejected .td-now-t { text-decoration: line-through; } .td-m > :last-child { margin-left: auto; } .td-m-why { color: var(--warning, #f59e0b); font-size: .8rem; }
+    .td-why { padding: 0 1rem .7rem; font-size: var(--t1); color: var(--warning-ink); }
+    .td-more { border-top: 1px solid var(--border); padding: .6rem 1rem; font-size: var(--t1); } .td-more summary { cursor: pointer; font-weight: 600; color: var(--text-muted); } .td-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .55rem; } .td-row > span:first-child { min-width: 7rem; color: var(--text-muted); }
+    .td-row .range { flex: 1; min-width: 90px; max-width: 220px; }
+    .td-mhead { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; padding: .7rem 1rem .3rem; border-top: 1px solid var(--border); } .td-mhead .sub-title { flex: 1; margin: 0; } .td-mhead a { font-size: var(--t1); color: var(--accent-ink); text-decoration: none; }
+    .td-m { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; width: 100%; box-sizing: border-box; min-height: 38px; padding: .35rem 1rem; border: 0; border-top: 1px solid var(--border); border-left: 3px solid transparent; background: transparent; color: inherit; font: inherit; font-size: var(--t2); text-align: left; cursor: pointer; }
+    .td-m:hover { background: var(--bg-card2); } .td-m.active { background: var(--bg-card2); border-left-color: var(--accent); } .td-m.rejected { opacity: .55; } .td-m.rejected .td-now-t { text-decoration: line-through; } .td-m > :last-child { margin-left: auto; } .td-m-why { color: var(--warning-ink); font-size: var(--t1); }
     .spectro-plot { position: relative; }
     .spectro-plot .spectro-freq-labels { left: 4px; right: auto; } .spectro-plot .spectro-freq-label { text-align: left; }
     .spectro-plot .spectro-expand-btn { top: 6px; right: 6px; bottom: auto; width: 32px; height: 32px; opacity: .75; }
-    .freq-toggle-btn { position: absolute; top: 6px; right: 44px; z-index: 4; min-height: 32px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.75); padding: .25rem .4rem; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; }
+    .freq-toggle-btn { position: absolute; top: 6px; right: 44px; z-index: 4; min-height: 32px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.2); color: rgba(255,255,255,.75); padding: .25rem .4rem; border-radius: var(--radius); cursor: pointer; display: inline-flex; align-items: center; }
     .freq-toggle-btn:hover { background: rgba(0,0,0,.65); color: #fff; } .freq-toggle-btn.freq-toggle-on { color: rgba(52,211,153,1); border-color: rgba(52,211,153,.5); }
     @media (pointer: coarse) {
       .spectro-plot .spectro-expand-btn { width: 40px; height: 40px; opacity: .9; } .spectro-plot .freq-toggle-btn { right: 52px; min-width: 40px; min-height: 40px; justify-content: center; }
-      .td-btn { min-height: 40px; min-width: 40px; } .td-m { min-height: 44px; } .td-row .stb-pill { min-height: 34px; min-width: 38px; }
+      .td-m { min-height: 44px; }
     }
     /* On a phone the player opens right under the bird that was touched:
        list and player share one column, ordered line by line. */
     @media (max-width: 860px) {
       .td-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-card); }
-      .td-day h2 { order: -1; width: 100%; font-size: 1.15rem; }
+      .td-day h2 { order: -1; width: 100%; font-size: var(--t4); }
       .td-list, .td-rows { display: contents; }
       .td-player { border-width: 0 0 1px 3px; border-left-color: var(--accent); border-radius: 0; }
       .td-p-head { grid-template-columns: minmax(0, 1fr) auto; } .td-p-head > .td-ph, .td-p-name, .td-p-head .td-sci { display: none; }
-      .kpi-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; } .kpi-strip > * { grid-column: span 2; padding: .5rem .3rem; } .kpi-strip > :nth-child(-n+2) { grid-column: span 3; } .kpi-strip .kpi-value { font-size: 1.4rem; }
+      .kpi-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; } .kpi-strip > * { grid-column: span 2; padding: .5rem .6rem; } .kpi-strip > :nth-child(-n+2) { grid-column: span 3; } .kpi-strip .kpi-value { font-size: var(--t5); }
     }
   </style>
 </head>
@@ -91,11 +84,11 @@
          reject. The reading of the day is on overview.html, the search over
          several days on detections.html. -->
     <div class="td-day">
-      <button type="button" class="td-btn" :disabled="!data || !data.first || data.date <= data.first" @click="goDay(shift(-1))" :aria-label="t('td_prev_day')" :title="t('td_prev_day')" data-testid="today-prev"><bird-icon name="chevron-left" :size="16"></bird-icon></button>
-      <h2 data-testid="today-title" :data-date="data ? data.date : ''">{{title}}</h2>
-      <button type="button" class="td-btn" :disabled="!data || data.date >= data.today" @click="goDay(shift(1))" :aria-label="t('td_next_day')" :title="t('td_next_day')" data-testid="today-next"><bird-icon name="chevron-right" :size="16"></bird-icon></button>
-      <button v-if="data && data.date !== data.today" type="button" class="td-btn" @click="goDay('')" data-testid="today-back">{{t('today_label')}}</button>
-      <input v-if="data" type="date" class="td-btn" :value="data.date" :min="data.first" :max="data.today" @change="goDay($event.target.value)" :aria-label="t('td_pick_day')" data-testid="today-pick">
+      <button type="button" class="btn btn-icon" :disabled="!data || !data.first || data.date <= data.first" @click="goDay(shift(-1))" :aria-label="t('td_prev_day')" :title="t('td_prev_day')" data-testid="today-prev"><bird-icon name="chevron-left" :size="16"></bird-icon></button>
+      <h2 class="page-title" data-testid="today-title" :data-date="data ? data.date : ''">{{title}}</h2>
+      <button type="button" class="btn btn-icon" :disabled="!data || data.date >= data.today" @click="goDay(shift(1))" :aria-label="t('td_next_day')" :title="t('td_next_day')" data-testid="today-next"><bird-icon name="chevron-right" :size="16"></bird-icon></button>
+      <button v-if="data && data.date !== data.today" type="button" class="btn" @click="goDay('')" data-testid="today-back">{{t('today_label')}}</button>
+      <input v-if="data" type="date" class="in" :value="data.date" :min="data.first" :max="data.today" @change="goDay($event.target.value)" :aria-label="t('td_pick_day')" data-testid="today-pick">
     </div>
 
     <div v-if="failed" class="card" data-testid="today-failed">{{t(failed)}} <a href="today.html">{{t('today_label')}}</a></div>
@@ -103,8 +96,8 @@
     <div v-else-if="!data.recorded" class="card td-off" data-testid="today-off">
       {{t(data.date === data.today ? 'td_nothing_yet' : 'td_off')}}
       <div v-if="data.near.before || data.near.after">
-        <button v-if="data.near.before" type="button" class="td-btn" @click="goDay(data.near.before)"><bird-icon name="chevron-left" :size="14"></bird-icon>{{t('td_near', {date: fmtDate(data.near.before)})}}</button>
-        <button v-if="data.near.after" type="button" class="td-btn" @click="goDay(data.near.after)">{{t('td_near', {date: fmtDate(data.near.after)})}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
+        <button v-if="data.near.before" type="button" class="btn" @click="goDay(data.near.before)"><bird-icon name="chevron-left" :size="14"></bird-icon>{{t('td_near', {date: fmtDate(data.near.before)})}}</button>
+        <button v-if="data.near.after" type="button" class="btn" @click="goDay(data.near.after)">{{t('td_near', {date: fmtDate(data.near.after)})}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
       </div>
     </div>
 
@@ -117,7 +110,7 @@
       <div class="kpi-strip" role="group" :aria-label="t('species')">
         <button v-for="f in FILTERS" :key="f.id" type="button" class="kpi-card kpi-card--filter" :class="['kpi-tone--' + f.tone, {'is-active': filter === f.id}]" :aria-pressed="filter === f.id"
                 :disabled="!count(f.id)" @click="setFilter(filter === f.id ? 'all' : f.id)" :title="t('td_f_' + f.id + '_tip')" data-testid="today-filter" :data-filter="f.id">
-          <div class="kpi-value" :style="{color: 'var(--kpi-tone)'}">{{fmtN(count(f.id))}}</div>
+          <div class="kpi-value">{{fmtN(count(f.id))}}</div>
           <div class="kpi-label">{{t('td_f_' + f.id)}}</div>
         </button>
       </div>
@@ -127,8 +120,8 @@
           <div class="td-head" style="order:0;">
             <div class="card-title">{{t(filter === 'all' ? 'species' : 'td_f_' + filter)}} <span class="sub-title-n">{{fmtN(list.length)}}</span></div>
             <div class="td-tools">
-              <select v-model="sort" :aria-label="t('td_sort_by')" data-testid="today-sort"><option v-for="k in SORTS" :key="k" :value="k">{{t('td_s_' + k)}}</option></select>
-              <input type="search" v-model="search" :placeholder="t('search_filter_ph')" :aria-label="t('search_filter_ph')" data-testid="today-search">
+              <select class="in" v-model="sort" :aria-label="t('td_sort_by')" data-testid="today-sort"><option v-for="k in SORTS" :key="k" :value="k">{{t('td_s_' + k)}}</option></select>
+              <input class="in" type="search" v-model="search" :placeholder="t('search_filter_ph')" :aria-label="t('search_filter_ph')" data-testid="today-search">
             </div>
           </div>
           <div class="td-rows">
@@ -137,7 +130,7 @@
               <span class="td-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="nameOf(s)" blur-fill></bird-img></span>
               <span>
                 <span class="td-name">{{nameOf(s)}}</span><span class="td-sci">{{s.sci}}</span>
-                <span class="td-tags"><span v-if="s.fresh" class="td-tag new">{{t('td_t_new')}}</span><span v-if="s.back" class="td-tag new">{{t('td_t_back', {date: fmtDate(s.back)})}}</span><span v-if="s.rare" class="td-tag rare">{{t('td_t_rare')}}</span><span v-if="s.review" class="td-tag review">{{t('td_t_review', {n: s.review})}}</span></span>
+                <span class="td-tags"><span v-if="s.fresh" class="tag tag-info">{{t('td_t_new')}}</span><span v-if="s.back" class="tag tag-info">{{t('td_t_back', {date: fmtDate(s.back)})}}</span><span v-if="s.rare" class="tag tag-good">{{t('td_t_rare')}}</span><span v-if="s.review" class="tag tag-warn">{{t('td_t_review', {n: s.review})}}</span></span>
               </span>
               <span class="td-num"><bird-icon v-if="isFavorite(s.com)" name="star" :size="12"></bird-icon> {{fmtN(s.n)}}<small>{{fmtTime(s.last)}}</small></span>
             </button>
@@ -152,10 +145,10 @@
               <div>
                 <a class="td-p-name" :href="link('species.html')">{{nameOf(cur)}}</a><span class="td-sci">{{cur.sci}}</span>
                 <div class="td-p-line">{{summary}}</div>
-                <div class="td-tags"><span class="td-tag" :class="cur.trust" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
-                <div class="td-links"><a :href="link('species.html')">{{t('td_l_species')}}</a><a :href="link('phenology.html')">{{t('nav_phenology')}}</a></div>
+                <div class="td-tags"><span class="tag" :class="{confirmed: 'tag-good', doubted: 'tag-warn'}[cur.trust]" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
+                <div class="td-links"><a class="link" :href="link('species.html')">{{t('td_l_species')}}</a><a class="link" :href="link('phenology.html')">{{t('nav_phenology')}}</a></div>
               </div>
-              <button type="button" class="td-btn" @click="toggleFavorite(cur.com, cur.sci)" :aria-pressed="isFavorite(cur.com)" :title="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" :aria-label="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" data-testid="today-species-favorite"><bird-icon name="star" :size="16" :style="isFavorite(cur.com) ? 'color:var(--amber,#fbbf24);fill:currentColor' : ''"></bird-icon></button>
+              <button type="button" class="btn btn-icon" @click="toggleFavorite(cur.com, cur.sci)" :aria-pressed="isFavorite(cur.com)" :title="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" :aria-label="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" data-testid="today-species-favorite"><bird-icon name="star" :size="16" :style="isFavorite(cur.com) ? 'color:var(--warning-ink);fill:currentColor' : ''"></bird-icon></button>
             </div>
             <div class="td-hours" role="img" :aria-label="t('td_hours')"><i v-for="(v, h) in cur.hours" :key="h" :class="{on: v}" :style="{height: v ? 12 + 88 * v / Math.max(...cur.hours) + '%' : '2px'}" :title="h + ' h' + t('ph_season_sep') + v"></i></div>
             <div class="td-hl"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span></div>
@@ -181,43 +174,43 @@
 
           <template v-if="cur && now">
             <div class="td-now" data-testid="today-now" :data-time="now.time" :data-status="now.status">
-              <button type="button" class="td-play" @click="togglePlay" :disabled="spectro.state !== 'ready'" :aria-label="t(isPlaying ? 'td_pause' : 'play')" data-testid="today-play"><bird-icon :name="isPlaying ? 'pause' : 'play'" :size="18"></bird-icon></button>
+              <button type="button" class="btn btn-primary btn-play" @click="togglePlay" :disabled="spectro.state !== 'ready'" :aria-label="t(isPlaying ? 'td_pause' : 'play')" data-testid="today-play"><bird-icon :name="isPlaying ? 'pause' : 'play'" :size="18"></bird-icon></button>
               <span class="td-now-t">{{fmtTime(now.time)}}</span>
-              <span v-for="r in now.rows" :key="r.model" class="td-det">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
+              <span v-for="r in now.rows" :key="r.model" class="tag">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
               <weather-chip :date="data.date" :time="now.time"></weather-chip>
               <span class="td-gap"></span>
               <template v-if="!now.status || now.status === 'doubtful'">
-                <button type="button" class="td-btn ok" :disabled="busy" @click="validate('confirmed')" data-testid="today-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
-                <button type="button" class="td-btn ko" :disabled="busy" @click="validate('rejected')" data-testid="today-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
+                <button type="button" class="btn btn-primary" :disabled="busy" @click="validate('confirmed')" data-testid="today-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+                <button type="button" class="btn" :disabled="busy" @click="validate('rejected')" data-testid="today-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
               </template>
               <template v-else>
                 <span class="sc-done" :class="now.status" data-testid="today-done">{{t('validation_' + now.status)}}</span>
-                <button type="button" class="td-btn" :disabled="busy" @click="validate('unreviewed')" data-testid="today-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+                <button type="button" class="btn" :disabled="busy" @click="validate('unreviewed')" data-testid="today-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
               </template>
             </div>
             <div v-if="now.why.length" class="td-why" data-testid="today-why">{{t('td_why')}}{{t('ph_season_sep')}}{{now.why.map(c => t('rv_reason_' + c)).join(', ')}}</div>
-            <div v-if="saveError" class="td-why" style="color:var(--danger,#ef4444);">{{saveError}}</div>
+            <div v-if="saveError" class="td-why" role="alert" style="color:var(--danger-ink);">{{saveError}}</div>
 
             <details class="td-more" data-testid="today-listening">
               <summary>{{t('td_listening')}}</summary>
-              <div class="td-row"><span>{{t('spectro_gain')}}</span><button v-for="g in filterSteps.gain" :key="'g'+g" type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.gain===g}" @click="setAudio('gain',g)">{{g===0?t('td_none'):'+'+g+' dB'}}</button></div>
-              <div class="td-row"><span>{{t('spectro_highpass')}}</span><button v-for="h in filterSteps.highpass" :key="'h'+h" type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.highpass===h}" @click="setAudio('highpass',h)">{{hz(h)}}</button></div>
-              <div class="td-row"><span>{{t('spectro_lowpass')}}</span><button v-for="l in filterSteps.lowpass" :key="'l'+l" type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.lowpass===l}" @click="setAudio('lowpass',l)">{{hz(l)}}</button></div>
+              <div class="td-row"><span>{{t('spectro_gain')}}</span><span class="seg seg-sm"><button v-for="g in filterSteps.gain" :key="'g'+g" type="button" :aria-pressed="filters.gain===g" @click="setAudio('gain',g)">{{g===0?t('td_none'):'+'+g+' dB'}}</button></span></div>
+              <div class="td-row"><span>{{t('spectro_highpass')}}</span><span class="seg seg-sm"><button v-for="h in filterSteps.highpass" :key="'h'+h" type="button" :aria-pressed="filters.highpass===h" @click="setAudio('highpass',h)">{{hz(h)}}</button></span></div>
+              <div class="td-row"><span>{{t('spectro_lowpass')}}</span><span class="seg seg-sm"><button v-for="l in filterSteps.lowpass" :key="'l'+l" type="button" :aria-pressed="filters.lowpass===l" @click="setAudio('lowpass',l)">{{hz(l)}}</button></span></div>
               <div class="td-row"><span>{{t('audio_clean_btn')}}</span>
-                <button type="button" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': clean}" :disabled="cleaning || (spectro.state !== 'ready')" @click="toggleClean" :title="t('spectro_clean_quick_tip')" data-testid="today-clean">{{t(cleaning ? 'audio_clean_progress' : clean ? 'audio_clean_done' : 'spectro_clean_quick')}}</button>
-                <template v-if="clean"><input type="range" min="0.2" max="1.0" step="0.05" v-model.number="strength" @change="applyClean" :aria-label="t('spectro_clean_strength')"><span>{{fmtP(strength)}}</span></template>
+                <button type="button" class="btn btn-sm" :aria-pressed="clean" :disabled="cleaning || (spectro.state !== 'ready')" @click="toggleClean" :title="t('spectro_clean_quick_tip')" data-testid="today-clean">{{t(cleaning ? 'audio_clean_progress' : clean ? 'audio_clean_done' : 'spectro_clean_quick')}}</button>
+                <template v-if="clean"><input class="range" type="range" min="0.2" max="1.0" step="0.05" v-model.number="strength" @change="applyClean" :aria-label="t('spectro_clean_strength')"><span>{{fmtP(strength)}}</span></template>
               </div>
               <div class="td-p-line" style="margin-top:.5rem;">{{t('td_keys')}}</div>
             </details>
 
-            <div class="td-mhead"><div class="sub-title">{{t('td_moments_of_day')}}<span class="sub-title-n">{{fmtN(cur.n)}}</span></div><a :href="link('detections.html')">{{t('td_all_days')}}</a></div>
+            <div class="td-mhead"><div class="sub-title">{{t('td_moments_of_day')}}<span class="sub-title-n">{{fmtN(cur.n)}}</span></div><a class="link" :href="link('detections.html')">{{t('td_all_days')}}</a></div>
             <button v-for="(m, i) in (allMoments ? moments : moments.slice(0, SHOWN))" :key="m.time + m.rows[0].model" type="button" class="td-m" :class="[m.status, {active: i === at}]" @click="open(i, true)" data-testid="today-moment" :data-time="m.time" :data-status="m.status">
               <span class="td-now-t">{{fmtTime(m.time)}}</span>
-              <span v-for="r in m.rows" :key="r.model" class="td-det">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
+              <span v-for="r in m.rows" :key="r.model" class="tag">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
               <span class="td-m-why">{{m.why.map(c => t('rv_reason_' + c)).join(', ')}}</span>
-              <span><span v-if="m.status" class="sc-done" :class="m.status">{{t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="td-det">{{t('gp_no_clip')}}</span></span>
+              <span><span v-if="m.status" class="sc-done" :class="m.status">{{t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="tag">{{t('gp_no_clip')}}</span></span>
             </button>
-            <div v-if="!allMoments && moments.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="td-btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(moments.length)})}}</button></div>
+            <div v-if="!allMoments && moments.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(moments.length)})}}</button></div>
           </template>
         </div>
       </div>

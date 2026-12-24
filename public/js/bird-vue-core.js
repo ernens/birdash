@@ -2279,7 +2279,7 @@
       <!-- Auth indicator: visitor pill + login button OR username + logout (only when AUTH_MODE != off) -->
       <div v-if="authStatus.mode !== 'off'" class="hdr-auth" style="display:flex;align-items:center;gap:.4rem;">
         <span v-if="authStatus.authenticated" :title="t('auth_logged_in_as', {user: authStatus.user})"
-              style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--accent);font-size:.7rem;">
+              style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--accent-ink);font-size:.7rem;">
           <bird-icon name="user-check" :size="11"></bird-icon>{{authStatus.user}}
         </span>
         <span v-else style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-muted);font-size:.7rem;">
@@ -2480,14 +2480,14 @@
         <!-- Apply/rollback progress -->
         <div v-if="updateApplying || updateProgress" class="update-progress-box">
           <div class="update-progress-state">
-            <span v-if="updateProgress && updateProgress.state === 'done'"><bird-icon name="check-circle" :size="16" style="color:var(--accent);"></bird-icon></span>
-            <span v-else-if="updateProgress && updateProgress.state === 'failed'"><bird-icon name="alert-circle" :size="16" style="color:var(--danger);"></bird-icon></span>
+            <span v-if="updateProgress && updateProgress.state === 'done'"><bird-icon name="check-circle" :size="16" style="color:var(--accent-ink);"></bird-icon></span>
+            <span v-else-if="updateProgress && updateProgress.state === 'failed'"><bird-icon name="alert-circle" :size="16" style="color:var(--danger-ink);"></bird-icon></span>
             <span v-else class="update-progress-spinner"></span>
             {{progressLabel(updateProgress)}}
           </div>
           <!-- Success actions -->
           <div v-if="updateProgress && updateProgress.state === 'done'" style="margin-top:.8rem;">
-            <div style="color:var(--accent);font-size:.85rem;margin-bottom:.7rem;">
+            <div style="color:var(--accent-ink);font-size:.85rem;margin-bottom:.7rem;">
               <bird-icon name="check-circle" :size="14" style="vertical-align:-2px;"></bird-icon> {{t('update_success_msg')}}
             </div>
             <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:space-between;align-items:center;">
@@ -2583,8 +2583,8 @@
       </div>
       <div class="update-modal-body">
         <div v-if="sudoSuccess" style="text-align:center;padding:1rem 0;">
-          <bird-icon name="check-circle" :size="32" style="color:var(--accent);"></bird-icon>
-          <div style="margin-top:.6rem;color:var(--accent);">{{t('sudo_modal_success')}}</div>
+          <bird-icon name="check-circle" :size="32" style="color:var(--accent-ink);"></bird-icon>
+          <div style="margin-top:.6rem;color:var(--accent-ink);">{{t('sudo_modal_success')}}</div>
         </div>
         <form v-else @submit.prevent="submitSudoConfig">
           <p style="margin:0 0 1rem 0;font-size:.9rem;color:var(--text-muted);line-height:1.5;">{{t('sudo_modal_intro')}}</p>
@@ -2600,7 +2600,7 @@
             style="width:100%;padding:.55rem .7rem;background:var(--bg-input,var(--surface));border:1px solid var(--border);border-radius:8px;font-size:.95rem;color:var(--text);"
             :placeholder="t('sudo_modal_password')"
           />
-          <div v-if="sudoError" style="margin-top:.6rem;color:var(--danger);font-size:.85rem;" data-testid="sudo-modal-error">
+          <div v-if="sudoError" style="margin-top:.6rem;color:var(--danger-ink);font-size:.85rem;" data-testid="sudo-modal-error">
             <bird-icon name="alert-circle" :size="14" style="vertical-align:-2px;"></bird-icon>
             {{ sudoError === 'wrong_password' ? t('sudo_modal_wrong_password') : t('sudo_modal_error') }}
           </div>
@@ -2952,18 +2952,18 @@
     },
     template: `
 <div class="bf-period" data-testid="filter-period">
-  <div class="bf-period-btns">
+  <div class="seg seg-wrap" role="group">
     <button v-for="b in quickButtons" :key="b.key"
-            class="bf-period-btn" :class="{active: b.active}"
+            type="button" :aria-pressed="!!b.active"
             :data-testid="'filter-period-' + b.key"
             @click="$emit('set-period', b.key)">{{b.label}}</button>
   </div>
   <div v-if="period==='custom'" class="bf-period-custom">
-    <input type="date" class="bf-date-input" :value="dateFrom"
+    <input type="date" class="in" :value="dateFrom"
            @change="$emit('set-custom', $event.target.value, dateTo)"
            data-testid="filter-period-date-from">
     <span class="bf-date-sep">→</span>
-    <input type="date" class="bf-date-input" :value="dateTo"
+    <input type="date" class="in" :value="dateTo"
            @change="$emit('set-custom', dateFrom, $event.target.value)"
            data-testid="filter-period-date-to">
   </div>
@@ -2993,7 +2993,7 @@
 </div>
 <div v-else class="bf-confidence" data-testid="filter-confidence">
   <div class="bf-conf-row">
-    <input type="range" class="bf-conf-slider" min="0" max="1" step="0.05"
+    <input type="range" class="range" min="0" max="1" step="0.05"
            :value="confidence" @input="onSlider($event)"
            :aria-label="t('avg_confidence')"
            data-testid="filter-confidence-slider">

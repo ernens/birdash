@@ -97,7 +97,7 @@
               <div class="kpi-label">{{t('max_confidence')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value" style="color:var(--accent);">{{fmtPct(sp.avgConf)}}</div>
+              <div class="kpi-value" style="color:var(--accent-ink);">{{fmtPct(sp.avgConf)}}</div>
               <div class="kpi-label">{{t('avg_conf_short')}}</div>
             </div>
             <a class="kpi-card sp-kpi kpi-card--link" :title="t('first_detection')" :href="'calendar.html?date=' + sp.first">
@@ -321,7 +321,7 @@
             <bird-icon name="play" :size="14"></bird-icon> {{t('sp_videos')}}
             <span style="color:var(--text-muted);font-weight:400;">({{Math.min(videos.length, 4)}})</span>
             <span class="sp-faint" style="margin-left:.6rem;font-weight:400;">
-              {{t('sp_videos_source')}} <a href="https://commons.wikimedia.org" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">Wikimedia Commons</a>
+              {{t('sp_videos_source')}} <a href="https://commons.wikimedia.org" target="_blank" rel="noopener" style="color:var(--accent-ink);text-decoration:none;">Wikimedia Commons</a>
             </span>
           </div>
           <button class="sp-video-modal-close" @click="videoModalOpen = false" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>

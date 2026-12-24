@@ -27,9 +27,10 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="detections" :title="t('nav_detections')">
+    <h2 class="page-title">{{t('nav_detections')}}</h2>
     <!-- Phones and narrow screens: the filters fold behind a button so the
          detections come first; the button counts the active filters. -->
-    <button class="det-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen ? 'true' : 'false'" data-testid="filters-toggle">
+    <button type="button" class="btn det-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen ? 'true' : 'false'" data-testid="filters-toggle">
       <bird-icon name="sliders-horizontal" :size="16"></bird-icon>
       {{t('det_filters')}}<span v-if="activeChips.length" class="det-filters-count">{{activeChips.length}}</span>
       <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="16" class="det-filters-caret"></bird-icon>
@@ -45,21 +46,21 @@
           <div v-if="taxonomyOrders.length">
             <span class="fp-label">{{t('guild_filter')}}</span>
             <!-- No emoji in the options: they show as empty squares on screens without an emoji font. -->
-            <select class="fp-select" v-model="fGuild" @change="onGuildChange" :aria-label="t('guild_filter')" data-testid="filter-guild">
+            <select class="in" v-model="fGuild" @change="onGuildChange" :aria-label="t('guild_filter')" data-testid="filter-guild">
               <option value="">{{t('guild_all')}}</option>
               <option v-for="g in guildOptions" :key="g.key" :value="g.key">{{g.label}}</option>
             </select>
           </div>
           <div v-if="taxonomyOrders.length">
             <span class="fp-label">{{t('filter_order')}}</span>
-            <select class="fp-select" v-model="fOrder" @change="onOrderChange" :aria-label="t('filter_order')" data-testid="filter-order">
+            <select class="in" v-model="fOrder" @change="onOrderChange" :aria-label="t('filter_order')" data-testid="filter-order">
               <option value="">{{t('all_orders')}}</option>
               <option v-for="o in taxonomyOrders" :key="o" :value="o">{{o}}</option>
             </select>
           </div>
           <div v-if="taxonomyAllFamilies.length">
             <span class="fp-label">{{t('filter_family')}}</span>
-            <select class="fp-select" v-model="fFamily" @change="onFamilyChange" :aria-label="t('filter_family')" data-testid="filter-family">
+            <select class="in" v-model="fFamily" @change="onFamilyChange" :aria-label="t('filter_family')" data-testid="filter-family">
               <option value="">{{t('all_families')}}</option>
               <option v-for="f in taxonomyAllFamilies" :key="f.sci" :value="f.sci">{{f.com}}</option>
             </select>
@@ -68,7 +69,7 @@
           <div>
             <span class="fp-label">{{t('filter_species')}}</span>
             <div class="ms-wrap" v-click-outside="closeSpDropdown" data-testid="filter-species">
-              <div class="ms-trigger" :class="{open:spDropdownOpen}"
+              <div class="in ms-trigger" :class="{open:spDropdownOpen}"
                    @click="spDropdownOpen=!spDropdownOpen"
                    data-testid="filter-species-trigger">
                 <span v-if="!fSpecies.length" class="ms-placeholder" data-testid="filter-species-placeholder">{{t('all_species_placeholder')}}</span>
@@ -80,13 +81,13 @@
               </div>
               <div v-if="spDropdownOpen" class="ms-dropdown" data-testid="filter-species-dropdown">
                 <div class="ms-search-wrap">
-                  <input ref="spSearchInput" class="ms-search bird-input-search" type="search"
+                  <input ref="spSearchInput" class="in" type="search"
                          :placeholder="t('search_species_ph')"
                          v-model="spSearch" @click.stop
                          data-testid="filter-species-search">
                 </div>
                 <div class="ms-actions">
-                  <button class="ms-action-btn" :class="{'is-active': allSpeciesSelected}"
+                  <button type="button" class="btn btn-sm" :aria-pressed="allSpeciesSelected"
                           @click.stop="allSpeciesSelected ? (fSpecies=[]) : (fSpecies=filteredSpeciesList.map(s=>s.com))"
                           data-testid="filter-species-toggle-all">
                     {{allSpeciesSelected ? t('deselect_all') : t('select_all')+' ('+filteredSpeciesList.length+')'}}
@@ -110,11 +111,11 @@
         <div class="fp-group">
           <h4 class="sub-title">{{t('det_section_status')}}</h4>
           <div class="fp-checks">
-            <label class="fp-check">
+            <label class="ck">
               <input type="checkbox" v-model="favOnly" @change="applyFilters" data-testid="filter-favorites-only">
               <bird-icon name="star" :size="14"></bird-icon> {{t('fav_only')}}
             </label>
-            <label class="fp-check">
+            <label class="ck">
               <input type="checkbox" v-model="newSpOnly" @change="applyFilters" data-testid="filter-new-species-only">
               <bird-icon name="sparkles" :size="14"></bird-icon> {{t('new_species')}}
             </label>
@@ -144,20 +145,13 @@
         </div>
 
         <!-- Mode Unique : un mode de présentation, pas un filtre. -->
-        <div>
+        <div class="fp-group">
           <span class="fp-label">{{t('mode')}}</span>
-          <div class="fp-toggle-row" role="switch" :aria-checked="uniqueMode ? 'true' : 'false'" tabindex="0"
-               @click="uniqueMode=!uniqueMode" @keydown.enter.prevent="uniqueMode=!uniqueMode" @keydown.space.prevent="uniqueMode=!uniqueMode" data-testid="filter-unique">
-            <div>
-              <div class="fp-toggle-label">{{t('unique_mode')}}</div>
-              <div class="fp-toggle-sub">{{t('unique_desc')}}</div>
-            </div>
-            <div class="fp-toggle" :class="{on:uniqueMode}"></div>
-          </div>
+          <label class="sw"><input type="checkbox" role="switch" v-model="uniqueMode" data-testid="filter-unique"><span><b>{{t('unique_mode')}}</b><small>{{t('unique_desc')}}</small></span></label>
         </div>
 
         <div class="fp-actions">
-          <button class="btn btn-secondary fp-reset-btn" @click="resetFilters" data-testid="filter-reset">{{t('reset_filter')}}</button>
+          <button type="button" class="btn" @click="resetFilters" data-testid="filter-reset">{{t('reset_filter')}}</button>
         </div>
       </div>
 
@@ -167,30 +161,30 @@
           <span class="det-count">
             <span data-testid="detections-result-count" :data-count="displayTotal">{{displayTotal.toLocaleString(lang)}}</span>
             {{uniqueMode ? t('det_groups') : t('results')}}
-            <span v-if="uniqueMode" class="det-unique-badge"><bird-icon name="layers" :size="12"></bird-icon> {{t('unique_mode')}}</span>
+            <span v-if="uniqueMode" class="tag tag-good"><bird-icon name="layers" :size="12"></bird-icon> {{t('unique_mode')}}</span>
           </span>
           <span class="det-toolbar-right">
             <label v-if="!uniqueMode" class="det-sort">
               <span>{{t('det_sort')}}</span>
-              <select v-model="sort" @change="applyFilters" data-testid="detections-sort">
+              <select class="in" v-model="sort" @change="applyFilters" data-testid="detections-sort">
                 <option value="new">{{t('det_sort_new')}}</option>
                 <option value="old">{{t('det_sort_old')}}</option>
                 <option value="conf">{{t('det_sort_conf')}}</option>
               </select>
             </label>
-            <button @click="exportCsv" class="dl-btn det-export" :title="t('det_export_csv_tip')" :disabled="exporting" data-testid="detections-export-csv"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
-            <button @click="exportEbird" class="dl-btn det-export" :title="t('ebird_export')" :disabled="exporting" data-testid="detections-export-ebird"><bird-icon name="download" :size="13"></bird-icon> eBird</button>
+            <button @click="exportCsv" type="button" class="btn btn-sm" :title="t('det_export_csv_tip')" :disabled="exporting" data-testid="detections-export-csv"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
+            <button @click="exportEbird" type="button" class="btn btn-sm" :title="t('ebird_export')" :disabled="exporting" data-testid="detections-export-ebird"><bird-icon name="download" :size="13"></bird-icon> eBird</button>
             <span data-testid="detections-pagination">{{t('page')}} {{page}} {{t('of')}} {{Math.max(1, totalPages)}}</span>
           </span>
         </div>
 
         <div v-if="activeChips.length" class="det-active-chips" data-testid="filter-active-chips">
-          <span v-for="c in activeChips" :key="c.key" class="det-chip" data-testid="filter-active-chip" :data-chip="c.key">
+          <span v-for="c in activeChips" :key="c.key" class="tag tag-good det-chip" data-testid="filter-active-chip" :data-chip="c.key">
             <bird-icon v-if="c.icon" :name="c.icon" :size="12"></bird-icon>
             <span class="det-chip-label">{{c.label}}</span>
             <button class="det-chip-x" :aria-label="t('det_chip_aria_remove')" @click="c.clear()" data-testid="filter-active-chip-remove">×</button>
           </span>
-          <button v-if="activeChips.length>1" class="det-chip-clear-all" @click="resetFilters" data-testid="filter-chip-clear-all">{{t('det_chip_clear_all')}}</button>
+          <button v-if="activeChips.length>1" type="button" class="btn btn-quiet btn-sm" @click="resetFilters" data-testid="filter-chip-clear-all">{{t('det_chip_clear_all')}}</button>
         </div>
 
         <div class="card" style="padding:0;overflow:hidden;">
@@ -233,9 +227,9 @@
                     <div v-else class="det-thumb-ph"><bird-icon name="bird" :size="16" ></bird-icon></div>
                   </td>
                   <td class="det-c-actions">
-                    <button v-if="d.File_Name" class="play-btn" @click="openSpectro(d)" :title="t('play')" :aria-label="t('play')" data-testid="detections-play"><bird-icon name="play" :size="13"></bird-icon></button>
+                    <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :title="t('play')" :aria-label="t('play')" data-testid="detections-play"><bird-icon name="play" :size="13"></bird-icon></button>
                     <a v-if="d.File_Name" :href="buildAudioUrl(d.File_Name)" :download="downloadName(d)"
-                       class="dl-btn" :title="t('download')" :aria-label="t('download')" @click.stop><bird-icon name="download" :size="13"></bird-icon></a>
+                       class="btn btn-icon btn-sm" :title="t('download')" :aria-label="t('download')" @click.stop><bird-icon name="download" :size="13"></bird-icon></a>
                   </td>
                   <td v-if="!daySeparators" class="det-c-date">{{fmtDate(d.Date)}}</td>
                   <td class="det-c-time">
@@ -246,7 +240,7 @@
                     <a class="species-link" :href="'species.html?species='+encodeURIComponent(d.Com_Name)">{{spName(d.Com_Name, d.Sci_Name)}}</a>
                     <span v-if="isFavorite(d.Com_Name)" class="row-mark row-mark-fav" :title="t('det_row_fav')"><bird-icon name="star" :size="12"></bird-icon></span>
                     <span v-if="isNewSpecies(d.Sci_Name)" class="row-mark row-mark-new" :title="t('det_row_new')"><bird-icon name="sparkles" :size="12"></bird-icon></span>
-                    <span v-if="uniqueMode && d.count>1" class="det-count-badge" :title="t('det_group_tip', {n: d.count})">×{{d.count}}</span>
+                    <span v-if="uniqueMode && d.count>1" class="tag" :title="t('det_group_tip', {n: d.count})">×{{d.count}}</span>
                   </td>
                   <td class="det-c-sci">{{d.Sci_Name}}</td>
                   <td class="det-c-conf">
@@ -265,12 +259,12 @@
           </div>
         </div>
         <div class="pagination" v-if="totalPages>1">
-          <button class="btn btn-secondary" :disabled="page<=1" @click="goPage(page-1)">{{t('prev_page')}}</button>
+          <button type="button" class="btn" :disabled="page<=1" @click="goPage(page-1)">{{t('prev_page')}}</button>
           <template v-for="p in paginationPages" :key="p">
-            <span v-if="p==='…'" style="color:var(--text-faint)">…</span>
-            <button v-else class="btn" :class="p===page?'btn-primary':'btn-secondary'" @click="goPage(p)">{{p}}</button>
+            <span v-if="p==='…'" style="color:var(--text-muted)">…</span>
+            <button v-else type="button" class="btn" :aria-current="p===page ? 'page' : null" @click="goPage(p)">{{p}}</button>
           </template>
-          <button class="btn btn-secondary" :disabled="page>=totalPages" @click="goPage(page+1)">{{t('next_page')}}</button>
+          <button type="button" class="btn" :disabled="page>=totalPages" @click="goPage(page+1)">{{t('next_page')}}</button>
         </div>
       </div>
     </div>

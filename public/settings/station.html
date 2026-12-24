@@ -127,6 +127,13 @@
               </select>
             </div>
           </div>
+          <!-- What opens under the pointer, everywhere: how much shows through -->
+          <div class="st-tip">
+            <label class="field" for="st-tip"><b>{{t('set_tip_clear')}} <span data-testid="settings-tip-value">{{tipClear}} %</span></b>
+              <input id="st-tip" class="range" type="range" min="0" max="80" step="5" v-model.number="tipClear" data-testid="settings-tip-clear">
+              <small>{{t('set_tip_clear_desc')}}</small></label>
+            <div class="st-tip-demo" aria-hidden="true"><i v-for="h in [38, 62, 90, 71, 48, 83, 57, 30]" :style="{height: h + '%'}"></i><div class="tip on"><b>{{t('set_tip_demo')}}</b><span>14 h : 37</span></div></div>
+          </div>
         </div>
 
         <div class="settings-grid">

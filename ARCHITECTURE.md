@@ -567,6 +567,13 @@ Directory: `server/lib/`
 | `metrics.js` | Prometheus exposition. Custom gauges (detections total/today/last-hour, species today/30d, last-detection age, DB size), system gauges (CPU temp/usage, RAM, disk, fan, uptime), feature toggles, version info. Default Node.js process metrics under `birdash_node_` prefix. Refreshed lazily on each scrape — no background timer. |
 | `auth.js` | Single-user cookie sessions. HMAC-SHA256-signed cookies (no DB session table), bcrypt password hashing, three modes (`off` / `protected` / `public-read`), synchronous gate that runs before route delegation, login-attempt rate limiter (5/min/IP). `AUTH_SECRET` auto-generated on first use. Bearer token (`BIRDASH_API_TOKEN`) accepted in parallel for cron/automation. |
 
+### Look
+
+- `public/css/bird-styles.css`: the themes first, the shared pieces, then « Charte » with sizes (`--t1` to `--t7`), corners, gaps, buttons (`.btn`, `-primary`, `-quiet`, `-danger`, `-sm`, `-icon`, `-play`, `-photo`), choices (`.chip`, `.seg`, `.tabs`), fields (`.in`, `.field`, `.ck`, `.sw`, `.range`), `.tag`, `.note`. Key figures: `.kpi-card`, `--link`, `--filter`, `kpi-tone--*`.
+- A colour that is read uses its `-ink` (`--accent-ink`, `--danger-ink`…); the plain one fills and draws. After adding a theme or changing its colours: `node scripts/theme-inks.js`.
+- `tests/charte.test.js` lists the converted pages (`CHARTED`) and refuses their own sizes, corners, buttons and fields.
+- Hints: a `title` is enough. `bird-shared.js` shows it in the shared bubble, and the charts' readings with it (`chartTip`). `BIRDASH_UTILS.tipClear()` reads or sets the transparency, kept in the browser (`birdash_tip_clear`).
+
 ### Home page
 
 `GET /api/home` (`server/routes/home.js`, `server/lib/home.js`) answers the whole page; `GET /api/home/news` its news alone, for the bell of every page.
