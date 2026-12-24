@@ -168,7 +168,7 @@ Raspberry Pi 5 + SSD
 ### Dashboard (20 pages)
 
 **Home**
-- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> **Overview** (landing page) — 6 KPIs (incl. first-detection time), "What's New" alerts, weather context, hourly activity. Featured-detection card with two tabs: **Last detection** (station-alive signal) and **Best of today** (highest-confidence pick of the day)
+- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> **Overview** (landing page) — how the day compares with the usual ones at the same hour, the headline news to listen to and confirm on the spot, what sings right now, the news of the week with photos, a clear recording to enjoy each day (never the same species twice in a week), the day hour by hour, the birds of the day and the regulars still awaited
 - <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Today** — the day species by species: listen, see the spectrogram, confirm or reject in place. A song heard by both detectors counts once. Filters: new or back after 30 recorded days, rare, to check (same rules as the review page), never confirmed by ear. Any past day, shareable address; on a phone the player opens under the bird you touch
 - <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Species name translation** — bird names displayed in the user's chosen language across all pages
 
@@ -482,7 +482,8 @@ birdash/
 │   │   ├── result-cache.js        # Proactive result cache for heavy queries
 │   │   ├── safe-config.js         # Atomic JSON config read/write with mutex
 │   │   ├── weather-watcher.js     # Hourly Open-Meteo poll + archive backfill
-│   │   └── whats-new-worker.js    # Worker thread for heavy computation
+│   │   ├── home.js                # Home page: the day, the news, the regulars awaited
+│   │   └── day-sound.js           # Home page: the clearest clip of the day
 │   └── routes/
 │       ├── audio.js               # Audio routes — thin dispatcher (45 lines)
 │       ├── audio/                  # Audio sub-modules (split from audio.js)
@@ -502,10 +503,10 @@ birdash/
 │       ├── system.js              # Services, health, hardware, models
 │       ├── timeline.js            # Timeline with SunCalc astronomy
 │       ├── updates.js             # Update system: status, apply, rollback, force, log
-│       └── whats-new.js           # Daily overview cards
+│       └── home.js                # /api/home, /api/home/news
 ├── public/                        # Static frontend (Vue 3 (vendored))
 │   ├── index.html                 # Redirect to overview.html
-│   ├── overview.html               # Landing page — KPIs, bird of the day, weather
+│   ├── overview.html               # Landing page — news, live, sound and birds of the day
 │   ├── dashboard.html              # Live processing — each recording, step by step
 │   ├── today.html                 # Today's detections with audio filters
 │   ├── calendar.html              # Monthly calendar with new/rare species badges + popover

@@ -19,7 +19,8 @@ const _backupRoutes  = require('./routes/backup');
 const _timelineRoutes = require('./routes/timeline');
 const _calendarRoutes = require('./routes/calendar');
 const _systemRoutes  = require('./routes/system');
-const _whatsNewRoutes = require('./routes/whats-new');
+const { logSafe }   = require('./lib/log-safe');
+const _homeRoutes   = require('./routes/home');
 const _dataRoutes    = require('./routes/data');
 const _detectionRoutes = require('./routes/detections');
 const _detectionListRoutes = require('./routes/detections-list');
@@ -258,6 +259,8 @@ _weatherPrefetch.start(parseBirdnetConf);
 // detection (5-min tick, backfill once at start), so pages never wait
 // on iNaturalist/Wikipedia.
 _photoPrefetch.start(db);
+// The clips of the day are measured for the sound of the home page.
+_homeRoutes.start({ db, SONGS_DIR });
 // Weekly digest: every Monday 08:00 local (opt-in via NOTIFY_DIGEST_ENABLED)
 _weeklyDigest.startWeeklyDigestCron(db, parseBirdnetConf);
 // Nightly: deletes old recordings, only where AUDIO_CLEANUP asks for it.
@@ -337,7 +340,7 @@ const server = http.createServer((req, res) => {
   const pathname = req.url.split('?')[0].replace(/\/$/, '') || '/';
   if (!pathname.startsWith('/api/')) res.setHeader('Content-Security-Policy', CSP);
   // Asked every few seconds by every open page: not worth a line in the journal.
-  if (pathname !== '/api/tasks') console.log(`[BIRDASH] ${req.method} ${req.url} → pathname: ${pathname}`);
+  if (pathname !== '/api/tasks') console.log(`[BIRDASH] ${req.method} ${logSafe(req.url)} → pathname: ${logSafe(pathname)}`);
 
   // Slow-route log — mirror of the slow-query log added in 1.54. Whole-
   // endpoint wall time, captured by wrapping res.end. Catches latency
@@ -370,7 +373,7 @@ const server = http.createServer((req, res) => {
   if (_timelineRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_calendarRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_systemRoutes.handle(req, res, pathname, _routeCtx)) return;
-  if (_whatsNewRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_homeRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_dataRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_detectionRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_detectionListRoutes.handle(req, res, pathname, _routeCtx)) return;
@@ -431,6 +434,7 @@ server.listen(PORT, '127.0.0.1', () => {
     const { localDateStr } = require('./lib/local-date');
     const today = localDateStr();
     const targets = [
+      '/api/home',
       `/api/timeline?date=${today}&minConf=${require('./lib/config').displayConfidence()}&maxEvents=8`,
       `/api/rare-today?date=${today}`,
       `/api/calendar/month?from=${today.slice(0,8)}01&to=${today}&conf=${require('./lib/config').displayConfidence()}`,
@@ -448,7 +452,7 @@ function gracefulShutdown() {
   _alerts.stopAlerts();
   if (_rateBucketCleanup) clearInterval(_rateBucketCleanup);
   _backupRoutes.shutdown();
-  _whatsNewRoutes.shutdown();
+  _homeRoutes.stop();
   _notifWatcher.stop();
   _weatherWatcher.stop();
   _weatherPrefetch.stop();

@@ -2,7 +2,7 @@
 /**
  * Centralized result cache for expensive GET endpoints.
  *
- * Every heavy endpoint (whats-new, timeline, rare-today) can store its
+ * Every heavy endpoint (home, timeline, rare-today) can store its
  * last computed result here with a TTL. The cache is invalidated in bulk
  * by clearAll() — called from every mutation handler (delete, validate,
  * favorite toggle) so stale data never outlives the action that changed it.
@@ -11,10 +11,10 @@
  *   const resultCache = require('./lib/result-cache');
  *
  *   // In a GET handler:
- *   const hit = resultCache.get('whats-new');
+ *   const hit = resultCache.get('home');
  *   if (hit) { res.end(JSON.stringify(hit)); return; }
  *   const data = await computeExpensiveStuff();
- *   resultCache.set('whats-new', data, 5 * 60 * 1000); // 5 min TTL
+ *   resultCache.set('home', data, 5 * 60 * 1000); // 5 min TTL
  *
  *   // After any mutation:
  *   resultCache.clearAll();

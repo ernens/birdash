@@ -25,7 +25,7 @@ const LOG_SERVICES = ['birdash', 'birdengine', 'birdengine-recording', 'birdengi
 const MAX_CHARS = 60000;            // GitHub accepts 65 536 per issue body
 const ERROR_RE = /\b(error|errors|traceback|exception|fatal|critical|failed|failure|segfault|killed)\b/i;
 // The dashboard logs every request; none of them says anything about a bug.
-const ROUTINE_RE = /\[BIRDASH\] (GET|POST|PUT|DELETE) \/|→ pathname:|\[slow-query|\[whats-new\]|pam_unix\(sudo|COMMAND=\/usr\/bin\/true/;
+const ROUTINE_RE = /\[BIRDASH\] (GET|POST|PUT|DELETE) \/|→ pathname:|\[slow-query|pam_unix\(sudo|COMMAND=\/usr\/bin\/true/;
 const ENGINE_LIBS = ['ai-edge-litert', 'numpy', 'scipy', 'soundfile', 'resampy', 'pillow', 'matplotlib', 'apprise', 'requests', 'urllib3', 'watchdog'];
 
 // ── Secrets ────────────────────────────────────────────────────────────────

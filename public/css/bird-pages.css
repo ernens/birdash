@@ -14,13 +14,6 @@
     /* ── Timeline inside grid — remove margin, grid handles gap ──── */
     .grid-2 > .timeline-panel { margin: 0; }
 
-    /* ── Right column stack (today + 7d charts + rare) ────────────── */
-    .idx-right-stack {
-      display: flex; flex-direction: column; gap: 1rem;
-    }
-    .idx-right-stack .card { margin-bottom: 0; flex: 1; display: flex; flex-direction: column; }
-    .idx-right-stack .card .chart-wrap { flex: 1; height: auto; min-height: 200px; }
-
     /* ── Photo dernière détection ─────────────────────────────────── */
     .last-det-photo-wrap {
       width: 100%; aspect-ratio: 4/3; position: relative;
@@ -31,51 +24,6 @@
       width: 100%; height: 100%;
       object-fit: contain; object-position: center;
       display: block;
-    }
-    /* ── Player ───────────────────────────────────────────────────── */
-    .idx-player { display:flex; align-items:center; gap:.6rem; margin-top:.5rem; }
-    .idx-play-btn {
-      width:32px; height:32px; border-radius:50%; flex-shrink:0;
-      background:var(--accent); color:#fff; border:none; cursor:pointer;
-      display:flex; align-items:center; justify-content:center; font-size:.85rem;
-      transition:filter .1s;
-    }
-    .idx-play-btn:hover  { filter:brightness(1.1); }
-    .idx-play-btn.playing{ background:var(--danger); }
-    .idx-progress {
-      flex:1; height:4px; background:var(--border); border-radius:2px;
-      overflow:hidden; cursor:pointer;
-    }
-    .idx-progress-fill {
-      height:100%; background:var(--accent); border-radius:2px;
-      transition:width .15s linear;
-    }
-    .idx-duration { font-size:.7rem; font-family:monospace; color:var(--text-faint); flex-shrink:0; }
-    /* ── Spectrogramme index ─────────────────────────────────────── */
-    .idx-spectro-wrap {
-      position:relative; background:var(--bg-spectro); border-radius:5px;
-      overflow:hidden; margin-top:.6rem;
-    }
-    .idx-spectro-wrap canvas { display:block; width:100%; height:90px; }
-    .idx-spectro-overlay {
-      position:absolute; inset:0; display:flex; align-items:center;
-      justify-content:center; font-size:.75rem; color:var(--text-faint);
-      background:rgba(0,0,0,.7);
-    }
-    .idx-spectro-freqs {
-      position:absolute; left:0; top:0; bottom:0; width:24px;
-      display:flex; flex-direction:column; justify-content:space-between;
-      padding:2px 3px; pointer-events:none;
-      background:rgba(0,0,0,.55); border-right:1px solid var(--border);
-    }
-    .idx-spectro-freq { font-size:.5rem; font-family:monospace; color:var(--text-spectro); }
-    .idx-clean-bar {
-      display:flex; align-items:center; gap:.45rem; flex-wrap:wrap;
-      padding:.35rem 0 .1rem;
-    }
-    .idx-clean-btn {
-      padding:.2rem .6rem; font-size:.73rem; font-weight:600; border-radius:5px;
-      border:1px solid; cursor:pointer; white-space:nowrap; transition:all .12s;
     }
     /* ── Miniatures feed ──────────────────────────────────────────── */
     .det-thumb {
@@ -2028,7 +1976,6 @@
       font-size: .75rem; transition: all .15s; opacity: .4;
     }
     .gallery-del-btn:hover { opacity: 1; border-color: #e53e3e; background: rgba(229,62,62,.1); }
-
 
 /* ── Quick validate buttons (inline on species cards) ────────────── */
 .qval-btn {

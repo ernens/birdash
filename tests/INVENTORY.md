@@ -151,7 +151,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 
 | Page | Total interactifs | data-testid | aria-only | href-only | Testids spécifiques page |
 |---|---:|---:|---:|---:|---|
-| `overview.html` | 97 | 53 | 1 | 15 | — (shell only) |
+| `overview.html` | — | — | — | — | réécrite en 1.115.0, voir 6.1 |
 | `today.html` | — | — | — | — | réécrite en 1.109.0, voir 6.2 |
 | `dashboard.html` | — | — | — | — | réécrite en 1.111.0, voir 6.3 |
 | `liveboard.html` | 5 | 0 | 0 | 4 | — (sans shell : iframe-like) |
@@ -239,7 +239,7 @@ suivantes :
 | `liveboard.html` | 10 min | météo |
 | `spectrogram.html` | 1 s | horloge |
 | `spectrogram.html` | variable | détections live micro |
-| `overview.html` | 5 min | what's new |
+| `overview.html` | 60 s / 20 s | accueil, à l'instant |
 | `system.html` | 5–10 s | services + santé + hardware |
 | `settings.html` (audio tab) | 5 s | niveau sonore |
 | `settings.html` (external-display tab) | 5 s | status TFT |
@@ -284,7 +284,8 @@ suivantes :
 /api/weather/match-summary       /api/weather/range?from=&to=
 /api/weather/species-by-condition?codes=|precip_min=|temp_max=|wind_min=
 /api/weather/species-heatmap?top= /api/weather/species-profile?species=
-/api/whats-new
+/api/home
+/api/home/news
 ```
 
 ### 5.5 Implications Playwright
@@ -315,19 +316,11 @@ suivantes :
 - **Modals globaux** : `update-banner`, `update-banner-view`, `update-modal`, `update-modal-{close|install|skip|defer|rollback|rollback-failed|reload|force|dismiss}` ; `bug-report-modal`, `bug-report-{close|title|description|attach-logs|cancel|submit}` ; `power-modal`, `power-{close|restart-service|reboot|shutdown|confirm-cancel|slide-track|slide-cancel}`.
 - **Skip link** « Aller au contenu » : présent partout, sans testid (P2 — `header-skip-link` à poser).
 
-### 6.1 `overview.html` — Vue d'ensemble
+### 6.1 `overview.html` — Accueil (1.115.0)
 
-- **Title rendered** : `Heinsch, Belgium — Vue d'ensemble`
-- **H1** : `Accueil`
-- **Interactive total / testid / aria-only / href-only** : 97 / 53 / 1 / 15
-- **Testids spécifiques** : aucun — tous les liens KPI sont des `<a>` typés et tracés par href stable.
-- **Critical missing testids** :
-  - KPI rares (« 4 ESPÈCES RARES AUJOURD'HUI ») → `overview-kpi-rares`
-  - Tab « DERNIÈRE DÉTECTION » → `overview-featured-tab` `:data-tab="last"`
-  - Tab « MEILLEURE DU JOUR » → `overview-featured-tab` `:data-tab="best"`
-  - Bouton ▶ play sur la featured detection → `overview-featured-play`
-- **API observée au boot** : `GET /api/settings`, `GET /api/species-names?lang=fr`, `GET /api/update-status`, `GET /api/whats-new`, `GET /api/flagged-detections`, `GET /api/bug-report/status`, `GET /api/birdweather/status`, `GET /api/auth/status`, `GET /api/rare-today?date=…`, `GET /api/weather/range?from=&to=`, `GET /api/setup/status`, `GET /api/analysis-status`, `GET /api/weather?days=1`, `POST /api/query` (×9).
-- **Notes** : Polling 5 min sur `/api/whats-new`. La page est très légère en data SQL — la plupart des chiffres viennent de `/api/query` agrégés.
+- **H2** : la date du jour, `overview-title` ; phrase du jour `overview-reading` (`:data-level` = less, same, more)
+- **Testids** : `overview-sky`, `overview-hero` (`:data-sci`, `:data-kind` = first, back, rare, season, record, sound), `overview-hero-play`, `overview-confirm`, `overview-reject`, `overview-undo`, `overview-next`, `overview-live`, `overview-last`, `overview-live-play`, `overview-news`, `overview-news-all`, `overview-news-card`, `overview-sound`, `overview-sound-play`, `overview-hours`, `overview-birds`, `overview-bird`, `overview-awaited`, `overview-failed`
+- **API** : `GET /api/home` (toutes les 60 s), `GET /api/live/last?n=5` (toutes les 20 s), `GET /api/weather?days=1` (30 min), `POST /api/bulk-validate` ; rien depuis un onglet caché.
 
 ### 6.2 `today.html` — Aujourd'hui (1.109.0)
 
@@ -630,7 +623,6 @@ Reconstitué à partir du crawl 2026-05-15. Priorisé par impact test.
 ### P2 — finition / cosmétique
 
 - [ ] **species.html** : `species-set-default`, `species-ban`, `species-video-thumb` `:data-idx`, `species-share`, `species-personal-note`. Plus carrousel photos (`species-thumb-{i}`), profil météo (`species-weather-bar-row`).
-- [ ] **overview.html** : `overview-kpi-rares`, `overview-featured-tab` `:data-tab`, `overview-featured-play`.
 - [ ] Skip-link partagé : `header-skip-link` (présent partout, sans hook).
 - [ ] Mobile drawer overlay : wrapper `mobile-drawer` (les items ont déjà `nav-drawer-*`).
 - [ ] **species.html** : régression i18n du `<title>` qui devient

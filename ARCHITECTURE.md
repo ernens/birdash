@@ -540,7 +540,7 @@ Directory: `server/routes/`
 | `system.js` | Service management, health metrics, hardware info, model management | `/api/services`, `/api/health`, `/api/models` |
 | `timeline.js` | Timeline data with SunCalc astronomy (sunrise/sunset/moon) | `/api/timeline` |
 | `updates.js` | Update system: status, apply, rollback, force, log | `/api/update-status`, `/api/apply-update`, `/api/rollback-update`, `/api/update-snooze`, `/api/update-log` |
-| `whats-new.js` | Daily overview cards (delegates to worker thread) | `/api/whats-new` |
+| `home.js` | Home page: the day so far, news of the week, sound of the day | `/api/home`, `/api/home/news` |
 
 ### Library Modules
 
@@ -562,47 +562,19 @@ Directory: `server/lib/`
 | `result-cache.js` | In-memory TTL cache for expensive GET endpoints. `get(key)`, `set(key, data, ttl)`, `clearAll()` on any mutation. |
 | `safe-config.js` | Mutex-protected read-modify-write for config files. Per-file Promise-chain locking, deep clone before mutation, validation, atomic write (tmp + rename). ETag support for optimistic concurrency (409 Conflict). |
 | `weekly-digest.js` | Editorial weekly digest sent via Apprise every Monday 08:00 local. 5 curated lines (numbers, highlight by priority rare>first-of-year>notable, best moment, phenology shift, top 3). Idempotent via `config/digest.json` (lastSentAt). Replaces the legacy weekly-report data dump. |
-| `whats-new-worker.js` | Worker thread script: runs 10 heavy SQLite queries in isolation. Computes alerts (out-of-season, activity spikes, species return), phenology (first-of-year, streaks, seasonal peaks), context (dawn chorus, acoustic quality, species richness, moon phase). |
+| `home.js`, `day-sound.js`, `clip-clarity.js` | Home page, see below |
 | `mqtt-publisher.js` | Opt-in MQTT publisher (`MQTT_ENABLED=1`). Polls detections DB every 15s, publishes JSON per detection on `<prefix>/<station>/detection`, retained `last_species`, LWT `status`. Optional Home Assistant auto-discovery (`MQTT_HASS_DISCOVERY=1`) creates Last species + Last confidence sensor entities. Reconnect with exponential backoff (2s → 60s); disconnects + reconnects when broker/credentials change. |
 | `metrics.js` | Prometheus exposition. Custom gauges (detections total/today/last-hour, species today/30d, last-detection age, DB size), system gauges (CPU temp/usage, RAM, disk, fan, uptime), feature toggles, version info. Default Node.js process metrics under `birdash_node_` prefix. Refreshed lazily on each scrape — no background timer. |
 | `auth.js` | Single-user cookie sessions. HMAC-SHA256-signed cookies (no DB session table), bcrypt password hashing, three modes (`off` / `protected` / `public-read`), synchronous gate that runs before route delegation, login-attempt rate limiter (5/min/IP). `AUTH_SECRET` auto-generated on first use. Bearer token (`BIRDASH_API_TOKEN`) accepted in parallel for cron/automation. |
 
-### Worker Thread Architecture
+### Home page
 
-The "What's New" feature uses Node.js `worker_threads` to avoid blocking the event loop:
+`GET /api/home` (`server/routes/home.js`, `server/lib/home.js`) answers the whole page; `GET /api/home/news` its news alone, for the bell of every page.
 
-```
-Main Thread (server.js)                    Worker Thread (whats-new-worker.js)
-     │                                          │
-     │  new Worker(workerPath, {workerData})     │
-     │──────────────────────────────────────────►│
-     │                                          │
-     │                                     Opens own DB connections
-     │                                     (cannot share handles)
-     │                                          │
-     │                                     ATTACHes birdash.db
-     │                                     Creates active_detections VIEW
-     │                                          │
-     │                                     Runs 10 heavy queries:
-     │                                       - out_of_season
-     │                                       - activity_spike
-     │                                       - species_return
-     │                                       - first_of_year
-     │                                       - species_streak
-     │                                       - seasonal_peak
-     │                                       - dawn_chorus
-     │                                       - acoustic_quality
-     │                                       - species_richness
-     │                                       - moon_phase
-     │                                          │
-     │  parentPort.postMessage({type:'result'})  │
-     │◄──────────────────────────────────────────│
-     │                                          │
-     │  Cache result (5 min TTL)                │
-     │  Proactive refresh timer                 │
-```
-
-The worker opens its own `better-sqlite3` connections (thread-safety requirement), creates the same `active_detections` VIEW, and communicates results via `postMessage`.
+- **The day** is compared with the same hour of the last 30 recorded days: below their lowest fifth is « fewer », above their highest fifth « more ». Never with whole days.
+- **News** of the last 7 days: first time ever, back after 14 recorded days or more (days without recording do not count), rare, out of season, more than on any of the last 30 days. Sorted by how unusual, less for each day gone, less for one weak detection.
+- **Sound of the day** (`server/lib/day-sound.js`): every 5 minutes the clips the detectors are sure of (90 % or confirmed) are measured by a low-priority process, 40 at a time (`clip-clarity.js`: how far they rise above their own noise). The clearest wins; a species chosen on one of the 6 days before gives way. State in `day-sound.json`, beside the backup key.
+- The thirty past days are kept in the result cache until a listen changes them.
 
 ### Startup Sequence
 
@@ -1118,7 +1090,7 @@ The primary database can contain 1M+ detection rows. Naive `COUNT/GROUP BY` quer
 ┌──────────────────────────────────────────────────────────┐
 │                  Performance Layers                       │
 │                                                          │
-│  1. Worker Thread        → whats-new off main thread     │
+│  1. Child processes      → clips measured apart, niced   │
 │  2. Pre-aggregated tables → daily/monthly/species/hourly │
 │  3. Result cache          → cleared on mutations         │
 │  4. Proactive refresh     → 5-min timer for aggregates   │
@@ -1131,7 +1103,7 @@ The primary database can contain 1M+ detection rows. Naive `COUNT/GROUP BY` quer
 
 ### SQLite PRAGMA Tuning (`server/lib/db-pragmas.js`)
 
-A single helper applies a consistent PRAGMA set to every connection (`db` read, `dbWrite`, `birdash.db`, `taxonomy.db`, the worker thread). Adapts to host RAM via `isHighMemHost()`:
+A single helper applies a consistent PRAGMA set to every connection (`db` read, `dbWrite`, `birdash.db`, `taxonomy.db`). Adapts to host RAM via `isHighMemHost()`:
 
 | PRAGMA | Pi 3 (<3 GB) | Pi 4/5 (≥3 GB) | Why |
 |---|---|---|---|
@@ -1144,10 +1116,6 @@ A single helper applies a consistent PRAGMA set to every connection (`db` read, 
 
 Bench harness: `scripts/bench-sqlite.mjs --baseline` vs default. Typical wins on Pi 5: timeline-today -3 %, top-species-30d -21 %, hourly-activity-today -15 %. Some weather JOINs regress slightly without `idx_date_hour_conf` — the index above is what restores them.
 
-### Worker Thread for Whats-New
-
-The Overview page's "What's New" section runs 10 heavy queries. These are offloaded to `whats-new-worker.js` in a `worker_threads` Worker so the main event loop stays responsive. The worker opens its own DB connections, computes all cards, and sends the result back via `postMessage`.
-
 ### Proactive Cache (5-min Refresh Timer)
 
 `aggregates.js` runs `refreshToday()` every 5 minutes. This incrementally updates today's `daily_stats`, current month's `monthly_stats`, affected `species_stats`, and today's `hourly_stats`. Cost: ~200ms (vs ~14s for full rebuild).
@@ -1157,8 +1125,8 @@ The Overview page's "What's New" section runs 10 heavy queries. These are offloa
 `result-cache.js` is the **single centralized cache** for all expensive endpoints. Previously there were 3 separate caches (`_cache`, `_queryCache`, `resultCache`) — now consolidated into one.
 
 ```javascript
-resultCache.set('whats-new', data, 5 * 60 * 1000);  // 5 min TTL
-resultCache.get('whats-new');                         // null if expired
+resultCache.set('home', data, 5 * 60 * 1000);  // 5 min TTL
+resultCache.get('home');                              // null if expired
 resultCache.clearAll();  // after any mutation (delete, validate, etc.)
 ```
 

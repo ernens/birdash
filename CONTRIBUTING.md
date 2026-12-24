@@ -79,7 +79,7 @@ birdash/
 │       ├── settings.js        # Settings, apprise, alerts, logs SSE
 │       ├── system.js          # Services, health, hardware, models
 │       ├── timeline.js        # Timeline with SunCalc astronomy
-│       └── whats-new.js       # Daily overview cards
+│       └── home.js            # Home page
 ├── tests/
 │   └── server.test.js         # Backend tests
 ├── public/                    # Static files served by Caddy

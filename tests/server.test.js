@@ -804,19 +804,19 @@ describe('POST /api/services/restart — Security', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════
-// EXPANDED TESTS — Whats-new
+// EXPANDED TESTS — Home
 // ══════════════════════════════════════════════════════════════════════════
 
-describe('GET /api/whats-new', () => {
-  it('returns alerts and insights arrays', async () => {
-    const res = await request('/api/whats-new');
-    assert.equal(res.status, 200);
-    assert.ok(Array.isArray(res.json.alerts), 'should have alerts array');
-    // insights is optional
-    for (const card of [...res.json.alerts, ...(res.json.insights || [])]) {
-      assert.ok(card.type, 'card missing type');
-      assert.ok(card.level, 'card missing level');
-    }
+describe('GET /api/home', () => {
+  it('returns the day, the news and the sky; the news alone for the bell', async () => {
+    const { status, json: h } = await request('/api/home');
+    assert.equal(status, 200);
+    for (const k of ['news', 'birds', 'awaited']) assert.ok(Array.isArray(h[k]), k);
+    assert.equal(h.day.hours.length, 24);
+    assert.ok(h.moon.phase);
+    const n = await request('/api/home/news');
+    assert.deepEqual(Object.keys(n.json).sort(), ['date', 'news']);
+    assert.equal((await request('/api/whats-new')).status, 404);
   });
 });
 

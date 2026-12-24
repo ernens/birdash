@@ -2,6 +2,30 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.115.0] — 2026-12-24
+
+### Changed — home page, rebuilt
+
+- One sentence for the day, compared with the same hour of the usual days, with the weather, the sun and the moon beside it.
+- Headline: the news that matters most, with a large photo, its sound and spectrogram, to confirm or reject on the spot, then on to the next one.
+- « Just now »: the latest bird and the four before it, updated by itself.
+- « What's new this week »: first times, returns after 14 recorded days or more, rare or out of season species, records. Each can be listened to and confirmed.
+- « Sound of the day »: one of the clearest recordings, measured above its own noise, with a different species each day. It used to be the highest confidence, always one of the same few species.
+- The day hour by hour, the birds of the day in photos, and the regulars still awaited with the time they usually start.
+- The bell shows the same news.
+
+### Fixed — home page
+
+- Every morning announced fewer birds: the day under way was compared with whole days.
+- « Weather of the day » was that of the day before.
+- The main news was computed but never shown.
+- « 98 days in a row » counted the days since the station came back, and « seasonal peak » compared eight days with one calendar week.
+
+### Changed — server
+
+- New `GET /api/home` and `GET /api/home/news`. `GET /api/whats-new` and its worker, ten heavy queries every five minutes, are gone.
+- What a request asks for is cleaned before it is written to the journal.
+
 ## [1.114.0] — 2026-12-24
 
 ### Added — tasks in progress

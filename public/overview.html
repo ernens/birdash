@@ -12,1276 +12,341 @@
   <meta property="og:image" content="/birds/img/robin-logo.svg">
   <link rel="stylesheet" href="css/bird-styles.css">
   <link rel="stylesheet" href="css/bird-pages.css">
-  <style>
-    /* KPI card rendered as <button> for keyboard a11y — same reset as
-       today.html so the existing .kpi-card sizing wins. */
-    .kpi-card--btn {
-      font: inherit; color: inherit; cursor: pointer;
-      width: 100%;
-    }
-    .kpi-card--btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .featured-tabs {
-      display: flex; gap: 0; margin: -.6rem -1rem .8rem;
-      border-bottom: 1px solid var(--border);
-    }
-    .featured-tab {
-      flex: 1; background: transparent; border: none;
-      padding: .6rem .9rem; font-size: .82rem; font-weight: 600;
-      color: var(--text-muted); cursor: pointer;
-      border-bottom: 2px solid transparent;
-      letter-spacing: .04em; text-transform: uppercase;
-      transition: color .15s, border-color .15s;
-    }
-    .featured-tab:hover { color: var(--text); }
-    .featured-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-
-    /* ── Synthèse + secondary KPIs (Phase 1 cockpit refactor) ─────── */
-    .overview-synthesis {
-      display: flex; align-items: center; gap: .55rem;
-      padding: .65rem .9rem; margin: .35rem 0 .35rem;
-      background: var(--bg-card); border: 1px solid var(--border);
-      border-left: 3px solid var(--accent); border-radius: 8px;
-      font-size: .92rem; font-family: var(--font-display);
-      color: var(--text-main); line-height: 1.4;
-    }
-    .overview-kpi-secondary {
-      display: flex; gap: .5rem; align-items: center;
-      font-size: .76rem; color: var(--text-muted);
-      margin: 0 0 .9rem .25rem;
-    }
-    .overview-kpi-secondary strong { color: var(--text-main); font-weight: 600; }
-    .overview-kpi-sep { opacity: .55; }
-
-    /* ── Hero strip — compact replacement for the 4:3 photo block ─── */
-    .overview-hero-strip { padding: 1rem; }
-    .hero-strip-row {
-      display: flex; gap: .85rem; align-items: stretch;
-    }
-    .hero-strip-thumb {
-      flex: 0 0 110px; width: 110px; height: 110px;
-      border-radius: 8px; overflow: hidden;
-      background: var(--bg-deep); cursor: pointer;
-      transition: transform .12s;
-    }
-    .hero-strip-thumb:hover { transform: scale(1.02); }
-    .hero-strip-thumb img {
-      width: 100%; height: 100%;
-      object-fit: cover; object-position: center top;
-      display: block;
-    }
-    .hero-strip-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .hero-strip-line {
-      display: flex; align-items: baseline; gap: .5rem;
-      flex-wrap: wrap;
-    }
-    .hero-strip-name {
-      font-size: 1rem; font-family: var(--font-display); font-weight: 600;
-      color: var(--text-main); cursor: pointer;
-    }
-    .hero-strip-name:hover { color: var(--accent); }
-    .hero-strip-sci {
-      font-size: .75rem; color: var(--text-muted); font-style: italic;
-      margin-top: .15rem;
-    }
-    .hero-strip-spectro { height: 48px !important; }
-
-    @media (max-width: 540px) {
-      .hero-strip-row { flex-direction: column; }
-      .hero-strip-thumb { width: 100%; height: 160px; flex: none; }
-    }
-
-    /* ── What's New v5 — vertical stack inside the left column ────
-       The previous v4 (primary left + secondaries right, full-width
-       above the 2-col grid) created a layout/grid mismatch — the right
-       half of the row stayed empty when there were < 4 secondaries.
-       v5 moves the whole block INTO the left column, where its width
-       matches Hero strip and Activity. Internal layout: primary takes
-       the column's full width, the 3 secondaries sit underneath as a
-       3-column grid (single column on narrow viewports). */
-    /* Slightly more breathing room between the section title and the
-       primary card — user noted the block felt vertically tight. */
-    .wn-card-wrap .card-title { margin-bottom: .8rem; }
-
-    /* Card subtitle — small framing line under a card-title. Currently
-       used by Top espèces to explicitly say "vs 7j précédents" so the
-       ×N badges aren't read as magic numbers. */
-    .card-subtitle {
-      font-size: .8rem; color: var(--text-muted);
-      margin: 0 0 .6rem; line-height: 1.3;
-    }
-    .wn-primary {
-      display: flex; gap: 1.25rem; align-items: flex-start;
-      padding: 1.5rem 1.5rem;
-      background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--bg-card)) 0%, color-mix(in srgb, var(--accent) 4%, var(--bg-card)) 100%);
-      border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
-      border-left: 6px solid var(--accent); border-radius: 12px;
-      /* Subtle lift — sits visibly above the secondary row instead of
-         flush with it. The shadow uses the accent at low opacity so it
-         keeps the editorial colour palette. */
-      box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 12%, transparent);
-    }
-    .wn-primary--clickable { cursor: pointer; transition: transform .12s, box-shadow .12s; }
-    .wn-primary--clickable:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 22%, transparent);
-    }
-    .wn-primary--calm {
-      background: var(--bg-card);
-      border-left-color: var(--text-muted);
-    }
-    .wn-primary-icon,
-    .wn-primary-thumb {
-      flex: 0 0 auto;
-      width: 72px; height: 72px; border-radius: 10px;
-      overflow: hidden;
-    }
-    .wn-primary-icon {
-      display: flex; align-items: center; justify-content: center;
-      background: color-mix(in srgb, var(--accent) 14%, var(--bg-card2));
-      color: var(--accent);
-    }
-    .wn-primary--calm .wn-primary-icon {
-      background: var(--bg-card2);
-      color: var(--text-muted);
-    }
-    .wn-primary-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .wn-primary-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .2rem; }
-    /* 1. Badge — provenance (Alert / Phenology / Today) */
-    .wn-primary-badge {
-      align-self: flex-start;
-      font-size: .62rem; letter-spacing: .12em; text-transform: uppercase;
-      font-weight: 700;
-      padding: .15rem .55rem; border-radius: 4px;
-      margin-bottom: .15rem;
-    }
-    .wn-primary-badge--alert {
-      background: color-mix(in srgb, var(--danger, #d13a3a) 18%, transparent);
-      color: var(--danger, #d13a3a);
-    }
-    .wn-primary-badge--phenology {
-      background: color-mix(in srgb, var(--accent) 16%, transparent);
-      color: var(--accent);
-    }
-    .wn-primary-badge--calm {
-      background: var(--bg-card2);
-      color: var(--text-muted);
-    }
-    /* 2. Editorial title — the strong line */
-    .wn-primary-title {
-      font-size: 1.32rem; font-family: var(--font-display);
-      color: var(--text-main); font-weight: 600; line-height: 1.2;
-    }
-    /* 3. Sentence — species + metric, slightly lighter */
-    .wn-primary-sentence {
-      font-size: .96rem; color: var(--text-main); line-height: 1.45;
-      margin-top: .25rem;
-    }
-    .wn-primary-sentence strong { color: var(--accent); font-weight: 600; }
-    /* 4. Context — small gray, supporting info */
-    .wn-primary-context {
-      font-size: .75rem; color: var(--text-muted); line-height: 1.4;
-      margin-top: .35rem;
-    }
-    /* 5. CTA — discreet accent link */
-    .wn-primary-cta {
-      align-self: flex-start;
-      margin-top: .55rem;
-      font-size: .78rem; color: var(--accent); font-weight: 600;
-    }
-
-    /* Secondaries — explicitly NOT cards. Per product feedback the
-       previous bordered cards still read as "3 sister cards" with
-       similar weight to the primary. v6 strips the chrome: no border,
-       no background, just a subtle top divider. They read as "other
-       facts" supporting the primary, not as alternative headlines.
-       Pulled tight under the primary by reducing top margin. */
-    .wn-secondaries {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0; margin-top: 1rem;
-      border-top: 1px solid var(--border);
-    }
-    @media (max-width: 700px) {
-      .wn-secondaries { grid-template-columns: 1fr; }
-    }
-    .wn-secondary {
-      padding: .8rem .9rem;
-      background: transparent;
-      border: none; border-radius: 0;
-      transition: background .12s;
-      position: relative;
-    }
-    /* The first secondary is "elected" — second-tier signal of the day,
-       just below the primary in importance. Very subtle accent tint so
-       the eye reads "this one matters most among the supporting facts"
-       without making it look like a competing card. */
-    .wn-secondary:first-child {
-      background: color-mix(in srgb, var(--accent) 4%, transparent);
-    }
-    .wn-secondary:first-child .wn-sec-eyebrow {
-      color: var(--accent);
-    }
-    /* Vertical divider between secondaries on desktop */
-    .wn-secondary + .wn-secondary {
-      border-left: 1px solid var(--border);
-    }
-    @media (max-width: 700px) {
-      .wn-secondary + .wn-secondary { border-left: none; border-top: 1px solid var(--border); }
-    }
-    .wn-secondary--clickable { cursor: pointer; }
-    .wn-secondary--clickable:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-    .wn-sec-eyebrow {
-      display: flex; align-items: center; gap: .3rem;
-      font-size: .8rem;
-      font-weight: 600; color: var(--text-muted);
-      margin-bottom: .3rem;
-    }
-    .wn-sec-sentence {
-      font-size: .86rem; line-height: 1.35;
-      color: var(--text-main);
-    }
-    .wn-sec-sentence strong {
-      color: var(--accent); font-weight: 700;
-    }
-
-    /* ── Context cards regrouped by family (Phase 4 hierarchy polish) ─ */
-    .ctx-family { margin-bottom: .9rem; }
-    .ctx-family:last-child { margin-bottom: 0; }
-  </style>
   <script src="js/vue.global.prod.min.js"></script>
-  <script src="js/chart.umd.min.js"></script>
   <script src="js/birdash-local.js" onerror=""></script>
   <script src="js/bird-config.js"></script>
   <script src="js/bird-shared.js"></script>
-  <script src="js/bird-queries.js"></script>
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    /* Photos first, then few words: what is new, what sings now, what to listen to. */
+    .hm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .hm .card { margin: 0; padding: 1.1rem 1.2rem; } .hm .card-title { margin: 0 0 .8rem; }
+    .hm small, .hm-soft { color: var(--text-muted); font-size: .84rem; }
+    .hm img { display: block; }
+    .hm-top { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: end; justify-content: space-between; }
+    .hm-top h2 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; font-weight: 700; color: var(--text-main); }
+    .hm-top p { margin: .3rem 0 0; color: var(--text-muted); } .hm-top p b { color: var(--text-main); font-weight: 600; }
+    .hm-sky { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .hm-sky > * { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .75rem; border: 1px solid var(--border); border-radius: 99px; background: var(--bg-card); color: var(--text-main); font-size: .85rem; text-decoration: none; white-space: nowrap; }
+    .hm-sky a:hover { border-color: var(--accent); }
+    .hm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+    .hm-link { padding: 0; border: 0; background: none; font: inherit; font-size: .88rem; color: var(--accent); text-decoration: none; white-space: nowrap; cursor: pointer; } .hm-link:hover { text-decoration: underline; }
+    .hm-a { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; }
+    .hm .hm-hero { padding: 0; overflow: hidden; display: grid; grid-template-columns: 44% minmax(0, 1fr); min-height: 380px; }
+    .hm-pic { position: relative; min-height: 0; } .hm-pic > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hm-body { display: flex; flex-direction: column; gap: .7rem; padding: 1.3rem 1.4rem; min-width: 0; }
+    .hm-body h3 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; line-height: 1.15; } .hm-body h3 a, .hm-name { color: var(--text-main); text-decoration: none; } .hm-body h3 a:hover, .hm-name:hover { color: var(--accent); }
+    .hm-body p { margin: 0; line-height: 1.5; }
+    .hm-tag { align-self: start; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .65rem; border: 0; border-radius: 99px; font: inherit; font-size: .8rem; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+    .hm-tag--ask { color: color-mix(in srgb, var(--warning) 65%, var(--text-main)); background: color-mix(in srgb, var(--warning) 15%, transparent); } button.hm-tag { cursor: pointer; } button.hm-tag:hover { outline: 1px solid currentColor; }
+    .hm-snd { display: flex; gap: .7rem; align-items: center; }
+    .hm-play { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--bg-deep); cursor: pointer; } .hm-play:hover { filter: brightness(1.1); } .hm-play svg { fill: currentColor; }
+    .hm-spec { position: relative; flex: 1; min-width: 0; height: 78px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #000; cursor: zoom-in; } .hm-spec canvas { width: 100%; height: 100%; display: block; } .hm-spec i { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+    .hm-act { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: auto; }
+    .hm-btn { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: .35rem .85rem; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-size: .88rem; cursor: pointer; } .hm-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } .hm-btn:disabled { opacity: .5; } .hm-btn--yes { border-color: var(--accent); color: var(--accent); }
+    .hm-live { display: flex; flex-direction: column; } .hm-dot { display: inline-block; width: 9px; height: 9px; margin: 0 .6rem 0 .25rem; border-radius: 50%; background: var(--accent); animation: hm-beat 2.4s ease-out infinite; }
+    @keyframes hm-beat { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 70%, to { box-shadow: 0 0 0 9px transparent; } }
+    .hm-now { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: .8rem; align-items: center; padding-bottom: .9rem; } .hm-now .hm-im { width: 92px; height: 92px; border-radius: 12px; overflow: hidden; } .hm-now .hm-name { display: block; font-size: 1.08rem; font-weight: 600; }
+    .hm-last { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: .7rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); font-size: .92rem; } .hm-last .hm-im { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; } .hm-last .hm-play { width: 28px; height: 28px; background: none; color: var(--accent); }
+    .hm-in-enter-active { transition: opacity .5s, transform .5s; } .hm-in-enter-from { opacity: 0; transform: translateY(-8px); }
+    .hm-news { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+    .hm-new { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-deep); }
+    .hm-new .hm-im { position: relative; height: 135px; } .hm-new .hm-ph { height: 100%; } .hm-new .hm-play { position: absolute; right: .6rem; bottom: -18px; width: 36px; height: 36px; z-index: 1; }
+    .hm-new .hm-t { display: flex; flex-direction: column; gap: .2rem; flex: 1; padding: .75rem .8rem .8rem; } .hm-new .hm-name { font-weight: 600; padding-right: 2.4rem; } .hm-new .hm-tag { margin-top: auto; }  .hm-new .hm-fact { font-size: .88rem; }
+    .hm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } .hm-pair--one { grid-template-columns: minmax(0, 1fr); }
+    .hm-sd { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .9rem; align-items: center; margin-bottom: .8rem; } .hm-sd .hm-im { width: 110px; height: 110px; border-radius: 12px; overflow: hidden; } .hm-sd .hm-name { font-size: 1.12rem; font-weight: 600; } .hm-sd p { margin: .25rem 0 0; font-size: .92rem; }
+    .hm-hours { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 150px; } .hm-hours div { position: relative; } .hm-hours i, .hm-hours u { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; } .hm-hours u { background: color-mix(in srgb, var(--text-muted) 22%, transparent); } .hm-hours i { background: var(--accent); min-height: 3px; } .hm-hours .cur { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 3px; }
+    .hm-axis { display: flex; justify-content: space-between; margin: .4rem 0 .3rem; font-variant-numeric: tabular-nums; }
+    .hm-birds { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .8rem .7rem; }
+    .hm-bird { position: relative; min-width: 0; overflow-wrap: anywhere; hyphens: auto; text-align: center; font-size: .82rem; line-height: 1.25; color: var(--text-main); text-decoration: none; } .hm-bird:hover { color: var(--accent); } .hm-bird .hm-im { aspect-ratio: 1; margin-bottom: .35rem; border-radius: 12px; overflow: hidden; } .hm-bird em { position: absolute; top: .35rem; right: .35rem; padding: .1rem .42rem; border-radius: 99px; background: rgba(0,0,0,.72); color: #fff; font-style: normal; font-weight: 700; font-size: .8rem; }
+    .hm-more { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed var(--border); border-radius: 12px; font-size: 1.05rem; font-weight: 600; }
+    .hm-wait { display: flex; flex-wrap: wrap; gap: .6rem 1.3rem; align-items: center; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); font-size: .9rem; } .hm-wait .sub-title { margin: 0; } .hm-wait a { display: flex; align-items: center; gap: .5rem; color: var(--text-main); text-decoration: none; } .hm-wait a:hover { color: var(--accent); } .hm-wait .hm-im { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; filter: grayscale(1); opacity: .7; }
+    .hm-im > *, .hm-im img { width: 100%; height: 100%; object-fit: cover; } .hm .hm-im img { object-position: 50% 22%; }
+    .hm-none { padding: 2.2rem 1rem; text-align: center; }
+    @media (max-width: 1000px) { .hm-news { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-a { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 700px) {
+      .hm-pair, .hm .hm-hero { grid-template-columns: minmax(0, 1fr); } .hm-pic { height: 220px; } .hm-top h2 { font-size: 1.35rem; } .hm-body { padding: 1.1rem 1.2rem; }
+      .hm-sky { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+      .hm-news { display: flex; overflow-x: auto; margin-right: -1.2rem; padding-right: 1.2rem; scroll-snap-type: x proximity; } .hm-new { flex: 0 0 70%; scroll-snap-align: start; }
+      .hm-birds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      :lang(de) .hm-birds, :lang(nl) .hm-birds { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* long names in one word */
+    }
+    @media (prefers-reduced-motion: reduce) { .hm-dot { animation: none; } .hm-in-enter-active { transition: none; } }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="overview" :title="t('nav_overview')">
+    <div v-if="failed && !d" class="card" data-testid="overview-failed">{{t('home_failed')}} <button type="button" class="hm-link" @click="load">{{t('home_retry')}}</button></div>
+    <div v-else-if="!d" style="padding:3rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
 
-    <!-- Progressive loading indicator -->
-    <div v-if="loadProgress.done < loadProgress.total" class="load-progress-bar">
-      <div class="load-progress-fill" :style="{width: Math.round(loadProgress.done / loadProgress.total * 100) + '%'}"></div>
+    <div v-else class="hm">
+      <!-- The day in one sentence, against the same hour of the usual days -->
+      <div class="hm-top">
+        <div>
+          <h2 data-testid="overview-title">{{title}}</h2>
+          <p data-testid="overview-reading" :data-level="d.day.usual ? d.day.usual.speciesLevel : ''">
+            <template v-if="d.day.species"><b>{{nSpecies(d.day.species)}}</b>{{level('species')}} <b>{{nMoments(d.day.moments)}}</b>{{level('moments')}}</template>
+            <template v-else>{{t('home_none_yet') + (d.day.usual && d.day.usual.species ? ' ' + t('home_none_usual', {u: nSpecies(d.day.usual.species)}) : '')}}</template>
+          </p>
+        </div>
+        <div class="hm-sky" data-testid="overview-sky">
+          <a v-if="weather" href="weather.html"><bird-icon name="thermometer" :size="14"></bird-icon>{{weather.temp}}<template v-if="weather.rain">, {{weather.rain}}</template></a>
+          <a v-if="weather" href="weather.html"><bird-icon name="wind" :size="14"></bird-icon>{{weather.wind}}</a>
+          <span v-if="d.sunrise && d.sunset"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(d.sunrise)}} – {{fmtTime(d.sunset)}}</span>
+          <span><bird-icon name="moon" :size="14"></bird-icon>{{t('wn_moon_' + d.moon.phase)}}</span>
+        </div>
+      </div>
+
+      <div class="hm-a">
+        <!-- The news that matters most, to listen to and to judge -->
+        <section v-if="top" class="card hm-hero" ref="heroEl" data-testid="overview-hero" :data-sci="top.sci" :data-kind="top.kind">
+          <div class="hm-pic"><bird-img :src="photoUrl(top.sci)" :alt="nameOf(top)" blur-fill></bird-img></div>
+          <div class="hm-body">
+            <span class="hm-tag">{{t(top.kind === 'sound' ? 'home_sound' : 'home_top')}}{{t('home_comma')}}{{whenOf(top, true)}}</span>
+            <h3><a :href="speciesUrl(top)">{{nameOf(top)}}</a></h3>
+            <p :title="top.kind === 'back' ? t('home_days_tip') : null">{{factOf(top, true)}}</p>
+            <p class="hm-soft">{{hoursOf(top)}}</p>
+            <div v-if="top.clip" class="hm-snd">
+              <button type="button" class="hm-play" @click="toggle(top.clip)" :aria-label="t(playing === top.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(top)})" data-testid="overview-hero-play"><bird-icon :name="playing === top.clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
+              <button type="button" class="hm-spec" @click="detail(top)" :aria-label="t('spectro_expand')" :title="t('spectro_expand')"><canvas ref="heroCanvas"></canvas><i v-if="playing === top.clip.file" :style="{left: progress * 100 + '%'}"></i></button>
+            </div>
+            <small v-if="top.clip">{{detector(top.clip.model)}}, {{fmtP(top.clip.conf)}}<template v-if="top.kind !== 'sound' && !status">. {{t(top.confirmed ? 'home_confirmed' : 'home_to_confirm')}}</template></small>
+            <div class="hm-act">
+              <template v-if="top.kind !== 'sound'">
+                <template v-if="status">
+                  <span class="hm-tag" :class="{'hm-tag--ask': status === 'rejected'}" role="status">{{t(status === 'rejected' ? 'home_rejected' : 'home_confirmed')}}</span>
+                  <button type="button" class="hm-btn" :disabled="busy" @click="judge('unreviewed')" data-testid="overview-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+                </template>
+                <template v-else-if="!top.confirmed && top.clip">
+                  <button type="button" class="hm-btn hm-btn--yes" :disabled="busy" @click="judge('confirmed')" data-testid="overview-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+                  <button type="button" class="hm-btn" :disabled="busy" @click="judge('rejected')" data-testid="overview-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
+                </template>
+                <button v-if="d.news.length > 1" type="button" class="hm-btn" @click="next" data-testid="overview-next">{{t('home_next')}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
+              </template>
+            </div>
+            <small v-if="saveError" role="alert" style="color:var(--danger);">{{saveError}}</small>
+          </div>
+        </section>
+        <section v-else class="card hm-none">{{t('home_quiet')}}</section>
+
+        <!-- What sings now, by itself -->
+        <section class="card hm-live" data-testid="overview-live">
+          <div class="card-title"><span class="hm-dot"></span>{{t('home_now')}}</div>
+          <div v-if="!live.length" class="hm-soft">{{t('home_none_yet')}}</div>
+          <transition name="hm-in" mode="out-in">
+            <div v-if="live[0]" class="hm-now" :key="live[0].key" data-testid="overview-last" :data-sci="live[0].sci">
+              <div class="hm-im"><bird-img :src="photoUrl(live[0].sci, 320)" :alt="nameOf(live[0])"></bird-img></div>
+              <div><a class="hm-name" :href="speciesUrl(live[0])">{{nameOf(live[0])}}</a><small>{{ago(live[0])}}, {{fmtP(live[0].conf)}}</small></div>
+              <button v-if="live[0].clip" type="button" class="hm-play" @click="toggle(live[0].clip)" :aria-label="t(playing === live[0].clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(live[0])})" data-testid="overview-live-play"><bird-icon :name="playing === live[0].clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
+            </div>
+          </transition>
+          <div v-for="m in live.slice(1)" :key="m.key" class="hm-last">
+            <div class="hm-im"><bird-img :src="photoUrl(m.sci, 160)" :alt="nameOf(m)"></bird-img></div>
+            <a class="hm-name" :href="speciesUrl(m)">{{nameOf(m)}}</a><small>{{m.date === d.date ? fmtTime(m.time) : ago(m)}}</small>
+            <button v-if="m.clip" type="button" class="hm-play" @click="toggle(m.clip)" :aria-label="t(playing === m.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(m)})"><bird-icon :name="playing === m.clip.file ? 'pause' : 'play'" :size="14"></bird-icon></button><span v-else></span>
+          </div>
+          <a class="hm-link" href="dashboard.html" style="margin-top:auto;padding-top:.8rem;">{{t('home_live')}} →</a>
+        </section>
+      </div>
+
+      <section v-if="others.length" class="card" data-testid="overview-news">
+        <div class="hm-row"><div class="card-title">{{t('home_news')}}</div><button v-if="others.length > 4" type="button" class="hm-link" @click="all = !all" :aria-expanded="all" data-testid="overview-news-all">{{all ? t('home_less') : t('home_all', {n: others.length})}}</button></div>
+        <div class="hm-news">
+          <article v-for="x in all ? others : others.slice(0, 4)" :key="x.sci" class="hm-new" :data-sci="x.sci" :data-kind="x.kind" data-testid="overview-news-card">
+            <div class="hm-im"><div class="hm-ph"><bird-img :src="photoUrl(x.sci, 320)" :alt="nameOf(x)"></bird-img></div>
+              <button v-if="x.clip" type="button" class="hm-play" @click="toggle(x.clip)" :aria-label="t(playing === x.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(x)})"><bird-icon :name="playing === x.clip.file ? 'pause' : 'play'" :size="15"></bird-icon></button></div>
+            <div class="hm-t"><a class="hm-name" :href="speciesUrl(x)">{{nameOf(x)}}</a><span class="hm-fact" :title="x.kind === 'back' ? t('home_days_tip') : null">{{factOf(x)}}</span><small style="margin-bottom:.4rem;">{{whenOf(x)}}, {{fmtTime(x.latest === x.since ? x.time : x.times[0])}}</small>
+              <span v-if="x.confirmed" class="hm-tag"><bird-icon name="check" :size="12"></bird-icon>{{t('home_confirmed')}}</span>
+              <button v-else-if="x.clip" type="button" class="hm-tag hm-tag--ask" @click="bring(x)">{{t('home_ask')}}</button></div>
+          </article>
+        </div>
+      </section>
+
+      <div class="hm-pair" :class="{'hm-pair--one': !d.sound || (top && top.kind === 'sound')}">
+        <section v-if="d.sound && !(top && top.kind === 'sound')" class="card" data-testid="overview-sound" :data-sci="d.sound.sci">
+          <div class="card-title">{{t(d.sound.date === d.date ? 'home_sound' : 'home_sound_yest')}}</div>
+          <div class="hm-sd"><div class="hm-im"><bird-img :src="photoUrl(d.sound.sci, 320)" :alt="nameOf(d.sound)"></bird-img></div><div><a class="hm-name" :href="speciesUrl(d.sound)">{{nameOf(d.sound)}}</a> <small>{{fmtTime(d.sound.time)}}</small><p>{{t('home_sound_why')}}</p></div></div>
+          <div class="hm-snd">
+            <button type="button" class="hm-play" @click="toggle(d.sound)" :aria-label="t(playing === d.sound.file ? 'home_stop' : 'home_listen', {sp: nameOf(d.sound)})" data-testid="overview-sound-play"><bird-icon :name="playing === d.sound.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
+            <button type="button" class="hm-spec" @click="detail({...d.sound, clip: d.sound})" :aria-label="t('spectro_expand')" :title="t('spectro_expand')"><canvas ref="soundCanvas"></canvas><i v-if="playing === d.sound.file" :style="{left: progress * 100 + '%'}"></i></button>
+          </div>
+        </section>
+        <section class="card" data-testid="overview-hours">
+          <div class="hm-row"><div class="card-title">{{t('home_hours')}}</div><a class="hm-link" href="timeline.html">{{t('home_detail')}} →</a></div>
+          <div class="hm-hours" role="img" :aria-label="hoursLabel"><div v-for="h in hours" :key="h.h" :class="{cur: h.cur}" :title="h.tip"><u v-if="h.usual" :style="{height: h.usual + '%'}"></u><i v-if="h.now" :style="{height: h.now + '%'}"></i></div></div>
+          <div class="hm-axis"><small v-for="h in [0, 6, 12, 18, 24]" :key="h">{{h}} h</small></div>
+          <small>{{t(d.day.usual ? 'home_hours_key' : 'home_hours_key0', {n: d.day.usual ? d.day.usual.days : 0})}}</small>
+        </section>
+      </div>
+
+      <section v-if="d.birds.length || d.awaited.length" class="card" data-testid="overview-birds">
+        <div class="hm-row"><div class="card-title">{{t('home_birds')}}</div><a class="hm-link" href="today.html">{{t('nav_today')}} →</a></div>
+        <div class="hm-birds">
+          <a v-for="b in shown" :key="b.sci" class="hm-bird" :href="'today.html?sci=' + encodeURIComponent(b.sci)" :data-sci="b.sci" data-testid="overview-bird"><div class="hm-im"><bird-img :src="photoUrl(b.sci, 160)" :alt="''"></bird-img></div><em :title="nMoments(b.n)">{{fmtN(b.n)}}</em>{{nameOf(b)}}</a>
+          <a v-if="d.birds.length > shown.length" class="hm-bird" href="today.html"><span class="hm-more">+{{d.birds.length - shown.length}}</span></a>
+        </div>
+        <div v-if="d.awaited.length" class="hm-wait" data-testid="overview-awaited"><div class="sub-title">{{t(d.sunset && d.now > d.sunset ? 'home_missed' : 'home_awaited')}}</div>
+          <a v-for="a in d.awaited" :key="a.sci" :href="speciesUrl(a)" :title="t('home_awaited_tip', {n: a.days, of: a.of})"><span class="hm-im"><bird-img :src="photoUrl(a.sci, 160)" :alt="''"></bird-img></span>{{nameOf(a)}} <small>{{t('home_around', {t: fmtTime(a.usual)})}}</small></a></div>
+      </section>
     </div>
-
-    <!-- KPI strip — primary tier: "what should I understand right now". -->
-    <!-- "first_detection" and "total detections" demoted below, in the secondary line. -->
-    <div class="kpi-strip">
-      <a href="today.html" class="kpi-card kpi-card--link">
-        <div class="kpi-value amber">{{kpis.sp || '—'}}</div>
-        <div class="kpi-label">{{t('species')}}</div>
-      </a>
-      <!-- Rare today: leads to today.html filtered on rare species (same
-           /api/rare-today definition). Information-only card when 0. -->
-      <a v-if="rareSpeciesToday.length" href="today.html?filter=rare"
-         class="kpi-card kpi-card--link kpi-tone--danger" :title="t('rare_tooltip')">
-        <div class="kpi-value" style="color:var(--danger);">{{rareSpeciesToday.length}}</div>
-        <div class="kpi-label">{{t('rare_today')}}</div>
-      </a>
-      <div v-else class="kpi-card" :title="t('rare_tooltip')">
-        <div class="kpi-value" style="color:var(--danger);">0</div>
-        <div class="kpi-label">{{t('rare_today')}}</div>
-      </div>
-      <a href="today.html" class="kpi-card kpi-card--link">
-        <div class="kpi-value" style="color:var(--accent);">{{kpis.lastHour || '—'}}</div>
-        <div class="kpi-label">{{t('last_hour')}}</div>
-      </a>
-      <div v-if="!isMultiModel" class="kpi-card">
-        <div class="kpi-value blue">{{kpis.conf || '—'}}</div>
-        <div class="kpi-label">{{t('avg_confidence')}}</div>
-      </div>
-      <!-- "Qualité du jour" KPI removed: the label was ambiguous (acoustic?
-           confidence? pipeline?) and redundant with the explicit Acoustic
-           Quality card already shown in the right-column context block.
-           Each top-strip card must be auto-explanatory; this one wasn't. -->
-      <div v-if="kpis.deltaPct !== null && kpis.deltaPct !== undefined" class="kpi-card"
-           :title="t('overview_delta_tooltip')">
-        <div class="kpi-value" :style="{color: kpis.deltaPct > 0 ? 'var(--accent)' : kpis.deltaPct < 0 ? 'var(--text-muted)' : 'var(--text-main)'}">
-          {{kpis.deltaPct > 0 ? '+' : ''}}{{kpis.deltaPct}}%
-        </div>
-        <div class="kpi-label">{{t('overview_kpi_delta')}}</div>
-      </div>
-    </div>
-
-    <!-- Synthèse — rule-based one-liner above What's New. Garde-fou: this
-         is a global day reading (volume/diversity tier); What's New primary
-         (Phase 2) will carry the editorial event of the day, not a copy. -->
-    <div class="overview-synthesis">
-      <bird-icon :name="synthesis.icon" :size="16"></bird-icon>
-      <span>{{synthesis.text}}</span>
-    </div>
-
-    <!-- Secondary KPIs — kept for users who want raw volume/timing context,
-         demoted here so they don't compete with the primary tier. -->
-    <div class="overview-kpi-secondary">
-      <span><strong>{{kpis.det || '—'}}</strong> {{t('detections').toLowerCase()}}<span class="conf-note">{{confNote}}</span></span>
-      <span class="overview-kpi-sep">·</span>
-      <span>{{t('overview_first_at')}} <strong>{{kpis.firstDet || '—'}}</strong></span>
-    </div>
-
-    <!-- ═══ Main grid — left col: What's New + Last detection + Activity
-                       right col: Day context + Top species ═══
-         What's New lives INSIDE the left column (same width as Hero strip
-         and Activity below) so the page reads as 2 well-tuned columns.
-         Pre-2025-04 it sat full-width above the grid; the right side
-         stayed empty and broke the layout's spatial logic. -->
-    <!-- ═══ Dernière détection + Contexte du jour ═══ -->
-    <div class="grid-2" style="margin-bottom:1rem;">
-
-      <!-- Colonne gauche : What's New + dernière détection + activité -->
-      <div style="display:flex;flex-direction:column;gap:1rem;">
-
-      <!-- ── What's New (editorial primary above + 3 secondaries below) ──
-           Wrapped in a .card so width/padding match Hero strip and Activity.
-           Internal layout: primary takes the full column width; the 3
-           secondary signals stack as a 3-column grid underneath (single
-           column on narrow viewports). 5-line primary structure per spec:
-             1. badge (Alert/Phenology/Today)  — provenance
-             2. title (editorial)
-             3. sentence (species + key metric)
-             4. context (last seen / vs avg / record)  — light gray
-             5. CTA (discreet accent link) -->
-      <div v-if="whatsNew.loaded" class="card wn-card-wrap">
-        <div class="card-title">{{t('wn_title')}}</div>
-        <div v-if="whatsNew.primary" class="wn-primary"
-             :class="{'wn-primary--calm': whatsNew.primary.type==='calm',
-                      'wn-primary--clickable': whatsNew.primary.link && whatsNew.primary.active}"
-             @click="whatsNew.primary.link && whatsNew.primary.active && navigateTo(whatsNew.primary.link)">
-          <div v-if="primaryThumbSci" class="wn-primary-thumb">
-            <bird-img :src="photoUrl(primaryThumbSci)" :alt="primaryThumbSci"></bird-img>
-          </div>
-          <div v-else class="wn-primary-icon">
-            <bird-icon :name="whatsNew.primary.type==='calm' ? 'check-circle' : wnIcon(whatsNew.primary.type)" :size="26"></bird-icon>
-          </div>
-          <div class="wn-primary-body">
-            <div class="wn-primary-badge" :class="'wn-primary-badge--'+(whatsNew.primary.level || 'calm')">
-              {{t('wn_primary_badge_'+(whatsNew.primary.level || 'calm'))}}
-            </div>
-            <div class="wn-primary-title">
-              {{t('wn_primary_title_'+whatsNew.primary.type)}}
-            </div>
-            <div class="wn-primary-sentence" v-if="whatsNew.primary.type==='calm'">
-              {{t('wn_primary_calm_sentence')}}
-            </div>
-            <div class="wn-primary-sentence" v-else-if="whatsNew.primary.type==='species_return' && whatsNew.primary.data"
-                 v-html="safeHtml(t('wn_primary_species_return', {
-                   sp: spName(whatsNew.primary.data.species[0].commonName, whatsNew.primary.data.species[0].sciName),
-                   days: whatsNew.primary.data.species[0].absentDays
-                 }))"></div>
-            <div class="wn-primary-sentence" v-else-if="whatsNew.primary.type==='out_of_season' && whatsNew.primary.data"
-                 v-html="safeHtml(t('wn_primary_out_of_season', {
-                   sp: spName(whatsNew.primary.data.species[0].commonName, whatsNew.primary.data.species[0].sciName),
-                   count: whatsNew.primary.data.count
-                 }))"></div>
-            <div class="wn-primary-sentence" v-else-if="whatsNew.primary.type==='activity_spike' && whatsNew.primary.data"
-                 v-html="safeHtml(t('wn_primary_activity_spike', {
-                   sp: spName(whatsNew.primary.data.species[0].commonName),
-                   ratio: whatsNew.primary.data.species[0].ratio
-                 }))"></div>
-            <div class="wn-primary-sentence" v-else-if="whatsNew.primary.type==='first_of_year' && whatsNew.primary.data"
-                 v-html="safeHtml(t('wn_primary_first_of_year', {
-                   sp: spName(whatsNew.primary.data.species[0].commonName, whatsNew.primary.data.species[0].sciName),
-                   count: whatsNew.primary.data.count
-                 }))"></div>
-            <div class="wn-primary-sentence" v-else-if="whatsNew.primary.type==='species_streak' && whatsNew.primary.data"
-                 v-html="safeHtml(t('wn_primary_species_streak', {
-                   sp: spName(whatsNew.primary.data.species[0].commonName),
-                   days: whatsNew.primary.data.species[0].streakDays
-                 }))"></div>
-            <div class="wn-primary-sentence" v-else-if="whatsNew.primary.type==='seasonal_peak' && whatsNew.primary.data"
-                 v-html="safeHtml(t('wn_primary_seasonal_peak', {
-                   sp: spName(whatsNew.primary.data.species[0].commonName),
-                   count: whatsNew.primary.data.species[0].countThisWeek
-                 }))"></div>
-            <div v-if="whatsNew.primary.type==='species_return' && whatsNew.primary.data" class="wn-primary-context">
-              {{t('wn_primary_ctx_species_return', { date: fmtDate(whatsNew.primary.data.species[0].lastSeenDate) })}}
-            </div>
-            <div v-else-if="whatsNew.primary.type==='activity_spike' && whatsNew.primary.data" class="wn-primary-context">
-              {{t('wn_primary_ctx_activity_spike', { avg: whatsNew.primary.data.species[0].avg7d, today: whatsNew.primary.data.species[0].countToday })}}
-            </div>
-            <div v-else-if="whatsNew.primary.type==='out_of_season' && whatsNew.primary.data" class="wn-primary-context">
-              {{t('wn_primary_ctx_out_of_season')}}
-            </div>
-            <div v-else-if="whatsNew.primary.type==='first_of_year' && whatsNew.primary.data" class="wn-primary-context">
-              {{t('wn_primary_ctx_first_of_year', { time: whatsNew.primary.data.species[0].firstTimeToday })}}
-            </div>
-            <div v-else-if="whatsNew.primary.type==='species_streak' && whatsNew.primary.data" class="wn-primary-context">
-              {{t('wn_primary_ctx_species_streak')}}
-            </div>
-            <div v-else-if="whatsNew.primary.type==='seasonal_peak' && whatsNew.primary.data" class="wn-primary-context">
-              {{t('wn_primary_ctx_seasonal_peak', { max: whatsNew.primary.data.species[0].maxEver })}}
-            </div>
-            <div v-if="whatsNew.primary.link && whatsNew.primary.active" class="wn-primary-cta">
-              {{t('wn_primary_cta')}} →
-            </div>
-          </div>
-        </div>
-
-        <!-- Narrative secondaries — each is a short sentence, not a data
-             label. Before: "Retour après absence · Hypolaïs · 82j".
-             After:  "Hypolaïs polyglotte après 82 jours d'absence".
-             The type label stays as a small eyebrow on top; the reading
-             moves into the sentence itself. -->
-        <div v-if="secondaryCards.length" class="wn-secondaries">
-          <div v-for="card in secondaryCards" :key="card.type" class="wn-secondary"
-               :class="{'wn-secondary--clickable': card.link}"
-               @click="card.link && navigateTo(card.link)">
-            <div class="wn-sec-eyebrow">
-              <bird-icon :name="wnIcon(card.type)" :size="12"></bird-icon>
-              <span>{{t('wn_card_'+card.type)}}</span>
-            </div>
-            <div class="wn-sec-sentence" v-if="card.type==='species_return' && card.data"
-                 v-html="safeHtml(t('wn_sec_species_return', {
-                   sp: spName(card.data.species[0].commonName, card.data.species[0].sciName),
-                   days: card.data.species[0].absentDays
-                 }))"></div>
-            <div class="wn-sec-sentence" v-else-if="card.type==='activity_spike' && card.data"
-                 v-html="safeHtml(t('wn_sec_activity_spike', {
-                   sp: spName(card.data.species[0].commonName),
-                   ratio: card.data.species[0].ratio
-                 }))"></div>
-            <div class="wn-sec-sentence" v-else-if="card.type==='out_of_season' && card.data"
-                 v-html="safeHtml(t('wn_sec_out_of_season', {
-                   sp: spName(card.data.species[0].commonName, card.data.species[0].sciName),
-                   conf: fmtConf(card.data.species[0].confidence)
-                 }))"></div>
-            <div class="wn-sec-sentence" v-else-if="card.type==='first_of_year' && card.data"
-                 v-html="safeHtml(t('wn_sec_first_of_year', {
-                   sp: spName(card.data.species[0].commonName, card.data.species[0].sciName)
-                 }))"></div>
-            <div class="wn-sec-sentence" v-else-if="card.type==='species_streak' && card.data"
-                 v-html="safeHtml(t('wn_sec_species_streak', {
-                   sp: spName(card.data.species[0].commonName),
-                   days: card.data.species[0].streakDays
-                 }))"></div>
-            <div class="wn-sec-sentence" v-else-if="card.type==='seasonal_peak' && card.data"
-                 v-html="safeHtml(t('wn_sec_seasonal_peak', {
-                   sp: spName(card.data.species[0].commonName),
-                   count: card.data.species[0].countThisWeek
-                 }))"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Hero strip — compact: thumbnail + species + audio + mini-spectro.
-           Was a 4:3 hero photo (~300px); shrunk because on an OVERVIEW the
-           detection card competes with What's New for attention. The big
-           photo + interactive spectro live on today.html / detections modal.
-           Click the photo or species to open the full spectrogram modal. -->
-      <div class="card overview-hero-strip">
-        <div class="featured-tabs">
-          <button class="featured-tab" :class="{active: featuredTab==='latest'}"
-                  @click="selectFeaturedTab('latest')">{{t('last_detection')}}</button>
-          <button class="featured-tab" :class="{active: featuredTab==='best'}"
-                  @click="selectFeaturedTab('best')">{{t('best_of_today')}}</button>
-        </div>
-        <div v-if="currentFeatured.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="!currentFeatured.row" class="hint-empty"><bird-icon name="search" :size="24"></bird-icon><div>{{t('no_data')}}</div></div>
-        <div v-else class="hero-strip-row">
-          <!-- Thumbnail (clickable → full spectrogram modal) -->
-          <div class="hero-strip-thumb" @click="openSpectroModal(currentFeatured.row)" :title="t('spectro_open')">
-            <bird-img v-if="currentFeatured.photoUrl" :src="currentFeatured.photoUrl" :alt="currentFeatured.row.Com_Name"></bird-img>
-          </div>
-          <!-- Meta + player + mini-spectro stack -->
-          <div class="hero-strip-meta">
-            <div class="hero-strip-line">
-              <a class="hero-strip-name species-link"
-                 :href="'species.html?species=' + encodeURIComponent(currentFeatured.row.Com_Name)">
-                {{spName(currentFeatured.row.Com_Name, currentFeatured.row.Sci_Name)}}
-              </a>
-              <span :class="'conf-badge '+(parseFloat(currentFeatured.row.Confidence)>=0.8?'conf-high':parseFloat(currentFeatured.row.Confidence)>=0.6?'conf-mid':'conf-low')">{{fmtConf(currentFeatured.row.Confidence)}}</span>
-            </div>
-            <div class="hero-strip-sci">{{currentFeatured.row.Sci_Name}} · {{fmtTime(currentFeatured.row.Time)}}</div>
-            <div v-if="currentFeatured.row.File_Name" class="idx-player" style="margin-top:.4rem;">
-              <button class="idx-play-btn" :class="{playing: richPlaying}" @click="toggleRichPlay(currentFeatured.row.File_Name)">{{richPlaying ? '⏹' : '▶'}}</button>
-              <div class="idx-progress" @click="seekRich"><div class="idx-progress-fill" :style="{width: richProgress+'%'}"></div></div>
-              <span class="idx-duration">{{richDuration}}</span>
-            </div>
-            <div v-if="currentFeatured.row.File_Name" class="idx-spectro-wrap" style="margin-top:.3rem;">
-              <canvas ref="spectroCanvas" class="idx-spectro-canvas hero-strip-spectro" :height="48"></canvas>
-              <div v-if="spectroState==='loading'" class="idx-spectro-loading"><div class="spinner" style="transform:scale(.4)"></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Activité aujourd'hui -->
-      <div class="card" style="flex:1;display:flex;flex-direction:column;">
-        <div class="card-title" :title="t('activity_tooltip')">{{t('activity_today')}}</div>
-        <div class="chart-wrap" style="flex:1;"><canvas ref="canvasHourly"></canvas></div>
-      </div>
-      </div>
-
-      <!-- Colonne droite : contexte + top especes -->
-      <div class="idx-right-stack">
-      <div v-if="whatsNew.loaded" class="card">
-        <div class="card-title">{{t('wn_level_context')}}</div>
-
-        <!-- Family 1: Conditions (weather + acoustic + lunar context) -->
-        <div v-if="weatherToday || whatsNew.context.acoustic_quality.data || whatsNew.context.moon_phase.data" class="ctx-family">
-          <div class="sub-title">{{t('overview_ctx_family_conditions')}}</div>
-          <div class="wn-context-grid" style="grid-template-columns:1fr;">
-            <a v-if="weatherToday" href="weather.html" class="wn-ctx-card" style="text-decoration:none;color:inherit;">
-              <div class="wn-ctx-icon"><bird-icon name="thermometer" :size="16"></bird-icon></div>
-              <div class="wn-ctx-body">
-                <div class="wn-ctx-label">{{t('wn_card_weather')}}</div>
-                <div class="wn-ctx-hero">{{fmtTemp(weatherToday.temp)}}</div>
-                <div class="wn-ctx-sub"><bird-icon name="cloud" :size="11"></bird-icon> {{weatherToday.precip}}mm · <bird-icon name="wind" :size="11"></bird-icon> {{fmtWind(weatherToday.wind)}}</div>
-              </div>
-            </a>
-            <div class="wn-ctx-card" v-if="whatsNew.context.acoustic_quality.data">
-              <div class="wn-ctx-icon"><span class="wn-quality-dot" :class="'wn-quality-dot--'+whatsNew.context.acoustic_quality.data.qualityLevel" style="width:12px;height:12px;"></span></div>
-              <div class="wn-ctx-body">
-                <div class="wn-ctx-label">{{t('wn_card_acoustic_quality')}}<bird-help term="acoustic_quality"></bird-help></div>
-                <div class="wn-ctx-hero">{{t('wn_quality_'+whatsNew.context.acoustic_quality.data.qualityLevel)}}<span class="wn-ctx-unit"> · {{Math.round(whatsNew.context.acoustic_quality.data.strongRate * 100)}}%</span></div>
-              </div>
-            </div>
-            <div class="wn-ctx-card" v-if="whatsNew.context.moon_phase.data">
-              <div class="wn-ctx-icon" style="font-size:1.4rem;">{{wnMoonIcon(whatsNew.context.moon_phase.data.phaseName)}}</div>
-              <div class="wn-ctx-body">
-                <div class="wn-ctx-label">{{t('wn_card_moon_phase')}}</div>
-                <div class="wn-ctx-hero">{{t('wn_moon_'+whatsNew.context.moon_phase.data.phaseName)}} · {{Math.round(whatsNew.context.moon_phase.data.illumination * 100)}}%</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Family 2: Ecological reading (dawn chorus + diversity trend) -->
-        <div v-if="whatsNew.context.dawn_chorus.data || whatsNew.context.species_richness.data" class="ctx-family">
-          <div class="sub-title">{{t('overview_ctx_family_ecological')}}</div>
-          <div class="wn-context-grid" style="grid-template-columns:1fr;">
-            <div class="wn-ctx-card" v-if="whatsNew.context.dawn_chorus.data">
-              <div class="wn-ctx-icon">☀</div>
-              <div class="wn-ctx-body">
-                <div class="wn-ctx-label">{{t('wn_card_dawn_chorus')}}</div>
-                <div class="wn-ctx-hero">{{whatsNew.context.dawn_chorus.data.speciesCount}} <span class="wn-ctx-unit">{{t('wn_species_detected')}}</span></div>
-                <div class="wn-ctx-sub">{{whatsNew.context.dawn_chorus.data.detectionCount}} det. · {{whatsNew.context.dawn_chorus.data.sunriseTime}}–{{whatsNew.context.dawn_chorus.data.windowEnd}}</div>
-              </div>
-            </div>
-            <div class="wn-ctx-card" v-if="whatsNew.context.species_richness.data">
-              <div class="wn-ctx-icon"><bird-icon name="leaf" :size="16" ></bird-icon></div>
-              <div class="wn-ctx-body">
-                <div class="wn-ctx-label">{{t('wn_card_species_richness')}}</div>
-                <div class="wn-ctx-hero">{{whatsNew.context.species_richness.data.todayCount}} <span class="wn-trend-indicator" :class="'wn-trend--'+whatsNew.context.species_richness.data.trend" style="font-size:.82rem;">{{whatsNew.context.species_richness.data.deltaPct > 0 ? '+' : ''}}{{whatsNew.context.species_richness.data.deltaPct}}%</span></div>
-                <div class="wn-ctx-sub">{{t('wn_vs_avg')}} {{whatsNew.context.species_richness.data.historicalAvg}}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Family 3: Editorial signal (species of the month) -->
-        <div v-if="whatsNew.context.species_of_month?.active" class="ctx-family">
-          <div class="sub-title">{{t('overview_ctx_family_editorial')}}</div>
-          <div class="wn-context-grid" style="grid-template-columns:1fr;">
-            <a :href="'species.html?species=' + encodeURIComponent(whatsNew.context.species_of_month.data.com_name)"
-               class="wn-ctx-card" style="text-decoration:none;color:inherit;">
-              <div class="wn-ctx-icon" style="padding:0;overflow:hidden;border-radius:8px;width:34px;height:34px;flex-shrink:0;">
-                <img :src="photoUrl(whatsNew.context.species_of_month.data.sci_name)"
-                     :alt="whatsNew.context.species_of_month.data.com_name"
-                     @error="e => e.target.src = 'img/robin-logo.svg'"
-                     style="width:100%;height:100%;object-fit:cover;display:block;">
-              </div>
-              <div class="wn-ctx-body" style="min-width:0;">
-                <div class="wn-ctx-label">{{t('wn_card_species_of_month')}}</div>
-                <div class="wn-ctx-hero" style="font-size:.95rem;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                  {{spName(whatsNew.context.species_of_month.data.com_name, whatsNew.context.species_of_month.data.sci_name)}}
-                </div>
-                <div class="wn-ctx-sub">
-                  <template v-if="whatsNew.context.species_of_month.data.kind === 'newcomer'">
-                    <bird-icon name="sparkles" :size="11"></bird-icon> {{t('wn_newcomer')}} · {{whatsNew.context.species_of_month.data.count}} {{t('wn_detections_short')}}
-                  </template>
-                  <template v-else>
-                    <bird-icon name="trending-up" :size="11"></bird-icon> {{t('wn_comeback')}} · ×{{whatsNew.context.species_of_month.data.ratio}}
-                  </template>
-                </div>
-              </div>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Top espèces — flex:1 so it fills remaining height -->
-      <div class="card" style="flex:1;display:flex;flex-direction:column;">
-        <div class="card-title" :title="t('top_species_tooltip')">{{t('top_species')}}</div>
-        <!-- Subtitle explicitly frames what the trend badges (×N, +N%)
-             compare against — without it the multipliers can look like
-             magic numbers ("multiplied by what, vs when?"). -->
-        <div class="card-subtitle">{{t('overview_top_subtitle')}}</div>
-        <div class="chart-wrap" style="flex:1;"><canvas ref="canvasTop"></canvas></div>
-      </div>
-      </div>
-    </div>
-
-
-
   </birdash-shell>
 </div>
 
 <script>
-// ── Vue app ───────────────────────────────────────────────────────────────────
-const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useChart, useAudio, useSpeciesNames,
-        birdQuery, fmtDate, fmtTime, fmtConf, freshnessLabel,
-        localDateStr, daysAgo, chartDefaults, navigateTo,
-        buildAudioUrl, photoUrl, shortModel, quickPlaySpecies,
-        fetchAndDecodeAudio, drawSpectrogramFromPcm, safeHtml } = BIRDASH;
-      const Q = BIRDASH_QUERIES;
+const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, useFormat, fmtTime, photoUrl, buildAudioUrl, freshnessLabel, fetchAndDecodeAudio, drawSpectrogramFromPcm } = BIRDASH;
+const SHOWN = 22;
 
 const app = createApp({
   setup() {
-    const { lang, t, setLang, langs } = useI18n();
-    const { theme, themes, setTheme } = useTheme();
-    const { navItems, siteName } = useNav('index');
-    const { playingFile, toggleAudio } = useAudio();
-    const { spName } = useSpeciesNames();
-    const { mountChart: mountTop }    = useChart();
-    const { mountChart: mountHourly } = useChart();
+    const { lang, t } = useI18n();
+    useTheme(); useNav('overview');
+    const { spName } = useSpeciesNames(), { fmtTemp, fmtWind } = useFormat();
+    const nameOf = s => spName(s.com, s.sci);
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+    const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
+    const nSpecies = n => t(one(n) ? 'home_species_one' : 'bd_n_species', { n: fmtN(n) });
+    const nMoments = n => t(one(n) ? 'td_moment' : 'td_moments', { n: fmtN(n) });
+    const speciesUrl = s => `species.html?species=${encodeURIComponent(s.com)}&sci=${encodeURIComponent(s.sci)}`;
+    const detector = m => (/perch/i.test(m || '') ? 'Perch' : 'BirdNET');
+    const api = async path => { const r = await fetch(`${BIRD_CONFIG.apiUrl}/${path}`); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 
-    const today = localDateStr();
-    const CONF  = BIRD_CONFIG.defaultConfidence;
-
-    const canvasTop     = ref(null);
-    const canvasHourly  = ref(null);
-    const spectroCanvas = ref(null);
-
-    // Initial state — fields populated by loadKpis. `total` and `rareToday`
-    // used to live here but were never read in the template (rare count is
-    // computed from rareSpeciesToday.length directly).
-    const kpis    = ref({ det:'', sp:'', conf:'', lastHour:'' });
-    const lastDet = ref({ loading:true, row:null, photoUrl:null });
-    const bestDet = ref({ loading:true, row:null, photoUrl:null });
-    const featuredTab = ref('latest'); // 'latest' | 'best'
-    const currentFeatured = computed(() =>
-      featuredTab.value === 'best' ? bestDet.value : lastDet.value
-    );
-
-    // Resolve the sci_name of the primary card's leading species so the
-    // primary block can render a thumbnail. Only types whose data carries
-    // a sci_name qualify (species_return, out_of_season, first_of_year);
-    // the others fall back to the type icon disc.
-    const primaryThumbSci = computed(() => {
-      const p = whatsNew.value?.primary;
-      if (!p || !p.active) return null;
-      const sp = (p.data?.species || [])[0];
-      return sp?.sciName || null;
-    });
-
-    // The secondary signals: every active alert + phenology card except the
-    // one already taken as primary. Capped at 3 — beyond that the eye stops
-    // hierarchising. Order: alerts first (more urgent), then phenology.
-    const secondaryCards = computed(() => {
-      const primaryType = whatsNew.value?.primary?.type;
-      const all = [
-        ...(whatsNew.value?.alerts || []),
-        ...(whatsNew.value?.phenology || []),
-      ];
-      return all
-        .filter(c => c.active && c.type !== primaryType)
-        .slice(0, 3);
-    });
-
-    // Synthèse — rule-based one-liner. First match wins. Garde-fou: this
-    // is the GLOBAL day reading (volume / diversity / activity tier);
-    // What's New primary (Phase 2) carries the editorial event of the day.
-    // The two must complement, not duplicate. Keep this side focused on
-    // counts and tendencies, not on a specific species event.
-    const synthesis = computed(() => {
-      const sp = parseInt(kpis.value?.sp || '0', 10);
-      const det = parseInt((kpis.value?.det || '0').replace(/[^\d]/g, ''), 10);
-      const lastH = parseInt((kpis.value?.lastHour || '0').replace(/[^\d]/g, ''), 10);
-      const rareN = rareSpeciesToday.value?.length || 0;
-      const dPct = kpis.value?.deltaPct;
-
-      if (rareN >= 2) {
-        return { icon: 'gem', text: t('overview_synth_rare', { count: rareN }) };
-      }
-      if (typeof dPct === 'number' && dPct >= 30) {
-        return { icon: 'trending-up', text: t('overview_synth_diverse_high', { sp, pct: dPct }) };
-      }
-      if (typeof dPct === 'number' && dPct <= -30) {
-        return { icon: 'trending-down', text: t('overview_synth_diverse_low', { sp, pct: Math.abs(dPct) }) };
-      }
-      if (lastH >= 50) {
-        return { icon: 'activity', text: t('overview_synth_busy', { count: lastH }) };
-      }
-      if (rareN === 1) {
-        return { icon: 'gem', text: t('overview_synth_rare_one') };
-      }
-      return { icon: 'check-circle', text: t('overview_synth_normal', { sp, det: det.toLocaleString() }) };
-    });
-    const rareSpeciesToday = ref([]);
-    const whatsNew = ref({
-      loaded: false, alerts: [], phenology: [],
-      context: {
-        dawn_chorus: { insufficientData: false, data: null },
-        acoustic_quality: { insufficientData: false, data: null },
-        species_richness: { insufficientData: false, data: null },
-        moon_phase: { insufficientData: false, data: null }
-      }
-    });
-    const dataTop    = ref(null);
-    const dataHourly = ref(null);
-
-    // ── Rich player ────────────────────────────────────────────────
-    const richPlaying  = ref(false);
-    const richProgress = ref(0);
-    const richDuration = ref('');
-    let _richAudio = null, _richRaf = null;
-
-    // ── Spectrogramme ──────────────────────────────────────────────
-    const spectroState   = ref('idle');  // idle | loading | ready
-    let _rawPcm = null, _rawSr = 22050;
-
-    // ── Data loading ───────────────────────────────────────────────
-    async function loadWhatsNew() {
-      try {
-        const res = { ok: true, json: () => BIRDASH.sharedJson('/whats-new') };
-        const d = await res.json();
-        whatsNew.value = {
-          loaded: true,
-          alerts: d.alerts || [],
-          phenology: d.phenology || [],
-          context: d.context || whatsNew.value.context
-        };
-        // Backfill the deltaPct KPI from species_richness (already computed
-        // server-side as today vs 30d-median) — saves us a separate query.
-        const sr = whatsNew.value.context?.species_richness?.data;
-        if (sr && typeof sr.deltaPct === 'number') {
-          kpis.value = { ...kpis.value, deltaPct: sr.deltaPct };
-        }
-      } catch(e) {
-        console.error('whatsNew:', e);
-        whatsNew.value = { ...whatsNew.value, loaded: true, error: true };
-      }
-    }
-
-    // Weather widget
-    const weatherToday = ref(null);
-    async function loadWeatherWidget() {
-      try {
-        const r = await fetch(`${BIRD_CONFIG.apiUrl}/weather?days=1`);
-        if (!r.ok) return;
-        const d = await r.json();
-        const daily = d.daily || {};
-        const tMax = (daily.temperature_2m_max || [])[0];
-        const tMin = (daily.temperature_2m_min || [])[0];
-        if (tMax != null && tMin != null) {
-          weatherToday.value = {
-            temp: Math.round((tMax + tMin) / 2),
-            precip: Math.round((daily.precipitation_sum || [])[0] || 0),
-            wind: Math.round((daily.windspeed_10m_max || [])[0] || 0),
-          };
-        }
-      } catch(e) { console.error(e); }
-    }
-
-    async function loadAll() {
-      // Progressive loading: critical sections first (KPIs, charts),
-      // then heavier sections (whats-new, weather) after.
-      const critical = [
-        loadRareSpeciesToday, loadKpis, loadLastDet,
-        loadTopData, loadHourlyData,
-      ];
-      const deferred = [loadWhatsNew, loadWeatherWidget, loadBestDet];
-      const sections = [...critical, ...deferred];
-      loadProgress.total = sections.length;
-      loadProgress.done = 0;
-      // Launch critical sections first
-      const criticalP = critical.map(fn =>
-        fn().catch(e => console.error(e)).finally(() => { loadProgress.done++; })
-      );
-      await Promise.all(criticalP);
-      // Then load deferred sections (whats-new, weather)
-      const deferredP = deferred.map(fn =>
-        fn().catch(e => console.error(e)).finally(() => { loadProgress.done++; })
-      );
-      await Promise.all(deferredP);
-    }
-    const loadProgress = reactive({ done: 0, total: 1 });
-
-    const isMultiModel = ref(false);
-
-    async function loadKpis() {
-      try {
-        // Read today's KPIs from daily_stats (pre-aggregated, ~2 ms) instead
-        // of active_detections (13 s cold-cache anti-join over ~436 k rows).
-        // The /api/query 2-min cache used to hide this, but any mutation
-        // (validate, favorite toggle, delete) clears the cache and the next
-        // user-facing reload eats the full cold scan. avg_conf here is the
-        // count-weighted mean of per-species daily means — within ~2 % of
-        // the true mean; precise enough for a header KPI. daily_stats lags
-        // raw detections by the 5-min incremental refresh window, which is
-        // imperceptible compared to the page's 60 s auto-reload cadence.
-        // Model count + lastHour still need raw detections (model is not
-        // pre-aggregated; lastHour straddles midnight); both are narrow
-        // date windows so idx_date_conf keeps them sub-100 ms.
-        // count_07 is pre-aggregated at 0.7 only; another station threshold
-        // reads today's detections directly (one indexed day, ~10 ms).
-        const [td] = Math.abs(CONF - 0.7) < 0.001 ? await birdQuery(
-          `SELECT
-             COALESCE(SUM(count_07), 0) as det,
-             COUNT(*) as sp,
-             ROUND(COALESCE(SUM(avg_conf * count_07) / NULLIF(SUM(count_07), 0), 0) * 100, 1) as conf,
-             MIN(first_time) as first_time
-           FROM daily_stats WHERE date=? AND count_07>0`, [today]) : await birdQuery(
-          `SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp,
-                  ROUND(AVG(Confidence) * 100, 1) as conf, MIN(Time) as first_time
-           FROM active_detections WHERE Date=? AND Confidence>=?`, [today, CONF]);
-        const [mcRow] = await birdQuery(
-          `SELECT COUNT(DISTINCT Model) as mc FROM active_detections WHERE Date=? AND Confidence>=?`,
-          [today, CONF]);
-        isMultiModel.value = (mcRow?.mc || 1) > 1;
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2,'0');
-        const mm = String(now.getMinutes()).padStart(2,'0');
-        const oneHourAgo = new Date(now - 3600000);
-        const hh0 = String(oneHourAgo.getHours()).padStart(2,'0');
-        const mm0 = String(oneHourAgo.getMinutes()).padStart(2,'0');
-        // Crossing-midnight case: when `now` is e.g. 00:30, oneHourAgo
-        // sits at 23:30 the day before. A naive `Date=today AND Time>=23:30`
-        // returns 0 detections (the rows from 23:30-00:00 yesterday have
-        // Date=yesterday). Run two windowed queries and sum.
-        let lh;
-        if (oneHourAgo.getDate() !== now.getDate()) {
-          const yest = localDateStr(oneHourAgo);
-          const [a, b] = await Promise.all([
-            birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Time>=? AND Confidence>=?`,
-                      [yest, `${hh0}:${mm0}:00`, CONF]),
-            birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Time<=? AND Confidence>=?`,
-                      [today, `${hh}:${mm}:59`, CONF]),
-          ]);
-          lh = { n: (a[0]?.n || 0) + (b[0]?.n || 0) };
-        } else {
-          [lh] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Time>=? AND Time<=? AND Confidence>=?`,[today, `${hh0}:${mm0}:00`, `${hh}:${mm}:59`, CONF]);
-        }
-        kpis.value = {
-          det: td?td.det.toLocaleString():'0', sp: td?td.sp:'0',
-          conf: td&&td.conf?td.conf+'%':'—',
-          firstDet: td?.first_time ? td.first_time.slice(0, 5) : '—',
-          lastHour: lh?lh.n.toLocaleString():'0',
-          // deltaPct populated later, once whatsNew context is available.
-          // species_richness.deltaPct = (today species count − 30d-median) / median.
-          deltaPct: kpis.value?.deltaPct ?? null,
-        };
-      } catch(e) { console.error(e); }
-    }
-
-    async function loadLastDet() {
-      lastDet.value.loading = true;
-      try {
-        const [row] = await birdQuery(...Q.latestDetection());
-        const photo = row?.Sci_Name ? photoUrl(row.Sci_Name) : null;
-        lastDet.value = { loading:false, row:row||null, photoUrl: photo };
-        if (featuredTab.value === 'latest' && row?.File_Name) await nextTick().then(loadSpectro);
-      } catch(e) { lastDet.value = { loading:false, row:null, photoUrl:null }; }
-    }
-
-    async function loadBestDet() {
-      bestDet.value.loading = true;
-      try {
-        const [row] = await birdQuery(...Q.bestOfDay(today));
-        const photo = row?.Sci_Name ? photoUrl(row.Sci_Name) : null;
-        bestDet.value = { loading:false, row:row||null, photoUrl: photo };
-        if (featuredTab.value === 'best' && row?.File_Name) await nextTick().then(loadSpectro);
-      } catch(e) { bestDet.value = { loading:false, row:null, photoUrl:null }; }
-    }
-
-    function selectFeaturedTab(tab) {
-      if (featuredTab.value === tab) return;
-      featuredTab.value = tab;
-      // Stop current playback when switching
-      if (richPlaying.value && _richAudio) {
-        _richAudio.pause(); _richAudio = null;
-        if (_richRaf) cancelAnimationFrame(_richRaf); _richRaf = null;
-        richPlaying.value = false; richProgress.value = 0;
-      }
-      spectroState.value = 'idle';
-      const row = currentFeatured.value.row;
-      if (row?.File_Name) nextTick().then(loadSpectro);
-    }
-
-    // ── Player avec progression ────────────────────────────────────
-    function _playUrl(url) {
-      if (_richAudio) { _richAudio.pause(); _richAudio = null; }
-      if (_richRaf) { cancelAnimationFrame(_richRaf); _richRaf = null; }
-      const a = new Audio(url);
-      _richAudio = a;
-      richPlaying.value = true;
-      richProgress.value = 0;
-      a.play().catch(() => { richPlaying.value = false; });
-      a.addEventListener('loadedmetadata', () => {
-        const m=Math.floor(a.duration/60), s=Math.floor(a.duration%60);
-        richDuration.value = `${m}:${s.toString().padStart(2,'0')}`;
-      });
-      a.addEventListener('ended', () => {
-        richPlaying.value = false; richProgress.value = 0;
-        cancelAnimationFrame(_richRaf); _richRaf = null;
-      });
-      function tick() {
-        if (!_richAudio || _richAudio.paused) return;
-        richProgress.value = _richAudio.duration
-          ? (_richAudio.currentTime / _richAudio.duration * 100) : 0;
-        _richRaf = requestAnimationFrame(tick);
-      }
-      _richRaf = requestAnimationFrame(tick);
-    }
-
-    function toggleRichPlay(fileName) {
-      const origUrl = buildAudioUrl(fileName);
-      if (!origUrl) return;
-      if (richPlaying.value && _richAudio) {
-        _richAudio.pause(); _richAudio = null;
-        cancelAnimationFrame(_richRaf); _richRaf = null;
-        richPlaying.value = false; richProgress.value = 0;
-        return;
-      }
-      _playUrl(origUrl);
-    }
-
-    function seekRich(e) {
-      if (!_richAudio || !_richAudio.duration) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      _richAudio.currentTime = ((e.clientX - rect.left) / rect.width) * _richAudio.duration;
-    }
-
-    // ── Spectrogramme ─────────────────────────────────────────────
-    async function loadSpectro() {
-      const fileName = currentFeatured.value.row?.File_Name;
-      if (!fileName) return;
-      const url = buildAudioUrl(fileName);
-      if (!url) return;
-      spectroState.value = 'loading';
-      await nextTick();
-      try {
-        const { pcm, sr, duration } = await fetchAndDecodeAudio(url);
-        _rawPcm = pcm; _rawSr = sr;
-        const m=Math.floor(duration/60), s=Math.floor(duration%60);
-        richDuration.value = `${m}:${s.toString().padStart(2,'0')}`;
-        if (spectroCanvas.value) drawSpectrogramFromPcm(pcm, sr, spectroCanvas.value);
-        spectroState.value = 'ready';
-      } catch(e) {
-        console.error('[spectro idx]', e);
-        spectroState.value = 'idle';
-      }
-    }
-
-    // Rare species are determined server-side via eBird regional frequency
-    // (when API key + GPS are available) or via local historical count
-    // (only after 30+ days of data). On fresh installs with <30 days,
-    // nothing is flagged — prevents the "every species is rare" problem.
-    async function loadRareSpeciesToday() {
-      try {
-        const resp = await fetch(`${BIRD_CONFIG.apiUrl}/rare-today?date=${today}`);
-        const rows = await resp.json();
-        if (!Array.isArray(rows)) { rareSpeciesToday.value = []; return; }
-        rows.forEach(r => {
-          r.photoUrl = r.Sci_Name ? photoUrl(r.Sci_Name) : null;
-        });
-        rareSpeciesToday.value = rows;
-      } catch(e) { console.error(e); rareSpeciesToday.value = []; }
-    }
-
-    async function loadTopData() {
-      try {
-        // Phase 3: enriched with previous-7d comparison so the chart shows
-        // not just dominance but trend. Window is current 7d vs prior 7d.
-        const curFrom = daysAgo(6);
-        const prevFrom = daysAgo(13);
-        const prevTo = daysAgo(7);
-        const rows = await birdQuery(...Q.topSpeciesWithChange(
-          curFrom, today, prevFrom, prevTo, BIRD_CONFIG.topSpeciesCount, CONF
-        ));
-        dataTop.value = rows;
-      } catch(e) { console.error(e); }
-    }
-    async function loadHourlyData() {
-      try {
-        // Today's bars + 30-day baseline overlay (Phase 3). Both queries
-        // run in parallel — baseline is small (24 rows) and cached server-side.
-        const [rows, baselineRows] = await Promise.all([
-          Q.withFallback(birdQuery,
-            Q.hourlyDistribution(today),
-            Q.hourlyDistributionRaw(today, CONF)
-          ),
-          birdQuery(...Q.hourlyBaseline(30, today)).catch(() => []),
-        ]);
-        const vals = Array(24).fill(0);
-        rows.forEach(r => { vals[r.h] = r.n; });
-        const baseline = Array(24).fill(null);
-        baselineRows.forEach(r => { baseline[r.h] = r.avg_n; });
-        // Hide baseline if every value is 0/null (fresh install < 30 days)
-        const hasBaseline = baseline.some(v => v != null && v > 0);
-        dataHourly.value = { vals, baseline: hasBaseline ? baseline : null };
-      } catch(e) { console.error(e); }
-    }
-
-    watch([dataTop, lang], async () => {
-      await nextTick();
-      const d = dataTop.value;
-      if (!d || !canvasTop.value) return;
-      const cs = getComputedStyle(document.documentElement);
-      const gridC = cs.getPropertyValue('--border').trim() + '40';
-      const txtC  = cs.getPropertyValue('--text-muted').trim();
-      // Trend display reworked after user feedback: raw "+1692%" labels
-      // were visually overheating the whole chart (small-base species
-      // produce huge %s that aren't really informative). Now: qualitative
-      // badges only on the Y-axis, exact % stays in the tooltip.
-      //
-      //   ✦       → new species (no prior 7d)
-      //   ↑↑      → surge (≥ 100%)
-      //   ↑       → rise   (30–99%)
-      //   (none)  → stable (−29 to +29)
-      //   ↓       → decline (≤ −30%)
-      //   ↓↓      → strong decline (≤ −60%)
-      //
-      // Opacity stays as a secondary cue but only for clearly rising
-      // species — declines no longer fade (was too noisy for "normal"
-      // seasonal pulses).
-      const baseColors = BIRD_CONFIG.chartColors;
-      const isNoisyBase = (r) => r.n_prev > 0 && r.n_prev < 5;
-      const opacityFor = (r) => {
-        if (r.n_prev === 0 || isNoisyBase(r)) return 'cc';
-        const p = r.pct_change;
-        if (p == null) return 'cc';
-        if (p >= 30) return 'ff';
-        return 'cc';
-      };
-      const trendBadge = (r) => {
-        if (r.n_prev === 0) return '✦';   // new species
-        if (isNoisyBase(r)) return '✦';   // small base — can't trust the %
-        const p = r.pct_change;
-        if (p == null) return '';
-        // Surge: switch to multiplier format (cleaner than 4-digit %s).
-        // User-validated phrasing: "Bruant jaune 6.6×" reads better than
-        // "+560%". Capped at ×10+ to avoid the same overheat problem.
-        if (p >= 100) {
-          const mult = p / 100 + 1;
-          if (mult >= 10) return '↑ ×10+';
-          return `↑ ×${mult.toFixed(1)}`;
-        }
-        if (p >= 30)  return `↑ ${p}%`;
-        if (p <= -30) return `↓ ${Math.abs(p)}%`;
-        return '';   // stable (-29..29) — keep label clean
-      };
-      const trendTooltip = (r) => {
-        if (r.n_prev === 0) return ' · ' + t('overview_top_new');
-        if (isNoisyBase(r)) return ' · ' + t('overview_top_recent');
-        if (r.pct_change == null) return '';
-        if (r.pct_change >= 0) return ` · ↑ ${r.pct_change}%`;
-        return ` · ↓ ${Math.abs(r.pct_change)}%`;
-      };
-      mountTop(canvasTop, () => ({
-        type: 'bar',
-        data: {
-          labels: d.map(r => spName(r.Com_Name, r.Sci_Name)),
-          datasets: [{
-            label: t('detections'),
-            data: d.map(r => r.n),
-            backgroundColor: d.map((r, i) =>
-              baseColors[i % baseColors.length] + opacityFor(r)
-            ),
-            borderColor: baseColors,
-            borderWidth: 0,
-            borderRadius: 4,
-          }],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false, indexAxis: 'y',
-          onClick: (evt, els) => { if (els.length) navigateTo('species.html', { species: d[els[0].index].Com_Name }); },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: 'var(--bg-card,#151b20)', borderColor: gridC, borderWidth: 1,
-              titleColor: '#fff', bodyColor: txtC,
-              callbacks: {
-                title: i => i[0].label,
-                label: i => {
-                  const r = d[i.dataIndex];
-                  return ` ${r.n} ${t('detections')}${trendTooltip(r)}`;
-                },
-              },
-            },
-          },
-          scales: {
-            x: { ticks: { color: txtC }, grid: { color: gridC, lineWidth: 0.5 }, border: { display: false }, beginAtZero: true },
-            y: {
-              ticks: {
-                color: txtC, font: { size: 11 },
-                // Inline trend suffix on the Y-axis label so the user
-                // sees the variation without hovering. Opacity stays as
-                // a secondary visual cue for high-confidence rises.
-                callback: function(value, index) {
-                  const r = d[index];
-                  if (!r) return '';
-                  const name = spName(r.Com_Name, r.Sci_Name);
-                  const badge = trendBadge(r);
-                  return badge ? `${name}  ${badge}` : name;
-                },
-              },
-              grid: { display: false }
-            },
-          },
-        },
-      }));
-    });
-
-    // currentHour ticks on hour boundaries so the "you-are-here" bar in the
-    // hourly chart follows the clock. Without this, a session left open
-    // for 1 h+ kept highlighting the hour the user originally landed on.
-    const currentHour = ref(new Date().getHours());
-    let _hourTimer = null;
-    onMounted(() => {
-      _hourTimer = setInterval(() => {
-        const h = new Date().getHours();
-        if (h !== currentHour.value) currentHour.value = h;
-      }, 60 * 1000);
-    });
-    onUnmounted(() => { if (_hourTimer) clearInterval(_hourTimer); });
-
-    watch([dataHourly, lang, currentHour], async () => {
-      await nextTick();
-      const d = dataHourly.value;
-      if (!d || !canvasHourly.value) return;
-      const cs = getComputedStyle(document.documentElement);
-      const accent = cs.getPropertyValue('--accent').trim();
-      const muted  = cs.getPropertyValue('--text-muted').trim();
-      const gridC  = cs.getPropertyValue('--border').trim() + '40';
-      const txtC   = muted;
-      const curH = currentHour.value;
-      const vals = d.vals || d;            // backwards-compat with old shape
-      const baseline = d.baseline || null;  // null when < 30 days of history
-      // Phase 3: highlight bars > 1.5× baseline as "unusual peak" (full
-      // accent), keep current hour highlighted in accent, others faded.
-      const colorFor = (v, i) => {
-        if (i === curH) return accent;
-        if (baseline && baseline[i] != null && baseline[i] > 0 && v > baseline[i] * 1.5) return accent;
-        return v > 0 ? accent + '80' : accent + '15';
-      };
-      const datasets = [{
-        type: 'bar', label: t('detections'),
-        data: vals,
-        backgroundColor: vals.map(colorFor),
-        borderWidth: 0, borderRadius: 3, order: 2,
-      }];
-      if (baseline) {
-        datasets.push({
-          type: 'line', label: t('overview_baseline_30d'),
-          data: baseline,
-          borderColor: muted + 'aa',
-          backgroundColor: 'transparent',
-          borderWidth: 1.5, borderDash: [4, 3],
-          pointRadius: 0, pointHoverRadius: 3,
-          tension: 0.35, order: 1,
-        });
-      }
-      mountHourly(canvasHourly, () => ({
-        type: 'bar',
-        data: {
-          labels: Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}h`),
-          datasets,
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: {
-            legend: baseline ? { display: true, position: 'bottom', labels: { color: txtC, font: { size: 10 }, boxWidth: 12 } } : { display: false },
-            tooltip: {
-              backgroundColor: 'var(--bg-card,#151b20)', borderColor: accent + '40', borderWidth: 1,
-              titleColor: '#fff', bodyColor: txtC,
-              callbacks: baseline ? {
-                afterBody: (items) => {
-                  const i = items[0]?.dataIndex;
-                  if (i == null || baseline[i] == null) return '';
-                  const cur = vals[i] || 0;
-                  const base = baseline[i];
-                  if (base === 0) return '';
-                  const pct = Math.round((cur - base) * 100 / base);
-                  if (Math.abs(pct) < 10) return '';
-                  return pct > 0 ? `↑ ${pct}% ${t('overview_baseline_vs_avg')}` : `↓ ${Math.abs(pct)}% ${t('overview_baseline_vs_avg')}`;
-                },
-              } : undefined,
-            },
-          },
-          scales: {
-            x: { ticks: { color: txtC, font: { size: 9 } }, grid: { display: false } },
-            y: { ticks: { color: txtC }, grid: { color: gridC, lineWidth: 0.5 }, border: { display: false }, beginAtZero: true },
-          },
-        },
-      }));
-    });
-
-    onMounted(async () => {
-      loadAll();
-      if (BIRDASH.loadWeatherRange) BIRDASH.loadWeatherRange(today);
-      // Setup-wizard auto-launch is wired globally inside
-      // bird-setup-wizard.js so it fires on whichever page the user
-      // lands on (typically today.html), not just here.
-    });
-    onUnmounted(() => {
-      if (_richAudio) { _richAudio.pause(); _richAudio = null; }
-    });
-
-    function openSpectroModal(row) {
-      BIRDASH.openSpectroModal({
-        fileName: row.File_Name,
-        speciesName: row.Com_Name,
-        sciName: row.Sci_Name,
-        confidence: parseFloat(row.Confidence),
-        date: row.Date,
-        time: row.Time
-      });
-    }
-
-
-
-    // ── What's New helpers ──
-    function wnIcon(type) {
-      const icons = {
-        out_of_season: 'alert-triangle', activity_spike: 'trending-up',
-        species_return: 'refresh-cw', first_of_year: 'sparkles',
-        species_streak: 'flame', seasonal_peak: 'trophy',
-        dawn_chorus: 'sunrise', acoustic_quality: 'audio-lines',
-        species_richness: 'sprout', moon_phase: 'moon'
-      };
-      return icons[type] || 'info';
-    }
-    function wnMoonIcon(phaseName) {
-      const icons = {
-        new_moon:'\uD83C\uDF11', waxing_crescent:'\uD83C\uDF12',
-        first_quarter:'\uD83C\uDF13', waxing_gibbous:'\uD83C\uDF14',
-        full_moon:'\uD83C\uDF15', waning_gibbous:'\uD83C\uDF16',
-        last_quarter:'\uD83C\uDF17', waning_crescent:'\uD83C\uDF18'
-      };
-      return icons[phaseName] || '\uD83C\uDF15';
-    }
-
-    // ── WhatsNew polling (5 min) ──
-    let _wnTimer = null;
-    onMounted(() => {
-      _wnTimer = setInterval(loadWhatsNew, 5 * 60 * 1000);
-    });
-    onUnmounted(() => { if (_wnTimer) clearInterval(_wnTimer); });
-
-    return {
-      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
-      lang, t, spName, photoUrl, daysAgo, weatherToday,
-      today, kpis, synthesis, safeHtml, primaryThumbSci, secondaryCards, lastDet, bestDet, currentFeatured, featuredTab, selectFeaturedTab,
-      rareSpeciesToday, isMultiModel, loadProgress,
-      whatsNew, wnIcon, wnMoonIcon,
-      playingFile, toggleAudio,
-      richPlaying, richProgress, richDuration, toggleRichPlay, seekRich,
-      spectroCanvas, spectroState, loadSpectro,
-      fmtDate, fmtTime, fmtConf, freshnessLabel, navigateTo, shortModel,
-      canvasTop, canvasHourly,
-      openSpectroModal,
-      quickPlay(comName) { quickPlaySpecies(comName); },
+    // ── The day ──────────────────────────────────────────────────
+    const d = ref(null), failed = ref(false), live = ref([]), weather = ref(null), all = ref(false), tick = ref(0);
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const title = computed(() => cap(new Date(d.value.date + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long' })));
+    const level = k => {
+      const u = d.value.day.usual;
+      return u ? t('home_comma') + t('home_l_' + u[k + 'Level'] + (k === 'moments' ? '2' : ''), { u: fmtN(u[k]) }) + '.' : '.';
     };
+    async function load() {
+      try { d.value = await api('home'); failed.value = false; } catch { failed.value = true; }
+    }
+    async function loadLive() {
+      try {
+        const { moments } = await api('live/last?n=5');
+        live.value = moments.filter(m => m.status !== 'rejected').map(m => {
+          const r = m.rows.filter(x => x.file).sort((a, b) => b.conf - a.conf)[0];
+          return { key: m.date + m.time + m.sci, sci: m.sci, com: m.com, date: m.date, time: m.time, conf: Math.max(...m.rows.map(x => x.conf)), clip: r ? { date: m.date, ...r } : null };
+        });
+      } catch { /* the next look */ }
+      tick.value++;
+    }
+    const ago = m => (tick.value, freshnessLabel(m.date, m.time, t));
+    async function loadWeather() {
+      try {
+        // The answer holds the days around too: the one asked for, by its date.
+        const w = (await api('weather?days=1')).daily || {}, i = (w.time || []).indexOf(BIRDASH_UTILS.localDateStr());
+        if (i < 0) return;
+        const at = k => (w[k] || [])[i], a = fmtTemp(at('temperature_2m_min')), b = fmtTemp(at('temperature_2m_max')), mm = at('precipitation_sum');
+        weather.value = { temp: a === b ? a : t('home_from_to', { a, b }), rain: mm >= .5 ? Math.round(mm) + ' mm' : '', wind: fmtWind(at('windspeed_10m_max')) };
+      } catch { /* the page does without */ }
+    }
+
+    // ── News ─────────────────────────────────────────────────────
+    // held: the news under the reader's eyes, kept while it is being judged.
+    const passed = ref([]), held = ref(null), status = ref(''), busy = ref(false), saveError = ref(''), heroEl = ref(null);
+    const top = computed(() => {
+      if (!d.value) return null;
+      if (held.value) return held.value;
+      const n = d.value.news, x = n.find(y => !passed.value.includes(y.sci)) || n[0];
+      if (x) return x;
+      const s = d.value.sound;
+      return s && { kind: 'sound', sci: s.sci, com: s.com, since: s.date, latest: s.date, time: s.time, times: [s.time.slice(0, 5)], n: 1, clip: s };
+    });
+    const others = computed(() => d.value.news.filter(x => !top.value || x.sci !== top.value.sci));
+    function next() {
+      const sci = top.value.sci, left = d.value.news.filter(x => x.sci !== sci && !passed.value.includes(x.sci));
+      passed.value = left.length ? [...passed.value, sci] : [sci];
+      held.value = null; status.value = ''; saveError.value = '';
+      load();
+    }
+    function bring(x) {
+      held.value = x; status.value = ''; saveError.value = '';
+      nextTick(() => heroEl.value && heroEl.value.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+      toggle(x.clip, true);
+    }
+    async function judge(s) {
+      const x = held.value = top.value;
+      busy.value = true; saveError.value = '';
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ detections: x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), status: s }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+        status.value = s === 'unreviewed' ? '' : s;
+        await load();
+      } catch (e) { saveError.value = t('error') + t('ph_season_sep') + e.message; }
+      busy.value = false;
+    }
+
+    // ── Words ────────────────────────────────────────────────────
+    const dayAway = date => Math.round((new Date(d.value.date + 'T12:00:00') - new Date(date + 'T12:00:00')) / 864e5);
+    const dayWord = date => { const n = dayAway(date); return n === 0 ? t('today_label') : n === 1 ? t('yesterday') : cap(new Date(date + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long' })); };
+    const night = x => d.value.sunrise && dayAway(x.latest) === 0 && x.times.every(h => h < d.value.sunrise && h < '06:00');
+    // Inside a sentence: the names of the days keep their capital in German and English.
+    const low = (w, date) => (dayAway(date) > 1 && /^(de|en)/.test(lang.value) ? w : w.charAt(0).toLocaleLowerCase(lang.value) + w.slice(1));
+    const whenOf = (x, inline) => { const w = night(x) ? t('home_night') : dayWord(x.latest); return inline ? low(w, x.latest) : w; };
+    const factOf = (x, long) => (x.kind === 'sound' ? t('home_sound_why') : t('home_k_' + x.kind + (long && x.kind === 'back' ? '_long' : ''), { n: fmtN(x.kind === 'record' ? x.times.length : x.away), d: d.value.day.usual ? d.value.day.usual.days : 0 }));
+    const hoursOf = x => {
+      const l = x.times.slice(0, 4).map(h => fmtTime(h)).join(', '), more = x.times.length - 4;
+      return dayWord(x.latest) + t('ph_season_sep') + l + (more > 0 ? ' ' + t('home_and_more', { n: more }) : '') + (x.since < x.latest ? '. ' + t('home_since', { d: low(dayWord(x.since), x.since), t: fmtTime(x.time) }) : '');
+    };
+    const hours = computed(() => {
+      const now = d.value.day.hours, u = d.value.day.usual ? d.value.day.usual.hours : Array(24).fill(0), max = Math.max(1, ...now, ...u), cur = +d.value.now.slice(0, 2);
+      return now.map((n, h) => ({ h, cur: h === cur, now: n / max * 100, usual: u[h] / max * 100, tip: `${h} h${t('ph_season_sep')}${nMoments(n)}${d.value.day.usual ? ' (' + t('home_usually', { n: fmtN(Math.round(u[h])) }) + ')' : ''}` }));
+    });
+    const hoursLabel = computed(() => hours.value.filter(h => h.now).map(h => h.tip).join('; ') || t('home_none_yet'));
+    const shown = computed(() => (d.value.birds.length > SHOWN ? d.value.birds.slice(0, SHOWN - 1) : d.value.birds));
+
+    // ── Sound ────────────────────────────────────────────────────
+    const playing = ref(''), progress = ref(0);
+    let audio = null, frame = 0;
+    function stop() { if (audio) { audio.pause(); audio = null; } cancelAnimationFrame(frame); playing.value = ''; progress.value = 0; }
+    function toggle(clip, start) {
+      const same = playing.value === clip.file;
+      if (same && start) return;
+      stop();
+      if (same) return;
+      const a = audio = new Audio(buildAudioUrl(clip.file));
+      playing.value = clip.file;
+      a.addEventListener('ended', () => { if (audio === a) stop(); });
+      a.play().catch(() => { if (audio === a) { stop(); window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('home_no_sound') })); } });
+      const move = () => { if (audio !== a) return; if (a.duration) progress.value = a.currentTime / a.duration; frame = requestAnimationFrame(move); };
+      move();
+    }
+    function detail(x) {
+      stop();
+      const c = x.clip;
+      BIRDASH.openSpectroModal({ fileName: c.file, speciesName: nameOf(x), sciName: x.sci, confidence: c.conf, date: c.date, time: c.time });
+    }
+    const heroCanvas = ref(null), soundCanvas = ref(null), drawn = new WeakMap();
+    async function draw(canvas, file) {
+      if (!canvas || !file || drawn.get(canvas) === file) return;
+      drawn.set(canvas, file);
+      canvas.width = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)) || 600; canvas.height = 156;
+      try { const { pcm, sr } = await fetchAndDecodeAudio(buildAudioUrl(file)); if (drawn.get(canvas) === file) drawSpectrogramFromPcm(pcm, sr, canvas); } catch { drawn.delete(canvas); }
+    }
+    watch([() => top.value && top.value.clip && top.value.clip.file, () => d.value && d.value.sound && d.value.sound.file, heroCanvas, soundCanvas],
+      ([a, b]) => nextTick(() => { draw(heroCanvas.value, a); draw(soundCanvas.value, b); }), { flush: 'post' });
+
+    // ── By itself ────────────────────────────────────────────────
+    let timers = [];
+    const visible = () => !document.hidden, back = () => { if (visible()) { load(); loadLive(); } };
+    onMounted(() => {
+      load(); loadLive(); loadWeather();
+      timers = [setInterval(() => visible() && !busy.value && load(), 60e3), setInterval(() => visible() && loadLive(), 20e3), setInterval(() => visible() && loadWeather(), 30 * 60e3)];
+      document.addEventListener('visibilitychange', back);
+    });
+    onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', back); stop(); });
+
+    return { t, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
+      nameOf, speciesUrl, photoUrl, detector, whenOf, factOf, hoursOf, hours, hoursLabel, shown, playing, progress, toggle, detail, heroCanvas, soundCanvas };
   }
 });
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));

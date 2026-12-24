@@ -1577,28 +1577,15 @@
         return 'none';
       });
 
-      // ── Source 1: birds (whats-new) — green ─────────────────────────
+      // ── Source 1: birds — green: the news of the day, as on the home page ──
+      const NEWS_ICON = { first: 'sparkles', back: 'refresh-cw', rare: 'gem', season: 'alert-triangle', record: 'trending-up' };
       function loadBirdsAlerts() {
-        sharedJson('/whats-new').then(d => {
-          if (!d) return;
-          const items = [];
-          const icons = { out_of_season: 'alert-triangle', activity_spike: 'trending-up', species_return: 'refresh-cw', first_of_year: 'sparkles', species_streak: 'calendar', seasonal_peak: 'sprout' };
-          const allCards = [...(d.alerts || []), ...(d.phenology || [])];
-          for (const card of allCards) {
-            if (!card.active || !card.data?.species) continue;
-            const icon = icons[card.type] || 'bell';
-            const label = t('wn_card_' + card.type) || card.type;
-            for (const sp of card.data.species) {
-              const name = sp.commonName || sp.comName || '';
-              const sci  = sp.sciName || '';
-              let sub = label;
-              if (sp.absentDays) sub += ' (' + sp.absentDays + 'j)';
-              if (sp.streakDays) sub += ' (' + sp.streakDays + 'j)';
-              if (sp.count) sub += ' (' + sp.count + ')';
-              items.push({ icon, text: spName(name, sci) || name, sub, href: 'species.html?species=' + encodeURIComponent(name) });
-            }
-          }
-          bellBirds.value = items.slice(0, 12);
+        sharedJson('/home/news').then(d => {
+          bellBirds.value = ((d && d.news) || []).filter(x => x.latest === d.date).slice(0, 12).map(x => ({
+            icon: NEWS_ICON[x.kind] || 'bell', text: spName(x.com, x.sci) || x.com,
+            sub: t('home_k_' + x.kind, { n: x.kind === 'record' ? x.times.length : x.away, d: 30 }),
+            href: 'species.html?species=' + encodeURIComponent(x.com),
+          }));
         }).catch(() => {});
       }
       loadBirdsAlerts();
