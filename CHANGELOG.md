@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.117.0] — 2026-12-24
+
+### Changed — the shared look, second group of pages
+
+- Rarities, Recordings, Species, Calendar and Timeline take the shared buttons, fields, tags, titles and sizes. Each starts with its title, then its figures, its filters and its content.
+- Species: the scientific name stands with the title; order and family lead to the detections of that group and look like it, while size, wingspan, weight and conservation status only inform. The conservation status, white on nothing until now, has its colour back.
+- Calendar: the month comes before its figures; the arrows are those of Today. The birds of the day are real links, reached with the keyboard.
+- Timeline: the kinds of moments are chips with their count; the reading over a bird is translucent like the others and can be read in light themes.
+- The list of species to filter by has real checkboxes.
+
+### Security
+
+- The request log removes line breaks in the form CodeQL recognises; the look tests no longer use expressions it finds costly.
+
 ## [1.116.0] — 2026-12-24
 
 ### Added — one look for the whole site

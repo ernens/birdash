@@ -54,7 +54,7 @@ test('settings: inherited names are not settings', async t => {
 });
 
 test('a log value stays on one line', () => {
-  assert.equal(logSafe('Pica pica\n[BIRDASH] forged'), 'Pica pica [BIRDASH] forged');
+  assert.equal(logSafe('Pica pica\n[BIRDASH] forged'), 'Pica pica[BIRDASH] forged');
   assert.equal(logSafe('x'.repeat(500)).length, 200);
 });
 

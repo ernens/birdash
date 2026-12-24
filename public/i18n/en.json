@@ -2041,6 +2041,7 @@
   "sp_prev": "Previous species",
   "sp_next": "Next species",
   "sp_photo_prev": "Previous photo",
+  "sp_photo_n": "Photo {n}",
   "sp_photo_next": "Next photo",
   "sp_size": "Length {v}",
   "sp_wingspan": "Wingspan {v}",

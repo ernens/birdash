@@ -28,9 +28,10 @@
 <div id="app" v-cloak>
   <birdash-shell page="recordings" :title="t('nav_recordings')">
 
-    <p class="page-intro">{{t('rc_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
+    <h2 class="page-title">{{t('nav_recordings')}}</h2>
+    <p class="lead">{{t('rc_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
-    <button type="button" class="btn btn-secondary rc-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" data-testid="rc-filters-toggle">
+    <button type="button" class="btn rc-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" data-testid="rc-filters-toggle">
       <bird-icon name="sliders-horizontal" :size="14"></bird-icon>
       <span>{{t('rr_filters')}}</span>
       <span class="rc-filters-sum">{{periodLabel}}<template v-if="fs.selectedSpecies.value.length"> · {{fs.selectedSpecies.value.length}}</template></span>
@@ -79,7 +80,7 @@
         <div class="rc-toolbar">
           <span class="rc-count" data-testid="rc-count">{{loading ? '' : t('rc_count', { n: fmtN(filtered.length) })}}</span>
           <span v-if="!loading && filtered.length" class="rc-why">{{t('rc_why')}}</span>
-          <select v-model="sortBy" class="fp-select rc-sort" :title="t('td_sort_by')" data-testid="rc-sort">
+          <select v-model="sortBy" class="in rc-sort" :title="t('td_sort_by')" :aria-label="t('td_sort_by')" data-testid="rc-sort">
             <option value="quality">{{t('rc_sort_quality')}}</option>
             <option value="date">{{t('rc_sort_date')}}</option>
             <option value="conf">{{t('rc_sort_conf')}}</option>
@@ -96,8 +97,8 @@
             <a :href="speciesHref(r)" class="rc-hero">
               <bird-img :src="photoUrl(r.Sci_Name, 'large')" :alt="r.Com_Name" :credit-sci="r.Sci_Name" class="rc-hero-img" blur-fill></bird-img>
               <span class="rc-hero-tags">
-                <span v-if="r.ok" class="rc-tag ok" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
-                <span v-if="r.agree" class="rc-tag two" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>
+                <span v-if="r.ok" class="tag tag-photo" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
+                <span v-if="r.agree" class="tag tag-photo" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>
               </span>
             </a>
             <div class="rc-body">
@@ -108,7 +109,7 @@
                 </div>
                 <div class="rc-side">
                   <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>
-                  <span v-if="r.Model" class="model-tag">{{shortModel(r.Model)}}</span>
+                  <span v-if="r.Model" :class="'model-tag model-tag-' + (/^perch/i.test(shortModel(r.Model)) ? 'perch' : 'v24')">{{shortModel(r.Model)}}</span>
                 </div>
               </div>
               <season-bars v-if="season[r.Sci_Name]" :season="season[r.Sci_Name]" data-testid="rc-season"
@@ -119,26 +120,26 @@
                 <span class="rc-spectro-freq">12 kHz</span>
               </button>
               <div class="rc-controls">
-                <button type="button" class="rc-play" :class="{ playing: playingSci === r.Sci_Name }" @click="togglePlay(r)"
+                <button type="button" class="btn btn-primary btn-play btn-sm" @click="togglePlay(r)"
                         :aria-label="playingSci === r.Sci_Name ? t('rc_stop') : t('play')" data-testid="rc-play">
                   <bird-icon :name="playingSci === r.Sci_Name ? 'square' : 'play'" :size="14"></bird-icon>
                 </button>
                 <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress : 0) + '%' }"></div></div>
                 <span class="rc-duration">{{durations[r.Sci_Name] || ''}}</span>
-                <a :href="buildAudioUrl(r.File_Name)" :download="dlName(r)" class="rc-icon-btn" :title="t('download')" data-testid="rc-download">
+                <a :href="buildAudioUrl(r.File_Name)" :download="dlName(r)" class="btn btn-icon btn-sm" :title="t('download')" :aria-label="t('download')" data-testid="rc-download">
                   <bird-icon name="download" :size="14"></bird-icon>
                 </a>
               </div>
               <div class="rc-meta">
                 <span><bird-icon name="calendar-days" :size="12"></bird-icon> {{fmtDate(r.Date)}} {{r.Time.slice(0, 5)}}</span>
                 <weather-chip :date="r.Date" :time="r.Time"></weather-chip>
-                <a :href="speciesHref(r)" class="rc-more">{{t('rc_more_on_species')}} <bird-icon name="chevron-right" :size="12"></bird-icon></a>
+                <a :href="speciesHref(r)" class="link rc-more">{{t('rc_more_on_species')}} <bird-icon name="chevron-right" :size="12"></bird-icon></a>
               </div>
             </div>
           </div>
         </div>
         <div v-if="hasMore" class="rc-load-more">
-          <button class="btn btn-secondary" @click="page++" data-testid="rc-more">{{t('load_more')}} ({{fmtN(filtered.length - paged.length)}})</button>
+          <button type="button" class="btn" @click="page++" data-testid="rc-more">{{t('load_more')}} ({{fmtN(filtered.length - paged.length)}})</button>
         </div>
       </div>
     </div>
@@ -146,15 +147,14 @@
 </div>
 
 <style>
-  .page-intro { font-size: .85rem; color: var(--text-muted); margin: 0 0 .8rem; }
   .rc-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1rem; align-items: start; }
   .rc-layout .filter-panel { position: sticky; top: 1rem; }
-  .rc-filters-toggle { display: none; width: 100%; margin-bottom: .8rem; align-items: center; gap: .5rem; font-size: .85rem; }
-  .rc-filters-sum { margin-left: auto; color: var(--text-muted); font-size: .78rem; }
+  .rc-filters-toggle { display: none; width: 100%; margin-bottom: .8rem; align-items: center; gap: .5rem; font-size: var(--t2); }
+  .rc-filters-sum { margin-left: auto; color: var(--text-muted); font-size: var(--t1); }
   .rc-main { min-width: 0; }
   .rc-toolbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
-  .rc-count { font-weight: 600; font-size: .9rem; }
-  .rc-why { font-size: .74rem; color: var(--text-muted); flex: 1; min-width: 12rem; }
+  .rc-count { font-weight: 600; font-size: var(--t2); }
+  .rc-why { font-size: var(--t1); color: var(--text-muted); flex: 1; min-width: 12rem; }
   .rc-sort { width: auto; margin-left: auto; }
   .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .9rem; }
   .rc-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; margin: 0; }
@@ -163,6 +163,7 @@
   /* The whole bird, never cropped (as every large photo since 1.61.0):
      a tall photo gets bands at its sides rather than losing its head. */
   .rc-hero-img, .rc-hero-img img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; }
+  .rc-hero-tags .tag-photo { position: static; }
   .rc-hero-tags { position: absolute; left: .55rem; top: .55rem; display: flex; gap: .3rem; flex-wrap: wrap; }
   /* The body takes the card's whole height and the spectrogram, player and
      date sit at its foot: they line up across a row even when a name or
@@ -171,32 +172,22 @@
   .rc-body .rc-spectro { margin-top: auto; }
   .rc-head { display: flex; align-items: flex-start; gap: .6rem; }
   .rc-names { flex: 1; min-width: 0; }
-  .rc-name { font-weight: 600; font-size: .95rem; color: inherit; text-decoration: none; }
+  .rc-name { font-weight: 600; font-size: var(--t3); color: inherit; text-decoration: none; }
   .rc-name:hover, .rc-name:focus-visible { color: var(--accent-ink); }
-  .rc-sci { font-style: italic; font-size: .74rem; color: var(--text-muted); }
+  .rc-sci { font-style: italic; font-size: var(--t1); color: var(--text-muted); }
   .rc-side { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
-  .rc-tag { display: inline-flex; align-items: center; gap: .2rem; font-size: .66rem; padding: .1rem .4rem; border-radius: 4px; backdrop-filter: blur(2px); }
-  .rc-tag.ok { background: color-mix(in srgb, var(--accent) 80%, #000); color: #fff; }
-  .rc-tag.two { background: color-mix(in srgb, var(--info, #4a8ab5) 85%, #000); color: #fff; }
-  .rc-spectro { position: relative; display: block; width: 100%; height: 52px; padding: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
-                background: var(--bg-deep, #0b1014); cursor: zoom-in; }
+  .rc-spectro { position: relative; display: block; width: 100%; height: 52px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+                background: #000; cursor: zoom-in; }
   .rc-spectro canvas { width: 100%; height: 100%; display: block; }
-  .rc-spectro-freq { position: absolute; left: 4px; top: 2px; font-size: .6rem; color: rgba(255,255,255,.55); pointer-events: none; }
+  .rc-spectro-freq { position: absolute; left: 4px; top: 2px; font-size: var(--t1); color: rgba(255,255,255,.55); pointer-events: none; }
   .rc-spectro:hover { border-color: var(--accent); }
-  .rc-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .74rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .rc-meta { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .rc-meta > span:first-child { display: inline-flex; align-items: center; gap: .25rem; }
   .rc-controls { display: flex; align-items: center; gap: .5rem; }
-  .rc-play { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: var(--bg-deep, #0b1014);
-             display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
-  .rc-play.playing { background: var(--danger, #ef4444); color: #fff; }
   .rc-progress { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
   .rc-progress-bar { height: 100%; background: var(--accent); transition: width .1s linear; }
-  .rc-duration { font-size: .72rem; color: var(--text-muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
-  .rc-icon-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text-muted);
-                 display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; flex-shrink: 0; }
-  .rc-icon-btn:hover { color: var(--accent-ink); border-color: var(--accent); }
-  .rc-more { margin-left: auto; font-size: .74rem; color: var(--accent-ink); text-decoration: none; display: inline-flex; align-items: center; gap: .15rem; }
-  .rc-more:hover { text-decoration: underline; }
+  .rc-duration { font-size: var(--t1); color: var(--text-muted); min-width: 2.2rem; font-variant-numeric: tabular-nums; }
+  .rc-more { margin-left: auto; font-size: var(--t1); display: inline-flex; align-items: center; gap: .15rem; }
   .rc-load-more { text-align: center; margin: 1rem 0; }
   @media (max-width: 860px) {
     .rc-layout { grid-template-columns: minmax(0, 1fr); }

@@ -3027,24 +3027,17 @@
     },
     template: `
 <div class="bf-species">
-  <input class="bf-sp-search bird-input-search" type="search"
+  <input class="in" type="search" :aria-label="t('filter_species_ph')"
          :placeholder="t('filter_species_ph')"
          :value="speciesSearch"
          @input="$emit('update:speciesSearch', $event.target.value)">
-  <div class="bf-sp-actions">
-    <button class="bf-sp-toggle-btn" :class="{active: allSelected}"
-            @click="$emit('toggle-all')">
-      {{allSelected ? t('deselect_all') : t('select_all')+' ('+source.length+')'}}
-    </button>
-  </div>
+  <button type="button" class="btn btn-sm" @click="$emit('toggle-all')">{{allSelected ? t('deselect_all') : t('select_all')+' ('+source.length+')'}}</button>
   <div class="bf-sp-list">
-    <div v-for="sp in filteredList" :key="sp.name"
-         class="bf-sp-item" :class="{selected: selectedSpecies.includes(sp.name)}"
-         @click="$emit('toggle-species', sp.name)">
-      <div class="bf-sp-check">{{selectedSpecies.includes(sp.name)?'✓':''}}</div>
+    <label v-for="sp in filteredList" :key="sp.name" class="ck bf-sp-item">
+      <input type="checkbox" :checked="selectedSpecies.includes(sp.name)" @change="$emit('toggle-species', sp.name)">
       <span class="bf-sp-name" :title="sp.name">{{spName(sp.name, sp.sci)}}</span>
       <span class="bf-sp-count">{{sp.count}}</span>
-    </div>
+    </label>
   </div>
 </div>`
   };

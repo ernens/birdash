@@ -2041,6 +2041,7 @@
   "sp_prev": "Vorige soort",
   "sp_next": "Volgende soort",
   "sp_photo_prev": "Vorige foto",
+  "sp_photo_n": "Foto {n}",
   "sp_photo_next": "Volgende foto",
   "sp_size": "Lengte {v}",
   "sp_wingspan": "Spanwijdte {v}",

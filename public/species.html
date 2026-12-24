@@ -45,7 +45,7 @@
     <div v-if="mode==='detail' || mode==='picker'">
 
       <div class="sp-topbar">
-        <a :href="backHref" class="sp-back-link" @click="goBack" data-testid="species-back">
+        <a :href="backHref" class="link" @click="goBack" data-testid="species-back">
           <bird-icon name="arrow-left" :size="15"></bird-icon> {{t('sp_back')}}
         </a>
       </div>
@@ -55,36 +55,35 @@
         <div class="sp-info-panel" v-swipe="{ left: nextSpecies, right: prevSpecies }"
              data-testid="species-detail-header" :data-species="sp.name" :data-sci="sp.sci">
           <div class="sp-title-row">
-            <h1 class="sp-title" data-testid="species-detail-title">{{spName(sp.name, sp.sci)}}</h1>
-            <button class="sp-icon-btn sp-fav" :class="{on: isFav}" @click="onToggleFav"
+            <h1 class="page-title"><span data-testid="species-detail-title">{{spName(sp.name, sp.sci)}}</span> <small>{{sp.sci}}</small></h1>
+            <button type="button" class="btn btn-icon sp-fav" @click="onToggleFav"
                     :title="isFav ? t('fav_remove') : t('fav_add')" :aria-label="isFav ? t('fav_remove') : t('fav_add')" :aria-pressed="isFav"
                     data-testid="species-favorite">
               <bird-icon name="star" :size="18"></bird-icon>
             </button>
           </div>
-          <div class="sp-sci">{{sp.sci}}</div>
           <div class="sp-picker-inline" v-if="sortedSpecies.length">
-            <button class="sp-icon-btn" @click="prevSpecies" :disabled="!hasPrevSpecies" :aria-label="t('sp_prev')" :title="t('sp_prev') + ' (←)'" data-testid="species-prev">
+            <button type="button" class="btn btn-icon" @click="prevSpecies" :disabled="!hasPrevSpecies" :aria-label="t('sp_prev')" :title="t('sp_prev') + ' (←)'" data-testid="species-prev">
               <bird-icon name="chevron-left" :size="16"></bird-icon>
             </button>
-            <select class="bird-select sp-picker-select" v-model="pickerVal" @change="onPickerChange" data-testid="species-picker" :aria-label="t('nav_species')">
+            <select class="in" v-model="pickerVal" @change="onPickerChange" data-testid="species-picker" :aria-label="t('nav_species')">
               <option v-if="pickerVal && !sortedSpecies.some(s => s.com === pickerVal)" :value="pickerVal">{{spName(sp.name || pickerVal, sp.sci)}}</option>
               <option v-for="s in sortedSpecies" :key="s.com" :value="s.com">{{s.label}}</option>
             </select>
-            <button class="sp-icon-btn" @click="nextSpecies" :disabled="!hasNextSpecies" :aria-label="t('sp_next')" :title="t('sp_next') + ' (→)'" data-testid="species-next">
+            <button type="button" class="btn btn-icon" @click="nextSpecies" :disabled="!hasNextSpecies" :aria-label="t('sp_next')" :title="t('sp_next') + ' (→)'" data-testid="species-next">
               <bird-icon name="chevron-right" :size="16"></bird-icon>
             </button>
           </div>
 
-          <div class="sp-meta-badges">
-            <a v-if="speciesInfo.order" class="sp-taxo-badge" :href="'detections.html?order=' + encodeURIComponent(speciesInfo.order)">{{speciesInfo.order}}</a>
-            <a v-if="speciesInfo.family" class="sp-taxo-badge" :href="'detections.html?family=' + encodeURIComponent(speciesInfo.family)">
+          <div class="sp-tags">
+            <a v-if="speciesInfo.order" class="btn btn-sm" :href="'detections.html?order=' + encodeURIComponent(speciesInfo.order)">{{speciesInfo.order}}</a>
+            <a v-if="speciesInfo.family" class="btn btn-sm" :href="'detections.html?family=' + encodeURIComponent(speciesInfo.family)">
               {{speciesInfo.familyCom || speciesInfo.family}}<span v-if="speciesInfo.familyCom" class="sp-faint"> ({{speciesInfo.family}})</span>
             </a>
-            <span v-if="speciesInfo.size" class="sp-taxo-badge" data-testid="species-size"><bird-icon name="ruler" :size="14"></bird-icon> {{t('sp_size', {v: fmtMeasure(speciesInfo.size)})}}</span>
-            <span v-if="speciesInfo.wingspan" class="sp-taxo-badge" data-testid="species-wingspan"><bird-icon name="bird" :size="14"></bird-icon> {{t('sp_wingspan', {v: fmtMeasure(speciesInfo.wingspan)})}}</span>
-            <span v-if="speciesInfo.weight" class="sp-taxo-badge" data-testid="species-weight"><bird-icon name="scale" :size="14"></bird-icon> {{t('sp_weight', {v: fmtMeasure(speciesInfo.weight)})}}</span>
-            <span v-if="conservation" class="sp-conservation" :class="'cons-' + conservationClass">{{conservation}}</span>
+            <span v-if="speciesInfo.size" class="tag" data-testid="species-size"><bird-icon name="ruler" :size="14"></bird-icon> {{t('sp_size', {v: fmtMeasure(speciesInfo.size)})}}</span>
+            <span v-if="speciesInfo.wingspan" class="tag" data-testid="species-wingspan"><bird-icon name="bird" :size="14"></bird-icon> {{t('sp_wingspan', {v: fmtMeasure(speciesInfo.wingspan)})}}</span>
+            <span v-if="speciesInfo.weight" class="tag" data-testid="species-weight"><bird-icon name="scale" :size="14"></bird-icon> {{t('sp_weight', {v: fmtMeasure(speciesInfo.weight)})}}</span>
+            <span v-if="conservation" class="tag" :class="conservationTone">{{conservation}}</span>
           </div>
 
           <div v-if="sp.total" class="sp-kpis" data-testid="species-kpis">
@@ -93,54 +92,46 @@
               <div class="kpi-label">{{t('total_detections')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value amber">{{fmtPct(sp.maxConf)}}</div>
+              <div class="kpi-value">{{fmtPct(sp.maxConf)}}</div>
               <div class="kpi-label">{{t('max_confidence')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value" style="color:var(--accent-ink);">{{fmtPct(sp.avgConf)}}</div>
+              <div class="kpi-value">{{fmtPct(sp.avgConf)}}</div>
               <div class="kpi-label">{{t('avg_conf_short')}}</div>
             </div>
             <a class="kpi-card sp-kpi kpi-card--link" :title="t('first_detection')" :href="'calendar.html?date=' + sp.first">
-              <div class="kpi-value muted">{{fmtDate(sp.first)}}</div>
+              <div class="kpi-value">{{fmtDate(sp.first)}}</div>
               <div class="kpi-label">{{t('first_detection')}}</div>
             </a>
             <a class="kpi-card sp-kpi kpi-card--link" :title="t('last_seen')" :href="'calendar.html?date=' + sp.last">
-              <div class="kpi-value muted">{{fmtDate(sp.last)}}</div>
+              <div class="kpi-value">{{fmtDate(sp.last)}}</div>
               <div class="kpi-label">{{t('last_seen')}}</div>
             </a>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value muted">{{fmtN(sp.daysDetected)}}</div>
+              <div class="kpi-value">{{fmtN(sp.daysDetected)}}</div>
               <div class="kpi-label">{{t('days_detected')}}</div>
             </div>
           </div>
           <p v-if="sp.total && sp.below" class="sp-note" data-testid="species-below">{{t('sp_below_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
-          <p v-if="!sp.total && sp.below" class="sp-note sp-note-warn" data-testid="species-none-at-threshold">{{t('sp_none_at_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
+          <p v-if="!sp.total && sp.below" class="note note-warn" data-testid="species-none-at-threshold">{{t('sp_none_at_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
 
           <div v-if="wikiSummary" class="sp-summary">{{wikiSummary}}</div>
 
           <div class="sp-links">
-            <a v-for="l in extLinks" :key="l.label" class="ext-link" :href="l.url" target="_blank" rel="noopener noreferrer">
+            <a v-for="l in extLinks" :key="l.label" class="btn btn-sm" :href="l.url" target="_blank" rel="noopener noreferrer">
               <bird-icon :name="l.icon" :size="14"></bird-icon> {{l.label}}
             </a>
-            <button class="ext-link" @click="shareSpecies"><bird-icon name="link" :size="14"></bird-icon> {{t('share')}}</button>
+            <button type="button" class="btn btn-sm" @click="shareSpecies"><bird-icon name="link" :size="14"></bird-icon> {{t('share')}}</button>
           </div>
 
           <div v-if="sp.name" class="sp-actions">
-            <a class="sp-action-card" :href="'phenology.html?species=' + encodeURIComponent(sp.name) + (sp.sci ? '&sci=' + encodeURIComponent(sp.sci) : '')">
-              <div class="sp-action-icon"><bird-icon name="calendar-days" :size="24"></bird-icon></div>
-              <div class="sp-action-body">
-                <div class="sp-action-title">{{t('nav_phenology')}}</div>
-                <div class="sp-action-sub">{{t('sp_action_pheno_sub')}}</div>
-              </div>
-              <bird-icon name="chevron-right" :size="18"></bird-icon>
+            <a class="kpi-card kpi-card--link sp-go" :href="'phenology.html?species=' + encodeURIComponent(sp.name) + (sp.sci ? '&sci=' + encodeURIComponent(sp.sci) : '')">
+              <bird-icon name="calendar-days" :size="24"></bird-icon>
+              <span><b>{{t('nav_phenology')}}</b> <small>{{t('sp_action_pheno_sub')}}</small></span>
             </a>
-            <a class="sp-action-card" :href="'analyses.html?species=' + encodeURIComponent(sp.name) + (sp.sci ? '&sci=' + encodeURIComponent(sp.sci) : '')">
-              <div class="sp-action-icon"><bird-icon name="microscope" :size="24"></bird-icon></div>
-              <div class="sp-action-body">
-                <div class="sp-action-title">{{t('analyze_deep')}}</div>
-                <div class="sp-action-sub">{{t('sp_action_analyses_sub')}}</div>
-              </div>
-              <bird-icon name="chevron-right" :size="18"></bird-icon>
+            <a class="kpi-card kpi-card--link sp-go" :href="'analyses.html?species=' + encodeURIComponent(sp.name) + (sp.sci ? '&sci=' + encodeURIComponent(sp.sci) : '')">
+              <bird-icon name="microscope" :size="24"></bird-icon>
+              <span><b>{{t('analyze_deep')}}</b> <small>{{t('sp_action_analyses_sub')}}</small></span>
             </a>
           </div>
         </div>
@@ -151,27 +142,27 @@
             <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img" blur-fill></bird-img>
             <div v-else-if="photosLoading" class="sp-carousel-placeholder"><div class="spinner"></div></div>
             <div v-else class="sp-carousel-placeholder"><bird-icon name="bird" :size="32"></bird-icon></div>
-            <button v-if="photos.length>1" class="sp-arrow sp-arrow-l" @click="prevPhoto" :aria-label="t('sp_photo_prev')"><bird-icon name="chevron-left" :size="20"></bird-icon></button>
-            <button v-if="photos.length>1" class="sp-arrow sp-arrow-r" @click="nextPhoto" :aria-label="t('sp_photo_next')"><bird-icon name="chevron-right" :size="20"></bird-icon></button>
-            <div v-if="photos.length>1" class="sp-photo-counter">{{photoIdx+1}} / {{photos.length}}</div>
-            <div v-if="photos[photoIdx]?.attr" class="sp-photo-attr">{{photos[photoIdx].attr}}</div>
+            <button v-if="photos.length>1" type="button" class="btn btn-photo sp-arrow-l" @click="prevPhoto" :aria-label="t('sp_photo_prev')"><bird-icon name="chevron-left" :size="20"></bird-icon></button>
+            <button v-if="photos.length>1" type="button" class="btn btn-photo sp-arrow-r" @click="nextPhoto" :aria-label="t('sp_photo_next')"><bird-icon name="chevron-right" :size="20"></bird-icon></button>
+            <div v-if="photos.length>1" class="tag tag-photo sp-photo-counter">{{photoIdx+1}} / {{photos.length}}</div>
+            <div v-if="photos[photoIdx]?.attr" class="tag tag-photo sp-photo-attr"><span>{{photos[photoIdx].attr}}</span></div>
           </div>
           <!-- Photo management lives here, and only here: "use" makes this
                photo the species' photo on every page, "hide" removes it for good. -->
           <div v-if="photos[photoIdx]?.orig" class="sp-photo-tools">
-            <button class="sp-photo-btn" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="star" :size="13"></bird-icon> {{t('photo_set_preferred')}}</button>
-            <button class="sp-photo-btn sp-photo-btn--danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="13"></bird-icon> {{t('photo_ban')}}</button>
-            <span v-if="photoMsg" class="sp-photo-msg">{{photoMsg}}</span>
+            <button type="button" class="btn btn-sm" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="star" :size="13"></bird-icon> {{t('photo_set_preferred')}}</button>
+            <button type="button" class="btn btn-sm btn-danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="13"></bird-icon> {{t('photo_ban')}}</button>
+            <span v-if="photoMsg">{{photoMsg}}</span>
           </div>
           <div v-if="photos.length>1 || videos.length" class="sp-thumbs">
             <template v-if="photos.length>1">
-              <button v-for="(p,i) in photos" :key="i" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-label="'photo ' + (i+1)">
+              <button v-for="(p,i) in photos" :key="i" type="button" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-pressed="i===photoIdx" :aria-label="t('sp_photo_n', {n: i+1})">
                 <img :src="p.url + (p.url.includes('/api/photo') ? (p.url.includes('?') ? '&' : '?') + 'w=160' : '')" alt="" loading="lazy">
               </button>
             </template>
-            <button v-if="videos.length" class="sp-video-thumb" @click="videoModalOpen = true" :title="t('sp_videos')" :aria-label="t('sp_videos')">
+            <button v-if="videos.length" type="button" class="sp-thumb sp-video-thumb" @click="videoModalOpen = true" :title="t('sp_videos')" :aria-label="t('sp_videos')">
               <bird-icon name="play" :size="20"></bird-icon>
-              <span class="sp-video-thumb-count">{{Math.min(videos.length, 4)}}</span>
+              <span>{{Math.min(videos.length, 4)}}</span>
             </button>
           </div>
         </div>
@@ -181,58 +172,56 @@
       <!-- ── Best recordings and latest ones ───────────────────── -->
       <div class="sp-two">
         <div class="card" data-testid="species-best">
-          <div class="card-title"><bird-icon name="award" :size="14"></bird-icon> {{t('sp_best')}}</div>
+          <div class="card-title">{{t('sp_best')}}</div>
           <p class="sp-card-sub">{{t('sp_best_sub')}}</p>
           <div v-if="!best.length" class="hint-empty">{{t('no_data')}}</div>
           <div v-for="d in best" :key="'b' + detKey(d)" class="sp-det" data-testid="species-best-row">
-            <button class="sp-icon-btn" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-best-play">
+            <button type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-best-play">
               <bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon>
             </button>
             <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
             <span class="sp-spacer"></span>
             <span :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
-            <span class="sp-det-conf" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
-            <button class="sp-icon-btn" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
+            <span class="conf-badge" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
+            <button type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
           </div>
         </div>
 
         <div class="card" data-testid="species-recent">
-          <div class="sp-card-head">
-            <div class="card-title"><bird-icon name="clock" :size="14"></bird-icon> {{t('recent_detections')}}</div>
-            <a :href="'purge.html?species=' + encodeURIComponent(sp.name)" class="sp-small-link" :title="t('del_manage')">
+          <div class="card-head">
+            <div class="card-title">{{t('recent_detections')}}</div>
+            <a :href="'purge.html?species=' + encodeURIComponent(sp.name)" class="btn btn-quiet btn-sm" :title="t('del_manage')">
               <bird-icon name="trash-2" :size="14"></bird-icon> {{t('del_manage_purge')}}
             </a>
           </div>
           <div v-if="!feed.length" class="hint-empty">{{t('no_data')}}</div>
           <div v-for="d in feed" :key="detKey(d)" class="sp-det-wrap" data-testid="species-detection-row" :data-date="d.Date" :data-time="d.Time">
             <div class="sp-det">
-              <button v-if="d.File_Name" class="sp-icon-btn" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-detection-play">
+              <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-detection-play">
                 <bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon>
               </button>
               <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
               <weather-chip :date="d.Date" :time="d.Time"></weather-chip>
               <span class="sp-spacer"></span>
               <span :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
-              <span class="sp-det-conf" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
-              <button v-if="d.File_Name" class="sp-icon-btn" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
-              <button class="sp-icon-btn" :class="{on: detNoteMap[d.Date+'T'+d.Time]}" @click="toggleDetNote(d)" :title="t('personal_notes')" :aria-label="t('personal_notes')"><bird-icon name="file-text" :size="15"></bird-icon></button>
+              <span class="conf-badge" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
+              <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :class="{'sp-noted': detNoteMap[d.Date+'T'+d.Time]}" @click="toggleDetNote(d)" :title="t('personal_notes')" :aria-label="t('personal_notes')"><bird-icon name="file-text" :size="15"></bird-icon></button>
             </div>
             <div v-if="editingDetNote === d.Date+'T'+d.Time" class="sp-det-note">
-              <textarea v-model="detNoteText" @blur="saveDetNote(d)" rows="2" :placeholder="t('personal_notes') + '…'"></textarea>
-              <div v-if="detNoteMap[d.Date+'T'+d.Time]" style="text-align:right;margin-top:.2rem;">
-                <button class="btn-reject" style="font-size:.8rem;padding:.15rem .5rem;" @click="deleteDetNote(d)">{{t('gallery_delete')}}</button>
-              </div>
+              <textarea class="in" v-model="detNoteText" @blur="saveDetNote(d)" rows="2" :placeholder="t('personal_notes') + '…'"></textarea>
+              <button v-if="detNoteMap[d.Date+'T'+d.Time]" type="button" class="btn btn-sm btn-danger" @click="deleteDetNote(d)">{{t('gallery_delete')}}</button>
             </div>
           </div>
-          <a :href="'detections.html?sp=' + encodeURIComponent(sp.name)" class="btn btn-secondary sp-more">{{t('nav_detections')}} <bird-icon name="chevron-right" :size="14"></bird-icon></a>
+          <a :href="'detections.html?sp=' + encodeURIComponent(sp.name)" class="btn sp-more">{{t('nav_detections')}} <bird-icon name="chevron-right" :size="14"></bird-icon></a>
         </div>
       </div>
 
       <!-- ── Activity ───────────────────────────────────────────── -->
       <div class="card">
-        <div class="sp-card-head">
+        <div class="card-head">
           <div class="card-title">{{t('activity_by_hour')}}</div>
-          <button class="sp-icon-btn" @click="exportChart(canvasHourly, sp.name+'-hourly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
+          <button type="button" class="btn btn-icon btn-sm" @click="exportChart(canvasHourly, sp.name+'-hourly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
         </div>
         <div class="chart-wrap-hero sp-hourly"><canvas ref="canvasHourly"></canvas></div>
       </div>
@@ -255,24 +244,24 @@
 
       <div class="grid-3 sp-grid3">
         <div class="card">
-          <div class="sp-card-head">
+          <div class="card-head">
             <div class="card-title">{{t('monthly_presence')}}</div>
-            <button class="sp-icon-btn" @click="exportChart(canvasMonthly, sp.name+'-monthly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" @click="exportChart(canvasMonthly, sp.name+'-monthly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvasMonthly"></canvas></div>
           <p v-if="perchNote" class="sp-card-sub" data-testid="species-perch-note">{{perchNote}}</p>
         </div>
         <div class="card">
-          <div class="sp-card-head">
+          <div class="card-head">
             <div class="card-title">{{t('activity_30d')}}</div>
-            <button class="sp-icon-btn" @click="exportChart(canvas30d, sp.name+'-30d')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" @click="exportChart(canvas30d, sp.name+'-30d')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvas30d"></canvas></div>
         </div>
         <div class="card">
-          <div class="sp-card-head">
+          <div class="card-head">
             <div class="card-title">{{t('conf_distribution')}}</div>
-            <button class="sp-icon-btn" @click="exportChart(canvasConf, sp.name+'-confidence')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" @click="exportChart(canvasConf, sp.name+'-confidence')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvasConf"></canvas></div>
           <p class="sp-card-sub">{{t('sp_conf_note', {th: thPct})}}</p>
@@ -281,12 +270,12 @@
 
       <!-- ── Weather profile ────────────────────────────────────── -->
       <div v-if="weatherProfile && weatherProfile.stats && weatherProfile.stats.total > 0" class="card">
-        <div class="card-title"><bird-icon name="cloud-sun" :size="14"></bird-icon> {{t('weather_profile_title')}}</div>
+        <div class="card-title">{{t('weather_profile_title')}}</div>
         <div class="sp-wp-kpis">
           <div class="kpi-card"><div class="kpi-value">{{fmtDec(weatherProfile.stats.avg_temp)}} °C</div><div class="kpi-label">{{t('weather_profile_avg_temp')}}</div></div>
-          <div class="kpi-card"><div class="kpi-value" style="font-size:1rem;">{{fmtDec(weatherProfile.stats.min_temp)}} … {{fmtDec(weatherProfile.stats.max_temp)}} °C</div><div class="kpi-label">{{t('weather_profile_temp_range')}}</div></div>
+          <div class="kpi-card"><div class="kpi-value">{{fmtDec(weatherProfile.stats.min_temp)}} … {{fmtDec(weatherProfile.stats.max_temp)}} °C</div><div class="kpi-label">{{t('weather_profile_temp_range')}}</div></div>
           <div class="kpi-card"><div class="kpi-value">{{fmtN(Math.round(weatherProfile.stats.avg_wind))}} km/h</div><div class="kpi-label">{{t('weather_profile_avg_wind')}}</div></div>
-          <div class="kpi-card"><div class="kpi-value blue">{{fmtPct(weatherProfile.stats.pct_with_precip / 100)}}</div><div class="kpi-label">{{t('weather_profile_pct_precip')}}</div></div>
+          <div class="kpi-card"><div class="kpi-value">{{fmtPct(weatherProfile.stats.pct_with_precip / 100)}}</div><div class="kpi-label">{{t('weather_profile_pct_precip')}}</div></div>
         </div>
         <div class="sub-title">{{t('sp_weather_by_condition')}}</div>
         <div v-for="c in weatherProfile.conditions" :key="c.condition" class="wp-bar-row">
@@ -306,42 +295,35 @@
 
       <!-- ── Personal notes ─────────────────────────────────────── -->
       <div v-if="sp.name" class="card">
-        <div class="card-title"><bird-icon name="file-text" :size="14"></bird-icon> {{t('personal_notes')}}</div>
-        <textarea v-model="personalNote" @blur="savePersonalNote" :placeholder="t('personal_notes') + '…'" class="sp-personal-note"></textarea>
+        <div class="card-title">{{t('personal_notes')}}</div>
+        <textarea v-model="personalNote" @blur="savePersonalNote" :placeholder="t('personal_notes') + '…'" class="in"></textarea>
         <div v-if="noteSaving" class="sp-card-sub">…</div>
-        <div v-if="noteError" class="sp-note sp-note-warn"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{noteError}}</div>
+        <div v-if="noteError" class="note note-warn" role="alert"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{noteError}}</div>
       </div>
     </div>
 
     <!-- ── Videos (Wikimedia Commons) ──────────────────────────── -->
-    <div v-if="videoModalOpen" class="sp-video-overlay-bd" @click.self="videoModalOpen = false">
-      <div class="sp-video-modal" role="dialog" aria-modal="true">
-        <div class="sp-video-modal-hdr">
-          <div class="sp-video-modal-title">
-            <bird-icon name="play" :size="14"></bird-icon> {{t('sp_videos')}}
-            <span style="color:var(--text-muted);font-weight:400;">({{Math.min(videos.length, 4)}})</span>
-            <span class="sp-faint" style="margin-left:.6rem;font-weight:400;">
-              {{t('sp_videos_source')}} <a href="https://commons.wikimedia.org" target="_blank" rel="noopener" style="color:var(--accent-ink);text-decoration:none;">Wikimedia Commons</a>
-            </span>
-          </div>
-          <button class="sp-video-modal-close" @click="videoModalOpen = false" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
+    <div v-if="videoModalOpen" class="sp-over" @click.self="videoModalOpen = false">
+      <div class="sp-win" role="dialog" aria-modal="true" :aria-label="t('sp_videos')">
+        <div class="sp-win-hd">
+          <div class="card-title">{{t('sp_videos')}} <small>{{t('sp_videos_source')}} <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></small></div>
+          <button type="button" class="btn btn-icon" @click="videoModalOpen = false" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         </div>
-        <div class="sp-video-modal-body">
+        <div class="sp-win-bd">
           <div class="sp-videos-grid">
             <div v-for="v in videos.slice(0, 4)" :key="v.pageTitle" class="sp-video-card">
-              <div v-if="!v._playing" class="sp-video-poster" @click="v._playing = true">
+              <button v-if="!v._playing" type="button" class="sp-video-poster" @click="v._playing = true" :aria-label="t('play') + ' : ' + cleanVideoTitle(v.title)">
                 <img v-if="v.posterUrl" :src="v.posterUrl" :alt="v.title" loading="lazy">
-                <div v-else style="position:absolute;inset:0;background:#222;"></div>
-                <div class="sp-video-overlay"><div class="sp-video-play"></div></div>
-                <div v-if="v.duration" class="sp-video-dur">{{fmtVideoDur(v.duration)}}</div>
-              </div>
+                <span class="sp-video-play"></span>
+                <span v-if="v.duration" class="tag tag-photo sp-video-dur">{{fmtVideoDur(v.duration)}}</span>
+              </button>
               <video v-else :src="v.url" controls autoplay preload="metadata"></video>
               <div class="sp-video-meta">
                 <div class="sp-video-title" :title="v.title">{{cleanVideoTitle(v.title)}}</div>
                 <div class="sp-video-credit">
                   <span v-if="v.author">{{v.author}}</span>
                   <span v-if="v.license">· {{v.license}}</span>
-                  <a :href="'https://commons.wikimedia.org/wiki/' + encodeURIComponent(v.pageTitle)" target="_blank" rel="noopener" style="margin-left:auto;" aria-label="Wikimedia Commons"><bird-icon name="external-link" :size="13"></bird-icon></a>
+                  <a :href="'https://commons.wikimedia.org/wiki/' + encodeURIComponent(v.pageTitle)" target="_blank" rel="noopener" aria-label="Wikimedia Commons"><bird-icon name="external-link" :size="13"></bird-icon></a>
                 </div>
               </div>
             </div>
@@ -351,24 +333,24 @@
     </div>
 
     <!-- ── Share ──────────────────────────────────────────────── -->
-    <div v-if="shareModalOpen" class="share-modal-backdrop" @click.self="closeShareModal">
-      <div class="share-modal" role="dialog" aria-modal="true">
-        <div class="share-modal-hdr">
-          <div class="share-modal-title">{{t('share')}}</div>
-          <button class="share-modal-close" @click="closeShareModal" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
+    <div v-if="shareModalOpen" class="sp-over" @click.self="closeShareModal">
+      <div class="sp-win sp-win--share" role="dialog" aria-modal="true" :aria-label="t('share')">
+        <div class="sp-win-hd">
+          <div class="card-title">{{t('share')}}</div>
+          <button type="button" class="btn btn-icon" @click="closeShareModal" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         </div>
-        <div class="share-modal-body">
-          <img v-if="displayPhotoUrl()" :src="displayPhotoUrl()" :alt="spName(sp.name, sp.sci)" class="share-modal-photo">
-          <textarea v-model="shareText" class="share-modal-text" rows="9" :aria-label="t('share')"></textarea>
-          <div v-if="shareToast" class="share-modal-toast">{{shareToast}}</div>
-          <div class="share-modal-buttons">
-            <button class="share-btn share-btn-primary" @click="shareViaClipboard"><bird-icon name="copy" :size="14"></bird-icon> {{t('share_copy')}}</button>
-            <button class="share-btn" @click="shareViaNative"><bird-icon name="external-link" :size="14"></bird-icon> {{t('share_native')}}</button>
-            <button class="share-btn" @click="shareViaSms">SMS</button>
-            <button class="share-btn" @click="shareViaWhatsAppSmart">WhatsApp</button>
-            <button class="share-btn" @click="shareViaTwitter">X</button>
-            <button class="share-btn" @click="shareViaMastodon">Mastodon</button>
-            <button class="share-btn" @click="shareViaEmail">E-mail</button>
+        <div class="sp-win-bd sp-share">
+          <img v-if="displayPhotoUrl()" :src="displayPhotoUrl()" :alt="spName(sp.name, sp.sci)">
+          <textarea v-model="shareText" class="in" rows="9" :aria-label="t('share')"></textarea>
+          <div v-if="shareToast" class="note note-good" role="status">{{shareToast}}</div>
+          <div class="sp-share-to">
+            <button type="button" class="btn btn-primary" @click="shareViaClipboard"><bird-icon name="copy" :size="14"></bird-icon> {{t('share_copy')}}</button>
+            <button type="button" class="btn" @click="shareViaNative"><bird-icon name="external-link" :size="14"></bird-icon> {{t('share_native')}}</button>
+            <button type="button" class="btn" @click="shareViaSms">SMS</button>
+            <button type="button" class="btn" @click="shareViaWhatsAppSmart">WhatsApp</button>
+            <button type="button" class="btn" @click="shareViaTwitter">X</button>
+            <button type="button" class="btn" @click="shareViaMastodon">Mastodon</button>
+            <button type="button" class="btn" @click="shareViaEmail">E-mail</button>
           </div>
         </div>
       </div>
@@ -377,6 +359,88 @@
   </div>
   </birdash-shell>
 </div>
+
+<style>
+  .sp-page { font-size: var(--t2); }
+  .sp-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); padding: var(--s2) 0; }
+  .sp-skel-photo { aspect-ratio: 4/3; border-radius: var(--radius-lg); }
+  .sp-topbar { margin-bottom: var(--s2); } .sp-topbar .link { display: inline-flex; align-items: center; gap: .3rem; }
+
+  /* The text comes first in the page: phones see the name and the figures
+     before the photo. On wide screens the photo sits on the left. */
+  .sp-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); margin-bottom: var(--s5); align-items: start; }
+  .sp-hero > * { min-width: 0; } .sp-hero .sp-carousel { order: -1; }
+  .sp-info-panel { display: flex; flex-direction: column; gap: var(--s3); }
+  .sp-title-row { display: flex; align-items: flex-start; gap: var(--s3); } .sp-title-row .page-title { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; } .sp-title-row small { display: block; font: italic 400 var(--t3)/1.4 var(--font-body); color: var(--text-muted); }
+  .sp-fav[aria-pressed=true] { color: var(--warning-ink); border-color: var(--warning-ink); } .sp-fav[aria-pressed=true] svg { fill: currentColor; }
+  .sp-picker-inline { display: flex; align-items: center; gap: var(--s2); } .sp-picker-inline .in { flex: 1; min-width: 0; }
+  .sp-tags { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+  .sp-tags .tag { white-space: normal; } .sp-faint { color: var(--text-muted); font-weight: 400; }
+  .sp-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin: 0; }
+  .sp-kpi { min-width: 0; padding: var(--s3); background: var(--bg-card); text-align: left; }
+  .sp-kpi .kpi-value { font-size: var(--t5); white-space: nowrap; }
+  .sp-page .note { margin: 0; }
+  .sp-note { margin: 0; font-size: var(--t2); color: var(--text-muted); }
+  .sp-summary { padding: var(--s3) var(--s4); max-height: 10rem; overflow-y: auto; line-height: 1.6; background: var(--bg-card2); border-radius: var(--radius); }
+  .sp-links { display: flex; gap: var(--s2); flex-wrap: wrap; }
+  .sp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+  .sp-go { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 2.4rem var(--s3) var(--s3); color: var(--text-main); text-align: left; } .sp-go > .bird-icon-wrap, .sp-go > svg { flex: none; color: var(--accent-ink); }
+  .sp-go b { display: block; font-weight: 600; font-size: var(--t2); } .sp-go small { display: block; font-size: var(--t1); color: var(--text-muted); line-height: 1.35; }
+
+  .sp-carousel { display: flex; flex-direction: column; gap: var(--s2); }
+  .sp-carousel-main { position: relative; width: 100%; aspect-ratio: 4/3; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-deep); border: 1px solid var(--border); }
+  /* Show the whole bird: an upright photo in the 4:3 box was cropped (head cut off) with cover. */
+  .sp-carousel-img { width: 100%; height: 100%; display: block; } .sp-carousel-img img { object-fit: contain; }
+  .sp-carousel-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+  .sp-carousel-main .btn-photo { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; } .sp-arrow-l { left: var(--s2); } .sp-arrow-r { right: var(--s2); }
+  .sp-photo-counter { bottom: var(--s2); left: var(--s2); } .sp-photo-attr { bottom: var(--s2); right: var(--s2); max-width: 60%; font-weight: 400; } .sp-photo-attr span { overflow: hidden; text-overflow: ellipsis; }
+  .sp-photo-tools { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; } .sp-photo-tools > span { font-size: var(--t1); color: var(--text-muted); }
+  .sp-thumbs { display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: 2px; }
+  .sp-thumb { width: 56px; height: 56px; padding: 0; border: 2px solid transparent; border-radius: var(--radius); overflow: hidden; background: none; cursor: pointer; flex-shrink: 0; }
+  .sp-thumb.active { border-color: var(--accent-ink); } .sp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
+  .sp-video-thumb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-color: var(--control); background: var(--bg-card2); color: var(--accent-ink); font: 600 var(--t1)/1 var(--font-body); } .sp-video-thumb:hover { border-color: var(--accent-ink); }
+
+  .sp-two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s4); margin-bottom: var(--s4); } .sp-two > .card { margin: 0; }
+  .sp-card-sub { margin: 0 0 var(--s2); font-size: var(--t2); color: var(--text-muted); }
+  .sp-det-wrap { border-bottom: 1px solid var(--border); } .sp-det-wrap:last-of-type { border-bottom: 0; }
+  .sp-det { display: flex; align-items: center; gap: var(--s2); padding: .35rem 0; flex-wrap: wrap; }
+  .sp-det-when { font-variant-numeric: tabular-nums; } .sp-spacer { flex: 1; }
+  .sp-det-note { display: grid; gap: var(--s2); justify-items: end; padding-bottom: var(--s2); } .sp-more { margin-top: var(--s3); }
+  .sp-noted { color: var(--accent-ink); border-color: var(--accent-ink); }
+  .sp-hourly { height: 300px; }
+  .sp-grid-wrap { overflow-x: auto; }
+  .sp-mh { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; min-width: 520px; }
+  .sp-mh td { height: 18px; padding: 0; border: 0; border-radius: 3px; background: var(--bg-card2); }
+  .sp-mh th { padding: 0; border: 0; background: none; font-size: var(--t1); font-weight: 500; color: var(--text-muted); text-align: left; text-transform: none; letter-spacing: 0; } .sp-mh th.sp-mh-m { width: 3.2em; text-align: right; padding-right: .35rem; }
+  .sp-wp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); margin-bottom: var(--s4); } .sp-wp-kpis .kpi-value { font-size: var(--t5); white-space: nowrap; }
+  .sp-page .wp-bar-row, .sp-page .wp-temp-label { font-size: var(--t1); }
+
+  .sp-over { position: fixed; inset: 0; z-index: 9100; display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; background: rgba(0,0,0,.7); }
+  .sp-win { display: flex; flex-direction: column; width: 100%; max-width: 1100px; max-height: 96vh; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 8px 32px rgba(0,0,0,.5); } .sp-win--share { max-width: 540px; }
+  .sp-win-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); } .sp-win-hd .card-title { margin: 0; } .sp-win-hd small { font: 400 var(--t1)/1.4 var(--font-body); color: var(--text-muted); }
+  .sp-win-bd { padding: var(--s4); overflow-y: auto; }
+  .sp-videos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+  .sp-video-card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .sp-video-poster { position: relative; display: block; width: 100%; aspect-ratio: 16/9; padding: 0; border: 0; background: #000; cursor: pointer; overflow: hidden; } .sp-video-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sp-video-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); display: flex; align-items: center; justify-content: center; }
+  .sp-video-play::before { content: ''; border-left: 16px solid #111; border-top: 11px solid transparent; border-bottom: 11px solid transparent; margin-left: 4px; }
+  .sp-video-dur { bottom: var(--s2); right: var(--s2); }
+  .sp-video-card video { width: 100%; aspect-ratio: 16/9; background: #000; display: block; }
+  .sp-video-meta { display: grid; gap: .2rem; padding: var(--s3); } .sp-video-title { line-height: 1.3; } .sp-video-credit { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; font-size: var(--t1); color: var(--text-muted); } .sp-video-credit a { margin-left: auto; color: var(--accent-ink); }
+  .sp-share { display: grid; gap: var(--s3); } .sp-share img { width: 100%; max-height: 180px; object-fit: contain; border-radius: var(--radius); background: var(--bg-deep); } .sp-share > div:last-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s2); }
+
+  @media (max-width: 900px) {
+    .sp-hero, .sp-two, .sp-skeleton { grid-template-columns: minmax(0, 1fr); }
+    .sp-hero .sp-carousel { order: 0; } .sp-carousel-main { aspect-ratio: 16/10; max-height: 300px; } .sp-skel-photo { display: none; }
+  }
+  @media (max-width: 640px) { .sp-videos-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 500px) {
+    .sp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-actions { grid-template-columns: minmax(0, 1fr); }
+    /* The model under the date, so that the buttons stay on the line. */
+    .sp-det { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; } .sp-det > * { grid-row: 1 / 3; } .sp-det > .sp-spacer, .sp-det .weather-chip, .sp-det weather-chip { display: none; }
+    .sp-det > .sp-det-when { grid-area: 1 / 2; } .sp-det > .model-tag { grid-area: 2 / 2; justify-self: start; }
+  }
+</style>
 
 <script>
 const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
@@ -427,7 +491,7 @@ const app = createApp({
     const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }));
     const fmtPct = c => c == null || c === '' ? '—' : pctFmt.value.format(c);
     const fmtMeasure = s => String(s || '').replace(/\d+(\.\d+)?/g, x => Number(x).toLocaleString(lang.value));
-    const confClass = c => c >= 0.8 ? 'hi' : c >= 0.6 ? 'mid' : 'lo';
+    const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
     const detKey = d => `${d.Date}|${d.Time}|${d.Model || ''}`;
     function modelKey(m) {
       const s = shortModel(m);
@@ -457,14 +521,9 @@ const app = createApp({
       const tr = _consTranslations[raw];
       return tr ? (tr[lang.value] || tr.en || raw) : raw;
     });
-    const conservationClass = computed(() => {
+    const conservationTone = computed(() => {
       const s = conservationRaw.value.toLowerCase();
-      if (s.includes('least concern')) return 'lc';
-      if (s.includes('near threatened')) return 'nt';
-      if (s.includes('vulnerable')) return 'vu';
-      if (s.includes('endangered') && !s.includes('critical')) return 'en';
-      if (s.includes('critical')) return 'cr';
-      return 'dd';
+      return s.includes('least concern') ? 'tag-good' : /near threatened|vulnerable/.test(s) ? 'tag-warn' : s.includes('endangered') ? 'tag-bad' : '';
     });
     function prevPhoto() { photoIdx.value = (photoIdx.value - 1 + photos.value.length) % photos.value.length; }
     function nextPhoto() { photoIdx.value = (photoIdx.value + 1) % photos.value.length; }
@@ -883,7 +942,7 @@ const app = createApp({
         data: { labels: steps.map(b => b * 5), datasets: [{ label: t('detections'), data: counts, borderRadius: 3,
           backgroundColor: steps.map(b => b >= thStep ? 'rgba(52,211,153,.6)' : 'rgba(148,163,184,.35)') }] },
         options: { ...base, plugins: { ...base.plugins, legend: { display: false },
-            tooltip: { callbacks: { title: items => `${items[0].label} – ${+items[0].label + 5} %` } } },
+            tooltip: { ...base.plugins.tooltip, callbacks: { title: items => `${items[0].label} – ${+items[0].label + 5} %` } } },
           scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12, callback: (v, i) => steps[i] % 2 === 0 ? steps[i] * 5 + ' %' : '' } },
                     y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
@@ -1086,7 +1145,7 @@ const app = createApp({
 
     return {
       lang, t, spName, mode, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
-      backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationClass, wikiSummary,
+      backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
       fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
       photos, photoIdx, photosLoading, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,

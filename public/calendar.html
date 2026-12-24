@@ -27,33 +27,23 @@
   <birdash-shell page="calendar" :title="t('nav_calendar')">
   <div class="cal-page">
 
-    <!-- Month figures: one compact band -->
-    <div class="cal-strip" data-testid="cal-strip">
-      <span class="cal-stat"><span class="cal-stat-v accent">{{monthKpis.species}}</span><span class="cal-stat-l">{{t('species')}}</span></span>
-      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.detections}}</span><span class="cal-stat-l">{{t('detections')}}</span></span>
-      <span class="cal-stat"><span class="cal-stat-v amber">{{monthKpis.avgPerDay}}</span><span class="cal-stat-l">{{t('cal_avg_per_day')}}</span></span>
-      <span class="cal-stat"><span class="cal-stat-v blue">{{monthKpis.activeDays}}</span><span class="cal-stat-l">{{t('cal_active_days')}}</span></span>
-      <span class="cal-stat"><span class="cal-stat-v amber">{{monthKpis.newSpecies}}</span><span class="cal-stat-l">{{t('cal_new_species')}}</span></span>
-      <span class="cal-stat"><span class="cal-stat-v red">{{monthKpis.rareSpecies}}</span><span class="cal-stat-l">{{t('cal_rare_species')}}</span></span>
-    </div>
-
     <!-- Header: ‹ [Month Year ▾] › as one centred block, Today on the right -->
     <div class="cal-header" :title="t('cal_keys_hint')">
       <div class="cal-nav-group">
-        <button class="cal-nav-btn cal-nav-prev" @click="prevMonth" :disabled="!canPrev" :aria-label="t('cal_prev_month')" :title="t('cal_prev_month')" data-testid="cal-prev-month">
-          <bird-icon name="chevron-left" :size="22"></bird-icon>
+        <button type="button" class="btn btn-icon" @click="prevMonth" :disabled="!canPrev" :aria-label="t('cal_prev_month')" :title="t('cal_prev_month')" data-testid="cal-prev-month">
+          <bird-icon name="chevron-left" :size="16"></bird-icon>
         </button>
         <div class="cal-title-wrap">
-          <button ref="titleBtn" class="cal-title" :style="titleWidth ? {width: titleWidth + 'px'} : null" @click.stop="togglePicker"
+          <h2 class="page-title"><button ref="titleBtn" type="button" class="btn cal-title" :style="titleWidth ? {width: titleWidth + 'px'} : null" @click.stop="togglePicker"
                   :aria-expanded="pickerOpen ? 'true' : 'false'" :title="t('cal_pick_month')" data-testid="cal-title">
             <span ref="titleText" class="cal-title-text">{{monthLabel}}</span> <bird-icon name="chevron-down" :size="18"></bird-icon>
-          </button>
+          </button></h2>
           <div v-if="pickerOpen" class="cal-picker" data-testid="cal-year-picker" @click.stop>
             <div class="cal-picker-years">
-              <button v-for="y in pickerYears" :key="y" class="cal-py" :class="{active: y === pickerYear}" @click="pickerYear = y" :data-testid="'cal-py-' + y">{{y}}</button>
+              <button v-for="y in pickerYears" :key="y" type="button" class="chip" :aria-pressed="y === pickerYear" @click="pickerYear = y" :data-testid="'cal-py-' + y">{{y}}</button>
             </div>
             <div class="cal-picker-months">
-              <button v-for="pm in pickerMonths" :key="pm.m" class="cal-pm" :class="{current: pm.current}" :disabled="pm.disabled"
+              <button v-for="pm in pickerMonths" :key="pm.m" type="button" class="btn cal-pm" :class="{current: pm.current}" :disabled="pm.disabled"
                       :style="{'--heat': pm.heat}" @click="goMonth(pickerYear, pm.m)" :data-testid="'cal-pm-' + pm.m"
                       :title="pm.sp ? t('cal_month_tip', {sp: pm.sp, det: fmtN(pm.det), days: pm.days}) + (pm.marks ? ' · ' + t('cal_month_marks', {n: pm.marks}) : '') : ''">
                 <span v-if="pm.marks" class="cal-pm-dot" :class="pm.rare ? 'rare' : 'new'" data-testid="cal-pm-dot"></span>
@@ -64,13 +54,23 @@
             <div class="cal-picker-foot">{{t('cal_picker_note')}}</div>
           </div>
         </div>
-        <button class="cal-nav-btn cal-nav-next" @click="nextMonth" :disabled="isCurrentMonth" :aria-label="t('cal_next_month')" :title="t('cal_next_month')" data-testid="cal-next-month">
-          <bird-icon name="chevron-right" :size="22"></bird-icon>
+        <button type="button" class="btn btn-icon" @click="nextMonth" :disabled="isCurrentMonth" :aria-label="t('cal_next_month')" :title="t('cal_next_month')" data-testid="cal-next-month">
+          <bird-icon name="chevron-right" :size="16"></bird-icon>
         </button>
       </div>
-      <button class="btn btn-secondary cal-today-btn" @click="goToday" :disabled="isCurrentMonth && selectedDate === todayStr" :aria-label="t('today')" :title="t('today')" data-testid="cal-today">
+      <button type="button" class="btn cal-today-btn" @click="goToday" :disabled="isCurrentMonth && selectedDate === todayStr" :aria-label="t('today')" :title="t('today')" data-testid="cal-today">
         <bird-icon name="calendar" :size="16"></bird-icon><span class="cal-today-label">{{t('today')}}</span>
       </button>
+    </div>
+
+    <!-- Month figures: one compact band -->
+    <div class="cal-strip" data-testid="cal-strip">
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.species}}</span><span class="cal-stat-l">{{t('species')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.detections}}</span><span class="cal-stat-l">{{t('detections')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.avgPerDay}}</span><span class="cal-stat-l">{{t('cal_avg_per_day')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.activeDays}}</span><span class="cal-stat-l">{{t('cal_active_days')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.newSpecies}}</span><span class="cal-stat-l">{{t('cal_new_species')}}</span></span>
+      <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.rareSpecies}}</span><span class="cal-stat-l">{{t('cal_rare_species')}}</span></span>
     </div>
 
     <div class="cal-body">
@@ -79,7 +79,7 @@
           <div v-for="d in dowLabels" :key="d" class="cal-dow">{{d}}</div>
         </div>
 
-        <div v-if="loading && firstLoad" style="text-align:center;padding:3rem;"><div class="spinner"><div></div><div></div><div></div></div></div>
+        <div v-if="loading && firstLoad" class="cal-wait"><div class="spinner"><div></div><div></div><div></div></div></div>
         <div v-else :class="['cal-grid', { 'cal-grid-loading': loading }]" data-testid="cal-grid"
              @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
           <div v-for="(cell, i) in cells" :key="i"
@@ -138,8 +138,8 @@
       <aside class="cal-side">
         <div v-if="selectedDate && selectedDayData" class="cal-day-panel" data-testid="cal-panel">
           <div class="cal-panel-header">
-            <div style="min-width:0;">
-              <div class="cal-panel-date">{{formattedSelectedDate}}</div>
+            <div class="cal-panel-txt">
+              <div class="card-title cal-panel-date">{{formattedSelectedDate}}</div>
               <div class="cal-panel-stats">
                 <bird-icon name="bird" :size="14"></bird-icon>
                 <span>{{selectedDayData.sp}} {{t('species')}} · {{fmtN(selectedDayData.det)}} {{t('cal_det_short')}}</span>
@@ -160,7 +160,7 @@
                 </span>
               </div>
             </div>
-            <a :href="'today.html?date='+selectedDate" class="btn btn-primary" style="white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;">
+            <a :href="'today.html?date='+selectedDate" class="btn btn-primary">
               {{t('cal_view_day')}} <bird-icon name="chevron-right" :size="14"></bird-icon>
             </a>
           </div>
@@ -169,8 +169,7 @@
             <div class="sub-title">{{t('cal_remarkable_signals')}}</div>
             <div v-for="g in signalGroups" :key="g.key" class="cal-signal-group">
               <span class="cal-signal-label" :class="g.cls">{{g.sym}} {{t(g.label)}}</span>
-              <a v-for="s in g.names" :key="g.key + s.com" class="cal-signal-chip" href="#" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
-                 @click.prevent="navigateTo('species.html',{species:s.com})"
+              <a v-for="s in g.names" :key="g.key + s.com" class="btn btn-sm" :href="'species.html?species=' + encodeURIComponent(s.com)" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
                  :title="s.gap ? t('cal_tip_return_gap', {n:s.gap}) : ''">{{spName(s.com, s.sci)}}</a>
             </div>
           </div>
@@ -187,15 +186,15 @@
               <div class="cal-panel-no-data">{{t('cal_no_detections')}}</div>
             </template>
             <template v-else>
-              <div v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" @click="navigateTo('species.html',{species:s.com})">
+              <a v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" :href="'species.html?species=' + encodeURIComponent(s.com)">
                 <bird-img v-if="s.photo" :src="s.photo" class="cal-panel-thumb" :alt="s.com"></bird-img>
                 <div v-else class="cal-panel-thumb-ph"><bird-icon name="bird" :size="14"></bird-icon></div>
                 <div class="cal-panel-sp-info">
                   <div class="cal-panel-sp-name">{{spName(s.com, s.sci)}}</div>
                   <div class="cal-panel-sp-sci">{{s.sci}} · {{s.det}} {{t('cal_det_short')}}</div>
                 </div>
-                <bird-icon name="chevron-right" :size="13" style="color:var(--text-muted);flex-shrink:0;"></bird-icon>
-              </div>
+                <bird-icon name="chevron-right" :size="13"></bird-icon>
+              </a>
             </template>
           </div>
         </div>
@@ -206,6 +205,215 @@
   </div>
   </birdash-shell>
 </div>
+
+<style>
+  /* The page may use more width than the other pages: the day panel sits
+     beside the grid on wide screens, and the cells keep their room. */
+  .app-main:has(.cal-page) { max-width:1680px; }
+
+  /* Month figures: one compact band instead of six large cards. */
+  .cal-strip {
+    display:flex; flex-wrap:wrap; gap:.35rem 1.6rem; align-items:baseline; justify-content:center;
+    padding:.55rem 1rem; margin-bottom:1rem;
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg);
+  }
+  .cal-stat { display:flex; align-items:baseline; gap:.4rem; white-space:nowrap; }
+  .cal-stat-v { font-family:var(--font-display); font-size:var(--t5); font-weight:700; line-height:1.1; color:var(--text-main); }
+  .cal-stat-l { font-size:var(--t2); color:var(--text-muted); }
+
+  /* ‹ [Month Year ▾] › as one centred block, Today on the right. The title
+     keeps the width of the longest month (measured in JS): the arrows do
+     not move from one month to the next. */
+  .cal-header { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:var(--s2); margin-bottom:var(--s3); }
+  .cal-nav-group { grid-column:2; display:flex; align-items:center; gap:var(--s2); }
+  .cal-title-wrap { position:relative; display:flex; } .cal-title-wrap > .page-title { margin:0; }
+  .cal-title { font:inherit; font-size:var(--t6); text-transform:capitalize; border-color:transparent; }
+  .cal-title .bird-icon { color:var(--text-muted); transition:transform .15s; }
+  .cal-title[aria-expanded="true"] .bird-icon { transform:rotate(180deg); }
+  .cal-today-btn { grid-column:3; justify-self:end; }
+
+  /* Month and year picker */
+  .cal-picker {
+    position:absolute; top:calc(100% + .4rem); left:50%; transform:translateX(-50%); z-index:30;
+    width:min(360px, 92vw); padding:.8rem;
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg);
+    box-shadow:0 12px 32px rgba(0,0,0,.35);
+  }
+  .cal-picker-years { display:flex; flex-wrap:wrap; gap:.35rem; justify-content:center; margin-bottom:.7rem; }
+  .cal-picker .chip { min-height:var(--h-sm); }
+  .cal-picker-months { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; }
+  .cal-pm {
+    --heat:0; position:relative;
+    display:flex; flex-direction:column; align-items:center; gap:.1rem; padding:.55rem .2rem;
+    border:1px solid var(--border); border-radius:var(--radius); color:var(--text-main);
+    background:var(--bg-card2);
+    background:color-mix(in srgb, var(--accent) calc(var(--heat) * 38%), var(--bg-card2));
+  }
+  .cal-pm.current { box-shadow:0 0 0 2px var(--accent); }
+  .cal-pm-name { font-size:var(--t3); font-weight:600; text-transform:capitalize; }
+  .cal-pm-sp { font-size:var(--t1); color:var(--text-main); }
+  .cal-pm-dot { position:absolute; top:.35rem; right:.4rem; width:.5rem; height:.5rem; border-radius:50%; }
+  .cal-pm-dot.rare { background:#ef4444; }
+  .cal-pm-dot.new  { background:#f59e0b; }
+  .cal-picker-foot { margin-top:.6rem; font-size:var(--t1); color:var(--text-muted); text-align:center; }
+
+  /* Body: grid, then the day panel (beside it on wide screens) */
+  .cal-body { display:block; }
+  @media (min-width:1280px) {
+    .cal-body { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:1rem; align-items:start; }
+    .cal-side { position:sticky; top:1rem; }
+    .cal-side .cal-day-panel, .cal-side .cal-panel-empty { margin-top:0; }
+    .cal-side .cal-panel-header { flex-direction:column; align-items:stretch; gap:.7rem; }
+  }
+
+  .cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+  .cal-grid.cal-grid-loading { opacity:.4; pointer-events:none; transition:opacity .15s ease; }
+  .cal-dow { text-align:center; font-size:var(--t2); color:var(--text-muted); padding:.3rem 0; font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+
+  /* On the tint of a busy day, the side text is a shade closer to the main one. */
+  .cal-cell {
+    --heat:0; --soft:color-mix(in srgb, var(--text-muted) 30%, var(--text-main));
+    background:var(--bg-card);
+    background:color-mix(in srgb, var(--accent) calc(var(--heat) * 24%), var(--bg-card));
+    border:1px solid var(--border); border-radius:var(--radius);
+    padding:.45rem .55rem .5rem; min-height:8rem; cursor:pointer;
+    display:flex; flex-direction:column; gap:.25rem; position:relative; overflow:hidden;
+    transition:border-color .15s, transform .15s, box-shadow .15s;
+  }
+  .cal-cell:hover { border-color:var(--accent); transform:translateY(-1px); box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .cal-cell:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .cal-cell.selected { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent), 0 4px 16px rgba(0,0,0,.15); }
+  .cal-cell.selected:hover { transform:none; }
+  .cal-cell.empty { background:transparent; border-color:transparent; cursor:default; min-height:0; }
+  .cal-cell.empty:hover { transform:none; box-shadow:none; }
+  .cal-cell.future, .cal-cell.nodata { cursor:default; }
+  .cal-cell.future { opacity:.5; }
+  .cal-cell.future:hover, .cal-cell.nodata:hover { transform:none; border-color:var(--border); box-shadow:none; }
+
+  .cal-cell-top { display:flex; align-items:flex-start; justify-content:space-between; gap:.3rem; }
+  .cal-day { font-size:var(--t5); font-weight:700; line-height:1.15; min-width:1.7rem; }
+  .cal-cell.today .cal-day {
+    background:var(--fill); color:var(--on-fill); border-radius:var(--round); padding:0 .45rem; text-align:center;
+  }
+  .cal-wx { display:flex; align-items:center; gap:.25rem; font-size:var(--t2); color:var(--soft); white-space:nowrap; line-height:1.4; }
+  .cal-wx .bird-icon { color:var(--text-main); opacity:.85; }
+  .cal-cell-mid { display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap; }
+  .cal-sp { font-size:var(--t4); color:color-mix(in srgb, var(--accent-ink) 55%, var(--text-main)); display:inline-flex; align-items:center; gap:.25rem; font-weight:700; line-height:1.2; }
+  .cal-det { font-size:var(--t2); color:var(--soft); line-height:1.2; }
+  .cal-none { font-size:var(--t3); color:var(--text-muted); }
+  .cal-cell-bottom { margin-top:auto; display:flex; align-items:flex-end; justify-content:space-between; gap:.3rem; min-height:1.9rem; }
+  .cal-thumbs { display:flex; flex-wrap:nowrap; overflow:hidden; min-width:0; }
+  .cal-thumb {
+    width:1.9rem; height:1.9rem; border-radius:50%; object-fit:cover; flex-shrink:0;
+    border:2px solid var(--bg-card); background:var(--bg-deep);
+  }
+  .cal-thumb + .cal-thumb { margin-left:-.45rem; }
+  .cal-badges { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.2rem; }
+  .cal-mark { width:.55rem; height:.55rem; border-radius:50%; }
+  .cal-cell-bottom .cal-mark { display:none; }   /* phones only; beats .cal-pulse's inline-block */
+  .cal-thumbs.cal-thumbs-2 .cal-thumb:nth-child(n+3) { display:none; }
+
+  /* Remarkable days (rare or very rare species: red; new species: amber):
+     a coloured frame and tint, and their badge icon pulses gently. Only
+     about 3 days a month on Bird, so the eye finds them at once. */
+  .cal-cell.remark-rare { border:2px solid #ef4444; background:color-mix(in srgb, #ef4444 calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
+  .cal-cell.remark-new  { border:2px solid #f59e0b; background:color-mix(in srgb, #f59e0b calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
+  .cal-cell.remark-rare:hover { border-color:#ef4444; }
+  .cal-cell.remark-new:hover  { border-color:#f59e0b; }
+  .cal-pulse { display:inline-block; animation:cal-pulse 2s ease-in-out infinite; }
+  @keyframes cal-pulse { 0%, 100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.35); opacity:.6; } }
+  .cal-legend-frame { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .cal-legend-frame.rare { border:2px solid #ef4444; }
+  .cal-legend-frame.new  { border:2px solid #f59e0b; margin-left:-.15rem; }
+
+  .cal-badge { font-size:var(--t1); font-weight:700; padding:.1rem .45rem; border-radius:var(--round); line-height:1.25; white-space:nowrap; }
+  .cal-badge-veryrare, .cal-signal-label-veryrare { background:color-mix(in srgb, var(--danger) 15%, var(--bg-card)); color:var(--danger-ink); }
+  .cal-badge-rare, .cal-signal-label-rare         { background:color-mix(in srgb, var(--danger) 10%, var(--bg-card)); color:var(--danger-ink); }
+  .cal-signal-label-uncommon                      { background:color-mix(in srgb, var(--danger) 10%, var(--bg-card)); color:var(--danger-ink); }
+  .cal-badge-new, .cal-signal-label-new           { background:color-mix(in srgb, var(--warning) 15%, var(--bg-card)); color:var(--warning-ink); }
+  .cal-badge-return, .cal-signal-label-return     { background:color-mix(in srgb, var(--info) 10%, var(--bg-card)); color:var(--info-ink); }
+  .cal-badge-return-big, .cal-signal-label-return-big { background:color-mix(in srgb, var(--info) 15%, var(--bg-card)); color:var(--info-ink); }
+  .cal-mark.cal-badge-veryrare, .cal-mark.cal-badge-rare { background:#ef4444; }
+  .cal-mark.cal-badge-new { background:#f59e0b; }
+  .cal-mark.cal-badge-return, .cal-mark.cal-badge-return-big { background:#60a5fa; }
+
+  .cal-legend { display:flex; flex-wrap:wrap; gap:.5rem 1rem; justify-content:center; margin-top:.7rem; font-size:var(--t2); color:var(--text-muted); align-items:center; }
+  .cal-legend > span { display:flex; align-items:center; gap:.35rem; }
+  .cal-legend-swatch { --heat:0; width:14px; height:14px; border-radius:3px; border:1px solid var(--border);
+    background:var(--bg-card); background:color-mix(in srgb, var(--accent) calc(var(--heat) * 24%), var(--bg-card)); }
+  .cal-legend .cal-badge { font-size:var(--t1); }
+  .cal-legend > .cal-hint { width:100%; justify-content:center; font-size:var(--t1); color:var(--text-muted); }
+
+  /* Day panel */
+  .cal-day-panel { margin-top:1rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+  .cal-panel-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:.9rem 1.1rem; border-bottom:1px solid var(--border); }
+  .cal-panel-txt { min-width:0; } .cal-panel-date { margin:0; } .cal-panel-date::first-letter { text-transform:uppercase; }
+  .cal-wait { text-align:center; padding:3rem; }
+  .cal-panel-stats { font-size:var(--t3); color:var(--text-muted); margin-top:.35rem; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
+  .cal-panel-facts { display:flex; flex-direction:column; gap:.3rem; margin-top:.5rem; font-size:var(--t2); color:var(--text-muted); }
+  .cal-panel-facts > span { display:flex; align-items:center; gap:.4rem; }
+  .cal-panel-section { padding:.7rem 1.1rem 1rem; min-height:185px; box-sizing:border-box; }
+  .cal-panel-skel-row { display:flex; align-items:center; gap:.65rem; padding:.4rem .35rem; }
+  .cal-panel-skel-thumb { width:40px; height:40px; border-radius:50%; background:var(--bg-deep); flex-shrink:0; }
+  .cal-panel-skel-info { flex:1; min-width:0; }
+  .cal-panel-skel-line { height:10px; background:var(--bg-deep); border-radius:3px; margin-bottom:6px; width:55%; }
+  .cal-panel-skel-line.short { width:30%; height:8px; margin-bottom:0; }
+  .cal-panel-no-data { padding:1.5rem .5rem; color:var(--text-muted); font-style:italic; font-size:var(--t2); text-align:center; }
+  .cal-panel-signals { padding:.7rem 1.1rem .9rem; border-bottom:1px solid var(--border); min-height:auto; }
+  .cal-signal-group { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin-bottom:.5rem; }
+  .cal-signal-group:last-child { margin-bottom:0; }
+  .cal-signal-label { font-size:var(--t1); font-weight:700; padding:.2rem .6rem; border-radius:var(--round); white-space:nowrap; flex-shrink:0; }
+  .cal-panel-species { display:flex; align-items:center; gap:.65rem; padding:.4rem .35rem; color:inherit; text-decoration:none; border-radius:var(--radius); transition:background .12s; } .cal-panel-species > .bird-icon-wrap { color:var(--text-muted); flex-shrink:0; }
+  .cal-panel-species:hover { background:var(--bg-card2); }
+  .cal-panel-thumb { width:40px; height:40px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+  .cal-panel-thumb-ph { width:40px; height:40px; border-radius:50%; background:var(--bg-deep); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--text-muted); }
+  .cal-panel-sp-info { flex:1; min-width:0; }
+  .cal-panel-sp-name { font-size:var(--t3); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cal-panel-sp-sci { font-size:var(--t1); color:var(--text-muted); font-style:italic; }
+  .cal-panel-empty {
+    margin-top:1rem; padding:1.4rem 1rem; background:var(--bg-card); border:1px dashed var(--border); border-radius:var(--radius-lg);
+    color:var(--text-muted); font-size:var(--t2); text-align:center; font-style:italic;
+  }
+
+  /* Tablets: smaller cells, no thumbnails beyond what fits */
+  @media (max-width:900px) {
+    .cal-cell { min-height:6.8rem; padding:.35rem .4rem; }
+    .cal-wx-t { display:none; }
+    .cal-day { font-size:var(--t4); }
+    .cal-badge { font-size:var(--t1); padding:.05rem .3rem; }
+    .cal-thumb:nth-child(n+3) { display:none; }
+  }
+  /* Phones: number, weather icon, species count, tint and one dot */
+  @media (max-width:640px) {
+    .cal-strip { gap:.2rem 1rem; padding:.45rem .6rem; }
+    .cal-stat-v { font-size:var(--t4); }
+    .cal-stat-l { font-size:var(--t1); }
+    .cal-header { display:flex; }
+    .cal-nav-group { flex:1; justify-content:center; min-width:0; }
+    .cal-title { font-size:var(--t4); padding:0 var(--s2); }
+    .cal-today-btn { width:var(--h); padding:0; }
+    .cal-today-label { display:none; }
+    .cal-cell.remark-rare, .cal-cell.remark-new { border-width:2px; }
+    .cal-grid { gap:3px; }
+    .cal-dow { font-size:var(--t1); letter-spacing:0; }
+    .cal-cell { min-height:4.6rem; padding:.25rem .2rem; gap:.1rem; align-items:center; }
+    .cal-cell-top { flex-direction:column; align-items:center; gap:0; }
+    .cal-day { font-size:var(--t3); min-width:0; }
+    .cal-cell.today .cal-day { padding:0 .35rem; }
+    .cal-wx .bird-icon { width:14px; height:14px; }
+    .cal-sp { font-size:var(--t3); }
+    .cal-sp .bird-icon, .cal-det, .cal-thumbs, .cal-badges { display:none; }
+    .cal-cell-bottom { min-height:.6rem; justify-content:center; }
+    .cal-cell-bottom .cal-mark { display:block; }
+    .cal-panel-header { flex-direction:column; align-items:stretch; gap:.6rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cal-pulse { animation:none; }
+    .cal-cell { transition:border-color .15s, box-shadow .15s; }
+    .cal-cell:hover { transform:none; }
+  }
+</style>
 
 <script>
 const { createApp, ref, computed, watch, nextTick, onMounted, onBeforeUnmount } = Vue;

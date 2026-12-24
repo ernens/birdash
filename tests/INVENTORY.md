@@ -394,7 +394,7 @@ suivantes :
   - `<input type="date">` → `tl-date-input`
   - Slider confiance → `tl-confidence`
   - Toggle mode (« Moments marquants » / « Toutes les détections ») → `tl-mode` `:data-mode`
-  - Filtres (`⭐ Rare 5`, `tl-filter-btn`) → `tl-filter` `:data-filter`
+  - Filtres : pastilles `tl-filter-{type}` (`aria-pressed`, 1.117.0) ; `tl-density`, `tl-reset` (zoom)
 - **API au boot** : `GET /api/timeline?date=2026-05-15&minConf=0.475&maxEvents=8`, shell standard, `POST /api/query`.
 - **Notes** : URL synchronisée avec `?date=YYYY-MM-DD`.
 

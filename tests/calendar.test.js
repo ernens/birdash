@@ -10,8 +10,7 @@ const cal = require('../server/routes/calendar');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'calendar.html'), 'utf8');
 const script = html.slice(html.lastIndexOf('<script>'));
-const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'bird-pages.css'), 'utf8');
-const calCss = css.slice(css.indexOf('/* ── calendar.html */'), css.indexOf('/* ── review.html */'));
+const calCss = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 
 function stationDb() {
   const db = new Database(':memory:');
@@ -61,11 +60,11 @@ test('cells: weather, species thumbnails, tint by activity; readable sizes', () 
   assert.match(html, /v-for="s in cell\.top"[^>]*class="cal-thumb"/);
   assert.match(html, /'--heat': heat\(cell\.det\)/);
   assert.doesNotMatch(html, /class="cal-bar"/);
-  assert.match(calCss, /\.cal-day \{ font-size:1\.3rem;/);
-  assert.match(calCss, /\.cal-legend \{[^}]*font-size:\.85rem;/);
+  assert.match(calCss, /\.cal-day \{ font-size:var\(--t5\);/);
+  assert.match(calCss, /\.cal-legend \{[^}]*font-size:var\(--t2\);/);
   // badges readable on dark themes: no fixed dark red or dark blue text
   assert.doesNotMatch(calCss, /color:#991b1b|color:#1e4870/);
-  assert.match(calCss, /color-mix\(in srgb, #ef4444 65%, var\(--text-main\)\)/);
+  assert.match(calCss, /\.cal-badge-rare,[^}]*color:var\(--danger-ink\)/);
 });
 
 test('navigation: month and year picker, Today, keyboard, swipe, first month as a limit', () => {
@@ -104,8 +103,8 @@ test('remarkable days: coloured frame, pulsing icon (rare and new only), still f
   assert.match(html, /data-testid="cal-pm-dot"/);
 });
 
-test('month header: arrows joined to a title of fixed width (longest month name)', () => {
-  assert.match(html, /<div class="cal-nav-group">\s*<button class="cal-nav-btn cal-nav-prev"/);
+test('month header: arrows beside a title of fixed width (longest month name)', () => {
+  assert.match(html, /<div class="cal-nav-group">\s*<button type="button" class="btn btn-icon" @click="prevMonth"/);
   assert.match(html, /:style="titleWidth \? \{width: titleWidth \+ 'px'\} : null"/);
   assert.match(script, /for \(let m = 0; m < 12; m\+\+\) \{\s*const label = new Date\(2026, m, 1\)/);
 });

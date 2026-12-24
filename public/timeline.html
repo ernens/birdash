@@ -21,92 +21,40 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
-  <style>
-    /* Edge pan buttons — float over the frise; rendered only when zoomed
-       (v-if) so they never compete with the ‹ › day buttons above. */
-    .tl-pan-btn {
-      position: absolute; top: 50%; transform: translateY(-50%);
-      z-index: 5; width: 34px; height: 56px;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(10, 14, 22, .55); color: #fff;
-      border: 1px solid var(--border); border-radius: 8px;
-      font-size: 1.3rem; line-height: 1; cursor: pointer;
-      opacity: .55; transition: opacity .12s, background .12s;
-    }
-    .tl-pan-btn:hover { opacity: 1; background: rgba(10, 14, 22, .8); }
-    .tl-pan-btn:disabled { opacity: .15; cursor: default; }
-    .tl-pan-left  { left: 6px; }
-    .tl-pan-right { right: 6px; }
-    /* World-layer engine: the viewport clips, the world translates. Markers
-       are stacked in lanes inside the sky, so no headroom band is needed.
-       touch-action: pan-y keeps vertical page scrolling to the browser and
-       lets the page handle horizontal swipes and pinch-zoom itself. */
-    .tl-viewport {
-      position: relative; overflow: hidden;
-      height: 420px; touch-action: pan-y;
-    }
-    .tl-sky {
-      position: absolute; left: 0; top: 0;
-      width: 100%; height: 420px; pointer-events: none;
-    }
-    .tl-world {
-      position: absolute; left: 0; top: 0; height: 420px;
-      will-change: transform; cursor: crosshair;
-    }
-    /* Background reloads show a discreet chip instead of unmounting the
-       whole frise (the old behaviour — the block used to blink away). */
-    .tl-loading-chip {
-      position: absolute; top: 8px; right: 10px; z-index: 7;
-      width: 26px; height: 26px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(10, 14, 22, .6); color: var(--text-muted);
-      animation: tl-spin 1.2s linear infinite;
-    }
-  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="timeline" :title="t('nav_timeline')">
 
-    <!-- Header with navigation -->
-    <div class="tl-page-header">
-      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;min-width:0;">
-        <button class="tp-nav-btn" :disabled="!data?.navigation?.prevDate" @click="navigateDay(-1)" :aria-label="t('previous_day')">‹</button>
-        <h1>{{formatDate(selectedDate)}}</h1>
-        <button class="tp-nav-btn" :disabled="!data?.navigation?.nextDate" @click="navigateDay(1)" :aria-label="t('next_day')">›</button>
-        <input type="date" v-model="selectedDate" @change="onDatePicked" :max="todayStr" class="tl-date-input" :aria-label="t('choose_date')" />
-        <button v-if="viewStart !== 0 || viewEnd !== 24" class="tp-nav-btn tl-reset-btn" @click="resetZoom()" data-testid="tl-reset"><bird-icon name="rotate-ccw" :size="14"></bird-icon> 24h</button>
-        <span v-if="viewStart !== 0 || viewEnd !== 24" style="font-size:.8rem;color:var(--text-muted);">
-          {{fmtH(viewStart)}} — {{fmtH(viewEnd)}}
-        </span>
-        <span class="rv-sep" style="height:24px;"></span>
-        <label class="tl-density" :title="t('tl_density_tip')">
-          <span class="tl-density-label"><bird-icon name="bird" :size="15"></bird-icon> {{t('tl_density_moments')}}</span>
-          <input type="range" v-model.number="confSlider" min="0" max="100" step="2" @change="onSliderChange" data-testid="tl-density">
-          <span class="tl-density-value">{{sliderLabel}}</span>
-        </label>
-      </div>
+    <!-- The day, then how to look at it -->
+    <div class="tl-day">
+      <button type="button" class="btn btn-icon" :disabled="!data?.navigation?.prevDate" @click="navigateDay(-1)" :aria-label="t('previous_day')" :title="t('previous_day')"><bird-icon name="chevron-left" :size="16"></bird-icon></button>
+      <h2 class="page-title">{{dayTitle}}</h2>
+      <button type="button" class="btn btn-icon" :disabled="!data?.navigation?.nextDate" @click="navigateDay(1)" :aria-label="t('next_day')" :title="t('next_day')"><bird-icon name="chevron-right" :size="16"></bird-icon></button>
+      <input type="date" v-model="selectedDate" @change="onDatePicked" :max="todayStr" class="in" :aria-label="t('choose_date')">
     </div>
-
-    <!-- Mode toggle : Moments marquants / Toutes les détections.
-         Garde-fou : 2 états seulement, pas de menu à options multiples. -->
-    <div class="tl-mode-toggle" v-if="data" role="tablist" :aria-label="t('tl_mode_aria')">
-      <button class="tl-mode-btn" :class="{active: viewMode === 'remarkable'}"
-              @click="setViewMode('remarkable')" role="tab" :aria-selected="viewMode === 'remarkable'">
-        {{t('tl_mode_remarkable')}}
-      </button>
-      <button class="tl-mode-btn" :class="{active: viewMode === 'all'}"
-              @click="setViewMode('all')" role="tab" :aria-selected="viewMode === 'all'">
-        {{t('tl_mode_all')}}
-        <span v-if="viewMode === 'all' && loadingRaw" class="tl-mode-spinner" aria-hidden="true"><bird-icon name="loader" :size="13"></bird-icon></span>
-      </button>
+    <!-- Two ways to look, and no more: remarkable moments, or every detection. -->
+    <div class="tl-tools" v-if="data">
+      <span class="seg" role="group" :aria-label="t('tl_mode_aria')">
+        <button type="button" :aria-pressed="viewMode === 'remarkable'" @click="setViewMode('remarkable')">{{t('tl_mode_remarkable')}}</button>
+        <button type="button" :aria-pressed="viewMode === 'all'" @click="setViewMode('all')">{{t('tl_mode_all')}}<bird-icon v-if="viewMode === 'all' && loadingRaw" name="loader" :size="13" class="tl-spin"></bird-icon></button>
+      </span>
+      <label class="tl-density" :title="t('tl_density_tip')">
+        <span class="tl-density-label">{{t('tl_density_moments')}}</span>
+        <input type="range" class="range" v-model.number="confSlider" min="0" max="100" step="2" @change="onSliderChange" data-testid="tl-density">
+        <span class="tl-density-value">{{sliderLabel}}</span>
+      </label>
+      <span v-if="viewStart !== 0 || viewEnd !== 24" class="tl-zoomed">
+        {{fmtH(viewStart)}} – {{fmtH(viewEnd)}}
+        <button type="button" class="btn btn-sm" @click="resetZoom()" data-testid="tl-reset"><bird-icon name="rotate-ccw" :size="14"></bird-icon> 24 h</button>
+      </span>
     </div>
 
     <!-- Stats row -->
     <div class="tl-stats-row" v-if="data">
       <!-- Sunrise -->
-      <span v-if="data.meta.sunrise" style="display:inline-flex;align-items:center;gap:.3rem;">
-        <svg viewBox="0 0 36 24" width="28" height="18" style="flex-shrink:0;">
+      <span v-if="data.meta.sunrise" class="tl-sky-fact">
+        <svg viewBox="0 0 36 24" width="28" height="18" class="tl-sun">
           <defs><linearGradient id="srg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs>
           <line x1="18" y1="4" x2="18" y2="0" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round"/>
           <line x1="10" y1="6" x2="7" y2="3" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/>
@@ -121,8 +69,8 @@
         <span>{{data.meta.sunrise}}</span>
       </span>
       <!-- Sunset -->
-      <span v-if="data.meta.sunset" style="display:inline-flex;align-items:center;gap:.3rem;">
-        <svg viewBox="0 0 36 24" width="28" height="18" style="flex-shrink:0;">
+      <span v-if="data.meta.sunset" class="tl-sky-fact">
+        <svg viewBox="0 0 36 24" width="28" height="18" class="tl-sun">
           <defs><linearGradient id="ssg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#ea580c"/></linearGradient></defs>
           <line x1="5" y1="14" x2="2" y2="14" stroke="#fb923c" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>
           <line x1="31" y1="14" x2="34" y2="14" stroke="#fb923c" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>
@@ -136,27 +84,27 @@
         <span>{{data.meta.sunset}}</span>
       </span>
       <!-- Moon -->
-      <span v-if="data.meta.moonPhaseName" style="display:inline-flex;align-items:center;gap:.3rem;" :title="t('wn_moon_'+data.meta.moonPhaseName)">
+      <span v-if="data.meta.moonPhaseName" class="tl-sky-fact" :title="t('wn_moon_'+data.meta.moonPhaseName)">
         <svg viewBox="-12 -12 24 24" width="20" height="20" aria-hidden="true" class="tl-moon"><circle r="10" fill="rgba(255,255,255,.12)"/><path :d="moonPath(data.meta.moonPhase, 10)" fill="#f5edd0"/></svg>
         <span>{{t('wn_moon_'+data.meta.moonPhaseName)}} {{Math.round(data.meta.moonIllumination*100)}}%</span>
       </span>
     </div>
 
     <!-- Filters with badge counts -->
-    <div class="tl-filters" v-if="data">
+    <div class="chips tl-filters" role="group" v-if="data">
       <span class="tl-filters-count">{{t('tl_moments_n', {n: filteredEvents.length})}}</span>
       <button v-for="tp in eventTypes" :key="tp" v-show="typeCounts[tp]"
-              class="tl-filter-btn" :class="{active: activeFilters.includes(tp)}" :style="{'--tc': TYPE_COLORS[tp]}"
+              type="button" class="chip" :aria-pressed="activeFilters.includes(tp)" :style="{'--tc': TYPE_COLORS[tp]}"
               @click="toggleFilter(tp)" :data-testid="'tl-filter-' + tp">
         <bird-icon :name="TYPE_ICONS[tp]" :size="14"></bird-icon>
         {{t('tl_tag_'+tp)}}
-        <span class="tl-filter-badge">{{typeCounts[tp]}}</span>
+        <small>{{typeCounts[tp]}}</small>
       </button>
     </div>
 
     <!-- Loading -->
     <div class="tp-loading" v-if="loading && !data">
-      <span class="tp-spinner"><bird-icon name="loader" :size="16"></bird-icon></span> {{t('tl_loading')}}
+      <bird-icon name="loader" :size="16" class="tl-spin"></bird-icon> {{t('tl_loading')}}
     </div>
 
     <template v-if="data">
@@ -165,12 +113,12 @@
            per-day offscreen sky; #tlWorld lays out the WHOLE day in DOM once and
            is panned with a pure translateX. Day changes slide a second world
            layer in — the block is never unmounted. -->
-      <div class="tp-scroll tl-viewport" ref="scrollRef" style="margin:0 0 .5rem;" data-testid="tl-frise"
+      <div class="tp-scroll tl-viewport" ref="scrollRef" data-testid="tl-frise"
            @mousedown.prevent="onZoneMousedown" @dblclick.prevent="resetZoom"
            @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd" @touchcancel="onTouchEnd">
         <canvas ref="skyRef" class="tl-sky"></canvas>
         <div class="tp-inner tl-world" ref="innerRef"></div>
-        <div class="tp-ground" style="height:64px;"></div>
+        <div class="tp-ground"></div>
         <div v-if="loading" class="tl-loading-chip" :title="t('tl_loading')"><bird-icon name="loader" :size="14"></bird-icon></div>
         <div v-if="dragSelect" class="tl-drag-select"
              :style="{left: dragSelect.left+'%', width: dragSelect.width+'%', top:0, bottom:0}"></div>
@@ -178,14 +126,14 @@
              to the adjacent day from a day edge or from the full 24h view.
              Disabled only when there is nowhere left to go. mousedown.stop
              keeps a click from starting a drag-to-zoom selection below. -->
-        <button class="tl-pan-btn tl-pan-left"
+        <button type="button" class="btn btn-photo tl-pan-left"
                 :disabled="viewStart <= 0 && !data?.navigation?.prevDate"
                 :aria-label="t('tl_pan_back')" :title="t('tl_pan_back') + ' (←)'"
-                @mousedown.stop @dblclick.stop @click.stop="panView(-1)">‹</button>
-        <button class="tl-pan-btn tl-pan-right"
+                @mousedown.stop @dblclick.stop @click.stop="panView(-1)"><bird-icon name="chevron-left" :size="18"></bird-icon></button>
+        <button type="button" class="btn btn-photo tl-pan-right"
                 :disabled="viewEnd >= 24 && !data?.navigation?.nextDate"
                 :aria-label="t('tl_pan_fwd')" :title="t('tl_pan_fwd') + ' (→)'"
-                @mousedown.stop @dblclick.stop @click.stop="panView(1)">›</button>
+                @mousedown.stop @dblclick.stop @click.stop="panView(1)"><bird-icon name="chevron-right" :size="18"></bird-icon></button>
       </div>
 
       <!-- Legend: every type, same colour and icon as the frise and the list -->
@@ -199,8 +147,8 @@
            - 'remarkable' (n'importe quel zoom)  : Moments marquants — X / Y
            - 'all' + zoom complet (24h) : Moments marquants + hint "zoomez"
            - 'all' + zoomé             : Détections dans la fenêtre — N -->
-      <div class="tl-event-list" v-if="filteredEvents.length || (viewMode === 'all' && !isZoomed && totalDetectionsCount > 0)">
-        <h3>
+      <div class="card tl-event-list" v-if="filteredEvents.length || (viewMode === 'all' && !isZoomed && totalDetectionsCount > 0)">
+        <h3 class="card-title">
           <template v-if="viewMode === 'all' && isZoomed">
             {{t('tl_window_detections')}}
             <span class="tl-list-counter">— {{filteredEvents.length}}</span>
@@ -215,9 +163,9 @@
         <div v-if="viewMode === 'all' && !isZoomed && totalDetectionsCount > remarkableCount" class="tl-list-zoom-hint">
           {{t('tl_zoom_hint')}}
         </div>
-        <div v-for="ev in filteredEvents" :key="ev.id" class="tl-event-row" @click="openPopup(ev)">
+        <div v-for="ev in filteredEvents" :key="ev.id" class="tl-event-row" role="button" tabindex="0" @click="openPopup(ev)" @keydown.enter="openPopup(ev)">
           <div class="tl-er-time">{{ev.time}}</div>
-          <div class="tl-er-photo" :style="{'--tc': TYPE_COLORS[ev.type] || '#8b949e'}">
+          <div class="tl-er-photo" :style="{'--tc': TYPE_COLORS[ev.type] || 'var(--text-muted)'}">
             <img v-if="ev.photoUrl" :src="ev.photoUrl" :alt="spName(ev.commonName, ev.sciName)" loading="lazy"
                  @error="$event.target.style.display='none'" />
             <bird-icon v-else name="bird" :size="16"></bird-icon>
@@ -227,9 +175,9 @@
             <span class="tl-er-sci">{{ev.sciName}}</span>
           </div>
           <div class="tl-er-tags">
-            <span v-for="tag in ev.tags" :key="tag" class="tl-er-tag" :style="{'--tc': TYPE_COLORS[tag] || '#8b949e'}"><bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="11"></bird-icon>{{t('tl_tag_'+tag)}}</span>
+            <span v-for="tag in ev.tags" :key="tag" class="tag tl-tag" :style="{'--tc': TYPE_COLORS[tag] || 'var(--text-muted)'}"><bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="11"></bird-icon>{{t('tl_tag_'+tag)}}</span>
           </div>
-          <div class="tl-er-conf">{{Math.round(ev.confidence * 100)}}%</div>
+          <div class="tl-er-conf">{{Math.round(ev.confidence * 100)}} %</div>
         </div>
       </div>
     </template>
@@ -237,7 +185,7 @@
     <!-- Popup -->
     <div class="tl-popup-overlay" v-if="popupEvent" @click.self="popupEvent = null" role="dialog" aria-modal="true" data-testid="tl-popup">
       <div class="tl-popup">
-        <button class="tl-popup-close" @click="popupEvent = null" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
+        <button type="button" class="btn btn-icon tl-popup-close" @click="popupEvent = null" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="tl-popup-header">
           <div class="tl-popup-photo">
             <img v-if="popupEvent.photoUrl" :src="popupEvent.photoUrl" :alt="spName(popupEvent.commonName, popupEvent.sciName)"
@@ -252,15 +200,15 @@
           </div>
         </div>
         <div class="tl-popup-tags">
-          <span v-for="tag in popupEvent.tags" :key="tag" class="tl-popup-tag" :style="{'--tc': TYPE_COLORS[tag] || '#8b949e'}">
+          <span v-for="tag in popupEvent.tags" :key="tag" class="tag tl-tag" :style="{'--tc': TYPE_COLORS[tag] || 'var(--text-muted)'}">
             <bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="12"></bird-icon> {{t('tl_tag_'+tag)}}
           </span>
         </div>
-        <div class="tl-popup-conf">{{t('tl_confidence')}} : <span>{{Math.round(popupEvent.confidence * 100)}}%</span></div>
+        <div class="tl-popup-conf">{{t('tl_confidence')}} : <b>{{Math.round(popupEvent.confidence * 100)}} %</b></div>
         <div class="tl-popup-actions">
-          <button class="tl-popup-btn" @click="listen(popupEvent)" data-testid="tl-listen"><bird-icon name="play" :size="14"></bird-icon> {{t('tl_listen')}}</button>
-          <button class="tl-popup-btn" @click="navigateTo('species.html',{species:popupEvent.commonName})"><bird-icon name="microscope" :size="14" ></bird-icon> {{t('tl_see_species')}}</button>
-          <button class="tl-popup-btn" @click="navigateTo('today.html', {date:selectedDate})">
+          <button type="button" class="btn btn-primary" @click="listen(popupEvent)" data-testid="tl-listen"><bird-icon name="play" :size="14"></bird-icon> {{t('tl_listen')}}</button>
+          <button type="button" class="btn" @click="navigateTo('species.html',{species:popupEvent.commonName})"><bird-icon name="microscope" :size="14" ></bird-icon> {{t('tl_see_species')}}</button>
+          <button type="button" class="btn" @click="navigateTo('today.html', {date:selectedDate})">
             <bird-icon name="calendar" :size="14"></bird-icon> {{t('tl_see_today')}}
           </button>
         </div>
@@ -269,6 +217,263 @@
 
   </birdash-shell>
 </div>
+
+<style>
+  .tl-day { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); } .tl-day .page-title { margin: 0; } .tl-day .in { width: auto; }
+  .tl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); margin-bottom: var(--s3); font-size: var(--t2); }
+  .tl-density { display: flex; align-items: center; gap: var(--s3); flex: 1 1 280px; min-width: 0; max-width: 480px; } .tl-density-label { color: var(--text-muted); white-space: nowrap; } .tl-density .range { flex: 1; min-width: 80px; } .tl-density-value { min-width: 4.5rem; }
+  .tl-zoomed { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .tl-stats-row { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-bottom: var(--s3); font-size: var(--t2); color: var(--text-muted); } .tl-sky-fact { display: inline-flex; align-items: center; gap: .3rem; } .tl-sun { flex-shrink: 0; }
+  .tl-filters { align-items: center; margin-bottom: var(--s3); } .tl-filters-count { font-size: var(--t2); color: var(--text-muted); margin-right: var(--s1); } .tl-filters .bird-icon { color: var(--tc); }
+  /* A kind of moment keeps its colour, mixed with that of the text to be read in every theme. */
+  .tl-tag { --tone: var(--tc, var(--accent)); --ink: color-mix(in srgb, var(--tone) 28%, var(--text-main)); }
+  .tl-spin { animation: tl-spin 1.2s linear infinite; }
+  .tl-event-list { margin-top: var(--s4); }
+  @media (prefers-reduced-motion: reduce) { .tl-spin { animation: none; } }
+
+
+  /* Edge pan buttons: over the frieze, only what is left to see. */
+  .tl-viewport .btn-photo { position: absolute; top: 50%; translate: 0 -50%; z-index: 5; } .tl-viewport .btn-photo:disabled { opacity: .2; }
+  .tl-pan-left  { left: 6px; }
+  .tl-pan-right { right: 6px; }
+  /* World-layer engine: the viewport clips, the world translates. Markers
+     are stacked in lanes inside the sky, so no headroom band is needed.
+     touch-action: pan-y keeps vertical page scrolling to the browser and
+     lets the page handle horizontal swipes and pinch-zoom itself. */
+  .tl-viewport {
+    position: relative; overflow: hidden;
+    height: 420px; touch-action: pan-y;
+    background: #05080c; border-radius: var(--radius);
+  }
+  .tl-sky {
+    position: absolute; left: 0; top: 0;
+    width: 100%; height: 420px; pointer-events: none;
+  }
+  .tl-world {
+    position: absolute; left: 0; top: 0; height: 420px;
+    will-change: transform; cursor: crosshair;
+  }
+  /* Background reloads show a discreet chip instead of unmounting the
+     whole frise (the old behaviour — the block used to blink away). */
+  .tl-loading-chip {
+    position: absolute; top: 8px; right: 10px; z-index: 7;
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(10, 14, 22, .6); color: var(--text-muted);
+    animation: tl-spin 1.2s linear infinite;
+  }
+
+  .tp-loading { padding:2rem; text-align:center; color:var(--text-muted); font-size:var(--t2); }
+
+  .tp-scroll {
+    overflow-x:auto; overflow-y:visible;
+    scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.1) transparent;
+  }
+  .tp-scroll::-webkit-scrollbar { height:4px; }
+  .tp-scroll::-webkit-scrollbar-thumb { background:rgba(255,255,255,.1); border-radius:2px; }
+  .tp-inner { position:relative; }
+  .tp-ground {
+    position:absolute; bottom:0; left:0; right:0; height:64px;
+    background:linear-gradient(180deg,transparent,rgba(5,10,5,.7));
+    pointer-events:none; z-index:1;
+  }
+  .tp-baseline {
+    position:absolute; bottom:52px; left:0; right:0;
+    height:1px; background:rgba(255,255,255,.1); z-index:3;
+  }
+  /* Couche densité (Phase 1 timeline) : bars verticales 30-min posées en fond,
+     au-dessus du ground (z:1) et en-dessous de la baseline (z:3) et des markers
+     éditoriaux (z:6+). Couleur neutre désaturée, opacité plafonnée à .40 — la
+     couche raconte l'activité réelle sans rivaliser avec les marqueurs. */
+  .tl-density-slot {
+    position:absolute; bottom:72px;
+    border-radius:2px 2px 0 0;
+    pointer-events:none;
+    z-index:2;
+  }
+  /* Mode 'all' (Phase 3) : chaque détection raw est un petit point sur la
+     baseline. Cliquable, ouvre le popup. Pas de photo, pas de label — l'éditorial
+     garde le premier plan et la frise ne devient pas detections.html bis. */
+  .tl-raw-dot {
+    position:absolute; bottom:72px;
+    width:6px; height:6px; margin-left:-3px;
+    border-radius:50%;
+    background:rgba(255,255,255,.55);
+    cursor:pointer; z-index:5;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .tl-raw-dot:hover {
+    background:rgba(255,255,255,.95);
+    transform:scale(1.6);
+  }
+  @keyframes tl-spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .tl-raw-dot { transition:background .12s; }
+    .tl-raw-dot:hover { transform:none; }
+  }
+
+  /* Hour ticks */
+  .tl-hour-tick {
+    position:absolute; bottom:42px; transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center; gap:3px; z-index:3;
+  }
+  .tl-hour-tick .tick-line { width:1px; height:8px; background:rgba(255,255,255,.35); }
+  /* First and last labels (00:00, 24:00) stay inside the frise. */
+  .tl-hour-tick.edge-start { transform:none; align-items:flex-start; }
+  .tl-hour-tick.edge-end   { transform:translateX(-100%); align-items:flex-end; }
+  .tl-hour-tick .tick-label.minor { font-size:var(--t1); opacity:.75; font-weight:400; }
+  .tl-hour-tick .tick-label {
+    font-size:var(--t2); font-weight:600; color:rgba(255,255,255,.75); white-space:nowrap;
+    text-shadow:0 1px 6px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.7);
+    font-family:var(--font-display), sans-serif; letter-spacing:.02em;
+  }
+
+  /* Astro markers (sunrise/sunset) — SVG sun */
+  /* The sun sits on the horizon (baseline); its label stands above it, so
+     it never covers the hour labels below. */
+  .tl-astro-marker {
+    position:absolute; transform:translateX(-50%);
+    display:flex; flex-direction:column-reverse; align-items:center; gap:2px;
+    z-index:4; bottom:56px; pointer-events:none;
+  }
+  .tl-astro-marker .a-sun {
+    filter:drop-shadow(0 0 12px currentColor) drop-shadow(0 0 24px rgba(251,191,36,.3));
+  }
+  .tl-astro-marker .a-label {
+    font-size:var(--t1); opacity:.9; white-space:nowrap;
+    text-shadow:0 1px 6px rgba(0,0,0,.95); text-align:center; line-height:1.4;
+  }
+  .tl-astro-marker .a-label strong { font-size:var(--t2); }
+  .tl-astro-marker.sunrise { color:#fbbf24; }
+  .tl-astro-marker.sunset  { color:#fb923c; }
+
+  /* Now cursor */
+  .tl-now-cursor {
+    position:absolute; bottom:36px; width:2px; height:140px;
+    background:linear-gradient(180deg,transparent,rgba(96,165,250,.85) 25%,rgba(96,165,250,.85) 85%,transparent);
+    z-index:8; transform:translateX(-1px);
+  }
+  .tl-now-cursor::after {
+    content:attr(data-label);
+    position:absolute; top:-16px; left:50%; transform:translateX(-50%);
+    font-size:var(--t1); color:var(--accent-ink); white-space:nowrap;
+    background:var(--bg-card); padding:1px 6px; border-radius:3px;
+  }
+
+  /* Event markers */
+  .tl-event-marker {
+    position:absolute; transform:translateX(-50%);
+    display:flex; flex-direction:column; align-items:center;
+    cursor:pointer; z-index:6; transition:transform .15s ease;
+  }
+  .tl-event-marker:hover { transform:translateX(-50%) translateY(-3px); }
+  .tl-marker-connector { width:1px; opacity:.4; flex-shrink:0; }
+  .tl-event-marker.above .tl-marker-connector { height:14px; order:2; background:linear-gradient(180deg,currentColor,transparent); }
+  .tl-event-marker.below .tl-marker-connector { height:14px; order:1; background:linear-gradient(180deg,transparent,currentColor); }
+  .tl-marker-photo {
+    width:44px; height:44px; border-radius:50%; border:2px solid currentColor;
+    background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center;
+    font-size:var(--t5); flex-shrink:0; overflow:hidden;
+    box-shadow:0 0 18px rgba(0,0,0,.65),0 0 0 3px rgba(0,0,0,.25),0 0 22px currentColor;
+    backdrop-filter:blur(4px);
+  }
+  .tl-marker-photo img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+  .tl-event-marker.above .tl-marker-photo { order:1; }
+  .tl-event-marker.below .tl-marker-photo { order:2; }
+  .tl-marker-fallback { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:currentColor; }
+
+  /* Legend bar */
+  .tl-legend {
+    padding:.6rem 1.25rem; display:flex; gap:.5rem 1.1rem; flex-wrap:wrap;
+    border-top:1px solid var(--border); font-size:var(--t2); color:var(--text-muted);
+  }
+  .tl-legend-item { display:flex; align-items:center; gap:.35rem; }
+  .tl-legend-item .bird-icon { color:var(--tc); }
+  .tl-legend-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; background:var(--tc); }
+
+  /* Event list */
+  /* Compteur "X moments sur Y détections" — discret, en aplat de la même
+     ligne que le titre, pour clarifier honnêtement la nature éditoriale
+     de la liste sans surcharger visuellement. */
+  .tl-list-counter { font-size:var(--t1); font-weight:400; color:var(--text-muted); margin-left:.3rem; }
+  /* Hint discret "zoomez pour voir le détail" en mode 'all' au zoom complet :
+     évite de dérouler la liste exhaustive en pleine page et invite à utiliser
+     le zoom comme outil d'inspection (le bon geste de la timeline). */
+  .tl-list-zoom-hint {
+    font-size:var(--t1); color:var(--text-muted); font-style:italic;
+    padding:.3rem .5rem .7rem;
+    border-bottom:1px dashed var(--border);
+    margin-bottom:.5rem;
+  }
+  .tl-event-row {
+    display:flex; align-items:center; gap:1rem;
+    padding:.65rem .75rem; cursor:pointer;
+    transition:background .12s; border-bottom:1px solid var(--border);
+  }
+  .tl-event-row:hover { background:var(--bg-deep); }
+  .tl-er-time { font-size:var(--t2); color:var(--text-muted); min-width:44px; font-variant-numeric:tabular-nums; }
+  .tl-er-photo {
+    width:38px; height:38px; border-radius:50%; overflow:hidden; flex-shrink:0;
+    background:var(--border); display:flex; align-items:center; justify-content:center;
+    border:2px solid var(--tc, transparent); color:var(--text-muted);
+  }
+  .tl-er-photo img { width:100%; height:100%; object-fit:cover; }
+  .tl-er-name { font-weight:600; font-size:var(--t3); display:block; }
+  .tl-er-sci { font-style:italic; font-size:var(--t1); color:var(--text-muted); }
+  .tl-er-main { flex:1 1 0; min-width:0; }
+  .tl-er-tags { display:flex; gap:.3rem; flex-wrap:wrap; margin-left:auto; }
+  .tl-er-conf { font-size:var(--t2); color:var(--text-muted); min-width:38px; text-align:right; }
+
+  /* Popup overlay */
+  .tl-popup {
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:var(--radius-lg); padding:1.5rem; max-width:340px; width:90%;
+    box-shadow:var(--shadow); backdrop-filter:blur(16px); position:relative;
+    color:var(--text-main);
+  }
+  .tl-popup-header { display:flex; align-items:center; gap:1rem; margin-bottom:1rem; }
+  .tl-popup-photo {
+    width:60px; height:60px; border-radius:50%; overflow:hidden;
+    background:var(--bg-deep); display:flex; align-items:center; justify-content:center;
+    font-size:var(--t7); flex-shrink:0; border:2px solid currentColor;
+  }
+  .tl-popup-photo img { width:100%; height:100%; object-fit:cover; }
+  .tl-popup-name { font-weight:700; font-size:var(--t3); color:var(--text-main); }
+  .tl-popup-sci { font-size:var(--t1); color:var(--text-muted); font-style:italic; }
+  .tl-popup-time { font-size:var(--t1); color:var(--text-muted); margin-top:2px; display:flex; align-items:center; gap:.3rem; flex-wrap:wrap; }
+  .tl-popup-tags { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:.75rem; }
+  .tl-popup-conf { font-size:var(--t2); color:var(--text-muted); margin-bottom:var(--s4); } .tl-popup-conf b { color:var(--text-main); }
+  .tl-popup-close { position:absolute; top:var(--s3); right:var(--s3); border-color:transparent; }
+  .tl-popup-actions { display:grid; gap:var(--s2); }
+
+  @media (max-width:640px) { .tl-day .page-title { order:-1; width:100%; font-size:var(--t4); } }
+  @media (max-width:768px) {
+    .tl-event-row { flex-wrap:wrap; gap:.4rem .8rem; } .tl-er-tags { order:5; width:100%; margin-left:calc(44px + 38px + 1.6rem); }
+  }
+
+  /* ── Timeline filter badges + blink ───────────────────────────────────────── */
+  .tl-blink {
+    animation: tl-blink-anim 1.2s ease-in-out 10;
+    z-index: 20 !important;
+  }
+  .tl-blink .tl-marker-photo {
+    transform: scale(1.6);
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+  @keyframes tl-blink-anim {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.15; }
+  }
+
+  /* ── Timeline drag selection ──────────────────────────────────────────────── */
+  .tl-drag-select {
+    position: absolute; top: 0; bottom: 0; z-index: 5;
+    background: rgba(96, 165, 250, .2);
+    border-left: 2px solid rgba(96, 165, 250, .7);
+    border-right: 2px solid rgba(96, 165, 250, .7);
+    pointer-events: none;
+  }
+</style>
 
 <script>
 const SKY_H = 420;
@@ -686,6 +891,7 @@ const app = createApp({
     function formatDate(d) {
       return new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     }
+    const dayTitle = computed(() => { const s = formatDate(selectedDate.value); return s.charAt(0).toUpperCase() + s.slice(1); });
 
 
     // ── Sky rendering (same as prototype, parameterized) ──
@@ -964,28 +1170,19 @@ const app = createApp({
         laneEnd[lane] = x;
         const el = document.createElement('div');
         const color = TYPE_COLORS[ev.type] || '#8b949e';
-        // Top lanes show their label below, the others above (the sky has no headroom).
         el.className = `tl-event-marker ${lane < 2 ? 'below' : 'above'}`;
         el.dataset.type = ev.type;
         el.dataset.lane = lane;
         el.style.color = color; el.style.left = x + 'px';
         el.style.bottom = (TOP - lane * laneH) + 'px';
-        const tagHtml = (ev.tags || []).map(tag =>
-          `<span class="tl-ml-tag" style="background:${TYPE_COLORS[tag] || color}28;color:${TYPE_COLORS[tag] || color}">${escHtml(t('tl_tag_' + tag))}</span>`
-        ).join('');
+        // Read in the shared bubble: never cut by the edge of the sky, nor under another bird.
+        el.title = [`${ev.timeFull || ev.time} · ${Math.round((ev.confidence || 0) * 100)} %`, spName(ev.commonName, ev.sciName), ev.sciName, (ev.tags || []).map(tag => t('tl_tag_' + tag)).join(', ')].filter(Boolean).join('\n');
         const photoContent = ev.photoUrl
           ? `<img src="${escHtml(ev.photoUrl)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="tl-marker-fallback" style="display:none">${BIRD_SVG}</span>`
           : `<span class="tl-marker-fallback">${BIRD_SVG}</span>`;
-        const sciHtml = isDeepZoom && ev.sciName ? `<div class="tl-ml-sci">${escHtml(ev.sciName)}</div>` : '';
         el.innerHTML = `
           <div class="tl-marker-photo" style="width:${photoSize}px;height:${photoSize}px;">${photoContent}</div>
-          <div class="tl-marker-connector"></div>
-          <div class="tl-marker-label">
-            <div class="tl-ml-time">${escHtml(ev.timeFull || ev.time)} · ${Math.round((ev.confidence || 0) * 100)}%</div>
-            <div class="tl-ml-name" style="color:${color}">${escHtml(spName(ev.commonName, ev.sciName))}</div>
-            ${sciHtml}
-            <div style="margin-top:3px">${tagHtml}</div>
-          </div>`;
+          <div class="tl-marker-connector"></div>`;
         el.addEventListener('click', () => openPopup(ev));
         inner.appendChild(el);
       }
@@ -1005,7 +1202,7 @@ const app = createApp({
           }).join('');
           el.innerHTML = `<svg class="a-sun" viewBox="0 0 80 80" width="40" height="40">${rays}<circle cx="40" cy="40" r="18" fill="${c1}"/><circle cx="40" cy="40" r="12" fill="${isSunrise ? '#fde68a' : '#fed7aa'}" opacity=".6"/></svg>` +
             // On a phone at 24 h, sunrise and sunset are too close for both labels: time only.
-            `<div class="a-line"></div><div class="a-label">${pxh() < 30 ? '' : escHtml(t(isSunrise ? 'tl_sunrise_full' : 'tl_sunset_full')) + ' '}<strong>${escHtml(ev.time)}</strong></div>`;
+            `<div class="a-label">${pxh() < 30 ? '' : escHtml(t(isSunrise ? 'tl_sunrise_full' : 'tl_sunset_full')) + ' '}<strong>${escHtml(ev.time)}</strong></div>`;
           inner.appendChild(el);
           return;
         }
@@ -1249,7 +1446,7 @@ const app = createApp({
       popupEvent, openPopup, activeFilters, eventTypes, toggleFilter, typeCounts, filteredEvents,
       remarkableCount, totalDetectionsCount,
       viewMode, setViewMode, loadingRaw, displayedEvents, isZoomed,
-      formatDate, fmtH, moonPath, navigateDay, load, listen, TYPE_COLORS, TYPE_ICONS,
+      formatDate, dayTitle, fmtH, moonPath, navigateDay, load, listen, TYPE_COLORS, TYPE_ICONS,
       onTouchStart, onTouchMove, onTouchEnd,
       viewStart, viewEnd, resetZoom, panView, onDatePicked, onZoneMousedown, dragSelect,
       confSlider, sliderLabel, sliderToConf, onSliderChange,
