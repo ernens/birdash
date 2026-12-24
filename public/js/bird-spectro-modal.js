@@ -752,13 +752,13 @@
       };
     },
     template: `
-<div v-if="modal.open" class="spectro-modal-overlay" @click.self="close" role="dialog" aria-modal="true" :aria-label="modal.speciesName">
-  <div class="spectro-modal spectro-modal--detail" data-testid="spectro-modal">
-    <div class="spectro-modal-header">
-      <div style="min-width:0;">
-        <div class="spectro-modal-species">{{modal.speciesName}}</div>
-        <div class="spectro-modal-sci">{{modal.sciName}}</div>
-        <div class="spectro-modal-meta">
+<div v-if="modal.open" class="win-back" @click.self="close">
+  <div class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
+    <div class="win-head">
+      <div>
+        <div class="sm-name">{{modal.speciesName}}</div>
+        <div class="sm-sci">{{modal.sciName}}</div>
+        <div class="sm-meta">
           <span v-if="modal.confidence" class="conf-badge" :class="modal.confidence>=0.8?'conf-high':'conf-mid'">{{Math.round(modal.confidence*100)}}%</span>
           <span v-if="modal.date">{{modal.date}}</span>
           <span v-if="modal.time">{{modal.time}}</span>
@@ -769,8 +769,8 @@
             <span v-if="weather.wind_kmh != null && weather.wind_kmh >= 5" class="weather-wind"><bird-icon name="wind" :size="12"></bird-icon>{{Math.round(weather.wind_kmh)}}km/h</span>
           </span>
         </div>
-        <div v-if="bboxMeta" class="spectro-modal-bboxinfo" data-testid="spectro-bbox-info">
-          <span class="sm-info-lead">{{t('bbox_info_call')}}</span>
+        <div v-if="bboxMeta" class="sm-meta" data-testid="spectro-bbox-info">
+          <b>{{t('bbox_info_call')}}</b>
           <template v-if="bboxMeta.box">
           <span :title="t('bbox_info_duration_tip')"><bird-icon name="clock" :size="11"></bird-icon> {{bboxMeta.box.durMs}} ms</span>
           <span :title="t('bbox_info_band_tip')"><bird-icon name="audio-lines" :size="11"></bird-icon> {{bboxMeta.box.band}}</span>
@@ -783,7 +783,7 @@
           <span v-else-if="bboxMeta.stability === 'inconclusive'" class="sm-dim" :title="t('bbox_info_inconclusive_tip')"><bird-icon name="help-circle" :size="11"></bird-icon> {{t('bbox_info_inconclusive')}}</span>
         </div>
       </div>
-      <button class="spectro-modal-close" @click="close" :aria-label="t('close')">&times;</button>
+      <button type="button" class="btn btn-icon btn-quiet" @click="close" :title="t('close')" :aria-label="t('close')" data-testid="spectro-close"><bird-icon name="x" :size="18"></bird-icon></button>
     </div>
 
     <div class="sm-stage">
@@ -810,9 +810,9 @@
         <div v-if="cleanMode !== 'off' && !processing" class="sm-badge">
           <bird-icon name="sparkles" :size="11"></bird-icon> {{cleanMode === 'advanced' ? t('spectro_clean_advanced') : t('spectro_clean_quick')}}
         </div>
-        <div v-if="(loading || processing) && !audioMissing" class="spectro-modal-loading">{{processing ? t('audio_cleaning') : t('loading')}}</div>
-        <div v-if="audioMissing" class="spectro-modal-loading sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_not_found')}}</div>
-        <div v-else-if="loadError" class="spectro-modal-loading sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_unavailable')}}</div>
+        <div v-if="(loading || processing) && !audioMissing" class="sm-msg">{{processing ? t('audio_cleaning') : t('loading')}}</div>
+        <div v-if="audioMissing" class="sm-msg sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_not_found')}}</div>
+        <div v-else-if="loadError" class="sm-msg sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_unavailable')}}</div>
       </div>
       <div class="sm-taxis" aria-hidden="true">
         <span v-for="tk in timeTicks" :key="'t'+tk.v" :style="{left: tk.x+'%'}">{{tk.label}}</span>
@@ -827,75 +827,63 @@
       <div v-if="probe" class="sm-probe" data-testid="spectro-probe">{{probe.s}} · {{probe.f}}<b v-if="probe.db"> · {{probe.db}}</b></div>
     </div>
 
-    <div class="sm-toolbar" role="toolbar">
-      <div class="sm-group">
-        <span class="sm-label">{{t('spectro_zoom')}}</span>
-        <button class="stb-pill stb-pill-sm" @click="zoomOut" :disabled="!duration" :title="t('spectro_zoom_out')" :aria-label="t('spectro_zoom_out')"><bird-icon name="zoom-out" :size="14"></bird-icon></button>
-        <button class="stb-pill stb-pill-sm" @click="zoomIn" :disabled="!duration" :title="t('spectro_zoom_in')" :aria-label="t('spectro_zoom_in')" data-testid="spectro-zoom-in"><bird-icon name="zoom-in" :size="14"></bird-icon></button>
-        <button class="stb-pill stb-pill-sm" @click="zoomToLoop" :disabled="!hasLoop" :title="t('spectro_zoom_loop_tip')">{{t('spectro_zoom_loop')}}</button>
-        <button class="stb-pill stb-pill-sm" @click="resetZoom" :disabled="!zoomed" :title="t('spectro_zoom_reset_tip')" data-testid="spectro-zoom-reset">{{t('spectro_zoom_reset')}}</button>
-      </div>
-      <div class="sm-group">
-        <span class="sm-label">{{t('spectro_freqs')}}</span>
-        <button v-if="topKHz > 12" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': freqIsAll}" @click="freqAll">0–{{topKHz}} kHz</button>
-        <button v-if="speciesFreqRange" class="stb-pill stb-pill-sm" @click="freqBand" :title="t('spectro_freq_band_tip')">{{t('spectro_freq_band')}}</button>
-        <span class="sm-dim sm-small">{{t('spectro_freq_wheel')}}</span>
+    <div class="sm-bar">
+      <div class="sm-play">
+        <button type="button" class="btn btn-primary btn-play" @click="togglePlay" :disabled="!duration" :title="isPlaying ? t('td_pause') : t('play')" :aria-label="isPlaying ? t('td_pause') : t('play')" data-testid="spectro-play"><bird-icon :name="isPlaying ? 'pause' : 'play'" :size="18"></bird-icon></button>
+        <div class="sm-seek" @click="seekBar"><div class="prog" :style="{'--p': progressPct / 100}"><i></i></div></div>
+        <span class="sm-time">{{timeLabel}}<span v-if="speed !== 1" class="sm-dim"> · {{speed===0.5 ? '×½' : '×¼'}}</span></span>
+        <button v-if="hasLoop" type="button" class="btn btn-sm" @click="clearLoop" :title="t('spectro_loop_clear')" :aria-label="t('spectro_loop_clear')" data-testid="spectro-loop-clear"><bird-icon name="repeat" :size="13"></bird-icon><bird-icon name="x" :size="13"></bird-icon></button>
       </div>
       <div class="sm-group">
         <span class="sm-label" :title="t('spectro_speed_tip')">{{t('spectro_speed')}}</span>
-        <button v-for="s in speeds" :key="s" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': speed===s}"
-                @click="setSpeed(s)" :title="t('spectro_speed_tip')" :data-testid="'spectro-speed-'+s">{{s===1 ? '×1' : s===0.5 ? '×½' : '×¼'}}</button>
+        <span class="seg seg-sm" role="group" :aria-label="t('spectro_speed')"><button v-for="s in speeds" :key="s" type="button" :aria-pressed="speed===s" @click="setSpeed(s)" :title="t('spectro_speed_tip')" :data-testid="'spectro-speed-'+s">{{s===1 ? '×1' : s===0.5 ? '×½' : '×¼'}}</button></span>
       </div>
       <div class="sm-group">
-        <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': background}" @click="toggleBackground" :title="t('spectro_background_tip')" data-testid="spectro-background">{{t('spectro_background')}}</button>
-        <button v-if="win" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': showWindow}" @click="toggleWindow" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</button>
-        <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': bboxEnabled}" @click="toggleBbox" :title="t('bbox_toggle_title')">{{t('bbox_on')}}</button>
-        <button v-if="speciesFreqRange" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': freqOverlayOn}" @click="toggleFreqOverlay" :title="freqOverlayOn ? t('freq_hide') : t('freq_show')" data-testid="spectro-modal-freq-toggle">{{t('freq_expected')}}</button>
+        <a :href="audioUrl" :download="downloadName" class="btn btn-sm" :title="t('spectro_dl_original_tip')"><bird-icon name="download" :size="13"></bird-icon> MP3</a>
+        <button type="button" class="btn btn-sm" @click="downloadListened" :disabled="!duration || preparingDl" :title="t('spectro_dl_listened_tip')" data-testid="spectro-dl-listened"><bird-icon name="download" :size="13"></bird-icon> {{t('spectro_dl_listened')}}</button>
       </div>
     </div>
 
-    <div class="spectro-modal-controls">
-      <button class="play-big" :class="{playing: isPlaying}" @click="togglePlay" :disabled="!duration" :aria-label="isPlaying ? 'Pause' : 'Play'">{{isPlaying ? '\u23F9' : '\u25B6'}}</button>
-      <div class="audio-progress-wrap">
-        <div class="audio-progress-bar" @click="seekBar"><div class="audio-progress-fill" :style="{width: progressPct+'%'}"></div></div>
-        <div class="audio-time">{{timeLabel}}<span v-if="speed !== 1" class="sm-dim"> · {{speed===0.5 ? '×½' : '×¼'}}</span></div>
+    <div class="sm-bar">
+      <div class="sm-group">
+        <span class="sm-label">{{t('spectro_zoom')}}</span>
+        <button type="button" class="btn btn-sm btn-icon" @click="zoomOut" :disabled="!duration" :title="t('spectro_zoom_out')" :aria-label="t('spectro_zoom_out')"><bird-icon name="zoom-out" :size="14"></bird-icon></button>
+        <button type="button" class="btn btn-sm btn-icon" @click="zoomIn" :disabled="!duration" :title="t('spectro_zoom_in')" :aria-label="t('spectro_zoom_in')" data-testid="spectro-zoom-in"><bird-icon name="zoom-in" :size="14"></bird-icon></button>
+        <button type="button" class="btn btn-sm" @click="zoomToLoop" :disabled="!hasLoop" :title="t('spectro_zoom_loop_tip')">{{t('spectro_zoom_loop')}}</button>
+        <button v-if="speciesFreqRange" type="button" class="btn btn-sm" @click="freqBand" :title="t('spectro_freq_band_tip')">{{t('spectro_freq_band')}}</button>
+        <button v-if="topKHz > 12" type="button" class="btn btn-sm" :aria-pressed="freqIsAll" @click="freqAll">0–{{topKHz}} kHz</button>
+        <button type="button" class="btn btn-sm" @click="resetZoom" :disabled="!zoomed" :title="t('spectro_zoom_reset_tip')" data-testid="spectro-zoom-reset">{{t('spectro_zoom_reset')}}</button>
       </div>
-      <button v-if="hasLoop" class="spectro-loop-btn" @click="clearLoop" :title="t('spectro_loop_clear')" data-testid="spectro-loop-clear"><bird-icon name="repeat" :size="13"></bird-icon> ✕</button>
-      <div class="sm-dl">
-        <a :href="audioUrl" :download="downloadName" class="stb-pill stb-pill-sm" :title="t('spectro_dl_original_tip')"><bird-icon name="download" :size="13"></bird-icon> MP3</a>
-        <button class="stb-pill stb-pill-sm" @click="downloadListened" :disabled="!duration || preparingDl" :title="t('spectro_dl_listened_tip')" data-testid="spectro-dl-listened"><bird-icon name="download" :size="13"></bird-icon> {{t('spectro_dl_listened')}}</button>
+      <div class="sm-group">
+        <button type="button" class="chip" :aria-pressed="background" @click="toggleBackground" :title="t('spectro_background_tip')" data-testid="spectro-background">{{t('spectro_background')}}</button>
+        <button v-if="win" type="button" class="chip" :aria-pressed="showWindow" @click="toggleWindow" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</button>
+        <button type="button" class="chip" :aria-pressed="bboxEnabled" @click="toggleBbox" :title="t('bbox_toggle_title')">{{t('bbox_on')}}</button>
+        <button v-if="speciesFreqRange" type="button" class="chip" :aria-pressed="freqOverlayOn" @click="toggleFreqOverlay" :title="freqOverlayOn ? t('freq_hide') : t('freq_show')" data-testid="spectro-modal-freq-toggle">{{t('freq_expected')}}</button>
       </div>
     </div>
 
-    <div class="spectro-modal-filters">
-      <div class="sm-hint">{{t('spectro_filters_hint')}}</div>
-      <div class="spectro-modal-filter-group">
-        <span class="rstb-flabel"><bird-icon name="volume-2" :size="12"></bird-icon> {{t('spectro_gain')}}</span>
-        <div class="stb-pills"><button v-for="g in gainOpts" :key="g" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.gain===g}" @click="setFilter('gain',g)">{{g===0?'Off':'+'+g+' dB'}}</button></div>
+    <div class="sm-bar">
+      <p class="sm-hint">{{t('spectro_filters_hint')}}</p>
+      <div class="sm-group">
+        <span class="sm-label"><bird-icon name="volume-2" :size="13"></bird-icon> {{t('spectro_gain')}}</span>
+        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_gain')"><button v-for="g in gainOpts" :key="g" type="button" :aria-pressed="filters.gain===g" @click="setFilter('gain',g)">{{g===0?t('td_none'):'+'+g+' dB'}}</button></span>
       </div>
-      <div class="spectro-modal-filter-group">
-        <span class="rstb-flabel"><bird-icon name="arrow-up" :size="12"></bird-icon> {{t('spectro_highpass')}}</span>
-        <div class="stb-pills"><button v-for="h in hpOpts" :key="h" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.highpass===h}" @click="setFilter('highpass',h)">{{h===0?'Off':h>=1000?(h/1000)+' kHz':h+' Hz'}}</button></div>
+      <div class="sm-group">
+        <span class="sm-label"><bird-icon name="arrow-up" :size="13"></bird-icon> {{t('spectro_highpass')}}</span>
+        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_highpass')"><button v-for="h in hpOpts" :key="h" type="button" :aria-pressed="filters.highpass===h" @click="setFilter('highpass',h)">{{h===0?t('td_none'):h>=1000?(h/1000)+' kHz':h+' Hz'}}</button></span>
       </div>
-      <div class="spectro-modal-filter-group">
-        <span class="rstb-flabel"><bird-icon name="arrow-down" :size="12"></bird-icon> {{t('spectro_lowpass')}}</span>
-        <div class="stb-pills"><button v-for="l in lpOpts" :key="l" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': filters.lowpass===l}" @click="setFilter('lowpass',l)">{{l===0?'Off':l>=1000?(l/1000)+' kHz':l+' Hz'}}</button></div>
+      <div class="sm-group">
+        <span class="sm-label"><bird-icon name="arrow-down" :size="13"></bird-icon> {{t('spectro_lowpass')}}</span>
+        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_lowpass')"><button v-for="l in lpOpts" :key="l" type="button" :aria-pressed="filters.lowpass===l" @click="setFilter('lowpass',l)">{{l===0?t('td_none'):l>=1000?(l/1000)+' kHz':l+' Hz'}}</button></span>
       </div>
-      <div class="spectro-modal-filter-group sm-clean">
-        <span class="rstb-flabel"><bird-icon name="sparkles" :size="12"></bird-icon> {{t('audio_clean_btn')}}</span>
-        <div class="stb-pills">
-          <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': cleanMode==='off'}" @click="setCleanMode('off')" :disabled="processing">Off</button>
-          <button class="stb-pill stb-pill-sm" :class="{'stb-pill-active': cleanMode==='quick'}" @click="setCleanMode('quick')" :disabled="processing || !duration" :title="t('spectro_clean_quick_tip')" data-testid="spectro-clean-quick">{{t('spectro_clean_quick')}}</button>
-          <button v-if="advancedAvailable" class="stb-pill stb-pill-sm" :class="{'stb-pill-active': cleanMode==='advanced'}" @click="setCleanMode('advanced')" :disabled="processing || !duration" :title="t('spectro_clean_advanced_tip')" data-testid="spectro-clean-advanced">{{t('spectro_clean_advanced')}}</button>
-        </div>
-        <template v-if="cleanMode !== 'off'">
-          <span class="sm-label">{{t('spectro_clean_strength')}}</span>
-          <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" @change="onStrengthChange" :aria-label="t('spectro_clean_strength')" class="sm-range">
-          <span class="sm-pct">{{Math.round(cleanStrength*100)}}%</span>
-        </template>
-        <span v-if="cleanError" class="sm-warn">{{cleanError}}</span>
+      <div class="sm-group">
+        <span class="sm-label"><bird-icon name="sparkles" :size="13"></bird-icon> {{t('audio_clean_btn')}}</span>
+        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('audio_clean_btn')"><button type="button" :aria-pressed="cleanMode==='off'" @click="setCleanMode('off')" :disabled="processing">{{t('td_none')}}</button><button type="button" :aria-pressed="cleanMode==='quick'" @click="setCleanMode('quick')" :disabled="processing || !duration" :title="t('spectro_clean_quick_tip')" data-testid="spectro-clean-quick">{{t('spectro_clean_quick')}}</button><button v-if="advancedAvailable" type="button" :aria-pressed="cleanMode==='advanced'" @click="setCleanMode('advanced')" :disabled="processing || !duration" :title="t('spectro_clean_advanced_tip')" data-testid="spectro-clean-advanced">{{t('spectro_clean_advanced')}}</button></span>
+        <label v-if="cleanMode !== 'off'" class="sm-force"><span class="sm-label">{{t('spectro_clean_strength')}}</span>
+          <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" @change="onStrengthChange" :aria-label="t('spectro_clean_strength')" class="range"><b>{{Math.round(cleanStrength*100)}} %</b></label>
+        <span v-if="cleanError" class="sm-warn" role="alert">{{cleanError}}</span>
       </div>
-      <div class="sm-hint sm-keys">{{t('spectro_keys_hint')}}</div>
+      <p class="sm-hint sm-keys">{{t('spectro_freq_wheel')}} · {{t('spectro_keys_hint')}}</p>
     </div>
   </div>
 </div>`

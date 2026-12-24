@@ -83,7 +83,8 @@ test('live board: the day is read at each refresh, the page reloads on a new day
   // Both wall screens reload on a new version, but never under an open clip.
   for (const f of ['liveboard.html', 'dashboard-kiosk.html']) assert.match(pub(f), /BIRDASH\.useStationVersion\(\)/, f);
   assert.match(pub('js/bird-vue-core.js'), /if \(old && !_spectroModal\.open\) location\.reload\(\)/);
-  assert.match(html, /\(\(Date=\? AND Time>=\?\) OR \(Date=\? AND Time<=\?\)\)/, 'last hour across midnight');
+  for (const f of ['liveboard.html', 'dashboard-kiosk.html']) assert.match(pub(f), /Q\.lastHourCount\(/, f);
+  assert.match(pub('js/bird-queries.js'), /\(Date \|\| ' ' \|\| Time\) >= datetime\('now','-1 hour','localtime'\)/, 'last hour across midnight');
   assert.match(html, /Q\.latestDetection\(CONF\)/);
   assert.doesNotMatch(html, /latestDetectionRaw/);
   assert.match(html, /photoUrl\(r\.Sci_Name, 160\)/);

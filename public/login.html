@@ -5,7 +5,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>BirdStation — Connexion</title>
+  <title>BirdStation</title>
   <link rel="stylesheet" href="css/bird-styles.css">
   <script src="js/vue.global.prod.min.js"></script>
   <script src="js/birdash-local.js" onerror=""></script>
@@ -14,161 +14,41 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <style>
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-page);
-      padding: 1.5rem;
-    }
-    .login-shell {
-      width: 100%;
-      max-width: 380px;
-    }
-    .login-brand {
-      text-align: center;
-      margin-bottom: 1.5rem;
-    }
-    .login-brand img {
-      width: 56px; height: 56px;
-      margin-bottom: .6rem;
-    }
-    .login-brand h1 {
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin: 0 0 .15rem;
-      color: var(--text-main);
-      letter-spacing: .02em;
-    }
-    .login-brand .station {
-      font-size: .82rem;
-      color: var(--text-muted);
-    }
-    .login-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-    }
-    .login-title {
-      font-size: .95rem;
-      font-weight: 600;
-      margin: 0 0 .25rem;
-      color: var(--text-main);
-    }
-    .login-subtitle {
-      font-size: .78rem;
-      color: var(--text-muted);
-      margin: 0 0 1.2rem;
-    }
-    .login-field {
-      margin-bottom: .75rem;
-    }
-    .login-field label {
-      display: block;
-      font-size: .75rem;
-      color: var(--text-muted);
-      margin-bottom: .3rem;
-      font-weight: 500;
-    }
-    .login-field input {
-      width: 100%;
-      padding: .55rem .7rem;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-main);
-      font-size: .88rem;
-      box-sizing: border-box;
-    }
-    .login-field input:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-glow);
-    }
-    .login-submit {
-      width: 100%;
-      padding: .65rem 1rem;
-      margin-top: .5rem;
-      border-radius: 6px;
-      border: none;
-      background: var(--accent);
-      color: #061013;
-      font-size: .88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background .15s;
-    }
-    .login-submit:hover:not(:disabled) { background: var(--accent-dim); color: #fff; }
-    .login-submit:disabled { opacity: .5; cursor: not-allowed; }
-    .login-error {
-      margin-top: .8rem;
-      padding: .55rem .7rem;
-      border-radius: 6px;
-      background: rgba(220,76,87,.08);
-      border: 1px solid rgba(220,76,87,.3);
-      color: #f08080;
-      font-size: .78rem;
-    }
-    .login-foot {
-      margin-top: 1rem;
-      text-align: center;
-      font-size: .72rem;
-      color: var(--text-faint);
-    }
-    .login-foot a { color: var(--text-muted); text-decoration: none; }
-    .login-foot a:hover { color: var(--accent-ink); }
-    .login-mode-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: .3rem;
-      padding: .15rem .5rem;
-      border-radius: 10px;
-      background: rgba(52,211,153,.08);
-      border: 1px solid rgba(52,211,153,.25);
-      color: var(--accent-ink);
-      font-size: .68rem;
-      margin-top: .8rem;
-    }
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; box-sizing: border-box; padding: var(--s5); background: var(--bg-page); }
+    .login { width: 100%; max-width: 400px; } .login form { display: grid; gap: var(--s4); } .login form p { margin: 0; }
+    .login-brand { margin-bottom: var(--s5); text-align: center; } .login-brand img { width: 64px; height: 64px; } .login-brand h1 { margin: 0; font: 700 var(--t6)/1.25 var(--font-display); color: var(--text-main); } .login-brand p { margin: .2rem 0 0; color: var(--text-muted); font-size: var(--t2); }
+    .login-foot { margin-top: var(--s4); text-align: center; }
   </style>
 </head>
 <body>
-  <div id="app" class="login-shell" v-cloak>
+  <div id="app" class="login" v-cloak>
     <div class="login-brand">
       <img :src="logoSrc" alt="">
       <h1>{{ brandName }}</h1>
-      <div class="station">{{ stationName }}</div>
+      <p>{{ stationName }}</p>
     </div>
-    <form class="login-card" @submit.prevent="submit">
-      <div class="login-title">{{ t('auth_login_title') }}</div>
-      <p class="login-subtitle">{{ t('auth_login_subtitle') }}</p>
-      <div class="login-field">
-        <label for="username">{{ t('auth_username') }}</label>
-        <input id="username" v-model="username" type="text" autocomplete="username" required autofocus>
+    <form class="card" @submit.prevent="submit">
+      <div>
+        <h2 class="card-title">{{ t('auth_login_title') }}</h2>
+        <p class="card-hint">{{ t('auth_login_subtitle') }}</p>
       </div>
-      <div class="login-field">
-        <label for="password">{{ t('auth_password') }}</label>
-        <input id="password" v-model="password" type="password" autocomplete="current-password" required>
-      </div>
-      <button type="submit" class="login-submit" :disabled="busy || !username || !password">
+      <label class="field"><b>{{ t('auth_username') }}</b>
+        <input id="username" class="in" v-model="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </label>
+      <label class="field"><b>{{ t('auth_password') }}</b>
+        <input id="password" class="in" v-model="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p v-if="error" class="note note-bad" role="alert"><bird-icon name="alert-circle" :size="16"></bird-icon> {{ error }}</p>
+      <button type="submit" class="btn btn-primary" :disabled="busy || !username || !password" :aria-busy="busy">
         {{ busy ? t('auth_signing_in') : t('auth_sign_in') }}
       </button>
-      <div v-if="error" class="login-error">{{ error }}</div>
-      <div v-if="mode === 'public-read'" style="text-align:center;">
-        <span class="login-mode-pill">
-          <bird-icon name="eye" :size="11"></bird-icon>
-          {{ t('auth_public_read_pill') }}
-        </span>
-      </div>
+      <p v-if="mode === 'public-read'"><span class="tag tag-info"><bird-icon name="eye" :size="12"></bird-icon> {{ t('auth_public_read_pill') }}</span></p>
     </form>
-    <div class="login-foot">
-      <a href="overview.html">← {{ t('auth_back_to_dashboard') }}</a>
-    </div>
+    <div class="login-foot"><a class="link" href="overview.html"><bird-icon name="arrow-left" :size="14"></bird-icon> {{ t('auth_back_to_dashboard') }}</a></div>
   </div>
   <script>
     (async () => {
-      const { createApp, ref, computed, onMounted } = Vue;
+      const { createApp, ref, watchEffect, onMounted } = Vue;
       // Make sure i18n is loaded before Vue mounts so translation keys
       // don't flash as raw strings on first paint. The exposed promise
       // is BIRDASH.ready (see bird-vue-core.js line ~2422).
@@ -248,6 +128,7 @@
             }
           }
 
+          watchEffect(() => { document.title = brandName.value + ' — ' + t('auth_login_title'); });
           onMounted(() => { loadStatus(); loadBranding(); });
           // t exposed in the return so the template can call it.
           return { username, password, busy, error, mode, brandName, stationName, logoSrc, t, submit };

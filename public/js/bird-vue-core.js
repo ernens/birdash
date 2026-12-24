@@ -2223,6 +2223,16 @@
       // Expose openPower so child pages (e.g. the Settings → Station
       // 'Manage power' button) can trigger the shell-level modal.
       if (window.BIRDASH) window.BIRDASH.openPower = () => power.open();
+      // Escape steps back, like the cross and the Cancel button: never during an action.
+      function onWindowKey(e) {
+        if (e.key !== 'Escape') return;
+        if (power.modalOpen) { if (power.step === 'choose' || power.step === 'back') power.close(); else if (power.step.startsWith('confirm')) power.cancel(); }
+        else if (sudoModalOpen.value) { if (!sudoSubmitting.value) closeSudoModal(); }
+        else if (bugReportOpen.value) { if (bugReportForm.sent || !(bugReportForm.title + bugReportForm.description).trim()) closeBugReport(); }
+        else if (updateModalOpen.value) closeUpdateModal();
+      }
+      onMounted(() => document.addEventListener('keydown', onWindowKey));
+      onUnmounted(() => document.removeEventListener('keydown', onWindowKey));
       return { task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
@@ -2436,15 +2446,15 @@
   </nav>
   <main id="birdash-main" class="app-main" role="main">
     <!-- Sudo bootstrap banner — appears only on fresh installs that skipped Pi Imager's NOPASSWD option -->
-    <div v-if="showSudoBanner" class="update-banner update-banner--warn" data-testid="sudo-banner">
-      <span class="update-banner-icon"><bird-icon name="alert-triangle" :size="16"></bird-icon></span>
-      <span class="update-banner-text">{{t('sudo_banner_text')}}</span>
-      <button class="update-banner-btn" @click="openSudoModal" data-testid="sudo-banner-btn">{{t('sudo_banner_btn')}}</button>
+    <div v-if="showSudoBanner" class="note note-warn update-banner" data-testid="sudo-banner">
+      <bird-icon name="alert-triangle" :size="16"></bird-icon>
+      <span>{{t('sudo_banner_text')}}</span>
+      <button type="button" class="btn btn-sm" @click="openSudoModal" data-testid="sudo-banner-btn">{{t('sudo_banner_btn')}}</button>
     </div>
     <!-- Update available banner — discreet, non-blocking -->
-    <div v-if="showUpdateBanner" class="update-banner" data-testid="update-banner">
-      <span class="update-banner-icon"><bird-icon name="arrow-up-circle" :size="16"></bird-icon></span>
-      <span class="update-banner-text">
+    <div v-if="showUpdateBanner" class="note update-banner" data-testid="update-banner">
+      <bird-icon name="arrow-up-circle" :size="16"></bird-icon>
+      <span>
         <template v-if="updateInfo.currentVersion && updateInfo.latestVersion && updateInfo.currentVersion === updateInfo.latestVersion">
           {{updateInfo.commitsBehind || 0}} {{(updateInfo.commitsBehind || 0) === 1 ? t('update_banner_singular') : t('update_banner_plural')}}
         </template>
@@ -2452,7 +2462,7 @@
           {{t('update_banner_new_version')}} v{{updateInfo.latestVersion || updateInfo.latestShort}}
         </template>
       </span>
-      <button class="update-banner-btn" @click="openUpdateModal" data-testid="update-banner-view">{{t('update_banner_view')}}</button>
+      <button type="button" class="btn btn-sm" @click="openUpdateModal" data-testid="update-banner-view">{{t('update_banner_view')}}</button>
     </div>
     <h1 v-if="title" class="sr-only">{{title}}</h1>
     <slot></slot>
@@ -2460,12 +2470,12 @@
   <spectro-modal></spectro-modal>
   <setup-wizard></setup-wizard>
   <!-- Update modal -->
-  <div v-if="updateModalOpen" class="update-modal-backdrop" @click.self="closeUpdateModal" data-testid="update-modal">
-    <div class="update-modal">
-      <div class="update-modal-hdr">
+  <div v-if="updateModalOpen" class="win-back" @click.self="closeUpdateModal" data-testid="update-modal">
+    <div class="win" role="dialog" aria-modal="true" aria-labelledby="up-title">
+      <div class="win-head">
         <div>
-          <div class="update-modal-title">{{t('update_title')}}</div>
-          <div class="update-modal-version">
+          <div id="up-title" class="card-title">{{t('update_title')}}</div>
+          <div class="card-hint">
             <template v-if="updateInfo.currentVersion && updateInfo.latestVersion && updateInfo.currentVersion === updateInfo.latestVersion">
               v{{updateInfo.currentVersion}} · <strong>{{updateInfo.commitsBehind || 0}} {{(updateInfo.commitsBehind || 0) === 1 ? t('update_banner_singular') : t('update_banner_plural')}}</strong>
             </template>
@@ -2474,93 +2484,84 @@
             </template>
           </div>
         </div>
-        <button class="update-modal-close" @click="closeUpdateModal" aria-label="Close" data-testid="update-modal-close"><bird-icon name="x" :size="16"></bird-icon></button>
+        <button type="button" class="btn btn-icon btn-quiet" @click="closeUpdateModal" :title="t('close')" :aria-label="t('close')" data-testid="update-modal-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
-      <div class="update-modal-body">
+      <div class="win-body">
         <!-- Apply/rollback progress -->
-        <div v-if="updateApplying || updateProgress" class="update-progress-box">
-          <div class="update-progress-state">
-            <span v-if="updateProgress && updateProgress.state === 'done'"><bird-icon name="check-circle" :size="16" style="color:var(--accent-ink);"></bird-icon></span>
-            <span v-else-if="updateProgress && updateProgress.state === 'failed'"><bird-icon name="alert-circle" :size="16" style="color:var(--danger-ink);"></bird-icon></span>
-            <span v-else class="update-progress-spinner"></span>
+        <div v-if="updateApplying || updateProgress" role="status">
+          <div class="up-state">
+            <bird-icon v-if="updateProgress && updateProgress.state === 'done'" name="check-circle" :size="16"></bird-icon>
+            <bird-icon v-else-if="updateProgress && updateProgress.state === 'failed'" name="alert-circle" :size="16" class="is-bad"></bird-icon>
+            <span v-else class="up-turn"></span>
             {{progressLabel(updateProgress)}}
           </div>
           <!-- Success actions -->
-          <div v-if="updateProgress && updateProgress.state === 'done'" style="margin-top:.8rem;">
-            <div style="color:var(--accent-ink);font-size:.85rem;margin-bottom:.7rem;">
-              <bird-icon name="check-circle" :size="14" style="vertical-align:-2px;"></bird-icon> {{t('update_success_msg')}}
+          <template v-if="updateProgress && updateProgress.state === 'done'">
+            <p class="note note-good"><bird-icon name="check-circle" :size="16"></bird-icon> {{t('update_success_msg')}}</p>
+            <div class="up-act">
+              <button v-if="canRollback" type="button" class="btn" @click="rollbackUpdate" data-testid="update-modal-rollback"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('update_rollback')}}</button>
+              <button type="button" class="btn btn-primary win-end" @click="reloadAfterUpdate" data-testid="update-modal-reload">{{t('update_reload')}}</button>
             </div>
-            <div style="display:flex;gap:.5rem;flex-wrap:wrap;justify-content:space-between;align-items:center;">
-              <button v-if="canRollback" class="update-btn-secondary" @click="rollbackUpdate" style="font-size:.8rem;" data-testid="update-modal-rollback">
-                <bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('update_rollback')}}
-              </button>
-              <div v-else></div>
-              <button class="update-btn-primary" @click="reloadAfterUpdate" data-testid="update-modal-reload">{{t('update_reload')}}</button>
-            </div>
-          </div>
+          </template>
           <!-- Failure actions -->
-          <div v-if="updateProgress && updateProgress.state === 'failed'" style="margin-top:.8rem;">
-            <div v-if="updateProgress.detail" class="update-error-detail">{{updateProgress.detail}}</div>
-            <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap;">
-              <button v-if="canRollback" class="update-btn-danger" @click="rollbackUpdate" data-testid="update-modal-rollback-failed">
-                <bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('update_rollback')}}
-              </button>
-              <button class="update-btn-secondary" @click="forceUpdate" style="font-size:.8rem;" data-testid="update-modal-force">
-                <bird-icon name="alert-triangle" :size="14"></bird-icon> {{t('update_force')}}
-              </button>
-              <button class="update-btn-secondary" @click="dismissUpdateProgress" style="font-size:.8rem;" data-testid="update-modal-dismiss">{{t('update_dismiss')}}</button>
+          <template v-if="updateProgress && updateProgress.state === 'failed'">
+            <p v-if="updateProgress.detail" class="note note-bad">{{updateProgress.detail}}</p>
+            <div class="up-act">
+              <button v-if="canRollback" type="button" class="btn btn-danger" @click="rollbackUpdate" data-testid="update-modal-rollback-failed"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('update_rollback')}}</button>
+              <button type="button" class="btn" @click="forceUpdate" data-testid="update-modal-force"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{t('update_force')}}</button>
+              <button type="button" class="btn" @click="dismissUpdateProgress" data-testid="update-modal-dismiss">{{t('update_dismiss')}}</button>
             </div>
-            <div v-if="updateLog" style="margin-top:.6rem;">
-              <button class="update-log-toggle" @click="updateShowLog = !updateShowLog">
-                <bird-icon :name="updateShowLog ? 'chevron-down' : 'chevron-right'" :size="12"></bird-icon> {{t('update_show_log')}}
-              </button>
-              <pre v-if="updateShowLog" class="update-log-pre">{{updateLog}}</pre>
-            </div>
-          </div>
+            <template v-if="updateLog">
+              <button type="button" class="link" :aria-expanded="updateShowLog" @click="updateShowLog = !updateShowLog"><bird-icon :name="updateShowLog ? 'chevron-down' : 'chevron-right'" :size="12"></bird-icon> {{t('update_show_log')}}</button>
+              <pre v-if="updateShowLog" class="up-log">{{updateLog}}</pre>
+            </template>
+          </template>
         </div>
         <!-- Release notes (categorized commits) -->
         <div v-else>
-          <div v-if="!updateGroupedChanges.length" style="opacity:.7;font-size:.85rem;">
+          <div v-if="!updateGroupedChanges.length" class="card-hint">
             {{t('update_no_notes')}}
           </div>
-          <div v-for="g in updateGroupedChanges" :key="g.label" class="update-changes-group">
-            <div class="update-changes-label"><bird-icon :name="g.icon" :size="14"></bird-icon> {{g.label}}</div>
-            <ul class="update-changes-list">
+          <div v-for="g in updateGroupedChanges" :key="g.label" class="up-group">
+            <div class="tile-title"><bird-icon :name="g.icon" :size="14"></bird-icon> {{g.label}}</div>
+            <ul>
               <li v-for="c in g.commits" :key="c.hash">
-                <span v-if="c.scope" class="update-changes-scope">{{c.scope}}:</span>
+                <strong v-if="c.scope">{{c.scope}}:</strong>
                 {{c.subject}}
-                <code class="update-changes-hash">{{c.short}}</code>
+                <code>{{c.short}}</code>
               </li>
             </ul>
           </div>
         </div>
       </div>
-      <div class="update-modal-footer" v-if="!updateApplying && !updateProgress">
-        <button class="update-btn-secondary" @click="skipUpdate" data-testid="update-modal-skip">{{t('update_skip')}}</button>
-        <button class="update-btn-secondary" @click="deferUpdate(1)" data-testid="update-modal-defer">{{t('update_defer')}}</button>
-        <button class="update-btn-primary" @click="applyUpdate" style="margin-left:auto;" data-testid="update-modal-install">{{t('update_install')}}</button>
+      <div class="win-foot" v-if="!updateApplying && !updateProgress">
+        <button type="button" class="btn" @click="skipUpdate" data-testid="update-modal-skip">{{t('update_skip')}}</button>
+        <button type="button" class="btn" @click="deferUpdate(1)" data-testid="update-modal-defer">{{t('update_defer')}}</button>
+        <button type="button" class="btn btn-primary win-end" @click="applyUpdate" data-testid="update-modal-install">{{t('update_install')}}</button>
       </div>
     </div>
   </div>
   <!-- Release notes. notes.html is built by server/lib/markdown.js, which escapes everything. -->
-  <div v-if="notes.open" class="update-modal-backdrop" @click.self="closeNotes" data-testid="notes-modal">
-    <div class="update-modal rn-modal" role="dialog" aria-modal="true" aria-labelledby="rn-title">
-      <div class="update-modal-hdr">
-        <div id="rn-title" class="rn-title"><bird-icon name="file-text" :size="16"></bird-icon> {{t('rn_title')}}</div>
-        <button class="update-modal-close" @click="closeNotes" :aria-label="t('close')" data-testid="notes-close"><bird-icon name="x" :size="16"></bird-icon></button>
+  <div v-if="notes.open" class="win-back" @click.self="closeNotes" data-testid="notes-modal">
+    <div class="win rn-modal" role="dialog" aria-modal="true" aria-labelledby="rn-title">
+      <div class="win-head">
+        <div id="rn-title" class="card-title"><bird-icon name="file-text" :size="16"></bird-icon> {{t('rn_title')}}</div>
+        <button type="button" class="btn btn-icon btn-quiet" @click="closeNotes" :aria-label="t('close')" data-testid="notes-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
-      <select class="rn-select" :value="notes.selected" @change="selectNotes($event.target.value)" :aria-label="t('rn_choose')" data-testid="notes-select">
+      <div class="rn-pick">
+      <select class="in" :value="notes.selected" @change="selectNotes($event.target.value)" :aria-label="t('rn_choose')" data-testid="notes-select">
         <option v-for="v in notes.versions" :key="v.version" :value="v.version">{{v.version}}{{v.version === notes.current ? ' · ' + t('rn_installed') : ''}}{{v.date ? ' · ' + v.date : ''}}</option>
       </select>
+      </div>
       <div class="rn-cols">
         <nav class="rn-list" :aria-label="t('rn_choose')">
           <button v-for="v in notes.versions" :key="v.version" type="button" class="rn-item" :class="{active: v.version === notes.selected}"
                   :aria-current="v.version === notes.selected ? 'true' : null" @click="selectNotes(v.version)" data-testid="notes-version">
-            <span class="rn-item-top"><strong>{{v.version}}</strong><span v-if="v.version === notes.current" class="rn-badge">{{t('rn_installed')}}</span><span class="rn-date">{{v.date}}</span></span>
+            <span class="rn-item-top"><strong>{{v.version}}</strong><span v-if="v.version === notes.current" class="tag tag-good">{{t('rn_installed')}}</span><span class="rn-date">{{v.date}}</span></span>
             <span class="rn-sum" lang="en">{{v.summary}}</span>
           </button>
         </nav>
-        <div class="update-modal-body rn-body" tabindex="-1">
+        <div class="win-body rn-body" tabindex="-1">
           <p v-if="notes.error" role="alert">{{t('rn_error')}}</p>
           <p v-else-if="notes.loading && !notes.html">{{t('loading')}}</p>
           <article v-else>
@@ -2569,91 +2570,79 @@
           </article>
         </div>
       </div>
-      <div class="update-modal-footer">
-        <a class="update-btn-secondary" href="https://github.com/ernens/birdash/releases" target="_blank" rel="noopener" data-testid="notes-github"><bird-icon name="external-link" :size="14"></bird-icon> {{t('rn_on_github')}}</a>
+      <div class="win-foot">
+        <a class="btn" href="https://github.com/ernens/birdash/releases" target="_blank" rel="noopener" data-testid="notes-github"><bird-icon name="external-link" :size="14"></bird-icon> {{t('rn_on_github')}}</a>
       </div>
     </div>
   </div>
   <!-- Sudo bootstrap modal -->
-  <div v-if="sudoModalOpen" class="update-modal-backdrop" @click.self="closeSudoModal" data-testid="sudo-modal">
-    <div class="update-modal" style="max-width:480px;">
-      <div class="update-modal-hdr">
-        <div class="update-modal-title"><bird-icon name="alert-triangle" :size="16" style="color:var(--warn);"></bird-icon> {{t('sudo_modal_title')}}</div>
-        <button class="update-modal-close" @click="closeSudoModal" aria-label="Close" data-testid="sudo-modal-close"><bird-icon name="x" :size="16"></bird-icon></button>
+  <div v-if="sudoModalOpen" class="win-back" @click.self="closeSudoModal" data-testid="sudo-modal">
+    <div class="win win-sm" role="dialog" aria-modal="true" aria-labelledby="su-title">
+      <div class="win-head">
+        <div id="su-title" class="card-title"><bird-icon name="alert-triangle" :size="16"></bird-icon> {{t('sudo_modal_title')}}</div>
+        <button type="button" class="btn btn-icon btn-quiet" @click="closeSudoModal" :title="t('close')" :aria-label="t('close')" data-testid="sudo-modal-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
-      <div class="update-modal-body">
-        <div v-if="sudoSuccess" style="text-align:center;padding:1rem 0;">
-          <bird-icon name="check-circle" :size="32" style="color:var(--accent-ink);"></bird-icon>
-          <div style="margin-top:.6rem;color:var(--accent-ink);">{{t('sudo_modal_success')}}</div>
+      <div class="win-body">
+        <div v-if="sudoSuccess" class="win-done" role="status">
+          <bird-icon name="check-circle" :size="32"></bird-icon>
+          <p>{{t('sudo_modal_success')}}</p>
         </div>
         <form v-else @submit.prevent="submitSudoConfig">
-          <p style="margin:0 0 1rem 0;font-size:.9rem;color:var(--text-muted);line-height:1.5;">{{t('sudo_modal_intro')}}</p>
-          <label style="display:block;font-size:.85rem;margin-bottom:.3rem;">
-            {{t('sudo_modal_password')}} <strong v-if="sudoStatus.user">{{sudoStatus.user}}</strong>
+          <p>{{t('sudo_modal_intro')}}</p>
+          <label class="field"><b>{{t('sudo_modal_password')}} <template v-if="sudoStatus.user">{{sudoStatus.user}}</template></b>
+            <input type="password" class="in" v-model="sudoPassword" autocomplete="current-password" :disabled="sudoSubmitting" data-testid="sudo-modal-password" :aria-invalid="sudoError ? 'true' : null">
+            <small v-if="sudoError" class="bad" role="alert" data-testid="sudo-modal-error">{{ sudoError === 'wrong_password' ? t('sudo_modal_wrong_password') : t('sudo_modal_error') }}</small>
           </label>
-          <input
-            type="password"
-            v-model="sudoPassword"
-            autocomplete="current-password"
-            :disabled="sudoSubmitting"
-            data-testid="sudo-modal-password"
-            style="width:100%;padding:.55rem .7rem;background:var(--bg-input,var(--surface));border:1px solid var(--border);border-radius:8px;font-size:.95rem;color:var(--text);"
-            :placeholder="t('sudo_modal_password')"
-          />
-          <div v-if="sudoError" style="margin-top:.6rem;color:var(--danger-ink);font-size:.85rem;" data-testid="sudo-modal-error">
-            <bird-icon name="alert-circle" :size="14" style="vertical-align:-2px;"></bird-icon>
-            {{ sudoError === 'wrong_password' ? t('sudo_modal_wrong_password') : t('sudo_modal_error') }}
-          </div>
-          <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;">
-            <button type="button" class="update-btn-secondary" @click="closeSudoModal" :disabled="sudoSubmitting" data-testid="sudo-modal-cancel">{{t('sudo_modal_cancel')}}</button>
-            <button type="submit" class="update-btn-primary" :disabled="!sudoPassword || sudoSubmitting" data-testid="sudo-modal-submit">{{ sudoSubmitting ? '…' : t('sudo_modal_submit') }}</button>
+          <div class="up-act">
+            <button type="button" class="btn win-end" @click="closeSudoModal" :disabled="sudoSubmitting" data-testid="sudo-modal-cancel">{{t('sudo_modal_cancel')}}</button>
+            <button type="submit" class="btn btn-primary" :disabled="!sudoPassword || sudoSubmitting" :aria-busy="sudoSubmitting" data-testid="sudo-modal-submit">{{t('sudo_modal_submit')}}</button>
           </div>
         </form>
       </div>
     </div>
   </div>
   <!-- Bug report modal -->
-  <div v-if="bugReportOpen" class="update-modal-backdrop" @click.self="closeBugReport" data-testid="bug-report-modal">
-    <div class="update-modal bug-modal">
-      <div class="update-modal-hdr">
-        <div class="update-modal-title"><bird-icon name="bug" :size="16" class="bug-ico"></bird-icon> {{t('bug_report_title')}}</div>
-        <button class="update-modal-close" @click="closeBugReport" :aria-label="t('bug_report_cancel')" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
+  <div v-if="bugReportOpen" class="win-back" @click.self="closeBugReport" data-testid="bug-report-modal">
+    <div class="win" role="dialog" aria-modal="true" aria-labelledby="bug-title">
+      <div class="win-head">
+        <div id="bug-title" class="card-title"><bird-icon name="bug" :size="16"></bird-icon> {{t('bug_report_title')}}</div>
+        <button type="button" class="btn btn-icon btn-quiet" @click="closeBugReport" :aria-label="t('bug_report_cancel')" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
-      <div class="update-modal-body">
-        <div v-if="bugReportForm.sent" class="bug-done" data-testid="bug-report-done">
+      <div class="win-body">
+        <div v-if="bugReportForm.sent" class="win-done" data-testid="bug-report-done">
           <bird-icon name="check-circle" :size="32"></bird-icon>
           <template v-if="bugReportForm.issueUrl">
             <p><strong>{{t('bug_report_submitted')}}</strong></p>
-            <p><a :href="bugReportForm.issueUrl" target="_blank" rel="noopener">{{t('bug_report_view_github')}}</a></p>
+            <p><a class="link" :href="bugReportForm.issueUrl" target="_blank" rel="noopener">{{t('bug_report_view_github')}}</a></p>
           </template>
           <template v-else>
             <p><strong>{{t('bug_report_file_done')}}</strong></p>
-            <p class="bug-hint">{{bugReportForm.githubFailed ? t('bug_report_github_failed') + ' ' : ''}}{{t('bug_report_file_send', {file: bugReportForm.filename})}}</p>
+            <p class="card-hint">{{bugReportForm.githubFailed ? t('bug_report_github_failed') + ' ' : ''}}{{t('bug_report_file_send', {file: bugReportForm.filename})}}</p>
           </template>
-          <button class="update-btn-secondary" @click="closeBugReport">{{t('bug_report_close')}}</button>
+          <button type="button" class="btn" @click="closeBugReport">{{t('bug_report_close')}}</button>
         </div>
         <form v-else @submit.prevent="submitBugReport" class="bug-form">
-          <div v-if="bugReportForm.error" class="bug-err" role="alert">{{bugReportForm.error}}</div>
-          <label>{{t('bug_report_label_title')}}
-            <input v-model="bugReportForm.title" type="text" required maxlength="200" :placeholder="t('bug_report_ph_title')" data-testid="bug-report-title">
+          <div v-if="bugReportForm.error" class="note note-bad" role="alert">{{bugReportForm.error}}</div>
+          <label class="field"><b>{{t('bug_report_label_title')}}</b>
+            <input class="in" v-model="bugReportForm.title" type="text" required maxlength="200" :placeholder="t('bug_report_ph_title')" data-testid="bug-report-title">
           </label>
-          <label>{{t('bug_report_label_desc')}}
-            <textarea v-model="bugReportForm.description" rows="5" required :placeholder="t('bug_report_ph_desc')" data-testid="bug-report-description"></textarea>
+          <label class="field"><b>{{t('bug_report_label_desc')}}</b>
+            <textarea class="in" v-model="bugReportForm.description" rows="5" required :placeholder="t('bug_report_ph_desc')" data-testid="bug-report-description"></textarea>
           </label>
-          <label class="bug-check">
+          <label class="ck">
             <input type="checkbox" v-model="bugReportForm.attachLogs" @change="loadBugPreview" data-testid="bug-report-attach-logs">
             {{t('bug_report_attach_logs')}}
           </label>
-          <details class="bug-preview" data-testid="bug-report-preview">
-            <summary>{{t('bug_report_preview')}}<span v-if="bugReportForm.previewLoading"> · {{t('bug_report_preview_loading')}}</span></summary>
-            <p class="bug-hint">{{t('bug_report_masked')}}</p>
-            <p v-if="bugReportForm.previewError" class="bug-err">{{bugReportForm.previewError}}</p>
+          <details data-testid="bug-report-preview">
+            <summary class="link">{{t('bug_report_preview')}}<span v-if="bugReportForm.previewLoading"> · {{t('bug_report_preview_loading')}}</span></summary>
+            <p class="card-hint">{{t('bug_report_masked')}}</p>
+            <p v-if="bugReportForm.previewError" class="note note-bad">{{bugReportForm.previewError}}</p>
             <pre v-else>{{bugReportForm.preview}}</pre>
           </details>
-          <p class="bug-hint">{{bugReportForm.github ? t('bug_report_where_github') : t('bug_report_where_file')}}</p>
-          <div class="bug-actions">
-            <button type="button" class="update-btn-secondary" @click="closeBugReport" :disabled="bugReportForm.sending" data-testid="bug-report-cancel">{{t('bug_report_cancel')}}</button>
-            <button type="submit" class="update-btn-primary" :disabled="bugReportForm.sending || !bugReportForm.title.trim() || !bugReportForm.description.trim()" data-testid="bug-report-submit">
+          <p class="card-hint">{{bugReportForm.github ? t('bug_report_where_github') : t('bug_report_where_file')}}</p>
+          <div class="up-act">
+            <button type="button" class="btn win-end" @click="closeBugReport" :disabled="bugReportForm.sending" data-testid="bug-report-cancel">{{t('bug_report_cancel')}}</button>
+            <button type="submit" class="btn btn-primary" :disabled="bugReportForm.sending || !bugReportForm.title.trim() || !bugReportForm.description.trim()" data-testid="bug-report-submit">
               <span v-if="bugReportForm.sending">{{t('bug_report_sending')}}</span>
               <span v-else>{{bugReportForm.github ? t('bug_report_submit') : t('bug_report_download')}}</span>
             </button>
@@ -2662,8 +2651,8 @@
       </div>
     </div>
   </div>
-  <div v-if="toasts.length" style="position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);z-index:9999;display:flex;flex-direction:column;gap:.4rem;max-width:90vw;">
-    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" :style="{padding:'.5rem 1rem',borderRadius:'8px',fontSize:'.82rem',boxShadow:'0 2px 12px rgba(0,0,0,.3)',color:'#fff',background:x.type==='error'?'var(--danger,#e53935)':x.type==='success'?'var(--accent,#4caf50)':'var(--warning,#ff9800)'}">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a></div>
+  <div v-if="toasts.length" class="toasts">
+    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a></div>
   </div>
   <nav class="mobile-bottom-nav" aria-label="Mobile navigation" data-testid="mobile-nav">
     <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>
@@ -2701,89 +2690,80 @@
 
   <!-- Power modal — reachable from the header power icon on every page -->
   <transition name="pw-fade">
-    <div v-if="power.modalOpen" class="pw-backdrop" @click.self="power.step === 'choose' && power.close()" data-testid="power-modal">
-      <div class="pw-modal" role="dialog" aria-modal="true">
-        <button v-if="power.step === 'choose'" class="pw-close" @click="power.close()" :aria-label="t('power_cancel')" data-testid="power-close">
-          <bird-icon name="x" :size="16"></bird-icon>
-        </button>
-
-        <div v-if="power.step === 'choose'" class="pw-step">
-          <div class="pw-station">{{power.stationName || brandName}}</div>
-          <div class="pw-prompt">{{t('power_prompt')}}</div>
-          <div class="pw-tiles">
-            <button class="pw-tile pw-tile-svc" @click="power.selectAction('restart-service')" data-testid="power-restart-service">
-              <div class="pw-tile-icon"><bird-icon name="rotate-cw" :size="32"></bird-icon></div>
-              <div class="pw-tile-label">{{t('power_restart_svc')}}</div>
-              <div class="pw-tile-dur">~5 s</div>
-            </button>
-            <button class="pw-tile pw-tile-reboot" :disabled="!power.available.sudoReady"
-                    :title="!power.available.sudoReady ? t('power_sudo_required') : ''"
-                    @click="power.selectAction('reboot')"
-                    data-testid="power-reboot">
-              <div class="pw-tile-icon"><bird-icon name="refresh-cw" :size="32"></bird-icon></div>
-              <div class="pw-tile-label">{{t('power_reboot')}}</div>
-              <div class="pw-tile-dur">~45 s</div>
-            </button>
-            <button class="pw-tile pw-tile-shutdown" :disabled="!power.available.sudoReady"
-                    :title="!power.available.sudoReady ? t('power_sudo_required') : ''"
-                    @click="power.selectAction('shutdown')"
-                    data-testid="power-shutdown">
-              <div class="pw-tile-icon"><bird-icon name="power" :size="32"></bird-icon></div>
-              <div class="pw-tile-label">{{t('power_shutdown')}}</div>
-              <div class="pw-tile-dur">{{t('power_permanent')}}</div>
-            </button>
-          </div>
+    <div v-if="power.modalOpen" class="win-back" @click.self="power.step === 'choose' && power.close()" data-testid="power-modal">
+      <div class="win" role="dialog" aria-modal="true" :aria-label="t('power_title')">
+        <div v-if="power.step === 'choose'" class="win-head">
+          <div><div class="card-title">{{t('power_prompt')}}</div><div class="card-hint">{{power.stationName || brandName}}</div></div>
+          <button type="button" class="btn btn-icon btn-quiet" @click="power.close()" :title="t('close')" :aria-label="t('close')" data-testid="power-close"><bird-icon name="x" :size="16"></bird-icon></button>
         </div>
-
-        <div v-else-if="power.step === 'confirm'" class="pw-step pw-step-confirm">
-          <div class="pw-confirm-icon" :class="'pw-ci-' + power.selected">
-            <bird-icon :name="power.iconFor(power.selected)" :size="48"></bird-icon>
+        <div class="win-body">
+          <div v-if="power.step === 'choose'" class="pw-tiles">
+            <button type="button" class="pw-tile" @click="power.selectAction('restart-service')" data-testid="power-restart-service">
+              <span class="pw-ico"><bird-icon name="rotate-cw" :size="28"></bird-icon></span>{{t('power_restart_svc')}}<small>~5 s</small>
+            </button>
+            <button type="button" class="pw-tile pw-reboot" :disabled="!power.available.sudoReady" :title="!power.available.sudoReady ? t('power_sudo_required') : ''"
+                    @click="power.selectAction('reboot')" data-testid="power-reboot">
+              <span class="pw-ico"><bird-icon name="refresh-cw" :size="28"></bird-icon></span>{{t('power_reboot')}}<small>~45 s</small>
+            </button>
+            <button type="button" class="pw-tile pw-shutdown" :disabled="!power.available.sudoReady" :title="!power.available.sudoReady ? t('power_sudo_required') : ''"
+                    @click="power.selectAction('shutdown')" data-testid="power-shutdown">
+              <span class="pw-ico"><bird-icon name="power" :size="28"></bird-icon></span>{{t('power_shutdown')}}<small>{{t('power_permanent')}}</small>
+            </button>
           </div>
-          <div class="pw-confirm-title">{{t('power_action_' + power.selected)}}</div>
-          <div class="pw-confirm-sub">{{t('power_executing_in').replace('{s}', power.countdown)}}</div>
-          <div class="pw-progress">
-            <div class="pw-progress-bar" :style="{width: ((power.countdownMax - power.countdown) / power.countdownMax * 100) + '%'}"></div>
-          </div>
-          <button class="pw-btn pw-btn-cancel" @click="power.cancel()" data-testid="power-confirm-cancel">{{t('power_cancel')}}</button>
-        </div>
 
-        <div v-else-if="power.step === 'confirm-slide'" class="pw-step pw-step-confirm">
-          <div class="pw-confirm-icon pw-ci-shutdown"><bird-icon name="power" :size="48"></bird-icon></div>
-          <div class="pw-confirm-title">{{t('power_action_shutdown')}}</div>
-          <div class="pw-confirm-sub">{{t('power_slide_hint')}}</div>
-          <div class="pw-slider-track" @pointerdown="power.sliderBegin($event)" data-testid="power-slide-track">
-            <div class="pw-slider-fill" :style="{width: power.sliderValue + '%'}"></div>
-            <div class="pw-slider-thumb" :style="{left: 'calc(4px + (100% - 52px) * ' + (power.sliderValue / 100) + ')'}">
-              <bird-icon name="power" :size="18"></bird-icon>
+          <div v-else-if="power.step === 'confirm'" class="pw-step" :class="'pw-' + power.selected">
+            <span class="pw-ico"><bird-icon :name="power.iconFor(power.selected)" :size="44"></bird-icon></span>
+            <div class="card-title">{{t('power_action_' + power.selected)}}</div>
+            <p role="status">{{t('power_executing_in').replace('{s}', power.countdown)}}</p>
+            <div class="prog" :style="{'--p': (power.countdownMax - power.countdown) / power.countdownMax}"><i></i></div>
+            <button type="button" class="btn" @click="power.cancel()" data-testid="power-confirm-cancel">{{t('power_cancel')}}</button>
+          </div>
+
+          <div v-else-if="power.step === 'confirm-slide'" class="pw-step pw-shutdown">
+            <span class="pw-ico"><bird-icon name="power" :size="44"></bird-icon></span>
+            <div class="card-title">{{t('power_action_shutdown')}}</div>
+            <p>{{t('power_slide_hint')}}</p>
+            <div class="pw-slide" @pointerdown="power.sliderBegin($event)" data-testid="power-slide-track">
+              <div class="pw-slide-fill" :style="{width: power.sliderValue + '%'}"></div>
+              <div class="pw-slide-thumb" :style="{left: 'calc(4px + (100% - 56px) * ' + (power.sliderValue / 100) + ')'}"><bird-icon name="power" :size="18"></bird-icon></div>
+              <div class="pw-slide-label" :class="{dim: power.sliderValue > 40}">{{t('power_slide_label')}}</div>
             </div>
-            <div class="pw-slider-label" :class="{dim: power.sliderValue > 40}">{{t('power_slide_label')}}</div>
+            <button type="button" class="btn" @click="power.cancel()" data-testid="power-slide-cancel">{{t('power_cancel')}}</button>
           </div>
-          <button class="pw-btn pw-btn-cancel" @click="power.cancel()" data-testid="power-slide-cancel">{{t('power_cancel')}}</button>
-        </div>
 
-        <div v-else-if="power.step === 'applying' || power.step === 'offline'" class="pw-step pw-step-applying">
-          <div class="pw-spinner"><div></div><div></div><div></div></div>
-          <div class="pw-applying-title">
-            {{power.step === 'offline' ? t('power_offline_title') : t('power_applying_title')}}
+          <div v-else-if="power.step === 'applying' || power.step === 'offline'" class="pw-step" role="status">
+            <span class="up-turn"></span>
+            <div class="card-title">{{power.step === 'offline' ? t('power_offline_title') : t('power_applying_title')}}</div>
+            <p>{{power.step === 'offline' ? (power.selected === 'shutdown' ? t('power_offline_shutdown') : t('power_offline_rebooting')) : t('power_applying_sub')}}</p>
           </div>
-          <div class="pw-applying-sub">
-            {{power.step === 'offline'
-              ? (power.selected === 'shutdown' ? t('power_offline_shutdown') : t('power_offline_rebooting'))
-              : t('power_applying_sub')}}
-          </div>
-        </div>
 
-        <div v-else-if="power.step === 'back'" class="pw-step pw-step-back">
-          <div class="pw-back-check"><bird-icon name="check-circle" :size="56"></bird-icon></div>
-          <div class="pw-back-title">{{t('power_back_title')}}</div>
-          <div class="pw-applying-sub">{{t('power_back_sub')}}</div>
-          <button class="pw-btn pw-btn-primary" @click="power.reload()">{{t('power_reload')}}</button>
+          <div v-else-if="power.step === 'back'" class="pw-step">
+            <span class="pw-ico"><bird-icon name="check-circle" :size="44"></bird-icon></span>
+            <div class="card-title">{{t('power_back_title')}}</div>
+            <p>{{t('power_back_sub')}}</p>
+            <button type="button" class="btn btn-primary" @click="power.reload()">{{t('power_reload')}}</button>
+          </div>
         </div>
       </div>
     </div>
   </transition>
 </div>`
   };
+
+  /** When a detection was heard, on a screen that may show yesterday's: "14:32", "Yesterday 23:14", "18 Dec 07:05". */
+  function useWallMoment(det, now, lang, t) {
+    const at = computed(() => U.detectionMoment(det.date, det.time));
+    const when = computed(() => {
+      if (!det.time) return '';
+      const hm = det.time.substring(0, 5), m = at.value;
+      if (!m) return hm;
+      if (U.localDateStr(m) === U.localDateStr(new Date(now.value))) return hm;
+      if (U.localDateStr(m) === U.localDateStr(new Date(now.value - 86400000))) return t('yesterday') + ' ' + hm;
+      return m.toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }) + ' ' + hm;
+    });
+    const fresh = computed(() => { const age = at.value ? now.value - at.value.getTime() : Infinity; return age >= -60000 && age <= 120000; });
+    return { when, fresh };
+  }
 
   // ── Composant BirdIcon ───────────────────────────────────────────────────
   // Inline SVG icon (Lucide). Pulls path data from window.BIRDASH_ICONS.
@@ -3147,6 +3127,7 @@
     wmoKey:           U.wmoKey,
     weatherToday:     U.weatherToday,
     detectionMoment:  U.detectionMoment,
+    useWallMoment,
     axisTicks:        U.axisTicks,
     quickPlaySpecies: U.quickPlaySpecies,
     // DSP

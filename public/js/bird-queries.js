@@ -116,11 +116,11 @@
       ];
     },
 
-    /** Last hour detection count — today, calendar, recent, overview */
-    lastHourCount(date, c) {
+    /** Detections of the last sixty minutes, which may start the day before */
+    lastHourCount(c) {
       return [
-        "SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Confidence>=? AND Time>=time('now','-1 hour','localtime')",
-        [date, (c != null ? c : C())]
+        "SELECT COUNT(*) as n FROM active_detections WHERE Confidence>=? AND Date>=date('now','-1 day','localtime') AND (Date || ' ' || Time) >= datetime('now','-1 hour','localtime')",
+        [(c != null ? c : C())]
       ];
     },
 

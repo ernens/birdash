@@ -59,6 +59,29 @@ for (const p of CHARTED) test(`${p}: shared buttons, fields, sizes and corners`,
   assert.ok(!/style="[^"]*(font-size|border-radius|#[0-9a-f]{3,6})/i.test(body.replace(/<div class="skeleton[^>]*>/g, '').replace(/freq_expected[\s\S]{0,10}/, '').replace(/<div v-if="band[\s\S]*?<\/div>/, '')), 'no size, corner or colour written in the page');
 });
 
+// Windows and screens that no page holds: the large view, the wizard, the windows
+// of the header, signing in, the two wall screens (sizes of their own, --w1 to --w7).
+const between = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); return s.slice(i, s.indexOf(b, i)); };
+const tpl = f => between(read(f), 'template: `', '\n</div>`');
+const PIECES = {
+  'the large view': () => tpl('js/bird-spectro-modal.js'), 'the wizard': () => tpl('js/bird-setup-wizard.js'),
+  'the windows of the header': () => between(core, '<!-- Sudo bootstrap banner', '<nav class="mobile-bottom-nav"') + between(core, '<!-- Power modal', '</transition>'),
+  'signing in': () => between(read('login.html'), '<body', '<script>'), liveboard: () => between(read('liveboard.html'), '<body', '<script>'), mosaic: () => between(read('dashboard-kiosk.html'), '<body', '<script>'),
+};
+for (const [name, get] of Object.entries(PIECES)) test(`${name}: shared buttons, fields and sizes`, () => {
+  const body = without(get(), '<!--', '-->');
+  for (const tag of tags(without(body, '<span class="seg', '</span>'), 'button')) assert.match(cls(tag), /(^|\s)(btn|chip|link|pw-tile|rn-item|w-last)(\s|$)/, tag);
+  for (const tag of tags(body, 'select', 'textarea', 'input')) if (!/type="(checkbox|radio)"/.test(tag)) assert.match(cls(tag), /(^|\s)(in|range)(\s|$)/, tag);
+  assert.ok(!/ style="(?!--)/.test(body), 'no style written in the tag');
+});
+test('windows and wall screens: only the shared sizes', () => {
+  const sheets = [between(css, '/* Windows: head', '/* Wall screens'), between(css, '.w-page {', '/* Bubbles:'), ...['login', 'liveboard', 'dashboard-kiosk'].map(p => between(read(p + '.html'), '<style>', '</style>'))];
+  for (const s of sheets) {
+    for (const [, v] of s.matchAll(/font-size:\s*([^;}]+)/g)) assert.match(v.trim(), /^(var\(--[tw][1-7]\)|1\.4em|inherit)$/, `font-size: ${v}`);
+    for (const [, v] of s.matchAll(/(?<![-\w])color:\s*var\((--\w+)\)/g)) assert.ok(!['--accent', '--danger', '--warning', '--text-faint'].includes(v), `text in ${v}: use its -ink`);
+  }
+});
+
 test('cards tell what they do: a pressed filter says so', () => {
   for (const p of CHARTED) for (const tag of tags(read(p + '.html'), 'button').filter(x => x.includes('kpi-card'))) { assert.match(tag, /kpi-card--filter/, tag); assert.match(tag, /aria-pressed/, tag); }
 });

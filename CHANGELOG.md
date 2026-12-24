@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.122.0] — 2026-12-24
+
+### Changed — the shared look, last group: windows and wall screens
+
+- The large view of a spectrogram, the setup wizard, the power window, the windows of the header (update, release notes, bug report, administrator right), the page to sign in and the two wall screens take the shared buttons, choices, fields, messages, titles and sizes. What a setting does and what is sent to the station do not change.
+- Large view: listening comes first under the picture, then the zoom, then the filters; a choice left out says so in the language of the site instead of « Off ».
+- Wall screens: the mosaic grows with the screen like the list, says the weather in the same words, and its day of dots keeps its proportions on a wide screen. On a phone it scrolls.
+- The Escape key closes the windows of the header, steps back in the power window, and asks before leaving the wizard. Never during an update, a restart or a check.
+
+### Fixed
+
+- Mosaic: every tile was « new » for thirty seconds when the page opened; after midnight the last detection of the evening showed a bare time, and « last hour » fell to zero until one o'clock.
+- List: on a phone, the species that were not shown left a long empty space under the others.
+- Wizard: what has been done is said with the names of the steps, no longer with internal names.
+
 ## [1.121.0] — 2026-12-24
 
 ### Changed — the shared look, sixth group: Settings

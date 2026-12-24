@@ -18,204 +18,111 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    /* Wall display: sizes follow the screen (clamp on the viewport width), so
-       a television read from across the room gets large type and a laptop
-       keeps a normal one. */
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: var(--bg-page); color: var(--text-main); font-family: var(--font-body); overflow: hidden; height: 100vh; }
-    .display { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; padding: clamp(1rem, 1.6vw, 2.2rem) clamp(1rem, 2vw, 2.8rem); gap: clamp(.8rem, 1.1vw, 1.5rem); }
-
-    /* Header */
-    .d-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-    .d-brand { display: flex; align-items: center; gap: .8rem; min-width: 0; }
-    .d-brand img { height: clamp(32px, 2.6vw, 56px); }
-    .d-brand-name { font-family: var(--font-display); font-size: clamp(1.3rem, 1.7vw, 2.4rem); font-weight: 700; }
-    .d-brand-sub { font-size: clamp(.85rem, .95vw, 1.3rem); color: var(--text-muted); }
-    .d-clock { text-align: right; }
-    .d-time { font-size: clamp(1.9rem, 3vw, 4.4rem); font-weight: 700; font-family: var(--font-display); letter-spacing: .02em; line-height: 1.05; }
-    .d-date { font-size: clamp(.85rem, 1vw, 1.4rem); color: var(--text-muted); }
-
-    /* Main area */
-    .d-main { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 1.4vw, 2rem); min-height: 0; }
-
-    /* Last detection card — a button: touching it opens the detailed view */
-    .d-last { display: flex; flex-direction: column; background: var(--bg-card); border-radius: var(--radius); padding: clamp(1rem, 1.4vw, 2rem); box-shadow: var(--shadow-card); overflow: hidden;
-              border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .d-last:disabled { cursor: default; }
-    .d-last:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    .d-last-photo { flex: 1 1 0; min-height: 0; border-radius: var(--radius); overflow: hidden; margin-bottom: 1rem; position: relative; background: var(--bg-card2); display: flex; align-items: center; justify-content: center; }
-    .d-last-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius); }
-    .d-last-name { font-family: var(--font-display); font-size: clamp(1.6rem, 2.4vw, 3.6rem); font-weight: 700; line-height: 1.15; }
-    .d-last-sci { font-size: clamp(.95rem, 1.1vw, 1.6rem); color: var(--text-muted); font-style: italic; }
-    .d-last-meta { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; margin-top: .5rem; font-size: clamp(.95rem, 1.1vw, 1.6rem); color: var(--text-muted); }
-    .d-last-conf { font-weight: 700; font-size: clamp(1.1rem, 1.35vw, 2rem); }
-    .d-last-conf.high { color: var(--accent); }
-    .d-last-conf.mid { color: #eab308; }
-    .d-last-conf.low { color: var(--danger); }
-    .d-last-fresh { font-size: .8em; padding: .15em .6em; border-radius: 4px; background: var(--accent); color: #000; font-weight: 600; }
-    .d-last-listen { margin-left: auto; display: inline-flex; align-items: center; gap: .35rem; font-size: .85em; opacity: .75; }
-
-    /* Right panel — KPIs + species list */
-    .d-right { display: flex; flex-direction: column; gap: clamp(.8rem, 1vw, 1.4rem); min-height: 0; }
-    .d-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.6rem, .8vw, 1.2rem); }
-    .d-kpi { background: var(--bg-card); border-radius: var(--radius); padding: clamp(.7rem, 1vw, 1.5rem) .5rem; text-align: center; box-shadow: var(--shadow-card); text-decoration: none; color: inherit; }
-    .d-kpi-value { font-size: clamp(1.7rem, 2.6vw, 4rem); font-weight: 700; font-family: var(--font-display); line-height: 1.1; }
-    .d-kpi-label { font-size: clamp(.85rem, .95vw, 1.35rem); color: var(--text-muted); margin-top: .2rem; }
-
-    /* Species list */
-    .d-species { flex: 1; background: var(--bg-card); border-radius: var(--radius); padding: clamp(.8rem, 1vw, 1.5rem) clamp(1rem, 1.2vw, 1.8rem); box-shadow: var(--shadow-card); overflow: hidden; min-height: 0; display: flex; flex-direction: column; }
-    .d-species-head { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: baseline; margin-bottom: .4rem;
-                      font-size: clamp(.85rem, .95vw, 1.35rem); color: var(--text-muted); font-weight: 600; }
-    .d-col-n, .d-sp-count { min-width: 4.5em; text-align: right; }
-    .d-col-t, .d-sp-time { min-width: 3.4em; text-align: right; }
-    .d-species-rows { flex: 1; min-height: 0; overflow: hidden; }
-    .d-sp-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 1rem; align-items: center; padding: clamp(.35rem, .5vw, .8rem) 0; border-bottom: 1px solid var(--border); }
-    .d-sp-row.lb-off { visibility: hidden; }
-    .d-sp-photo { width: clamp(36px, 2.6vw, 64px); height: clamp(36px, 2.6vw, 64px); border-radius: 50%; object-fit: cover; background: var(--bg-card2); flex-shrink: 0; overflow: hidden; }
-    .d-sp-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .d-sp-name { font-size: clamp(1rem, 1.25vw, 1.9rem); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .d-sp-count { font-size: clamp(.95rem, 1.1vw, 1.7rem); color: var(--accent); font-weight: 700; }
-    .d-sp-time { font-size: clamp(.9rem, 1vw, 1.5rem); color: var(--text-muted); }
-    .d-more { padding-top: .5rem; font-size: clamp(.85rem, .95vw, 1.35rem); color: var(--text-muted); }
-
-    /* Footer */
-    .d-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; font-size: clamp(.8rem, .85vw, 1.15rem); color: var(--text-muted); }
-    .d-weather { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.1rem; font-size: clamp(.95rem, 1.1vw, 1.6rem); color: var(--text-muted); }
-    .d-weather-main { display: inline-flex; align-items: center; gap: .5rem; color: var(--text-main); }
-    .d-weather-temp { font-size: 1.45em; font-weight: 700; }
-
-    /* New detection flash */
-    @keyframes flash { 0% { opacity: 1; } 50% { opacity: .5; } 100% { opacity: 1; } }
-    .d-flash { animation: flash .6s ease-in-out; }
-
-    /* Back + Fullscreen buttons */
-    .d-back, .d-fullscreen { position: fixed; top: .8rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .4rem .6rem; cursor: pointer; color: var(--text-muted); opacity: 0; transition: opacity .3s; z-index: 10; text-decoration: none; }
-    .d-back { left: .8rem; }
-    .d-fullscreen { right: .8rem; }
-    .d-back:hover, .d-fullscreen:hover, .d-back:focus-visible, .d-fullscreen:focus-visible { opacity: 1; }
-    body:hover .d-back, body:hover .d-fullscreen { opacity: .3; }
-
-    /* Phone and narrow windows: one column, the page scrolls. */
-    @media (max-width: 768px) {
-      body { overflow: auto; height: auto; }
-      .display { height: auto; min-height: 100vh; }
-      .d-header { flex-wrap: wrap; }
-      .d-clock { margin-left: auto; }
-      .d-main { grid-template-columns: minmax(0, 1fr); }
-      .d-last-photo { flex: none; height: 56vw; max-height: 340px; }
-      .d-species-rows { overflow: visible; }
-      .d-col-n, .d-sp-count { min-width: 3em; }
-      .d-sp-row { gap: .7rem; }
-    }
-    @media (pointer: coarse) { .d-back, .d-fullscreen { opacity: .5; } }
-    @media (max-width: 768px) {
-      /* Room above the header for the back and full-screen buttons. */
-      .display { padding-top: 3.4rem; }
-    }
-    .d-header .wall-switch-btn { font-size: clamp(.75rem, .8vw, 1.15rem); padding: .3em .8em; }
+    /* What the two wall screens share is in bird-styles.css, "Wall screens". */
+    .w-page { grid-template-rows: auto 1fr auto; }
+    .d-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); min-height: 0; } .d-right { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; }
+    .d-species { --cols: calc(var(--w2) * 5) calc(var(--w2) * 3.7); display: flex; flex: 1; flex-direction: column; overflow: hidden; }
+    .d-row { display: grid; grid-template-columns: auto minmax(0, 1fr) var(--cols); gap: 1rem; align-items: center; padding: clamp(.35rem, .5vw, .8rem) 0; border-bottom: 1px solid var(--border); font-size: var(--w2); } .d-row.lb-off { visibility: hidden; }
+    .d-head { display: grid; grid-template-columns: minmax(0, 1fr) var(--cols); gap: 1rem; align-items: baseline; margin-bottom: .4rem; color: var(--text-muted); font-size: var(--w1); font-weight: 600; }
+    .d-n { color: var(--text-main); font-weight: 700; text-align: right; } .d-t { color: var(--text-muted); text-align: right; } .d-head .d-n { color: inherit; font-weight: inherit; }
+    .d-rows { flex: 1; min-height: 0; overflow: hidden; } .d-name { min-width: 0; overflow: hidden; font-size: var(--w3); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .d-pic { flex: none; width: clamp(36px, 2.6vw, 64px); height: clamp(36px, 2.6vw, 64px); overflow: hidden; border-radius: 50%; background: var(--bg-card2); } .d-pic img { width: 100%; height: 100%; object-fit: cover; }
+    .d-none { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); } .d-more { padding-top: .5rem; color: var(--text-muted); font-size: var(--w1); }
+    @media (max-width: 768px) { .d-main { grid-template-columns: minmax(0, 1fr); } .d-rows { overflow: visible; } .d-species { --cols: 4.6rem 3.5rem; } .d-row, .d-head { gap: .5rem; } .d-row.lb-off { display: none; } }
   </style>
 </head>
-<body>
+<body class="wall">
 <div id="app" v-cloak>
-  <a href="overview.html" class="d-back" :title="t('nav_overview')" :aria-label="t('nav_overview')">
-    <bird-icon name="arrow-left" :size="14"></bird-icon>
-  </a>
-  <button class="d-fullscreen" @click="toggleFullscreen" :title="t('display_fullscreen')" :aria-label="t('display_fullscreen')">
-    <bird-icon name="maximize-2" :size="18"></bird-icon>
-  </button>
+  <a href="overview.html" class="btn btn-icon w-tool is-left" :title="t('nav_overview')" :aria-label="t('nav_overview')"><bird-icon name="arrow-left" :size="16"></bird-icon></a>
+  <button type="button" class="btn btn-icon w-tool is-right" @click="toggleFullscreen" :title="t('display_fullscreen')" :aria-label="t('display_fullscreen')"><bird-icon name="maximize-2" :size="16"></bird-icon></button>
 
-  <div class="display">
-    <!-- Header: Brand + layout switch + Clock -->
-    <div class="d-header">
-      <div class="d-brand">
-        <img src="img/robin-logo.svg" alt="BirdStation">
+  <div class="w-page">
+    <!-- Name of the station, layout, clock -->
+    <div class="w-head">
+      <div class="w-brand">
+        <img src="img/robin-logo.svg" alt="">
         <div>
-          <div class="d-brand-name">{{brandName}}</div>
-          <div class="d-brand-sub">{{siteName}}</div>
+          <div class="w-name">{{brandName}}</div>
+          <div class="w-side">{{siteName}}</div>
         </div>
       </div>
-      <div class="wall-switch" role="group" :aria-label="t('wall_layout')">
-        <a href="liveboard.html" class="wall-switch-btn active">{{t('wall_list')}}</a>
-        <a href="dashboard-kiosk.html" class="wall-switch-btn">{{t('wall_mosaic')}}</a>
-      </div>
-      <div class="d-clock">
-        <div class="d-time" data-testid="lb-time">{{clock}}</div>
-        <div class="d-date" data-testid="lb-date">{{dateStr}}</div>
+      <nav class="seg" :aria-label="t('wall_layout')"><a href="liveboard.html" aria-current="page">{{t('wall_list')}}</a><a href="dashboard-kiosk.html">{{t('wall_mosaic')}}</a></nav>
+      <div class="w-clock">
+        <div class="w-time" data-testid="lb-time">{{clock}}</div>
+        <div class="w-side" data-testid="lb-date">{{dateStr}}</div>
       </div>
     </div>
 
     <div class="d-main">
       <!-- Last detection: touching it opens the detailed spectrogram view -->
-      <button type="button" class="d-last" :class="{'d-flash': flash}" data-testid="lb-last"
+      <button type="button" class="w-card w-last" :class="{'is-new': flash}" data-testid="lb-last"
               :disabled="!lastDet.fileName" @click="openLast" :title="lastDet.fileName ? t('lb_listen_tip') : ''">
-        <span class="d-last-photo">
+        <span class="w-photo">
           <bird-img v-if="lastDet.photoUrl" :src="lastDet.photoUrl" :alt="lastDet.comName" :credit-sci="lastDet.sciName" blur-fill></bird-img>
-          <bird-icon v-else name="bird" :size="80" style="opacity:.2;"></bird-icon>
+          <bird-icon v-else name="bird" :size="80"></bird-icon>
         </span>
-        <span class="d-last-name">{{lastDet.comName ? spName(lastDet.comName, lastDet.sciName) : '—'}}</span>
-        <span class="d-last-sci">{{lastDet.sciName}}</span>
-        <span class="d-last-meta">
-          <span v-if="lastDet.comName" class="d-last-conf" :class="lastDet.conf >= 80 ? 'high' : lastDet.conf >= 60 ? 'mid' : 'low'">{{lastDet.conf}}%</span>
+        <span class="w-bird">{{lastDet.comName ? spName(lastDet.comName, lastDet.sciName) : '—'}}</span>
+        <span class="w-sci">{{lastDet.sciName}}</span>
+        <span class="w-meta">
+          <span v-if="lastDet.comName" class="conf-badge" :class="lastDet.conf >= 80 ? 'conf-high' : lastDet.conf >= 60 ? 'conf-mid' : 'conf-low'">{{lastDet.conf}} %</span>
           <span data-testid="lb-last-when">{{lastWhen}}</span>
-          <span v-if="lastDet.model" style="opacity:.7;">{{lastDet.model}}</span>
-          <span v-if="lastFresh" class="d-last-fresh">{{t('display_just_now')}}</span>
-          <span v-if="lastDet.fileName" class="d-last-listen"><bird-icon name="volume-2" :size="16"></bird-icon> {{t('lb_listen')}}</span>
+          <span v-if="lastDet.model">{{lastDet.model}}</span>
+          <span v-if="lastFresh" class="tag tag-good">{{t('display_just_now')}}</span>
+          <span v-if="lastDet.fileName" class="w-listen"><bird-icon name="volume-2" :size="16"></bird-icon> {{t('lb_listen')}}</span>
         </span>
       </button>
 
-      <!-- Right: KPIs + Species list -->
+      <!-- Right: figures of the day and species -->
       <div class="d-right">
-        <div class="d-kpis">
-          <a href="today.html" class="d-kpi kpi-card--link">
-            <div class="d-kpi-value" style="color:var(--accent);" data-testid="lb-kpi-species">{{kpis.species}}</div>
-            <div class="d-kpi-label">{{t('species')}}</div>
+        <div class="w-kpis">
+          <a href="today.html" class="w-card kpi-card--link">
+            <div class="w-fig" data-testid="lb-kpi-species">{{kpis.species}}</div>
+            <div class="w-side">{{t('species')}}</div>
           </a>
-          <a href="today.html" class="d-kpi kpi-card--link">
-            <div class="d-kpi-value" data-testid="lb-kpi-detections">{{kpis.detections}}</div>
-            <div class="d-kpi-label">{{t('detections')}} <span class="conf-note">{{confNote}}</span></div>
+          <a href="today.html" class="w-card kpi-card--link">
+            <div class="w-fig" data-testid="lb-kpi-detections">{{kpis.detections}}</div>
+            <div class="w-side">{{t('detections')}} <span class="conf-note">{{confNote}}</span></div>
           </a>
-          <a href="today.html" class="d-kpi kpi-card--link">
-            <div class="d-kpi-value" style="color:var(--accent);" data-testid="lb-kpi-hour">{{kpis.lastHour}}</div>
-            <div class="d-kpi-label">{{t('last_hour')}}</div>
+          <a href="today.html" class="w-card kpi-card--link">
+            <div class="w-fig" data-testid="lb-kpi-hour">{{kpis.lastHour}}</div>
+            <div class="w-side">{{t('last_hour')}}</div>
           </a>
         </div>
 
-        <div class="d-species">
-          <div class="d-species-head">
+        <div class="w-card d-species">
+          <div class="d-head">
             <span>{{t('display_species_today')}}</span>
-            <span class="d-col-n">{{t('lb_col_count')}}</span>
-            <span class="d-col-t">{{t('lb_col_last')}}</span>
+            <span class="d-n">{{t('lb_col_count')}}</span>
+            <span class="d-t">{{t('lb_col_last')}}</span>
           </div>
-          <div ref="rowsBox" class="d-species-rows" data-testid="lb-species">
-            <div v-for="(sp, i) in recentSpecies" :key="sp.comName" class="d-sp-row" :class="{'lb-off': i >= shown}">
-              <bird-img class="d-sp-photo" :src="sp.photoUrl" :alt="sp.comName"></bird-img>
-              <div class="d-sp-name">{{spName(sp.comName, sp.sciName)}}</div>
-              <div class="d-sp-count">{{sp.count}}</div>
-              <div class="d-sp-time">{{sp.lastTime}}</div>
+          <div ref="rowsBox" class="d-rows" data-testid="lb-species">
+            <div v-for="(sp, i) in recentSpecies" :key="sp.comName" class="d-row" :class="{'lb-off': i >= shown}">
+              <bird-img class="d-pic" :src="sp.photoUrl" :alt="sp.comName"></bird-img>
+              <div class="d-name">{{spName(sp.comName, sp.sciName)}}</div>
+              <div class="d-n">{{sp.count}}</div>
+              <div class="d-t">{{sp.lastTime}}</div>
             </div>
-            <div v-if="!recentSpecies.length" style="text-align:center;padding:2rem;opacity:.3;">
-              <bird-icon name="bird" :size="48"></bird-icon>
-            </div>
+            <div v-if="!recentSpecies.length" class="d-none"><bird-icon name="bird" :size="48"></bird-icon></div>
           </div>
           <div v-if="moreCount > 0" class="d-more" data-testid="lb-more">{{moreCount === 1 ? t('lb_more_one') : t('lb_more', { n: moreCount })}}</div>
         </div>
       </div>
     </div>
 
-    <!-- Footer: Weather + Version -->
-    <div class="d-footer">
-      <div class="d-weather" v-if="weather" data-testid="lb-weather">
-        <span class="d-weather-main" :title="weather.code != null ? t(wmoKey(weather.code)) : ''">
+    <!-- Weather and version -->
+    <div class="w-foot">
+      <div class="w-weather" v-if="weather" data-testid="lb-weather">
+        <span :title="weather.code != null ? t(wmoKey(weather.code)) : ''">
           <bird-icon :name="wmoIcon(weather.code)" :size="22"></bird-icon>
-          <span v-if="weather.temp != null" class="d-weather-temp">{{fmtTemp(weather.temp)}}</span>
+          <strong v-if="weather.temp != null">{{fmtTemp(weather.temp)}}</strong>
           <span v-if="weather.code != null">{{t(wmoKey(weather.code))}}</span>
         </span>
         <span v-if="weather.min != null && weather.max != null">{{t('lb_min_max', { min: fmtTemp(weather.min), max: fmtTemp(weather.max) })}}</span>
         <span v-if="weather.precip != null">{{t('lb_rain_today', { mm: (Math.round(weather.precip * 10) / 10).toLocaleString(lang) })}}</span>
         <span v-if="weather.wind != null">{{t('wind')}} {{fmtWind(weather.wind)}}</span>
       </div>
-      <div v-else></div>
-      <div>{{t('display_auto_refresh')}} · v{{appVersion}}</div>
+      <span v-else></span>
+      <span>{{t('display_auto_refresh')}} · v{{appVersion}}</span>
     </div>
   </div>
   <spectro-modal></spectro-modal>
@@ -224,7 +131,7 @@
 <script>
 const { createApp, ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
 const { useI18n, useSpeciesNames, birdQuery, localDateStr, photoUrl, shortModel,
-        weatherToday, wmoIcon, wmoKey, detectionMoment } = BIRDASH;
+        weatherToday, wmoIcon, wmoKey, useWallMoment } = BIRDASH;
 const Q = BIRDASH_QUERIES;
 
 const app = createApp({
@@ -236,7 +143,6 @@ const app = createApp({
     // The day the page was opened. A wall display stays on for days: when
     // the date changes, the page reloads (fresh code, fresh day).
     const openedOn = localDateStr();
-    const pad = n => String(n).padStart(2, '0');
 
     const brandName = ref(BIRD_CONFIG.siteBrand || 'BirdStation');
     const siteName = ref(BIRD_CONFIG.siteName || '');
@@ -260,7 +166,7 @@ const app = createApp({
     // KPIs — the day is read at each refresh, never kept from the opening.
     const kpis = reactive({ species: '—', detections: '—', lastHour: '—' });
     async function loadKpis() {
-      const now = new Date(), day = localDateStr(now);
+      const day = localDateStr();
       try {
         const [td] = await birdQuery(
           `SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp FROM active_detections WHERE Date=? AND Confidence>=?`,
@@ -268,15 +174,7 @@ const app = createApp({
         );
         kpis.species = td ? td.sp : 0;
         kpis.detections = td ? td.det.toLocaleString(lang.value) : '0';
-        // The last 60 minutes, which may start the day before.
-        const from = new Date(now.getTime() - 3600000);
-        const fromDay = localDateStr(from), fromT = `${pad(from.getHours())}:${pad(from.getMinutes())}:00`;
-        const toT = `${pad(now.getHours())}:${pad(now.getMinutes())}:59`;
-        const [lh] = fromDay === day
-          ? await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Time>=? AND Time<=? AND Confidence>=?`,
-                            [day, fromT, toT, CONF])
-          : await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE ((Date=? AND Time>=?) OR (Date=? AND Time<=?)) AND Confidence>=?`,
-                            [fromDay, fromT, day, toT, CONF]);
+        const [lh] = await birdQuery(...Q.lastHourCount(CONF));
         kpis.lastHour = lh ? lh.n : 0;
       } catch (e) { console.error(e); }
     }
@@ -300,23 +198,7 @@ const app = createApp({
         if (isNew) { flash.value = true; setTimeout(() => { flash.value = false; }, 700); }
       } catch (e) { console.error(e); }
     }
-    // "14:32", "Yesterday 23:14" or "18 Dec 07:05" — never a bare time for another day.
-    const lastWhen = computed(() => {
-      if (!lastDet.time) return '';
-      const hm = lastDet.time.substring(0, 5);
-      const m = detectionMoment(lastDet.date, lastDet.time);
-      if (!m) return hm;
-      const now = new Date(nowTick.value);
-      if (localDateStr(m) === localDateStr(now)) return hm;
-      if (localDateStr(m) === localDateStr(new Date(now.getTime() - 86400000))) return t('yesterday') + ' ' + hm;
-      return m.toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }) + ' ' + hm;
-    });
-    const lastFresh = computed(() => {
-      const m = detectionMoment(lastDet.date, lastDet.time);
-      if (!m) return false;
-      const age = nowTick.value - m.getTime();
-      return age >= -60000 && age <= 120000;
-    });
+    const { when: lastWhen, fresh: lastFresh } = useWallMoment(lastDet, nowTick, lang, t);
     function openLast() {
       if (!lastDet.fileName) return;
       BIRDASH.openSpectroModal({
@@ -351,7 +233,7 @@ const app = createApp({
     }
     function measure() {
       const box = rowsBox.value;
-      const rows = box ? [...box.querySelectorAll('.d-sp-row')] : [];
+      const rows = box ? [...box.querySelectorAll('.d-row')] : [];
       if (!rows.length) { shown.value = 99; return; }
       const narrow = window.matchMedia('(max-width: 768px)').matches;
       if (narrow) { shown.value = Math.min(12, rows.length); return; }

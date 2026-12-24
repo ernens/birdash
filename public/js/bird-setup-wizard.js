@@ -15,7 +15,7 @@
  */
 (function (Vue, BIRDASH) {
   'use strict';
-  const { reactive, ref, computed, onMounted } = Vue;
+  const { reactive, ref, computed, onMounted, onUnmounted } = Vue;
   const { useI18n } = BIRDASH;
 
   // ── Global wizard state (single instance shared across pages) ──────────
@@ -349,6 +349,8 @@
       // Toggle exposing the full model picker (secondary list) — folded
       // by default to keep the simple "recommended" choice front-and-center.
       const advancedModel = ref(false);
+      // What was done, by the names of the steps; the internal keys start with _.
+      const shownResults = computed(() => Object.fromEntries(Object.entries(state.results || {}).filter(([k]) => !k.startsWith('_'))));
 
       // Apprise URLs are stored as an array internally, but the textarea
       // works on a single string. Two-way binding via a computed wouldn't
@@ -373,6 +375,10 @@
         await startEngine();
       }
 
+      // Escape asks the same question as the cross.
+      const onKey = e => { if (e.key === 'Escape' && state.open) tryClose(); };
+      onMounted(() => document.addEventListener('keydown', onKey));
+      onUnmounted(() => document.removeEventListener('keydown', onKey));
       function tryClose() {
         if (state.applying) return;
         if (state.results) { closeWizard(true); return; }
@@ -386,157 +392,137 @@
         state, t, currentStep, isFirst, isLast, stepNum, totalSteps,
         canAdvance, hwSummary, recapItems,
         availableModels, availableModelsForSecondary,
-        advancedModel, shortModelLabel, appriseText,
+        advancedModel, shownResults, shortModelLabel, appriseText,
         nextStep, prevStep, onApply, onStartEngine, tryClose,
       };
     },
     template: `
-<div v-if="state.open" class="sw-overlay" @click.self="tryClose" role="dialog" aria-modal="true">
-  <div class="sw-modal">
-    <header class="sw-header">
+<div v-if="state.open" class="win-back" @click.self="tryClose" data-testid="setup-wizard">
+  <div class="win wiz" role="dialog" aria-modal="true" :aria-label="t('setup_title')">
+    <div class="win-head">
       <div>
-        <div class="sw-title">{{t('setup_title')}}</div>
-        <div class="sw-step-label">{{t('setup_step_' + currentStep.key)}}</div>
+        <div class="card-title">{{t('setup_step_' + currentStep.key)}}</div>
+        <div class="card-hint">{{t('setup_title')}} · <span class="sw-count">{{stepNum}} / {{totalSteps}}</span></div>
       </div>
-      <button class="sw-close" @click="tryClose" :aria-label="t('close')">×</button>
-    </header>
-
-    <div class="sw-progress">
-      <div class="sw-progress-bar" :style="{width: (stepNum / totalSteps * 100) + '%'}"></div>
-      <div class="sw-progress-text">{{stepNum}} / {{totalSteps}}</div>
+      <button type="button" class="btn btn-icon btn-quiet" @click="tryClose" :title="t('close')" :aria-label="t('close')" data-testid="setup-close"><bird-icon name="x" :size="16"></bird-icon></button>
     </div>
+    <div class="prog" :style="{'--p': stepNum / totalSteps}" aria-hidden="true"><i></i></div>
 
-    <main class="sw-body">
+    <div class="win-body">
       <!-- ── Welcome ─────────────────────────────────────────── -->
       <section v-if="currentStep.key === 'welcome'">
-        <h2 class="sw-h2">{{t('setup_welcome_title')}}</h2>
-        <p class="sw-p">{{t('setup_welcome_intro')}}</p>
-        <ul class="sw-list">
+        <p><strong>{{t('setup_welcome_title')}}</strong></p>
+        <p>{{t('setup_welcome_intro')}}</p>
+        <ul>
           <li>{{t('setup_welcome_will_set_location')}}</li>
           <li>{{t('setup_welcome_will_set_audio')}}</li>
           <li>{{t('setup_welcome_will_set_model')}}</li>
           <li>{{t('setup_welcome_will_set_filters')}}</li>
           <li>{{t('setup_welcome_will_set_integrations')}}</li>
         </ul>
-        <div v-if="state.loading" class="sw-loading">
+        <div v-if="state.loading" class="sw-wait" role="status">
           <span class="spinner-inline"><i></i><i></i><i></i></span>
           {{t('setup_detecting_hardware')}}
         </div>
-        <div v-else-if="hwSummary" class="sw-hw-card">
-          <div class="sw-hw-title">{{t('setup_detected_hardware')}}</div>
-          <div class="sw-hw-row"><span class="sw-hw-lbl">{{t('setup_hw_pi')}}</span><span>{{hwSummary.piModel}} · {{hwSummary.ram}}</span></div>
-          <div class="sw-hw-row"><span class="sw-hw-lbl">{{t('setup_hw_audio')}}</span><span>{{hwSummary.audio}}</span></div>
-          <div class="sw-hw-row"><span class="sw-hw-lbl">{{t('setup_hw_internet')}}</span><span>{{hwSummary.internet}}</span></div>
+        <div v-else-if="hwSummary" class="sw-facts">
+          <div class="tile-title">{{t('setup_detected_hardware')}}</div>
+          <div><span>{{t('setup_hw_pi')}}</span><span>{{hwSummary.piModel}} · {{hwSummary.ram}}</span></div>
+          <div><span>{{t('setup_hw_audio')}}</span><span>{{hwSummary.audio}}</span></div>
+          <div><span>{{t('setup_hw_internet')}}</span><span>{{hwSummary.internet}}</span></div>
         </div>
       </section>
 
       <!-- ── Location ────────────────────────────────────────── -->
       <section v-else-if="currentStep.key === 'location'">
-        <h2 class="sw-h2">{{t('setup_step_location')}}</h2>
-        <p class="sw-p">{{t('setup_location_desc')}}</p>
-        <details class="sw-why">
-          <summary>{{t('setup_why_this_matters')}}</summary>
+        <p>{{t('setup_location_desc')}}</p>
+        <details>
+          <summary class="link">{{t('setup_why_this_matters')}}</summary>
           <p>{{t('setup_location_why')}}</p>
         </details>
-        <div class="sw-form-row">
-          <label>{{t('setup_latitude')}}
-            <input type="number" v-model.number="state.choices.location.latitude"
-                   step="0.0001" min="-90" max="90" placeholder="50.85">
+        <div class="sw-cols">
+          <label class="field"><b>{{t('setup_latitude')}}</b>
+            <input class="in" type="number" v-model.number="state.choices.location.latitude" step="0.0001" min="-90" max="90" placeholder="50.85">
           </label>
-          <label>{{t('setup_longitude')}}
-            <input type="number" v-model.number="state.choices.location.longitude"
-                   step="0.0001" min="-180" max="180" placeholder="4.35">
+          <label class="field"><b>{{t('setup_longitude')}}</b>
+            <input class="in" type="number" v-model.number="state.choices.location.longitude" step="0.0001" min="-180" max="180" placeholder="4.35">
           </label>
         </div>
-        <div class="sw-hint">{{t('setup_location_hint')}}</div>
+        <div class="card-hint">{{t('setup_location_hint')}}</div>
       </section>
 
       <!-- ── Audio source ────────────────────────────────────── -->
       <section v-else-if="currentStep.key === 'audio'">
-        <h2 class="sw-h2">{{t('setup_step_audio')}}</h2>
-        <p class="sw-p">{{t('setup_audio_desc')}}</p>
-        <details class="sw-why">
-          <summary>{{t('setup_why_this_matters')}}</summary>
+        <p>{{t('setup_audio_desc')}}</p>
+        <details>
+          <summary class="link">{{t('setup_why_this_matters')}}</summary>
           <p>{{t('setup_audio_why')}}</p>
         </details>
-        <div v-if="state.loading" class="sw-loading">
+        <div v-if="state.loading" class="sw-wait" role="status">
           <span class="spinner-inline"><i></i><i></i><i></i></span>
           {{t('setup_detecting_hardware')}}
         </div>
-        <div v-else-if="!state.hardware?.audio?.devices?.length" class="sw-warning">
+        <div v-else-if="!state.hardware?.audio?.devices?.length" class="note note-warn">
           {{t('setup_no_audio_detected')}}
         </div>
-        <div v-else class="sw-device-list">
+        <div v-else>
           <label v-for="(d, i) in state.hardware.audio.devices" :key="d.cardId"
-                 class="sw-device" :class="{'sw-device-active': state.choices.audio.device_id === d.cardId}">
+                 class="st-mode" :class="{'is-active': state.choices.audio.device_id === d.cardId}">
             <input type="radio" :value="d.cardId" v-model="state.choices.audio.device_id"
                    @change="state.choices.audio.device_name = d.desc || d.name">
-            <div class="sw-device-info">
-              <div class="sw-device-name">
-                {{d.desc || d.name}}
-                <span v-if="i === state.hardware.audio.recommended" class="sw-rec-badge">{{t('setup_recommended')}}</span>
-                <span v-if="d.kind === 'usb'" class="sw-kind-badge sw-kind-usb">USB</span>
-                <span v-else-if="d.kind === 'builtin'" class="sw-kind-badge sw-kind-builtin">{{t('setup_audio_builtin')}}</span>
-              </div>
-              <div class="sw-device-meta">{{d.cardId}}</div>
-            </div>
+            <span><strong>{{d.desc || d.name}}</strong>
+              <span v-if="i === state.hardware.audio.recommended" class="tag tag-good">{{t('setup_recommended')}}</span>
+              <span v-if="d.kind === 'usb'" class="tag">USB</span><span v-else-if="d.kind === 'builtin'" class="tag">{{t('setup_audio_builtin')}}</span>
+              <small>{{d.cardId}}</small></span>
           </label>
         </div>
-        <div class="sw-hint">{{t('setup_audio_hint')}}</div>
+        <div class="card-hint">{{t('setup_audio_hint')}}</div>
       </section>
 
       <!-- ── Detection model ─────────────────────────────────── -->
       <section v-else-if="currentStep.key === 'model'">
-        <h2 class="sw-h2">{{t('setup_step_model')}}</h2>
-        <p class="sw-p">{{t('setup_model_desc')}}</p>
-        <details class="sw-why">
-          <summary>{{t('setup_why_this_matters')}}</summary>
+        <p>{{t('setup_model_desc')}}</p>
+        <details>
+          <summary class="link">{{t('setup_why_this_matters')}}</summary>
           <p>{{t('setup_model_why')}}</p>
         </details>
 
         <!-- Recommended preset (single vs dual) -->
-        <div class="sw-model-presets">
-          <label class="sw-model-preset" :class="{'sw-model-preset-active': !state.choices.model.dual}">
+        <div class="sw-cols">
+          <label class="st-mode" :class="{'is-active': !state.choices.model.dual}">
             <input type="radio" :checked="!state.choices.model.dual"
                    @change="state.choices.model.dual = false; state.choices.model.secondary = null">
-            <div class="sw-model-preset-info">
-              <div class="sw-model-preset-title">{{t('setup_model_single_title')}}</div>
-              <div class="sw-model-preset-sub">{{t('setup_model_single_sub')}}</div>
-            </div>
+            <span><strong>{{t('setup_model_single_title')}}</strong><small>{{t('setup_model_single_sub')}}</small></span>
           </label>
-          <label class="sw-model-preset" :class="{'sw-model-preset-active': state.choices.model.dual}">
+          <label class="st-mode" :class="{'is-active': state.choices.model.dual}">
             <input type="radio" :checked="state.choices.model.dual"
                    @change="state.choices.model.dual = true; if (!state.choices.model.secondary && state.hardware?.recommendations?.models?.secondary) state.choices.model.secondary = state.hardware.recommendations.models.secondary">
-            <div class="sw-model-preset-info">
-              <div class="sw-model-preset-title">{{t('setup_model_dual_title')}}</div>
-              <div class="sw-model-preset-sub">{{t('setup_model_dual_sub')}}</div>
-            </div>
+            <span><strong>{{t('setup_model_dual_title')}}</strong><small>{{t('setup_model_dual_sub')}}</small></span>
           </label>
         </div>
 
-        <div class="sw-hw-card" style="margin-top:.6rem;" v-if="state.hardware?.recommendations?.models">
-          <div class="sw-hw-title">{{t('setup_recommended_for_your_hardware')}}</div>
-          <div class="sw-hw-row">
-            <span class="sw-hw-lbl">{{t('setup_model_primary')}}</span>
+        <div class="sw-facts" v-if="state.hardware?.recommendations?.models">
+          <div class="tile-title">{{t('setup_recommended_for_your_hardware')}}</div>
+          <div>
+            <span>{{t('setup_model_primary')}}</span>
             <span>{{shortModelLabel(state.hardware.recommendations.models.primary)}}</span>
           </div>
-          <div v-if="state.hardware.recommendations.models.secondary" class="sw-hw-row">
-            <span class="sw-hw-lbl">{{t('setup_model_secondary')}}</span>
+          <div v-if="state.hardware.recommendations.models.secondary">
+            <span>{{t('setup_model_secondary')}}</span>
             <span>{{shortModelLabel(state.hardware.recommendations.models.secondary)}} ({{t('setup_model_dual')}})</span>
           </div>
         </div>
 
         <!-- Advanced picker -->
-        <details class="sw-advanced" :open="advancedModel" @toggle="advancedModel = $event.target.open">
-          <summary>{{t('setup_model_advanced')}}</summary>
-          <div class="sw-form-row" style="grid-template-columns: 1fr;">
-            <label>{{t('setup_model_primary')}}
-              <select v-model="state.choices.model.primary">
+        <details :open="advancedModel" @toggle="advancedModel = $event.target.open">
+          <summary class="link">{{t('setup_model_advanced')}}</summary>
+          <div class="sw-cols">
+            <label class="field"><b>{{t('setup_model_primary')}}</b>
+              <select class="in" v-model="state.choices.model.primary">
                 <option v-for="m in availableModels" :key="m" :value="m">{{shortModelLabel(m)}}</option>
               </select>
             </label>
-            <label v-if="state.choices.model.dual">{{t('setup_model_secondary')}}
-              <select v-model="state.choices.model.secondary">
+            <label v-if="state.choices.model.dual" class="field"><b>{{t('setup_model_secondary')}}</b>
+              <select class="in" v-model="state.choices.model.secondary">
                 <option :value="null">—</option>
                 <option v-for="m in availableModelsForSecondary" :key="m" :value="m">{{shortModelLabel(m)}}</option>
               </select>
@@ -547,150 +533,126 @@
 
       <!-- ── Pre-filters ─────────────────────────────────────── -->
       <section v-else-if="currentStep.key === 'filters'">
-        <h2 class="sw-h2">{{t('setup_step_filters')}}</h2>
-        <p class="sw-p">{{t('setup_filters_desc')}}</p>
-        <details class="sw-why">
-          <summary>{{t('setup_why_this_matters')}}</summary>
+        <p>{{t('setup_filters_desc')}}</p>
+        <details>
+          <summary class="link">{{t('setup_why_this_matters')}}</summary>
           <p>{{t('setup_filters_why')}}</p>
         </details>
-        <div class="sw-filter-rows">
-          <label class="sw-filter-row">
+        <div>
+          <label class="st-mode" :class="{'is-active': state.choices.filters.privacy}">
             <input type="checkbox" v-model="state.choices.filters.privacy">
-            <div>
-              <div class="sw-filter-title">{{t('setup_filter_privacy_title')}}</div>
-              <div class="sw-filter-sub">{{t('setup_filter_privacy_sub')}}</div>
-            </div>
+            <span><strong>{{t('setup_filter_privacy_title')}}</strong><small>{{t('setup_filter_privacy_sub')}}</small></span>
           </label>
-          <label class="sw-filter-row">
+          <label class="st-mode" :class="{'is-active': state.choices.filters.dog}">
             <input type="checkbox" v-model="state.choices.filters.dog">
-            <div>
-              <div class="sw-filter-title">{{t('setup_filter_dog_title')}}</div>
-              <div class="sw-filter-sub">{{t('setup_filter_dog_sub')}}</div>
-            </div>
+            <span><strong>{{t('setup_filter_dog_title')}}</strong><small>{{t('setup_filter_dog_sub')}}</small></span>
           </label>
         </div>
       </section>
 
       <!-- ── Integrations ────────────────────────────────────── -->
       <section v-else-if="currentStep.key === 'integrations'">
-        <h2 class="sw-h2">{{t('setup_step_integrations')}}</h2>
-        <p class="sw-p">{{t('setup_integrations_desc')}}</p>
-        <details class="sw-why">
-          <summary>{{t('setup_why_this_matters')}}</summary>
+        <p>{{t('setup_integrations_desc')}}</p>
+        <details>
+          <summary class="link">{{t('setup_why_this_matters')}}</summary>
           <p>{{t('setup_integrations_why')}}</p>
         </details>
 
-        <div class="sw-integration-block">
-          <div class="sw-integration-title">
+        <div class="sw-part">
+          <div class="tile-title">
             <bird-icon name="radio" :size="14"></bird-icon>
             {{t('setup_integration_birdweather')}}
-            <span class="sw-optional-tag">{{t('setup_optional')}}</span>
+            <span class="tag">{{t('setup_optional')}}</span>
           </div>
-          <p class="sw-integration-desc">{{t('setup_integration_birdweather_desc')}}</p>
+          <p class="card-hint">{{t('setup_integration_birdweather_desc')}}</p>
           <input type="text" v-model.trim="state.choices.integrations.birdweather_station_id"
                  :placeholder="t('setup_integration_birdweather_placeholder')"
-                 class="sw-integration-input">
+                 class="in" :aria-label="t('setup_integration_birdweather')">
         </div>
 
-        <div class="sw-integration-block">
-          <div class="sw-integration-title">
+        <div class="sw-part">
+          <div class="tile-title">
             <bird-icon name="bell" :size="14"></bird-icon>
             {{t('setup_integration_apprise')}}
-            <span class="sw-optional-tag">{{t('setup_optional')}}</span>
+            <span class="tag">{{t('setup_optional')}}</span>
           </div>
-          <p class="sw-integration-desc">{{t('setup_integration_apprise_desc')}}</p>
+          <p class="card-hint">{{t('setup_integration_apprise_desc')}}</p>
           <textarea v-model="appriseText" rows="4"
                     :placeholder="t('setup_integration_apprise_placeholder')"
-                    class="sw-integration-input sw-integration-textarea"></textarea>
+                    class="in mono" :aria-label="t('setup_integration_apprise')"></textarea>
         </div>
 
-        <p class="sw-hint">{{t('setup_integrations_skip_hint')}}</p>
+        <p class="card-hint">{{t('setup_integrations_skip_hint')}}</p>
       </section>
 
       <!-- ── Recap ───────────────────────────────────────────── -->
       <section v-else-if="currentStep.key === 'recap'">
-        <h2 class="sw-h2">{{t('setup_recap_title')}}</h2>
-        <p v-if="!state.results && !state.errors.length" class="sw-p">{{t('setup_recap_intro')}}</p>
-        <div v-if="!state.results && !state.errors.length" class="sw-restart-note">
-          <bird-icon name="info" :size="13"></bird-icon>
+        <p v-if="!state.results && !state.errors.length">{{t('setup_recap_intro')}}</p>
+        <div v-if="!state.results && !state.errors.length" class="note">
+          <bird-icon name="info" :size="16"></bird-icon>
           {{t('setup_recap_no_restart')}}
         </div>
-        <div v-if="recapItems.length" class="sw-recap-list">
-          <div v-for="r in recapItems" :key="r.key" class="sw-recap-row">
-            <span class="sw-recap-lbl">{{r.label}}</span>
-            <span class="sw-recap-val">{{r.value}}</span>
+        <div v-if="recapItems.length" class="sw-facts">
+          <div v-for="r in recapItems" :key="r.key">
+            <span>{{r.label}}</span>
+            <span>{{r.value}}</span>
           </div>
         </div>
-        <div v-if="state.applying" class="sw-loading">
+        <div v-if="state.applying" class="sw-wait" role="status">
           <span class="spinner-inline"><i></i><i></i><i></i></span>
           {{t('setup_applying')}}
         </div>
-        <div v-if="state.results" class="sw-results">
-          <div class="sw-results-title">{{t('setup_done_title')}}</div>
-          <ul>
-            <li v-for="(v, k) in state.results" :key="k">
-              <strong>{{k}}</strong>: {{v}}
-            </li>
-          </ul>
-          <div class="sw-engine-card" :class="'sw-engine-' + (state.engineStatus || 'idle')">
-            <div v-if="!state.engineStatus" class="sw-engine-idle">
-              <bird-icon name="play-circle" :size="18"></bird-icon>
-              <div class="sw-engine-body">
-                <div class="sw-engine-title">{{t('setup_engine_prompt_title')}}</div>
-                <div class="sw-engine-sub">{{t('setup_engine_prompt_sub')}}</div>
-              </div>
-            </div>
-            <div v-else-if="state.engineStatus === 'starting'" class="sw-engine-running">
-              <span class="spinner-inline"><i></i><i></i><i></i></span>
-              <span>{{t('setup_engine_starting')}}</span>
-            </div>
-            <div v-else-if="state.engineStatus === 'started'" class="sw-engine-ok">
-              <bird-icon name="check-circle" :size="18"></bird-icon>
-              <span>{{t('setup_engine_started')}}</span>
-            </div>
-            <div v-else-if="state.engineStatus === 'partial'" class="sw-engine-warn">
-              <bird-icon name="alert-triangle" :size="18"></bird-icon>
-              <div>
-                <div>{{t('setup_engine_partial')}}</div>
-                <div class="sw-engine-msg" v-if="state.engineMessage">{{state.engineMessage}}</div>
-              </div>
-            </div>
-            <div v-else-if="state.engineStatus === 'failed'" class="sw-engine-err">
-              <bird-icon name="x-circle" :size="18"></bird-icon>
-              <div>
-                <div>{{t('setup_engine_failed')}}</div>
-                <div class="sw-engine-msg" v-if="state.engineMessage">{{state.engineMessage}}</div>
-              </div>
+        <template v-if="state.results">
+          <div class="sw-facts" data-testid="setup-results">
+            <div class="tile-title">{{t('setup_done_title')}}</div>
+            <div v-for="(v, k) in shownResults" :key="k">
+              <span>{{t('setup_step_' + k)}}</span>
+              <span class="tag" :class="v === 'ok' ? 'tag-good' : 'tag-bad'">{{v === 'ok' ? '✓' : v}}</span>
             </div>
           </div>
-        </div>
-        <div v-if="state.errors.length" class="sw-errors">
-          <div class="sw-errors-title">{{t('setup_apply_errors')}}</div>
-          <ul><li v-for="(e, i) in state.errors" :key="i">{{e}}</li></ul>
+          <div class="note" :class="{started: 'note-good', partial: 'note-warn', failed: 'note-bad'}[state.engineStatus]" role="status">
+            <template v-if="!state.engineStatus">
+              <bird-icon name="play-circle" :size="18"></bird-icon>
+              <div><strong>{{t('setup_engine_prompt_title')}}</strong><div>{{t('setup_engine_prompt_sub')}}</div></div>
+            </template>
+            <template v-else-if="state.engineStatus === 'starting'">
+              <span class="spinner-inline"><i></i><i></i><i></i></span> {{t('setup_engine_starting')}}
+            </template>
+            <template v-else-if="state.engineStatus === 'started'">
+              <bird-icon name="check-circle" :size="18"></bird-icon> {{t('setup_engine_started')}}
+            </template>
+            <template v-else>
+              <bird-icon :name="state.engineStatus === 'partial' ? 'alert-triangle' : 'x-circle'" :size="18"></bird-icon>
+              <div>{{t('setup_engine_' + state.engineStatus)}}<div v-if="state.engineMessage" class="mono">{{state.engineMessage}}</div></div>
+            </template>
+          </div>
+        </template>
+        <div v-if="state.errors.length" class="note note-bad" role="alert">
+          <bird-icon name="alert-circle" :size="16"></bird-icon>
+          <div><strong>{{t('setup_apply_errors')}}</strong><div v-for="(e, i) in state.errors" :key="i">{{e}}</div></div>
         </div>
       </section>
-    </main>
+    </div>
 
-    <footer class="sw-footer">
-      <button v-if="!state.results" class="sw-btn sw-btn-ghost" @click="prevStep" :disabled="isFirst || state.applying">
-        ← {{t('setup_back')}}
+    <div class="win-foot">
+      <button v-if="!state.results" type="button" class="btn" @click="prevStep" :disabled="isFirst || state.applying">
+        <bird-icon name="arrow-left" :size="14"></bird-icon> {{t('setup_back')}}
       </button>
-      <span class="sw-spacer"></span>
       <!-- Pre-apply: Next / Apply -->
       <template v-if="!state.results">
-        <button v-if="!isLast" class="sw-btn sw-btn-primary" @click="nextStep" :disabled="!canAdvance">
-          {{t('setup_next')}} →
+        <button v-if="!isLast" type="button" class="btn btn-primary win-end" data-testid="setup-next" @click="nextStep" :disabled="!canAdvance">
+          {{t('setup_next')}}
         </button>
-        <button v-else class="sw-btn sw-btn-primary" @click="onApply" :disabled="state.applying">
+        <button v-else type="button" class="btn btn-primary win-end" data-testid="setup-apply" @click="onApply" :disabled="state.applying">
           {{state.applying ? t('setup_applying') : t('setup_apply')}}
         </button>
       </template>
       <!-- Post-apply, engine not yet started: Later (ghost) + Start engine (primary, focused) -->
       <template v-else-if="state.engineStatus === null || state.engineStatus === 'starting'">
-        <button class="sw-btn sw-btn-ghost" @click="tryClose" :disabled="state.engineStatus === 'starting'">
+        <button type="button" class="btn win-end" @click="tryClose" :disabled="state.engineStatus === 'starting'">
           {{t('setup_engine_later')}}
         </button>
-        <button class="sw-btn sw-btn-primary" @click="onStartEngine"
+        <button type="button" class="btn btn-primary" @click="onStartEngine"
                 :disabled="state.engineStatus === 'starting'"
                 ref="engineBtn" data-testid="setup-start-engine">
           {{state.engineStatus === 'starting' ? t('setup_engine_starting') : t('setup_engine_start')}}
@@ -699,14 +661,14 @@
       <!-- Post-start: Close (or Retry if failed) -->
       <template v-else>
         <button v-if="state.engineStatus === 'failed' || state.engineStatus === 'partial'"
-                class="sw-btn sw-btn-ghost" @click="onStartEngine">
+                type="button" class="btn win-end" @click="onStartEngine">
           {{t('setup_engine_retry')}}
         </button>
-        <button class="sw-btn sw-btn-primary" @click="tryClose">
+        <button type="button" class="btn btn-primary" :class="{'win-end': state.engineStatus === 'started'}" @click="tryClose">
           {{t('close')}}
         </button>
       </template>
-    </footer>
+    </div>
   </div>
 </div>`,
   };

@@ -22,9 +22,6 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    /* Choices written out in full: a card with its circle or its box. */
-    .st-mode { display: flex; align-items: flex-start; gap: .7rem; margin-bottom: var(--s2); padding: .65rem .8rem; border: 1px solid var(--control); border-radius: var(--radius); cursor: pointer; } .st-mode:hover { border-color: var(--accent-ink); } .st-mode.is-active { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
-    .st-mode input { flex: none; width: 18px; height: 18px; margin: .1rem 0 0; accent-color: var(--fill); } .st-mode strong { font-size: var(--t2); } .st-mode small { display: block; margin-top: .15rem; color: var(--text-muted); font-size: var(--t1); } .st-mode.is-active small { color: var(--text-main); } .st-mode.is-off { border-style: dashed; cursor: not-allowed; } .st-mode.is-off:not(.is-active) strong { color: var(--text-muted); }
     .set .card-title { display: flex; align-items: center; gap: var(--s2); } .set .card-title.is-next { margin-top: var(--s5); }
     .set .note { display: block; margin: var(--s2) 0; } .set p.link, .set a.link { display: inline-flex; align-items: center; gap: .35rem; overflow-wrap: anywhere; } .set .note .link { display: inline; } .dt .ck { min-height: 0; padding: .3rem 0; }
     /* Ten tabs: two rows where they fit, one row to slide on a phone, whose end fades to say that there is more. */
