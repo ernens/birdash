@@ -21,81 +21,68 @@
   <script src="js/bird-setup-wizard.js"></script>
   <style>
     :root { --cp-a: #5b9bd5; --cp-b: #e89a3a; }
-    .cp-a { color: var(--cp-a); } .cp-b { color: var(--cp-b); }
-    .cp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .cp-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
+    /* The colour of each species is in a sign: as text it was too pale in the light themes. */
+    .cp-a::before, .cp-b::before { content: ''; display: inline-block; width: .65em; height: .65em; margin-right: .45em; border-radius: 2px; background: var(--cp-a); } .cp-b::before { background: var(--cp-b); }
     /* Choice */
+    .cp-same { margin-top: var(--s3); }
     .cp-pickers { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .6rem; align-items: center; }
     .cp-pick { position: relative; }
-    .cp-in { width: 100%; box-sizing: border-box; font: inherit; font-size: .9rem; color: var(--text-main); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 6px; padding: .55rem .7rem; }
-    .cp-in:focus { outline: none; border-color: var(--accent); }
-    .cp-pick--a .cp-in { border-left: 3px solid var(--cp-a); } .cp-pick--b .cp-in { border-left: 3px solid var(--cp-b); }
-    .cp-list { position: absolute; top: calc(100% + 2px); left: 0; right: 0; max-height: 280px; overflow-y: auto; z-index: 100; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
-    .cp-opt { display: flex; justify-content: space-between; gap: .5rem; padding: .42rem .7rem; font-size: .85rem; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .cp-pick--a .in { border-left: 3px solid var(--cp-a); } .cp-pick--b .in { border-left: 3px solid var(--cp-b); }
+    .cp-list { position: absolute; top: calc(100% + 2px); left: 0; right: 0; max-height: 280px; overflow-y: auto; z-index: 100; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+    .cp-opt { display: flex; justify-content: space-between; gap: .5rem; padding: .42rem .7rem; font-size: var(--t2); cursor: pointer; border-bottom: 1px solid var(--border); }
     .cp-opt:last-child { border-bottom: 0; }
     .cp-opt.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
     .cp-opt small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .cp-none { padding: .7rem; font-size: .8rem; color: var(--text-muted); text-align: center; }
-    .cp-swap { display: inline-flex; padding: .5rem; color: var(--text-muted); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
-    .cp-swap:hover { color: var(--accent-ink); border-color: var(--accent); }
-    .cp-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .75rem; font-size: .8rem; color: var(--text-muted); }
-    .cp-chip { font: inherit; font-size: .76rem; padding: .25rem .65rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
-    .cp-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-    .cp-chip.on { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-    .cp-chip b { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .cp-msg { margin-top: .6rem; font-size: .82rem; color: var(--warning-ink); }
+    .cp-none { padding: .7rem; font-size: var(--t1); color: var(--text-muted); text-align: center; }
+    .cp-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .75rem; font-size: var(--t1); color: var(--text-muted); }
     /* Verdict */
     .cp-verdict { border-left: 4px solid var(--text-muted); }
     .cp-verdict--more { border-left-color: var(--warning, #f59e0b); }
     .cp-verdict--chance, .cp-verdict--rarely { border-left-color: var(--accent); }
-    .cp-v-head { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 600; margin-bottom: .35rem; }
-    .cp-v-text { font-size: .86rem; line-height: 1.55; }
-    .cp-v-note { font-size: .78rem; color: var(--text-muted); line-height: 1.5; margin-top: .35rem; }
-    .cp-bars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .3rem .7rem; align-items: center; margin: .7rem 0 .2rem; font-size: .78rem; max-width: 34rem; }
-    .cp-bar { height: 9px; border-radius: 5px; background: var(--bg-deep); overflow: hidden; }
-    .cp-bar > i { display: block; height: 100%; min-width: 2px; border-radius: 5px; background: var(--warning, #f59e0b); }
+    .cp-v-head { display: flex; align-items: center; gap: .5rem; font-size: var(--t3); font-weight: 600; margin-bottom: .35rem; }
+    .cp-v-text { font-size: var(--t2); line-height: 1.55; }
+    .cp-v-note { font-size: var(--t1); color: var(--text-muted); line-height: 1.5; margin-top: .35rem; }
+    .cp-bars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .3rem .7rem; align-items: center; margin: .7rem 0 .2rem; font-size: var(--t1); max-width: 34rem; }
+    .cp-bar { height: 9px; border-radius: var(--radius); background: var(--bg-deep); overflow: hidden; }
+    .cp-bar > i { display: block; height: 100%; min-width: 2px; border-radius: var(--radius); background: var(--warning, #f59e0b); }
     .cp-bar > i.exp { background: var(--text-muted); }
     .cp-num { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
     /* Species */
     .cp-ids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .cp-id { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: .9rem; margin: 0; }
     .cp-id--a { border-top: 3px solid var(--cp-a); } .cp-id--b { border-top: 3px solid var(--cp-b); }
-    .cp-photo { width: 120px; height: 120px; border-radius: 10px; overflow: hidden; background: var(--bg-card2); }
+    .cp-photo { width: 120px; height: 120px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-card2); }
     .cp-photo .img-wrap { width: 100%; height: 100%; }
     .cp-photo img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .cp-name { font-size: 1.02rem; font-weight: 600; line-height: 1.25; }
-    .cp-sci { font-size: .74rem; font-style: italic; color: var(--text-muted); margin-bottom: .35rem; }
-    .cp-facts { font-size: .8rem; line-height: 1.6; font-variant-numeric: tabular-nums; }
+    .cp-name { font-size: var(--t3); font-weight: 600; line-height: 1.25; }
+    .cp-sci { font-size: var(--t1); font-style: italic; color: var(--text-muted); margin-bottom: .35rem; }
+    .cp-facts { font-size: var(--t1); line-height: 1.6; font-variant-numeric: tabular-nums; }
     .cp-warn { color: var(--warning-ink); }
-    .cp-links { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; font-size: .76rem; }
+    .cp-links { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; font-size: var(--t1); }
     /* Moments */
-    .cp-moment { display: grid; grid-template-columns: 8.6rem minmax(0, 27rem) minmax(0, 27rem); gap: .4rem 2.4rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); font-size: .8rem; }
+    .cp-moment { display: grid; grid-template-columns: 8.6rem minmax(0, 27rem) minmax(0, 27rem); gap: .4rem 2.4rem; align-items: center; padding: .45rem 0; border-top: 1px solid var(--border); font-size: var(--t1); }
     .cp-when { font-variant-numeric: tabular-nums; color: var(--text-muted); }
     .cp-side { display: flex; align-items: center; gap: .35rem; min-width: 0; }
     .cp-side-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cp-side-c { font-variant-numeric: tabular-nums; color: var(--text-muted); }
-    .cp-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
-    .cp-ib:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); }
-    .cp-ib.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); }
-    .cp-ib:disabled { opacity: .4; cursor: default; }
     /* Weeks: two bands a year */
     .cp-scroll { overflow-x: auto; padding-bottom: .2rem; }
     .cp-weeks { min-width: 600px; }
     .cp-w { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: .5rem; align-items: center; padding: .28rem 0; }
     .cp-w--typ { border-bottom: 1px dashed var(--border); padding-bottom: .55rem; margin-bottom: .25rem; }
-    .cp-w-l { position: sticky; left: 0; z-index: 2; background: var(--bg-card); font-size: .76rem; font-variant-numeric: tabular-nums; }
+    .cp-w-l { position: sticky; left: 0; z-index: 2; background: var(--bg-card); font-size: var(--t1); font-variant-numeric: tabular-nums; }
     .cp-band { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
     .cp-band + .cp-band { margin-top: 2px; }
     .cp-c { height: 9px; min-width: 8px; border-radius: 2px; background: var(--border); }
     .cp-c.na { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); box-shadow: inset 0 0 0 1px var(--border); }
     .cp-c.future { background: transparent; }
-    .cp-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: .68rem; color: var(--text-muted); }
+    .cp-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: var(--t1); color: var(--text-muted); }
     .cp-months span { white-space: nowrap; }
-    .cp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; }
+    .cp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .cp-legend i { display: inline-block; width: 12px; height: 9px; min-width: 0; margin-right: .3rem; vertical-align: 0; }
     .cp-confs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
     .cp-chart { position: relative; height: 210px; }
-    .cp-method { font-size: .76rem; color: var(--text-muted); line-height: 1.55; }
+    .cp-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; }
     .cp-method summary { cursor: pointer; font-weight: 600; }
     .cp-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
@@ -104,49 +91,50 @@
       .cp-photo { width: 84px; height: 84px; }
       .cp-moment { grid-template-columns: minmax(0, 1fr); gap: .3rem; padding: .6rem 0; }
       .cp-pairs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
-      .cp-pairs > span { white-space: nowrap; }
+      .cp-pairs > * { flex: none; white-space: nowrap; }
     }
     @media (max-width: 520px) {
       .cp-pickers { grid-template-columns: minmax(0, 1fr) auto; }
-      .cp-pickers .cp-pick { grid-column: 1; } .cp-pickers .cp-swap { grid-column: 2; grid-row: 1 / span 2; }
+      .cp-pickers .cp-pick { grid-column: 1; } .cp-pickers .btn { grid-column: 2; grid-row: 1 / span 2; }
     }
   </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="compare" :title="t('nav_compare')">
+    <h2 class="page-title">{{t('nav_compare')}}</h2>
 
     <!-- Choice -->
-    <div class="cp-card" data-testid="compare-choice">
+    <div class="card" data-testid="compare-choice">
       <div class="cp-pickers">
         <species-pick class="cp-pick--a" side="a" :list="speciesList" :sci="sciA" @pick="s => pick('a', s)"></species-pick>
-        <button type="button" class="cp-swap" :title="t('cmp_swap')" :aria-label="t('cmp_swap')" @click="swap" data-testid="compare-swap"><bird-icon name="git-compare" :size="16"></bird-icon></button>
+        <button type="button" class="btn btn-icon" :title="t('cmp_swap')" :aria-label="t('cmp_swap')" @click="swap" data-testid="compare-swap"><bird-icon name="git-compare" :size="16"></bird-icon></button>
         <species-pick class="cp-pick--b" side="b" :list="speciesList" :sci="sciB" @pick="s => pick('b', s)"></species-pick>
       </div>
-      <div v-if="same" class="cp-msg" data-testid="compare-same">{{t('cmp_same')}}</div>
+      <div v-if="same" class="note note-warn cp-same" data-testid="compare-same">{{t('cmp_same')}}</div>
       <div class="cp-row">
         <span>{{t('cmp_period')}}</span>
-        <button v-for="p in PERIODS" :key="p" type="button" class="cp-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="compare-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
+        <span class="seg" role="group" :aria-label="t('cmp_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="compare-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
       </div>
       <div class="cp-row cp-pairs" v-if="pairs.length" data-testid="compare-pairs">
         <span :title="t('cmp_pairs_tip')">{{t('cmp_pairs')}}</span>
-        <button v-for="p in pairs" :key="p.a+p.b" type="button" class="cp-chip" :class="{on: isPair(p)}" :title="t('cmp_pair_tip', {o: fmtN(p.observed), n: fmtN(p.n), e: fmtD(p.expected)})"
-                @click="pickPair(p)" data-testid="compare-pair" :data-a="p.a" :data-b="p.b">{{nameOf(p.a)}} / {{nameOf(p.b)}} <b>{{fmtP(p.share)}}</b></button>
+        <button v-for="p in pairs" :key="p.a+p.b" type="button" class="chip" :aria-pressed="isPair(p)" :title="t('cmp_pair_tip', {o: fmtN(p.observed), n: fmtN(p.n), e: fmtD(p.expected)})"
+                @click="pickPair(p)" data-testid="compare-pair" :data-a="p.a" :data-b="p.b">{{nameOf(p.a)}} / {{nameOf(p.b)}} <small>{{fmtP(p.share)}}</small></button>
       </div>
       <div class="cp-row cp-pairs" v-if="classics.length">
         <span>{{t('cmp_classics')}}</span>
-        <button v-for="p in classics" :key="p.a+p.b" type="button" class="cp-chip" :class="{on: isPair(p)}" @click="pickPair(p)" data-testid="compare-classic" :data-a="p.a" :data-b="p.b">{{nameOf(p.a)}} / {{nameOf(p.b)}}</button>
+        <button v-for="p in classics" :key="p.a+p.b" type="button" class="chip" :aria-pressed="isPair(p)" @click="pickPair(p)" data-testid="compare-classic" :data-a="p.a" :data-b="p.b">{{nameOf(p.a)}} / {{nameOf(p.b)}}</button>
       </div>
     </div>
 
-    <div v-if="failed" class="cp-card">{{t('cmp_failed')}}</div>
-    <div v-else-if="loading" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
-    <div v-else-if="!data" class="cp-card" style="text-align:center;padding:2.5rem 1rem;color:var(--text-muted);">{{t('cmp_pick_two')}}</div>
+    <div v-if="failed" class="note note-bad" role="alert">{{t('cmp_failed')}}</div>
+    <div v-else-if="loading"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <div v-else-if="!data" class="card hint-empty">{{t('cmp_pick_two')}}</div>
 
     <template v-else>
       <!-- Verdict -->
-      <div class="cp-card cp-verdict" :class="'cp-verdict--' + tg.verdict" data-testid="compare-verdict" :data-verdict="tg.verdict">
-        <div class="cp-v-head"><bird-icon :name="VERDICT_ICON[tg.verdict]" :size="18"></bird-icon>{{t('cmp_v_' + tg.verdict)}}</div>
+      <div class="card cp-verdict" :class="'cp-verdict--' + tg.verdict" data-testid="compare-verdict" :data-verdict="tg.verdict">
+        <div class="cp-v-head card-title"><bird-icon :name="VERDICT_ICON[tg.verdict]" :size="18"></bird-icon>{{t('cmp_v_' + tg.verdict)}}</div>
         <div class="cp-v-text">{{verdictText}}</div>
         <div class="cp-bars" v-if="tg.verdict !== 'few'">
           <span>{{t('cmp_heard_together')}}</span><span class="cp-bar"><i :style="{width: barW(tg.observed)}"></i></span><span class="cp-num">{{fmtN(tg.observed)}}</span>
@@ -157,10 +145,10 @@
 
       <!-- Species -->
       <div class="cp-ids">
-        <div v-for="s in sides" :key="s.k" class="cp-card cp-id" :class="'cp-id--' + s.k" data-testid="compare-card" :data-side="s.k">
+        <div v-for="s in sides" :key="s.k" class="card cp-id" :class="'cp-id--' + s.k" data-testid="compare-card" :data-side="s.k">
           <div class="cp-photo"><bird-img :src="photoUrl(s.d.sci)" :alt="s.name" blur-fill></bird-img></div>
           <div>
-            <div class="cp-name" :class="'cp-' + s.k">{{s.name}}</div>
+            <div class="cp-name card-title" :class="'cp-' + s.k">{{s.name}}</div>
             <div class="cp-sci">{{s.d.sci}}</div>
             <div class="cp-facts">
               <div><b>{{fmtN(s.d.detections)}}</b> {{t(one(s.d.detections) ? 'cmp_det_one' : 'cmp_det')}} <span class="conf-note">{{confNote}}</span></div>
@@ -178,33 +166,33 @@
       </div>
 
       <!-- Moments to listen to -->
-      <div class="cp-card" data-testid="compare-moments">
+      <div class="card" data-testid="compare-moments">
         <div class="card-title">{{t('cmp_moments')}}</div>
-        <div class="cp-hint">{{t(data.moments.length ? 'cmp_moments_hint' : 'cmp_moments_none', {w: data.window})}}</div>
+        <div class="card-hint">{{t(data.moments.length ? 'cmp_moments_hint' : 'cmp_moments_none', {w: data.window})}}</div>
         <div v-for="(m, i) in data.moments" :key="i" class="cp-moment" data-testid="compare-moment">
           <span class="cp-when">{{fmtDate(m.a.date)}} {{m.a.time.slice(0, 5)}}</span>
           <div v-for="s in sides" :key="s.k" class="cp-side" :data-side="s.k" :data-status="m[s.k].status">
             <span class="cp-side-n" :class="'cp-' + s.k" :title="s.name">{{s.name}}</span>
             <span class="cp-side-c">{{fmtP(m[s.k].conf * 100, 0)}}</span>
             <span class="model-tag" v-if="m[s.k].model">{{shortModel(m[s.k].model)}}</span>
-            <button type="button" class="cp-ib" :disabled="!m[s.k].file" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(m[s.k], s)" data-testid="compare-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" :disabled="!m[s.k].file" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(m[s.k], s)" data-testid="compare-listen"><bird-icon name="play" :size="13"></bird-icon></button>
             <template v-if="!m[s.k].status">
-              <button type="button" class="cp-ib" :disabled="m[s.k].busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(m[s.k], s, 'confirmed')" data-testid="compare-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
-              <button type="button" class="cp-ib ko" :disabled="m[s.k].busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(m[s.k], s, 'rejected')" data-testid="compare-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="m[s.k].busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(m[s.k], s, 'confirmed')" data-testid="compare-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="m[s.k].busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(m[s.k], s, 'rejected')" data-testid="compare-reject"><bird-icon name="x" :size="13"></bird-icon></button>
             </template>
             <template v-else>
               <span class="sc-done" :class="m[s.k].status">{{t('validation_' + m[s.k].status)}}</span>
-              <button type="button" class="cp-ib" :disabled="m[s.k].busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="validate(m[s.k], s, 'unreviewed')" data-testid="compare-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="m[s.k].busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="validate(m[s.k], s, 'unreviewed')" data-testid="compare-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
             </template>
           </div>
         </div>
-        <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+        <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
       </div>
 
       <!-- Weeks -->
-      <div class="cp-card" data-testid="compare-weeks">
+      <div class="card" data-testid="compare-weeks">
         <div class="card-title">{{t('cmp_weeks')}}</div>
-        <div class="cp-hint">{{t('cmp_weeks_hint')}}</div>
+        <div class="card-hint">{{t('cmp_weeks_hint')}}</div>
         <div class="cp-scroll"><div class="cp-weeks">
           <div class="cp-w"><span class="cp-w-l"></span><div class="cp-months"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div></div>
           <div class="cp-w cp-w--typ"><span class="cp-w-l">{{t('ph_typical_year')}}</span><div>
@@ -221,23 +209,23 @@
       </div>
 
       <!-- Hours -->
-      <div class="cp-card">
+      <div class="card">
         <div class="card-title">{{t('cmp_hours')}}</div>
-        <div class="cp-hint">{{t('cmp_hours_hint')}}</div>
+        <div class="card-hint">{{t('cmp_hours_hint')}}</div>
         <div class="cp-chart"><canvas ref="hoursEl"></canvas></div>
       </div>
 
       <!-- Confidence by detector -->
-      <div class="cp-card">
+      <div class="card">
         <div class="card-title">{{t('cmp_conf')}}</div>
-        <div class="cp-hint">{{t('cmp_conf_hint')}}</div>
+        <div class="card-hint">{{t('cmp_conf_hint')}}</div>
         <div class="cp-confs">
-          <div v-show="hasModel('birdnet')"><div class="cp-hint" style="margin:0 0 .3rem;">BirdNET</div><div class="cp-chart"><canvas ref="confBEl"></canvas></div></div>
-          <div v-show="hasModel('perch')"><div class="cp-hint" style="margin:0 0 .3rem;">Perch</div><div class="cp-chart"><canvas ref="confPEl"></canvas></div></div>
+          <div v-show="hasModel('birdnet')"><div class="sub-title">BirdNET</div><div class="cp-chart"><canvas ref="confBEl"></canvas></div></div>
+          <div v-show="hasModel('perch')"><div class="sub-title">Perch</div><div class="cp-chart"><canvas ref="confPEl"></canvas></div></div>
         </div>
       </div>
 
-      <details class="cp-card cp-method">
+      <details class="card cp-method">
         <summary>{{t('cmp_methodology')}}</summary>
         <ul>
           <li>{{t('cmp_m_together', {w: data.window})}}</li>
@@ -297,7 +285,7 @@ const SpeciesPick = {
   },
   template: `
 <div class="cp-pick" ref="root">
-  <input class="cp-in" type="text" role="combobox" autocomplete="off" :aria-expanded="open" :aria-label="t('cmp_select_' + side)"
+  <input class="in" type="text" role="combobox" autocomplete="off" :aria-expanded="open" :aria-label="t('cmp_select_' + side)"
          :value="open ? text : label" :placeholder="open && label ? label : t('cmp_select_' + side)" data-testid="compare-species" :data-side="side"
          @focus="show" @blur="close" @input="type" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
          @keydown.enter.prevent="choose(found[at])" @keydown.esc="$event.target.blur()">

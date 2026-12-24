@@ -11,7 +11,8 @@ const T = require('../scripts/theme-inks');
 const PUB = path.join(__dirname, '..', 'public'), read = f => fs.readFileSync(path.join(PUB, f), 'utf8');
 const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js');
 
-const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity', 'comparison', 'phenology', 'weather'];
+const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity', 'comparison', 'phenology', 'weather',
+  'compare', 'analyses', 'quality', 'models', 'review'];
 
 /** What is between two marks, removed. */
 const without = (s, a, b) => s.split(a).map((p, i) => { if (!i) return p; const k = p.indexOf(b); return k < 0 ? '' : p.slice(k + b.length); }).join('');

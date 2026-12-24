@@ -24,63 +24,52 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    .gp-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .gp-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
     .gp-warn { color: var(--warning-ink); }
-    .gp-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); }
+    .gp-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t1); color: var(--text-muted); }
     .gp-row + .gp-row { margin-top: .7rem; }
-    .gp-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
-    .gp-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-    .gp-chip.on { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-    .gp-note { display: flex; gap: .5rem; align-items: flex-start; font-size: .8rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 1rem; }
-    .gp-note .bird-icon { flex-shrink: 0; margin-top: .15rem; }
+    .gp-years, .note { margin-bottom: var(--s4); } .gp-none { padding: .7rem; font-size: var(--t1); color: var(--text-muted); } .gp-sun.gp-l-n { color: var(--text-muted); }
+    .gp-tag { padding: .2rem .35rem .2rem .7rem; } .gp-tag button { display: inline-flex; padding: .2rem; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; } .gp-tag button:hover { color: var(--danger-ink); }
     .gp-num { font-variant-numeric: tabular-nums; }
     /* Overview: one card per group */
     .gp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .gp-g { display: flex; flex-direction: column; gap: .5rem; margin: 0; color: var(--text-main); text-decoration: none; }
     .gp-g:hover, .gp-g:focus-visible { border-color: var(--accent); outline: none; }
+    .gp-g.kpi-card--link::after { top: calc(var(--s4) + 86px + .7rem); } .gp-g-name.card-title { margin: 0; padding-right: 1.6rem; }
+    .gp-head .page-section { margin: 0; }
     .gp-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
-    .gp-ph { height: 86px; border-radius: 8px; overflow: hidden; background: var(--bg-card2); }
+    .gp-ph { height: 86px; border-radius: var(--radius); overflow: hidden; background: var(--bg-card2); }
     .gp-ph .img-wrap { width: 100%; height: 100%; }
     .gp-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .gp-g-name { font-size: 1.02rem; font-weight: 600; line-height: 1.25; }
-    .gp-g-top { font-size: .76rem; color: var(--text-muted); line-height: 1.4; }
-    .gp-facts { font-size: .8rem; line-height: 1.6; font-variant-numeric: tabular-nums; }
-    .gp-bar { height: 7px; border-radius: 4px; background: var(--bg-deep); overflow: hidden; }
-    .gp-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+    .gp-g-name { font-size: var(--t3); font-weight: 600; line-height: 1.25; }
+    .gp-g-top { font-size: var(--t1); color: var(--text-muted); line-height: 1.4; }
+    .gp-facts { font-size: var(--t1); line-height: 1.6; font-variant-numeric: tabular-nums; }
+    .gp-bar { height: 7px; border-radius: var(--radius); background: var(--bg-deep); overflow: hidden; }
+    .gp-bar > i { display: block; height: 100%; background: var(--accent); border-radius: var(--radius); }
     .gp-strip { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 1px; margin-top: auto; }
-    .gp-strip i { height: 9px; border-radius: 1px; background: var(--border); }
-    .gp-strip-l { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); }
+    .gp-strip i { height: 9px; border-radius: 2px; background: var(--border); }
+    .gp-strip-l { display: flex; justify-content: space-between; font-size: var(--t1); color: var(--text-muted); }
     .gp-up { color: var(--accent-ink); } .gp-down { color: var(--warning-ink); }
     /* Head of a group */
     .gp-head { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
-    .gp-head h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
-    .gp-back { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .8rem; padding: .35rem .7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-muted); cursor: pointer; text-decoration: none; }
-    .gp-back:hover { color: var(--accent-ink); border-color: var(--accent); }
-    .gp-sel { font: inherit; font-size: .82rem; color: var(--text-main); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 6px; padding: .35rem .5rem; max-width: 100%; }
+    .gp-head h2 { font-size: var(--t5); font-weight: 600; margin: 0; }
     .gp-head-r { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
-    .gp-sum { width: 100%; font-size: .86rem; line-height: 1.55; }
+    .gp-sum { width: 100%; font-size: var(--t2); line-height: 1.55; }
     /* Free choice */
-    .gp-pick { position: relative; max-width: 26rem; }
-    .gp-in { width: 100%; box-sizing: border-box; font: inherit; font-size: .9rem; color: var(--text-main); background: var(--bg-card2); border: 1px solid var(--border); border-radius: 6px; padding: .5rem .7rem; }
-    .gp-in:focus { outline: none; border-color: var(--accent); }
-    .gp-list { position: absolute; top: calc(100% + 2px); left: 0; right: 0; max-height: 280px; overflow-y: auto; z-index: 100; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
-    .gp-opt { display: flex; justify-content: space-between; gap: .5rem; padding: .42rem .7rem; font-size: .85rem; cursor: pointer; border-bottom: 1px solid var(--border); }
+    .gp-pick { position: relative; flex: 1; max-width: 26rem; } .gp-head-r .in { width: auto; max-width: 100%; }
+    .gp-list { position: absolute; top: calc(100% + 2px); left: 0; right: 0; max-height: 280px; overflow-y: auto; z-index: 100; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+    .gp-opt { display: flex; justify-content: space-between; gap: .5rem; padding: .42rem .7rem; font-size: var(--t2); cursor: pointer; border-bottom: 1px solid var(--border); }
     .gp-opt:last-child { border-bottom: 0; }
     .gp-opt.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
     .gp-opt.in { color: var(--accent-ink); }
     .gp-opt small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .gp-tag { display: inline-flex; align-items: center; gap: .3rem; font-size: .78rem; padding: .2rem .3rem .2rem .65rem; border: 1px solid var(--border); border-radius: 999px; color: var(--text-main); }
-    .gp-tag button { display: inline-flex; padding: .15rem; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
-    .gp-tag button:hover { color: var(--danger-ink); }
     /* Weeks and hours: one line per species */
     .gp-scroll { overflow-x: auto; padding-bottom: .3rem; }
     .gp-lines { min-width: 640px; }
-    .gp-l { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 9.5rem; gap: .6rem; align-items: center; padding: 1.5px 0; font-size: .78rem; }
+    .gp-l { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 9.5rem; gap: .6rem; align-items: center; padding: 1.5px 0; font-size: var(--t1); }
     .gp-l--h { grid-template-columns: 11.5rem minmax(0, 1fr) 5.5rem; }
     .gp-l-n { position: sticky; left: 0; z-index: 2; background: var(--bg-card); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); text-decoration: none; padding-right: .3rem; }
     a.gp-l-n:hover { color: var(--accent-ink); }
-    .gp-l-r { color: var(--text-muted); font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .gp-l-r { color: var(--text-muted); font-size: var(--t1); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .gp-l-r.gp-warn { color: var(--warning-ink); }
     .gp-l.hl .gp-l-n { color: var(--accent-ink); font-weight: 600; }
     .gp-weeks { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
@@ -90,38 +79,34 @@
     .gp-c.future { background: transparent; }
     /* Stays in view when the weeks scroll sideways. */
     .gp-lines .sub-title { position: sticky; left: 0; width: min(100%, calc(100vw - 4.2rem)); }
-    .gp-scale { font-size: .8rem; color: var(--text-muted); }
+    .gp-scale { font-size: var(--t1); color: var(--text-muted); }
     .gp-scale span { white-space: nowrap; }
-    .gp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
+    .gp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; align-items: center; }
     .gp-legend i { display: inline-block; width: 13px; height: 10px; min-width: 0; margin-right: .3rem; vertical-align: -1px; }
     /* To check */
     .gp-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .7rem; }
-    .gp-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; border: 1px solid var(--border); border-radius: 8px; padding: .55rem; }
+    .gp-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; border: 1px solid var(--border); border-radius: var(--radius); padding: .55rem; }
     .gp-k .gp-ph { width: 72px; height: 72px; }
-    .gp-k-n { font-size: .88rem; font-weight: 600; line-height: 1.25; }
-    .gp-k-m { font-size: .76rem; color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
-    .gp-act { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: .78rem; }
-    .gp-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
-    .gp-ib:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); }
-    .gp-ib.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); }
-    .gp-ib:disabled { opacity: .4; cursor: default; }
+    .gp-k-n { font-size: var(--t2); font-weight: 600; line-height: 1.25; }
+    .gp-k-m { font-size: var(--t1); color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .gp-act { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: var(--t1); }
     /* Years */
-    .gp-y { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr) minmax(0, 1.2fr); gap: .3rem 1.2rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--border); font-size: .82rem; line-height: 1.5; }
-    .gp-y small { color: var(--text-muted); font-size: .76rem; }
+    .gp-y { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr) minmax(0, 1.2fr); gap: .3rem 1.2rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--border); font-size: var(--t1); line-height: 1.5; }
+    .gp-y small { color: var(--text-muted); font-size: var(--t1); }
     .gp-y-b { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; gap: .6rem; align-items: center; }
     /* Table */
-    .gp-t { width: 100%; border-collapse: collapse; font-size: .82rem; }
-    .gp-t th { text-align: left; font-weight: 500; font-size: .8rem; color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .gp-t { width: 100%; border-collapse: collapse; font-size: var(--t1); }
+    .gp-t th { text-align: left; font-weight: 500; font-size: var(--t1); color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); white-space: nowrap; }
     .gp-t td { padding: .4rem .5rem; border-bottom: 1px solid var(--border); vertical-align: middle; font-variant-numeric: tabular-nums; }
     .gp-t tr:last-child td { border-bottom: 0; }
     .gp-t tr.hl td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
     .gp-sp { display: flex; align-items: center; gap: .6rem; }
     .gp-sp .gp-ph { width: 44px; height: 44px; flex-shrink: 0; }
     .gp-sp a { color: var(--text-main); text-decoration: none; font-weight: 500; } .gp-sp a:hover { color: var(--accent-ink); }
-    .gp-sp small { display: block; color: var(--text-muted); font-size: .74rem; font-weight: 400; }
+    .gp-sp small { display: block; color: var(--text-muted); font-size: var(--t1); font-weight: 400; }
     .gp-d { display: grid; grid-template-columns: 5rem auto; gap: .5rem; align-items: center; justify-content: start; }
     .gp-more { margin-top: .7rem; }
-    .gp-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; }
+    .gp-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; }
     .gp-method summary { cursor: pointer; font-weight: 600; }
     .gp-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
@@ -138,53 +123,54 @@
       .gp-t td.gp-td-n::after { content: ' ' attr(data-l); }
       .gp-t td.gp-td-n { text-align: right; }
       .gp-t td.gp-td-fl { grid-area: 3 / 1; } .gp-t td.gp-td-mo { grid-area: 3 / 2; } .gp-t td.gp-td-ck { grid-area: 4 / 1 / 5 / -1; }
-      .gp-t td.gp-td-fl, .gp-t td.gp-td-mo { font-size: .74rem; color: var(--text-muted); } .gp-t td.gp-td-mo { text-align: right; }
+      .gp-t td.gp-td-fl, .gp-t td.gp-td-mo { font-size: var(--t1); color: var(--text-muted); } .gp-t td.gp-td-mo { text-align: right; }
     }
   </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="analyses" :title="t('nav_analyses')">
+    <h2 class="page-title">{{t('nav_analyses')}}</h2>
 
     <!-- Choice -->
-    <div class="gp-card" data-testid="groups-choice">
+    <div class="card" data-testid="groups-choice">
       <div class="gp-row gp-kinds">
-        <button v-for="k in KINDS" :key="k" type="button" class="gp-chip" :class="{on: by===k}" @click="setKind(k)" data-testid="groups-kind" :data-kind="k">{{t('gp_by_' + k)}}</button>
+        <span class="seg seg-wrap" role="group" :aria-label="t('nav_analyses')"><button v-for="k in KINDS" :key="k" type="button" :aria-pressed="by===k" @click="setKind(k)" data-testid="groups-kind" :data-kind="k">{{t('gp_by_' + k)}}</button></span>
       </div>
       <div class="gp-row">
         <span>{{t('cmp_period')}}</span>
-        <button v-for="p in PERIODS" :key="p" type="button" class="gp-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="groups-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
+        <span class="seg" role="group" :aria-label="t('cmp_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="groups-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
       </div>
       <template v-if="by==='list'">
-        <div class="gp-row" style="display:block;">
+        <div class="gp-row">
           <div class="gp-pick" ref="pickRoot">
-            <input class="gp-in" type="text" role="combobox" autocomplete="off" :aria-expanded="pickOpen" :aria-label="t('gp_add')" :placeholder="t('gp_add')" v-model="pickText"
+            <input class="in" type="text" role="combobox" autocomplete="off" :aria-expanded="pickOpen" :aria-label="t('gp_add')" :placeholder="t('gp_add')" v-model="pickText"
                    @focus="pickOpen = true; pickAt = 0" @blur="pickOpen = false" @input="pickOpen = true; pickAt = 0" @keydown.down.prevent="pickMove(1)" @keydown.up.prevent="pickMove(-1)"
                    @keydown.enter.prevent="toggle(found[pickAt])" @keydown.esc="$event.target.blur()" data-testid="groups-search">
             <div v-if="pickOpen" class="gp-list" role="listbox">
-              <div v-if="!found.length" class="gp-hint" style="padding:.7rem;margin:0;">{{t('cmp_no_match')}}</div>
+              <div v-if="!found.length" class="gp-none">{{t('cmp_no_match')}}</div>
               <div v-for="(s, i) in found" :key="s.Sci_Name" class="gp-opt" role="option" :aria-selected="chosen.includes(s.Sci_Name)" :class="{on: i===pickAt, in: chosen.includes(s.Sci_Name)}"
                    @mousedown.prevent="toggle(s)" @mousemove="pickAt = i"><span>{{spName(s.Com_Name, s.Sci_Name)}}</span><small>{{fmtN(s.n)}}</small></div>
             </div>
           </div>
         </div>
         <div class="gp-row" v-if="chosen.length">
-          <span v-for="s in chosen" :key="s" class="gp-tag">{{nameOf(s)}}<button type="button" :aria-label="t('gp_remove', {name: nameOf(s)})" :title="t('gp_remove', {name: nameOf(s)})" @click="remove(s)" data-testid="groups-tag-remove" :data-sci="s"><bird-icon name="x" :size="12"></bird-icon></button></span>
+          <span v-for="s in chosen" :key="s" class="tag gp-tag">{{nameOf(s)}}<button type="button" class="row-btn" :aria-label="t('gp_remove', {name: nameOf(s)})" :title="t('gp_remove', {name: nameOf(s)})" @click="remove(s)" data-testid="groups-tag-remove" :data-sci="s"><bird-icon name="x" :size="12"></bird-icon></button></span>
         </div>
       </template>
     </div>
 
-    <div v-if="failed" class="gp-card" data-testid="groups-failed">{{t('gp_failed')}}</div>
-    <div v-else-if="loading" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <div v-if="failed" class="note note-bad" role="alert" data-testid="groups-failed">{{t('gp_failed')}}</div>
+    <div v-else-if="loading"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <!-- Overview -->
     <template v-else-if="!inGroup && over">
-      <div v-if="over.pairs && !over.sameDetectors" class="gp-note" data-testid="groups-detectors"><bird-icon name="info" :size="15"></bird-icon><span>{{t('gp_detectors_note')}}</span></div>
+      <div v-if="over.pairs && !over.sameDetectors" class="note" data-testid="groups-detectors"><bird-icon name="info" :size="15"></bird-icon><span>{{t('gp_detectors_note')}}</span></div>
       <div class="gp-grid">
-        <a v-for="g in over.groups" :key="g.key" class="gp-card gp-g" :href="hrefOf(g.key)" @click.exact.prevent="open(g.key)" data-testid="groups-card" :data-key="g.key">
+        <a v-for="g in over.groups" :key="g.key" class="card kpi-card kpi-card--link gp-g" :href="hrefOf(g.key)" @click.exact.prevent="open(g.key)" data-testid="groups-card" :data-key="g.key">
           <div class="gp-photos"><div v-for="s in g.top" :key="s.sci" class="gp-ph"><bird-img :src="photoUrl(s.sci, 320)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div></div>
           <div>
-            <div class="gp-g-name">{{labelOf(g.key)}}</div>
+            <div class="gp-g-name card-title">{{labelOf(g.key)}}</div>
             <div class="gp-g-top">{{g.top.map(s => spName(s.com, s.sci)).join(', ')}}</div>
           </div>
           <div class="gp-facts">
@@ -202,15 +188,15 @@
 
     <!-- One group -->
     <template v-else-if="inGroup">
-      <div class="gp-card" data-testid="groups-head" :data-key="key">
+      <div class="card" data-testid="groups-head" :data-key="key">
         <div class="gp-head">
-          <a v-if="isKind" class="gp-back" :href="hrefOf('')" @click.exact.prevent="open('')" data-testid="groups-back"><bird-icon name="arrow-left" :size="14"></bird-icon>{{t('gp_back_' + by)}}</a>
-          <h2>{{title}}</h2>
+          <a v-if="isKind" class="btn btn-sm" :href="hrefOf('')" @click.exact.prevent="open('')" data-testid="groups-back"><bird-icon name="arrow-left" :size="14"></bird-icon>{{t('gp_back_' + by)}}</a>
+          <div class="page-section">{{title}}</div>
           <div class="gp-head-r">
-            <select v-if="isKind && over" class="gp-sel" :value="key" :aria-label="t('gp_by_' + by)" @change="open($event.target.value)" data-testid="groups-select">
+            <select v-if="isKind && over" class="in" :value="key" :aria-label="t('gp_by_' + by)" @change="open($event.target.value)" data-testid="groups-select">
               <option v-for="g in over.groups" :key="g.key" :value="g.key">{{labelOf(g.key)}}</option>
             </select>
-            <button v-if="data && data.species.length" type="button" class="gp-back" :disabled="exporting" @click="exportCsv" data-testid="groups-csv"><bird-icon name="download" :size="14"></bird-icon>{{t('gp_csv')}}</button>
+            <button v-if="data && data.species.length" type="button" class="btn" :disabled="exporting" @click="exportCsv" data-testid="groups-csv"><bird-icon name="download" :size="14"></bird-icon>{{t('gp_csv')}}</button>
           </div>
           <div v-if="data && data.species.length" class="gp-sum">{{summary}}</div>
           <div v-else-if="data" class="gp-sum" data-testid="groups-empty">{{t(by==='favorites' ? 'gp_no_favorites' : by==='list' ? 'gp_pick' : 'gp_unknown')}}</div>
@@ -219,11 +205,11 @@
 
       <template v-if="data && data.species.length">
         <!-- Who is there, when -->
-        <div class="gp-card" data-testid="groups-weeks">
+        <div class="card" data-testid="groups-weeks">
           <div class="card-title">{{t('gp_weeks')}}</div>
-          <div class="gp-hint">{{t('gp_weeks_hint')}}</div>
-          <div class="gp-row" style="margin-bottom:.7rem;">
-            <button v-for="y in yearChoices" :key="y" type="button" class="gp-chip" :class="{on: year===y}" @click="year = y" data-testid="groups-year" :data-year="y">{{y === 'typ' ? t('ph_typical_year') : y}}</button>
+          <div class="card-hint">{{t('gp_weeks_hint')}}</div>
+          <div class="gp-row gp-years">
+            <span class="seg" role="group"><button v-for="y in yearChoices" :key="y" type="button" :aria-pressed="year===y" @click="year = y" data-testid="groups-year" :data-year="y">{{y === 'typ' ? t('ph_typical_year') : y}}</button></span>
           </div>
           <div class="gp-scroll"><div class="gp-lines">
             <div class="gp-l"><span class="gp-l-n"></span><div class="gp-weeks gp-scale"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div><span class="gp-l-r">{{t('gp_arrival_departure')}}</span></div>
@@ -243,9 +229,9 @@
         </div>
 
         <!-- To check -->
-        <div class="gp-card" v-if="toCheck.length" data-testid="groups-check">
+        <div class="card" v-if="toCheck.length" data-testid="groups-check">
           <div class="card-title">{{t('gp_check')}}</div>
-          <div class="gp-hint">{{t('gp_check_hint')}}</div>
+          <div class="card-hint">{{t('gp_check_hint')}}</div>
           <div class="gp-checks">
             <div v-for="s in shownChecks" :key="s.sci" class="gp-k" data-testid="groups-check-card" :data-sci="s.sci">
               <div class="gp-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="nameOf(s.sci)" blur-fill></bird-img></div>
@@ -257,31 +243,31 @@
                   <span class="model-tag" v-if="s.best.model">{{shortModel(s.best.model)}}</span>
                 </div>
                 <div class="gp-act" v-if="s.best">
-                  <button type="button" class="gp-ib" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="groups-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+                  <button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="groups-listen"><bird-icon name="play" :size="13"></bird-icon></button>
                   <template v-if="!s.best.status">
-                    <button type="button" class="gp-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="groups-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
-                    <button type="button" class="gp-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="groups-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+                    <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="groups-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+                    <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="groups-reject"><bird-icon name="x" :size="13"></bird-icon></button>
                   </template>
                 </div>
                 <div class="gp-act" v-if="!s.best"><span class="gp-k-m">{{t('gp_no_clip')}}</span></div>
                 <div class="gp-act" v-if="s.done">
                   <span class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span><span class="gp-k-m">{{fmtDate(s.done.date)}} {{s.done.time.slice(0, 5)}}</span>
-                  <button type="button" class="gp-ib" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="groups-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+                  <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="groups-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
                 </div>
               </div>
             </div>
           </div>
-          <button v-if="toCheck.length > CHECKS && !allChecks" type="button" class="gp-back gp-more" @click="allChecks = true" data-testid="groups-check-all">{{t('gp_show_all', {n: fmtN(toCheck.length)})}}</button>
-          <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+          <button v-if="toCheck.length > CHECKS && !allChecks" type="button" class="btn btn-sm gp-more" @click="allChecks = true" data-testid="groups-check-all">{{t('gp_show_all', {n: fmtN(toCheck.length)})}}</button>
+          <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
         </div>
 
         <!-- Hours -->
-        <div class="gp-card" data-testid="groups-hours">
+        <div class="card" data-testid="groups-hours">
           <div class="card-title">{{t('cmp_hours')}}</div>
-          <div class="gp-hint">{{t('gp_hours_hint')}} <template v-if="data.sun">{{sunText}}</template></div>
+          <div class="card-hint">{{t('gp_hours_hint')}} <template v-if="data.sun">{{sunText}}</template></div>
           <div class="gp-scroll"><div class="gp-lines gp-lines--h">
             <div class="gp-l gp-l--h"><span class="gp-l-n"></span><div class="gp-hours gp-scale"><span v-for="h in 24" :key="h">{{(h - 1) % 3 ? '' : hourLabel(h - 1)}}</span></div><span class="gp-l-r">{{t('gp_col_days')}}</span></div>
-            <div v-if="data.sun" class="gp-l gp-l--h" data-testid="groups-sun"><span class="gp-l-n" style="color:var(--text-muted);">{{t('gp_daylight')}}</span><div class="gp-hours"><div v-for="(v, h) in data.sun.hours" :key="h" class="gp-c" :style="sunShade(v)" :title="hourLabel(h) + ' · ' + t('gp_daylight_tip', {p: fmtP(v * 100, 0)})"></div></div><span></span></div>
+            <div v-if="data.sun" class="gp-l gp-l--h" data-testid="groups-sun"><span class="gp-l-n gp-sun">{{t('gp_daylight')}}</span><div class="gp-hours"><div v-for="(v, h) in data.sun.hours" :key="h" class="gp-c" :style="sunShade(v)" :title="hourLabel(h) + ' · ' + t('gp_daylight_tip', {p: fmtP(v * 100, 0)})"></div></div><span></span></div>
             <div v-for="s in heard" :key="s.sci" class="gp-l gp-l--h" :class="{hl: s.sci===highlight}">
               <a class="gp-l-n" :href="link('species.html', s)" :title="nameOf(s.sci)">{{nameOf(s.sci)}}</a>
               <div class="gp-hours"><div v-for="(n, h) in s.hours" :key="h" class="gp-c" :style="shade(n / s.days)" :title="hourTip(s, n, h)"></div></div>
@@ -292,9 +278,9 @@
         </div>
 
         <!-- Year after year -->
-        <div class="gp-card" data-testid="groups-years">
+        <div class="card" data-testid="groups-years">
           <div class="card-title">{{t('gp_years')}}</div>
-          <div class="gp-hint">{{t('gp_years_hint')}}</div>
+          <div class="card-hint">{{t('gp_years_hint')}}</div>
           <div v-for="(y, i) in data.years" :key="y.from" class="gp-y" data-testid="groups-yearline">
             <div><b class="gp-num">{{fmtDate(y.from)}} – {{fmtDate(y.to)}}</b><br><small>{{t(one(y.recorded) ? 'gp_rec_one' : 'gp_rec', {n: fmtN(y.recorded), l: fmtN(y.length)})}} · {{detectorOf(y)}}</small></div>
             <div class="gp-y-b"><span class="gp-bar"><i :style="{width: pct(y.rich, richMax)}"></i></span><span class="gp-num">{{t('gp_rich_day', {n: fmtD(y.rich)})}}</span></div>
@@ -303,7 +289,7 @@
         </div>
 
         <!-- Species -->
-        <div class="gp-card" data-testid="groups-table">
+        <div class="card" data-testid="groups-table">
           <div class="card-title">{{t('gp_species')}}</div>
           <table class="gp-t">
             <thead><tr><th>{{t('grp_breakdown_species')}}</th><th>{{t('gp_col_heard')}}</th><th>{{t('grp_breakdown_count')}}</th><th>{{t('gp_col_first_last')}}</th><th>{{t('gp_col_checks')}}</th><th>{{t('gp_col_detector')}}</th><th>{{t('gp_col_clip')}}</th></tr></thead>
@@ -315,14 +301,14 @@
                 <td class="gp-td-fl">{{s.first === s.last ? fmtDate(s.first) : fmtDate(s.first) + ' – ' + fmtDate(s.last)}}</td>
                 <td class="gp-td-ck" :class="{'gp-warn': !s.validations.confirmed}">{{checkedText(s.validations)}}</td>
                 <td class="gp-td-mo">{{modelText(s)}}</td>
-                <td class="gp-td-cl"><span v-if="s.best" class="gp-act" style="margin:0;flex-wrap:nowrap;"><button type="button" class="gp-ib" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)"><bird-icon name="play" :size="13"></bird-icon></button>{{fmtP(s.best.conf * 100, 0)}}</span></td>
+                <td class="gp-td-cl"><span v-if="s.best" class="gp-act" style="margin:0;flex-wrap:nowrap;"><button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)"><bird-icon name="play" :size="13"></bird-icon></button>{{fmtP(s.best.conf * 100, 0)}}</span></td>
               </tr>
             </tbody>
           </table>
-          <div v-if="unheard.length" class="gp-hint" style="margin:.7rem 0 0;">{{t('gp_unheard', {list: unheard.map(s => nameOf(s.sci)).join(', ')})}}</div>
+          <div v-if="unheard.length" class="card-hint gp-more">{{t('gp_unheard', {list: unheard.map(s => nameOf(s.sci)).join(', ')})}}</div>
         </div>
 
-        <details class="gp-card gp-method">
+        <details class="card gp-method">
           <summary>{{t('cmp_methodology')}}</summary>
           <ul><li>{{t('gp_m_presence')}}</li><li>{{t('gp_m_years')}}</li><li>{{t('gp_m_order')}}</li><li>{{t('gp_m_checks')}}</li></ul>
         </details>

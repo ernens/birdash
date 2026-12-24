@@ -210,11 +210,14 @@ const listeners = new Set();
 let tracker = null, journal = null, idle = null, check = null, health = null, ready = null, conf = null;
 
 const view = () => ({ now: Date.now(), day: tracker.day, health });
-function say(type, body) { const s = JSON.stringify({ type, ...view(), ...body }); for (const f of listeners) f(s); }
+// Nobody left (stop) while something was being read: nothing to say. It stopped
+// the whole server, three times on 24/12/2026.
+function say(type, body) { if (!tracker) return; const s = JSON.stringify({ type, ...view(), ...body }); for (const f of listeners) f(s); }
 
 async function look() {
-  const c = await conf(), length = parseInt(c.RECORDING_LENGTH || '45', 10) || 45;
+  const mine = tracker, c = await conf(), length = parseInt(c.RECORDING_LENGTH || '45', 10) || 45;
   const [engine, inc] = await Promise.all([engineStatus.read(), incoming()]);
+  if (mine !== tracker) return;   // stopped, or started again, meanwhile
   if (engine.running && !engine.secondary && tracker) for (const r of tracker.single(Date.now())) say('recording', { recording: r });
   health = {
     state: judge({ running: engine.running, inc, length }), waiting: inc ? inc.waiting : 0, lag: inc ? inc.lag : 0, length,
@@ -246,13 +249,13 @@ function start(parseConf) {
       if (mine !== tracker || !touched.size) return;
       const send = () => { for (const r of touched) say('recording', { recording: r }); };
       // A new recording is opened when the next one starts: read the folder again.
-      if ([...touched].some(r => r.stage === 'first')) look().then(send, send); else send();
+      if ([...touched].some(r => r.stage === 'first')) look().then(send, send).catch(() => {}); else send();
     });
     quiet = setTimeout(settled, 2000);
     const gone = () => { if (mine === tracker) journal = null; settled(); };
     journal.on('error', gone); journal.on('close', gone);
   });
-  check = setInterval(() => look().then(() => say('health', {}), () => {}), CHECK_MS);
+  check = setInterval(() => look().then(() => say('health', {})).catch(() => {}), CHECK_MS);
 }
 function stop() {
   clearInterval(check); clearTimeout(idle); check = idle = null;

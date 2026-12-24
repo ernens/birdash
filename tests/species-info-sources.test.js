@@ -58,3 +58,8 @@ test('species-info: each language its text, and a refusal is asked again after a
 test('species-info: a list of homonyms is not the text of a species', async () => {
   assert.equal((await ask('nl', 'Corvus corax')).summaryFr, 'De raaf');
 });
+
+test('species-info: a language the site does not have is answered in English', async () => {
+  assert.equal((await ask('xx', 'Parus major')).summary, 'en text');
+  assert.ok(_speciesInfoCache.has('v5|Parus major|en') && !_speciesInfoCache.has('v5|Parus major|xx'));
+});

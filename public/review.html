@@ -21,17 +21,77 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    /* The three answers: same button, the colour is in the sign. */
+    .rv-ok svg { color: var(--success-ink); } .rv-maybe svg { color: var(--warning-ink); } .rv-no svg { color: var(--danger-ink); }
+    .rv-row > .in { width: auto; max-width: 100%; } .rv-keys { font-size: var(--t2); color: var(--text-muted); } .rv > .note { margin-bottom: var(--s3); } .rv > .note :is(a, .btn) { margin-left: auto; }
+    .rv-group-actions::before { content: ''; order: 1; width: 100%; } .rv-group-actions .btn { order: 2; } .rv-group-actions .rv-see { order: 0; } .rv-sample .link { color: var(--text-main); font-size: var(--t1); }
+    .rv { padding-bottom: 5rem; }
+    .rv-toolbar { position:sticky; top:0; z-index:10; background:var(--bg-page); border-bottom:1px solid var(--border); padding:.6rem 0; margin-bottom:.6rem; display:flex; flex-direction:column; gap:.55rem; }
+    .rv-row { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+    .rv-row .bf-period { margin:0; }
+    .rv-counts { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; }
+    .rv-muted { color:var(--text-muted); font-size:var(--t1); }
+    .rv-spacer { flex:1; }
+    .rv-selbar { margin-bottom:.5rem; }
+    .rv-bulk { position:sticky; top:.5rem; z-index:9; padding:.5rem .7rem; margin-bottom:.5rem; border-radius:var(--radius); background:var(--bg-card2); border:1px solid var(--accent); }
+    .rv-list.loading { opacity:.6; }
+    .rv-card { display:grid; grid-template-columns:auto 44px minmax(0,1fr) auto auto; align-items:center; gap:.4rem .75rem; background:var(--bg-card); border:1px solid var(--border); border-left:3px solid transparent; border-radius:var(--radius-lg); padding:.6rem .8rem; margin-bottom:.4rem; transition:opacity .3s, border-color .2s, background-color .2s; }
+    .rv-card.focused { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+    .rv-card.selected { background:color-mix(in srgb, var(--accent) 7%, var(--bg-card)); }
+    .rv-card.confirmed { border-left-color:var(--success); }
+    .rv-card.doubtful { border-left-color:var(--warning); }
+    .rv-card.rejected { border-left-color:var(--danger); }
+    .rv-card.done:not(.doubtful) { opacity:.45; }
+    .rv-card.pending { opacity:.6; }
+    .rv-sel { width:18px; height:18px; cursor:pointer; }
+    .rv-photo { width:44px; height:44px; border-radius:50%; object-fit:cover; }
+    .rv-main { min-width:0; display:flex; flex-direction:column; gap:.2rem; }
+    .rv-name { font-size:var(--t3); font-weight:600; display:flex; align-items:baseline; gap:.45rem; flex-wrap:wrap; }
+    .rv-meta { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; font-size:var(--t1); color:var(--text-muted); }
+    .rv-meta .model-tag { font-size:var(--t1); }
+    .rv-reasons { display:flex; flex-wrap:wrap; gap:.3rem; }
+    .rv-tools { display:flex; gap:.3rem; }
+    .rv-actions { display:flex; gap:.3rem; }
+    .rv-pager { display:flex; align-items:center; justify-content:center; gap:1rem; padding:1rem 0; font-size:var(--t2); }
+    .rv-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:.7rem; }
+    .rv-group { display:flex; flex-direction:column; gap:.6rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:.75rem .85rem; }
+    .rv-group-head { display:flex; align-items:center; gap:.7rem; }
+    .rv-samples { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; min-height:34px; }
+    .rv-samples-label { font-size:var(--t1); color:var(--text-muted); }
+    .rv-sample { display:inline-flex; align-items:center; gap:.25rem; }
+    .rv-group-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+    .rv-group-actions .rv-spacer { display:none; } .rv-group-actions .btn:not(.rv-see) { flex:1 1 auto; padding:0 .5rem; } .rv-group-head .rv-photo { flex:none; }
+    .rv-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.55); }
+    .rv-dialog { width:min(460px, 100%); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:1.1rem 1.2rem; box-shadow:0 8px 32px rgba(0,0,0,.4); }
+    .rv-preview { margin:0 0 .6rem; padding-left:1.1rem; font-size:var(--t2); display:flex; flex-direction:column; gap:.25rem; }
+    .rv-dialog-btns { display:flex; justify-content:flex-end; gap:.5rem; margin-top:.8rem; }
+    .rv-busy { display:flex; align-items:center; gap:.8rem; width:auto; }
+    .rv-undo { position:fixed; left:50%; bottom:1.2rem; transform:translateX(-50%); z-index:1001; display:flex; align-items:center; gap:.9rem; padding:.6rem .7rem .6rem 1rem; border-radius:var(--radius-lg); background:var(--bg-card2); border:1px solid var(--border); box-shadow:0 6px 24px rgba(0,0,0,.35); font-size:var(--t2); }
+    @media (max-width:640px) {
+      .rv-card { grid-template-columns:auto 40px minmax(0,1fr) auto; padding:.55rem .6rem; gap:.35rem .55rem; }
+      .rv-photo { width:40px; height:40px; }
+      .rv-actions { grid-column:1 / -1; }
+      .rv-actions .btn { flex:1; padding:0 .4rem; }
+      .rv-tools { flex-direction:column; }
+      .rv-groups { grid-template-columns:1fr; }
+      .rv-keys-btn { display:none; }
+      .rv-undo { bottom:4.8rem; width:calc(100% - 1.2rem); justify-content:space-between; }
+      .rv-toolbar { position:static; }
+    }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="review" :title="t('nav_review')">
   <div class="rv">
+    <h2 class="page-title">{{t('nav_review')}}</h2>
 
-    <div v-if="calibrationMode" class="rv-banner rv-banner-calib">
+    <div v-if="calibrationMode" class="note note-warn">
       <bird-icon name="target" :size="16"></bird-icon>
       <span>{{t('rv_calib_banner', {n: calibAll.length})}}</span>
-      <a href="quality.html" data-testid="review-calib-result">{{t('rv_calib_result')}}</a>
-      <a href="review.html">{{t('rv_calib_exit')}}</a>
+      <a href="quality.html" class="link" data-testid="review-calib-result">{{t('rv_calib_result')}}</a>
+      <a href="review.html" class="link">{{t('rv_calib_exit')}}</a>
     </div>
 
     <!-- ── Toolbar ─────────────────────────────────────────────── -->
@@ -43,64 +103,64 @@
           @set-period="fp.setPeriod" @set-custom="fp.setCustomRange"
         ></filter-period>
         <div class="rv-counts" data-testid="review-counts">
-          <span class="rv-pill" data-testid="review-unreviewed">{{t('rv_open_n', {n: fmtN(counts.unreviewed)})}}</span>
-          <span v-if="counts.doubtful" class="rv-pill rv-pill-doubt">{{t('rv_doubtful_n', {n: fmtN(counts.doubtful)})}}</span>
-          <span v-if="session.done" class="rv-pill rv-pill-done">{{t('rv_done_n', {n: fmtN(session.done)})}}</span>
-          <a v-if="session.rejected" href="purge.html?status=rejected" class="rv-link" data-testid="review-go-purge">
+          <span class="tag" data-testid="review-unreviewed">{{t('rv_open_n', {n: fmtN(counts.unreviewed)})}}</span>
+          <span v-if="counts.doubtful" class="tag tag-warn">{{t('rv_doubtful_n', {n: fmtN(counts.doubtful)})}}</span>
+          <span v-if="session.done" class="tag tag-good">{{t('rv_done_n', {n: fmtN(session.done)})}}</span>
+          <a v-if="session.rejected" href="purge.html?status=rejected" class="btn btn-sm" data-testid="review-go-purge">
             <bird-icon name="trash-2" :size="14"></bird-icon> {{t('review_manage_in_purge')}} ({{session.rejected}})
           </a>
         </div>
       </div>
 
       <div class="rv-row" v-if="!calibrationMode">
-        <div class="rv-seg" role="group" :aria-label="t('rv_view')">
-          <button :class="{active: view==='list'}" @click="setView('list')" data-testid="review-view-list"><bird-icon name="list" :size="15"></bird-icon> {{t('rv_view_list')}}</button>
-          <button :class="{active: view==='groups'}" @click="setView('groups')" data-testid="review-view-groups"><bird-icon name="layers" :size="15"></bird-icon> {{t('rv_view_groups')}}</button>
-        </div>
-        <select v-model="status" class="rv-select" data-testid="review-status" :aria-label="t('rv_status')">
+        <span class="seg" role="group" :aria-label="t('rv_view')">
+          <button type="button" :aria-pressed="view==='list'" @click="setView('list')" data-testid="review-view-list"><bird-icon name="list" :size="15"></bird-icon> {{t('rv_view_list')}}</button>
+          <button type="button" :aria-pressed="view==='groups'" @click="setView('groups')" data-testid="review-view-groups"><bird-icon name="layers" :size="15"></bird-icon> {{t('rv_view_groups')}}</button>
+        </span>
+        <select v-model="status" class="in" data-testid="review-status" :aria-label="t('rv_status')">
           <option value="open">{{t('rv_status_open')}}</option>
           <option value="unreviewed">{{t('rv_status_unreviewed')}}</option>
           <option value="doubtful">{{t('rv_status_doubtful')}}</option>
         </select>
-        <select v-if="view==='list'" v-model="sort" class="rv-select" data-testid="review-sort" :aria-label="t('rv_sort')">
+        <select v-if="view==='list'" v-model="sort" class="in" data-testid="review-sort" :aria-label="t('rv_sort')">
           <option value="recent">{{t('rv_sort_recent')}}</option>
           <option value="conf">{{t('rv_sort_conf')}}</option>
         </select>
-        <label v-if="view==='list'" class="rv-check"><input type="checkbox" v-model="hideDone" data-testid="review-hide-done"> {{t('rv_hide_done')}}</label>
-        <button class="rv-btn-ghost rv-keys-btn" @click="showKeys=!showKeys" :aria-expanded="showKeys" data-testid="review-keys-btn"><bird-icon name="info" :size="15"></bird-icon> {{t('rv_keys')}}</button>
+        <label v-if="view==='list'" class="ck"><input type="checkbox" v-model="hideDone" data-testid="review-hide-done"> {{t('rv_hide_done')}}</label>
+        <button type="button" class="btn btn-quiet rv-keys-btn" @click="showKeys=!showKeys" :aria-expanded="showKeys" data-testid="review-keys-btn"><bird-icon name="info" :size="15"></bird-icon> {{t('rv_keys')}}</button>
       </div>
       <div v-if="showKeys" class="rv-keys" data-testid="review-keys">{{t('rv_keys_help')}}</div>
 
       <!-- Rules: filters, not actions -->
-      <div class="rv-row rv-chips" v-if="!calibrationMode && reasonList.length">
-        <button class="rv-chip" :class="{active: !reason}" @click="setReason('')" data-testid="review-reason-all">{{t('rv_reason_all')}}</button>
-        <button v-for="r in reasonList" :key="r.code" class="rv-chip" :class="{active: reason===r.code}"
-                :title="t('rv_tip_' + r.code)" @click="setReason(r.code)"
+      <div class="chips" v-if="!calibrationMode && reasonList.length">
+        <button type="button" class="chip" :aria-pressed="!reason" @click="setReason('')" data-testid="review-reason-all">{{t('rv_reason_all')}}</button>
+        <button v-for="r in reasonList" :key="r.code" type="button" class="chip" :aria-pressed="reason===r.code"
+                :title="t('rv_tip_' + r.code)" @click="setReason(reason===r.code ? '' : r.code)"
                 data-testid="review-reason" :data-reason="r.code">
-          <bird-icon :name="reasonIcon(r.code)" :size="13"></bird-icon> {{t('rv_reason_' + r.code)}} <b>{{fmtN(r.count)}}</b>
+          <bird-icon :name="reasonIcon(r.code)" :size="13"></bird-icon> {{t('rv_reason_' + r.code)}} <small>{{fmtN(r.count)}}</small>
         </button>
       </div>
     </div>
 
-    <div v-if="speciesFilter" class="rv-banner" data-testid="review-species-filter-banner" :data-species="speciesFilter">
+    <div v-if="speciesFilter" class="note" data-testid="review-species-filter-banner" :data-species="speciesFilter">
       <bird-icon name="filter" :size="15"></bird-icon>
       <span>{{t('review_filter_species')}} : <strong>{{speciesLabel}}</strong></span>
-      <button class="rv-btn-ghost" @click="clearSpeciesFilter" data-testid="review-clear-species-filter">{{t('clear_filter')}}</button>
+      <button type="button" class="btn btn-sm" @click="clearSpeciesFilter" data-testid="review-clear-species-filter">{{t('clear_filter')}}</button>
     </div>
 
-    <div v-if="loadError" class="rv-empty rv-error">{{t('rv_error_load')}}</div>
-    <div v-else-if="loading && !items.length && !groups.length" class="rv-empty"><div class="spinner"></div></div>
+    <div v-if="loadError" class="note note-bad" role="alert">{{t('rv_error_load')}}</div>
+    <div v-else-if="loading && !items.length && !groups.length" class="hint-empty"><div class="spinner"></div></div>
 
     <!-- ── Groups ──────────────────────────────────────────────── -->
     <div v-else-if="view==='groups'" class="rv-groups" data-testid="review-groups">
-      <div v-if="!groups.length" class="rv-empty">{{t('review_none')}}</div>
+      <div v-if="!groups.length" class="hint-empty">{{t('review_none')}}</div>
       <div v-for="g in groups" :key="g.sci_name + g.reason" class="rv-group" data-testid="review-group" :data-sci="g.sci_name" :data-reason="g.reason">
         <div class="rv-group-head">
           <bird-img :src="API+'/photo?sci='+encodeURIComponent(g.sci_name)" class="rv-photo" alt=""></bird-img>
           <div class="rv-main">
-            <div class="rv-name">{{spName(g.com_name, g.sci_name)}} <span class="rv-count">{{fmtN(g.count)}}</span></div>
+            <div class="rv-name">{{spName(g.com_name, g.sci_name)}} <span class="tag">{{fmtN(g.count)}}</span></div>
             <div class="rv-meta">
-              <span class="rv-reason"><bird-icon :name="reasonIcon(g.reason)" :size="13"></bird-icon> {{t('rv_reason_' + g.reason)}}</span>
+              <span class="tag tag-warn"><bird-icon :name="reasonIcon(g.reason)" :size="13"></bird-icon> {{t('rv_reason_' + g.reason)}}</span>
               <span>{{t('rv_group_conf', {min: fmtPct(g.min_conf), max: fmtPct(g.max_conf)})}}</span>
               <span>{{g.first === g.last ? fmtDate(g.first) : t('rv_group_dates', {from: fmtDate(g.first), to: fmtDate(g.last)})}}</span>
             </div>
@@ -110,19 +170,19 @@
           <span class="rv-samples-label">{{t('rv_group_samples')}}</span>
           <template v-if="g.samples">
             <span v-for="d in g.samples" :key="detKey(d)" class="rv-sample">
-              <button class="rv-icon-btn" @click="playAudio(d)" :aria-label="playingDet===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="review-sample-play">
+              <button type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingDet===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="review-sample-play">
                 <bird-icon :name="playingDet===detKey(d) ? 'square' : 'play'" :size="14"></bird-icon>
               </button>
-              <button class="rv-sample-txt" @click="openSpectro(d)" :title="t('rv_spectro')">{{fmtDate(d.date)}} {{d.time.slice(0,5)}} · {{fmtPct(d.confidence)}}</button>
+              <button type="button" class="link" @click="openSpectro(d)" :title="t('rv_spectro')">{{fmtDate(d.date)}} {{d.time.slice(0,5)}} · {{fmtPct(d.confidence)}}</button>
             </span>
           </template>
         </div>
         <div class="rv-group-actions">
-          <button class="rv-btn-ghost" @click="seeGroup(g)" data-testid="review-group-see"><bird-icon name="list" :size="14"></bird-icon> {{t('rv_group_see')}}</button>
+          <button type="button" class="btn btn-sm btn-quiet rv-see" @click="seeGroup(g)" data-testid="review-group-see"><bird-icon name="list" :size="14"></bird-icon> {{t('rv_group_see')}}</button>
           <span class="rv-spacer"></span>
-          <button class="rv-act rv-act-ok" @click="groupAction(g, 'confirmed')" data-testid="review-group-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('rv_confirm_all')}}</button>
-          <button class="rv-act rv-act-maybe" @click="groupAction(g, 'doubtful')" data-testid="review-group-doubtful"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
-          <button class="rv-act rv-act-no" @click="groupAction(g, 'rejected')" data-testid="review-group-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('rv_reject_all')}}</button>
+          <button type="button" class="btn rv-ok" @click="groupAction(g, 'confirmed')" data-testid="review-group-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('rv_confirm_all')}}</button>
+          <button type="button" class="btn rv-maybe" @click="groupAction(g, 'doubtful')" data-testid="review-group-doubtful"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
+          <button type="button" class="btn rv-no" @click="groupAction(g, 'rejected')" data-testid="review-group-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('rv_reject_all')}}</button>
         </div>
       </div>
     </div>
@@ -130,9 +190,9 @@
     <!-- ── List ────────────────────────────────────────────────── -->
     <template v-else>
       <div class="rv-row rv-selbar" data-testid="review-selbar">
-        <label class="rv-check"><input type="checkbox" :checked="pageAllSelected" :indeterminate.prop="pageSomeSelected" @change="togglePage" data-testid="review-select-all"> {{t('rv_select_page')}}</label>
-        <button v-if="total > visible.length" class="rv-btn-ghost" @click="selectFilter(null)" data-testid="review-select-filter">{{t('rv_select_filter', {n: fmtN(total)})}}</button>
-        <select v-if="!calibrationMode" class="rv-select" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
+        <label class="ck"><input type="checkbox" :checked="pageAllSelected" :indeterminate.prop="pageSomeSelected" @change="togglePage" data-testid="review-select-all"> {{t('rv_select_page')}}</label>
+        <button v-if="total > visible.length" type="button" class="btn" @click="selectFilter(null)" data-testid="review-select-filter">{{t('rv_select_filter', {n: fmtN(total)})}}</button>
+        <select v-if="!calibrationMode" class="in" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
           <option value="">{{t('review_conf_select')}}…</option>
           <option v-for="th in [50,60,70,80]" :key="th" :value="th">{{t('rv_below', {th, n: fmtN(below[th] || 0)})}}</option>
         </select>
@@ -142,13 +202,13 @@
 
       <div v-if="selected.size" class="rv-row rv-bulk" data-testid="review-bulk-bar">
         <strong>{{t('review_selected', {n: fmtN(selected.size)})}}</strong>
-        <button class="rv-act rv-act-ok" data-testid="review-bulk-confirm" @click="askBulk('confirmed')"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
-        <button class="rv-act rv-act-maybe" data-testid="review-bulk-doubtful" @click="askBulk('doubtful')"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
-        <button class="rv-act rv-act-no" data-testid="review-bulk-reject" @click="askBulk('rejected')"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button>
-        <button class="rv-btn-ghost" @click="clearSelection">{{t('review_deselect')}}</button>
+        <button type="button" class="btn rv-ok" data-testid="review-bulk-confirm" @click="askBulk('confirmed')"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
+        <button type="button" class="btn rv-maybe" data-testid="review-bulk-doubtful" @click="askBulk('doubtful')"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
+        <button type="button" class="btn rv-no" data-testid="review-bulk-reject" @click="askBulk('rejected')"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button>
+        <button type="button" class="btn btn-quiet" @click="clearSelection">{{t('review_deselect')}}</button>
       </div>
 
-      <div v-if="!visible.length" class="rv-empty" data-testid="review-empty">
+      <div v-if="!visible.length" class="hint-empty" data-testid="review-empty">
         <span v-if="speciesFilter">{{t('review_none_for_species', {species: speciesLabel})}}</span>
         <span v-else>{{t('review_none')}}</span>
       </div>
@@ -163,8 +223,8 @@
           <div class="rv-main">
             <div class="rv-name">
               {{spName(det.com_name, det.sci_name)}}
-              <span v-if="!calibrationMode" class="rv-conf" :class="confClass(det.confidence)">{{fmtPct(det.confidence)}}</span>
-              <span v-if="det._done" class="rv-state" :class="det.validation">{{t('rv_state_' + det.validation)}}</span>
+              <span v-if="!calibrationMode" class="conf-badge rv-conf" :class="confClass(det.confidence)">{{fmtPct(det.confidence)}}</span>
+              <span v-if="det._done" class="sc-done" :class="det.validation">{{t('rv_state_' + det.validation)}}</span>
             </div>
             <div class="rv-meta">
               <span>{{fmtDate(det.date)}} {{det.time.slice(0,5)}}</span>
@@ -173,38 +233,38 @@
               <weather-chip :date="det.date" :time="det.time"></weather-chip>
             </div>
             <div class="rv-reasons">
-              <span v-for="c in codesOf(det)" :key="c" class="rv-reason" :title="t('rv_tip_' + c)"><bird-icon :name="reasonIcon(c)" :size="13"></bird-icon> {{t('rv_reason_' + c)}}</span>
-              <span v-if="det.stability_status === 'stable'" class="rv-tag rv-tag-ok" :title="t('bbox_info_stable_tip')">{{t('bbox_info_stable')}}</span>
-              <span v-else-if="det.stability_status === 'inconclusive'" class="rv-tag" :title="t('bbox_info_inconclusive_tip')">{{t('bbox_info_inconclusive')}}</span>
+              <span v-for="c in codesOf(det)" :key="c" class="tag tag-warn" :title="t('rv_tip_' + c)"><bird-icon :name="reasonIcon(c)" :size="13"></bird-icon> {{t('rv_reason_' + c)}}</span>
+              <span v-if="det.stability_status === 'stable'" class="tag tag-good" :title="t('bbox_info_stable_tip')">{{t('bbox_info_stable')}}</span>
+              <span v-else-if="det.stability_status === 'inconclusive'" class="tag" :title="t('bbox_info_inconclusive_tip')">{{t('bbox_info_inconclusive')}}</span>
             </div>
           </div>
           <div class="rv-tools">
-            <button v-if="det.file_name" class="rv-icon-btn" @click.stop="playAudio(det)" :aria-label="playingDet===detKey(det) ? t('rv_stop') : t('rv_listen')" :title="playingDet===detKey(det) ? t('rv_stop') : t('rv_listen')" data-testid="review-row-play">
+            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="playAudio(det)" :aria-label="playingDet===detKey(det) ? t('rv_stop') : t('rv_listen')" :title="playingDet===detKey(det) ? t('rv_stop') : t('rv_listen')" data-testid="review-row-play">
               <bird-icon :name="playingDet===detKey(det) ? 'square' : 'play'" :size="16"></bird-icon>
             </button>
-            <button v-if="det.file_name" class="rv-icon-btn" @click.stop="openSpectro(det)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')" data-testid="review-row-spectro">
+            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="openSpectro(det)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')" data-testid="review-row-spectro">
               <bird-icon name="maximize-2" :size="16"></bird-icon>
             </button>
           </div>
           <div class="rv-actions">
-            <button class="rv-act rv-act-ok" data-testid="review-action-confirm" @click.stop="validate(det,'confirmed')" :disabled="det.validation==='confirmed' || det._pending" :title="t('review_confirm') + ' (C)'"><bird-icon name="check" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_confirm')}}</span></button>
-            <button class="rv-act rv-act-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t('review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_doubtful_btn')}}</span></button>
-            <button class="rv-act rv-act-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
+            <button type="button" class="btn rv-ok" data-testid="review-action-confirm" @click.stop="validate(det,'confirmed')" :disabled="det.validation==='confirmed' || det._pending" :title="t('review_confirm') + ' (C)'"><bird-icon name="check" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_confirm')}}</span></button>
+            <button type="button" class="btn rv-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t('review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_doubtful_btn')}}</span></button>
+            <button type="button" class="btn rv-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
           </div>
         </div>
       </div>
 
       <div v-if="total > pageSize" class="rv-pager" data-testid="review-pager">
-        <button class="rv-btn-ghost" :disabled="offset===0 || loading" @click="goPage(-1)" data-testid="review-prev"><bird-icon name="chevron-left" :size="15"></bird-icon> {{t('rv_prev')}}</button>
+        <button type="button" class="btn" :disabled="offset===0 || loading" @click="goPage(-1)" data-testid="review-prev"><bird-icon name="chevron-left" :size="15"></bird-icon> {{t('rv_prev')}}</button>
         <span>{{t('rv_page', {p: pageNo, n: pageCount})}}</span>
-        <button class="rv-btn-ghost" :disabled="!hasNext || loading" @click="goPage(1)" data-testid="review-next">{{t('rv_next')}} <bird-icon name="chevron-right" :size="15"></bird-icon></button>
+        <button type="button" class="btn" :disabled="!hasNext || loading" @click="goPage(1)" data-testid="review-next">{{t('rv_next')}} <bird-icon name="chevron-right" :size="15"></bird-icon></button>
       </div>
     </template>
 
     <!-- ── Confirmation with preview ──────────────────────────── -->
     <div v-if="ask.open" class="rv-overlay" @click.self="ask.open=false" role="dialog" aria-modal="true" data-testid="review-ask">
       <div class="rv-dialog">
-        <h2>{{ask.title}}</h2>
+        <div class="card-title">{{ask.title}}</div>
         <ul class="rv-preview">
           <li v-for="d in ask.items.slice(0, 6)" :key="detKey(d)">
             <strong>{{spName(d.com_name, d.sci_name)}}</strong> · {{fmtDate(d.date)}} {{d.time.slice(0,5)}} · {{fmtPct(d.confidence)}}
@@ -213,8 +273,8 @@
         </ul>
         <p class="rv-muted">{{t('rv_undo_hint')}}</p>
         <div class="rv-dialog-btns">
-          <button class="rv-btn-ghost" @click="ask.open=false" data-testid="review-ask-cancel">{{t('cancel')}}</button>
-          <button class="rv-act" :class="'rv-act-' + actClass(ask.status)" @click="runAsk" data-testid="review-ask-go">{{ask.go}}</button>
+          <button type="button" class="btn" @click="ask.open=false" data-testid="review-ask-cancel">{{t('cancel')}}</button>
+          <button type="button" class="btn" :class="ask.status === 'rejected' ? 'btn-danger' : 'btn-primary'" @click="runAsk" data-testid="review-ask-go">{{ask.go}}</button>
         </div>
       </div>
     </div>
@@ -222,7 +282,7 @@
     <!-- ── Undo ───────────────────────────────────────────────── -->
     <div v-if="undo.show" class="rv-undo" role="status" data-testid="review-undo">
       <span>{{undo.text}}</span>
-      <button @click="runUndo" data-testid="review-undo-btn"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('rv_undo')}}</button>
+      <button type="button" class="btn btn-quiet" @click="runUndo" data-testid="review-undo-btn"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('rv_undo')}}</button>
     </div>
 
     <div v-if="bulkBusy" class="rv-overlay"><div class="rv-dialog rv-busy"><div class="spinner"></div><span>{{bulkBusy}}</span></div></div>
@@ -282,8 +342,7 @@ const app = createApp({
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }));
     const fmtPct = c => c == null ? '—' : pctFmt.value.format(c);
-    const confClass = c => c >= 0.8 ? 'hi' : c >= 0.6 ? 'mid' : 'lo';
-    const actClass = s => ({ confirmed: 'ok', doubtful: 'maybe', rejected: 'no' }[s]);
+    const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
     function modelKey(m) {
       const s = shortModel(m);
       if (/^perch/i.test(s)) return 'perch';
@@ -615,7 +674,7 @@ const app = createApp({
     onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); stopAudio(); });
 
     return {
-      t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, actClass, reasonIcon, codesOf, detKey,
+      t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
       calibrationMode, calibAll, view, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session,

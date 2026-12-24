@@ -20,32 +20,23 @@
   <script src="js/bird-setup-wizard.js"></script>
   <style>
     :root { --ql-birdnet: #5a9e3a; --ql-perch: #5b8fd9; }
-    .ql-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1rem; }
-    .ql-hint { font-size: .8rem; color: var(--text-muted); line-height: 1.5; margin-bottom: .7rem; }
     .ql-warn { color: var(--warning-ink); }
-    .ql-num { font-variant-numeric: tabular-nums; }
-    .ql-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .8rem; color: var(--text-muted); }
-    .ql-chip { font: inherit; font-size: .78rem; padding: .28rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
-    .ql-chip:hover { border-color: var(--accent); color: var(--accent-ink); }
-    .ql-chip.on { color: var(--accent-ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-    .ql-btn { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: .82rem; padding: .42rem .8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; text-decoration: none; }
-    .ql-btn:hover { color: var(--accent-ink); border-color: var(--accent); }
-    .ql-btn.main { background: var(--fill); border-color: var(--accent); color: var(--on-fill); font-weight: 600; } .ql-btn.main:hover { opacity: .9; color: var(--on-accent, #fff); }
-    .ql-link { font-size: .78rem; }
+    .ql-row { margin-bottom: var(--s4); } .card .ql-row { margin-bottom: var(--s3); } .ql-last { margin: 0; } .ql-more { margin-top: var(--s3); } .ql-head .note { margin-top: var(--s3); } .card.ql-method { margin-top: var(--s4); }
+    .ql-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t1); color: var(--text-muted); }
     /* Headline */
     .ql-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem 1.5rem; align-items: center; }
-    .ql-big { font-size: 1.15rem; font-weight: 600; line-height: 1.4; }
-    .ql-big b { font-size: 1.6rem; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-    .ql-sub { font-size: .84rem; color: var(--text-muted); line-height: 1.55; margin-top: .3rem; }
+    .ql-big { font-size: var(--t4); font-weight: 600; line-height: 1.4; }
+    .ql-big b { font-size: var(--t6); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+    .ql-sub { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; margin-top: .3rem; }
     .ql-acts { display: flex; flex-direction: column; gap: .5rem; align-items: stretch; }
-    .ql-acts .ql-btn { justify-content: center; }
+    
     /* Right by confidence: a bar, its interval */
     .ql-dets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; }
-    .ql-det-n { font-size: .9rem; font-weight: 600; margin-bottom: .1rem; }
+    .ql-det-n { font-size: var(--t2); font-weight: 600; margin-bottom: .1rem; }
     .ql-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
     .ql-dot.birdnet { background: var(--ql-birdnet); } .ql-dot.perch { background: var(--ql-perch); }
-    .ql-s { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) 8.8rem 3.4rem; gap: .7rem; align-items: center; padding: .28rem 0; font-size: .8rem; font-variant-numeric: tabular-nums; }
-    .ql-s > :last-child { color: var(--text-muted); font-size: .74rem; text-align: right; }
+    .ql-s { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) 8.8rem 3.4rem; gap: .7rem; align-items: center; padding: .28rem 0; font-size: var(--t1); font-variant-numeric: tabular-nums; }
+    .ql-s > :last-child { color: var(--text-muted); font-size: var(--t1); text-align: right; }
     .ql-s.few { color: var(--text-muted); }
     .ql-track { position: relative; height: 12px; border-radius: 3px; background: var(--bg-deep); }
     .ql-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
@@ -55,54 +46,51 @@
     .ql-ci::before, .ql-ci::after { content: ''; position: absolute; top: -3px; width: 2px; height: 8px; background: var(--text-main); } .ql-ci::after { right: 0; }
     /* Tables */
     .ql-scroll { overflow-x: auto; }
-    .ql-t { width: 100%; border-collapse: collapse; font-size: .82rem; }
-    .ql-t th { text-align: left; font-weight: 500; font-size: .8rem; color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); }
+    .ql-t { width: 100%; border-collapse: collapse; font-size: var(--t1); }
+    .ql-t th { text-align: left; font-weight: 500; font-size: var(--t1); color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); }
     .ql-t td { padding: .42rem .5rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
     .ql-t tr:last-child td { border-bottom: 0; }
     .ql-t tr.on td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
     .ql-t tr.few td { color: var(--text-muted); }
-    .ql-t small { color: var(--text-muted); }
+    .ql-t small { color: var(--text-muted); } .ql-t .on small { color: inherit; }
     /* Species cards */
     .ql-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: .7rem; }
-    .ql-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; border: 1px solid var(--border); border-radius: 8px; padding: .55rem; }
-    .ql-ph { width: 72px; height: 72px; border-radius: 8px; overflow: hidden; background: var(--bg-card2); }
+    .ql-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; border: 1px solid var(--border); border-radius: var(--radius); padding: .55rem; }
+    .ql-ph { width: 72px; height: 72px; border-radius: var(--radius); overflow: hidden; background: var(--bg-card2); }
     .ql-ph .img-wrap { width: 100%; height: 100%; } .ql-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .ql-k-n { font-size: .88rem; font-weight: 600; line-height: 1.25; } .ql-k-n a { color: inherit; text-decoration: none; } .ql-k-n a:hover { color: var(--accent); }
-    .ql-k-m { font-size: .76rem; color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
-    .ql-act { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: .78rem; }
-    .ql-ib { display: inline-flex; align-items: center; padding: .28rem .4rem; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
-    .ql-ib:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); } .ql-ib.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); }
-    .ql-ib:disabled { opacity: .4; cursor: default; }
+    .ql-k-n { font-size: var(--t2); font-weight: 600; line-height: 1.25; } .ql-k-n a { color: inherit; text-decoration: none; } .ql-k-n a:hover { color: var(--accent-ink); }
+    .ql-k-m { font-size: var(--t1); color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
+    .ql-act { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: var(--t1); }
     .ql-fold > summary { cursor: pointer; } .ql-fold:not([open]) > summary { margin: 0; }
     /* Agreement */
     .ql-split { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--bg-deep); }
     .ql-split i { display: block; height: 100%; } .ql-split .y { background: var(--accent); } .ql-split .n { background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
-    .ql-a { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); gap: .3rem 1.2rem; align-items: center; padding: .3rem 0; font-size: .8rem; }
+    .ql-a { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); gap: .3rem 1.2rem; align-items: center; padding: .3rem 0; font-size: var(--t1); }
     .ql-a > div { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: .5rem; align-items: center; font-variant-numeric: tabular-nums; }
     .ql-a small { color: var(--text-muted); }
-    .ql-a--h { color: var(--text-muted); font-size: .74rem; } .ql-a--h > div { display: block; }
+    .ql-a--h { color: var(--text-muted); font-size: var(--t1); } .ql-a--h > div { display: block; }
     /* Chain */
     .ql-chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; }
-    .ql-step { border: 1px solid var(--border); border-radius: 8px; padding: .6rem .7rem; font-size: .76rem; color: var(--text-muted); line-height: 1.45; }
-    .ql-step b { display: block; font-size: 1.15rem; color: var(--text-main); font-variant-numeric: tabular-nums; }
-    .ql-step.keep { border-color: var(--accent); } .ql-step span { display: block; color: var(--text-main); font-size: .8rem; }
+    .ql-step { border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem .7rem; font-size: var(--t1); color: var(--text-muted); line-height: 1.45; }
+    .ql-step b { display: block; font-size: var(--t4); color: var(--text-main); font-variant-numeric: tabular-nums; }
+    .ql-step.keep { border-color: var(--accent); } .ql-step span { display: block; color: var(--text-main); font-size: var(--t1); }
     /* Days */
     .ql-days { min-width: 560px; }
     .ql-cols { display: grid; gap: 2px; align-items: end; height: 150px; border-bottom: 1px solid var(--border); }
     .ql-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
     .ql-col i { display: block; } .ql-col .p { background: var(--ql-perch); border-radius: 2px 2px 0 0; } .ql-col .b { background: var(--ql-birdnet); }
     .ql-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
-    .ql-rec { display: grid; gap: 2px; margin-top: 4px; } .ql-rec i { height: 7px; border-radius: 1px; background: var(--border); }
-    .ql-x { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
-    .ql-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .8rem; color: var(--text-muted); margin-top: .5rem; align-items: center; }
-    .ql-notes { font-size: .78rem; color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
-    .ql-method { font-size: .78rem; color: var(--text-muted); line-height: 1.55; } .ql-method summary { cursor: pointer; font-weight: 600; } .ql-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .ql-rec { display: grid; gap: 2px; margin-top: 4px; } .ql-rec i { height: 7px; border-radius: 2px; background: var(--border); }
+    .ql-x { display: flex; justify-content: space-between; font-size: var(--t1); color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
+    .ql-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; align-items: center; }
+    .ql-notes { font-size: var(--t1); color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
+    .ql-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; } .ql-method summary { cursor: pointer; font-weight: 600; } .ql-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
       .ql-head { grid-template-columns: minmax(0, 1fr); } .ql-acts { flex-direction: row; flex-wrap: wrap; }
       .ql-dets, .ql-cards { grid-template-columns: minmax(0, 1fr); }
       .ql-s > :last-child { display: none; }
       .ql-a { grid-template-columns: minmax(0, 1fr); padding: .5rem 0; border-top: 1px solid var(--border); } .ql-a--h { display: none; }
-      .ql-a > div::before { content: attr(data-l); grid-column: 1 / -1; font-size: .72rem; color: var(--text-muted); }
+      .ql-a > div::before { content: attr(data-l); grid-column: 1 / -1; font-size: var(--t1); color: var(--text-muted); }
       .ql-t td:first-child { white-space: nowrap; } .ql-t small { display: block; }
       .ql-s { grid-template-columns: 4.6rem minmax(0, 1fr) 8.2rem; }
       .ql-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -114,49 +102,50 @@
 <div id="app" v-cloak>
   <birdash-shell page="quality" :title="t('nav_quality')">
     <div class="gallery-tabs">
-      <a href="quality.html" class="gallery-tab active"><bird-icon name="shield-check" :size="14"></bird-icon> {{t('quality_tab_quality')}}</a>
+      <a href="quality.html" class="gallery-tab active" aria-current="page"><bird-icon name="shield-check" :size="14"></bird-icon> {{t('quality_tab_quality')}}</a>
       <a href="models.html" class="gallery-tab"><bird-icon name="cpu" :size="14"></bird-icon> {{t('nav_models')}}</a>
     </div>
 
-    <div v-if="failed" class="ql-card" data-testid="quality-failed">{{t('ql_failed')}}</div>
-    <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <h2 class="page-title">{{t('quality_tab_quality')}}</h2>
+    <div v-if="failed" class="note note-bad" role="alert" data-testid="quality-failed">{{t('ql_failed')}}</div>
+    <div v-else-if="!data"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <template v-else>
       <!-- Headline -->
-      <div class="ql-card ql-head" data-testid="quality-headline">
+      <div class="card ql-head" data-testid="quality-headline">
         <div>
           <template v-if="top && top.shown.both">
             <div class="ql-big"><i18n-parts :text="t('ql_head', {th: fmtP(data.conf * 100)})" :v="fmtP(top.shown.both.p)"></i18n-parts></div>
             <div class="ql-sub">{{t('ql_head_sub', {lo: fmtP(top.shown.both.lo), hi: fmtP(top.shown.both.hi), n: fmtN(top.n), when: whenOf(top)})}}</div>
-            <div v-if="top.age > OLD" class="ql-sub ql-warn" data-testid="quality-old">{{t('ql_head_old')}}</div>
+            <div v-if="top.age > OLD" class="note note-warn" data-testid="quality-old">{{t('ql_head_old')}}</div>
           </template>
           <template v-else>
             <div class="ql-big">{{t('ql_head_none')}}</div>
             <div class="ql-sub">{{t('ql_head_none_sub', {n: data.reliability.target})}}</div>
           </template>
           <div v-if="data.reliability.done" class="ql-sub" data-testid="quality-progress">{{t('ql_progress', {d: data.reliability.done, n: data.reliability.target})}}</div>
-          <div v-for="w in warnings" :key="w" class="ql-sub ql-warn" data-testid="quality-warning">{{w}}</div>
+          <div v-for="w in warnings" :key="w" class="note note-warn" data-testid="quality-warning">{{w}}</div>
         </div>
         <div class="ql-acts">
-          <a href="review.html?mode=calibration" class="ql-btn main" data-testid="quality-draw"><bird-icon name="target" :size="15"></bird-icon>{{t(data.reliability.done && data.reliability.done < data.reliability.target ? 'ql_draw_go_on' : 'ql_draw')}}</a>
-          <a href="review.html" class="ql-btn"><bird-icon name="check-circle" :size="15"></bird-icon>{{t('ql_open_review')}}</a>
-          <a href="settings.html#detection" class="ql-btn"><bird-icon name="sliders-horizontal" :size="15"></bird-icon>{{t('ql_open_settings')}}</a>
+          <a href="review.html?mode=calibration" class="btn btn-primary" data-testid="quality-draw"><bird-icon name="target" :size="15"></bird-icon>{{t(data.reliability.done && data.reliability.done < data.reliability.target ? 'ql_draw_go_on' : 'ql_draw')}}</a>
+          <a href="review.html" class="btn"><bird-icon name="check-circle" :size="15"></bird-icon>{{t('ql_open_review')}}</a>
+          <a href="settings.html#detection" class="btn"><bird-icon name="sliders-horizontal" :size="15"></bird-icon>{{t('ql_open_settings')}}</a>
         </div>
       </div>
 
       <template v-if="round">
         <!-- Right by confidence -->
-        <div class="ql-card" data-testid="quality-reliability">
+        <div class="card" data-testid="quality-reliability">
           <div class="card-title">{{t('ql_rel')}}</div>
-          <div class="ql-hint">{{t('ql_rel_hint')}}</div>
-          <div v-if="data.reliability.rounds.length > 1" class="ql-row" style="margin-bottom:.7rem;">
+          <div class="card-hint">{{t('ql_rel_hint')}}</div>
+          <div v-if="data.reliability.rounds.length > 1" class="ql-row">
             <span>{{t('ql_rounds')}}</span>
-            <button v-for="(r, i) in data.reliability.rounds" :key="r.from" type="button" class="ql-chip" :class="{on: roundAt===i}" @click="roundAt = i" data-testid="quality-round">{{whenOf(r)}} ({{fmtN(r.n)}})</button>
+            <span class="seg seg-wrap" role="group" :aria-label="t('ql_rounds')"><button v-for="(r, i) in data.reliability.rounds" :key="r.from" type="button" :aria-pressed="roundAt===i" @click="roundAt = i" data-testid="quality-round">{{whenOf(r)}} ({{fmtN(r.n)}})</button></span>
           </div>
           <div class="ql-dets">
             <div v-for="d in DETS" :key="d" :data-detector="d" data-testid="quality-detector">
               <div class="ql-det-n"><i class="ql-dot" :class="d"></i>{{NAMES[d]}}</div>
-              <div class="ql-hint" style="margin-bottom:.3rem;">{{detLine(d)}}</div>
+              <div class="card-hint">{{detLine(d)}}</div>
               <div v-for="c in cellsOf(d)" :key="c.slice" class="ql-s" :class="{few: c.n < FEW}">
                 <span>{{sliceName(c)}}</span>
                 <span class="ql-track" :title="c.n ? t('ql_ci', {lo: fmtP(c.lo), hi: fmtP(c.hi)}) : ''"><template v-if="c.n"><i class="ql-fill" :class="d" :style="{width: c.p + '%'}"></i><i class="ql-ci" :style="{left: c.lo + '%', width: (c.hi - c.lo) + '%'}"></i></template></span>
@@ -169,11 +158,11 @@
         </div>
 
         <!-- What a threshold keeps and loses -->
-        <div class="ql-card" data-testid="quality-thresholds">
+        <div class="card" data-testid="quality-thresholds">
           <div class="card-title">{{t('ql_th')}}</div>
-          <div class="ql-hint">{{t('ql_th_hint', {th: fmtP(data.conf * 100)})}}</div>
-          <div v-if="DETS.length > 1" class="ql-row" style="margin-bottom:.5rem;">
-            <button v-for="d in ['both', ...DETS]" :key="d" type="button" class="ql-chip" :class="{on: who===d}" @click="who = d" data-testid="quality-who" :data-who="d">{{d === 'both' ? t('ql_both') : NAMES[d]}}</button>
+          <div class="card-hint">{{t('ql_th_hint', {th: fmtP(data.conf * 100)})}}</div>
+          <div v-if="DETS.length > 1" class="ql-row">
+            <span class="seg" role="group"><button v-for="d in ['both', ...DETS]" :key="d" type="button" :aria-pressed="who===d" @click="who = d" data-testid="quality-who" :data-who="d">{{d === 'both' ? t('ql_both') : NAMES[d]}}</button></span>
           </div>
           <table class="ql-t">
             <thead><tr><th>{{t('ql_th_col')}}</th><th>{{t('ql_th_right')}}</th><th>{{t('ql_th_lost')}}</th><th class="ql-opt">{{t('ql_th_kept')}}</th></tr></thead>
@@ -186,20 +175,20 @@
       </template>
 
       <!-- Period -->
-      <div class="ql-card ql-row" data-testid="quality-choice">
+      <div class="ql-row" data-testid="quality-choice">
         <span>{{t('ql_period')}}</span>
-        <button v-for="p in PERIODS" :key="p" type="button" class="ql-chip" :class="{on: period===p}" @click="setPeriod(p)" data-testid="quality-period" :data-period="p">{{t('cmp_period_' + p)}}</button>
+        <span class="seg" role="group" :aria-label="t('ql_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="quality-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
       </div>
 
       <div :style="busy ? 'opacity:.5' : ''">
       <!-- Species to review -->
-      <div class="ql-card" data-testid="quality-species">
+      <div class="card" data-testid="quality-species">
         <div class="card-title">{{t('ql_sp')}}</div>
-        <div class="ql-row" style="margin-bottom:.6rem;">
-          <button v-for="k in ['doubted', 'never']" :key="k" type="button" class="ql-chip" :class="{on: list===k}" @click="list = k; allCards = false" data-testid="quality-list" :data-list="k">{{t('ql_sp_' + k)}} ({{fmtN(data.species[k + 'Total'])}})</button>
+        <div class="ql-row">
+          <span class="seg seg-wrap" role="group"><button v-for="k in ['doubted', 'never']" :key="k" type="button" :aria-pressed="list===k" @click="list = k; allCards = false" data-testid="quality-list" :data-list="k">{{t('ql_sp_' + k)}} ({{fmtN(data.species[k + 'Total'])}})</button></span>
         </div>
-        <div class="ql-hint">{{t('ql_sp_' + list + '_hint')}}</div>
-        <div v-if="!cards.length" class="ql-hint" style="margin:0;">{{t('ql_sp_empty')}}</div>
+        <div class="card-hint">{{t('ql_sp_' + list + '_hint')}}</div>
+        <div v-if="!cards.length" class="card-hint ql-last">{{t('ql_sp_empty')}}</div>
         <div class="ql-cards">
           <div v-for="s in cards" :key="s.sci" class="ql-k" data-testid="quality-card" :data-sci="s.sci">
             <div class="ql-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
@@ -210,45 +199,45 @@
               <div class="ql-act" v-if="s.best"><span class="ql-k-m">{{fmtDate(s.best.date)}} {{s.best.time.slice(0, 5)}} · {{fmtP(s.best.conf * 100)}}</span><span class="model-tag" v-if="s.best.model">{{shortModel(s.best.model)}}</span></div>
               <div class="ql-act">
                 <template v-if="s.best">
-                  <button type="button" class="ql-ib" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="quality-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+                  <button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="quality-listen"><bird-icon name="play" :size="13"></bird-icon></button>
                   <template v-if="!s.best.status">
-                    <button type="button" class="ql-ib" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="quality-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
-                    <button type="button" class="ql-ib ko" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="quality-reject"><bird-icon name="x" :size="13"></bird-icon></button>
+                    <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="quality-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
+                    <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="quality-reject"><bird-icon name="x" :size="13"></bird-icon></button>
                   </template>
                   <span v-else-if="!s.done" class="sc-done" :class="s.best.status">{{t('validation_' + s.best.status)}}</span>
                 </template>
                 <span v-else class="ql-k-m">{{t('gp_no_clip')}}</span>
                 <template v-if="s.done">
                   <span class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span><span class="ql-k-m">{{fmtDate(s.done.date)}} {{s.done.time.slice(0, 5)}}</span>
-                  <button type="button" class="ql-ib" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="quality-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
+                  <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="quality-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
                 </template>
               </div>
             </div>
           </div>
         </div>
-        <button v-if="!allCards && data.species[list].length > CARDS" type="button" class="ql-btn" style="margin-top:.7rem;" @click="allCards = true" data-testid="quality-more">{{t('ql_sp_more', {n: fmtN(data.species[list].length)})}}</button>
-        <div v-if="saveError" class="sc-note sc-err">{{saveError}}</div>
+        <button v-if="!allCards && data.species[list].length > CARDS" type="button" class="btn btn-sm ql-more" @click="allCards = true" data-testid="quality-more">{{t('ql_sp_more', {n: fmtN(data.species[list].length)})}}</button>
+        <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
       </div>
 
       <!-- Agreement, counted by the engine -->
-      <details v-if="DETS.length > 1" class="ql-card ql-fold" :open="!PHONE" data-testid="quality-agreement">
+      <details v-if="DETS.length > 1" class="card ql-fold" :open="!PHONE" data-testid="quality-agreement">
         <summary class="card-title">{{t('ql_ag')}}</summary>
-        <div v-if="!ag.since || !agAll" class="ql-hint" style="margin:0;" data-testid="quality-agreement-none">{{t('ql_ag_none')}}</div>
+        <div v-if="!ag.since || !agAll" class="card-hint ql-last" data-testid="quality-agreement-none">{{t('ql_ag_none')}}</div>
         <template v-else>
-          <div class="ql-hint">{{agHint}}</div>
+          <div class="card-hint">{{agHint}}</div>
           <div class="ql-a ql-a--h"><span></span><div>{{t('ql_ag_low', {alone: fmtP(data.rules.alone * 100)})}}</div><div>{{t('ql_ag_high', {alone: fmtP(data.rules.alone * 100)})}}</div></div>
           <div v-for="s in agRows" :key="s.sci" class="ql-a" data-testid="quality-agreement-row" :data-sci="s.sci">
             <span :style="s.sci ? '' : 'font-weight:600'">{{s.sci ? spName(s.com, s.sci) : t('ql_ag_all')}}</span>
             <div v-for="p in [[s.confirmed, s.unconfirmed, 'ql_ag_low'], [s.sureHeard, s.sureAlone, 'ql_ag_high']]" :key="p[2]" :data-l="t(p[2], {alone: fmtP(data.rules.alone * 100)})"><span class="ql-split"><i class="y" :style="{width: pct(p[0], p[0] + p[1])}"></i><i class="n" :style="{width: pct(p[1], p[0] + p[1])}"></i></span><span>{{p[0] + p[1] ? fmtP(p[0] / (p[0] + p[1]) * 100) : '–'}} <small>{{fmtN(p[0])}} / {{fmtN(p[0] + p[1])}}</small></span></div>
           </div>
-          <button v-if="!allAg && ag.species.length > AG" type="button" class="ql-btn" style="margin-top:.7rem;" @click="allAg = true">{{t('ql_sp_more', {n: fmtN(ag.species.length)})}}</button>
+          <button v-if="!allAg && ag.species.length > AG" type="button" class="btn btn-sm ql-more" @click="allAg = true">{{t('ql_sp_more', {n: fmtN(ag.species.length)})}}</button>
         </template>
       </details>
 
       <!-- From the recording to the detection kept -->
-      <details class="ql-card ql-fold" :open="!PHONE" v-if="data.chain" data-testid="quality-chain">
+      <details class="card ql-fold" :open="!PHONE" v-if="data.chain" data-testid="quality-chain">
         <summary class="card-title">{{t('ql_ch')}}</summary>
-        <div class="ql-hint">{{t('ql_ch_hint', {from: fmtDate(data.chain.from), to: fmtDate(data.chain.to)})}}</div>
+        <div class="card-hint">{{t('ql_ch_hint', {from: fmtDate(data.chain.from), to: fmtDate(data.chain.to)})}}</div>
         <div class="ql-chain">
           <div v-for="k in STEPS" :key="k" class="ql-step" :data-step="k" data-testid="quality-step"><b>{{fmtN(data.chain.counters[k].n)}}</b><span>{{t('ql_ch_' + k)}}</span>{{t('ql_ch_day', {n: fmtN(data.chain.counters[k].perDay)})}}<template v-if="data.chain.counters[k].since"><br>{{t('ql_since', {date: fmtDate(data.chain.counters[k].since)})}}</template></div>
           <div class="ql-step keep" data-step="kept" data-testid="quality-step"><b>{{fmtN(data.chain.kept)}}</b><span>{{t('ql_ch_kept')}}</span>{{t('ql_ch_kept_sub')}}</div>
@@ -257,9 +246,9 @@
       </details>
 
       <!-- Day by day -->
-      <div class="ql-card" data-testid="quality-days">
+      <div class="card" data-testid="quality-days">
         <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
-        <div class="ql-hint">{{t('ql_days_hint', {max: fmtN(dayMax)})}}</div>
+        <div class="card-hint">{{t('ql_days_hint', {max: fmtN(dayMax)})}}</div>
         <div class="ql-scroll" ref="daysEl"><div class="ql-days">
           <div class="ql-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="ql-col" :class="{out: !d.days}" :title="dayTip(d)"><i class="p" :style="{height: barH(d.perch, d)}"></i><i class="b" :style="{height: barH(d.birdnet, d)}"></i></div></div>
           <div class="ql-rec" :style="cols"><i v-for="d in data.days.list" :key="d.from" :style="recShade(d)" :title="dayTip(d)"></i></div>
@@ -269,12 +258,12 @@
         <div class="ql-notes">
           <div v-for="c in data.changes" :key="c.date" data-testid="quality-change">{{t('st_note_change', {date: fmtDate(c.date), from: kind(c.from), to: kind(c.to)})}}</div>
           <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div>
-          <a class="ql-link" href="stats.html">{{t('ql_trends')}}</a>
+          <a class="link" href="stats.html">{{t('ql_trends')}}</a>
         </div>
       </div>
       </div>
 
-      <details class="ql-card ql-method">
+      <details class="card ql-method">
         <summary>{{t('cmp_methodology')}}</summary>
         <ul><li>{{t('ql_m_draw', {n: data.reliability.target})}}</li><li>{{t('ql_m_weight')}}</li><li>{{t('ql_m_ci')}}</li><li>{{t('ql_m_limits')}}</li></ul>
       </details>

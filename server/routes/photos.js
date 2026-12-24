@@ -316,6 +316,7 @@ async function serveJpeg(req, res, file, extraHeaders = {}) {
 
 // ── species-info result cache — persisted to disk, survives restarts ──────
 const _speciesInfoCache = new Map(); // key: "v5|sciName|lang" → { json, ts }
+const INFO_LANGS = ['fr', 'en', 'de', 'nl'];   // those of the site
 const _refreshing = new Map();         // key → promise of the fetch in progress
 const SPECIES_INFO_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days (photos rarely change)
 const SPECIES_INFO_DISK = path.join(PHOTO_CACHE_DIR, '_species-info-cache.json');
@@ -682,8 +683,8 @@ function handle(req, res, pathname, ctx) {
   if (req.method === 'GET' && pathname === '/api/species-info') {
     const spParams = new URL(req.url, 'http://localhost').searchParams;
     const sciName = spParams.get('sci');
-    let infoLang = spParams.get('lang') || 'fr';
-    if (!/^[a-z]{2}$/.test(infoLang)) infoLang = 'en'; // SSRF guard
+    // Taken from the list, never from the address: it becomes a host name.
+    const infoLang = INFO_LANGS.find(l => l === (spParams.get('lang') || 'fr')) || 'en';
     if (!sciName || !/^[a-zA-Z ]+$/.test(sciName)) {
       res.writeHead(400); res.end(JSON.stringify({ error: 'sci param required' })); return true;
     }

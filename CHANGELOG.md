@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.119.0] — 2026-12-24
+
+### Changed — the shared look, fourth group of pages
+
+- Compare two species, Group analysis, Quality, Models and To review take the shared buttons, choices, fields, messages, titles and sizes. Each page starts with its title.
+- To review: the three answers are the same button, their colour is in the sign; a second press on a rule removes it.
+- Models: the three figures filter the list below, and a second press shows every species again.
+- Group analysis: the card of a group carries the arrow of what leads elsewhere.
+
+### Fixed
+
+- The server stopped, and came back 5 seconds later, when the last window on Live processing was closed at the very moment the health of the analysis was being read (since 1.111.0). Recording and analysis were not concerned.
+
+### Security
+
+- The language of a species text is taken from the four of the site, never from the address of the request (CodeQL #150).
+
 ## [1.118.0] — 2026-12-24
 
 ### Changed — the shared look, third group of pages

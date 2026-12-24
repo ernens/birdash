@@ -140,3 +140,21 @@ test('the page: every function and text given, nothing that turns for nothing', 
     for (const k of ['all', 'birds', 'aside', 'empty', 'off']) assert.ok(d['lv_f_' + k] && (k === 'all' || d['lv_d_' + k]));
   }
 });
+
+test('the last viewer leaves while the health is being read: nothing is said, and the server stays up', async () => {
+  const live = require('../server/lib/live-engine'), realEvery = global.setInterval, bad = [];
+  const onBad = e => bad.push(e.message);
+  process.on('unhandledRejection', onBad);
+  let tick = null, answer = null, n = 0;
+  global.setInterval = f => { tick = f; return realEvery(() => {}, 1e6); };
+  try {
+    const leave = live.subscribe(() => (n++ ? new Promise(r => { answer = r; }) : Promise.resolve({})), () => {});
+    global.setInterval = realEvery;
+    while (!n) await new Promise(r => setTimeout(r, 20));   // the first reading, over within 2 s
+    tick();                                                 // the one of every few seconds has begun
+    leave(); live.stop();                                   // and nobody is left
+    answer({});
+    await new Promise(r => setTimeout(r, 1500));
+    assert.deepEqual(bad, []);
+  } finally { global.setInterval = realEvery; process.off('unhandledRejection', onBad); live.stop(); }
+});

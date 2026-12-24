@@ -4136,7 +4136,7 @@ html.spectro-modal-open { overflow: hidden; }
 .chip:hover { border-color: var(--accent-ink); } .chip small { color: var(--text-muted); font-size: var(--t1); }
 .chip[aria-pressed=true] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, var(--bg-card)); color: var(--accent-ink); } .chip[aria-pressed=true] small { color: inherit; }
 .seg { display: inline-flex; max-width: 100%; overflow-x: auto; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card2); }
-.seg button { min-height: calc(var(--h) - 8px); padding: 0 .85rem; border: 0; border-radius: calc(var(--radius) - 3px); background: none; color: var(--text-muted); font: 500 var(--t2)/1.2 var(--font-body); white-space: nowrap; cursor: pointer; } .seg button:hover { color: var(--text-main); }
+.seg button { display: inline-flex; align-items: center; gap: .4rem; min-height: calc(var(--h) - 8px); padding: 0 .85rem; border: 0; border-radius: calc(var(--radius) - 3px); background: none; color: var(--text-muted); font: 500 var(--t2)/1.2 var(--font-body); white-space: nowrap; cursor: pointer; } .seg button:hover { color: var(--text-main); }
 .seg button[aria-pressed=true] { background: var(--bg-card); color: var(--accent-ink); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .tabs { display: flex; gap: var(--s4); overflow-x: auto; border-bottom: 1px solid var(--border); }
 .tabs button { padding: .6rem .1rem; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--text-muted); font: 500 var(--t3)/1.2 var(--font-body); white-space: nowrap; cursor: pointer; } .tabs button:hover { color: var(--text-main); }

@@ -138,7 +138,7 @@ test('the draw: balanced, playable, never one already listened to', async () => 
 test('the pages: blind draw, no English jargon, every template function given', () => {
   const html = read('public/quality.html'), rv = read('public/review.html');
   assert.match(rv, /balanced=1/); assert.match(rv, /confidence: calibrationMode \? null/);
-  assert.match(rv, /<span v-if="!calibrationMode" class="rv-conf"/);
+  assert.match(rv, /<span v-if="!calibrationMode" class="conf-badge rv-conf"/);
   assert.doesNotMatch(html, /toISOString|<canvas|🎤|🤫/);
   const tpl = html.slice(html.indexOf('<div id="app"'), html.indexOf('<script>\nconst {'));
   const ret = html.slice(html.lastIndexOf('return {'), html.lastIndexOf('};'));
