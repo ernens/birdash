@@ -918,6 +918,8 @@
   "cmp_none": "None",
   "cmp_per_day": "/d",
   "cmp_change": "Change",
+  "cmp_species_gained": "Species gained",
+  "cmp_species_lost": "Species lost",
   "cmp_species_detail": "Per-species comparison",
   "del_manage": "Manage detections",
   "del_this": "Delete this detection",

@@ -26,51 +26,49 @@
     /* What moves here says something: a bar is a duration that runs, a dot
        that leaves a card is a recording handed to the next step, a new column
        is a recording just finished. Nothing turns for decoration. */
-    .lv-state { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; font-size: .88rem; color: var(--text-muted); margin-bottom: 1rem; } .lv-state b { color: var(--text-main); font-weight: 600; } .lv-state .bird-icon { color: var(--accent-ink); }
-    .lv-state.warn, .lv-state.bad { padding: .7rem .9rem; border: 1px solid currentColor; border-radius: var(--radius); background: var(--bg-card); color: var(--warning-ink); } .lv-state.bad { color: var(--danger-ink); } .lv-state.warn .bird-icon, .lv-state.bad .bird-icon { color: inherit; } .lv-state a { color: var(--accent-ink); }
+    .lv-state { display: flex; align-items: flex-start; gap: .6rem; font-size: var(--t2); color: var(--text-muted); margin-bottom: 1rem; } .lv-state b { color: var(--text-main); font-weight: 600; } .lv-state .bird-icon { color: var(--accent-ink); }
     .lv-flow { display: grid; grid-template-columns: minmax(0, 1.15fr) 34px minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1.25fr); margin-bottom: 1.2rem; }
     .lv-flow.one { grid-template-columns: minmax(0, 1.15fr) 34px minmax(0, 1fr) 34px minmax(0, 1.25fr); }
-    .lv-step { display: flex; flex-direction: column; min-width: 0; height: 236px; box-sizing: border-box; padding: .8rem .9rem .75rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color .3s, box-shadow .3s; }
+    .lv-step { display: flex; flex-direction: column; min-width: 0; height: 236px; box-sizing: border-box; padding: .8rem .9rem .75rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); transition: border-color .3s, box-shadow .3s; }
     .lv-step.on { border-color: var(--tone, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone, var(--accent)) 14%, transparent); }
     .lv-first { --tone: var(--blue); --prog: var(--blue); } .lv-second { --tone: var(--amber); --prog: var(--amber); }
-    .lv-top { display: flex; align-items: center; gap: .45rem; min-height: 24px; } .lv-top .tile-title { margin: 0; flex: 1; min-width: 0; } .lv-top .bird-icon { color: var(--tone, var(--accent)); } .lv-top > span { font-size: .82rem; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .lv-sub { font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; margin: .1rem 0 .5rem; }
-    .lv-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .3rem; min-width: 0; font-size: .86rem; }
-    .lv-foot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .4rem; font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; } .lv-step .prog { margin-top: .6rem; }
-    .lv-level { display: block; width: 100%; height: 66px; } .lv-off { display: flex; align-items: center; gap: .5rem; color: var(--danger-ink); font-size: .84rem; }
+    .lv-top { display: flex; align-items: center; gap: .45rem; min-height: 24px; } .lv-top .tile-title { margin: 0; flex: 1; min-width: 0; } .lv-top .bird-icon { color: var(--tone, var(--accent)); } .lv-top > span { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .lv-sub { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; margin: .1rem 0 .5rem; }
+    .lv-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .3rem; min-width: 0; font-size: var(--t2); }
+    .lv-foot { display: flex; justify-content: space-between; gap: .5rem; margin-top: .4rem; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; } .lv-step .prog { margin-top: .6rem; }
+    .lv-level { display: block; width: 100%; height: 66px; } .lv-off { display: flex; align-items: center; gap: .5rem; color: var(--danger-ink); font-size: var(--t1); }
     .lv-said { display: flex; justify-content: space-between; gap: .5rem; } .lv-said span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lv-said b { font-variant-numeric: tabular-nums; font-weight: 600; } .lv-said.no { color: var(--text-muted); } .lv-said.no span:first-child { text-decoration: line-through; } .lv-mute { color: var(--text-muted); }
     /* The link between two steps, and the recording that goes along it. */
     .lv-link { position: relative; align-self: center; height: 2px; background: var(--border); } .lv-link::after { content: ''; position: absolute; right: 0; top: -3px; border: 4px solid transparent; border-left-color: var(--border); border-right: 0; }
     .lv-link i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: lv-go .7s cubic-bezier(.4,0,.2,1) both; }
     @keyframes lv-go { 0% { transform: translateX(-6px) scale(.4); opacity: 0; } 25% { opacity: 1; transform: translateX(2px) scale(1); } 80% { opacity: 1; } 100% { transform: translateX(28px) scale(.4); opacity: 0; } }
-    .lv-birds { display: flex; flex-wrap: wrap; gap: .45rem; } .lv-bird { display: flex; align-items: center; gap: .55rem; min-width: 0; flex: 1 1 100%; color: inherit; text-decoration: none; animation: lv-in .35s cubic-bezier(.2,.7,.3,1) both; } .lv-bird:hover b { color: var(--accent-ink); } .lv-bird b { display: block; font-size: .92rem; color: var(--text-main); overflow-wrap: anywhere; line-height: 1.25; } .lv-bird small { font-size: .8rem; color: var(--text-muted); }
+    .lv-birds { display: flex; flex-wrap: wrap; gap: .45rem; } .lv-bird { display: flex; align-items: center; gap: .55rem; min-width: 0; flex: 1 1 100%; color: inherit; text-decoration: none; animation: lv-in .35s cubic-bezier(.2,.7,.3,1) both; } .lv-bird:hover b { color: var(--accent-ink); } .lv-bird b { display: block; font-size: var(--t2); color: var(--text-main); overflow-wrap: anywhere; line-height: 1.25; } .lv-bird small { font-size: var(--t1); color: var(--text-muted); }
     @keyframes lv-in { from { opacity: 0; transform: translateY(8px); } }
-    .lv-ph { flex: none; width: 44px; height: 44px; border-radius: 6px; overflow: hidden; background: var(--bg-deep); } .lv-ph .img-wrap { width: 100%; height: 100%; } .lv-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .lv-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1rem; margin-bottom: 1.2rem; }
-    .lv-tape { display: flex; align-items: flex-end; gap: 2px; height: 74px; margin: .3rem 0 .25rem; } .lv-tape button { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; display: flex; align-items: flex-end; cursor: pointer; border-radius: 3px; } .lv-tape button:hover, .lv-tape button.sel { background: color-mix(in srgb, var(--text-muted) 16%, transparent); } .lv-tape button:focus-visible { outline: 2px solid var(--accent); }
+    .lv-ph { flex: none; width: 44px; height: 44px; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); } .lv-ph .img-wrap { width: 100%; height: 100%; } .lv-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .lv-tape { display: flex; align-items: flex-end; gap: 2px; height: 74px; margin: .3rem 0 .25rem; } .lv-cell { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; display: flex; align-items: flex-end; cursor: pointer; border-radius: 3px; } .lv-cell:hover, .lv-cell.sel { background: color-mix(in srgb, var(--text-muted) 16%, transparent); } .lv-cell:focus-visible { outline: 2px solid var(--accent); }
     .lv-tape i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--text-muted) 38%, transparent); transform-origin: 50% 100%; transition: height .4s cubic-bezier(.2,.7,.3,1), background .3s; } .lv-tape i.birds { background: var(--accent); } .lv-tape i.aside { background: var(--amber); } .lv-tape i.off { background: repeating-linear-gradient(135deg, var(--blue) 0 3px, transparent 3px 6px); } .lv-tape i.now { background: var(--blue); animation: lv-wait 1.4s ease-in-out infinite alternate; } .lv-tape i.new { animation: lv-grow .45s cubic-bezier(.2,.7,.3,1) both; }
     @keyframes lv-grow { from { transform: scaleY(0); } } @keyframes lv-wait { to { opacity: .35; } }
-    .lv-axis { display: flex; justify-content: space-between; font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .lv-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; } .lv-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 34px; box-sizing: border-box; font: inherit; font-size: .84rem; padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); cursor: pointer; } .lv-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-ink); } .lv-btn:disabled { opacity: .45; cursor: default; } .lv-btn.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); } .lv-btn u { width: 10px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--text-muted) 45%, transparent); } .lv-btn u.birds { background: var(--accent); } .lv-btn u.aside { background: var(--amber); } .lv-btn u.off { background: var(--blue); } .lv-btn b { font-variant-numeric: tabular-nums; }
-    .lv-btn.ok:hover:not(:disabled) { color: var(--success-ink); border-color: var(--success, #34d399); } .lv-btn.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); }
+    .lv-axis { display: flex; justify-content: space-between; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .lv-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; } .chip u { width: 10px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--text-muted) 45%, transparent); } .chip u.birds { background: var(--accent); } .chip u.aside { background: var(--amber); } .chip u.off { background: var(--blue); }
+    .lv-back { margin-bottom: var(--s2); } .lv-more { margin-top: var(--s3); } .lv-fail { margin-top: var(--s3); } .lv-note.lv-first-note { margin-top: 0; } .chip:disabled { opacity: .5; cursor: default; }
     .lv-two { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 1.2rem; align-items: start; }
-    .lv-list { position: relative; } .lv-rec { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: .3rem .9rem; padding: .7rem 0; border-top: 1px solid var(--border); } .lv-rec:first-child { border-top: 0; } .lv-t { font-weight: 700; font-size: .9rem; color: var(--text-main); font-variant-numeric: tabular-nums; } .lv-t small { display: block; font-size: .8rem; font-weight: 400; color: var(--text-muted); }
-    .lv-rec.quiet { padding: .4rem 0; font-size: .82rem; color: var(--text-muted); } .lv-rec.quiet .lv-t { font-weight: 400; font-size: .82rem; color: inherit; }
-    .lv-it { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: .1rem .65rem; align-items: center; } .lv-it + .lv-it { margin-top: .5rem; } .lv-it .lv-ph { width: 36px; height: 36px; } .lv-it a { color: var(--text-main); font-weight: 600; font-size: .9rem; text-decoration: none; } .lv-it a:hover { color: var(--accent-ink); } .lv-it p { margin: 0; font-size: .82rem; line-height: 1.4; color: var(--text-muted); } .lv-it.aside p { color: var(--warning-ink); } .lv-it.aside .lv-ph, .lv-it.excluded .lv-ph { opacity: .45; filter: grayscale(1); } .lv-it.kept p::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: var(--accent); }
-    .lv-m { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; } .lv-m span { font-size: .78rem; padding: .1rem .45rem; border: 1px solid var(--border); border-radius: 4px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; } .lv-m b { color: var(--text-main); font-weight: 600; }
+    .lv-list { position: relative; } .lv-rec { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: .3rem .9rem; padding: .7rem 0; border-top: 1px solid var(--border); } .lv-rec:first-child { border-top: 0; } .lv-t { font-weight: 700; font-size: var(--t2); color: var(--text-main); font-variant-numeric: tabular-nums; } .lv-t small { display: block; font-size: var(--t1); font-weight: 400; color: var(--text-muted); }
+    .lv-rec.quiet { padding: .4rem 0; font-size: var(--t1); color: var(--text-muted); } .lv-rec.quiet .lv-t { font-weight: 400; font-size: var(--t1); color: inherit; }
+    .lv-it { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: .1rem .65rem; align-items: center; } .lv-it + .lv-it { margin-top: .5rem; } .lv-it .lv-ph { width: 36px; height: 36px; } .lv-it a { color: var(--text-main); font-weight: 600; font-size: var(--t2); text-decoration: none; } .lv-it a:hover { color: var(--accent-ink); } .lv-it p { margin: 0; font-size: var(--t1); line-height: 1.4; color: var(--text-muted); } .lv-it.aside p { color: var(--warning-ink); } .lv-it.aside .lv-ph, .lv-it.excluded .lv-ph { opacity: .45; filter: grayscale(1); } .lv-it.kept p::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: var(--accent); }
+    .lv-m { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; } .lv-m .tag { font-weight: 400; font-variant-numeric: tabular-nums; } .lv-m b { font-weight: 600; }
     .lv-row-enter-active { transition: opacity .35s, transform .35s cubic-bezier(.2,.7,.3,1); } .lv-row-enter-from { opacity: 0; transform: translateY(-14px); } .lv-row-move { transition: transform .35s cubic-bezier(.2,.7,.3,1); } .lv-row-leave-active { display: none; }
-    .lv-last { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .8rem; align-items: center; } .lv-last .lv-ph { width: 72px; height: 72px; } .lv-last a { font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; color: var(--text-main); text-decoration: none; } .lv-last a:hover { color: var(--accent-ink); } .lv-last p { margin: .1rem 0 0; font-size: .84rem; color: var(--text-muted); font-variant-numeric: tabular-nums; } .lv-last .lv-m { justify-content: flex-start; margin-top: .3rem; }
-    .lv-sp { position: relative; display: block; width: 100%; height: 96px; margin: .7rem 0; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--bg-deep); cursor: pointer; } .lv-sp canvas { display: block; width: 100%; height: 100%; } .lv-sp > span { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .55rem; border-radius: 5px; background: rgba(0,0,0,.6); color: #fff; font-size: .8rem; } .lv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .lv-acts > :first-child { margin-right: auto; }
-    .lv-next { display: grid; margin-top: .8rem; } .lv-next button { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: .6rem; align-items: center; min-height: 42px; padding: .3rem 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text-main); font: inherit; font-size: .86rem; text-align: left; cursor: pointer; } .lv-next button:hover { color: var(--accent-ink); } .lv-next .lv-ph { width: 30px; height: 30px; } .lv-next small { font-size: .8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .lv-share { display: flex; gap: 2px; height: 14px; border-radius: 5px; overflow: hidden; margin: .5rem 0 .6rem; } .lv-share i { flex: 0 1 auto; min-width: 2px; transition: width .6s cubic-bezier(.2,.7,.3,1); } .lv-share .birds { background: var(--accent); } .lv-share .aside { background: var(--amber); } .lv-share .empty { background: color-mix(in srgb, var(--text-muted) 38%, transparent); } .lv-share .off { background: var(--blue); }
-    .lv-fig { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: .86rem; } .lv-fig u { width: 10px; height: 10px; border-radius: 3px; } .lv-fig u.birds { background: var(--accent); } .lv-fig u.aside { background: var(--amber); } .lv-fig u.empty { background: color-mix(in srgb, var(--text-muted) 45%, transparent); } .lv-fig u.off { background: var(--blue); } .lv-fig span { flex: 1; color: var(--text-muted); } .lv-fig b { font-variant-numeric: tabular-nums; }
-    .lv-why { margin: .35rem 0 .55rem; font-size: .84rem; } .lv-why div:first-child { display: flex; justify-content: space-between; gap: .6rem; margin-bottom: .25rem; color: var(--text-muted); } .lv-why b { color: var(--text-main); font-variant-numeric: tabular-nums; } .lv-why .prog { height: 6px; --prog: var(--amber); } .lv-note { font-size: .82rem; color: var(--text-muted); line-height: 1.5; margin: .5rem 0 0; } .lv-note a { color: var(--accent-ink); }
-    @media (max-width: 1100px) { .lv-two { grid-template-columns: minmax(0, 1fr); } .lv-side { order: -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; } .lv-side .lv-card { margin-bottom: 0; } }
+    .lv-last { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .8rem; align-items: center; } .lv-last .lv-ph { width: 72px; height: 72px; } .lv-last a { font-family: var(--font-display); font-size: var(--t4); font-weight: 700; color: var(--text-main); text-decoration: none; } .lv-last a:hover { color: var(--accent-ink); } .lv-last p { margin: .1rem 0 0; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; } .lv-last .lv-m { justify-content: flex-start; margin-top: .3rem; }
+    .lv-sp { position: relative; display: block; width: 100%; height: 96px; margin: .7rem 0; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); cursor: pointer; } .lv-sp canvas { display: block; width: 100%; height: 100%; } .lv-sp > span { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .55rem; border-radius: var(--radius); background: rgba(0,0,0,.6); color: #fff; font-size: var(--t1); } .lv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .lv-acts > :first-child { margin-right: auto; }
+    .lv-next { display: grid; margin-top: .8rem; } .lv-other { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: .6rem; align-items: center; min-height: 42px; padding: .3rem 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text-main); font: inherit; font-size: var(--t2); text-align: left; cursor: pointer; } .lv-other:hover { color: var(--accent-ink); } .lv-next .lv-ph { width: 30px; height: 30px; } .lv-next small { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .lv-share { display: flex; gap: 2px; height: 14px; border-radius: var(--radius); overflow: hidden; margin: .5rem 0 .6rem; } .lv-share i { flex: 0 1 auto; min-width: 2px; transition: width .6s cubic-bezier(.2,.7,.3,1); } .lv-share .birds { background: var(--accent); } .lv-share .aside { background: var(--amber); } .lv-share .empty { background: color-mix(in srgb, var(--text-muted) 38%, transparent); } .lv-share .off { background: var(--blue); }
+    .lv-fig { display: flex; align-items: center; gap: .5rem; padding: .22rem 0; font-size: var(--t2); } .lv-fig u { width: 10px; height: 10px; border-radius: 3px; } .lv-fig u.birds { background: var(--accent); } .lv-fig u.aside { background: var(--amber); } .lv-fig u.empty { background: color-mix(in srgb, var(--text-muted) 45%, transparent); } .lv-fig u.off { background: var(--blue); } .lv-fig span { flex: 1; color: var(--text-muted); } .lv-fig b { font-variant-numeric: tabular-nums; }
+    .lv-why { margin: .35rem 0 .55rem; font-size: var(--t1); } .lv-why div:first-child { display: flex; justify-content: space-between; gap: .6rem; margin-bottom: .25rem; color: var(--text-muted); } .lv-why b { color: var(--text-main); font-variant-numeric: tabular-nums; } .lv-why .prog { height: 6px; --prog: var(--amber); } .lv-note { font-size: var(--t1); color: var(--text-muted); line-height: 1.5; margin: .5rem 0 0; } .lv-note a { color: var(--accent-ink); }
+    @media (max-width: 1100px) { .lv-two { grid-template-columns: minmax(0, 1fr); } .lv-side { order: -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem; } .lv-side .card { margin-bottom: 0; } }
     /* On a phone the steps follow one another downwards. */
     @media (max-width: 860px) {
       .lv-flow, .lv-flow.one { grid-template-columns: minmax(0, 1fr); } .lv-step { height: auto; min-height: 138px; } .lv-level { height: 48px; } .lv-link { justify-self: center; width: 2px; height: 22px; } .lv-link::after { right: -3px; top: auto; bottom: 0; border: 4px solid transparent; border-top-color: var(--border); border-bottom: 0; } .lv-link i { top: 0; left: -4px; animation-name: lv-down; }
       @keyframes lv-down { 0% { transform: translateY(-6px) scale(.4); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(18px) scale(.4); opacity: 0; } }
-      .lv-btn { min-height: 42px; } .lv-tape button:nth-last-child(n+41) { display: none; } .lv-rec { grid-template-columns: minmax(0, 1fr); } .lv-t small { display: inline; margin-left: .5rem; } .lv-it { grid-template-columns: 36px minmax(0, 1fr); } .lv-it .lv-m { grid-column: 2; justify-content: flex-start; margin-top: .2rem; }
+      .lv-cell:nth-last-child(n+41) { display: none; } .lv-rec { grid-template-columns: minmax(0, 1fr); } .lv-t small { display: inline; margin-left: .5rem; } .lv-it { grid-template-columns: 36px minmax(0, 1fr); } .lv-it .lv-m { grid-column: 2; justify-content: flex-start; margin-top: .2rem; }
     }
     @media (prefers-reduced-motion: reduce) { .lv-link i { display: none; } .lv-bird, .lv-tape i, .lv-tape i.now, .lv-tape i.new { animation: none; transition: none; } .lv-row-enter-active, .lv-row-move, .lv-share i { transition: none; } }
   </style>
@@ -78,12 +76,13 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="dashboard" :title="t('nav_dashboard')">
-    <div class="lv-state" :class="state.tone" role="status" data-testid="live-state" :data-state="state.id">
-      <bird-icon :name="state.icon" :size="18"></bird-icon><b>{{state.text}}</b><span v-if="state.more">{{state.more}}</span>
-      <a v-if="state.tone" href="system.html">{{t('nav_system')}}</a>
+    <h2 class="page-title">{{t('nav_dashboard')}}</h2>
+    <div class="lv-state" :class="state.tone ? 'note note-' + state.tone : ''" role="status" data-testid="live-state" :data-state="state.id">
+      <bird-icon :name="state.icon" :size="18"></bird-icon><div><b>{{state.text}}</b> <span v-if="state.more">{{state.more}}</span>
+      <a v-if="state.tone" class="link" href="system.html">{{t('nav_system')}}</a></div>
     </div>
 
-    <div v-if="!day" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <div v-if="!day"><div class="spinner"><div></div><div></div><div></div></div></div>
     <template v-else>
     <!-- ── Now: from the microphone to the result ─────────────────────── -->
     <div class="lv-flow" :class="{one: !second}" data-testid="live-flow">
@@ -125,69 +124,69 @@
     </div>
 
     <!-- ── The last hour, one column per recording ────────────────────── -->
-    <section class="lv-card" data-testid="live-hour">
+    <section class="card" data-testid="live-hour">
       <div class="card-title">{{t('lv_hour')}}</div>
       <div class="lv-tape" role="toolbar" :aria-label="t('lv_hour')" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)" ref="tape">
-        <button v-for="(r, n) in recs" :key="r.id" type="button" :class="{sel: r.id === sel}" :tabindex="r.id === sel || (!sel && n === recs.length - 1) ? 0 : -1" :aria-pressed="r.id === sel" :aria-label="tell(r)" :title="tell(r)" @click="sel = sel === r.id ? '' : r.id" data-testid="live-cell" :data-kind="kind(r)"><i :class="[kind(r), {new: r.id === fresh}]" :style="{height: tall(r) + '%'}"></i></button>
+        <button v-for="(r, n) in recs" :key="r.id" type="button" class="lv-cell" :class="{sel: r.id === sel}" :tabindex="r.id === sel || (!sel && n === recs.length - 1) ? 0 : -1" :aria-pressed="r.id === sel" :aria-label="tell(r)" :title="tell(r)" @click="sel = sel === r.id ? '' : r.id" data-testid="live-cell" :data-kind="kind(r)"><i :class="[kind(r), {new: r.id === fresh}]" :style="{height: tall(r) + '%'}"></i></button>
       </div>
       <div class="lv-axis" v-if="recs.length"><span>{{clock(recs[0].start)}}</span><span>{{clock(recs[recs.length - 1].start)}}</span></div>
       <div class="lv-chips" role="group" :aria-label="t('lv_filter')">
-        <button v-for="f in FILTERS" :key="f" type="button" class="lv-btn" :class="{on: filter === f && !sel}" :aria-pressed="filter === f && !sel" :disabled="!count(f)" @click="filter = f; sel = ''" data-testid="live-filter" :data-filter="f"><u v-if="f !== 'all'" :class="f"></u>{{t('lv_f_' + f)}} <b>{{fmtN(count(f))}}</b></button>
+        <button v-for="f in FILTERS" :key="f" type="button" class="chip" :aria-pressed="filter === f && !sel" :disabled="!count(f)" @click="filter = f; sel = ''" data-testid="live-filter" :data-filter="f"><u v-if="f !== 'all'" :class="f"></u>{{t('lv_f_' + f)}} <small>{{fmtN(count(f))}}</small></button>
       </div>
     </section>
 
     <div class="lv-two">
       <!-- ── Recording by recording ───────────────────────────────────── -->
-      <section class="lv-card" data-testid="live-list">
+      <section class="card" data-testid="live-list">
         <div class="card-title">{{sel ? t('lv_sound_of', {t: clock(+startOf(sel))}) : t('lv_list')}} <bird-help v-if="!sel && second" term="dual_ai"></bird-help></div>
-        <button v-if="sel" type="button" class="lv-btn" @click="sel = ''" style="margin-bottom:.4rem;">{{t('lv_all_hour')}}</button>
+        <button v-if="sel" type="button" class="btn btn-sm lv-back" @click="sel = ''">{{t('lv_all_hour')}}</button>
         <transition-group name="lv-row" tag="div" class="lv-list">
           <div v-for="g in groups" :key="g.key" class="lv-rec" :class="{quiet: !g.rec}" data-testid="live-rec" :data-id="g.key">
             <template v-if="!g.rec"><div class="lv-t">{{clock(g.to, true)}}</div><div>{{t(one(g.n) ? 'lv_quiet_one' : clock(g.from, true) === clock(g.to, true) ? 'lv_quiet_same' : 'lv_quiet', {n: fmtN(g.n), a: clock(g.from, true), b: clock(g.to, true)})}}</div></template>
             <template v-else>
               <div class="lv-t">{{clock(g.rec.start)}}<small v-if="g.rec.first" :title="t('lv_took')">{{secs(g.rec.first + (g.rec.second || 0))}}</small></div>
               <div>
-                <div v-if="!g.rec.items.length" class="lv-mute" style="font-size:.86rem;">{{nothing(g.rec)}}</div>
+                <div v-if="!g.rec.items.length" class="lv-mute">{{nothing(g.rec)}}</div>
                 <div v-for="i in sorted(g.rec)" :key="i.sci" class="lv-it" :class="i.v" data-testid="live-item" :data-v="i.v" :data-why="i.why">
                   <span class="lv-ph"><bird-img :src="photoUrl(i.sci, 160)" alt="" blur-fill></bird-img></span>
                   <div><a :href="link(i)">{{nameOf(i)}}</a><p>{{why(i)}}</p></div>
-                  <div class="lv-m"><span v-if="i.first">{{label('first')}} <b>{{fmtP(i.first)}}</b></span><span v-if="i.second">{{label('second')}} <b>{{fmtP(i.second)}}</b></span></div>
+                  <div class="lv-m"><span class="tag" v-if="i.first">{{label('first')}} <b>{{fmtP(i.first)}}</b></span><span class="tag" v-if="i.second">{{label('second')}} <b>{{fmtP(i.second)}}</b></span></div>
                 </div>
               </div>
             </template>
           </div>
         </transition-group>
         <div v-if="!groups.length" class="lv-note">{{t('no_data')}}</div>
-        <button v-if="hidden" type="button" class="lv-btn" @click="shown += 30" data-testid="live-more">{{t('lv_more')}}</button>
+        <button v-if="hidden" type="button" class="btn btn-sm lv-more" @click="shown += 30" data-testid="live-more">{{t('lv_more')}}</button>
       </section>
 
       <div class="lv-side">
         <!-- ── The latest bird kept ───────────────────────────────────── -->
-        <section v-if="last" class="lv-card" data-testid="live-last" :data-time="last.time" :data-status="last.status">
+        <section v-if="last" class="card" data-testid="live-last" :data-time="last.time" :data-status="last.status">
           <div class="card-title">{{t('lv_last')}}</div>
           <div class="lv-last" :key="last.date + last.time + last.sci">
             <span class="lv-ph"><bird-img :src="photoUrl(last.sci, 320)" :alt="nameOf(last)" blur-fill></bird-img></span>
             <div><a :href="link(last)">{{nameOf(last)}}</a><p>{{when(last)}}</p>
-              <div class="lv-m"><span v-for="r in last.rows" :key="r.model">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span></div></div>
+              <div class="lv-m"><span class="tag" v-for="r in last.rows" :key="r.model">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span></div></div>
           </div>
           <button v-if="clip(last)" type="button" class="lv-sp" @click="listen(last)" :aria-label="t('rr_listen_spectro')" data-testid="live-listen"><canvas ref="mini" :key="clip(last) + retry" v-mini-spectro="clip(last)" width="680" height="192"></canvas><span><bird-icon name="play" :size="13"></bird-icon>{{t('lv_listen')}}</span></button>
           <div v-else class="lv-note">{{t('gp_no_clip')}}</div>
           <div class="lv-acts">
-            <span class="sc-done" :class="last.status">{{last.status ? t('validation_' + last.status) : ''}}</span>
+            <span><span v-if="last.status" class="sc-done" :class="last.status">{{t('validation_' + last.status)}}</span></span>
             <template v-if="!last.status || last.status === 'doubtful'">
-              <button type="button" class="lv-btn ok" :disabled="saving" @click="judge('confirmed')" data-testid="live-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
-              <button type="button" class="lv-btn ko" :disabled="saving" @click="judge('rejected')" data-testid="live-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
+              <button type="button" class="btn btn-yes" :disabled="saving" @click="judge('confirmed')" data-testid="live-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+              <button type="button" class="btn btn-no" :disabled="saving" @click="judge('rejected')" data-testid="live-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
             </template>
-            <button v-else type="button" class="lv-btn" :disabled="saving" @click="judge('unreviewed')" data-testid="live-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+            <button v-else type="button" class="btn" :disabled="saving" @click="judge('unreviewed')" data-testid="live-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
           </div>
-          <div v-if="failed" class="lv-note" style="color:var(--danger-ink);">{{failed}}</div>
-          <div class="lv-next"><button v-for="m in others" :key="m.date + m.time + m.sci" type="button" @click="pick = m.date + m.time + m.sci" data-testid="live-other"><span class="lv-ph"><bird-img :src="photoUrl(m.sci, 160)" alt="" blur-fill></bird-img></span><span>{{nameOf(m)}}</span><small>{{fmtTime(m.time)}}</small></button></div>
+          <div v-if="failed" class="note note-bad lv-fail" role="alert">{{failed}}</div>
+          <div class="lv-next"><button v-for="m in others" :key="m.date + m.time + m.sci" type="button" class="row-btn lv-other" @click="pick = m.date + m.time + m.sci" data-testid="live-other"><span class="lv-ph"><bird-img :src="photoUrl(m.sci, 160)" alt="" blur-fill></bird-img></span><span>{{nameOf(m)}}</span><small>{{fmtTime(m.time)}}</small></button></div>
         </section>
 
         <!-- ── What the processing gave today ─────────────────────────── -->
-        <section class="lv-card" data-testid="live-day">
+        <section class="card" data-testid="live-day">
           <div class="card-title">{{t('lv_day')}}</div>
-          <div class="lv-note" style="margin-top:0;">{{t(one(day.done) ? 'lv_done_one' : 'lv_done', {n: fmtN(day.done)})}}</div>
+          <div class="lv-note lv-first-note">{{t(one(day.done) ? 'lv_done_one' : 'lv_done', {n: fmtN(day.done)})}}</div>
           <div class="lv-share" role="img" :aria-label="t('lv_day')"><i v-for="s in shares" :key="s.id" :class="s.id" :style="{width: s.p * 100 + '%'}"></i></div>
           <div v-for="s in shares" :key="s.id" class="lv-fig"><u :class="s.id"></u><span>{{t('lv_d_' + s.id)}}</span><b>{{fmtN(s.n)}}</b></div>
           <div class="lv-note">{{t('lv_rows', {n: fmtN(day.kept), s: fmtN(day.species)})}}</div>

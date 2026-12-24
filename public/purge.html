@@ -19,36 +19,28 @@
   <script src="js/bird-mini-spectro.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    .pg-intro { font-size: .84rem; color: var(--text-muted); line-height: 1.55; margin: 0 0 .9rem; }
-    .pg-btn { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 34px; box-sizing: border-box; font: inherit; font-size: .84rem; padding: .35rem .75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); text-decoration: none; cursor: pointer; }
-    .pg-btn:hover:not(:disabled) { color: var(--accent-ink); border-color: var(--accent); } .pg-btn:disabled { opacity: .4; cursor: default; }
-    .pg-btn.ko { color: var(--danger-ink); } .pg-btn.ko:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger, #ef4444); } .pg-btn.ko.main { background: var(--danger, #ef4444); border-color: var(--danger, #ef4444); color: #fff; }
+    .pg-under { margin-top: var(--s3); } .pg-turn { justify-content: center; margin-bottom: var(--s4); } .note { margin-bottom: var(--s4); } .card .note { margin-bottom: 0; } .pg-done { display: block; } .pg-bar > .card-title { margin: 0; }
     .pg-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; } .pg-gap { flex: 1; }
-    .pg-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: .85rem 1rem; margin-bottom: 1rem; }
     .pg-fields { display: grid; grid-template-columns: minmax(13rem, 1.6fr) repeat(2, minmax(8.5rem, 1fr)) minmax(9rem, 1fr) minmax(9rem, 1fr) minmax(10rem, 1.1fr); gap: .7rem; align-items: end; }
-    .pg-f { display: block; font-size: .8rem; color: var(--text-muted); position: relative; min-width: 0; } .pg-f > span { display: block; margin-bottom: .25rem; }
-    .pg-in { width: 100%; box-sizing: border-box; min-height: 34px; font: inherit; font-size: .84rem; padding: .3rem .5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card2); color: var(--text-main); } .pg-in:focus { outline: none; border-color: var(--accent); }
+    .pg-f { display: block; font-size: var(--t1); color: var(--text-muted); position: relative; min-width: 0; } .pg-f > span { display: block; margin-bottom: .25rem; }
     .pg-conf { display: grid; grid-template-columns: 1fr auto 1fr; gap: .35rem; align-items: center; }
-    .pg-menu { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 50; max-height: 270px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
-    .pg-menu button { display: flex; justify-content: space-between; gap: .6rem; width: 100%; padding: .45rem .7rem; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text-main); font: inherit; font-size: .84rem; text-align: left; cursor: pointer; } .pg-menu button:hover, .pg-menu button.on { background: var(--bg-card2); color: var(--accent-ink); } .pg-menu small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .pg-count { font-size: 1.05rem; font-weight: 700; color: var(--text-main); } .pg-note { font-size: .82rem; color: var(--text-muted); line-height: 1.5; } .pg-warn { color: var(--warning-ink); }
+    .pg-f > .pg-menu { margin: 0; } .pg-menu { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 50; max-height: 270px; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+    .pg-menu button { display: flex; justify-content: space-between; gap: .6rem; width: 100%; padding: .45rem .7rem; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text-main); font: inherit; font-size: var(--t1); text-align: left; cursor: pointer; } .pg-menu button:hover, .pg-menu button.on { background: var(--bg-card2); color: var(--accent-ink); } .pg-menu small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .pg-count { font-size: var(--t3); font-weight: 700; color: var(--text-main); } .pg-note { font-size: var(--t1); color: var(--text-muted); line-height: 1.5; } .pg-warn { color: var(--warning-ink); }
     .pg-list { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-card); margin-bottom: 1rem; }
     .pg-row { display: grid; grid-template-columns: 34px 240px minmax(0, 1fr) auto; gap: .3rem .9rem; align-items: center; padding: .5rem .85rem; border-bottom: 1px solid var(--border); } .pg-row:last-child { border-bottom: 0; } .pg-row.on { background: color-mix(in srgb, var(--accent) 7%, transparent); }
     .pg-row > label { display: flex; align-items: center; justify-content: center; min-height: 40px; cursor: pointer; } .pg-row input[type=checkbox], .pg-all input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-    .pg-sp { position: relative; display: block; width: 100%; height: 62px; padding: 0; border: 0; border-radius: 5px; overflow: hidden; background: var(--bg-deep); cursor: pointer; } .pg-sp canvas { display: block; width: 100%; height: 100%; } .pg-sp:focus-visible { outline: 2px solid var(--accent); }
-    .pg-sp.none { display: flex; align-items: center; justify-content: center; font-size: .8rem; color: var(--text-muted); cursor: default; }
-    .pg-name { font-size: .92rem; font-weight: 600; color: var(--text-main); } .pg-name i { font-size: .8rem; font-weight: 400; color: var(--text-muted); margin-left: .4rem; } .pg-meta { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: center; font-size: .82rem; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-top: .15rem; } .pg-meta b { color: var(--text-main); font-weight: 600; }
-    .pg-tag { font-size: .76rem; padding: .05rem .4rem; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-card2); } .pg-tag.rejected { color: var(--danger-ink); } .pg-tag.confirmed, .pg-tag.safe { color: var(--accent-ink); } .pg-tag.doubtful { color: var(--warning-ink); }
-    .pg-all { display: inline-flex; align-items: center; gap: .5rem; font-size: .84rem; cursor: pointer; }
+    .pg-sp { position: relative; display: block; width: 100%; height: 62px; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); cursor: pointer; } .pg-sp canvas { display: block; width: 100%; height: 100%; } .pg-sp:focus-visible { outline: 2px solid var(--accent); }
+    .pg-sp.none { display: flex; align-items: center; justify-content: center; font-size: var(--t1); color: var(--text-muted); cursor: default; }
+    .pg-name { font-size: var(--t2); font-weight: 600; color: var(--text-main); } .pg-name i { font-size: var(--t1); font-weight: 400; color: var(--text-muted); margin-left: .4rem; } .pg-meta { display: flex; flex-wrap: wrap; gap: .2rem .6rem; align-items: center; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; margin-top: .15rem; } .pg-meta b { color: var(--text-main); font-weight: 600; }
+    .pg-all { display: inline-flex; align-items: center; gap: .5rem; font-size: var(--t1); cursor: pointer; }
     .pg-batch { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; padding: .65rem 0; border-top: 1px solid var(--border); } .pg-batch:first-of-type { border-top: 0; } .pg-batch.on .pg-name { color: var(--accent-ink); }
-    .pg-done { border-color: var(--accent); }
     .pg-back { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 1rem; }
-    .pg-dlg { width: min(33rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; box-shadow: 0 10px 40px rgba(0,0,0,.45); } .pg-dlg ul { margin: .5rem 0; padding-left: 1.2rem; font-size: .86rem; line-height: 1.6; color: var(--text-main); } .pg-dlg .pg-bar { margin-top: 1rem; }
-    .pg-safe { display: flex; gap: .6rem; align-items: flex-start; margin: .7rem 0; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: 8px; font-size: .84rem; line-height: 1.5; } .pg-safe input { width: 18px; height: 18px; flex: none; margin-top: .1rem; accent-color: var(--danger, #ef4444); }
+    .pg-dlg { width: min(33rem, 100%); max-height: calc(100vh - 2rem); overflow-y: auto; box-sizing: border-box; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; box-shadow: 0 10px 40px rgba(0,0,0,.45); } .pg-dlg ul { margin: .5rem 0; padding-left: 1.2rem; font-size: var(--t2); line-height: 1.6; color: var(--text-main); } .pg-dlg .pg-bar { margin-top: 1rem; }
+    .pg-safe { display: flex; gap: .6rem; align-items: flex-start; margin: .7rem 0; padding: .6rem .7rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--t1); line-height: 1.5; } .pg-safe input { width: 18px; height: 18px; flex: none; margin-top: .1rem; accent-color: var(--danger, #ef4444); }
     @media (max-width: 1100px) { .pg-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pg-fields > :first-child { grid-column: 1 / -1; } }
     @media (max-width: 760px) {
       .pg-row { grid-template-columns: 34px minmax(0, 1fr) auto; padding: .55rem .6rem; gap: .35rem .6rem; } .pg-row > .pg-sp { grid-column: 1 / -1; grid-row: 2; height: 54px; }
-      .pg-btn, .pg-in { min-height: 42px; } .pg-bar .main { width: 100%; }
     }
   </style>
 </head>
@@ -59,77 +51,78 @@
       <button type="button" role="tab" class="gallery-tab" :class="{active: f.view !== 'trash'}" :aria-selected="f.view !== 'trash'" @click="setView('active')" data-testid="purge-tab-active"><bird-icon name="list" :size="14"></bird-icon> {{t('pg_tab_active')}}</button>
       <button type="button" role="tab" class="gallery-tab" :class="{active: f.view === 'trash'}" :aria-selected="f.view === 'trash'" @click="setView('trash')" data-testid="purge-tab-trash"><bird-icon name="trash-2" :size="14"></bird-icon> {{t('pg_tab_trash')}} ({{fmtN(stats ? stats.trash : 0)}})</button>
     </div>
-    <p class="pg-intro">{{t(f.view === 'trash' ? 'pg_intro_trash' : 'pg_intro', {d: stats ? stats.retentionDays : 90})}}</p>
+    <h2 class="page-title">{{t('nav_purge')}}</h2>
+    <p class="lead">{{t(f.view === 'trash' ? 'pg_intro_trash' : 'pg_intro', {d: stats ? stats.retentionDays : 90})}}</p>
 
     <!-- What was just done, and how to undo it -->
-    <div v-if="done" class="pg-card pg-done" role="status" data-testid="purge-done">
+    <div v-if="done" class="note note-good pg-done" role="status" data-testid="purge-done">
       <div class="pg-bar"><b>{{done.text}}</b><span class="pg-gap"></span>
-        <button v-if="done.batch" type="button" class="pg-btn" @click="undo" data-testid="purge-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
-        <button type="button" class="pg-btn" @click="done = null" :aria-label="t('close')"><bird-icon name="x" :size="14"></bird-icon></button></div>
+        <button v-if="done.batch" type="button" class="btn" @click="undo" data-testid="purge-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
+        <button type="button" class="btn btn-icon btn-quiet" @click="done = null" :title="t('close')" :aria-label="t('close')"><bird-icon name="x" :size="14"></bird-icon></button></div>
       <div v-if="done.held" class="pg-note">{{t(one(done.held) ? 'pg_held_one' : 'pg_held_n', {n: fmtN(done.held)})}}</div>
       <div v-if="done.failed" class="pg-note pg-warn" data-testid="purge-failures">{{t('pg_failed_n', {n: fmtN(done.failed)})}} {{done.why.map(whyText).join(' ')}}</div>
       <div v-if="done.stopped" class="pg-note pg-warn">{{t('pg_stopped')}}</div>
     </div>
-    <div v-if="stats && stats.pending" class="pg-note" style="margin-bottom:.8rem;" data-testid="purge-pending">{{t(one(stats.pending) ? 'pg_pending_one' : 'pg_pending', {n: fmtN(stats.pending)})}}</div>
+    <div v-if="stats && stats.pending" class="note" data-testid="purge-pending">{{t(one(stats.pending) ? 'pg_pending_one' : 'pg_pending', {n: fmtN(stats.pending)})}}</div>
 
     <template v-if="f.view !== 'trash'">
       <div class="kpi-strip" role="group" :aria-label="t('pg_choices')">
         <button v-for="c in CHOICES" :key="c.id" type="button" class="kpi-card kpi-card--filter" :class="['kpi-tone--' + c.tone, {'is-active': choice === c.id}]" :aria-pressed="choice === c.id" :disabled="!stats || !stats[c.id]" @click="choose(c.id)" data-testid="purge-choice" :data-choice="c.id">
-          <div class="kpi-value" :style="{color: 'var(--kpi-tone)'}">{{stats ? fmtN(stats[c.id]) : '…'}}</div>
+          <div class="kpi-value">{{stats ? fmtN(stats[c.id]) : '…'}}</div>
           <div class="kpi-label">{{t('pg_c_' + c.id, {p: fmtP(stats ? stats.threshold : 0.7)})}}</div>
         </button>
       </div>
 
-      <div class="pg-card" data-testid="purge-filters">
+      <div class="card" data-testid="purge-filters">
         <div class="pg-fields">
           <label class="pg-f"><span>{{t('pg_species')}}</span>
-            <input class="pg-in" type="search" v-model="search" :placeholder="t('pg_species_ph')" autocomplete="off" @focus="menu = true" @blur="hideMenu" @input="menu = true; if (!search) f.sci = ''" @keydown.down.prevent="at = Math.min(at + 1, matches.length - 1)" @keydown.up.prevent="at = Math.max(at - 1, 0)" @keydown.enter.prevent="matches[at] && pick(matches[at])" @keydown.esc="menu = false" role="combobox" :aria-expanded="menu && !!matches.length" data-testid="purge-species">
-            <span v-if="menu && matches.length" class="pg-menu" style="margin:0;" data-testid="purge-species-menu"><button v-for="(s, i) in matches" :key="s.sci" type="button" tabindex="-1" :class="{on: i === at}" @mousedown.prevent="pick(s)"><span>{{nameOf(s)}}</span><small>{{fmtN(s.n)}}</small></button></span>
+            <input class="in" type="search" v-model="search" :placeholder="t('pg_species_ph')" autocomplete="off" @focus="menu = true" @blur="hideMenu" @input="menu = true; if (!search) f.sci = ''" @keydown.down.prevent="at = Math.min(at + 1, matches.length - 1)" @keydown.up.prevent="at = Math.max(at - 1, 0)" @keydown.enter.prevent="matches[at] && pick(matches[at])" @keydown.esc="menu = false" role="combobox" :aria-expanded="menu && !!matches.length" data-testid="purge-species">
+            <span v-if="menu && matches.length" class="pg-menu" data-testid="purge-species-menu"><button v-for="(s, i) in matches" :key="s.sci" type="button" class="row-btn" tabindex="-1" :class="{on: i === at}" @mousedown.prevent="pick(s)"><span>{{nameOf(s)}}</span><small>{{fmtN(s.n)}}</small></button></span>
           </label>
-          <label class="pg-f"><span>{{t('pg_from')}}</span><input class="pg-in" type="date" v-model="f.from" :max="f.to" data-testid="purge-from"></label>
-          <label class="pg-f"><span>{{t('pg_to')}}</span><input class="pg-in" type="date" v-model="f.to" :min="f.from" data-testid="purge-to"></label>
-          <label v-if="detectors.both" class="pg-f"><span>{{t('pg_detector')}}</span><select class="pg-in" v-model="f.det" data-testid="purge-detector"><option value="">{{t('pg_any_det')}}</option><option value="birdnet">BirdNET</option><option value="perch">Perch</option></select></label>
-          <label class="pg-f"><span>{{t('pg_listen')}}</span><select class="pg-in" v-model="f.status" data-testid="purge-status"><option value="">{{t('pg_any_status')}}</option><option v-for="s in ['rejected', 'doubtful', 'none', 'confirmed']" :key="s" :value="s">{{t('pg_s_' + s)}}</option></select></label>
-          <div class="pg-f"><span>{{t('pg_conf')}}</span><div class="pg-conf"><input class="pg-in" type="number" min="0" max="100" step="5" v-model="f.min" placeholder="0" :aria-label="t('pg_conf_min')" data-testid="purge-min"><span>–</span><input class="pg-in" type="number" min="0" max="100" step="5" v-model="f.max" placeholder="100" :aria-label="t('pg_conf_max')" data-testid="purge-max"></div></div>
+          <label class="pg-f"><span>{{t('pg_from')}}</span><input class="in" type="date" v-model="f.from" :max="f.to" data-testid="purge-from"></label>
+          <label class="pg-f"><span>{{t('pg_to')}}</span><input class="in" type="date" v-model="f.to" :min="f.from" data-testid="purge-to"></label>
+          <label v-if="detectors.both" class="pg-f"><span>{{t('pg_detector')}}</span><select class="in" v-model="f.det" data-testid="purge-detector"><option value="">{{t('pg_any_det')}}</option><option value="birdnet">BirdNET</option><option value="perch">Perch</option></select></label>
+          <label class="pg-f"><span>{{t('pg_listen')}}</span><select class="in" v-model="f.status" data-testid="purge-status"><option value="">{{t('pg_any_status')}}</option><option v-for="s in ['rejected', 'doubtful', 'none', 'confirmed']" :key="s" :value="s">{{t('pg_s_' + s)}}</option></select></label>
+          <div class="pg-f"><span>{{t('pg_conf')}}</span><div class="pg-conf"><input class="in" type="number" min="0" max="100" step="5" v-model="f.min" placeholder="0" :aria-label="t('pg_conf_min')" data-testid="purge-min"><span>–</span><input class="in" type="number" min="0" max="100" step="5" v-model="f.max" placeholder="100" :aria-label="t('pg_conf_max')" data-testid="purge-max"></div></div>
         </div>
-        <div class="pg-bar" style="margin-top:.7rem;"><label class="pg-all"><input type="checkbox" v-model="f.nosound" data-testid="purge-nosound"> {{t('pg_nosound')}}</label><span class="pg-gap"></span><button type="button" class="pg-btn" :disabled="empty" @click="reset" data-testid="purge-reset">{{t('pg_reset')}}</button></div>
+        <div class="pg-bar pg-under"><label class="ck pg-all"><input type="checkbox" v-model="f.nosound" data-testid="purge-nosound"> {{t('pg_nosound')}}</label><span class="pg-gap"></span><button type="button" class="btn" :disabled="empty" @click="reset" data-testid="purge-reset">{{t('pg_reset')}}</button></div>
       </div>
     </template>
 
     <!-- The trash, one line per batch -->
-    <div v-else-if="stats && stats.trash" class="pg-card" data-testid="purge-batches">
-      <div class="pg-bar"><div class="card-title" style="margin:0;padding:0;border:0;">{{t('pg_batches')}}</div><span class="pg-gap"></span><button type="button" class="pg-btn ko" @click="askDelete({all: true})" data-testid="purge-empty"><bird-icon name="trash-2" :size="14"></bird-icon>{{t('pg_empty')}}</button></div>
+    <div v-else-if="stats && stats.trash" class="card" data-testid="purge-batches">
+      <div class="pg-bar"><div class="card-title">{{t('pg_batches')}}</div><span class="pg-gap"></span><button type="button" class="btn btn-danger" @click="askDelete({all: true})" data-testid="purge-empty"><bird-icon name="trash-2" :size="14"></bird-icon>{{t('pg_empty')}}</button></div>
       <div v-for="b in stats.batches" :key="b.at" class="pg-batch" :class="{on: f.batch === b.at}" data-testid="purge-batch" :data-batch="b.at">
         <div><div class="pg-name">{{fmtAt(b.at)}}{{t('ph_season_sep')}}{{t(one(b.n) ? 'pg_det_one' : 'pg_det', {n: fmtN(b.n)})}}</div>
           <div class="pg-note">{{b.species === 1 ? nameOf(b) : t('pg_n_species', {n: fmtN(b.species)})}}, {{b.from === b.to ? fmtDate(b.from) : fmtDate(b.from) + ' – ' + fmtDate(b.to)}}, {{t('pg_gone_on', {date: goneOn(b.at)})}}</div></div>
         <span class="pg-gap"></span>
-        <button type="button" class="pg-btn" @click="f.batch = f.batch === b.at ? 0 : b.at" :aria-pressed="f.batch === b.at">{{t(f.batch === b.at ? 'pg_see_all' : 'pg_see')}}</button>
-        <button type="button" class="pg-btn" @click="restore({batch: b.at}, b.n)" data-testid="purge-restore-batch"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('pg_restore_all')}}</button>
-        <button type="button" class="pg-btn ko" @click="askDelete({batch: b.at})" :aria-label="t('pg_delete')" :title="t('pg_delete')" data-testid="purge-delete-batch"><bird-icon name="trash-2" :size="14"></bird-icon></button>
+        <button type="button" class="btn" @click="f.batch = f.batch === b.at ? 0 : b.at" :aria-pressed="f.batch === b.at">{{t(f.batch === b.at ? 'pg_see_all' : 'pg_see')}}</button>
+        <button type="button" class="btn" @click="restore({batch: b.at}, b.n)" data-testid="purge-restore-batch"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('pg_restore_all')}}</button>
+        <button type="button" class="btn btn-icon btn-danger" @click="askDelete({batch: b.at})" :aria-label="t('pg_delete')" :title="t('pg_delete')" data-testid="purge-delete-batch"><bird-icon name="trash-2" :size="14"></bird-icon></button>
       </div>
     </div>
 
     <!-- What the filter holds -->
-    <div v-if="failed" class="pg-card pg-warn" data-testid="purge-failed">{{failed}}</div>
-    <div v-else-if="empty" class="pg-card pg-note" data-testid="purge-none">{{t('pg_start')}}</div>
+    <div v-if="failed" class="note note-bad" role="alert" data-testid="purge-failed">{{failed}}</div>
+    <div v-else-if="empty" class="card hint-empty" data-testid="purge-none">{{t('pg_start')}}</div>
     <template v-else-if="res">
-      <div class="pg-card" data-testid="purge-result">
+      <div class="card" data-testid="purge-result">
         <div class="pg-bar">
           <span class="pg-count">{{t(one(res.total) ? 'pg_det_one' : 'pg_det', {n: fmtN(res.total)})}}</span>
-          <label v-if="res.rows.length" class="pg-all"><input type="checkbox" :checked="pageOn" @change="togglePage" data-testid="purge-page"> {{t('pg_page')}}</label>
-          <span v-if="nSel" class="pg-note">{{t(one(nSel) ? 'pg_sel_one' : 'pg_sel', {n: fmtN(nSel)})}} <button type="button" class="pg-btn" style="min-height:28px;padding:.1rem .5rem;" @click="sel = {}">{{t('pg_unselect')}}</button></span>
+          <label v-if="res.rows.length" class="ck pg-all"><input type="checkbox" :checked="pageOn" @change="togglePage" data-testid="purge-page"> {{t('pg_page')}}</label>
+          <span v-if="nSel" class="pg-note">{{t(one(nSel) ? 'pg_sel_one' : 'pg_sel', {n: fmtN(nSel)})}} <button type="button" class="btn btn-sm" @click="sel = {}">{{t('pg_unselect')}}</button></span>
           <span class="pg-gap"></span>
           <template v-if="f.view !== 'trash'">
-            <button v-if="nSel" type="button" class="pg-btn ko" @click="askTrash(true)" data-testid="purge-trash-selected"><bird-icon name="trash-2" :size="14"></bird-icon>{{t(one(nSel) ? 'pg_trash_one' : 'pg_trash_n', {n: fmtN(nSel)})}}</button>
-            <button v-else type="button" class="pg-btn ko" :disabled="!res.total" @click="askTrash(false)" data-testid="purge-trash-all"><bird-icon name="trash-2" :size="14"></bird-icon>{{t(one(res.total) ? 'pg_trash_one' : 'pg_trash_all', {n: fmtN(res.total)})}}</button>
+            <button v-if="nSel" type="button" class="btn btn-danger" @click="askTrash(true)" data-testid="purge-trash-selected"><bird-icon name="trash-2" :size="14"></bird-icon>{{t(one(nSel) ? 'pg_trash_one' : 'pg_trash_n', {n: fmtN(nSel)})}}</button>
+            <button v-else type="button" class="btn btn-danger" :disabled="!res.total" @click="askTrash(false)" data-testid="purge-trash-all"><bird-icon name="trash-2" :size="14"></bird-icon>{{t(one(res.total) ? 'pg_trash_one' : 'pg_trash_all', {n: fmtN(res.total)})}}</button>
           </template>
           <template v-else-if="nSel">
-            <button type="button" class="pg-btn" @click="restore({ids: ids()}, nSel)" data-testid="purge-restore-selected"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('pg_restore')}}</button>
-            <button type="button" class="pg-btn ko" @click="askDelete({ids: ids()})" data-testid="purge-delete-selected"><bird-icon name="trash-2" :size="14"></bird-icon>{{t('pg_delete')}}</button>
+            <button type="button" class="btn" @click="restore({ids: ids()}, nSel)" data-testid="purge-restore-selected"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('pg_restore')}}</button>
+            <button type="button" class="btn btn-danger" @click="askDelete({ids: ids()})" data-testid="purge-delete-selected"><bird-icon name="trash-2" :size="14"></bird-icon>{{t('pg_delete')}}</button>
           </template>
         </div>
-        <div v-if="choice" class="pg-note" style="margin-top:.4rem;">{{t('pg_h_' + choice)}}</div>
-        <div v-if="res.scanned === false" class="pg-note pg-warn" style="margin-top:.4rem;">{{t('pg_not_scanned')}}</div>
+        <div v-if="choice" class="pg-note pg-under">{{t('pg_h_' + choice)}}</div>
+        <div v-if="res.scanned === false" class="note note-warn pg-under">{{t('pg_not_scanned')}}</div>
       </div>
       <div v-if="res.rows.length" class="pg-list" :style="busy ? 'opacity:.55' : ''">
         <div v-for="r in res.rows" :key="r.id" class="pg-row" :class="{on: sel[r.id]}" data-testid="purge-row" :data-key="r.key" :data-status="r.status">
@@ -139,26 +132,26 @@
           <div>
             <div class="pg-name">{{nameOf(r)}}<i>{{r.sci}}</i></div>
             <div class="pg-meta"><span>{{fmtDate(r.date)}} {{r.time.slice(0, 5)}}</span><span><b>{{fmtP(r.conf)}}</b> {{shortModel(r.model)}}</span>
-              <span v-if="r.status" class="pg-tag" :class="r.status">{{t('validation_' + r.status)}}</span><span v-if="f.view !== 'trash' && isSafe(r)" class="pg-tag safe" :title="t(r.random ? 'pg_why_random' : 'pg_why_confirmed')"><bird-icon name="shield" :size="11"></bird-icon> {{t('pg_protected')}}</span>
+              <span v-if="r.status" class="sc-done" :class="r.status">{{t('validation_' + r.status)}}</span><span v-if="f.view !== 'trash' && isSafe(r)" class="tag tag-good" :title="t(r.random ? 'pg_why_random' : 'pg_why_confirmed')"><bird-icon name="shield" :size="11"></bird-icon> {{t('pg_protected')}}</span>
               <span v-if="f.view === 'trash'">{{t('pg_gone_on', {date: goneOn(r.at)})}}</span></div>
           </div>
-          <button v-if="f.view !== 'trash'" type="button" class="pg-btn ko" @click="askTrash([r])" :title="t('pg_trash_one')" :aria-label="t('pg_trash_one') + ' : ' + nameOf(r)" data-testid="purge-row-trash"><bird-icon name="trash-2" :size="15"></bird-icon></button>
-          <button v-else type="button" class="pg-btn" @click="restore({ids: [r.id]}, 1)" :title="t('pg_restore')" :aria-label="t('pg_restore') + ' : ' + nameOf(r)" data-testid="purge-row-restore"><bird-icon name="rotate-ccw" :size="15"></bird-icon></button>
+          <button v-if="f.view !== 'trash'" type="button" class="btn btn-icon btn-danger" @click="askTrash([r])" :title="t('pg_trash_one')" :aria-label="t('pg_trash_one') + ' : ' + nameOf(r)" data-testid="purge-row-trash"><bird-icon name="trash-2" :size="15"></bird-icon></button>
+          <button v-else type="button" class="btn btn-icon" @click="restore({ids: [r.id]}, 1)" :title="t('pg_restore')" :aria-label="t('pg_restore') + ' : ' + nameOf(r)" data-testid="purge-row-restore"><bird-icon name="rotate-ccw" :size="15"></bird-icon></button>
         </div>
       </div>
-      <div v-if="res.total > PAGE" class="pg-bar" style="justify-content:center;margin-bottom:1rem;">
-        <button type="button" class="pg-btn" :disabled="!page" @click="turn(-1)" :aria-label="t('pg_prev')" data-testid="purge-prev"><bird-icon name="chevron-left" :size="15"></bird-icon></button>
+      <div v-if="res.total > PAGE" class="pg-bar pg-turn">
+        <button type="button" class="btn btn-icon" :disabled="!page" @click="turn(-1)" :aria-label="t('pg_prev')" data-testid="purge-prev"><bird-icon name="chevron-left" :size="15"></bird-icon></button>
         <span class="pg-note">{{t('pg_range', {a: fmtN(page * PAGE + 1), b: fmtN(Math.min((page + 1) * PAGE, res.total)), n: fmtN(res.total)})}}</span>
-        <button type="button" class="pg-btn" :disabled="(page + 1) * PAGE >= res.total" @click="turn(1)" :aria-label="t('pg_next')" data-testid="purge-next"><bird-icon name="chevron-right" :size="15"></bird-icon></button>
+        <button type="button" class="btn btn-icon" :disabled="(page + 1) * PAGE >= res.total" @click="turn(1)" :aria-label="t('pg_next')" data-testid="purge-next"><bird-icon name="chevron-right" :size="15"></bird-icon></button>
       </div>
     </template>
-    <div v-else style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
+    <div v-else><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <!-- Before: what exactly would move. During: how far. -->
     <div v-if="dlg" class="pg-back" @click.self="dlg.state === 'ask' && (dlg = null)">
       <div class="pg-dlg" role="dialog" aria-modal="true" :aria-label="dlgTitle" ref="box" tabindex="-1" @keydown.esc="dlg.state === 'ask' && (dlg = null)" data-testid="purge-dialog" :data-state="dlg.state">
         <div class="card-title">{{dlgTitle}}</div>
-        <div v-if="dlg.state === 'wait'" class="spinner" style="padding:1rem;"><div></div><div></div><div></div></div>
+        <div v-if="dlg.state === 'wait'" class="spinner"><div></div><div></div><div></div></div>
         <template v-else-if="dlg.state === 'ask'">
           <ul>
             <li>{{t(one(count) ? 'pg_det_one' : 'pg_det', {n: fmtN(count)})}}<template v-if="dlg.s.from">, {{dlg.s.from === dlg.s.to ? fmtDate(dlg.s.from) : t('pg_between', {a: fmtDate(dlg.s.from), b: fmtDate(dlg.s.to)})}}</template></li>
@@ -167,16 +160,16 @@
           </ul>
           <label v-if="held" class="pg-safe" data-testid="purge-held"><input type="checkbox" v-model="dlg.force"><span><b>{{t(one(held) ? 'pg_held_one' : 'pg_held_n', {n: fmtN(held)})}}</b> <template v-if="dlg.s.held.confirmed">{{t('pg_why_confirmed')}} </template><template v-if="dlg.s.held.random">{{t('pg_why_random')}} </template>{{' ' + t('pg_force')}}</span></label>
           <p class="pg-note">{{t(dlg.what === 'trash' ? 'pg_can_undo' : 'pg_cannot_undo', {d: stats ? stats.retentionDays : 90})}}</p>
-          <label v-if="dlg.what === 'delete'" class="pg-f"><span>{{t('pg_type', {w: t('pg_word')})}}</span><input class="pg-in" v-model="dlg.word" autocomplete="off" data-testid="purge-word"></label>
-          <div v-if="dlg.error" class="pg-note pg-warn">{{dlg.error}}</div>
-          <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="pg-btn" @click="dlg = null" data-testid="purge-cancel">{{t('cancel')}}</button>
-            <button type="button" class="pg-btn ko main" :disabled="!count || (dlg.what === 'delete' && dlg.word.trim().toUpperCase() !== t('pg_word'))" @click="go" data-testid="purge-go">{{dlg.what === 'trash' ? t(one(count) ? 'pg_trash_one' : 'pg_trash_n', {n: fmtN(count)}) : t('pg_delete')}}</button></div>
+          <label v-if="dlg.what === 'delete'" class="pg-f"><span>{{t('pg_type', {w: t('pg_word')})}}</span><input class="in" v-model="dlg.word" autocomplete="off" data-testid="purge-word"></label>
+          <div v-if="dlg.error" class="note note-bad" role="alert">{{dlg.error}}</div>
+          <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="btn" @click="dlg = null" data-testid="purge-cancel">{{t('cancel')}}</button>
+            <button type="button" class="btn btn-danger main" :disabled="!count || (dlg.what === 'delete' && dlg.word.trim().toUpperCase() !== t('pg_word'))" @click="go" data-testid="purge-go">{{dlg.what === 'trash' ? t(one(count) ? 'pg_trash_one' : 'pg_trash_n', {n: fmtN(count)}) : t('pg_delete')}}</button></div>
         </template>
         <template v-else>
           <div class="prog" role="progressbar" aria-valuemin="0" :aria-valuemax="dlg.total" :aria-valuenow="dlg.n" :style="{'--p': dlg.total ? dlg.n / dlg.total : 0, margin: '.8rem 0 .4rem'}"><i></i></div>
           <div class="pg-note">{{fmtN(dlg.n)}} / {{fmtN(dlg.total)}}</div>
           <p class="pg-note">{{t('pg_goes_on')}}</p>
-          <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="pg-btn" @click="stop" :disabled="dlg.stopping" data-testid="purge-stop">{{t('pg_stop')}}</button></div>
+          <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="btn" @click="stop" :disabled="dlg.stopping" data-testid="purge-stop">{{t('pg_stop')}}</button></div>
         </template>
       </div>
     </div>

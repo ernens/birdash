@@ -22,8 +22,6 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    /* The three answers: same button, the colour is in the sign. */
-    .rv-ok svg { color: var(--success-ink); } .rv-maybe svg { color: var(--warning-ink); } .rv-no svg { color: var(--danger-ink); }
     .rv-row > .in { width: auto; max-width: 100%; } .rv-keys { font-size: var(--t2); color: var(--text-muted); } .rv > .note { margin-bottom: var(--s3); } .rv > .note :is(a, .btn) { margin-left: auto; }
     .rv-group-actions::before { content: ''; order: 1; width: 100%; } .rv-group-actions .btn { order: 2; } .rv-group-actions .rv-see { order: 0; } .rv-sample .link { color: var(--text-main); font-size: var(--t1); }
     .rv { padding-bottom: 5rem; }
@@ -180,9 +178,9 @@
         <div class="rv-group-actions">
           <button type="button" class="btn btn-sm btn-quiet rv-see" @click="seeGroup(g)" data-testid="review-group-see"><bird-icon name="list" :size="14"></bird-icon> {{t('rv_group_see')}}</button>
           <span class="rv-spacer"></span>
-          <button type="button" class="btn rv-ok" @click="groupAction(g, 'confirmed')" data-testid="review-group-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('rv_confirm_all')}}</button>
-          <button type="button" class="btn rv-maybe" @click="groupAction(g, 'doubtful')" data-testid="review-group-doubtful"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
-          <button type="button" class="btn rv-no" @click="groupAction(g, 'rejected')" data-testid="review-group-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('rv_reject_all')}}</button>
+          <button type="button" class="btn btn-yes" @click="groupAction(g, 'confirmed')" data-testid="review-group-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('rv_confirm_all')}}</button>
+          <button type="button" class="btn btn-maybe" @click="groupAction(g, 'doubtful')" data-testid="review-group-doubtful"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
+          <button type="button" class="btn btn-no" @click="groupAction(g, 'rejected')" data-testid="review-group-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('rv_reject_all')}}</button>
         </div>
       </div>
     </div>
@@ -202,9 +200,9 @@
 
       <div v-if="selected.size" class="rv-row rv-bulk" data-testid="review-bulk-bar">
         <strong>{{t('review_selected', {n: fmtN(selected.size)})}}</strong>
-        <button type="button" class="btn rv-ok" data-testid="review-bulk-confirm" @click="askBulk('confirmed')"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
-        <button type="button" class="btn rv-maybe" data-testid="review-bulk-doubtful" @click="askBulk('doubtful')"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
-        <button type="button" class="btn rv-no" data-testid="review-bulk-reject" @click="askBulk('rejected')"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button>
+        <button type="button" class="btn btn-yes" data-testid="review-bulk-confirm" @click="askBulk('confirmed')"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
+        <button type="button" class="btn btn-maybe" data-testid="review-bulk-doubtful" @click="askBulk('doubtful')"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
+        <button type="button" class="btn btn-no" data-testid="review-bulk-reject" @click="askBulk('rejected')"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button>
         <button type="button" class="btn btn-quiet" @click="clearSelection">{{t('review_deselect')}}</button>
       </div>
 
@@ -247,9 +245,9 @@
             </button>
           </div>
           <div class="rv-actions">
-            <button type="button" class="btn rv-ok" data-testid="review-action-confirm" @click.stop="validate(det,'confirmed')" :disabled="det.validation==='confirmed' || det._pending" :title="t('review_confirm') + ' (C)'"><bird-icon name="check" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_confirm')}}</span></button>
-            <button type="button" class="btn rv-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t('review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_doubtful_btn')}}</span></button>
-            <button type="button" class="btn rv-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
+            <button type="button" class="btn btn-yes" data-testid="review-action-confirm" @click.stop="validate(det,'confirmed')" :disabled="det.validation==='confirmed' || det._pending" :title="t('review_confirm') + ' (C)'"><bird-icon name="check" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_confirm')}}</span></button>
+            <button type="button" class="btn btn-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t('review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_doubtful_btn')}}</span></button>
+            <button type="button" class="btn btn-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
           </div>
         </div>
       </div>

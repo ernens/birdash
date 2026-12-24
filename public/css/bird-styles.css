@@ -1460,7 +1460,7 @@
 
 /* ── 12) Empty states ──────────────────────────────────────────────────── */
 [data-theme="waddenzee"] .hint-empty {
-  color: #58708a;
+  color: var(--text-muted);
   position: relative;
 }
 [data-theme="waddenzee"] .hint-empty::before {
@@ -1553,11 +1553,6 @@
 [data-theme="waddenzee"] .bf-sys-val.ok      { color: #5a7a52; font-weight: 600; }
 [data-theme="waddenzee"] .bf-sys-label       { color: var(--text-muted); }
 
-/* ── D) Status dots — palette mer ────────────────────────────────── */
-[data-theme="waddenzee"] .status-dot.dot-ok  { background: #8aa982; box-shadow: 0 0 0 3px rgba(138,169,130,.18); }
-[data-theme="waddenzee"] .status-dot.dot-err { background: #c47a7a; box-shadow: 0 0 0 3px rgba(196,122,122,.18); }
-[data-theme="waddenzee"] .status-dot.dot-warn{ background: #c9a36b; box-shadow: 0 0 0 3px rgba(201,163,107,.20); }
-
 /* ── E) Stat-chip (analyses) ─────────────────────────────────────── */
 [data-theme="waddenzee"] .stat-chip {
   background: rgba(201,163,107,.18);
@@ -1577,22 +1572,6 @@
 [data-theme="waddenzee"] .spectro-wrap {
   background: linear-gradient(180deg, #1c2832 0%, #243440 100%);
   border-radius: var(--radius);
-}
-[data-theme="waddenzee"] .spectro-toolbar {
-  background: rgba(28,40,50,.82);
-  border-bottom: 1px solid rgba(174,188,200,.18);
-  color: #cfd9df;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-[data-theme="waddenzee"] .spectro-toolbar button {
-  background: rgba(255,255,255,.06);
-  border: 1px solid rgba(174,188,200,.22);
-  color: #d8e1e8;
-}
-[data-theme="waddenzee"] .spectro-toolbar button:hover {
-  background: rgba(107,143,168,.32);
-  border-color: rgba(174,188,200,.45);
 }
 [data-theme="waddenzee"] .spectro-freq-labels span,
 [data-theme="waddenzee"] .spectro-freq-label {
@@ -4119,6 +4098,7 @@ html.spectro-modal-open { overflow: hidden; }
 .btn-quiet { border-color: transparent; color: var(--accent-ink); padding: 0 .55rem; }
 .btn-danger { color: var(--danger-ink); border-color: var(--danger-ink); }
 .btn-danger:hover { color: var(--danger-ink); border-color: var(--danger-ink); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.btn-yes svg { color: var(--success-ink); } .btn-maybe svg { color: var(--warning-ink); } .btn-no svg { color: var(--danger-ink); }   /* an answer: its colour is in the sign */
 .btn-sm { min-height: var(--h-sm); padding: 0 .65rem; font-size: var(--t1); }
 .btn-icon { width: var(--h); padding: 0; } .btn-icon.btn-sm { width: var(--h-sm); }
 .btn-play { width: 42px; min-height: 42px; padding: 0; border-radius: 50%; } .btn-play.btn-sm { width: 34px; min-height: 34px; } .btn-play svg { fill: currentColor; }

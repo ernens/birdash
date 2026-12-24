@@ -557,7 +557,7 @@ suivantes :
 - **Title** : `Heinsch, Belgium — Log live`
 - **H1** : `Log live`
 - **Interactive** : 96 / 53 / 0 / 10
-- **Testids spécifiques** : aucun.
+- **Testids spécifiques** (1.120.0) : `log-state`, `log-pause`, `log-clear`, `log-filter` (`data-filter` = `all|detection|birdweather|error|api|recording|cleanup`), `log-lines`.
 - **Critical missing testids** :
   - Boutons « ⏸ Pause » / « Effacer » (`rv-btn-outline`) → `log-pause`, `log-clear`
   - Filtres (Tous / 🟢 Détections / 🔵 BirdWeather / 🔴 Erreurs / ⚙️ API) (`log-filter`) → `log-filter` `:data-channel`

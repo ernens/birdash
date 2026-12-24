@@ -918,6 +918,8 @@
   "cmp_none": "Keine",
   "cmp_per_day": "/T",
   "cmp_change": "Änderung",
+  "cmp_species_gained": "Neue Arten",
+  "cmp_species_lost": "Verlorene Arten",
   "cmp_species_detail": "Vergleich nach Art",
   "del_manage": "Erkennungen verwalten",
   "del_this": "Diese Erkennung löschen",

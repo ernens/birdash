@@ -47,6 +47,8 @@ test('every text of the page exists in the four languages, without emoji', () =>
   for (const l of ['fr', 'en', 'de', 'nl']) {
     const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'i18n', l + '.json'), 'utf8'));
     for (const k of used) if (!k.endsWith('_')) assert.ok(k in d, `${l}: ${k}`);
+    // Built from two pieces: taken for unused, they were removed in 1.102.0.
+    for (const k of ['cmp_species_gained', 'cmp_species_lost', 'cmp_before', 'cmp_after']) assert.ok(k in d, `${l}: ${k}`);
     for (const k of Object.keys(d).filter(k => k.startsWith('sup_'))) assert.doesNotMatch(d[k], /\p{Extended_Pictographic}/u, `${l}: ${k}`);
   }
   assert.doesNotMatch(html, /&#1(27|28|29)\d\d\d;|[\u{1F300}-\u{1FAFF}]/u);

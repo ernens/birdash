@@ -23,27 +23,61 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <script src="js/sup-checks.js"></script>
+  <style>
+    .gallery-tab { font: 500 var(--t3)/1.2 var(--font-body); }
+    /* Verdict */
+    .sup-status { margin-bottom: var(--s4); } .sup-status strong { font-size: var(--t4); } .sup-status p { margin: .15rem 0 0; color: var(--text-muted); font-size: var(--t2); }
+    .sup-status-list { margin: .35rem 0 0; padding-left: 1.1rem; } .sup-status-list li { margin: .15rem 0; } .sup-status-list .is-err::marker { color: var(--danger-ink); } .sup-status-list .is-warn::marker { color: var(--warning-ink); }
+    /* Cards side by side end on the same line. */
+    .sys-layer { align-items: stretch; margin-bottom: var(--s4); } .grid-3.sys-layer > .card, .grid-2.sys-layer > .card { display: flex; flex-direction: column; margin: 0; min-width: 0; }
+    .sys-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: .5rem 0; border-bottom: 1px solid var(--border); font-size: var(--t2); } .sys-row:last-child { border-bottom: 0; }
+    .sys-label { color: var(--text-muted); font-size: var(--t1); } .sys-value { min-width: 0; color: var(--text-main); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+    .status-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; margin-right: .4rem; background: var(--dot); } .dot-ok, .dot-restart { --dot: var(--success-ink); } .dot-err { --dot: var(--danger-ink); } .dot-stop { --dot: var(--warning-ink); } .dot-restart { animation: sys-wave 1.8s ease-in-out infinite; }
+    @keyframes sys-wave { 50% { opacity: .35; } }
+    .svc-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .6rem; align-items: center; width: 100%; min-height: 44px; margin-bottom: .4rem; padding: .4rem .75rem; border: 1px solid var(--control); border-radius: var(--radius); background: transparent; color: var(--text-main); font: 400 var(--t2)/1.25 var(--font-body); text-align: left; cursor: pointer; } .svc-row:last-child { margin-bottom: 0; } .svc-row:hover { border-color: var(--accent-ink); background: var(--bg-hover); } .svc-row:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; } .svc-row .status-dot { margin: 0; }
+    .svc-row-label, .svc-row-name { display: block; } .svc-row-label { font-weight: 500; } .svc-row-name { overflow: hidden; color: var(--text-muted); font: 400 var(--t1)/1.3 monospace; text-overflow: ellipsis; white-space: nowrap; }
+    /* The machine: a figure, how full it is */
+    .sup-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: var(--s3); } .sup-tiles .kpi-card { display: flex; flex-direction: column; gap: .3rem; background: var(--bg-card2); } .sup-tiles .kpi-value { font-size: var(--t5); } .sup-tiles small { color: var(--text-muted); font-size: var(--t1); } .sup-tiles .prog { margin: .15rem 0; }
+    .hw-item { display: flex; align-items: center; gap: var(--s3); padding: .5rem 0; border-bottom: 1px solid var(--border); } .hw-item:last-child { border-bottom: 0; } .hw-icon { flex: none; color: var(--text-muted); } .hw-info { flex: 1; min-width: 0; } .hw-name { font-size: var(--t2); font-weight: 500; } .hw-detail { color: var(--text-muted); font-size: var(--t1); overflow-wrap: anywhere; }
+    .gap-item { margin-bottom: .35rem; padding: .4rem .7rem; border-radius: var(--radius); background: color-mix(in srgb, var(--danger) 12%, var(--bg-card)); font-size: var(--t2); } .gap-date { color: var(--danger-ink); font-weight: 500; } .gap-days { color: var(--text-muted); font-size: var(--t1); }
+    .sup-faint { color: var(--text-muted); font-size: var(--t1); font-weight: 400; } .sup-muted { color: var(--text-muted); font-size: var(--t2); line-height: 1.55; } .sup-accent { color: var(--accent-ink); } .sup-warn { color: var(--warning-ink); } .sup-err { color: var(--danger-ink); }
+    .sup-dot-val { display: flex; align-items: center; } .sys-value.sup-dot-val { justify-content: flex-end; } .card > .link, .grid-2 > div > .link { display: inline-block; margin-top: var(--s2); } .sup-kpis { margin-top: var(--s3); } .card-title > .sup-faint { margin-left: .3rem; font-family: var(--font-body); } .sup-gap { margin-top: var(--s4); } .sup-chart { max-height: 190px; } .sup-scroll { max-height: 220px; overflow-y: auto; } .sup-kpis { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); margin-bottom: var(--s4); } .sup-unit { color: var(--text-muted); font-size: var(--t2); }
+    .sup-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s3); }
+    .sup-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--s3); } .sup-links .kpi-card { display: flex; gap: .65rem; padding: var(--s3) 2.2rem var(--s3) var(--s3); } .sup-links svg { flex: none; color: var(--accent-ink); } .sup-links strong, .sup-links small { display: block; } .sup-links strong { font-size: var(--t2); } .sup-links small { margin-top: .1rem; color: var(--text-muted); font-size: var(--t1); line-height: 1.4; }
+    details.sup-more > summary { margin: 0; cursor: pointer; } details.sup-more[open] > summary { margin-bottom: var(--s3); } .sup-date { display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); margin-bottom: var(--s3); } .sup-date .in { width: auto; }
+    .ph-list { display: flex; flex-direction: column; gap: .25rem; } .ph-line { display: flex; align-items: center; gap: .6rem; padding: .3rem .5rem; border-radius: var(--radius); background: var(--bg-card2); font-size: var(--t1); } .ph-line b { flex: 1; min-width: 0; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; } .ph-line span { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    /* Before and after a date */
+    .cmp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s4); } .cmp-col { padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius-lg); } .cmp-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); } .cmp-kpi-val { font: 700 var(--t4)/1.2 var(--font-display); } .cmp-kpi-val small, .cmp-kpi-lbl { color: var(--text-muted); font: 400 var(--t1)/1.4 var(--font-body); }
+    .cmp-up { color: var(--accent-ink); font-weight: 600; } .cmp-down { color: var(--danger-ink); font-weight: 600; }
+    .cmp-table-wrap { max-height: 400px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); } .cmp-table { width: 100%; border-collapse: collapse; font-size: var(--t1); font-variant-numeric: tabular-nums; } .cmp-table th { position: sticky; top: 0; padding: .4rem .6rem; background: var(--bg-card2); color: var(--text-muted); font-weight: 500; text-align: right; } .cmp-table td { padding: .4rem .6rem; border-top: 1px solid var(--border); text-align: right; } .cmp-table .sup-left { text-align: left; } .sup-sci { color: var(--text-muted); font-style: italic; }
+    .sup-ebird-row { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; } .sup-ebird-row:hover .sup-ebird-name { color: var(--accent-ink); } .sup-ebird-main { display: flex; flex: 1; flex-direction: column; min-width: 0; } .sup-ebird-name { overflow: hidden; font-size: var(--t2); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } .sup-ebird-place { overflow: hidden; color: var(--text-muted); font-size: var(--t1); text-overflow: ellipsis; white-space: nowrap; } .sup-ebird-side { display: flex; flex: none; flex-direction: column; align-items: flex-end; color: var(--text-muted); font-size: var(--t1); }
+    /* One service, and the question before stopping it */
+    .svc-modal-overlay { z-index: 9000; } .svc-modal-overlay.is-ask { z-index: 9100; }
+    .svc-modal { position: relative; box-sizing: border-box; width: min(520px, 100%); max-height: 85vh; overflow-y: auto; padding: var(--s5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+    .svc-modal-close { position: absolute; top: .6rem; right: .6rem; } .svc-modal .card-title { margin: .4rem 0 0; } .svc-modal-sub { margin-bottom: var(--s4); color: var(--text-muted); font: 400 var(--t1)/1.4 monospace; }
+    .svc-modal-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); margin-bottom: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--bg-card2); font-size: var(--t2); } .svc-modal-info span { display: block; } .svc-modal-info-lbl { color: var(--text-muted); font-size: var(--t1); }
+    .svc-modal-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); } .svc-modal-actions .btn { flex: 1; } .svc-modal-actions.is-end { justify-content: flex-end; margin: var(--s4) 0 0; } .is-end .btn { flex: none; } .svc-modal .note { margin-bottom: var(--s4); }
+    .svc-mini-spinner { flex: none; width: 14px; height: 14px; margin-top: .25em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ch-turn .8s linear infinite; }
+    .svc-modal pre { max-height: 240px; margin: 0; overflow-y: auto; padding: .6rem .7rem; border-radius: var(--radius); background: var(--bg-card2); color: var(--text-muted); font: 400 var(--t1)/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (prefers-reduced-motion: reduce) { .dot-restart { animation: none; } }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="system" :title="t('nav_system')">
 
     <!-- ── Tabs: the page's own views, then links that leave it ── -->
-    <nav class="sys-tabs sup-tabs" :aria-label="t('nav_system')">
-      <button v-for="tab in tabs" :key="tab.id" type="button"
-              class="sys-tab-btn" :class="{active: activeTab === tab.id}"
-              :aria-current="activeTab === tab.id ? 'page' : null"
-              :data-testid="'sup-tab-' + tab.id" @click="switchTab(tab.id)">
-        <span class="sys-tab-icon"><bird-icon :name="tab.icon" :size="16"></bird-icon></span>
-        <span class="sys-tab-label">{{tab.label}}</span>
-      </button>
+    <nav class="gallery-tabs" :aria-label="t('nav_system')">
+      <button v-for="tab in tabs" :key="tab.id" type="button" class="gallery-tab" :class="{active: activeTab === tab.id}" :aria-current="activeTab === tab.id ? 'page' : null"
+              :data-testid="'sup-tab-' + tab.id" @click="switchTab(tab.id)"><bird-icon :name="tab.icon" :size="14"></bird-icon> {{tab.label}}</button>
     </nav>
+    <h2 class="page-title">{{t('nav_system')}}</h2>
 
     <!-- ════ HEALTH ════ -->
     <div v-if="activeTab==='health'">
 
       <!-- One verdict first: everything fine, or what to look at. -->
-      <div class="sup-status" :class="'is-' + status.level" role="status" data-testid="sup-status">
+      <div class="note sup-status" :class="'note-' + ({ok: 'good', warn: 'warn', err: 'bad'}[status.level] || 'info')" role="status" data-testid="sup-status">
         <bird-icon :name="status.level === 'ok' ? 'check-circle' : status.level === 'wait' ? 'loader-circle' : 'alert-triangle'" :size="22"></bird-icon>
         <div class="sup-status-text">
           <strong>{{status.title}}</strong>
@@ -58,23 +92,23 @@
       <div class="grid-3 sys-layer">
 
         <div class="card">
-          <div class="sup-card-head">
+          <div class="card-head">
             <div class="card-title">{{t('sys_services_title')}}</div>
             <span v-if="services.refreshAt" class="sup-faint">{{services.refreshAt}}</span>
           </div>
           <div v-if="services.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="services.error" class="error-msg">{{services.error}}</div>
+          <div v-else-if="services.error" class="note note-bad" role="alert">{{services.error}}</div>
           <div v-else-if="!services.list.length" class="sup-muted">{{t('sys_no_data')}}</div>
           <div v-else>
-            <button v-for="svc in services.list" :key="svc.name" type="button" class="svc-row"
+            <button v-for="svc in services.list" :key="svc.name" type="button" class="row-btn svc-row"
                     :data-testid="'sup-svc-' + svc.name" @click="openSvcModal(svc.name)">
               <span class="status-dot" :class="svcDotClass(svc.state)"></span>
               <span class="svc-row-text">
                 <span class="svc-row-label">{{svcLabel(svc.name)}}</span>
                 <span class="svc-row-name">{{svc.name}}</span>
               </span>
-              <span class="svc-state-badge" :class="'svc-'+svc.state">{{svcStateLabel(svc.state)}}</span>
-              <span class="svc-row-chevron">&#8250;</span>
+              <span class="tag" :class="svcTag(svc.state)">{{svcStateLabel(svc.state)}}</span>
+              <bird-icon name="chevron-right" :size="14"></bird-icon>
             </button>
           </div>
         </div>
@@ -82,7 +116,7 @@
         <div class="card">
           <div class="card-title">{{t('sys_analysis_title')}}</div>
           <div v-if="analysis.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="analysis.error" class="error-msg">{{analysis.error}}</div>
+          <div v-else-if="analysis.error" class="note note-bad" role="alert">{{analysis.error}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_model_active')}}</span>
@@ -122,7 +156,7 @@
         <div class="card">
           <div class="card-title">{{t('sup_dets_title')}}</div>
           <div v-if="fresh.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="fresh.error" class="error-msg">{{fresh.error}}</div>
+          <div v-else-if="fresh.error" class="note note-bad" role="alert">{{fresh.error}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_det')}}</span>
@@ -147,40 +181,40 @@
       <h2 class="page-section">{{t('sup_sec_machine')}}</h2>
       <div class="card sys-layer">
         <div v-if="health.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="health.error" class="error-msg">{{health.error}}</div>
+        <div v-else-if="health.error" class="note note-bad" role="alert">{{health.error}}</div>
         <div v-else class="sup-tiles" data-testid="sup-machine">
-          <div class="sup-tile">
-            <div class="sup-tile-lbl">{{t('sys_cpu')}}</div>
-            <div class="sup-tile-val">{{health.cpu.usage}} %</div>
-            <div class="health-bar"><div class="health-fill" :style="{width: health.cpu.usage+'%'}" :class="barColor(health.cpu.usage)"></div></div>
-            <div class="sup-tile-sub">{{t('sup_cores', {n: health.cpu.cores})}} · {{t('sup_load')}} {{health.loadAvg}}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">{{t('sys_cpu')}}</div>
+            <div class="kpi-value">{{health.cpu.usage}} %</div>
+            <div class="prog" :style="{'--p': health.cpu.usage / 100, '--prog': barColor(health.cpu.usage)}"><i></i></div>
+            <small>{{t('sup_cores', {n: health.cpu.cores})}} · {{t('sup_load')}} {{health.loadAvg}}</small>
           </div>
-          <div class="sup-tile">
-            <div class="sup-tile-lbl">{{t('sys_ram')}}</div>
-            <div class="sup-tile-val">{{health.ram.pct}} %</div>
-            <div class="health-bar"><div class="health-fill" :style="{width: health.ram.pct+'%'}" :class="barColor(health.ram.pct)"></div></div>
-            <div class="sup-tile-sub">{{fmtBytes(health.ram.used)}} / {{fmtBytes(health.ram.total)}}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">{{t('sys_ram')}}</div>
+            <div class="kpi-value">{{health.ram.pct}} %</div>
+            <div class="prog" :style="{'--p': health.ram.pct / 100, '--prog': barColor(health.ram.pct)}"><i></i></div>
+            <small>{{fmtBytes(health.ram.used)}} / {{fmtBytes(health.ram.total)}}</small>
           </div>
-          <div class="sup-tile">
-            <div class="sup-tile-lbl">{{t('sys_disk')}}</div>
-            <div class="sup-tile-val">{{health.disk.pct}} %</div>
-            <div class="health-bar"><div class="health-fill" :style="{width: health.disk.pct+'%'}" :class="diskColor(health.disk.pct)"></div></div>
-            <div class="sup-tile-sub">{{fmtBytes(health.disk.used)}} / {{fmtBytes(health.disk.total)}}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">{{t('sys_disk')}}</div>
+            <div class="kpi-value">{{health.disk.pct}} %</div>
+            <div class="prog" :style="{'--p': health.disk.pct / 100, '--prog': diskColor(health.disk.pct)}"><i></i></div>
+            <small>{{fmtBytes(health.disk.used)}} / {{fmtBytes(health.disk.total)}}</small>
           </div>
-          <div class="sup-tile">
-            <div class="sup-tile-lbl">{{t('sys_temp')}}</div>
-            <div class="sup-tile-val" :class="health.temp >= 80 ? 'sup-err' : health.temp >= 70 ? 'sup-warn' : ''">{{health.temp ? fmtTemp(health.temp) : '—'}}</div>
-            <div class="sup-tile-sub">{{fanText}}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">{{t('sys_temp')}}</div>
+            <div class="kpi-value" :class="health.temp >= 80 ? 'sup-err' : health.temp >= 70 ? 'sup-warn' : ''">{{health.temp ? fmtTemp(health.temp) : '—'}}</div>
+            <small>{{fanText}}</small>
           </div>
-          <div class="sup-tile">
-            <div class="sup-tile-lbl">{{t('sup_up_since')}}</div>
-            <div class="sup-tile-val">{{fmtUptime(health.uptime)}}</div>
-            <div class="sup-tile-sub">{{t('sup_since_restart')}}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">{{t('sup_up_since')}}</div>
+            <div class="kpi-value">{{fmtUptime(health.uptime)}}</div>
+            <small>{{t('sup_since_restart')}}</small>
           </div>
-          <div class="sup-tile">
-            <div class="sup-tile-lbl">{{t('sup_dashboard')}}</div>
-            <div class="sup-tile-val" :class="api.error ? 'sup-err' : ''">{{api.error ? t('sup_no_answer') : api.latency + ' ms'}}</div>
-            <div class="sup-tile-sub">{{t('sup_answer_time')}}</div>
+          <div class="kpi-card">
+            <div class="kpi-label">{{t('sup_dashboard')}}</div>
+            <div class="kpi-value" :class="api.error ? 'sup-err' : ''">{{api.error ? t('sup_no_answer') : api.latency + ' ms'}}</div>
+            <small>{{t('sup_answer_time')}}</small>
           </div>
         </div>
       </div>
@@ -190,7 +224,7 @@
         <div class="card">
           <div class="card-title">{{t('sys_network_title')}}</div>
           <div v-if="network.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="network.error" class="error-msg">{{network.error}}</div>
+          <div v-else-if="network.error" class="note note-bad" role="alert">{{network.error}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_internet')}}</span>
@@ -218,7 +252,7 @@
         <div class="card">
           <div class="card-title">{{t('sys_backup_title')}}</div>
           <div v-if="backup.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="backup.error" class="error-msg">{{backup.error}}</div>
+          <div v-else-if="backup.error" class="note note-bad" role="alert">{{backup.error}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_backup')}}</span>
@@ -239,7 +273,7 @@
               <span class="sys-label">{{t('sys_backup_size')}}</span>
               <span class="sys-value">{{backup.size}}</span>
             </div>
-            <a href="settings.html#backup" class="sup-link">{{t('sup_backup_settings')}} &#8594;</a>
+            <a href="settings.html#backup" class="link">{{t('sup_backup_settings')}} &#8594;</a>
           </template>
         </div>
       </div>
@@ -247,7 +281,7 @@
       <h2 class="page-section">{{t('sys_hardware_title')}}</h2>
       <div class="card">
         <div v-if="hw.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="hw.error" class="error-msg">{{hw.error}}</div>
+        <div v-else-if="hw.error" class="note note-bad" role="alert">{{hw.error}}</div>
         <template v-else>
           <div class="hw-item">
             <span class="hw-icon"><bird-icon name="cpu" :size="16"></bird-icon></span>
@@ -262,7 +296,7 @@
               <div class="hw-name">{{m.name}}</div>
               <div class="hw-detail">{{m.used ? t('sup_mic_detail', {ch: audio.channels, fmt: audio.format}) : m.shortName}}</div>
             </div>
-            <span v-if="m.used" class="hw-badge sup-badge-ok">{{t('sup_mic_used')}}</span>
+            <span v-if="m.used" class="tag tag-good">{{t('sup_mic_used')}}</span>
           </div>
           <div v-for="d in hwDisks" :key="d.name" class="hw-item" data-testid="sup-disk">
             <span class="hw-icon"><bird-icon name="save" :size="16"></bird-icon></span>
@@ -270,7 +304,7 @@
               <div class="hw-name">{{d.model || d.name}}</div>
               <div class="hw-detail">{{fmtBytes(d.size)}} · {{d.transport.toUpperCase()}} · /dev/{{d.name}}</div>
             </div>
-            <span v-if="d.system" class="hw-badge">{{t('sup_disk_system')}}</span>
+            <span v-if="d.system" class="tag">{{t('sup_disk_system')}}</span>
           </div>
           <div v-for="u in hwUsb" :key="u.id + u.bus" class="hw-item">
             <span class="hw-icon"><bird-icon name="plug" :size="16"></bird-icon></span>
@@ -286,16 +320,12 @@
     <!-- ════ DETECTION (the model at work; bird statistics live on their own pages) ════ -->
     <div v-if="activeTab==='model'">
       <div class="card">
-        <div class="sup-card-head">
+        <div class="card-head">
           <div class="card-title">{{t('sup_det_title')}}</div>
-          <div class="fp-quick-btns">
-            <button v-for="p in modPeriods" :key="p.val" type="button"
-                    class="fp-quick-btn" :class="{active:modPeriod===p.val}"
-                    @click="modPeriod=p.val;loadModelMonitor()">{{p.label}}</button>
-          </div>
+          <span class="seg" role="group" :aria-label="t('sup_det_title')"><button v-for="p in modPeriods" :key="p.val" type="button" :aria-pressed="modPeriod===p.val" @click="modPeriod=p.val;loadModelMonitor()" data-testid="sup-period">{{p.label}}</button></span>
         </div>
         <div v-if="mod.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="mod.error" class="error-msg">{{mod.error}}</div>
+        <div v-else-if="mod.error" class="note note-bad" role="alert">{{mod.error}}</div>
         <template v-else>
           <p class="sup-muted">{{t('mod_current')}} : <strong class="sup-accent">{{mod.modelLabel}}</strong></p>
           <div class="kpi-grid sup-kpis">
@@ -304,7 +334,7 @@
               <div class="kpi-label">{{t('mod_detections')}}</div>
             </div>
             <div class="kpi-card">
-              <div class="kpi-value blue">{{mod.avgConf}} %</div>
+              <div class="kpi-value">{{mod.avgConf}} %</div>
               <div class="kpi-label">{{t('mod_confidence')}}</div>
             </div>
             <div class="kpi-card">
@@ -316,20 +346,20 @@
             <div>
               <h3 class="tile-title">{{t('mod_conf_dist')}}</h3>
               <div class="chart-wrap sup-chart"><canvas ref="canvasModConf"></canvas></div>
-              <p class="bkp-hint">{{t('sup_conf_hint', {th: analysis.confidenceThreshold})}}</p>
+              <p class="card-hint">{{t('sup_conf_hint', {th: analysis.confidenceThreshold})}}</p>
             </div>
             <div data-testid="sup-night">
-              <h3 class="tile-title">{{t('sup_night_title')}} <span class="cmp-badge" :class="mod.night.length > 5 ? 'cmp-badge-err' : 'cmp-badge-ok'">{{mod.nightTotal}}</span></h3>
-              <p class="bkp-hint">{{t('sup_night_hint')}}</p>
+              <h3 class="tile-title">{{t('sup_night_title')}} <span class="tag" :class="mod.night.length > 5 ? 'tag-bad' : 'tag-good'">{{mod.nightTotal}}</span></h3>
+              <p class="card-hint">{{t('sup_night_hint')}}</p>
               <div v-if="!mod.night.length" class="sup-muted">{{t('cmp_none')}}</div>
-              <div v-else class="cmp-species-list sup-scroll">
-                <div v-for="d in mod.night" :key="d.date+d.time+d.species" class="cmp-sp-row">
-                  <span class="sup-mono">{{fmtDate(d.date)}} {{d.time.slice(0,5)}}</span>
-                  <span class="cmp-sp-name">{{d.species}}</span>
-                  <span class="cmp-sp-count">{{d.conf}} %</span>
+              <div v-else class="ph-list sup-scroll">
+                <div v-for="d in mod.night" :key="d.date+d.time+d.species" class="ph-line">
+                  <span>{{fmtDate(d.date)}} {{d.time.slice(0,5)}}</span>
+                  <b>{{d.species}}</b>
+                  <span>{{d.conf}} %</span>
                 </div>
               </div>
-              <a href="review.html" class="sup-link">{{t('sup_to_review')}} &#8594;</a>
+              <a href="review.html" class="link">{{t('sup_to_review')}} &#8594;</a>
             </div>
           </div>
         </template>
@@ -338,26 +368,23 @@
       <div class="card">
         <div class="card-title">{{t('sup_elsewhere')}}</div>
         <div class="sup-links">
-          <a href="stats.html" class="sup-link-card"><bird-icon name="trending-up" :size="18"></bird-icon><span><strong>{{t('nav_stats')}}</strong><small>{{t('sup_to_stats')}}</small></span></a>
-          <a href="models.html" class="sup-link-card"><bird-icon name="cpu" :size="18"></bird-icon><span><strong>{{t('nav_models')}}</strong><small>{{t('sup_to_models')}}</small></span></a>
-          <a href="quality.html" class="sup-link-card"><bird-icon name="shield-check" :size="18"></bird-icon><span><strong>{{t('quality_title')}}</strong><small>{{t('sup_to_quality')}}</small></span></a>
-          <a href="rarities.html" class="sup-link-card"><bird-icon name="gem" :size="18"></bird-icon><span><strong>{{t('rare_species')}}</strong><small>{{t('sup_to_rare')}}</small></span></a>
+          <a href="stats.html" class="kpi-card kpi-card--link"><bird-icon name="trending-up" :size="18"></bird-icon><span><strong>{{t('nav_stats')}}</strong><small>{{t('sup_to_stats')}}</small></span></a>
+          <a href="models.html" class="kpi-card kpi-card--link"><bird-icon name="cpu" :size="18"></bird-icon><span><strong>{{t('nav_models')}}</strong><small>{{t('sup_to_models')}}</small></span></a>
+          <a href="quality.html" class="kpi-card kpi-card--link"><bird-icon name="shield-check" :size="18"></bird-icon><span><strong>{{t('quality_title')}}</strong><small>{{t('sup_to_quality')}}</small></span></a>
+          <a href="rarities.html" class="kpi-card kpi-card--link"><bird-icon name="gem" :size="18"></bird-icon><span><strong>{{t('rare_species')}}</strong><small>{{t('sup_to_rare')}}</small></span></a>
         </div>
       </div>
 
       <!-- Before/after a date: only here, so kept, but closed until asked for. -->
       <details class="card sup-more" data-testid="sup-compare" @toggle="onCompareToggle">
         <summary class="card-title">{{t('cmp_title')}} <span class="sup-faint">{{t('sup_cmp_why')}}</span></summary>
-        <div class="sup-card-head">
-          <span></span>
-          <label class="sup-muted">{{t('cmp_split_date')}} <input type="date" v-model="cmpDate" @change="loadModelCompare()" class="cmp-date-input"></label>
-        </div>
+        <label class="sup-date sup-muted">{{t('cmp_split_date')}} <input type="date" v-model="cmpDate" @change="loadModelCompare()" class="in"></label>
         <div v-if="cmp.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="cmp.error" class="error-msg">{{cmp.error}}</div>
+        <div v-else-if="cmp.error" class="note note-bad" role="alert">{{cmp.error}}</div>
         <template v-else>
           <div class="cmp-grid">
             <div v-for="side in ['before','after']" :key="side" class="cmp-col">
-              <div class="cmp-header" :class="'cmp-' + side">{{t('cmp_' + side)}} <span class="cmp-dates">{{side === 'before' ? cmp.beforeRange : cmp.afterRange}}</span></div>
+              <div class="tile-title">{{t('cmp_' + side)}} <span class="sup-faint">{{side === 'before' ? cmp.beforeRange : cmp.afterRange}}</span></div>
               <div class="cmp-kpis">
                 <div class="cmp-kpi"><div class="cmp-kpi-val">{{(cmp[side].totalDet || 0).toLocaleString(lang)}}</div><div class="cmp-kpi-lbl">{{t('mod_detections')}}</div></div>
                 <div class="cmp-kpi"><div class="cmp-kpi-val">{{cmp[side].detPerDay}}<small>{{t('cmp_per_day')}}</small></div>
@@ -370,13 +397,13 @@
             </div>
           </div>
           <div class="grid-2 sup-gap">
-            <div v-for="g in [['gained', cmp.gained, 'cmp-badge-ok'], ['lost', cmp.lost, 'cmp-badge-err']]" :key="g[0]">
-              <h3 class="tile-title">{{t('cmp_species_' + g[0])}} <span class="cmp-badge" :class="g[2]">{{g[1].length}}</span></h3>
+            <div v-for="g in [['gained', cmp.gained, 'tag-good'], ['lost', cmp.lost, 'tag-bad']]" :key="g[0]">
+              <h3 class="tile-title">{{t('cmp_species_' + g[0])}} <span class="tag" :class="g[2]">{{g[1].length}}</span></h3>
               <div v-if="!g[1].length" class="sup-muted">{{t('cmp_none')}}</div>
-              <div v-else class="cmp-species-list sup-scroll">
-                <div v-for="sp in g[1]" :key="sp.name" class="cmp-sp-row">
-                  <span class="cmp-sp-name">{{sp.name}}</span>
-                  <span class="cmp-sp-count">{{sp.count}}&#215; <span class="sup-faint">({{sp.conf}} %)</span></span>
+              <div v-else class="ph-list sup-scroll">
+                <div v-for="sp in g[1]" :key="sp.name" class="ph-line">
+                  <b>{{sp.name}}</b>
+                  <span>{{sp.count}}&#215; <span class="sup-faint">({{sp.conf}} %)</span></span>
                 </div>
               </div>
             </div>
@@ -410,7 +437,7 @@
         <div class="card">
           <div class="card-title">{{t('db_status')}}</div>
           <div v-if="db.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="db.error" class="error-msg">{{db.error}}</div>
+          <div v-else-if="db.error" class="note note-bad" role="alert">{{db.error}}</div>
           <template v-else>
             <div class="sys-row"><span class="sys-label">{{t('sys_dets_kept')}}</span><span class="sys-value">{{db.total ? db.total.toLocaleString(lang) : '—'}}</span></div>
             <div v-if="db.rejected != null" class="sys-row"><span class="sys-label">{{t('sys_dets_rejected')}}</span><span class="sys-value">{{db.rejected.toLocaleString(lang)}}</span></div>
@@ -419,16 +446,16 @@
             <div class="sys-row"><span class="sys-label">{{t('db_first')}}</span><span class="sys-value">{{fmtDate(db.first)}}</span></div>
             <div class="sys-row"><span class="sys-label">{{t('db_last')}}</span><span class="sys-value">{{fmtDate(db.last)}}</span></div>
             <div class="sys-row"><span class="sys-label">{{t('sys_conf_range')}}</span><span class="sys-value">{{db.avgConf}} % / {{db.minConf}} % / {{db.maxConf}} %</span></div>
-            <a href="settings.html#database" class="sup-link">{{t('sup_db_settings')}} &#8594;</a>
+            <a href="settings.html#database" class="link">{{t('sup_db_settings')}} &#8594;</a>
           </template>
         </div>
         <div class="card" data-testid="sup-gaps">
           <div class="card-title">{{t('sup_gaps_title')}}</div>
           <div v-if="gaps.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="gaps.error" class="error-msg">{{gaps.error}}</div>
-          <p v-else-if="!gaps.list.length" class="nt-ok">{{t('sup_no_gap')}}</p>
+          <div v-else-if="gaps.error" class="note note-bad" role="alert">{{gaps.error}}</div>
+          <p v-else-if="!gaps.list.length" class="note note-good">{{t('sup_no_gap')}}</p>
           <template v-else>
-            <p class="bkp-hint">{{t('sup_gaps_found', {n: gaps.total})}}</p>
+            <p class="card-hint">{{t('sup_gaps_found', {n: gaps.total})}}</p>
             <div v-for="g in gaps.list" :key="g.from" class="gap-item">
               <span class="gap-date">{{fmtDate(g.from)}} &#8594; {{fmtDate(g.to)}}</span>
               <span class="gap-days"> · {{t('sys_gap_missing', {n: g.days})}}</span>
@@ -438,7 +465,7 @@
       </div>
       <div class="card">
         <div class="sup-links">
-          <a href="stats.html" class="sup-link-card"><bird-icon name="trending-up" :size="18"></bird-icon><span><strong>{{t('nav_stats')}}</strong><small>{{t('sup_to_activity')}}</small></span></a>
+          <a href="stats.html" class="kpi-card kpi-card--link"><bird-icon name="trending-up" :size="18"></bird-icon><span><strong>{{t('nav_stats')}}</strong><small>{{t('sup_to_activity')}}</small></span></a>
         </div>
       </div>
     </div>
@@ -446,38 +473,38 @@
     <!-- ════ EXTERNAL SERVICES ════ -->
     <div v-if="activeTab==='external'">
       <div class="card" data-testid="sup-bw">
-        <div class="sup-card-head">
+        <div class="card-head">
           <div class="card-title">BirdWeather<template v-if="bw.stationId"> · {{t('sup_station_n', {n: bw.stationId})}}</template></div>
-          <a v-if="bw.stationId" :href="'https://app.birdweather.com/stations/'+bw.stationId" target="_blank" rel="noopener noreferrer" class="sup-link">{{t('bw_see_on')}} &#8599;</a>
+          <a v-if="bw.stationId" :href="'https://app.birdweather.com/stations/'+bw.stationId" target="_blank" rel="noopener noreferrer" class="link">{{t('bw_see_on')}} &#8599;</a>
         </div>
-        <p v-if="!bw.hasStation && !bw.loading" class="sup-muted">{{t('bw_add_in')}} <a href="settings.html#station" class="sup-link">{{t('set_open_station')}}</a>.</p>
+        <p v-if="!bw.hasStation && !bw.loading" class="sup-muted">{{t('bw_add_in')}} <a href="settings.html#station" class="link">{{t('set_open_station')}}</a>.</p>
         <div v-else-if="bw.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="bw.error" class="error-msg">{{bw.error}}</div>
+        <div v-else-if="bw.error" class="note note-bad" role="alert">{{bw.error}}</div>
         <template v-else>
           <p class="sup-dot-val"><span class="status-dot dot-ok"></span>{{t('sup_bw_ok')}}</p>
           <div class="kpi-grid sup-kpis">
             <div class="kpi-card"><div class="kpi-value">{{(bw.stats.detections || 0).toLocaleString(lang)}}</div><div class="kpi-label">{{t('sup_bw_today_dets')}}</div></div>
-            <div class="kpi-card"><div class="kpi-value amber">{{bw.stats.species_count || 0}}</div><div class="kpi-label">{{t('sup_bw_today_species')}}</div></div>
+            <div class="kpi-card"><div class="kpi-value">{{bw.stats.species_count || 0}}</div><div class="kpi-label">{{t('sup_bw_today_species')}}</div></div>
           </div>
         </template>
       </div>
 
       <div class="card" data-testid="sup-ebird">
-        <div class="sup-card-head">
+        <div class="card-head">
           <div class="card-title">{{t('ebird_notable_title')}}</div>
           <span v-if="ebird.fetchedAt" class="sup-faint">{{t('updated_at')}} {{ebird.fetchedAt}}</span>
         </div>
         <p v-if="!ebird.hasKey" class="sup-muted">
           {{t('ebird_enable_text')}}
-          <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" class="sup-link">ebird.org/api/keygen</a>
-          {{t('ebird_then_configure')}} <a href="settings.html#station" class="sup-link">{{t('set_open_station')}}</a>.
+          <a href="https://ebird.org/api/keygen" target="_blank" rel="noopener noreferrer" class="link">ebird.org/api/keygen</a>
+          {{t('ebird_then_configure')}} <a href="settings.html#station" class="link">{{t('set_open_station')}}</a>.
         </p>
         <div v-else-if="ebird.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="ebird.error" class="error-msg">{{ebird.error}}</div>
+        <div v-else-if="ebird.error" class="note note-bad" role="alert">{{ebird.error}}</div>
         <p v-else-if="!ebird.obs.length" class="sup-muted">{{t('ebird_no_notable')}}</p>
         <template v-else>
-          <p class="bkp-hint">{{t('sup_ebird_hint')}}</p>
-          <a v-for="obs in ebirdShown" :key="obs.subId + obs.sciName" :href="obs.obsUrl" target="_blank" rel="noopener noreferrer" class="det-item sup-ebird-row">
+          <p class="card-hint">{{t('sup_ebird_hint')}}</p>
+          <a v-for="obs in ebirdShown" :key="obs.subId + obs.sciName" :href="obs.obsUrl" target="_blank" rel="noopener noreferrer" class="sup-ebird-row">
             <bird-icon :name="obs.localMatch ? 'check-circle' : 'eye'" :size="16" :class="obs.localMatch ? 'sup-accent' : 'sup-faint'"
                        :title="obs.localMatch ? t('detected_locally') : t('not_detected_locally')"></bird-icon>
             <span class="sup-ebird-main">
@@ -486,9 +513,9 @@
             </span>
             <span class="sup-ebird-side"><span>&#215;{{obs.howMany || 1}}</span><span class="sup-faint">{{obs.obsDt}}</span></span>
           </a>
-          <div class="sup-card-foot">
-            <button v-if="ebird.obs.length > 8" type="button" class="btn btn-secondary" @click="ebirdAll = !ebirdAll">{{ebirdAll ? t('sup_show_less') : t('sup_show_all', {n: ebird.obs.length})}}</button>
-            <a :href="`https://ebird.org/region/${ebird.region}/recent-notable`" target="_blank" rel="noopener noreferrer" class="sup-link">{{t('ebird_see_on')}} &#8599;</a>
+          <div class="sup-foot">
+            <button v-if="ebird.obs.length > 8" type="button" class="btn" @click="ebirdAll = !ebirdAll">{{ebirdAll ? t('sup_show_less') : t('sup_show_all', {n: ebird.obs.length})}}</button>
+            <a :href="`https://ebird.org/region/${ebird.region}/recent-notable`" target="_blank" rel="noopener noreferrer" class="link">{{t('ebird_see_on')}} &#8599;</a>
           </div>
         </template>
       </div>
@@ -497,12 +524,12 @@
     <!-- ── Service Detail Modal (Phase B 2026-04-27) ─────────────── -->
     <div v-if="svcModal" class="svc-modal-overlay" @click.self="closeSvcModal">
       <div class="svc-modal">
-        <button class="svc-modal-close" @click="closeSvcModal" :aria-label="t('sup_close')">&#x2715;</button>
+        <button type="button" class="btn btn-icon btn-quiet svc-modal-close" @click="closeSvcModal" :title="t('sup_close')" :aria-label="t('sup_close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="svc-modal-status">
           <span class="status-dot" :class="svcDotClass(svcModalState)"></span>
-          <span class="svc-state-badge" :class="'svc-'+svcModalState">{{svcStateLabel(svcModalState)}}</span>
+          <span class="tag" :class="svcTag(svcModalState)">{{svcStateLabel(svcModalState)}}</span>
         </div>
-        <h3 class="svc-modal-title">{{svcLabel(svcModal)}}</h3>
+        <h3 class="card-title">{{svcLabel(svcModal)}}</h3>
         <div class="svc-modal-sub">{{svcModal}}</div>
 
         <div class="svc-modal-info">
@@ -521,55 +548,51 @@
         </div>
 
         <div class="svc-modal-actions">
-          <button class="svc-btn svc-btn-start"
+          <button type="button" class="btn"
                   @click="svcAction(svcModal,'start')"
                   :disabled="!!svcActionInProgress || svcModalState==='active' || svcModalState==='activating'">
             <bird-icon name="play" :size="14"></bird-icon> {{t('sup_start')}}
           </button>
-          <button class="svc-btn svc-btn-restart"
+          <button type="button" class="btn"
                   @click="svcAction(svcModal,'restart')"
                   :disabled="!!svcActionInProgress || svcModalState==='activating' || svcModalState==='deactivating'">
             <bird-icon name="rotate-cw" :size="14"></bird-icon> {{t('sup_restart')}}
           </button>
-          <button class="svc-btn svc-btn-stop"
+          <button type="button" class="btn btn-danger"
                   @click="confirmStop(svcModal)"
                   :disabled="!!svcActionInProgress || svcModalState!=='active'">
             <bird-icon name="power" :size="14"></bird-icon> {{t('sys_stop')}}
           </button>
         </div>
 
-        <div v-if="svcActionInProgress" class="svc-action-status">
+        <div v-if="svcActionInProgress" class="note" role="status">
           <span class="svc-mini-spinner"></span>
           <span>{{ t({start:'sys_svc_starting', stop:'sys_svc_stopping', restart:'sys_svc_restarting'}[svcActionInProgress.action]) }}</span>
         </div>
-        <div v-else-if="svcActionDone" class="svc-action-status is-success">
-          <span style="color:var(--accent-ink);font-weight:600;">✓</span>
+        <div v-else-if="svcActionDone" class="note note-good" role="status">
+          <bird-icon name="check" :size="16"></bird-icon>
           <span>{{ svcActionDone }}</span>
         </div>
 
-        <div v-if="svcError" style="font-size:.78rem;color:var(--danger-ink);margin-bottom:.8rem;">
+        <div v-if="svcError" class="note note-bad" role="alert">
           {{svcError}}
         </div>
 
         <div v-if="svcDetail && svcDetail.logs && svcDetail.logs.length" class="svc-modal-logs-section">
           <div class="tile-title">{{t('sys_svc_logs')}}</div>
-          <div class="svc-modal-logs"><pre>{{svcDetail.logs.join('\n')}}</pre></div>
+          <pre>{{svcDetail.logs.join('\n')}}</pre>
         </div>
       </div>
     </div>
 
     <!-- ── Confirmation Modal (Stop) ─────────────────────────────── -->
-    <div v-if="confirmAction" class="info-overlay" @click.self="confirmAction=null"
-         style="display:flex;z-index:9100;">
-      <div class="info-modal">
-        <div class="info-modal-title">{{t('sys_confirm_stop')}}</div>
-        <p style="font-size:.85rem;color:var(--text-muted);margin:.75rem 0;">
-          {{t('sys_confirm_stop_msg', {name: confirmAction.service})}}
-        </p>
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;">
-          <button class="btn-outline" @click="confirmAction=null">{{t('sys_cancel')}}</button>
-          <button class="btn-save" style="background:var(--danger);"
-                  @click="svcAction(confirmAction.service,'stop');confirmAction=null">{{t('sys_stop')}}</button>
+    <div v-if="confirmAction" class="svc-modal-overlay is-ask" @click.self="confirmAction=null">
+      <div class="svc-modal" role="dialog" aria-modal="true" :aria-label="t('sys_confirm_stop')" data-testid="sup-ask-stop">
+        <div class="card-title">{{t('sys_confirm_stop')}}</div>
+        <p class="sup-muted">{{t('sys_confirm_stop_msg', {name: confirmAction.service})}}</p>
+        <div class="svc-modal-actions is-end">
+          <button type="button" class="btn" @click="confirmAction=null">{{t('sys_cancel')}}</button>
+          <button type="button" class="btn btn-danger" @click="svcAction(confirmAction.service,'stop');confirmAction=null">{{t('sys_stop')}}</button>
         </div>
       </div>
     </div>
@@ -645,9 +668,9 @@ const app = createApp({
     }
 
     function barColor(pct) {
-      if (pct >= 90) return 'bar-danger';
-      if (pct >= 70) return 'bar-warn';
-      return 'bar-ok';
+      if (pct >= 90) return 'var(--danger)';
+      if (pct >= 70) return 'var(--warning)';
+      return 'var(--accent)';
     }
 
     function svcLabel(name) {
@@ -669,6 +692,7 @@ const app = createApp({
       return 'dot-stop';   // inactive (et tout autre état non-running)
     }
 
+    const svcTag = state => (state === 'active' ? 'tag-good' : state === 'failed' ? 'tag-bad' : 'tag-warn');
     function svcStateLabel(state) {
       const k = 'sup_state_' + String(state || 'unknown').replace(/[^a-z]/g, '');
       const v = t(k);
@@ -680,7 +704,7 @@ const app = createApp({
       if (secs < 3600) return `${Math.round(secs / 60)} min`;
       return `${Math.round(secs / 3600)} h`;
     }
-    function diskColor(pct) { return pct >= 95 ? 'bar-danger' : pct >= 85 ? 'bar-warn' : 'bar-ok'; }
+    function diskColor(pct) { return pct >= 95 ? 'var(--danger)' : pct >= 85 ? 'var(--warning)' : 'var(--accent)'; }
 
     // Hardware, as people know it: the microphone once (the card recorded
     // from is marked), real disks only (not zram, the compressed memory),
@@ -1329,7 +1353,7 @@ const app = createApp({
       tabs, activeTab, tabLoaded, switchTab,
       api, health, services, svcModal, svcModalState, svcDetail, confirmAction, analysis, audio, backup, network, hw, fresh,
       loadHealth, loadServices, openSvcModal, closeSvcModal, svcAction, svcError, svcActionInProgress, svcActionDone, confirmStop, svcLabel, svcDotClass,
-      svcStateLabel, status, checkText, hwMics, hwDisks, hwUsb, fanText, fmtDuration, diskColor,
+      svcStateLabel, svcTag, status, checkText, hwMics, hwDisks, hwUsb, fanText, fmtDuration, diskColor,
       loadApi, loadFresh, fmtBytes,
       mod, modPeriod, modPeriods, loadModelMonitor,
       cmp, cmpDate, loadModelCompare, onCompareToggle,

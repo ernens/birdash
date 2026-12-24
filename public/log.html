@@ -21,64 +21,47 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <style>
+    .log-name, .log-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); } .log-name .page-title { margin: 0; }
+    /* The colour of a kind of line is in its dot, the same in its chip. */
+    .log-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--log, var(--text-muted)); }
+    .log-cat-detection { --log: var(--accent-ink); } .log-cat-birdweather { --log: var(--info-ink); } .log-cat-error { --log: var(--danger-ink); } .log-cat-recording { --log: var(--warning-ink); } .log-cat-cleanup { --log: #a78bfa; } .log-cat-api { --log: var(--control); }
+    .log-wrap { margin-top: var(--s3); height: calc(100vh - 290px); min-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); font-family: monospace; font-size: var(--t1); line-height: 1.6; }
+    .log-line { display: flex; align-items: baseline; gap: .6rem; padding: .15rem .8rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent); color: var(--text-muted); } .log-line:hover { background: var(--bg-card2); }
+    .log-ts { flex: none; min-width: 60px; } .log-unit { flex: none; min-width: 80px; font-weight: 600; }
+    .log-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; } .log-cat-detection .log-msg, .log-cat-birdweather .log-msg, .log-cat-recording .log-msg { color: var(--text-main); } .log-cat-error .log-msg { color: var(--danger-ink); font-weight: 600; }
+    .log-wrap .hint-empty { font-family: var(--font-body); font-size: var(--t2); }
+    @media (max-width: 640px) { .log-wrap { height: calc(100vh - 430px); } .log-line { flex-wrap: wrap; gap: 0 .5rem; } .log-unit { min-width: 0; } .log-msg { flex-basis: 100%; } }
+  </style>
 </head>
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="log" :title="t('nav_log')">
 
-    <!-- Header -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
-      <div style="display:flex;align-items:center;gap:.8rem;">
-        <h2 style="margin:0;font-size:1.1rem;"><bird-icon name="list" :size="14" ></bird-icon> {{t('nav_log')}}</h2>
-        <span class="log-status">
-          <span class="log-status-dot" :class="{paused: paused, disconnected: !connected}"></span>
-          {{connected ? (paused ? t('log_paused') : t('log_live')) : t('log_disconnected')}}
-        </span>
-      </div>
-      <div style="display:flex;gap:.4rem;">
-        <button class="rv-btn-outline" @click="paused = !paused"><bird-icon :name="paused ? 'play' : 'pause'" :size="14"></bird-icon> {{paused ? t('log_resume') : t('log_pause')}}</button>
-        <button class="rv-btn-outline" @click="logs = []; counts = {detection:0,birdweather:0,error:0,api:0}"><bird-icon name="trash-2" :size="14" ></bird-icon> {{t('log_clear')}}</button>
+    <div class="card-head">
+      <div class="log-name"><h2 class="page-title">{{t('nav_log')}}</h2>
+        <span class="tag" :class="!connected ? 'tag-bad' : paused ? 'tag-warn' : 'tag-good'" role="status" data-testid="log-state">{{connected ? (paused ? t('log_paused') : t('log_live')) : t('log_disconnected')}}</span></div>
+      <div class="log-acts">
+        <button type="button" class="btn" @click="paused = !paused" :aria-pressed="paused" data-testid="log-pause"><bird-icon :name="paused ? 'play' : 'pause'" :size="14"></bird-icon>{{paused ? t('log_resume') : t('log_pause')}}</button>
+        <button type="button" class="btn" @click="clear" data-testid="log-clear"><bird-icon name="x" :size="14"></bird-icon>{{t('log_clear')}}</button>
       </div>
     </div>
 
-    <!-- KPIs -->
-    <div class="log-kpis">
-      <div class="log-kpi">
-        <div class="log-kpi-val" style="color:#34d399;">{{counts.detection}}</div>
-        <div class="log-kpi-label">{{t('detections')}}</div>
-      </div>
-      <div class="log-kpi">
-        <div class="log-kpi-val" style="color:#60a5fa;">{{counts.birdweather}}</div>
-        <div class="log-kpi-label">BirdWeather</div>
-      </div>
-      <div class="log-kpi">
-        <div class="log-kpi-val" style="color:#f43f5e;">{{counts.error}}</div>
-        <div class="log-kpi-label">{{t('log_errors')}}</div>
-      </div>
-      <div class="log-kpi">
-        <div class="log-kpi-val">{{logs.length}}</div>
-        <div class="log-kpi-label">{{t('log_lines')}}</div>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="log-filters">
-      <button v-for="f in filterOptions" :key="f.key" class="log-filter" :class="{active: activeFilter === f.key}" @click="activeFilter = activeFilter === f.key ? 'all' : f.key">
-        <bird-icon v-if="f.icon" :name="f.icon" :size="13" :class="'log-f-' + f.key"></bird-icon> {{f.label}}
+    <!-- One chip per kind of line, with what came since the page is open -->
+    <div class="chips" role="group">
+      <button v-for="f in filterOptions" :key="f.key" type="button" class="chip" :aria-pressed="activeFilter === f.key" @click="activeFilter = activeFilter === f.key ? 'all' : f.key" data-testid="log-filter" :data-filter="f.key">
+        <i v-if="f.key !== 'all'" class="log-dot" :class="'log-cat-' + f.key"></i>{{f.label}} <small>{{fmtN(f.key === 'all' ? counts.all : counts[f.key] || 0)}}</small>
       </button>
     </div>
 
-    <!-- Log output -->
-    <div class="log-wrap" ref="logWrap" @scroll="onScroll">
+    <div class="log-wrap" ref="logWrap" @scroll="onScroll" tabindex="0" data-testid="log-lines">
       <div v-for="(l, i) in filteredLogs" :key="i" class="log-line" :class="'log-cat-'+l.cat">
-        <span class="log-dot"></span>
+        <i class="log-dot"></i>
         <span class="log-ts">{{l.ts}}</span>
         <span class="log-unit">{{l.unit}}</span>
         <span class="log-msg">{{l.msg}}</span>
       </div>
-      <div v-if="!filteredLogs.length" style="padding:2rem;text-align:center;color:var(--text-muted);">
-        {{connected ? t('log_waiting') : t('log_disconnected')}}
-      </div>
+      <div v-if="!filteredLogs.length" class="hint-empty">{{connected ? t('log_waiting') : t('log_disconnected')}}</div>
     </div>
 
   </birdash-shell>
@@ -90,7 +73,7 @@ const { useI18n, useTheme, useNav, registerComponents } = BIRDASH;
 
 const app = createApp({
   setup() {
-    const { t } = useI18n();
+    const { t, lang } = useI18n();
     useTheme(); useNav();
 
     const logs = ref([]);
@@ -98,18 +81,20 @@ const app = createApp({
     const connected = ref(false);
     const activeFilter = ref('all');
     const logWrap = ref(null);
-    const counts = ref({ detection: 0, birdweather: 0, error: 0, api: 0 });
+    const counts = ref({ all: 0 });   // per kind, since the page is open
+    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    function clear() { logs.value = []; counts.value = { all: 0 }; }
     let autoScroll = true;
     let evtSource = null;
     const MAX_LINES = 500;
 
     const filterOptions = computed(() => [
       { key: 'all', label: t('log_all') },
-      { key: 'detection', icon: 'bird', label: t('detections') },
-      { key: 'birdweather', icon: 'cloud', label: 'BirdWeather' },
-      { key: 'error', icon: 'alert-circle', label: t('log_errors') },
-      { key: 'api', icon: 'settings', label: 'API' },
-      { key: 'recording', icon: 'mic', label: t('log_f_recording') },
+      { key: 'detection', label: t('detections') },
+      { key: 'birdweather', label: 'BirdWeather' },
+      { key: 'error', label: t('log_errors') },
+      { key: 'api', label: 'API' },
+      { key: 'recording', label: t('log_f_recording') },
       { key: 'cleanup', icon: 'trash-2', label: t('log_f_cleanup') },
     ]);
 
@@ -128,7 +113,8 @@ const app = createApp({
           const data = JSON.parse(e.data);
           logs.value.push(data);
           if (logs.value.length > MAX_LINES) logs.value.splice(0, logs.value.length - MAX_LINES);
-          if (data.cat && counts.value[data.cat] !== undefined) counts.value[data.cat]++;
+          counts.value.all++;
+          if (data.cat) counts.value[data.cat] = (counts.value[data.cat] || 0) + 1;
           if (autoScroll) nextTick(() => {
             if (logWrap.value) logWrap.value.scrollTop = logWrap.value.scrollHeight;
           });
@@ -148,7 +134,7 @@ const app = createApp({
 
     return {
       t, logs, paused, connected, activeFilter, logWrap, counts,
-      filterOptions, filteredLogs, onScroll,
+      filterOptions, filteredLogs, onScroll, fmtN, clear,
     };
   }
 });

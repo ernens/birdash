@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.120.0] — 2026-12-24
+
+### Changed — the shared look, fifth group of pages
+
+- Purge, Live processing, Live spectrogram, Monitoring and Live log take the shared buttons, choices, fields, messages, titles and sizes. Each page starts with its title.
+- Live log: one chip per kind of line, with how many came since the page is open, in place of four figures and seven filters. The colour of a kind is in its dot, so that the lines can be read in the light themes.
+- Live spectrogram: gain, filters and window are choices of the same size as elsewhere, large enough for a finger.
+- Monitoring: tabs with their name on a phone too, and a chosen service opens a window with the shared buttons.
+
+### Fixed
+
+- Monitoring, comparison of two periods: the titles « Species gained » and « Species lost » showed their internal name (since 1.102.0).
+- Live spectrogram: hours, frequencies and messages lay on black in the colour of the theme, unreadable in the light ones. On a phone the settings are folded, and the picture has its place back.
+
 ## [1.119.0] — 2026-12-24
 
 ### Changed — the shared look, fourth group of pages

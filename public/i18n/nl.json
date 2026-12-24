@@ -918,6 +918,8 @@
   "cmp_none": "Geen",
   "cmp_per_day": "/d",
   "cmp_change": "Wijziging",
+  "cmp_species_gained": "Nieuwe soorten",
+  "cmp_species_lost": "Verloren soorten",
   "cmp_species_detail": "Vergelijking per soort",
   "del_manage": "Detecties beheren",
   "del_this": "Deze detectie verwijderen",

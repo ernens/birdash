@@ -22,19 +22,109 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
+    /* The tool fills the window: its title is in the bar. */
+    .spectro-page { display: flex; flex: 1; flex-direction: column; }
+    .sp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
+    .sp-bar .page-title { margin: 0; } .sp-bar .in { width: auto; } .sp-gap { flex: 1; } .sp-set { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); } .sp-more { display: none; }
+    @media (max-width: 760px) { .sp-more { display: inline-flex; } .sp-set:not(.open) { display: none; } .spectro-page .canvas-wrap { min-height: max(340px, calc(100vh - 360px)); } }
+    .sp-f { display: flex; align-items: center; gap: var(--s2); min-width: 0; font-size: var(--t1); color: var(--text-muted); } .sp-f b { color: var(--text-main); font-weight: 600; font-variant-numeric: tabular-nums; } .sp-f .range { width: 90px; }
+    .sp-clock { margin-left: auto; font: 600 var(--t2)/1 monospace; color: var(--text-main); }
+    /* ── Spectrogramme plein écran ──────────────────────────────── */
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--border);
+      transition: background .3s;
+    }
+    .live-dot.active { background: var(--accent); box-shadow: 0 0 6px var(--accent-glow); animation: pulse-dot 1.5s infinite; }
+    .live-dot.error  { background: var(--danger); }
+    @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+    /* ── Canvas wrapper ──────────────────────────────────────────── */
+    .canvas-wrap {
+      position: relative; background: var(--bg-spectro); overflow: hidden;
+      flex: 1; min-height: 340px; cursor: crosshair;
+    }
+    #spectroCanvas {
+      display: block; width: 100%; height: 100%;
+      image-rendering: pixelated;
+    }
+    /* ── Labels détections ───────────────────────────────────────── */
+    .det-label {
+      position: absolute; pointer-events: none;
+      top: 0; bottom: 18px;          /* pleine hauteur du canvas */
+      display: flex; flex-direction: column;
+      align-items: flex-start; z-index: 10;
+    }
+    /* Ligne verticale pleine hauteur */
+    .det-label-line {
+      position: absolute; top: 0; bottom: 0;
+      left: 0; width: 1px; opacity: .55;
+    }
+    /* Bloc texte positionné au tiers supérieur */
+    .det-label-text {
+      position: absolute; top: 22%; left: 4px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .det-label-name {
+      font-size: var(--t1); font-weight: 600; white-space: nowrap;
+      padding: .12rem .4rem; border-radius: 3px;
+      background: rgba(0,0,0,.78); backdrop-filter: blur(2px);
+      border-left: 2px solid;
+      text-shadow: 0 1px 3px rgba(0,0,0,.9);
+    }
+    .det-label-conf {
+      font-size: var(--t1); font-family: monospace;
+      padding: .06rem .3rem; border-radius: 2px;
+      background: rgba(0,0,0,.65);
+    }
+    /* ── Overlay permission / erreur ─────────────────────────────── */
+    .spectro-overlay {
+      position: absolute; inset: 0; z-index: 20;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1rem; background: rgba(0,0,0,.85); backdrop-filter: blur(4px);
+      color: #dde3e6; text-align: center; padding: 2rem;
+    }
+    .spectro-overlay .overlay-icon { font-size: var(--t7); opacity: .6; }
+    .spectro-overlay p { font-size: var(--t2); max-width: 340px; line-height: 1.5; }
+    /* ── Feed détections (droite) ────────────────────────────────── */
+    .det-feed {
+      position: absolute; top: 8px; right: 38px; width: 220px;
+      display: flex; flex-direction: column; gap: .3rem;
+      pointer-events: none; z-index: 15;
+    }
+    .det-feed-item {
+      display: flex; align-items: center; gap: .45rem;
+      background: rgba(0,0,0,.82); border-left: 3px solid;
+      padding: .3rem .5rem; border-radius: 3px;
+      backdrop-filter: blur(3px); animation: slide-in .3s ease;
+    }
+    @keyframes slide-in { from{transform:translateX(20px);opacity:0} to{transform:none;opacity:1} }
+    .det-feed-name { font-size: var(--t1); font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .det-feed-time { font-size: var(--t1); font-family: monospace; color: #cfd6da; }
+    .det-feed-conf { font-size: var(--t1); font-family: monospace; }
+    /* ── Colorbar ────────────────────────────────────────────────── */
+    .colorbar-wrap {
+      position: absolute; right: 4px; top: 0; bottom: 18px; width: 12px;
+      display: flex; flex-direction: column;
+    }
+    .colorbar-canvas { flex: 1; width: 100%; }
+    .colorbar-labels {
+      position: absolute; right: 16px; top: 0; bottom: 0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 2px 0; pointer-events: none;
+    }
+    .colorbar-label { font-size: var(--t1); font-family: monospace; color: #cfd6da; text-align: right; }
     /* 1.88.0 — axes placed by time and frequency, labels that move with the picture */
     .sp-faxis { position: absolute; left: 0; top: 0; width: 34px; pointer-events: none; background: rgba(0,0,0,.6); border-right: 1px solid var(--border); z-index: 5; }
-    .sp-faxis span { position: absolute; left: 4px; transform: translateY(-50%); font-size: .8rem; font-family: monospace; color: var(--text-spectro); line-height: 1; }
+    .sp-faxis span { position: absolute; left: 4px; transform: translateY(-50%); font-size: var(--t1); font-family: monospace; color: #cfd6da; line-height: 1; }
     .sp-faxis .sp-unit { top: auto; bottom: 4px; transform: none; opacity: .7; }
     .sp-taxis { position: absolute; bottom: 0; left: 0; right: 0; height: 18px; pointer-events: none; background: rgba(0,0,0,.55); border-top: 1px solid var(--border); z-index: 5; }
-    .sp-taxis span { position: absolute; top: 2px; transform: translateX(-50%); font-size: .8rem; font-family: monospace; color: var(--text-spectro); white-space: nowrap; }
+    .sp-taxis span { position: absolute; top: 2px; transform: translateX(-50%); font-size: var(--t1); font-family: monospace; color: #cfd6da; white-space: nowrap; }
     .sp-now { position: absolute; top: 0; bottom: 18px; width: 1px; background: rgba(255,255,255,.35); pointer-events: none; z-index: 4; }
     .det-label { bottom: 18px; }
     .det-label.flip .det-label-text { left: auto; right: 4px; align-items: flex-end; }
     .det-feed { pointer-events: none; }
     .det-feed-item { pointer-events: auto; cursor: pointer; border-top: 0; border-right: 0; border-bottom: 0; text-align: left; width: 100%; font: inherit; color: inherit; }
     .det-feed-item:hover, .det-feed-item:focus-visible { background: rgba(20,20,20,.95); outline: 1px solid rgba(255,255,255,.25); }
-    .sp-btn-icon { display: inline-flex; align-items: center; gap: .35rem; }
+    .spectro-overlay .sp-error { color: #ff9d94; }
     @media (max-width: 600px) {
       .det-feed { width: 170px; right: 22px; }
       .sp-taxis span:nth-child(even) { display: none; }   /* fewer time labels on a phone */
@@ -44,125 +134,43 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="spectrogram" :title="t('nav_spectrogram')">
-  <div class="spectro-page" style="padding:0;flex:1;display:flex;flex-direction:column;">
+  <div class="spectro-page">
 
     <!-- ── Barre de contrôles ──────────────────────────────────── -->
-    <div class="spectro-toolbar">
+    <div class="sp-bar">
+      <h2 class="page-title">{{t('nav_spectrogram')}}</h2>
+      <span class="tag" :class="status==='live' ? 'tag-good' : status==='error' ? 'tag-bad' : ''" role="status" data-testid="sp-status">{{t(status)}}</span>
+      <select v-model="liveMode" class="in" :disabled="status==='live' || status==='connecting'" data-testid="sp-mode" :aria-label="t('spectro_mode')">
+        <option value="mic">{{t('spectro_live')}}</option>
+        <option value="clips">{{t('spectro_clips')}}</option>
+      </select>
+      <button v-if="status!=='live'" type="button" class="btn btn-primary" data-testid="sp-start" @click="start" :disabled="status==='connecting'"><bird-icon name="play" :size="14"></bird-icon>{{t('start')}}</button>
+      <button v-else type="button" class="btn" data-testid="sp-stop" @click="stop"><bird-icon name="square" :size="13"></bird-icon>{{t('stop')}}</button>
 
-      <!-- Ligne 1 : Transport + affichage -->
-      <div class="stbar-row">
-        <div class="live-indicator" data-testid="sp-status">
-          <div class="live-dot" :class="{active:status==='live', error:status==='error'}"></div>
-          <span v-if="status==='idle'">{{t('idle')}}</span>
-          <span v-else-if="status==='connecting'">{{t('connecting')}}</span>
-          <span v-else-if="status==='live'" style="color:#4caf50;">{{t('live')}}</span>
-          <span v-else-if="status==='error'" style="color:var(--danger);">{{t('error')}}</span>
-        </div>
+      <!-- Espèce en cours / attente -->
+      <div v-if="nowPlaying" class="sp-f"><i class="live-dot active" :style="{background: nowPlaying.color}"></i><b>{{nowPlaying.name}}</b> {{nowPlaying.conf}}<template v-if="nowPlaying.time"> · {{nowPlaying.time}}</template><span v-if="clipProgress">({{clipProgress}})</span></div>
+      <div v-else-if="status==='live' && waitingForClips && liveMode==='clips'" class="sp-f">{{t('spectro_waiting_clips')}}</div>
 
-        <div class="toolbar-sep"></div>
+      <span class="sp-gap"></span>
+      <div class="sp-f"><span data-testid="sp-count">{{t('detections')}} : <b>{{detCount != null ? detCount+' '+t('today_count') : '—'}}</b></span><span v-if="lastPollAge">({{lastPollAge}})</span></div>
+      <button type="button" class="btn btn-quiet sp-more" :aria-expanded="showSet" @click="showSet = !showSet" data-testid="sp-settings"><bird-icon name="sliders-horizontal" :size="14"></bird-icon>{{t('nav_settings')}}</button>
 
-        <select v-model="liveMode" :disabled="status==='live' || status==='connecting'" data-testid="sp-mode" :aria-label="t('spectro_mode')"
-                style="padding:.2rem .4rem;font-size:.75rem;border-radius:.3rem;border:1px solid var(--border);background:var(--bg-card);color:var(--text-main);">
-          <option value="mic">{{t('spectro_live')}}</option>
-          <option value="clips">{{t('spectro_clips')}}</option>
-        </select>
-        <button v-if="status!=='live'" class="btn btn-primary sp-btn-icon" data-testid="sp-start"
-                style="padding:.25rem .7rem;font-size:.78rem;" @click="start" :disabled="status==='connecting'">
-          <bird-icon name="play" :size="13"></bird-icon> {{t('start')}}
-        </button>
-        <button v-else class="btn btn-secondary sp-btn-icon" data-testid="sp-stop"
-                style="padding:.25rem .7rem;font-size:.78rem;" @click="stop">
-          <bird-icon name="square" :size="12"></bird-icon> {{t('stop')}}
-        </button>
+      <!-- Contrôles audio et filtres : repliés sur téléphone -->
+      <div class="sp-set" :class="{open: showSet}">
+      <div class="sp-f"><span>{{t('af_gain')}}</span><span class="seg seg-sm" role="group"><button v-for="g in gainOptions" :key="g" type="button" :aria-pressed="gainDb===g" @click="setGainDb(g)">{{g===0 ? t('af_off') : '+'+g}}</button></span></div>
+      <div class="sp-f"><span>{{t('af_highpass')}}</span><span class="seg seg-sm" role="group"><button v-for="h in hpOptions" :key="h" type="button" :aria-pressed="highpassHz===h" @click="setHighpass(h)">{{h===0 ? t('af_off') : (h>=1000 ? (h/1000)+'k' : h)}}</button></span></div>
+      <div class="sp-f"><span>{{t('af_lowpass')}}</span><span class="seg seg-sm" role="group"><button v-for="l in lpOptions" :key="l" type="button" :aria-pressed="lowpassHz===l" @click="setLowpass(l)">{{l===0 ? t('af_off') : (l>=1000 ? (l/1000)+'k' : l)}}</button></span></div>
+      <label class="sp-f"><span>{{t('freq_max')}}</span><select class="in" v-model.number="maxHz" data-testid="sp-maxhz"><option v-for="f in maxHzOptions" :key="f" :value="f">{{f/1000}} kHz</option></select></label>
+      <div class="sp-f" data-testid="sp-window" :title="t('spectro_window_tip')"><span>{{t('spectro_window')}}</span><span class="seg seg-sm" role="group"><button v-for="w in windowOptions" :key="w" type="button" :aria-pressed="windowS===w" @click="setWindow(w)">{{w/60}} min</button></span></div>
+      <label class="sp-f"><bird-icon name="volume-2" :size="16"></bird-icon><input type="range" class="range" min="0" max="1" step="0.05" v-model.number="volume" :aria-label="t('volume')" @input="applyGain"></label>
 
-        <div class="toolbar-sep"></div>
-
-        <!-- Espèce en cours / attente -->
-        <div v-if="nowPlaying" class="toolbar-group" style="gap:.35rem;">
-          <div class="live-dot active" style="width:6px;height:6px;"></div>
-          <span :style="{color:nowPlaying.color, fontWeight:600, fontSize:'.78rem'}">{{nowPlaying.name}}</span>
-          <span style="font-size:.7rem;font-family:monospace;color:var(--text-faint);">{{nowPlaying.conf}}<template v-if="nowPlaying.time"> · {{nowPlaying.time}}</template></span>
-          <span v-if="clipProgress" style="font-size:.65rem;color:var(--text-faint);font-family:monospace;">({{clipProgress}})</span>
-        </div>
-        <div v-else-if="status==='live' && waitingForClips && liveMode==='clips'" class="toolbar-group" style="gap:.35rem;">
-          <span style="font-size:.75rem;color:var(--text-muted);">{{t('spectro_waiting_clips')}}</span>
-        </div>
-
-        <div class="toolbar-sep"></div>
-
-        <!-- Détections du jour -->
-        <div class="toolbar-group">
-          <label>{{t('detections')}}</label>
-          <span style="font-size:.75rem;color:var(--text-muted);" data-testid="sp-count">{{detCount != null ? detCount+' '+t('today_count') : '—'}}</span>
-          <span v-if="lastPollAge" style="font-size:.66rem;color:var(--text-faint);">({{lastPollAge}})</span>
-        </div>
-
-        <div style="flex:1;"></div>
-        <div style="font-size:.78rem;font-family:monospace;color:var(--text-muted);">{{clockStr}}</div>
-      </div>
-
-      <!-- Ligne 2 : Contrôles audio et filtres -->
-      <div class="stbar-row">
-        <div class="toolbar-group">
-          <label>{{t('af_gain')}}</label>
-          <div class="stb-pills">
-            <button v-for="g in gainOptions" :key="g" class="stb-pill" :class="{'stb-pill-active': gainDb===g}" @click="setGainDb(g)">{{g===0 ? t('af_off') : '+'+g}}</button>
-          </div>
-        </div>
-        <div class="toolbar-sep"></div>
-        <div class="toolbar-group">
-          <label>{{t('af_highpass')}}</label>
-          <div class="stb-pills">
-            <button v-for="h in hpOptions" :key="h" class="stb-pill" :class="{'stb-pill-active': highpassHz===h}" @click="setHighpass(h)">{{h===0 ? t('af_off') : (h>=1000 ? (h/1000)+'k' : h)}}</button>
-          </div>
-        </div>
-        <div class="toolbar-sep"></div>
-        <div class="toolbar-group">
-          <label>{{t('af_lowpass')}}</label>
-          <div class="stb-pills">
-            <button v-for="l in lpOptions" :key="l" class="stb-pill" :class="{'stb-pill-active': lowpassHz===l}" @click="setLowpass(l)">{{l===0 ? t('af_off') : (l>=1000 ? (l/1000)+'k' : l)}}</button>
-          </div>
-        </div>
-        <div class="toolbar-sep"></div>
-        <div class="toolbar-group">
-          <label>{{t('freq_max')}}</label>
-          <select class="bird-select" v-model.number="maxHz" data-testid="sp-maxhz" style="padding:.18rem .35rem;font-size:.73rem;">
-            <option v-for="f in maxHzOptions" :key="f" :value="f">{{f/1000}} kHz</option>
-          </select>
-        </div>
-        <div class="toolbar-sep"></div>
-        <div class="toolbar-group">
-          <label :title="t('spectro_window_tip')">{{t('spectro_window')}}</label>
-          <div class="stb-pills" data-testid="sp-window">
-            <button v-for="w in windowOptions" :key="w" class="stb-pill" :class="{'stb-pill-active': windowS===w}" @click="setWindow(w)" :title="t('spectro_window_tip')">{{w/60}} min</button>
-          </div>
-        </div>
-        <div class="toolbar-sep"></div>
-        <div class="toolbar-group">
-          <label><bird-icon name="volume-2" :size="16"></bird-icon></label>
-          <input type="range" min="0" max="1" step="0.05" v-model.number="volume" :aria-label="t('volume')" style="width:60px;accent-color:var(--accent);" @input="applyGain">
-        </div>
-
-        <!-- Nettoyage et vitesse : réécoute seulement -->
-        <template v-if="liveMode === 'clips'">
-          <div class="toolbar-sep"></div>
-          <div class="toolbar-group" style="gap:.35rem;">
-            <button @click="cleanMode=!cleanMode" :disabled="processingClean" class="stb-pill" :class="{'stb-pill-active': cleanMode}" style="font-weight:600;padding:.15rem .5rem;">
-              <bird-icon :name="processingClean ? 'loader' : (cleanMode ? 'sparkles' : 'sliders-horizontal')" :size="14"></bird-icon> {{t('clean')}}
-            </button>
-            <template v-if="cleanMode">
-              <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" :aria-label="t('spectro_clean_strength')" style="width:55px;accent-color:var(--accent);">
-              <span style="font-size:.68rem;font-family:monospace;color:var(--accent);min-width:28px;">{{Math.round(cleanStrength*100)}}%</span>
-            </template>
-          </div>
-          <div class="toolbar-sep"></div>
-          <div class="toolbar-group">
-            <label :title="t('spectro_speed')"><bird-icon name="fast-forward" :size="14"></bird-icon></label>
-            <div class="stb-pills">
-              <button v-for="s in speedOptions" :key="s" class="stb-pill" :class="{'stb-pill-active': playbackSpeed===s}" @click="setSpeed(s)">{{s}}×</button>
-            </div>
-          </div>
-        </template>
+      <!-- Nettoyage et vitesse : réécoute seulement -->
+      <template v-if="liveMode === 'clips'">
+        <div class="sp-f"><button type="button" class="btn btn-sm" @click="cleanMode=!cleanMode" :disabled="processingClean" :aria-pressed="cleanMode"><bird-icon :name="processingClean ? 'loader' : (cleanMode ? 'sparkles' : 'sliders-horizontal')" :size="14"></bird-icon>{{t('clean')}}</button>
+          <template v-if="cleanMode"><input type="range" class="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" :aria-label="t('spectro_clean_strength')"><b>{{Math.round(cleanStrength*100)}} %</b></template></div>
+        <div class="sp-f"><span>{{t('spectro_speed')}}</span><span class="seg seg-sm" role="group"><button v-for="s in speedOptions" :key="s" type="button" :aria-pressed="playbackSpeed===s" @click="setSpeed(s)">{{s}}×</button></span></div>
+      </template>
+      <span class="sp-clock">{{clockStr}}</span>
       </div>
     </div>
 
@@ -220,7 +228,7 @@
           <template v-else>{{t('spectro_idle_mic_desc')}}</template>
         </p>
         <p v-else-if="status==='connecting'">{{t('spectro_connecting_msg')}}</p>
-        <p v-else style="color:var(--danger);" data-testid="sp-error">{{errorMsg}}</p>
+        <p v-else class="sp-error" data-testid="sp-error">{{errorMsg}}</p>
       </div>
     </div>
 
@@ -276,6 +284,7 @@ const app = createApp({
     const maxHzOptions = computed(() => [8000, 12000, 16000, 22000].filter(f => f <= nyquist.value));
     const volume    = ref(0.8);
     const clockStr  = ref('');
+    const showSet   = ref(false);   // the settings, on a phone
     const nowPlaying= ref(null);
     const mainCanvas     = ref(null);
     const canvasWrap     = ref(null);
@@ -705,7 +714,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, status, liveMode, errorMsg, maxHz, maxHzOptions, volume, clockStr, nowPlaying, windowS, windowOptions, setWindow,
+      lang, t, status, liveMode, errorMsg, maxHz, maxHzOptions, volume, clockStr, showSet, nowPlaying, windowS, windowOptions, setWindow,
       mainCanvas, canvasWrap, colorbarCanvas, feedDets, detCount, lastPollAge, clipProgress, waitingForClips,
       visibleLabels, freqTicks, timeTicks, plotH, nowX,
       cleanMode, cleanStrength, processingClean, gainDb, highpassHz, lowpassHz, playbackSpeed,
