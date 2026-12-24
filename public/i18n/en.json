@@ -2647,7 +2647,6 @@
   "td_near": "Go to {date}",
   "td_moment": "{n} song or call",
   "td_moments": "{n} songs or calls",
-  "td_at_threshold": ", confidence of at least {p}.",
   "td_f_all": "Species",
   "td_f_all_tip": "Every species of the day",
   "td_f_new": "New or back",
@@ -2951,5 +2950,17 @@
   "cmp_classics_tip": "Pairs that guides and published recordings describe as close by ear, when both species were heard here.",
   "cmp_like_song": "song",
   "cmp_like_call": "call",
-  "cmp_like_mimic": "mimicry"
+  "cmp_like_mimic": "mimicry",
+  "td_threshold": "Confidence of at least {p}.",
+  "td_hours_key": "Click an hour to see only its birds. Shaded: the night.",
+  "td_hours_usual": "Grey bars: the average of the {n} recorded days before.",
+  "td_hour": "{a}:00 to {b}:00",
+  "td_hour_all": "Show the whole day again",
+  "td_ask": "{n} songs to check",
+  "td_ask_one": "{n} song to check",
+  "td_ask_start": "Start",
+  "td_ask_more": "Continue",
+  "td_last": "last at {t}",
+  "td_s_news": "What stands out",
+  "td_t_back_short": "back"
 }

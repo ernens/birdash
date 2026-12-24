@@ -2647,7 +2647,6 @@
   "td_near": "Naar {date}",
   "td_moment": "{n} zang of roep",
   "td_moments": "{n} zangen of roepen",
-  "td_at_threshold": ", betrouwbaarheid vanaf {p}.",
   "td_f_all": "Soorten",
   "td_f_all_tip": "Alle soorten van de dag",
   "td_f_new": "Nieuw of terug",
@@ -2951,5 +2950,17 @@
   "cmp_classics_tip": "Paren die volgens gidsen en gepubliceerde opnames op elkaar lijken, als beide soorten hier gehoord zijn.",
   "cmp_like_song": "zang",
   "cmp_like_call": "roep",
-  "cmp_like_mimic": "imitatie"
+  "cmp_like_mimic": "imitatie",
+  "td_threshold": "Zekerheid van minstens {p}.",
+  "td_hours_key": "Klik op een uur om alleen de vogels van dat uur te zien. Grijze zones: de nacht.",
+  "td_hours_usual": "Grijze balken: het gemiddelde van de {n} opgenomen dagen ervoor.",
+  "td_hour": "{a} tot {b} uur",
+  "td_hour_all": "Weer de hele dag tonen",
+  "td_ask": "{n} zangen te controleren",
+  "td_ask_one": "{n} zang te controleren",
+  "td_ask_start": "Beginnen",
+  "td_ask_more": "Verder",
+  "td_last": "laatst om {t}",
+  "td_s_news": "Wat opvalt",
+  "td_t_back_short": "terug"
 }

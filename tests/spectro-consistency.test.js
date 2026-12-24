@@ -61,11 +61,11 @@ test('today: scale, band and buttons sit in the plot box, the time axis outside 
     assert.ok(inside.includes(cls), cls + ' inside the plot box');
   assert.ok(!inside.includes('spectro-axes'), 'time axis outside the plot box');
   assert.ok(html.indexOf('class="spectro-axes"', end) > end, 'time axis after the plot box');
-  assert.match(html, /photoUrl\(s\.sci, 160\)/);
+  assert.match(html, /photoUrl\(s\.sci, 320\)/);
 });
 
 test('mobile: the Today grid can shrink below its content', () => {
-  assert.match(pub('today.html'), /\.td-layout \{ display: grid; grid-template-columns: 350px minmax\(0, 1fr\);/);
+  assert.match(pub('today.html'), /\.td-layout \{ display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 40%\);/);
 });
 
 test('no emoji in search placeholders', () => {

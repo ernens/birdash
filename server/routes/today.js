@@ -9,12 +9,17 @@
  *                        back, rare, and how many songs wait on the review page
  *   GET /api/today/moments?sci=&date=&conf=
  *       every moment of one species, newest first, with why it is flagged
+ *   GET /api/today/usual?date=&conf=
+ *       the thirty days before: hour by hour, and whether the day has more or
+ *       fewer birds than usual; null without seven recorded days. Asked apart:
+ *       it reads a month, the page does not wait for it.
  */
 const lib = require('../lib/today');
 const { checksOf } = require('./quality');
 const { toReview } = require('./detections');
 const { raresOf } = require('./data');
-const { localDateStr } = require('../lib/local-date');
+const { against, sunOf } = require('./home');
+const { localDateStr, localTimeStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
 
 const ROWS = `SELECT d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st
@@ -46,7 +51,7 @@ async function day(ctx, date, conf, today) {
   for (const d of (await toReview(ctx, date, date, conf)).open) flagged.set(d.sci_name, (flagged.get(d.sci_name) || 0) + 1);
   const rare = new Set(rows.length ? raresOf(ctx, date, conf).map(r => r.Sci_Name) : []);
   const species = lib.build(rows, { checks: checksOf(db), rare, flagged, before: earlier(db, date, conf) });
-  return { date, today, conf, recorded, near, first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species };
+  return { date, today, now: localTimeStr().slice(0, 5), conf, recorded, near, ...(await sunOf(ctx.parseBirdnetConf, new Date(date + 'T12:00:00'))), first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species };
 }
 
 async function ofSpecies(ctx, date, conf, sci) {
@@ -59,13 +64,13 @@ async function ofSpecies(ctx, date, conf, sci) {
 }
 
 function handle(req, res, pathname, ctx) {
-  if (req.method !== 'GET' || (pathname !== '/api/today' && pathname !== '/api/today/moments')) return false;
+  if (req.method !== 'GET' || !['/api/today', '/api/today/moments', '/api/today/usual'].includes(pathname)) return false;
   const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
   const qs = new URL(req.url, 'http://x').searchParams, today = localDateStr();
   const date = qs.get('date') || today, conf = confParam(qs.get('conf')), sci = qs.get('sci');
   if (!lib.realDate(date) || date > today) { send(400, { error: 'date must be a day of the calendar, not in the future' }); return true; }
   if (pathname === '/api/today/moments' && !sci) { send(400, { error: 'sci required' }); return true; }
-  (pathname === '/api/today' ? day(ctx, date, conf, today) : ofSpecies(ctx, date, conf, sci))
+  (pathname === '/api/today' ? day(ctx, date, conf, today) : pathname === '/api/today/usual' ? against(ctx, date, conf).then(usual => ({ date, usual })) : ofSpecies(ctx, date, conf, sci))
     .then(b => send(200, b), e => { console.error('[today]', e.message); send(500, { error: 'today failed' }); });
   return true;
 }

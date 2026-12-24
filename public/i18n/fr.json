@@ -2647,7 +2647,6 @@
   "td_near": "Aller au {date}",
   "td_moment": "{n} chant ou cri",
   "td_moments": "{n} chants ou cris",
-  "td_at_threshold": ", confiance d'au moins {p}.",
   "td_f_all": "Espèces",
   "td_f_all_tip": "Toutes les espèces du jour",
   "td_f_new": "Nouvelles ou de retour",
@@ -2951,5 +2950,17 @@
   "cmp_classics_tip": "Paires que des guides et des enregistrements publiés donnent comme proches à l'oreille, quand les deux espèces ont été entendues ici.",
   "cmp_like_song": "chant",
   "cmp_like_call": "cri",
-  "cmp_like_mimic": "imitation"
+  "cmp_like_mimic": "imitation",
+  "td_threshold": "Confiance d'au moins {p}.",
+  "td_hours_key": "Cliquez sur une heure pour n'en voir que les oiseaux. Zones grisées : la nuit.",
+  "td_hours_usual": "Barres grises : la moyenne des {n} jours enregistrés précédents.",
+  "td_hour": "De {a} h à {b} h",
+  "td_hour_all": "Revoir toute la journée",
+  "td_ask": "{n} chants à vérifier",
+  "td_ask_one": "{n} chant à vérifier",
+  "td_ask_start": "Commencer",
+  "td_ask_more": "Continuer",
+  "td_last": "dernier à {t}",
+  "td_s_news": "Les plus marquantes",
+  "td_t_back_short": "de retour"
 }

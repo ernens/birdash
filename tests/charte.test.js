@@ -46,7 +46,7 @@ test('every theme of the menu: text at 4.5, outlines at 3', () => {
   }
 });
 
-const BUTTON = /(^|[\s"'])(btn|chip|kpi-card|link|row-btn|td-sp|td-m|hm-spec|rc-spectro|gallery-tab|info-btn|st-eye|pg-sp|lv-sp|lv-cell|det-feed-item|sp-thumb|sp-video-poster|pb-c|freq-toggle-btn|spectro-expand-btn|ms-tag-x|det-chip-x)(?=[\s"']|$)/;
+const BUTTON = /(^|[\s"'])(btn|chip|kpi-card|link|row-btn|td-sp|td-h|td-m|hm-spec|rc-spectro|gallery-tab|info-btn|st-eye|pg-sp|lv-sp|lv-cell|det-feed-item|sp-thumb|sp-video-poster|pb-c|freq-toggle-btn|spectro-expand-btn|ms-tag-x|det-chip-x)(?=[\s"']|$)/;
 for (const p of CHARTED) test(`${p}: shared buttons, fields, sizes and corners`, () => {
   const src = read(p + '.html'), raw = (src.match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1], style = without(raw, '/*', '*/'), body = without(src.slice(src.indexOf('<birdash-shell'), src.indexOf('</birdash-shell>')) + (p === 'settings' ? SETTINGS() : ''), '<!--', '-->');
   for (const [, v] of style.matchAll(/font-size:\s*([^;}]+)/g)) assert.match(v.trim(), /^(var\(--t[1-7]\)|inherit)$/, `font-size: ${v}`);

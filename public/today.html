@@ -28,19 +28,31 @@
     .td-day h2 { margin: 0; } .td-day .in { width: auto; }
     .td-line { font-size: var(--t2); color: var(--text-muted); line-height: 1.5; margin-bottom: .8rem; } .td-line b { color: var(--text-main); }
     .td-off { padding: 2rem 1rem; text-align: center; line-height: 1.6; } .td-off div { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: .8rem; }
-    .td-layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 1rem; align-items: start; }
-    .td-list { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
-    .td-head { padding: .75rem .85rem; border-bottom: 1px solid var(--border); } .td-tools { display: flex; gap: .4rem; }
+    /* The day, hour by hour: each hour that has songs filters the page. */
+    .td-24 { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 112px; margin-top: .6rem; border-radius: var(--radius); overflow: hidden; background: linear-gradient(90deg, var(--td-night) var(--rise), transparent var(--rise), transparent var(--set), var(--td-night) var(--set)); --td-night: color-mix(in srgb, var(--text-muted) 13%, transparent); }
+    .td-h { position: relative; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; } .td-h:disabled { cursor: default; } .td-h:not(:disabled):hover { background: color-mix(in srgb, var(--accent) 14%, transparent); } .td-h:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .td-h i, .td-h u { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; } .td-h u { background: color-mix(in srgb, var(--text-muted) 30%, transparent); } .td-h i { left: 12%; right: 12%; min-height: 3px; background: var(--accent); }
+    .td-24.picked .td-h:not([aria-pressed=true]) i { opacity: .35; } .td-h[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 18%, transparent); box-shadow: inset 0 -2px 0 var(--accent-ink); }
+    .td-axis { display: flex; justify-content: space-between; margin: .3rem 0 .2rem; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .td-key { font-size: var(--t1); color: var(--text-muted); }
+    .td-ask { align-items: center; box-sizing: border-box; min-height: calc(var(--h) + 1.6rem); margin-bottom: 1rem; } .td-ask > span { flex: 1; }
+    .td-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 1rem; align-items: start; }
+    .td-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; margin-bottom: .8rem; } .td-head .card-title { flex: 1 1 auto; margin: 0; } .td-tools { display: flex; gap: .4rem; flex: 0 1 380px; }
     .td-tools > .in { flex: 1 1 0; width: 0; }
-    .td-sp { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .65rem; align-items: center; width: 100%; box-sizing: border-box; padding: .5rem .85rem; border: 0; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .td-sp:last-child { border-bottom: 0; } .td-sp:hover { background: var(--bg-card2); } .td-sp.active { background: var(--bg-card2); border-left-color: var(--accent); } .td-sp:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .td-ph { width: 44px; height: 44px; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); } .td-ph .img-wrap { width: 100%; height: 100%; } .td-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .td-name { display: block; font-size: var(--t2); font-weight: 600; line-height: 1.25; color: var(--text-main); overflow-wrap: anywhere; }
+    .td-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: .8rem; }
+    /* A card: the photo, whole, then what is worth knowing. All of it opens the player. */
+    .td-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-card); transition: border-color .15s; }
+    .td-card:hover { border-color: var(--control); } .td-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .td-ph { position: relative; overflow: hidden; background: var(--bg-deep); } .td-ph .img-wrap { width: 100%; height: 100%; } .td-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .td-card .td-ph { aspect-ratio: 4 / 3; } .td-card .btn-play { position: absolute; z-index: 1; top: calc(100% - 21px); right: .7rem; } .td-shot { position: relative; } .td-star { position: absolute; z-index: 1; top: .5rem; right: .5rem; display: inline-flex; padding: .3rem; border-radius: 50%; background: rgba(0,0,0,.5); color: #ffd54f; } .td-star svg { fill: currentColor; }
+    .td-sp { display: flex; flex-direction: column; flex: 1; gap: .25rem; width: 100%; box-sizing: border-box; padding: .75rem .85rem .8rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .td-sp::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); } .td-sp:focus-visible { outline: 0; } .td-sp:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .td-name { display: block; font-size: var(--t3); font-weight: 600; line-height: 1.25; color: var(--text-main); overflow-wrap: anywhere; } .td-sp .td-name { padding-right: 2.8rem; }
     .td-sci { display: block; font-size: var(--t1); font-style: italic; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .td-tags { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; } .td-tags:empty { display: none; }
-    .td-num { text-align: right; font-size: var(--t2); font-weight: 700; font-variant-numeric: tabular-nums; } .td-num small { display: block; font-size: var(--t1); font-weight: 400; color: var(--text-muted); }
-    .td-num .bird-icon { color: var(--warning-ink); }
-    .td-none { padding: 1.4rem .85rem; font-size: var(--t2); color: var(--text-muted); text-align: center; }
+    .td-num { font-size: var(--t2); color: var(--text-muted); font-variant-numeric: tabular-nums; } .td-num b { color: var(--text-main); }
+    .td-mini { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 1px; align-items: end; height: 18px; margin-top: auto; padding-top: .35rem; } .td-mini i { min-height: 2px; background: var(--border); } .td-mini i.on { background: var(--accent); }
+    .td-none { grid-column: 1 / -1; padding: 1.4rem .85rem; font-size: var(--t2); color: var(--text-muted); text-align: center; }
     /* The player stays in view while the list scrolls. */
     .td-player { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
     @media (min-width: 861px) { .td-player { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; } }
@@ -50,6 +62,7 @@
     .td-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; align-items: end; height: 46px; padding: 0 1rem; } .td-hours i { display: block; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--border); } .td-hours i.on { background: var(--accent); }
     .td-hl { display: grid; grid-template-columns: repeat(4, 1fr); padding: .15rem 1rem .6rem; font-size: var(--t1); color: var(--text-muted); }
     .td-now { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; padding: .7rem 1rem; border-top: 1px solid var(--border); } .td-now-t { font-weight: 700; font-variant-numeric: tabular-nums; } .td-gap { flex: 1; }
+    .td-say { display: inline-flex; gap: .5rem; }
     .td-why { padding: 0 1rem .7rem; font-size: var(--t1); color: var(--warning-ink); }
     .td-more { border-top: 1px solid var(--border); padding: .6rem 1rem; font-size: var(--t1); } .td-more summary { cursor: pointer; font-weight: 600; color: var(--text-muted); } .td-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .55rem; } .td-row > span:first-child { min-width: 7rem; color: var(--text-muted); }
     .td-row .range { flex: 1; min-width: 90px; max-width: 220px; }
@@ -65,16 +78,17 @@
       .spectro-plot .spectro-expand-btn { width: 40px; height: 40px; opacity: .9; } .spectro-plot .freq-toggle-btn { right: 52px; min-width: 40px; min-height: 40px; justify-content: center; }
       .td-m { min-height: 44px; }
     }
-    /* On a phone the player opens right under the bird that was touched:
-       list and player share one column, ordered line by line. */
+    /* On a phone or an upright tablet the player opens under the row of the
+       bird that was touched: cards and player share one grid, in order. */
     @media (max-width: 860px) {
-      .td-layout { display: flex; flex-direction: column; align-items: stretch; gap: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg-card); }
+      .td-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+      .td-list, .td-rows { display: contents; } .td-head { grid-column: 1 / -1; margin: 0; } .td-tools { flex: 1 1 100%; }
       .td-day h2 { order: -1; width: 100%; font-size: var(--t4); }
-      .td-list, .td-rows { display: contents; }
-      .td-player { border-width: 0 0 1px 3px; border-left-color: var(--accent); border-radius: 0; }
-      .td-p-head { grid-template-columns: minmax(0, 1fr) auto; } .td-p-head > .td-ph, .td-p-name, .td-p-head .td-sci { display: none; }
-      .kpi-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; } .kpi-strip > * { grid-column: span 2; padding: .5rem .6rem; } .kpi-strip > :nth-child(-n+2) { grid-column: span 3; } .kpi-strip .kpi-value { font-size: var(--t5); }
+      .td-player { grid-column: 1 / -1; border-color: var(--accent); scroll-margin-top: .6rem; } .td-card { scroll-margin-top: .6rem; }
+      .td-24 { height: 84px; gap: 2px; }
+      .td-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .td-chips .chip { flex: none; min-height: 40px; }
     }
+    @media (max-width: 560px) { .td-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .td-sp { padding: .65rem .65rem .7rem; } .td-sp .td-name { font-size: var(--t2); padding-right: 0; } .td-card .btn-play { right: .45rem; top: calc(100% - 48px); } .td-p-head { grid-template-columns: 60px minmax(0, 1fr) auto; } .td-p-head .td-ph { width: 60px; height: 60px; } }
   </style>
 </head>
 <body>
@@ -102,50 +116,65 @@
     </div>
 
     <template v-else>
-      <div class="td-line" data-testid="today-line">
-        <b>{{t(one(data.moments) ? 'td_moment' : 'td_moments', {n: fmtN(data.moments)})}}</b>{{t('td_at_threshold', {p: fmtP(data.conf)})}}
-        <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a>
+      <div class="td-line" data-testid="today-line" :data-level="usual ? usual.speciesLevel : ''">
+        <b>{{t(one(data.species.length) ? 'home_species_one' : 'bd_n_species', {n: fmtN(data.species.length)})}}</b>{{level('species')}} <b>{{songs(data.moments)}}</b>{{level('moments')}}
+        <span class="td-key">{{t('td_threshold', {p: fmtP(data.conf)})}} <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a></span>
       </div>
 
-      <div class="kpi-strip" role="group" :aria-label="t('species')">
-        <button v-for="f in FILTERS" :key="f.id" type="button" class="kpi-card kpi-card--filter" :class="['kpi-tone--' + f.tone, {'is-active': filter === f.id}]" :aria-pressed="filter === f.id"
-                :disabled="!count(f.id)" @click="setFilter(filter === f.id ? 'all' : f.id)" :title="t('td_f_' + f.id + '_tip')" data-testid="today-filter" :data-filter="f.id">
-          <div class="kpi-value">{{fmtN(count(f.id))}}</div>
-          <div class="kpi-label">{{t('td_f_' + f.id)}}</div>
-        </button>
+      <section class="card" data-testid="today-hours">
+        <div class="card-head"><div class="card-title">{{t('home_hours')}}</div>
+          <span v-if="data.sunrise && data.sunset" class="tag"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(data.sunrise)}} – {{fmtTime(data.sunset)}}</span></div>
+        <div class="td-24" :class="{picked: hour !== null}" :style="night" role="group" :aria-label="t('home_hours')">
+          <button v-for="h in hours" :key="h.h" type="button" class="td-h" :disabled="!h.n" :aria-pressed="hour === h.h" :aria-label="h.tip" :title="h.tip" @click="setHour(hour === h.h ? null : h.h)" data-testid="today-hour" :data-hour="h.h" :data-n="h.n"><u v-if="h.usual" :style="{height: h.usual + '%'}"></u><i v-if="h.n" :style="{height: h.now + '%'}"></i></button>
+        </div>
+        <div class="td-axis"><span v-for="x in [0, 6, 12, 18, 24]" :key="x">{{x}} h</span></div>
+        <div class="td-key">{{t('td_hours_key') + (usual ? ' ' + t('td_hours_usual', {n: usual.days}) : '')}}</div>
+      </section>
+
+      <div v-if="left || checked" class="note td-ask" :class="left ? 'note-warn' : 'note-good'" data-testid="today-ask" :data-left="left">
+        <bird-icon :name="left ? 'headphones' : 'check-circle'" :size="18"></bird-icon>
+        <span>{{left ? t(one(left) ? 'td_ask_one' : 'td_ask', {n: fmtN(left)}) : t('jd_none')}}</span>
+        <button v-if="left && !asking" type="button" class="btn" @click="start" data-testid="today-start">{{t(checked ? 'td_ask_more' : 'td_ask_start')}}</button>
       </div>
 
-      <div class="td-layout">
+      <div class="td-layout" ref="layout">
         <div class="td-list">
           <div class="td-head" style="order:0;">
-            <div class="card-title">{{t(filter === 'all' ? 'species' : 'td_f_' + filter)}} <span class="sub-title-n">{{fmtN(list.length)}}</span></div>
+            <div class="chips td-chips" role="group" :aria-label="t('species')">
+              <button v-for="f in FILTERS" :key="f" type="button" class="chip" :aria-pressed="filter === f" :disabled="f !== 'all' && !count(f)" @click="setFilter(filter === f ? 'all' : f)" :title="t('td_f_' + f + '_tip')" data-testid="today-filter" :data-filter="f">{{t('td_f_' + f)}} <small>{{fmtN(count(f))}}</small></button>
+              <button v-if="hour !== null" type="button" class="chip" aria-pressed="true" @click="setHour(null)" :title="t('td_hour_all')" data-testid="today-hour-clear">{{t('td_hour', {a: hour, b: hour + 1})}} <bird-icon name="x" :size="13"></bird-icon></button>
+            </div>
             <div class="td-tools">
               <select class="in" v-model="sort" :aria-label="t('td_sort_by')" data-testid="today-sort"><option v-for="k in SORTS" :key="k" :value="k">{{t('td_s_' + k)}}</option></select>
               <input class="in" type="search" v-model="search" :placeholder="t('search_filter_ph')" :aria-label="t('search_filter_ph')" data-testid="today-search">
             </div>
           </div>
           <div class="td-rows">
-            <button v-for="(s, i) in list" :key="s.sci" type="button" class="td-sp" :class="{active: s.sci === sel}" :style="{order: 2 * i + 1}" :aria-expanded="s.sci === sel" @click="choose(s.sci, true)"
-                    data-testid="species-card" :data-species="s.sci" :data-sci="s.sci">
-              <span class="td-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="nameOf(s)" blur-fill></bird-img></span>
-              <span>
-                <span class="td-name">{{nameOf(s)}}</span><span class="td-sci">{{s.sci}}</span>
-                <span class="td-tags"><span v-if="s.fresh" class="tag tag-info">{{t('td_t_new')}}</span><span v-if="s.back" class="tag tag-info">{{t('td_t_back', {date: fmtDate(s.back)})}}</span><span v-if="s.rare" class="tag tag-good">{{t('td_t_rare')}}</span><span v-if="s.review" class="tag tag-warn">{{t('td_t_review', {n: s.review})}}</span></span>
-              </span>
-              <span class="td-num"><bird-icon v-if="isFavorite(s.com)" name="star" :size="12"></bird-icon> {{fmtN(s.n)}}<small>{{fmtTime(s.last)}}</small></span>
-            </button>
+            <div v-for="(s, i) in list" :key="s.sci" class="td-card" :class="{active: s.sci === sel}" :style="{order: 2 * i + 1}" data-testid="species-card" :data-species="s.sci" :data-sci="s.sci">
+              <div class="td-shot">
+                <div class="td-ph"><bird-img :src="photoUrl(s.sci, 320)" alt="" blur-fill></bird-img></div>
+                <span v-if="isFavorite(s.com)" class="td-star" :title="t('nav_favorites')"><bird-icon name="star" :size="13"></bird-icon></span>
+                <button type="button" class="btn btn-primary btn-play" @click="hear(s)" :aria-label="t(playsNow(s) ? 'home_stop' : 'home_listen', {sp: nameOf(s)})" data-testid="today-card-play"><bird-icon :name="playsNow(s) ? 'pause' : 'play'" :size="16"></bird-icon></button>
+              </div>
+              <button type="button" class="td-sp" :aria-expanded="s.sci === sel" @click="choose(s.sci, true)" data-testid="today-card-open">
+                <span class="td-name">{{nameOf(s)}}</span>
+                <span class="td-num"><b>{{songs(hour === null ? s.n : s.hours[hour])}}</b><template v-if="hour === null">, {{t('td_last', {t: fmtTime(s.last)})}}</template></span>
+                <span class="td-tags"><span v-if="s.fresh" class="tag tag-info">{{t('td_t_new')}}</span><span v-if="s.back" class="tag tag-info" :title="t('td_t_back', {date: fmtDate(s.back)})">{{t('td_t_back_short')}}</span><span v-if="s.rare" class="tag tag-good">{{t('td_t_rare')}}</span><span v-if="s.review" class="tag tag-warn">{{t('td_t_review', {n: s.review})}}</span></span>
+                <span class="td-mini" aria-hidden="true"><i v-for="(v, h) in s.hours" :key="h" :class="{on: v}" :style="{height: v ? 20 + 80 * v / Math.max(...s.hours) + '%' : '2px'}"></i></span>
+              </button>
+            </div>
             <div v-if="!list.length" class="td-none" style="order:1;">{{t(search ? 'td_no_match' : filter === 'review' ? 'jd_none' : 'no_data')}}</div>
           </div>
         </div>
 
-        <div class="td-player" v-show="cur" ref="player" :style="{order: 2 * selIndex + 2}" data-testid="today-player" :data-sci="sel">
+        <div class="td-player" v-show="cur" ref="player" :style="{order: 2 * rowEnd + 2}" data-testid="today-player" :data-sci="sel">
           <template v-if="cur">
             <div class="td-p-head">
               <div class="td-ph"><bird-img :src="photoUrl(cur.sci, 320)" :alt="nameOf(cur)" blur-fill></bird-img></div>
               <div>
                 <a class="td-p-name" :href="link('species.html')">{{nameOf(cur)}}</a><span class="td-sci">{{cur.sci}}</span>
                 <div class="td-p-line">{{summary}}</div>
-                <div class="td-tags"><span class="tag" :class="{confirmed: 'tag-good', doubted: 'tag-warn'}[cur.trust]" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
+                <div class="td-tags"><span v-if="cur.back" class="tag tag-info">{{t('td_t_back', {date: fmtDate(cur.back)})}}</span><span class="tag" :class="{confirmed: 'tag-good', doubted: 'tag-warn'}[cur.trust]" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
                 <div class="td-links"><a class="link" :href="link('species.html')">{{t('td_l_species')}}</a><a class="link" :href="link('phenology.html')">{{t('nav_phenology')}}</a></div>
               </div>
               <button type="button" class="btn btn-icon" @click="toggleFavorite(cur.com, cur.sci)" :aria-pressed="isFavorite(cur.com)" :title="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" :aria-label="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" data-testid="today-species-favorite"><bird-icon name="star" :size="16" :style="isFavorite(cur.com) ? 'color:var(--warning-ink);fill:currentColor' : ''"></bird-icon></button>
@@ -179,10 +208,10 @@
               <span v-for="r in now.rows" :key="r.model" class="tag">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
               <weather-chip :date="data.date" :time="now.time"></weather-chip>
               <span class="td-gap"></span>
-              <template v-if="!now.status || now.status === 'doubtful'">
+              <span v-if="!now.status || now.status === 'doubtful'" class="td-say">
                 <button type="button" class="btn btn-primary" :disabled="busy" @click="validate('confirmed')" data-testid="today-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
                 <button type="button" class="btn" :disabled="busy" @click="validate('rejected')" data-testid="today-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
-              </template>
+              </span>
               <template v-else>
                 <span class="sc-done" :class="now.status" data-testid="today-done">{{t('validation_' + now.status)}}</span>
                 <button type="button" class="btn" :disabled="busy" @click="validate('unreviewed')" data-testid="today-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
@@ -203,14 +232,14 @@
               <div class="td-p-line" style="margin-top:.5rem;">{{t('td_keys')}}</div>
             </details>
 
-            <div class="td-mhead"><div class="sub-title">{{t('td_moments_of_day')}}<span class="sub-title-n">{{fmtN(cur.n)}}</span></div><a class="link" :href="link('detections.html')">{{t('td_all_days')}}</a></div>
-            <button v-for="(m, i) in (allMoments ? moments : moments.slice(0, SHOWN))" :key="m.time + m.rows[0].model" type="button" class="td-m" :class="[m.status, {active: i === at}]" @click="open(i, true)" data-testid="today-moment" :data-time="m.time" :data-status="m.status">
+            <div class="td-mhead"><div class="sub-title">{{hour === null ? t('td_moments_of_day') : t('td_hour', {a: hour, b: hour + 1})}}<span class="sub-title-n">{{fmtN(inHour.length)}}</span></div><a class="link" :href="link('detections.html')">{{t('td_all_days')}}</a></div>
+            <button v-for="[m, i] in (allMoments ? inHour : inHour.slice(0, SHOWN))" :key="m.time + m.rows[0].model" type="button" class="td-m" :class="[m.status, {active: i === at}]" @click="open(i, true)" data-testid="today-moment" :data-time="m.time" :data-status="m.status">
               <span class="td-now-t">{{fmtTime(m.time)}}</span>
               <span v-for="r in m.rows" :key="r.model" class="tag">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
               <span class="td-m-why" v-if="wait(m)">{{m.why.map(c => t('rv_reason_' + c)).join(', ')}}</span>
               <span><span v-if="m.status" class="sc-done" :class="m.status">{{t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="tag">{{t('gp_no_clip')}}</span></span>
             </button>
-            <div v-if="!allMoments && moments.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(moments.length)})}}</button></div>
+            <div v-if="!allMoments && inHour.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(inHour.length)})}}</button></div>
           </template>
         </div>
       </div>
@@ -223,12 +252,12 @@ const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vu
 const { useI18n, useTheme, useNav, useSpeciesNames, useFavorites, fmtDate, fmtTime, buildAudioUrl, photoUrl, shortModel,
         fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav, showCall, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
 
-// One tile per question asked of the list; a second click goes back to all.
-const FILTERS = [{ id: 'all', tone: 'amber' }, { id: 'new', tone: 'danger' }, { id: 'rare', tone: 'accent' }, { id: 'review', tone: 'review' }, { id: 'unsure', tone: 'blue' }];
+// One button per question asked of the list; a second click goes back to all.
+const FILTERS = ['all', 'new', 'rare', 'review', 'unsure'];
 const TEST = { all: () => true, new: s => s.fresh || !!s.back, rare: s => s.rare, review: s => s.review > 0, unsure: s => s.trust !== 'confirmed' };
-const SORTS = ['count', 'last', 'first', 'conf', 'name'];
-const SHOWN = 12, EVERY = 60 * 1000;
-const PHONE = window.matchMedia('(max-width: 860px)');
+const SORTS = ['news', 'count', 'last', 'first', 'conf', 'name'];
+const SHOWN = 12, EVERY = 60 * 1000, USUAL_FOR = 15 * 60 * 1000;
+const PHONE = window.matchMedia('(max-width: 860px)'), SMALL = window.matchMedia('(max-width: 560px)');
 
 const app = createApp({
   setup() {
@@ -245,7 +274,7 @@ const app = createApp({
 
     // ── The day ──────────────────────────────────────────────────
     const data = ref(null), failed = ref('');
-    const filter = ref('all'), sort = ref('count'), search = ref('');
+    const filter = ref('all'), sort = ref('news'), hour = ref(null), search = ref('');
     const sel = ref(''), moments = ref([]), at = ref(-1), allMoments = ref(false);
     let day = '', epoch = 0;   // day '': whatever today is at the station
 
@@ -257,15 +286,51 @@ const app = createApp({
     // To check: songs, as on the review page; the other tiles count species.
     const left = computed(() => (data.value ? data.value.species.reduce((n, s) => n + s.review, 0) : 0));
     const count = id => (id === 'review' ? left.value : data.value.species.filter(TEST[id]).length);
+    const heardIn = s => (hour.value === null ? s.n : s.hours[hour.value]);
     const list = computed(() => {
       const q = search.value.trim().toLowerCase();
-      const l = data.value.species.filter(s => TEST[filter.value](s) && (!q || nameOf(s).toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q)));
-      const by = { count: (a, b) => b.n - a.n, last: (a, b) => (a.last < b.last ? 1 : -1), first: (a, b) => (a.first < b.first ? -1 : 1), conf: (a, b) => b.conf - a.conf, name: (a, b) => nameOf(a).localeCompare(nameOf(b), lang.value) };
+      const l = data.value.species.filter(s => TEST[filter.value](s) && (hour.value === null || s.hours[hour.value] > 0) && (!q || nameOf(s).toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q)));
+      // What stands out first: new, back, rare; then the most heard.
+      const stands = s => (s.fresh ? 3 : s.back ? 2 : s.rare ? 1 : 0);
+      const by = { news: (a, b) => stands(b) - stands(a) || heardIn(b) - heardIn(a), count: (a, b) => heardIn(b) - heardIn(a), last: (a, b) => (a.last < b.last ? 1 : -1), first: (a, b) => (a.first < b.first ? -1 : 1), conf: (a, b) => b.conf - a.conf, name: (a, b) => nameOf(a).localeCompare(nameOf(b), lang.value) };
       return l.sort(by[sort.value]);
     });
     const cur = computed(() => (data.value && data.value.species.find(s => s.sci === sel.value)) || null);
     const selIndex = computed(() => (data.value ? list.value.findIndex(s => s.sci === sel.value) : -1));
+    // Under the cards the player takes a whole line: after the last card of its row.
+    const cols = ref(0), fit = () => { cols.value = SMALL.matches ? 2 : 3; };
+    fit(); SMALL.addEventListener('change', fit);
+    const rowEnd = computed(() => Math.min(list.value.length - 1, (Math.floor(selIndex.value / cols.value) + 1) * cols.value - 1));
     const now = computed(() => moments.value[at.value] || null);
+    // The songs of the hour chosen, or all of them, each with its place in the day.
+    const inHour = computed(() => moments.value.map((m, i) => [m, i]).filter(([m]) => hour.value === null || +m.time.slice(0, 2) === hour.value));
+
+    // ── Hour by hour ─────────────────────────────────────────────
+    const usual = ref(null);
+    let usualOf = '', usualAt = 0;
+    async function readUsual(date) {
+      if (usualOf !== date) usual.value = null; else if (Date.now() - usualAt < USUAL_FOR) return;
+      usualOf = date; usualAt = Date.now();
+      try { const d = await api('today/usual?date=' + encodeURIComponent(date)); if (usualOf === date) usual.value = d.usual; } catch (e) { /* the day reads without it */ }
+    }
+    const songs = n => t(one(n) ? 'td_moment' : 'td_moments', { n: fmtN(n) });
+    // "at this hour" only while the day is under way
+    const level = k => { const u = usual.value; return u ? t('home_comma') + t('home_l_' + u[k + 'Level'] + (k === 'moments' || data.value.date !== data.value.today ? '2' : ''), { u: fmtN(u[k]) }) + '.' : '.'; };
+    const hours = computed(() => {
+      const n = Array(24).fill(0), u = usual.value ? usual.value.hours : [];
+      for (const s of data.value.species) s.hours.forEach((v, h) => { n[h] += v; });
+      const max = Math.max(1, ...n, ...u);
+      return n.map((v, h) => ({ h, n: v, now: v / max * 100, usual: (u[h] || 0) / max * 100, tip: `${h} h${t('ph_season_sep')}${songs(v)}${usual.value ? ' (' + t('home_usually', { n: fmtN(Math.round(u[h])) }) + ')' : ''}` }));
+    });
+    const night = computed(() => { const p = x => { const [h, m] = x.split(':'); return (h * 60 + +m) / 14.4 + '%'; }, d = data.value; return d.sunrise && d.sunset ? { '--rise': p(d.sunrise), '--set': p(d.sunset) } : { '--rise': '0%', '--set': '100%' }; });
+    function setHour(h) {
+      hour.value = h; allMoments.value = false;
+      if (!list.value.some(s => s.sci === sel.value)) { if (PHONE.matches || !list.value.length) close(); else { choose(list.value[0].sci); return; } }
+      else if (h !== null && now.value && !inHour.value.some(x => x[1] === at.value)) open(bestIn(inHour.value));
+      address(false);
+    }
+    /** The song to open in an hour: with a clip, not rejected, heard by both, the surest. */
+    const bestIn = l => { const w = ([m]) => (clipOf(m) ? 8 : 0) + (m.status === 'rejected' ? 0 : 4) + m.rows.length + Math.max(...m.rows.map(x => x.conf)); return [...l].sort((a, b) => w(b) - w(a))[0][1]; };
     const summary = computed(() => {
       const s = cur.value, from = fmtTime(s.first), to = fmtTime(s.last);
       const who = s.birdnet && s.perch ? t('td_by_both', { b: fmtN(s.birdnet), p: fmtN(s.perch), x: fmtN(s.birdnet + s.perch - s.n) }) : t(s.perch ? 'td_by_perch' : 'td_by_birdnet');
@@ -277,6 +342,7 @@ const app = createApp({
       const u = new URL(window.location.href), q = new URLSearchParams();
       if (day) q.set('date', day);
       if (filter.value !== 'all') q.set('filter', filter.value);
+      if (hour.value !== null) q.set('h', hour.value);
       if (sel.value) q.set('sci', sel.value);
       u.search = q.toString();
       window.history[push ? 'pushState' : 'replaceState']({}, '', u);
@@ -285,6 +351,7 @@ const app = createApp({
       const q = new URL(window.location.href).searchParams;
       day = q.get('date') || '';
       filter.value = TEST[q.get('filter')] ? q.get('filter') : 'all';
+      hour.value = /^(1?\d|2[0-3])$/.test(q.get('h') || '') ? +q.get('h') : null;
       return q.get('sci') || q.get('species') || '';
     }
 
@@ -300,6 +367,8 @@ const app = createApp({
         const other = !data.value || data.value.date !== d.date;
         const known = !other && cur.value ? cur.value.n : -1;
         data.value = d;
+        if (other) checked.value = false;
+        if (d.recorded) readUsual(d.date);
         if (BIRDASH.loadWeatherRange && other) BIRDASH.loadWeatherRange(d.date);
         if (keep && !other) { if (cur.value && cur.value.n !== known) await readMoments(true); return; }
         want = want || (keep ? sel.value : '');   // the new day keeps the bird, if it is there
@@ -308,7 +377,7 @@ const app = createApp({
         if (s) choose(s.sci); else address(false);
       } catch (e) { if (my === epoch && !keep) { if (e.status !== 400) console.error('[today]', e); failed.value = e.status === 400 ? 'td_bad_day' : 'ql_failed'; data.value = null; } }
     }
-    function goDay(d) { day = d || ''; address(true); load(); }
+    function goDay(d) { day = d || ''; hour.value = null; address(true); load(); }
     const shift = n => { const d = new Date(data.value.date + 'T12:00:00'); d.setDate(d.getDate() + n); return BIRDASH.localDateStr(d); };
     function setFilter(id) {
       filter.value = id;
@@ -327,7 +396,7 @@ const app = createApp({
       close();
       sel.value = sci; allMoments.value = false; saveError.value = '';
       address(false);
-      if (byHand && PHONE.matches) nextTick(() => { const el = document.querySelector('.td-sp.active'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      if (byHand && PHONE.matches) nextTick(() => { if (player.value) player.value.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       await readMoments(false, want);
     }
     /** want: 'doubt', the first song to check; or the time of one song. */
@@ -338,10 +407,11 @@ const app = createApp({
         if (my !== pick) return;
         // Come to check: the first flagged moment, not the best one.
         const doubt = (want === 'doubt' || filter.value === 'review') && d.moments.find(m => m.why.length);
-        const time = keep && now.value ? now.value.time : d.moments.some(m => m.time === want) ? want : (doubt || { time: d.best }).time;
+        let time = keep && now.value ? now.value.time : d.moments.some(m => m.time === want) ? want : (doubt || { time: d.best }).time;
         moments.value = d.moments;
+        if (!keep && !doubt && time !== want && inHour.value.length && !inHour.value.some(([m]) => m.time === time)) time = d.moments[bestIn(inHour.value)].time;
         const i = Math.max(0, d.moments.findIndex(m => m.time === time));
-        if (i >= SHOWN) allMoments.value = true;
+        if (inHour.value.findIndex(x => x[1] === i) >= SHOWN) allMoments.value = true;
         if (keep) at.value = i; else open(i);
       } catch (e) { if (my === pick) spectro.value = { state: 'error', msg: t('error') + t('ph_season_sep') + e.message }; }
     }
@@ -357,6 +427,12 @@ const app = createApp({
     // heard: the reader played this song; goOn: the next one then starts by itself.
     let heard = false, goOn = false;
     const togglePlay = () => { heard = true; play(spectro.value.url); };
+    // The button of a card: plays the song its player shows, or opens the bird and plays.
+    const playsNow = s => s.sci === sel.value && isPlaying.value;
+    function hear(s) {
+      if (s.sci === sel.value) { if (spectro.value.state === 'ready') togglePlay(); return; }
+      goOn = true; choose(s.sci);
+    }
     let noise;   // of the clip as recorded: a cleaned one is shown against it
     function draw(samples) {
       const ref = drawSpectrogramFromPcm(samples, rate, spectroCanvas.value, samples === pcm ? {} : { ref: noise });
@@ -426,7 +502,9 @@ const app = createApp({
     const wait = m => !m.status || m.status === 'doubtful';
     const songOf = (m, sci, date) => m.times.map(time => ({ date, time, sci_name: sci }));
     async function validate(status) {
-      const m = now.value, sci = sel.value, date = data.value.date, name = nameOf(cur.value), asked = m.why.length > 0, order = list.value.map(s => s.sci);
+      const m = now.value, sci = sel.value, date = data.value.date, name = nameOf(cur.value), asked = m.why.length > 0;
+      if (asked) hour.value = null;   // what is left to check is counted for the whole day
+      const order = list.value.map(s => s.sci);
       busy.value = true; saveError.value = '';
       try {
         await BIRDASH.judge(songOf(m, sci, date), status);
@@ -436,14 +514,16 @@ const app = createApp({
           // The next one. A song to check leads to the next to check, of this
           // bird then of the others down the list; any other, to the next song
           // of this bird without an answer.
-          const l = moments.value, after = [...l.keys()].slice(at.value + 1).concat(asked ? [...l.keys()].slice(0, at.value) : []);
+          const l = moments.value, keys = asked ? [...l.keys()] : inHour.value.map(x => x[1]);
+          const after = keys.filter(k => k > at.value).concat(asked ? keys.filter(k => k < at.value) : []);
           const i = status === 'unreviewed' ? -1 : after.find(k => wait(l[k]) && (asked ? l[k].why.length : !l[k].why.length));
           const p = order.indexOf(sci), other = status !== 'unreviewed' && asked && !(i >= 0) && [...order.slice(p + 1), ...order.slice(0, Math.max(0, p))].find(s => d.species.some(x => x.sci === s && x.review));
           // A bird entirely rejected stays while it is on screen.
           if (!other && !d.species.some(s => s.sci === sci)) d.species.push({ ...old, n: 0, review: 0 });
           data.value = d;
           goOn = heard;
-          if (i >= 0) { if (i >= SHOWN) allMoments.value = true; open(i); } else if (other) next(other); else goOn = false;
+          if (asked && status !== 'unreviewed') checked.value = true;
+          if (i >= 0) { if (inHour.value.findIndex(x => x[1] === i) >= SHOWN) allMoments.value = true; open(i); } else if (other) next(other); else goOn = false;
           if (status !== 'unreviewed') {
             const more = asked ? ' ' + t(!left.value ? 'jd_none' : one(left.value) ? 'jd_left_one' : 'jd_left', { n: fmtN(left.value) }) : '';
             BIRDASH.offerUndo(t('jd_' + status, { sp: name }) + more, () => undo(songOf(m, sci, date), sci, m.time));
@@ -452,10 +532,20 @@ const app = createApp({
       } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
       busy.value = false;
     }
+    // The band at the top: takes the reader to the first song to check, then
+    // counts down. It leaves its button out while such a song is on screen.
+    const checked = ref(false), asking = computed(() => !!now.value && now.value.why.length > 0 && wait(now.value));
+    function start() {
+      hour.value = null; filter.value = 'all'; search.value = '';
+      const s = list.value.find(x => x.review);
+      if (!s) return;
+      if (PHONE.matches) next(s.sci); else { choose(s.sci, false, 'doubt'); if (layout.value) layout.value.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    }
+    const layout = ref(null);
     /** Another bird, reached without a click: on a phone its player opens lower in the list. */
     function next(sci, want = 'doubt') {
       const r = choose(sci, false, want);
-      if (PHONE.matches) nextTick(() => { const el = document.querySelector('.td-sp.active'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      if (PHONE.matches) nextTick(() => { if (player.value) player.value.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       return r;
     }
     async function undo(song, sci, time) {
@@ -477,8 +567,10 @@ const app = createApp({
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !now.value) return;
       // A focused button keeps its own Space.
       if (e.code === 'Space') { if (/^(BUTTON|A|SUMMARY)$/.test(tag)) return; e.preventDefault(); togglePlay(); }
-      else if (e.code === 'ArrowRight' && at.value < moments.value.length - 1) { e.preventDefault(); open(at.value + 1); }
-      else if (e.code === 'ArrowLeft' && at.value > 0) { e.preventDefault(); open(at.value - 1); }
+      else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+        const l = inHour.value, to = l[l.findIndex(x => x[1] === at.value) + (e.code === 'ArrowRight' ? 1 : -1)];
+        if (to) { e.preventDefault(); open(to[1]); }
+      }
       else if (/^[cr]$/i.test(e.key) && !busy.value && (!now.value.status || now.value.status === 'doubtful')) validate(e.key.toLowerCase() === 'c' ? 'confirmed' : 'rejected');
     }
     const refresh = () => { if (!document.hidden && !isPlaying.value && !busy.value && data.value && !day) load({ keep: true }); };
@@ -492,13 +584,13 @@ const app = createApp({
       timer = setInterval(refresh, EVERY);
     });
     onUnmounted(() => {
-      document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('popstate', onBack);
+      document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', refresh); window.removeEventListener('popstate', onBack); SMALL.removeEventListener('change', fit);
       clearInterval(timer); stopAudio(); dropBlob();
     });
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
     return {
-      t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, selIndex, cur, now, at, moments, allMoments, summary, link, player,
+      t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
       clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,

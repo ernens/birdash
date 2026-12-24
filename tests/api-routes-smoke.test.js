@@ -68,6 +68,7 @@ const ENDPOINTS = [
   '/api/purge/species',
   '/api/today',
   '/api/today/moments?sci=Turdus%20merula',
+  '/api/today/usual',
   '/api/trends',
   '/api/phenology?sci=Turdus%20merula',
   '/api/compare?a=Turdus%20merula&b=Pica%20pica',

@@ -93,6 +93,25 @@ test('GET /api/today', async () => {
   assert.deepEqual([after.moments[0].status, after.moments[0].why, after.best], ['rejected', [], null], 'kept to be undone');
 });
 
+test('GET /api/today: the sun of that day, the clock of the station', async () => {
+  const { ctx } = station();
+  const d = (await call(ctx, `/api/today?date=2026-06-21`)).body, w = (await call(ctx, `/api/today?date=2025-12-21`)).body;
+  for (const x of [d, w]) for (const k of ['sunrise', 'sunset', 'now']) assert.match(x[k], /^\d\d:\d\d$/, k);
+  assert.ok(d.sunrise < w.sunrise && d.sunset > w.sunset, 'the date asked, not today');
+  const nowhere = (await call({ ...ctx, parseBirdnetConf: async () => ({}) }, '/api/today')).body;
+  assert.equal(nowhere.sunrise, undefined, 'no place set: no night drawn');
+});
+
+test('GET /api/today/usual: the days before that one, whole once it is over', async () => {
+  const { ctx, db } = station();
+  assert.equal((await call(ctx, '/api/today/usual')).body.usual, null, 'off for the last month');
+  const date = localDateOffset(-50), ins = db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,?,?,NULL)');
+  for (const t of ['22:10:00', '22:20:00', '22:30:00']) ins.run(date, t, 'Strix aluco', 'Chouette hulotte', 0.9, BN, 's.mp3');
+  const { usual: u } = (await call(ctx, '/api/today/usual?date=' + date)).body;
+  assert.deepEqual([u.days, u.species, u.moments, u.speciesLevel, u.momentsLevel, u.hours[7], u.hours[22]], [30, 1, 1, 'more', 'more', 1, 0]);
+  assert.equal((await call(ctx, '/api/today/usual?date=2999-01-01')).status, 400);
+});
+
 test('GET /api/today: a day off, days refused', async () => {
   const { ctx } = station();
   const off = (await call(ctx, `/api/today?date=${localDateOffset(-10)}`)).body;
@@ -112,9 +131,9 @@ test('the page: no SQL, no day fixed at opening, every function and text given',
   assert.match(html, /if \(\/\^\(BUTTON\|A\|SUMMARY\)\$\/\.test\(tag\)\) return;/);
   for (const l of ['fr', 'en', 'de', 'nl']) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
-    for (const [, k] of html.matchAll(/'((?:td|gp|ql|sn|ph|fav|audio|spectro|freq|review|validation|ll|display|today|nav)_[a-z0-9A-Z_]*[a-z0-9A-Z])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
+    for (const [, k] of html.matchAll(/'((?:td|gp|ql|sn|ph|fav|audio|spectro|freq|review|validation|ll|display|today|nav|home|jd|bd)_[a-z0-9A-Z_]*[a-z0-9A-Z])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of ['all', 'new', 'rare', 'review', 'unsure']) assert.ok(d['td_f_' + k] && d[`td_f_${k}_tip`]);
-    for (const k of ['count', 'last', 'first', 'conf', 'name']) assert.ok(d['td_s_' + k]);
+    for (const k of ['news', 'count', 'last', 'first', 'conf', 'name']) assert.ok(d['td_s_' + k]);
     for (const k of require('../server/lib/flagging').CODES || []) assert.ok(d['rv_reason_' + k], k);
   }
 });

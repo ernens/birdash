@@ -2647,7 +2647,6 @@
   "td_near": "Zum {date}",
   "td_moment": "{n} Gesang oder Ruf",
   "td_moments": "{n} Gesänge oder Rufe",
-  "td_at_threshold": ", Konfidenz ab {p}.",
   "td_f_all": "Arten",
   "td_f_all_tip": "Alle Arten des Tages",
   "td_f_new": "Neu oder zurück",
@@ -2951,5 +2950,17 @@
   "cmp_classics_tip": "Paare, die laut Bestimmungshilfen und veröffentlichten Aufnahmen ähnlich klingen, sofern beide Arten hier gehört wurden.",
   "cmp_like_song": "Gesang",
   "cmp_like_call": "Ruf",
-  "cmp_like_mimic": "Imitation"
+  "cmp_like_mimic": "Imitation",
+  "td_threshold": "Konfidenz mindestens {p}.",
+  "td_hours_key": "Auf eine Stunde klicken, um nur ihre Vögel zu sehen. Schattiert: die Nacht.",
+  "td_hours_usual": "Graue Balken: der Durchschnitt der {n} aufgezeichneten Tage davor.",
+  "td_hour": "{a} bis {b} Uhr",
+  "td_hour_all": "Wieder den ganzen Tag zeigen",
+  "td_ask": "{n} Gesänge zu prüfen",
+  "td_ask_one": "{n} Gesang zu prüfen",
+  "td_ask_start": "Anfangen",
+  "td_ask_more": "Weiter",
+  "td_last": "zuletzt um {t}",
+  "td_s_news": "Das Auffälligste",
+  "td_t_back_short": "zurück"
 }

@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.124.0] — 2026-12-24
+
+### Changed — the Today page
+
+- The day hour by hour, at the top: the songs of each hour, the night shaded, and in grey the average of the thirty days before. A click on an hour keeps its birds and its songs only. The bars of the home page lead there (`today.html?h=8`).
+- The birds are cards with the whole photo, the number of songs, the hours of the bird and a button to listen at once. New, back and rare birds come first; the other orders are kept. The five tiles are now buttons above the cards.
+- « 2 songs to check that day », with a button that opens the first one; the band then counts down to the last.
+- The day in one sentence, like the home page, for any day: more or fewer birds than usual (`GET /api/today/usual`, read apart so that the page does not wait for it).
+- The player is the same. On a phone it opens under the row of the bird that was touched.
+
+### Fixed
+
+- A test wrote its file under a name that could be guessed (CodeQL 154).
+
 ## [1.123.0] — 2026-12-24
 
 ### Changed — checking songs, one after the other

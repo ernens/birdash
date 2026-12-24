@@ -54,7 +54,7 @@
     .hm-new .hm-t { display: flex; flex-direction: column; gap: .2rem; flex: 1; padding: .75rem .8rem .8rem; } .hm-new .hm-name { font-weight: 600; padding-right: 2.4rem; } .hm-new .hm-t > .tag, .hm-new .hm-t > .btn { margin-top: auto; align-self: start; }  .hm-new .hm-fact { font-size: var(--t2); }
     .hm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } .hm-pair--one { grid-template-columns: minmax(0, 1fr); }
     .hm-sd { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: .9rem; align-items: center; margin-bottom: .8rem; } .hm-sd .hm-im { width: 110px; height: 110px; border-radius: var(--radius-lg); overflow: hidden; } .hm-sd .hm-name { font-size: var(--t4); font-weight: 600; } .hm-sd p { margin: .25rem 0 0; font-size: var(--t2); }
-    .hm-hours { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 150px; } .hm-hours div { position: relative; } .hm-hours i, .hm-hours u { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; } .hm-hours u { background: color-mix(in srgb, var(--text-muted) 22%, transparent); } .hm-hours i { background: var(--accent); min-height: 3px; } .hm-hours .cur { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 3px; }
+    .hm-hours { position: relative; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; height: 150px; } .hm-hours > * { position: relative; } .hm-hours a:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; } .hm-hours i, .hm-hours u { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px 3px 0 0; } .hm-hours u { background: color-mix(in srgb, var(--text-muted) 22%, transparent); } .hm-hours i { background: var(--accent); min-height: 3px; } .hm-hours .cur { background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 3px; }
     .hm-axis { display: flex; justify-content: space-between; margin: .4rem 0 .3rem; font-variant-numeric: tabular-nums; }
     .hm-birds { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .8rem .7rem; }
     .hm-bird { position: relative; min-width: 0; overflow-wrap: anywhere; hyphens: auto; text-align: center; font-size: var(--t1); line-height: 1.25; color: var(--text-main); text-decoration: none; } .hm-bird:hover { color: var(--accent-ink); } .hm-bird .hm-im { aspect-ratio: 1; margin-bottom: .35rem; border-radius: var(--radius-lg); overflow: hidden; } .hm-bird em { position: absolute; top: .35rem; right: .35rem; padding: .1rem .42rem; border-radius: var(--round); background: rgba(0,0,0,.72); color: #fff; font-style: normal; font-weight: 700; font-size: var(--t1); }
@@ -174,7 +174,7 @@
         </section>
         <section class="card" data-testid="overview-hours">
           <div class="hm-row"><div class="card-title">{{t('home_hours')}}</div><a class="link" href="timeline.html">{{t('home_detail')}} →</a></div>
-          <div class="hm-hours" role="img" :aria-label="hoursLabel"><div v-for="h in hours" :key="h.h" :class="{cur: h.cur}" :title="h.tip"><u v-if="h.usual" :style="{height: h.usual + '%'}"></u><i v-if="h.now" :style="{height: h.now + '%'}"></i></div></div>
+          <div class="hm-hours" role="group" :aria-label="t('home_hours')"><component :is="h.now ? 'a' : 'div'" v-for="h in hours" :key="h.h" :class="{cur: h.cur}" :title="h.tip" :href="h.now ? 'today.html?h=' + h.h : null" :aria-label="h.now ? h.tip : null" :data-hour="h.h" data-testid="overview-hour"><u v-if="h.usual" :style="{height: h.usual + '%'}"></u><i v-if="h.now" :style="{height: h.now + '%'}"></i></component></div>
           <div class="hm-axis"><small v-for="h in [0, 6, 12, 18, 24]" :key="h">{{h}} h</small></div>
           <small>{{t(d.day.usual ? 'home_hours_key' : 'home_hours_key0', {n: d.day.usual ? d.day.usual.days : 0})}}</small>
         </section>
@@ -302,7 +302,6 @@ const app = createApp({
       const now = d.value.day.hours, u = d.value.day.usual ? d.value.day.usual.hours : Array(24).fill(0), max = Math.max(1, ...now, ...u), cur = +d.value.now.slice(0, 2);
       return now.map((n, h) => ({ h, cur: h === cur, now: n / max * 100, usual: u[h] / max * 100, tip: `${h} h${t('ph_season_sep')}${nMoments(n)}${d.value.day.usual ? ' (' + t('home_usually', { n: fmtN(Math.round(u[h])) }) + ')' : ''}` }));
     });
-    const hoursLabel = computed(() => hours.value.filter(h => h.now).map(h => h.tip).join('; ') || t('home_none_yet'));
     const shown = computed(() => (d.value.birds.length > SHOWN ? d.value.birds.slice(0, SHOWN - 1) : d.value.birds));
 
     // ── Sound ────────────────────────────────────────────────────
@@ -347,7 +346,7 @@ const app = createApp({
     onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', back); stop(); });
 
     return { t, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
-      nameOf, speciesUrl, photoUrl, detector, whenOf, factOf, hoursOf, hours, hoursLabel, shown, playing, progress, toggle, detail, heroCanvas, soundCanvas };
+      nameOf, speciesUrl, photoUrl, detector, whenOf, factOf, hoursOf, hours, shown, playing, progress, toggle, detail, heroCanvas, soundCanvas };
   }
 });
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));

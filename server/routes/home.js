@@ -29,22 +29,44 @@ function daysOf(rows) {
   return [...by].map(([date, l]) => ({ date, sp: home.bySpecies(l) }));
 }
 
-/** The days before today: they only change with a listen, which clears this cache. */
-async function pastDays(db, today, conf) {
-  const key = `home-past:${today}:${conf}`;
+const shifted = (date, n) => { const d = new Date(date + 'T12:00:00'); d.setDate(d.getDate() + n); return localDateStr(d); };
+
+/** The days before a day: they only change with a listen, which clears this cache. */
+async function pastDays(db, date, conf) {
+  const key = `home-past:${date}:${conf}`;
   let p = resultCache.get(key);
   if (p) return p;
   p = { times: [], week: [] };
   // Five days at a time: other requests get their turn.
   for (let n = home.SPAN; n > 0; n -= 5) {
-    for (const d of daysOf(db.prepare(ROWS).all(localDateOffset(-n), localDateOffset(-Math.max(1, n - 4)), conf))) {
+    for (const d of daysOf(db.prepare(ROWS).all(shifted(date, -n), shifted(date, -Math.max(1, n - 4)), conf))) {
       p.times.push(home.timesOf(d.sp));
-      if (d.date > localDateOffset(-home.WINDOW)) p.week.push(d);
+      if (d.date > shifted(date, -home.WINDOW)) p.week.push(d);
     }
     await new Promise(r => setImmediate(r));
   }
-  resultCache.set(key, p, 6 * 3600 * 1000);
+  // Only today's month stays in memory: one leafs through the past.
+  if (date === localDateStr()) resultCache.set(key, p, 6 * 3600 * 1000);
   return p;
+}
+
+/** One day against the thirty before it (Today page): whole days once it is over. */
+async function against(ctx, date, conf) {
+  const over = date !== localDateStr(), key = `day-usual:${date}:${conf}`, hit = over && resultCache.get(key);
+  if (hit) return hit;
+  const past = await pastDays(ctx.db, date, conf);
+  const day = (daysOf(ctx.db.prepare(ROWS).all(date, date, conf))[0] || { sp: new Map() }).sp;
+  const { usual } = home.reading(day, past.times, over ? '24' : localTimeStr());
+  if (over && usual) resultCache.set(key, usual, 3600 * 1000);
+  return usual;
+}
+
+/** Sunrise and sunset of a day at the station, 'HH:MM' or null (no place set, polar day). */
+async function sunOf(parseBirdnetConf, d) {
+  const conf = await parseBirdnetConf().catch(() => ({})), lat = parseFloat(conf.LATITUDE), lon = parseFloat(conf.LONGITUDE);
+  if (!(lat || lon)) return {};
+  const t = SunCalc.getTimes(d, lat, lon), hm = x => (isNaN(x) ? null : localTimeStr(x).slice(0, 5));
+  return { sunrise: hm(t.sunrise), sunset: hm(t.sunset) };
 }
 
 function earlier(db, conf) {
@@ -85,10 +107,8 @@ async function compute(ctx, conf) {
 }
 
 async function sky(parseBirdnetConf) {
-  const conf = await parseBirdnetConf().catch(() => ({})), lat = parseFloat(conf.LATITUDE), lon = parseFloat(conf.LONGITUDE), d = new Date();
-  const moon = SunCalc.getMoonIllumination(d), out = { moon: { phase: MOONS[Math.round(moon.phase * 8) % 8], lit: Math.round(moon.fraction * 100) } };
-  if (lat || lon) { const t = SunCalc.getTimes(d, lat, lon), hm = x => (isNaN(x) ? null : localTimeStr(x).slice(0, 5)); out.sunrise = hm(t.sunrise); out.sunset = hm(t.sunset); }
-  return out;
+  const d = new Date(), moon = SunCalc.getMoonIllumination(d);
+  return { moon: { phase: MOONS[Math.round(moon.phase * 8) % 8], lit: Math.round(moon.fraction * 100) }, ...(await sunOf(parseBirdnetConf, d)) };
 }
 
 function handle(req, res, pathname, ctx) {
@@ -116,4 +136,4 @@ function start(ctx) {
 }
 const stop = () => clearTimeout(_timer);
 
-module.exports = { handle, start, stop, compute };
+module.exports = { handle, start, stop, compute, against, sunOf };
