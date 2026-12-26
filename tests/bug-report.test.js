@@ -9,7 +9,7 @@ const D = require('../server/lib/diagnostics');
 
 test('redact: stored secrets and the shapes secrets take', () => {
   const secrets = ['bw-station-token-123', 'tgram://123456:ABCDEF/987'];
-  const coords = [{ raw: '49.69705', round: '49.7' }];
+  const coords = [{ raw: '50.80472', round: '50.8' }];
   const text = [
     'sending to tgram://123456:ABCDEF/987 failed',
     'BirdWeather id bw-station-token-123',
@@ -19,15 +19,15 @@ test('redact: stored secrets and the shapes secrets take', () => {
     'key 3f9a1c2b7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a',
     'nas password enc:v1:QUJDREVGRw==:xyz',
     '/home/bjorn/birdash/engine/audio/incoming/2026-12-21-birdnet-13:04:12.wav',
-    'station at 49.69705 N',
+    'station at 50.80472 N',
     'Done: 0 detections in 3.8s, Model BirdNET_GLOBAL_6K_V2.4_Model_FP16',
   ].join('\n');
   const out = D.redact(text, secrets, coords);
-  for (const s of ['bw-station-token-123', 'ABCDEF', 'my-topic-name', 'abc123', 'hunter2', 'example.com', '3f9a1c2b', 'QUJDREVG', 'bjorn', '49.69705']) {
+  for (const s of ['bw-station-token-123', 'ABCDEF', 'my-topic-name', 'abc123', 'hunter2', 'example.com', '3f9a1c2b', 'QUJDREVG', 'bjorn', '50.80472']) {
     assert.ok(!out.includes(s), `${s} still in:\n${out}`);
   }
   // What helps debugging stays.
-  for (const s of ['failed', 'https://example.org/a?token=[secret]&x=1', '/home/<user>/birdash/engine/audio/incoming/2026-12-21-birdnet-13:04:12.wav', '49.7', 'BirdNET_GLOBAL_6K_V2.4_Model_FP16', '192.168.2.50']) {
+  for (const s of ['failed', 'https://example.org/a?token=[secret]&x=1', '/home/<user>/birdash/engine/audio/incoming/2026-12-21-birdnet-13:04:12.wav', '50.8', 'BirdNET_GLOBAL_6K_V2.4_Model_FP16', '192.168.2.50']) {
     assert.ok(out.includes(s), `${s} missing in:\n${out}`);
   }
 });

@@ -150,7 +150,7 @@ test('species filter narrows the table and triggers an API call with the species
     expect(name).toContain('merle');
   }
 
-  // Pick "Merle noir" (the most prolific species in Heinsch).
+  // Pick "Merle noir" (the most prolific species at the station).
   const TARGET = 'Merle noir';
   await page
     .locator(`[data-testid="filter-species-option"][data-species="${TARGET}"]`)

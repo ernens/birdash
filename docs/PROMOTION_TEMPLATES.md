@@ -1,336 +1,54 @@
-# Promotion Templates
+# Talking about BirdStation
 
-Drafts prêts à copier-coller pour annoncer BirdStation sur différentes
-communautés. Adapter le ton et la longueur selon la plateforme avant de
-poster. **Une plateforme à la fois**, ne pas spammer.
+Short texts to start from, for a forum, a list or a post. Change them to sound like you, answer the comments, and go one place at a time.
 
-> Chaque post devrait inclure au minimum 1 image (idéalement un GIF) en
-> haut. La social preview de 1280×640 (`screenshots/social-preview.png`)
-> fonctionne aussi pour ces posts. Pour les GIFs, capturer 5–10s de
-> spectrogramme live ou de la timeline qui scrolle.
+Pictures: `screenshots/social-preview.jpg` (1280 × 640) for a card, those of `screenshots/en/` for an article. The photos of birds in them have authors: [CREDITS.md](../screenshots/CREDITS.md).
 
----
+What can be said without stretching it:
 
-## Hacker News (Show HN) — 1 chance, préparer
+- runs on a Raspberry Pi 3, 4 or 5, with any USB microphone;
+- BirdNET V2.4, BirdNET V3 and Perch V2, alone or two together, one checking the other;
+- every song can be heard again, confirmed or rejected;
+- it measures how often it is right, by random listens;
+- no account, no cloud, no usage statistics;
+- English, French, German, Dutch; species names in 36 languages;
+- code under MIT; BirdNET V2.4 does not allow commercial use.
 
-**Title** (max 80 chars, sans emojis ni superlatifs) :
+What not to say: a number of species « seen » (they are heard, and some are mistakes), an accuracy without the way it was measured, or that it replaces a birder.
 
-> Show HN: BirdStation – real-time bird detection dashboard for Raspberry Pi
+## One line
 
-**Body** (1–3 paragraphes courts) :
+> BirdStation: a Raspberry Pi and a microphone tell you which birds sing around your home, day and night. Free, open source, no cloud.
 
-```
-Hi HN — I built BirdStation, a real-time bird detection dashboard that runs
-on a Raspberry Pi (3/4/5). It uses two ML models in parallel — BirdNET V2.4
-and Perch V2 — and gives you a single dashboard to explore detections by
-species, time of day, season, weather correlation, and more.
+## A technical forum
 
-What's different from BirdNET-Pi (which it's compatible with):
-- Dual-model inference: shows where the two models agree/disagree per species
-- Weather context per detection (temperature, wind, pressure correlations)
-- Live spectrogram with playback of recent detections
-- 4 languages (EN/FR/DE/NL), PWA, dark/light/lab themes
-- Modern Vue 3 frontend, no build step (vendored, edit-and-reload)
-- ~30 pages: today, calendar, timeline, species, rarities, comparisons,
-  biodiversity indices (Shannon/Simpson), phenology, model comparison
+> **BirdStation: bird detection on a Raspberry Pi, with two models that check each other**
+>
+> It records without a break, names the birds with BirdNET and Perch, and keeps every clip. A weak detection of one model is kept only if the other heard something of the same bird at the same moment, which removes most of the wind taken for geese.
+>
+> What I care about most is honest figures: days without recording and changes of model are marked in the charts, and the station tells how often it is right from songs drawn at random and listened to blind.
+>
+> Node.js, SQLite and Vue 3 without a build step, Python for the models. MIT.
+> https://github.com/ernens/birdash
 
-Stack: Node.js + better-sqlite3, Vue 3 Composition API, Chart.js + ECharts,
-Python inference engine, no build step.
+## People who love birds
 
-It's MIT, designed to install in under 30 minutes on a fresh Pi.
+> **What sings in the garden when nobody listens?**
+>
+> I put a microphone outside and a small computer writes down every bird it hears, with the recording. In the morning I look at who passed during the night, listen, and correct it when it is wrong.
+>
+> It shows arrivals and departures over the years, what usually passes in the region now, and the species never confirmed yet. It is free, and nothing leaves the house unless you decide so.
+> https://github.com/ernens/birdash
 
-Repo: https://github.com/ernens/birdash
-```
+## People who host their own services
 
-**Tips HN** :
-- Poster un mardi ou mercredi 13–16h CET (8–11am ET = peak HN traffic)
-- Réponds à TOUS les commentaires les premières 2 heures (signal d'engagement)
-- Pas de "please upvote" — instant flag
+> **BirdStation: your own bird station, without anyone's cloud**
+>
+> Two services and SQLite on a Raspberry Pi behind Caddy. MQTT with Home Assistant discovery, Prometheus, notifications through Apprise, backup to a NAS, S3 or Google Drive. Updates and rollback from the page. Optional sign-in, with a read-only mode for visitors.
+> https://github.com/ernens/birdash
 
----
-
-## Reddit r/raspberry_pi (3M+ members)
-
-**Title** :
-
-> I built BirdStation — a real-time bird detection dashboard for Pi with dual ML models (BirdNET + Perch V2)
-
-**Body** :
+## A line for a list of projects
 
 ```markdown
-Hey r/raspberry_pi 👋
-
-After a year of running BirdNET on a Pi 4 in my garden, I wanted a more
-modern interface that could:
-- show me what was detected *today* at a glance
-- correlate detections with weather
-- compare my two models (BirdNET V2.4 vs Perch V2) side-by-side
-
-So I built **BirdStation** — a complete dashboard + inference engine
-that runs on Pi 3 / 4 / 5. Compatible with BirdNET-Pi if you already have
-that running.
-
-**Features:**
-- Real-time spectrogram with playback of recent clips
-- ~30 pages including species deep-dive, calendar heatmap, phenology,
-  rare species inventory, biodiversity indices
-- Weather correlation (temperature, wind, pressure) per detection
-- 4 languages: EN/FR/DE/NL
-- PWA — installs as a standalone app on phone
-- 3 themes including a sober "lab" theme for desktop monitoring
-
-**Stack:** Node.js, Vue 3 (no build step), SQLite, Python inference.
-MIT license.
-
-Setup is a single script — under 30 min on a fresh Pi.
-
-[Screenshot grid] (image)
-[Live spectrogram GIF] (image)
-
-Repo: https://github.com/ernens/birdash
-
-Happy to answer questions!
+- [BirdStation](https://github.com/ernens/birdash) - Bird detection by sound on a Raspberry Pi, with BirdNET and Perch, recordings to check, statistics and migrations. `MIT` `Nodejs/Python`
 ```
-
-**Best time** : weekday morning ET (15h–17h CET)
-
----
-
-## Reddit r/selfhosted (300k+ members)
-
-**Title** :
-
-> BirdStation — self-hosted bird detection dashboard with dual-model inference, weather correlation, 4 languages
-
-**Body** :
-
-```markdown
-**What it solves:** I wanted a self-hosted bird detection setup that wasn't
-just BirdNET-Pi's basic UI — something that could compare two models, show
-weather correlations, and feel like a real dashboard rather than a logger.
-
-**What it is:** BirdStation runs on a Raspberry Pi 3/4/5. Standalone — no
-cloud dependency.
-
-**Highlights for self-hosters:**
-- Single Node.js process + Python worker, ~150MB RAM idle
-- SQLite, no DB server to manage
-- Auto-update flow built in (in-app trigger, no SSH)
-- Backup support (rsync to NAS / USB / S3)
-- Service worker = full offline PWA
-- All data stays on your Pi unless you set up a service that shares it
-- Health dashboard with services control, logs, restart from UI
-
-**Privacy:** no telemetry, no account.
-
-**Stack:** Node 18+, Vue 3 (vendored, edit-and-reload), Python inference,
-SQLite, Caddy.
-
-Repo: https://github.com/ernens/birdash
-
-MIT, contributions welcome.
-```
-
----
-
-## Reddit r/birdwatching (500k+ members)
-
-**Title** (less technical, outcome-focused) :
-
-> I built a free dashboard for the BirdNET-Pi crowd — visualize who's singing in your garden, when, and how the weather affects them
-
-**Body** :
-
-```markdown
-Hey fellow bird folks! 🐦
-
-If you have (or want) a small device that listens to bird songs and
-identifies them automatically — this is for you.
-
-I run a Raspberry Pi in my Belgian garden that picks up everything from
-robins at dawn to owls at night. Over a year I logged about 50,000
-detections, but the existing tools to *look at* that data felt clunky.
-
-So I built **BirdStation**: a free, open-source dashboard that turns your
-detections into something fun to explore.
-
-**Things it lets you do:**
-- See which species sang most this morning vs yesterday
-- Look at the seasonal phenology of any species (when do swallows arrive
-  and leave?)
-- Compare two species side by side
-- Pinpoint rare detections in your year
-- Listen to a spectrogram of what was actually recorded
-- See if a particular wind direction brings new birds
-
-**Setup:** under 30 minutes on a Raspberry Pi. Compatible with BirdNET-Pi
-if you already have that.
-
-[Screenshots]
-
-Repo: https://github.com/ernens/birdash
-
-Curious what species you're picking up — drop a screenshot in the comments!
-```
-
----
-
-## Reddit r/homelab (700k+ members)
-
-**Title** :
-
-> [Project] BirdStation — Raspberry Pi bird detection dashboard, dual-model ML, weather, full PWA
-
-**Body** : reuse r/selfhosted body but emphasize :
-- The ops side: Caddy reverse proxy, systemd services, health dashboard
-- Migration path from existing BirdNET-Pi installs
-- Backup story
-- Resource footprint
-
----
-
-## Mastodon
-
-**Post 1 — annonce courte** :
-
-```
-🐦 Just released BirdStation — a real-time bird detection dashboard
-for Raspberry Pi.
-
-✨ Dual-model ML (BirdNET + Perch V2)
-🌦️ Weather correlation per detection
-📊 30+ pages of analytics
-🌐 4 languages (EN/FR/DE/NL)
-🔓 MIT, self-hosted
-
-https://github.com/ernens/birdash
-
-#birdwatching #raspberrypi #selfhosted #opensource #birdnet #bioacoustics
-```
-
-**Post 2 — thread visuel (1 image par toot, 4–5 toots)** :
-1. screenshot today.html + "Just shipped — BirdStation v1.45.0…"
-2. screenshot spectrogram.html + "Live spectrogram with playback…"
-3. screenshot biodiversity.html + "Shannon, Simpson, dominance — all explained…"
-4. screenshot system.html + "Health dashboard with services control…"
-5. screenshot dashboard.html + "Live pipeline visualization. MIT, link in bio."
-
----
-
-## Awesome-* lists — PR drafts
-
-### awesome-selfhosted
-
-**Repo:** https://github.com/awesome-selfhosted/awesome-selfhosted
-
-**Category:** `Home Automation > IoT / Smart Home` (or `Science and Education`)
-
-**Line to add (alphabetical position)** :
-
-```markdown
-- [BirdStation](https://github.com/ernens/birdash) - Real-time bird detection dashboard for Raspberry Pi with BirdNET + Perch V2 dual-model inference, weather correlation, live spectrogram, 4 languages. ([Source Code](https://github.com/ernens/birdash)) `MIT` `Nodejs/Vue/Python`
-```
-
-**PR title** : `Add BirdStation`
-
-**PR body** :
-
-```markdown
-## What is it?
-
-BirdStation is a real-time bird detection dashboard that runs entirely on a
-Raspberry Pi (3/4/5). It uses two ML models (BirdNET V2.4 + Perch V2) to
-identify bird species from microphone audio, and provides a complete dashboard
-to explore detections.
-
-## Why selfhosted?
-
-- All data stays on the user's Pi (no cloud dependency)
-- No telemetry, no account
-- Auto-update flow built-in (no SSH needed)
-- Backup support to NAS/USB/S3
-- ~150MB RAM idle, runs comfortably on Pi 3
-
-## Stack
-
-- Backend: Node.js 18+, SQLite (better-sqlite3), Python inference engine
-- Frontend: Vue 3 Composition API (vendored, no build step), Chart.js + ECharts
-- License: MIT
-
-## Verification
-
-- README: https://github.com/ernens/birdash/blob/main/README.md
-- Screenshots: 30+ in https://github.com/ernens/birdash/tree/main/screenshots
-
-Let me know if a different category fits better — I think "IoT / Smart Home"
-because it bridges sensor + dashboard, but "Science and Education" could
-also work given the citizen-science angle.
-```
-
----
-
-### awesome-raspberry-pi (multiple forks — pick the most active)
-
-**Active fork** : https://github.com/thibmaek/awesome-raspberry-pi
-
-**Category** : `Cool Projects` or `Home automation`
-
-**Line** :
-
-```markdown
-- [BirdStation](https://github.com/ernens/birdash) - Real-time bird detection dashboard with BirdNET + Perch V2 dual-model inference, weather correlation, and a 4-language Vue 3 PWA. MIT.
-```
-
-**PR body** : reuse awesome-selfhosted body, trim the IoT section.
-
----
-
-### awesome-bioacoustics (less standardized)
-
-**Repo to check** : https://github.com/rhine3/bioacoustics-software
-
-**Category** : "Acoustic monitoring" or "Visualization"
-
-**Format** :
-
-```markdown
-**[BirdStation](https://github.com/ernens/birdash)** — Real-time bird detection
-dashboard for Raspberry Pi. Combines BirdNET V2.4 and Perch V2 with weather
-correlation, live spectrogram, and biodiversity indices (Shannon, Simpson,
-Pielou's evenness). Citizen-science friendly, 4 languages. MIT.
-```
-
----
-
-## Repobeats analytics graph (manual setup, ~2 min)
-
-Aller sur https://repobeats.axiom.co/, sign in avec GitHub, ajouter le repo
-`ernens/birdash`. Récupérer l'URL d'embed (forme
-`https://repobeats.axiom.co/api/embed/HASH.svg`) et ajouter dans le README
-sous Star History :
-
-```markdown
-## Activity
-
-![Repobeats analytics image](https://repobeats.axiom.co/api/embed/YOUR_HASH.svg)
-```
-
-Effet "ce projet est vivant" sur les 28 derniers jours : commits, PRs, issues.
-
----
-
-## Suivi
-
-Tableau pour tracker ce qui a été posté + résultats :
-
-| Plateforme | Date | URL post | Stars gagnés J+7 | Notes |
-| --- | --- | --- | --- | --- |
-| HN Show HN | | | | |
-| r/raspberry_pi | | | | |
-| r/selfhosted | | | | |
-| r/birdwatching | | | | |
-| r/homelab | | | | |
-| Mastodon | | | | |
-| awesome-selfhosted | | | | PR # |
-| awesome-raspberry-pi | | | | PR # |
-| awesome-bioacoustics | | | | PR # |

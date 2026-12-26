@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const BASE = (process.env.BIRDASH_URL || 'http://192.168.2.217') + '/birds';
+const BASE = (process.env.BIRDASH_URL || 'http://localhost') + '/birds';
 
 // Profiles are sectioned since 1.55.38 ({shared, birdnet, perch, dual}).
 // The server still accepts the legacy flat shape on POST and auto-migrates

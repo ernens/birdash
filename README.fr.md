@@ -1,419 +1,218 @@
-# 🐦 BirdStation
+# BirdStation
 
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js)](https://nodejs.org)
-[![Vue 3](https://img.shields.io/badge/Vue.js-3-4FC08D?logo=vue.js)](https://vuejs.org)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Release](https://img.shields.io/github/v/release/ernens/birdash?label=version&color=2ea26f)](https://github.com/ernens/birdash/releases)
+[![Tests](https://img.shields.io/github/actions/workflow/status/ernens/birdash/ci.yml?branch=main&label=tests)](https://github.com/ernens/birdash/actions/workflows/ci.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-2ea26f.svg)](LICENSE)
 
-Dashboard et moteur de détection d'oiseaux moderne pour Raspberry Pi 5. Architecture dual-modèle autonome avec BirdNET V2.4 + Perch V2. Nom de station et branding personnalisables.
+[English](README.md) | **Français** | [Deutsch](README.de.md) | [Nederlands](README.nl.md)
 
-> [English](README.md) | [Nederlands](README.nl.md) | [Deutsch](README.de.md) | [Contributing](CONTRIBUTING.md)
+**Un Raspberry Pi et un micro vous disent quels oiseaux chantent autour de chez vous, jour et nuit.**
 
-## Captures d'écran
+BirdStation enregistre le son, reconnaît les oiseaux avec BirdNET et Perch, garde chaque chant pour le réécouter, et montre le tout sur un site qui vit dans votre Pi. Pas de compte, pas d'abonnement, pas de cloud : une fois installée, la détection fonctionne sans internet.
 
-**Highlights** — défile horizontalement pour un aperçu des pages principales. Galeries détaillées par section dépliables ci-dessous.
+<img src="screenshots/fr/overview.webp" width="100%" alt="Accueil : la journée comparée aux jours habituels, l'oiseau à la une, ce qui chante à l'instant et les nouvelles de la semaine">
 
-<table>
-  <tr>
-    <td align="center"><img src="screenshots/overview.png"    width="260" alt="Vue d'ensemble"></td>
-    <td align="center"><img src="screenshots/today.png"       width="260" alt="Aujourd'hui"></td>
-    <td align="center"><img src="screenshots/spectrogram.png" width="260" alt="Spectrogramme"></td>
-    <td align="center"><img src="screenshots/weather.png"     width="260" alt="Météo"></td>
-    <td align="center"><img src="screenshots/species.png"     width="260" alt="Espèces"></td>
-    <td align="center"><img src="screenshots/recordings.png"  width="260" alt="Enregistrements"></td>
-    <td align="center"><img src="screenshots/review.png"      width="260" alt="Validation"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Vue d'ensemble</b><br>KPIs &amp; oiseau du jour</sub></td>
-    <td align="center"><sub><b>Aujourd'hui</b><br>détections en direct + filtres</sub></td>
-    <td align="center"><sub><b>Spectrogramme</b><br>plein écran + chip météo</sub></td>
-    <td align="center"><sub><b>Météo</b><br>leaderboards · heatmap · recherche</sub></td>
-    <td align="center"><sub><b>Espèces</b><br>historique + profil météo</sub></td>
-    <td align="center"><sub><b>Enregistrements</b><br>bibliothèque + meilleurs</sub></td>
-    <td align="center"><sub><b>Validation</b><br>auto-flag + actions en masse</sub></td>
-  </tr>
-</table>
+[Ce que vous obtenez](#ce-que-vous-obtenez) · [Visite](#visite-des-pages) · [Détecteurs](#les-détecteurs) · [Matériel](#matériel) · [Installer](#installer) · [Mettre à jour](#mettre-à-jour) · [De l'extérieur](#voir-votre-station-de-lextérieur) · [Vie privée](#vie-privée) · [Licences](#licences) · [Participer](#participer)
 
-<details>
-<summary><b>En direct</b> — Tableau de bord · Aujourd'hui · Spectrogramme</summary>
+## Ce que vous obtenez
 
-<p align="center">
-  <img src="screenshots/dashboard.png"   width="240" alt="Tableau de bord">
-  <img src="screenshots/today.png"       width="240" alt="Aujourd'hui">
-  <img src="screenshots/spectrogram.png" width="240" alt="Spectrogramme">
-</p>
-</details>
+- **Deux détecteurs qui se contrôlent.** Ce qu'un seul des deux croit entendre est écarté, sauf s'il en est très sûr. BirdNET V2.4, BirdNET V3 et Perch V2 se combinent de six façons.
+- **Chaque chant peut être réécouté**, avec son spectrogramme et un cadre autour du cri. Vous confirmez ou rejetez d'une touche, un par un ou en série.
+- **Des chiffres honnêtes.** Les jours sans enregistrement et les changements de détecteur sont marqués, une espèce que personne n'a confirmée le dit, et la station peut mesurer combien de fois elle a raison.
+- **Des années d'histoire** : arrivées et départs, saisons, raretés, liste de vie, effet de la météo, calendrier des migrations de votre région.
+- **Des messages quand cela compte** : une nouvelle espèce, une rare, un migrateur de retour, ou une station qui n'écoute plus.
+- **Un site pour toute la maison**, sur téléphone, ordinateur ou écran mural, en français, anglais, allemand et néerlandais, avec les noms d'espèces en 36 langues et 21 thèmes.
 
-<details>
-<summary><b>Historique</b> — Calendrier · Timeline · Détections · Validation</summary>
+## Visite des pages
 
-<p align="center">
-  <img src="screenshots/calendar.png"   width="240" alt="Calendrier">
-  <img src="screenshots/timeline.png"   width="240" alt="Timeline">
-  <img src="screenshots/detections.png" width="240" alt="Détections">
-  <img src="screenshots/review.png"     width="240" alt="Validation">
-</p>
-</details>
+### Accueil
 
-<details>
-<summary><b>Espèces</b> — Espèce · Enregistrements · Galerie · Raretés · Favoris</summary>
+**Accueil** compare la journée aux jours habituels à la même heure, met un oiseau à la une, dit ce qui chante à l'instant et propose l'enregistrement le plus net du jour. **Aujourd'hui** prend la journée espèce par espèce : écouter, regarder, confirmer ou rejeter sur place, pour aujourd'hui ou pour n'importe quel jour passé.
 
-<p align="center">
-  <img src="screenshots/species.png"    width="240" alt="Espèce">
-  <img src="screenshots/recordings.png" width="240" alt="Enregistrements">
-  <img src="screenshots/rarities.png"   width="240" alt="Raretés">
-  <img src="screenshots/favorites.png"  width="240" alt="Favoris">
-</p>
-</details>
+<img src="screenshots/fr/today.webp" width="100%" alt="Aujourd'hui : la journée heure par heure, les chants à vérifier et une carte par espèce">
 
-<details>
-<summary><b>Indicateurs</b> — Météo · Statistiques · Modèles · Analyses · Biodiversité · Phénologie · Saisons · Comparer</summary>
+### Écouter et regarder de près
 
-<p align="center">
-  <img src="screenshots/weather.png"      width="240" alt="Météo">
-  <img src="screenshots/stats.png"        width="240" alt="Statistiques">
-  <img src="screenshots/system-model.png" width="240" alt="Modèles">
-  <img src="screenshots/analyses.png"     width="240" alt="Analyses">
-  <img src="screenshots/biodiversity.png" width="240" alt="Biodiversité">
-  <img src="screenshots/phenology.png"    width="240" alt="Phénologie">
-  <img src="screenshots/comparison.png"   width="240" alt="Saisons">
-  <img src="screenshots/compare.png"      width="240" alt="Comparer 2 espèces">
-</p>
-</details>
+Un clic sur un spectrogramme l'ouvre en grand : zoom, lecture ralentie, boucle, filtres, et l'endroit où le modèle a entendu l'oiseau. L'échelle est en décibels au-dessus du bruit de fond.
+
+<img src="screenshots/fr/spectro-modal.webp" width="100%" alt="Spectrogramme agrandi, avec le cadre autour du cri et les outils d'écoute">
+
+### Vérifier
+
+La station met de côté ce qui semble étrange : un oiseau de jour en pleine nuit, un migrateur hors saison, une espèce d'un autre continent, une détection faible et isolée. Vous les passez en revue une par une, par groupe, ou sur une planche qui montre les chants d'une espèce côte à côte, à la même échelle.
+
+<img src="screenshots/fr/review-sheet.webp" width="100%" alt="À vérifier : les chants d'une espèce côte à côte sur une planche">
+
+### Espèces
+
+Chaque espèce a sa page : photos, taille, statut, meilleurs enregistrements, heures, mois, années, et vos notes. Autour d'elle : la **liste de vie**, les **raretés**, les meilleurs **enregistrements** et vos **favoris**.
+
+<img src="screenshots/fr/species.webp" width="100%" alt="Page d'une espèce : photos, chiffres, liens et enregistrements">
+
+### Indicateurs
+
+Les **statistiques** comptent par jour réellement enregistré, pour qu'une panne ne ressemble pas à un déclin. À côté : biodiversité, saisons, phénologie, météo, groupes d'espèces, et deux espèces comparées.
+
+<img src="screenshots/fr/stats.webp" width="100%" alt="Statistiques : activité par jour enregistré, avec les changements de détecteur et les pannes marqués">
+
+**Migrations** met en regard ce qui passe d'habitude à moins de 100 km, d'après dix ans d'observations publiques, et ce que votre station entend.
+
+<img src="screenshots/fr/migrations.webp" width="100%" alt="Migrations : l'oiseau qui passe, ceux attendus bientôt et ceux qui passent l'hiver ici">
+
+### Qualité et modèles
+
+Combien de détections sont justes ? Vous écoutez un tirage au sort sans voir la réponse, et la station donne un chiffre avec sa marge d'erreur. **Modèles** montre ce que chaque détecteur apporte et que les autres manquent, et laisse un nouveau modèle écouter à l'essai sans rien enregistrer.
+
+<img src="screenshots/fr/models.webp" width="100%" alt="Modèles : espèces trouvées par les deux détecteurs ou par un seul, et le modèle à l'essai">
+
+### Sur un téléphone
+
+<img src="screenshots/phone.webp" width="100%" alt="Quatre pages sur un téléphone">
+
+### Thèmes
+
+Vingt thèmes, sombres et clairs, plus un qui suit votre appareil. [Comment ils sont faits](docs/THEMES.md) (en anglais).
+
+<img src="screenshots/themes.webp" width="100%" alt="L'accueil dans six thèmes">
 
 <details>
-<summary><b>Station</b> — Santé système, réglages &amp; terminal</summary>
+<summary><b>Toutes les autres pages en images</b> (en anglais)</summary>
 
-<p align="center">
-  <img src="screenshots/system.png"          width="240" alt="Santé système">
-  <img src="screenshots/system-model.png"    width="240" alt="Moniteur des modèles">
-  <img src="screenshots/system-data.png"     width="240" alt="Données système">
-  <img src="screenshots/system-external.png" width="240" alt="Externe">
-</p>
-<p align="center">
-  <img src="screenshots/settings-detection.png" width="240" alt="Détection">
-  <img src="screenshots/settings-audio.png"     width="240" alt="Audio">
-  <img src="screenshots/settings-notif.png"     width="240" alt="Notifications">
-  <img src="screenshots/settings-station.png"   width="240" alt="Station">
-</p>
-<p align="center">
-  <img src="screenshots/settings-services.png" width="240" alt="Services">
-  <img src="screenshots/settings-species.png"  width="240" alt="Espèces">
-  <img src="screenshots/settings-backup.png"   width="240" alt="Sauvegarde">
-  <img src="screenshots/settings-terminal.png" width="240" alt="Terminal">
-</p>
+| | |
+|---|---|
+| **Écran mural**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Écran mural"> | **Écran mural, mosaïque**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Écran mural, mosaïque"> |
+| **Calendrier**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendrier"> | **Chronologie**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Chronologie"> |
+| **Détections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Détections"> | **À vérifier, en liste**<br><img src="screenshots/en/review.webp" width="100%" alt="À vérifier, en liste"> |
+| **Liste de vie**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Liste de vie"> | **Raretés**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Raretés"> |
+| **Enregistrements**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Enregistrements"> | **Favoris**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoris"> |
+| **Biodiversité**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversité"> | **Saisons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Saisons"> |
+| **Phénologie**<br><img src="screenshots/en/phenology.webp" width="100%" alt="Phénologie"> | **Météo et oiseaux**<br><img src="screenshots/en/weather.webp" width="100%" alt="Météo et oiseaux"> |
+| **Comparer deux espèces**<br><img src="screenshots/en/compare.webp" width="100%" alt="Comparer deux espèces"> | **Analyses par groupe**<br><img src="screenshots/en/analyses.webp" width="100%" alt="Analyses par groupe"> |
+| **Qualité**<br><img src="screenshots/en/quality.webp" width="100%" alt="Qualité"> | **Traitement en direct**<br><img src="screenshots/en/dashboard.webp" width="100%" alt="Traitement en direct"> |
+| **Supervision**<br><img src="screenshots/en/system.webp" width="100%" alt="Supervision"> | **Purge**<br><img src="screenshots/en/purge.webp" width="100%" alt="Purge"> |
+| **Réglages, détection**<br><img src="screenshots/en/settings-detection.webp" width="100%" alt="Réglages, détection"> | **Réglages, audio**<br><img src="screenshots/en/settings-audio.webp" width="100%" alt="Réglages, audio"> |
+| **Réglages, notifications**<br><img src="screenshots/en/settings-notif.webp" width="100%" alt="Réglages, notifications"> | **Réglages, station**<br><img src="screenshots/en/settings-station.webp" width="100%" alt="Réglages, station"> |
+| **Réglages, services**<br><img src="screenshots/en/settings-services.webp" width="100%" alt="Réglages, services"> | **Réglages, espèces**<br><img src="screenshots/en/settings-species.webp" width="100%" alt="Réglages, espèces"> |
+| **Réglages, sauvegarde**<br><img src="screenshots/en/settings-backup.webp" width="100%" alt="Réglages, sauvegarde"> | **Réglages, base de données**<br><img src="screenshots/en/settings-database.webp" width="100%" alt="Réglages, base de données"> |
+
 </details>
 
-## Architecture
+Les images viennent d'une vraie station ; son nom et sa position sont remplacés. Les photos d'oiseaux appartiennent à leurs auteurs, nommés dans [CREDITS.md](screenshots/CREDITS.md).
 
-> **[Documentation complète de l'architecture →](ARCHITECTURE.fr.md)** — référence technique détaillée : pipeline audio, schéma de base de données, performance, et plus.
+## Les détecteurs
 
-```
-Raspberry Pi 5 + SSD
-├── Interface audio USB
-│     ↓
-├── BirdEngine (Python)
-│   ├── Enregistrement (arecord → WAV 45s)
-│   ├── Pipeline audio : Gain adaptatif → Passe-haut → Passe-bas
-│   │   → Soustraction profil bruit → Normalisation RMS
-│   ├── BirdNET V2.4    (~1.5s/fichier, primaire)
-│   ├── Perch V2         (~0.7s/fichier sur Pi 5, secondaire)
-│   ├── Extraction MP3 + spectrogrammes
-│   └── Upload BirdWeather
-│
-├── Birdash (Node.js)
-│   ├── API Dashboard (port 7474)
-│   ├── Spectrogramme live (PCM + flux MP3)
-│   ├── Notifications push via Apprise (100+ services)
-│   ├── Validation des détections + auto-flagging
-│   └── Signalement de bugs in-app (GitHub Issues)
-│
-├── Caddy (reverse proxy :80)
-├── ttyd (terminal web)
-└── SQLite (1M+ détections)
-```
+| Détecteur | Écoute par | Temps pour 45 s de son sur un Pi 5 | Licence |
+|---|---|---|---|
+| **BirdNET V2.4** | 3 s | environ 3 s | CC BY-NC-SA 4.0, pas d'usage commercial |
+| **Perch V2** (Google) | 5 s | environ 6 s | Apache 2.0 |
+| **BirdNET V3** | 3 s | environ 5,6 s | Apache 2.0 et règles d'usage de BirdNET |
 
-## Fonctionnalités
+**BirdNET V2.4 + Perch** : c'est ce que l'installateur met en place, et ce que nous conseillons. Quand Perch est sûr à moins de 85 %, BirdNET doit avoir entendu le même oiseau au même moment, sinon la détection est écartée. Cela supprime l'essentiel du vent et des moteurs pris pour des oies ou des corbeaux.
 
-### Moteur de détection (BirdEngine)
-- <img src="docs/icons/cpu.svg" width="16" align="top" alt=""> **Inférence dual-modèle** — BirdNET V2.4 (~1.5s/fichier) + Perch V2 (~0.7s/fichier sur Pi 5) en parallèle. Variante du modèle auto-sélectionnée selon le Pi : FP32 sur Pi 5, FP16 sur Pi 4, INT8 sur Pi 3
-- <img src="docs/icons/shield-check.svg" width="16" align="top" alt=""> **Confirmation bi-modèle** — les détections Perch sous un seuil standalone (défaut 0.85) doivent être confirmées par BirdNET (echo brut ≥ 0.15) sur un chunk qui se chevauche. Tue la majorité des faux positifs Perch sur le bruit basse fréquence (vent, véhicules → oies/hérons/corbeaux) sans perdre les espèces que BirdNET seul rate. 3 seuils ajustables dans Réglages → Détection avec tooltips (i)
-- <img src="docs/icons/timer.svg" width="16" align="top" alt=""> **Limite par espèce (throttle)** — opt-in, cooldown par espèce (défaut 120 s) qui empêche les espèces dominantes (moineaux, merles…) de saturer la DB tout en laissant passer les détections de haute confiance (≥ seuil bypass, défaut 0.95). État en mémoire dans le moteur, hot-reload depuis `birdnet.conf`. Script `scripts/cleanup_throttle.py` pour purger rétroactivement l'historique avec `--dry-run` / `--apply`, backup DB et quarantaine audio — 60-70 % de purge typique sur stations bruyantes
-- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> **Enregistrement local** — interface USB via ALSA avec gain configurable
-- <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> **Normalisation adaptative du bruit** — gain logiciel automatique selon le bruit ambiant, protection clipping, gel d'activité, mode observateur
-- <img src="docs/icons/volume-x.svg" width="16" align="top" alt=""> **Filtres audio** — passe-haut + passe-bas (bandpass) configurables, réduction de bruit spectrale (gating stationnaire), normalisation RMS
-- <img src="docs/icons/radio.svg" width="16" align="top" alt=""> **BirdWeather** — upload automatique des paysages sonores + détections
-- <img src="docs/icons/bell.svg" width="16" align="top" alt=""> **Notifications push intelligentes** — via Apprise (ntfy, Telegram, Discord, Slack, email, 100+ services) avec photo de l'espèce, préfixe nom de station (`[Heinsch] Merle noir`). 5 règles configurables : espèces rares, première de saison, nouvelle espèce, première du jour, favoris
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Publicateur MQTT** — opt-in, publie chaque détection sur n'importe quel broker MQTT (Mosquitto, EMQX, HiveMQ…) sur `<prefix>/<station>/detection`, avec topic `last_species` retenu et statut online/offline LWT. **Auto-discovery Home Assistant** optionnelle qui crée automatiquement les entités `Last species` + `Last confidence`. QoS, retain, TLS, username/password, confiance minimum configurables — Test en un clic depuis les Réglages
-- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> **Endpoint Prometheus `/metrics`** — scrape `http://votre-pi.local/birds/metrics` depuis Prometheus / Grafana / VictoriaMetrics. Jauges custom (détections total/jour/dernière heure, espèces distinctes, âge dernière détection, taille DB), jauges système (température CPU, usage, RAM, disque, RPM ventilateur, uptime), toggles features, et métriques process Node.js standard. Rafraîchi paresseusement à chaque scrape
-- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> **Moniteur niveau sonore live (Leq / crête)** — RMS et crête en dBFS calculés par enregistrement, exposés sur `/metrics` (`birdash_sound_leq_dbfs`, `_peak_dbfs`, `_leq_1h_avg_dbfs`) et affichés en direct dans Réglages → Audio avec sparkline 60 points. Utile pour repérer vent, trafic, micro HS ou nuits silencieuses. Non calibré (suivi de tendance, pas SPL absolu). Alertes Apprise optionnelles quand le Leq moyen passe sous `-90 dBFS` pendant 15 min (micro silencieux) ou reste au-dessus de `-5 dBFS` (clipping)
-- <img src="docs/icons/lock.svg" width="16" align="top" alt=""> **Authentification & contrôle d'accès** — sessions cookies opt-in (mono-utilisateur, bcrypt). 3 modes : `off` (LAN de confiance, défaut), `protected` (login pour tout), et **`public-read`** (le public peut consulter détections, espèces, stats — login requis uniquement pour modifier la config ou accéder aux données sensibles). Cookies HMAC signés, pas de table de sessions à gérer. Bearer token (`BIRDASH_API_TOKEN`) actif en parallèle pour cron/automation. Tentatives de login limitées 5/min/IP. Voir **[Exposer sur Internet](#exposer-sur-internet)** ci-dessous
-- <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Filtre géographique** — filtre BirdNET MData (déjà actif, configurable via `SF_THRESH`) qui affiche maintenant la **liste live des espèces attendues à votre position pour la semaine en cours** (Réglages → Détection). Plus le **filtre eBird opt-in pour Perch** qui ignore les détections Perch absentes de la carte eBird "récemment observées" — Perch n'a pas de modèle géographique intégré et signale sinon des espèces tropicales en zone tempérée
-- <img src="docs/icons/shield.svg" width="16" align="top" alt=""> **Filtres pré-analyse (YAMNet)** — **filtre vie privée** opt-in (ignore les détections + supprime optionnellement le WAV quand une voix humaine est détectée, RGPD-friendly par défaut) et **filtre aboiement de chien** (ignore les détections + cooldown quand un aboiement / hurlement / grognement est détecté — stoppe la cascade de faux positifs déclenchés par les chiens). Propulsé par YAMNet de Google (AudioSet, 521 classes audio, 4 MB TFLite, embarqué). Un modèle, deux filtres, ~30 ms de latence ajoutée par enregistrement sur Pi 5
-- <img src="docs/icons/bird.svg" width="16" align="top" alt=""> **Digest éditorial hebdomadaire** — lundi 8h, 5 lignes éditorialisées via Apprise : nombres + delta vs N-1, highlight (rare > première de l'année > notable), meilleur moment, décalage phénologique, top 3 espèces. Opt-in, routage par tag optionnel
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Post-traitement async** — extraction MP3, génération de spectrogrammes, sync DB ne bloquent pas l'inférence
-- <img src="docs/icons/microscope.svg" width="16" align="top" alt=""> **Où est le cri** — un encadré en pointillé sur chaque spectrogramme : d'après le son tout de suite, puis trouvé par le modèle lui-même, qui réécoute l'extrait seconde par seconde (`engine/locate.py`). Contrôle au recentrage facultatif (`birdengine-stability.service`) : les détections que le modèle ne reconnaît plus dans une fenêtre centrée sur le cri sont proposées à la vérification
+**BirdNET V3** est sorti en novembre 2026. Il se télécharge dans **Réglages → Détection** (99 Mo) et fonctionne seul, avec Perch ou avec V2.4. Commencez par l'essai : il écoute à côté de vos modèles habituels et ne change rien à vos détections, le temps de voir ce qu'il apporte chez vous. Sa vitesse n'a été mesurée que sur un Pi 5.
 
-### Dashboard (20 pages)
+Avant les modèles, deux filtres peuvent écarter les enregistrements où l'on entend une **voix humaine** ou un **chien qui aboie**. Après eux, une **liste régionale** écarte les espèces qui ne vivent pas près de chez vous à cette période de l'année.
 
-**Accueil**
-- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> **Vue d'ensemble** (page d'atterrissage) — 6 KPIs (incl. heure première détection), alertes "What's New", contexte météo, activité horaire. Carte détection vedette avec deux onglets : **Dernière détection** (signal station-alive) et **Meilleure du jour** (pick de plus haute confiance)
-- <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Aujourd'hui** — liste d'espèces avec tri (count / première écoutée / max conf / nouveauté) et pills count/confidence séparées. **Résumé interprétatif** par espèce (statut déterministe unique : à valider / faible isolée / burst isolé / haute confiance répétée / surtout active à l'aube / présente toute la journée). Spectrogramme avec **overlay bande de fréquence attendue** (~95 espèces, basculable). Player audio avec filtres gain/HP/LP. Deep-link direct vers **Validation** avec espèce + date pré-filtrées
-- <img src="docs/icons/globe.svg" width="16" align="top" alt=""> **Traduction des noms d'espèces** — noms d'oiseaux affichés dans la langue choisie sur toutes les pages
+Perch existe en trois tailles, choisies par l'installateur selon votre Pi : [les fichiers et leurs mesures](https://huggingface.co/ernensbjorn/perch-v2-int8-tflite).
 
-**En direct**
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Traitement en direct** — chaque enregistrement suivi du micro au résultat, avec les vraies durées ; ce que BirdNET et Perch ont gardé ou écarté, et pourquoi ; la dernière heure d'un coup d'œil ; le rythme et la santé de l'analyse
-- <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Spectrogramme live** — audio temps réel du micro avec overlay nom d'oiseau
-- <img src="docs/icons/scroll-text.svg" width="16" align="top" alt=""> **Log live** — dashboard streaming temps réel (SSE) avec catégories colorées, KPIs, pause/reprise
-- <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> **Live Board** — affichage kiosque plein écran pour un écran dédié : grande photo d'espèce, KPIs, liste des espèces du jour, météo, auto-rafraîchissement 30 s, bouton retour discret
+## Fonctionne avec
 
-**Historique**
-- <img src="docs/icons/calendar-days.svg" width="16" align="top" alt=""> **Calendrier** — grille mensuelle avec count espèces par jour, count détections, heatmap d'activité, badges nouvelles espèces (★) et raretés (◆). Clic sur une cellule avec badges pour voir popover photos + noms. Clic sur n'importe quel jour pour ouvrir la vue détaillée
-- <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Timeline** — timeline pleine page interactive avec drag-to-zoom, slider densité unifié (0-100%), icônes SVG lever/coucher de soleil/lune, badges filtres avec clignotement, disposition verticale par confiance
-- <img src="docs/icons/list.svg" width="16" align="top" alt=""> **Détections** — table filtrable complète avec favoris, filtre nouvelle espèce, suppression par détection, export CSV/eBird
-- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Validation** — détections auto-flaggées avec spectro-modal, confirm/reject/delete en masse avec preview, purge des rejetées
-
-**Espèces**
-- <img src="docs/icons/bird.svg" width="16" align="top" alt=""> Fiches espèces avec photos (iNaturalist + Wikipedia), statut UICN, favoris (SQLite), notes personnelles (par espèce et par détection), calendrier phénologique (12-mois dot map), comparaison annuelle mensuelle, export PNG des charts, Web Share API
-- <img src="docs/icons/star.svg" width="16" align="top" alt=""> **Favoris** — page dédiée avec KPIs, recherche, tri ; toggle cœur sur toutes les listes d'espèces
-- <img src="docs/icons/gem.svg" width="16" align="top" alt=""> **Raretés** — KPI cards cliquables pleine largeur, table filtrable (vues une fois / nouvelles cette année), liste détaillée d'espèces avec photos et badges de confiance
-- <img src="docs/icons/music.svg" width="16" align="top" alt=""> **Enregistrements** — bibliothèque audio unifiée avec deux onglets : "Bibliothèque" (tous les enregistrements, triables/filtrables) et "Meilleurs" (top enregistrements groupés par espèce)
-
-**Indicateurs**
-- <img src="docs/icons/cloud-sun.svg" width="16" align="top" alt=""> **Météo** — analyse de corrélation Open-Meteo (Pearson r), prévision du lendemain, plus analytique ornithologique complète : 4 leaderboards (tolérance au froid · siffleurs d'orage · pluie battante · vent fort), heatmap espèces × température (top 30, bins -15…+35 °C), et carte de recherche personnalisée live avec 6 dimensions filtrables (temp, précip, vent, heure, période, conditions) — répond à "quelles espèces restent actives en gel ?" en un clic. Filtres partageables via URL, export CSV
-- <img src="docs/icons/thermometer.svg" width="16" align="top" alt=""> **Contexte météo par détection** — chaque détection est taggée avec un snapshot horaire (temp, humidité, vent, précip, nuages, pression, code WMO) via le worker `weather-watcher` interrogeant Open-Meteo. Puces météo compactes sur `today`, `overview`, `recordings`, `rarities`, `review`, `favorites` et dans la modale spectrogramme. Panneau "Profil météo" par espèce sur `species.html` avec stats (temp moyenne, plage, % sous précipitations) et histogrammes. Backfill complet via l'API archive Open-Meteo (gratuite, sans clé)
-- <img src="docs/icons/trending-up.svg" width="16" align="top" alt=""> **Statistiques** — classements, records, distributions, évolution annuelle ; onglet **Modèles** intégré pour comparaison dual-modèle (chart quotidien, espèces exclusives, analyse de chevauchement)
-- <img src="docs/icons/microscope.svg" width="16" align="top" alt=""> Analyses avancées (diagrammes polaires, heatmaps, séries temporelles, narratif)
-- <img src="docs/icons/dna.svg" width="16" align="top" alt=""> Biodiversité — indice de Shannon, chart de richesse adaptatif, heatmap taxonomique
-- <img src="docs/icons/calendar.svg" width="16" align="top" alt=""> **Calendrier phénologique** — cycle annuel observé par espèce (modes présence/abondance/horaire), phases inférées (période d'activité, pic d'abondance, chœur de l'aube, détection migrant), visualisation ribbon 53-semaines, suggestions sur état vide
-- <img src="docs/icons/sunrise.svg" width="16" align="top" alt=""> **Saisons** — rapport ornithologique saisonnier (printemps/été/automne/hiver). Arrivées migratoires avec comparaison vs année précédente (plus tôt/plus tard), départs, espèces exclusives à la saison, chart d'évolution multi-année, meilleurs jours, top espèces avec delta année/année
-- <img src="docs/icons/git-compare.svg" width="16" align="top" alt=""> **Comparer** — désambiguation côte à côte de 2 espèces. Cartes d'identité, verdict déterministe (pas assez de données / confusion modèle possible / forte séparation saisonnière / profils distincts), overlay activité 24h, overlay phénologie hebdomadaire, histogramme de confiance, badge fiabilité. Paires "souvent confondues" hardcodées (Pouillot véloce/fitis, Mésange nonnette/boréale…)
-
-**Navigation**
-- 6 sections par intention : Accueil, En direct, Historique, Espèces, Indicateurs, Station
-- Nav mobile en bas (4 raccourcis + drawer hamburger avec les 20 pages)
-- Recherche globale espèce+date, cloche notifications, badge compteur validation
-- Raccourcis clavier sur 5 pages, gestes swipe sur les photos d'espèces
-- States de chargement skeleton pour les pages data-heavy
-- Cross-navigation entre settings et pages système
-
-### Wizard de configuration au premier lancement
-- <img src="docs/icons/sparkles.svg" width="16" align="top" alt=""> **Modal 7 étapes hardware-aware** — auto-déclenché à l'install fraîche (pas de flag setup, lat/lon=0). Détecte modèle Pi, RAM, cartes son, disques, internet via `/api/setup/hardware-profile` et propose des défauts adaptés. Étapes : Bienvenue (avec aperçu hardware détecté) → Localisation → Source audio (badge USB-recommandé) → Modèle (Single/Dual selon hardware) → Pré-filtres (privacy + chien) → Intégrations (BirdWeather, Apprise) → Récap. **Applique la config sur disque sans redémarrer aucun service** — détections en cours jamais interrompues, l'utilisateur redémarre le moteur quand prêt. Rejouable à tout moment depuis Réglages → Station → "Lancer le wizard". Auto-skip après première complétion via `config/setup-completed.json`. Disponible en 4 langues.
-
-### Validation des détections
-- <img src="docs/icons/search.svg" width="16" align="top" alt=""> **Auto-flagging** — oiseaux nocturnes en journée, migrateurs hors saison, faible confiance isolée, espèces non-européennes
-- <img src="docs/icons/check-circle.svg" width="16" align="top" alt=""> **Actions en masse** — confirm/reject/delete par règle, par sélection, ou purge de tous les rejetés
-- <img src="docs/icons/music.svg" width="16" align="top" alt=""> Spectrogramme modal complet avec filtres gain/passe-haut/passe-bas et sélection de boucle pour vérification manuelle
-- <img src="docs/icons/trash-2.svg" width="16" align="top" alt=""> **Suppression définitive** — modal d'aperçu listant ce qui sera supprimé (DB + fichiers audio), avec rapport de résultat
-
-### Configuration audio
-- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> Auto-détection des périphériques USB audio avec sélection en un clic
-- <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> **Gain adaptatif** — estimation noise floor, protection clipping, gel d'activité, modes observateur/application
-- <img src="docs/icons/volume-x.svg" width="16" align="top" alt=""> **Bandpass + débruitage** — passe-haut (50-300 Hz), passe-bas (4-15 kHz), gating spectral (noisereduce), tout activable par profil
-- <img src="docs/icons/mic.svg" width="16" align="top" alt=""> **Profil de bruit ambiant** — enregistre 5 s de bruit de fond (autoroute, HVAC), utilisé pour soustraction spectrale ciblée via noisereduce `y_noise` — plus efficace que l'auto-denoise pour les sources de bruit constantes
-- <img src="docs/icons/eye.svg" width="16" align="top" alt=""> **Prévisualisation des filtres** — spectrogrammes avant/après depuis le micro live pour visualiser l'effet de chaque filtre dont le profil de bruit
-- <img src="docs/icons/zap.svg" width="16" align="top" alt=""> **Pipeline audio** — Mic → Gain adaptatif → Passe-haut → Passe-bas → Profil de bruit (ou auto denoise) → Normalisation RMS → BirdNET + Perch — diagramme visuel du pipeline dans les Réglages
-- <img src="docs/icons/sliders-horizontal.svg" width="16" align="top" alt=""> 6 profils d'environnement (jardin, forêt, bord de route, ville, nuit, test)
-- <img src="docs/icons/scale.svg" width="16" align="top" alt=""> Wizard de calibration inter-canaux pour micros EM272 doubles
-- <img src="docs/icons/bar-chart-3.svg" width="16" align="top" alt=""> VU-mètres temps réel via SSE
-
-### Réglages & système
-- <img src="docs/icons/bug.svg" width="16" align="top" alt=""> **Signalement de bug in-app** — soumets des issues directement à GitHub depuis le header du dashboard, avec attachement de logs optionnel (dernière heure de logs services incluse dans l'issue)
-- <img src="docs/icons/wrench.svg" width="16" align="top" alt=""> Interface complète — modèles (download BirdNET en un clic avec acceptation de licence), paramètres d'analyse, notifications, audio, sauvegarde
-- <img src="docs/icons/map-pin.svg" width="16" align="top" alt=""> **Carte GPS interactive** — widget Leaflet/OpenStreetMap dans les réglages station avec clic-pour-définir, drag du marqueur, et bouton géolocalisation
-- <img src="docs/icons/monitor.svg" width="16" align="top" alt=""> Santé système — CPU, RAM, disque, température, services
-- <img src="docs/icons/terminal.svg" width="16" align="top" alt=""> **Terminal web** — bash complet dans le navigateur, supporte Claude Code
-- <img src="docs/icons/save.svg" width="16" align="top" alt=""> **Sauvegarde** — NFS/SMB/SFTP/S3/GDrive/WebDAV avec planification
-- <img src="docs/icons/sparkles.svg" width="16" align="top" alt=""> **12 thèmes** — 7 sombres (Forêt, Nuit, Océan, Crépuscule, Solar Dark, Nord, High Contrast AAA), 4 clairs (Papier, Sépia, Solar Light, Colonial), plus un mode **Auto** qui suit le `prefers-color-scheme` de l'OS. Mini aperçus de page dans le sélecteur, fondu doux entre thèmes, système de design entièrement par tokens (voir [`docs/THEMES.md`](docs/THEMES.md))
-- <img src="docs/icons/image.svg" width="16" align="top" alt=""> **Gestion photos** — bannir/remplacer photos, définir la photo préférée par espèce
-- <img src="docs/icons/flag.svg" width="16" align="top" alt=""> **Branding personnalisable** — nom de station et brand header configurables via les réglages
-- <img src="docs/icons/globe.svg" width="16" align="top" alt=""> 4 langues UI (FR/EN/NL/DE) + 36 langues pour les noms d'espèces
-- <img src="docs/icons/scale.svg" width="16" align="top" alt=""> **Unités et formats locaux** — auto-détectés depuis la locale du navigateur (°C/°F, km/h/mph, 12h/24h, JMA/MJA/ISO, lundi/dimanche), surchargeables dans Réglages → Station
-
-## Modèles Perch V2 optimisés
-
-Nous publions **3 variantes de Perch V2 TFLite** optimisées pour le déploiement edge, converties depuis le SavedModel officiel de Google :
-
-**[ernensbjorn/perch-v2-int8-tflite](https://huggingface.co/ernensbjorn/perch-v2-int8-tflite)** sur HuggingFace
-
-| Modèle | Taille | Latence (Pi 5) | Top-1 | Top-5 | Idéal pour |
-|--------|--------|----------------|-------|-------|------------|
-| `perch_v2_original.tflite` | 409 MB | 435 ms | référence | référence | **Pi 5** (défaut) |
-| `perch_v2_fp16.tflite` | 205 MB | 384 ms | 100% | 99% | **Pi 4** (défaut) |
-| `perch_v2_dynint8.tflite` | 105 MB | 299 ms | 93% | 90% | **Pi 3** (défaut) |
-
-Benchmarké sur Raspberry Pi 5 (8 Go, Cortex-A76 @ 2.4 GHz), 20 vrais enregistrements de 20 espèces, 5 runs chacun, 4 threads. L'installeur sélectionne automatiquement la variante optimale pour ton modèle de Pi.
+- **[BirdWeather](https://app.birdweather.com)** : vos détections et leurs sons, si vous donnez un numéro de station.
+- **[eBird](https://ebird.org)** : ce qui est vu autour de vous, avec une clé gratuite, et l'export de vos listes.
+- **Telegram, ntfy, Discord, e-mail et une centaine d'autres**, par [Apprise](https://github.com/caronc/apprise), avec la photo de l'oiseau et un résumé chaque lundi.
+- **Home Assistant** et tout serveur MQTT : chaque détection, et la station qui se déclare toute seule.
+- **Prometheus et Grafana** : les mesures sur `/birds/api/metrics`.
+- **Votre lieu de sauvegarde** : disque USB ou dossier, NAS (NFS, SMB, SFTP, WebDAV), S3 ou Google Drive.
 
 ## Matériel
 
-| Composant | Recommandé |
-|-----------|------------|
-| SBC | Raspberry Pi 5 (8 Go) recommandé — fonctionne aussi sur Pi 4 (4 Go+) et Pi 3 (1 Go, modèles INT8 uniquement) |
-| Stockage | SSD NVMe (500 Go+) |
-| Audio | Toute interface USB (ex : RODE AI-Micro, Focusrite Scarlett, Behringer UMC, UGreen 30724) + microphone |
-| Réseau | Ethernet ou WiFi |
+| | Conseillé | Convient aussi |
+|---|---|---|
+| Raspberry Pi | Pi 5, 4 ou 8 Go | Pi 4 ; Pi 3 avec la version légère de Perch |
+| Système | Raspberry Pi OS 64 bits, Bookworm ou Trixie | |
+| Stockage | SSD | carte SD : l'installateur garde alors les sons 30 jours |
+| Micro | tout micro USB, ou une carte son USB et un micro | |
 
-## Exposer sur Internet
+Un micro-cravate à fiche à quatre contacts (TRRS) demande un adaptateur TRRS vers TRS sur la plupart des cartes son USB. L'emplacement compte plus que le prix : dehors, à l'abri de la pluie et du vent, loin de la route.
 
-Par défaut birdash fait confiance au LAN — n'importe qui sur `192.168.x.x` peut changer les réglages. Pour montrer ta station à des amis ou l'embed sur un site public en sécurité :
+## Installer
 
-1. **Active l'auth.** Dans **Réglages → Station → Sécurité**, choisis un mode :
-   - **`Public read-only`** ⭐ — les visiteurs peuvent consulter détections, espèces, stats, audio. Login requis pour modifier la config, éditer des détections, ou voir les logs. **Recommandé pour le partage public.**
-   - **`Protected`** — login requis pour tout.
-
-   Définis un username + password (8 chars min, hashé bcrypt dans `birdnet.conf`). Tentatives de login limitées 5/min/IP.
-
-2. **Reverse-tunnel via Cloudflare** (pas de port-forwarding, TLS gratuit, masque ton IP domestique) :
-
-   ```bash
-   # Sur ton Pi
-   curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb -o cloudflared.deb
-   sudo dpkg -i cloudflared.deb
-
-   # Login + créer un tunnel
-   cloudflared tunnel login
-   cloudflared tunnel create birdash
-   cloudflared tunnel route dns birdash birds.example.com
-
-   # /etc/cloudflared/config.yml
-   tunnel: <UUID-from-create>
-   credentials-file: /root/.cloudflared/<UUID>.json
-   ingress:
-     - hostname: birds.example.com
-       service: http://localhost:80
-     - service: http_status:404
-
-   sudo cloudflared service install
-   sudo systemctl restart cloudflared
-   ```
-
-   Ta station est maintenant accessible sur `https://birds.example.com/birds/` avec TLS de bout en bout, aucun port ouvert sur ton routeur, et Cloudflare devant tout abus.
-
-3. **Le Bearer token reste actif.** Si tu utilises aussi `BIRDASH_API_TOKEN` pour cron/automation, ça marche en parallèle — utilise le header `Authorization: Bearer <token>` au lieu de te logger.
-
-Alternatives : Tailscale Funnel, ngrok, port-forward + Caddy avec Let's Encrypt — birdash s'en fiche du transport tant que quelque chose termine TLS devant.
-
-## Prérequis
-
-- Raspberry Pi 3/4/5 avec Raspberry Pi OS 64-bit (Bookworm/Trixie) — Pi 5 recommandé pour dual-modèle
-- Connexion internet (pour setup initial et téléchargement modèles)
-- Interface audio USB + microphone(s)
-  - Les micros lavalier (clip-on) avec prise **TRRS** nécessitent un **adaptateur TRRS→TRS** pour les cartes son USB standards
-  - L'installeur configure ALSA automatiquement avec un boost gain logiciel pour les micros USB peu sensibles
-
-Toutes les autres dépendances sont installées automatiquement par l'installeur.
-
-## Installation
-
-### Prérequis : sudo sans mot de passe
-
-Les mises à jour lancées depuis l'interface du dashboard tournent sans terminal, donc `sudo` doit fonctionner sans demander de mot de passe. Sinon les updates échoueront silencieusement aux migrations Caddy et au redémarrage final des services.
-
-Si tu as coché **« Autoriser cet utilisateur à se connecter sans mot de passe »** dans Raspberry Pi Imager, c'est déjà fait. Sinon l'installeur te proposera de le configurer (écrit `/etc/sudoers.d/010_pi-nopasswd`). Pour le faire manuellement :
-
-```bash
-echo "$(whoami) ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/010_pi-nopasswd
-sudo chmod 0440 /etc/sudoers.d/010_pi-nopasswd
-```
-
-### Installation en une commande (recommandée)
+Sur un Raspberry Pi relié à internet, avec votre utilisateur habituel :
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/ernens/birdash/main/bootstrap.sh | bash
 ```
 
-C'est tout. Le bootstrap installe git si nécessaire, clone le repo dans `~/birdash`, lance `install.sh` non-interactif, télécharge le modèle BirdNET V2.4, active la détection dual-modèle (BirdNET + Perch), et démarre tous les services. À la fin, ouvre l'URL du dashboard imprimée et règle GPS/audio depuis **Réglages**.
+Ouvrez ensuite `http://votrepi.local/birds/`. Un petit assistant demande la position de la station et son micro.
 
-BirdNET V2.4 est sous **CC-BY-NC-SA 4.0** (usage non-commercial — voir le [repo BirdNET-Analyzer](https://github.com/kahst/BirdNET-Analyzer)). Pour sauter le téléchargement BirdNET et utiliser Perch seul :
+L'installateur met tout dans `~/birdash` : Node.js, Python, Caddy, les bases de données, les modèles et les services. Il devine la position de la station d'après votre adresse internet, une seule fois, avec [ipapi.co](https://ipapi.co) ; corrigez-la sur la carte.
+
+<details>
+<summary><b>Détails et autres façons</b></summary>
+
+**Pour lire avant de lancer**, la même chose à la main :
+
+```bash
+git clone https://github.com/ernens/birdash.git ~/birdash
+cd ~/birdash
+./install.sh            # demande avant de commencer ; --yes ne demande pas
+```
+
+**Sans BirdNET V2.4**, dont la licence interdit l'usage commercial :
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/ernens/birdash/main/bootstrap.sh | BIRDASH_SKIP_BIRDNET=1 bash
 ```
 
-### Installation manuelle
+**`sudo` sans mot de passe.** Une mise à jour lancée depuis le site n'a pas de clavier pour taper un mot de passe. L'installateur propose de l'autoriser pour votre utilisateur (`/etc/sudoers.d/010_pi-nopasswd`). Toute personne qui peut ouvrir une session avec cet utilisateur a alors tous les droits sur le Pi : gardez bien son mot de passe et ses clés.
+
+**Peu de mémoire.** Jusqu'à 4 Go, l'installateur met en place une mémoire compressée (`scripts/configure_zram.sh`).
+
+**Le terminal du site** est installé mais éteint. Il lui faut un mot de passe : Réglages → Station, puis Réglages → Services.
+
+</details>
+
+## Mettre à jour
+
+Quand une version sort, un bandeau l'annonce en haut des pages, avec ses nouveautés : installer, plus tard, ou ignorer. La station se contrôle après le redémarrage, et si quelque chose échoue, un clic ramène la version précédente.
+
+Depuis un terminal :
 
 ```bash
-# 1. Clone et install
-cd ~
-git clone https://github.com/ernens/birdash.git
-cd birdash
-chmod +x install.sh
-./install.sh                # interactif
-# ou : ./install.sh --yes   # non-interactif
-
-# 2. Démarre tous les services
-sudo systemctl enable --now birdengine-recording birdengine birdash caddy ttyd
-
-# 3. Ouvre le dashboard et configure
-#    → Réglages → Station : définir GPS via carte interactive
-#    → Réglages → Détection : télécharger BirdNET V2.4 (un clic)
-#    → Réglages → Audio : sélectionner le périphérique USB
+bash ~/birdash/scripts/update.sh      # vers la dernière version
 ```
 
-L'installeur gère tout : paquets système, Caddy, ttyd, bases de données, modèles Perch V2 (auto-téléchargés depuis HuggingFace, variante adaptée à ton modèle de Pi), services, et tâches cron. BirdNET V2.4 s'installe via le dashboard (acceptation licence CC-NC-SA requise).
+Ce qui a changé : [CHANGELOG.md](CHANGELOG.md) (en anglais).
 
-Ton dashboard sera disponible sur `http://votrepi.local/birds/`
+## Voir votre station de l'extérieur
 
-## Mise à jour
+Telle qu'installée, toute personne sur votre réseau peut regarder la station **et la modifier**, sans se connecter. **Ne l'ouvrez jamais à internet dans cet état.**
 
-### Mise à jour in-app (recommandée)
+1. Dans **Réglages → Station → Sécurité & accès**, créez un nom et un mot de passe, puis choisissez **Lecture publique** (tous regardent, vous seul modifiez) ou **Protégé** (connexion pour tout).
+2. Mettez une connexion chiffrée devant. Un tunnel le fait sans ouvrir votre box : [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), [Tailscale](https://tailscale.com/kb/1223/funnel). Dirigez-le vers `http://localhost:80`.
 
-Quand une nouvelle version est disponible, un bandeau rouge apparaît en haut de chaque page avec le vrai semver (ex `v1.7.0 → v1.7.3`). Clique **Voir** pour les release notes catégorisées, puis :
-
-- **Installer maintenant** — applique la mise à jour, redémarre les services avec health-check, recharge la page
-- **Plus tard (24h)** — snooze le bandeau pendant 24 heures
-- **Skip ces updates** — masque jusqu'à ce qu'une version plus récente soit publiée
-
-En cas d'échec :
-- **Rollback** — revient à la version précédente (apparaît si `previousCommit` connu)
-- **Forcer l'update** — force même avec historique divergé ou fichiers sales
-- **Voir le log** — viewer log dépliable pour debug
-
-En cas de succès : message de confirmation, page rechargée après 2 secondes.
-
-### Mise à jour distante via SSH
-
-```bash
-ssh user@votrepi.local 'bash ~/birdash/scripts/update.sh'
-```
-
-### Fan-out vers plusieurs stations
-
-```bash
-for h in mickey donald papier; do
-  ssh "$h.local" 'bash ~/birdash/scripts/update.sh'
-done
-```
-
-## Tests
-
-```bash
-# Tests backend Node.js (160 tests dont cohérence cross-pages)
-npm test
-
-# Tests Python du moteur (13 tests)
-cd engine && ../engine/venv/bin/python -m unittest test_engine -v
-
-# Smoke test — charge chaque page dans un browser headless, capture pageerror
-# + console.error + 5xx, exit non-zero sur tout échec. Attrape les régressions
-# silencieuses que les runs screenshot-only ratent (JS cassé, icônes manquantes,
-# pages qui ne montent pas).
-npm run smoke                       # local
-npm run smoke http://biloute.local  # contre n'importe quelle station Pi
-
-# Rafraîchit les screenshots du README (thème Paper, EN, 1440x900)
-npm run screenshots
-```
+En **Lecture publique**, tout le monde peut écouter les enregistrements. Pensez aux voix qu'ils peuvent contenir : le filtre des voix, dans Réglages → Détection, écarte ces enregistrements.
 
 ## Vie privée
 
-BirdStation n'envoie aucune statistique d'utilisation et n'a ni compte ni serveur central : les détections et les enregistrements restent sur votre Pi. Ils ne sont partagés que par ce que vous configurez vous-même, comme BirdWeather, les notifications, MQTT ou une sauvegarde. La position de la station est transmise à Open-Meteo pour la météo et, si vous saisissez une clé, à eBird pour la liste régionale des espèces.
+BirdStation n'envoie aucune statistique d'utilisation et n'a pas de serveur à elle. Les détections et les enregistrements restent sur votre Pi, et n'en sortent que par ce que vous réglez : BirdWeather, notifications, MQTT, sauvegarde, ou un signalement de bug.
 
-## Communauté
+Pour fonctionner, la station demande la météo à Open-Meteo, les migrations à GBIF et, avec une clé, les observations à eBird : ceux-ci reçoivent sa position. Les photos et les textes viennent d'iNaturalist, de Wikipédia et de Wikidata, les images de carte d'OpenStreetMap, les polices des pages de Google Fonts, les nouvelles versions de GitHub.
 
-- **[Signaler un bug](https://github.com/ernens/birdash/issues)** — ou utilise le bouton bug in-app (icône bug rouge dans le header)
-- **[Discussions](https://github.com/ernens/birdash/discussions)** — questions, idées, montrez votre setup
+Votre micro entend aussi les gens. Dans beaucoup de pays, enregistrer ses voisins ou la rue obéit à des règles : placez-le avec soin, et activez le filtre des voix.
 
-## Licence
+## Licences
 
-[MIT](LICENSE)
+Le code est sous [licence MIT](LICENSE). Ce qu'il utilise ne l'est pas toujours :
+
+- **BirdNET V2.4**, dont la version légère se trouve aussi dans `engine/models`, est sous [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) : **pas d'usage commercial**. BirdNET est un projet du Cornell Lab of Ornithology et de l'université technique de Chemnitz ([BirdNET-Analyzer](https://github.com/birdnet-team/BirdNET-Analyzer)).
+- **BirdNET V3** est sous Apache 2.0, avec des règles d'usage que vous acceptez en le téléchargeant.
+- **Perch V2** et **YAMNet** (voix et chiens) sont des modèles de Google sous Apache 2.0.
+- **Les photos d'oiseaux** restent sous la licence de leur auteur, souvent sans usage commercial.
+
+## Participer
+
+- [Signaler un bug](https://github.com/ernens/birdash/issues), ou avec la coccinelle rouge en haut du site.
+- [Demander, proposer, montrer votre station](https://github.com/ernens/birdash/discussions).
+- Modifier le code : [CONTRIBUTING.md](CONTRIBUTING.md) pour commencer (en anglais), [ARCHITECTURE.fr.md](ARCHITECTURE.fr.md) pour comprendre comment l'ensemble tient.
+- Signaler un problème de sécurité : [SECURITY.md](.github/SECURITY.md) (en anglais).

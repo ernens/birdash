@@ -1,0 +1,34 @@
+# Tests
+
+```bash
+npm test                                   # everything below except e2e/, about 2 minutes
+node --test tests/today-page.test.js       # one file
+npm run smoke -- http://yourpi.local       # opens every page of a station, fails on any error
+cd engine && venv/bin/python -m unittest   # the engine
+```
+
+- `*-page.test.js`: one page, with its route, on small databases made by the test. Most open nothing outside the process.
+- `charte.test.js`, `titles.test.js`, `i18n-keys.test.js`, `docs.test.js`: rules that hold for all the pages, the four languages and the documents.
+- `migrations.test.js`, `migrations-sandbox.sh`: migrations on made-up machines.
+- `server.test.js`, `security-codeql.test.js`, `safe-config.test.js`, `audit-fixes.test.js`: the server and its guards.
+- `helpers/`, `fixtures/`: what they share.
+- `e2e/`: in a browser, on a station (`BIRDASH_URL=http://yourpi.local npx playwright test`). Needs `@playwright/test`, and is not run by GitHub.
+
+## On a real station
+
+A station holds years of data that exist nowhere else. A test that runs on one only looks: no confirm, reject, favourite, setting, purge, update or restart. In Playwright, stop the rest at the door:
+
+```js
+await context.route('**/birds/api/**', r =>
+  r.request().method() === 'GET' || r.request().url().endsWith('/api/query') ? r.continue() : r.abort());
+```
+
+`scripts/screenshots.mjs` works this way.
+
+## Finding things in a page
+
+Buttons, fields and lists carry a `data-testid`, made of the page and the thing: `review-view-sheet`, `detections-row`, `settings-station-ebird-api-key`. Give one to each new control. To see those of a page:
+
+```bash
+grep -oh 'data-testid="[^"]*"' public/review.html | sort -u
+```

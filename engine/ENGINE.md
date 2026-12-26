@@ -1,44 +1,24 @@
-# BirdEngine — Detection Engine Documentation
+# The detection engine
 
-## Architecture
+What the engine does with each recording, and why the scores are read the way they are. How it fits with the rest: [ARCHITECTURE.md](../ARCHITECTURE.md#2-detection-engine).
 
-BirdEngine is a Python-based bird vocalization detection engine designed for Raspberry Pi 5. It runs two ML models in parallel (dual-model), records audio locally, and integrates with BirdWeather, ntfy.sh notifications, and remote database sync.
-
-```
-USB Audio Interface
-      │
-      ▼
-birdengine-recording.service (arecord → WAV 45s)
-      │
-      ▼ (watchdog detects new .wav files)
-      │
-engine.py ─── BirdEngine class
-      │
-      ├── Primary model (synchronous, fast)
-      │   └── BirdNET V2.4 (~2s/file)
-      │
-      ├── Secondary model (background thread)
-      │   └── Perch V2 INT8 (~12s/file)
-      │
-      └── Post-processing (async thread per file)
-          ├── Write to local SQLite DB
-          ├── Sync detections to remote DB (SSH)
-          ├── Extract MP3 clip + spectrogram PNG
-          ├── Compute heuristic bbox (bbox.py, ~1-2s on Pi 3, ~200ms on Pi 5)
-          ├── Enqueue for stability check if confidence < threshold (Phase 2, opt-in)
-          ├── Upload to BirdWeather API
-          └── Send smart notifications (ntfy.sh)
-
-birdengine-stability.service (Phase 2, disabled by default)
-      │
-      ▼ (polls stability_queue every 30s, own Perch instance)
-stability.py ─── recenter 5s window on bbox peak → re-run Perch
-      │
-      └── Write ratio_to_original to detection_stability_v1
-          (stable / unstable / inconclusive)
+```mermaid
+flowchart TD
+  wav[Recording, 45 s] --> yam{Voice or dog?<br>if the filters are on}
+  yam -->|yes| drop[Dropped]
+  yam -->|no| clean[Cleaning, for the models only]
+  clean --> first[First model]
+  clean --> second[Second model]
+  second --> echo{Sure on its own,<br>or heard by the first?}
+  echo -->|no| aside[Set aside, counted]
+  first --> region{Expected here<br>this week?}
+  echo -->|yes| region
+  region --> pause{Heard less than<br>5 minutes ago?}
+  pause -->|no, or very sure| write[birds.db, MP3 clip, BirdWeather]
+  wav -.-> trial[Model on trial,<br>later, writes apart]
 ```
 
-## Model Scoring — Critical Design Decisions
+## Scores
 
 ### BirdNET V2.4 (Sigmoid Scoring)
 
@@ -52,7 +32,7 @@ This is a **multi-label** approach:
 - Each species gets an **independent** score between 0 and 1
 - Multiple species can have high scores simultaneously
 - Score interpretation: 0.95 = high confidence, 0.70 = plausible, 0.20 = unlikely
-- **Threshold: 0.65** (configurable via `birdnet_confidence`)
+- **Threshold: 0.65** (`BIRDNET_CONFIDENCE`)
 
 ### Perch V2 (Bird-Only Softmax Scoring)
 
@@ -74,12 +54,14 @@ With the original all-class softmax (14,795 classes), probability mass was dilut
 | Approach | Typical top-1 score | Usable threshold |
 |---|---|---|
 | All-class softmax (original) | 20-30% | ~0.08-0.15 |
-| **Bird-only softmax (current)** | **70-95%** | **0.15** |
+| **Bird-only softmax (current)** | **70-95%** | **0.25 and more** |
 
 The bird-only approach gives scores that are:
 - More interpretable (a score of 0.72 means "72% probability among all birds")
 - Higher and more discriminative
 - Compatible with a reasonable threshold
+
+None of these percentages is a chance of being right, and those of two models do not compare. The Quality page measures the share of right detections by listening.
 
 ### Decision Logic
 
@@ -92,14 +74,14 @@ if sigmoid_score >= 0.65 → accept detection
 
 **Perch:**
 ```
-if softmax_score >= 0.15 AND (top1_score - top2_score) >= 0.05 → accept
+if softmax_score >= PERCH_CONFIDENCE AND (top1_score - top2_score) >= PERCH_MIN_MARGIN → go on
 ```
 
-The **margin check** (top1 - top2 >= 0.05) rejects ambiguous predictions where the model hesitates between similar species. This is important because softmax scores are **competitive** — a strong detection should clearly dominate.
+Defaults: 0.25 and 0.10. The **margin check** rejects ambiguous predictions where the model hesitates between similar species. This is important because softmax scores are **competitive** — a strong detection should clearly dominate.
 
 Example of a good Perch detection:
 ```
-Merle noir:     0.42  ← accepted (margin = 0.33)
+Merle noir:       0.42  ← accepted (margin = 0.33)
 Grive musicienne: 0.09
 Pouillot véloce:  0.04
 ```
@@ -110,6 +92,17 @@ Merle noir:     0.14  ← rejected (margin = 0.01)
 Grive musicienne: 0.13
 Pouillot véloce:  0.11
 ```
+
+**Second model checked by the first** (`DUAL_CONFIRM_ENABLED`):
+
+```
+if perch_score >= PERCH_STANDALONE_CONFIDENCE (0.85)           → accept
+else if birdnet_score >= BIRDNET_ECHO_CONFIDENCE (0.15)
+     for the same species, on a window overlapping by >= 1 s   → accept
+else                                                           → set aside
+```
+
+Perch takes wind and engines for large birds (geese, herons, ravens). BirdNET, even with a weak score, does not. The echo is looked for in the raw scores of BirdNET, before its own threshold.
 
 ## Temperature Parameter
 
@@ -157,35 +150,9 @@ It is not a drop-in for V2.4:
 
 `TRIAL_MODEL` puts a model on trial (trial.py): it hears the recordings after the others, from the processed folder, and writes to `trial_heard` and `trial_files`, never to `detections`. Sounds of the songs only it heard are in `~/BirdSongs/Extracted/Trial/`, for 30 days.
 
-## Dual-Model Pipeline
+## Two models at once
 
-### Why Two Models?
-
-| | BirdNET V2.4 | Perch V2 INT8 |
-|---|---|---|
-| Speed | **~2s** per file | ~12s per file |
-| Species | 6,500 | 10,340 (birds only) |
-| Scoring | Sigmoid (independent) | Softmax (competitive) |
-| Strengths | Fast, well-tested, good for common species | More species, better for rare/quiet birds |
-
-Running both models on every audio file maximizes detection coverage. BirdNET catches common species quickly, while Perch finds additional species that BirdNET misses.
-
-### Threading Model
-
-```
-Main thread          Secondary thread       Post-processing threads
-     │                      │                        │
-     ├── read WAV           │                        │
-     ├── BirdNET inference  │                        │
-     ├── move to processed/ │                        │
-     ├── queue to secondary ├── Perch inference      │
-     ├── spawn post-proc ───┤                   ├── sync DB
-     │   (non-blocking)     ├── spawn post-proc ├── extract MP3
-     ├── next WAV...        │   (non-blocking)  ├── BirdWeather
-     │                      ├── next WAV...     ├── notifications
-```
-
-Post-processing (DB sync, MP3 extraction, BirdWeather upload, notifications) runs in **daemon threads** to avoid blocking the inference pipeline. This keeps BirdNET at ~2s/file even when there are many detections.
+The first model runs in the main thread, the second in its own, and what follows (writing, clips, sending) in others, so that listening never waits. Times measured on a Pi 5 for a recording of 45 s: about 3 s for BirdNET V2.4, 6 s for Perch, 5.6 s for BirdNET V3. Memory: up to 2.25 GB with the three.
 
 ## Audio Processing
 
@@ -194,19 +161,19 @@ Post-processing (DB sync, MP3 extraction, BirdWeather upload, notifications) run
 Audio is captured via `arecord` using the ALSA `dsnoop` device for shared access:
 
 ```bash
-arecord -D birdash -f S16_LE -c 2 -r 48000 -t wav --max-file-time 45
+arecord -D birdash -f S16_LE -c <channels> -r 48000 -t wav --max-file-time 45
 ```
 
-- Format: 16-bit signed LE, stereo, 48 kHz
-- Duration: 45 seconds per file
-- Stereo is converted to mono in engine.py before inference
+- Format: 16-bit signed LE, 48 kHz when the microphone can, as many channels as it has
+- Duration: `RECORDING_LENGTH`, 45 seconds by default
+- Channels are averaged before inference
 
 ### Audio Filter Pipeline
 
 Before model inference, audio passes through a configurable filter chain. All filters are optional, toggled in Audio settings, and stored in `audio_config.json`.
 
 ```
-WAV → mono → highpass → lowpass → spectral gating → RMS normalize → models
+WAV → mono → highpass → lowpass → noise reduction → even volume → models
 ```
 
 **Highpass filter** (Butterworth order 4):
@@ -294,78 +261,27 @@ Both primary and secondary model detections are uploaded separately.
 
 An optional `BIRDWEATHER_MIN_CONFIDENCE` (0–1) in `birdnet.conf` lets you set a confidence floor that applies *only* to the BirdWeather upload. Detections below it stay in the local DB but are dropped from the upload payload (and the soundscape is skipped if no detection clears the bar). Useful when the local Perch threshold is intentionally permissive but you don't want to publish low-confidence calls. Empty/0 = disabled (default).
 
-## Smart Notifications
+Notifications are sent by the server, not by the engine (`server/lib/notification-watcher.js`).
 
-The notification system reads rules from `/etc/birdnet/birdnet.conf`:
+## Settings
 
-| Rule | Priority | Typical volume |
+`engine/config.toml` holds the folders, the position and the database; [config.toml.example](config.toml.example) lists everything. `/etc/birdnet/birdnet.conf`, written by the settings page, wins over it and is read again within seconds.
+
+**`[output] local_db` in `config.toml` says where detections are written.** The variable `BIRDASH_DB` is for the server and changes nothing here: check this line before trying an engine on the side.
+
+| Key of `birdnet.conf` | Default | |
 |---|---|---|
-| Rare species (< N total detections) | High | 0-2/day |
-| First of season (absent > 30 days) | High | 0-5/day |
-| New species (never seen) | Urgent | ~0/day |
-| First of day (each species once) | Low | ~50/day (noisy) |
+| `MODEL`, `SECONDARY_MODEL`, `DUAL_MODEL_ENABLED` | V2.4 and Perch | the pair at work |
+| `TRIAL_MODEL` | none | model on trial |
+| `BIRDNET_CONFIDENCE`, `BIRDNET_ECHO_CONFIDENCE` | 0.65, 0.15 | |
+| `PERCH_CONFIDENCE`, `PERCH_STANDALONE_CONFIDENCE`, `PERCH_MIN_MARGIN` | 0.25, 0.85, 0.10 | |
+| `BIRDNET3_CONFIDENCE`, `BIRDNET3_STANDALONE_CONFIDENCE`, `BIRDNET3_ECHO_CONFIDENCE` | 0.65, 0.85, 0.50 | |
+| `SF_THRESH`, `BIRDNET3_SF_THRESH` | 0.03, 0.10 | rarity accepted by the regional list |
+| `SENSITIVITY`, `OVERLAP` | 1.25, 0.5 s | |
+| `NOISY_THROTTLE_ENABLED`, `THROTTLE_COOLDOWN_SECONDS`, `THROTTLE_BYPASS_CONFIDENCE` | 1, 300, 0.995 | pause per species |
+| `PRIVACY_FILTER_*`, `DOG_FILTER_*` | | voices and dogs |
 
-Species counts and last-seen dates are cached from the SQLite database at startup. The cache is updated with each detection, avoiding repeated DB queries.
-
-## Configuration Reference
-
-### config.toml
-
-```toml
-[station]
-name = "My Station"
-latitude = 49.6967
-longitude = 5.7445
-language = "fr"
-
-[audio]
-source = "local"              # "local" or "rsync"
-incoming_dir = "~/birdash/engine/audio/incoming"
-processed_dir = "~/birdash/engine/audio/processed"
-
-[detection]
-model = "BirdNET_GLOBAL_6K_V2.4_Model_FP16"
-secondary_model = "Perch_v2_int8"
-birdnet_confidence = 0.65     # sigmoid threshold for BirdNET
-perch_confidence = 0.15       # softmax threshold for Perch
-perch_min_margin = 0.05       # min top1-top2 gap for Perch
-sensitivity = 1.3             # affects temperature (Perch) and sigmoid (BirdNET)
-overlap = 0.5                 # chunk overlap in seconds
-sf_thresh = 0.03              # geographic filter threshold
-mdata_version = 2             # MData model version (1 or 2)
-
-[notifications]
-ntfy_url = "https://ntfy.sh/my-topic"
-notify_new_species_daily = true
-cooldown_seconds = 300
-
-[birdweather]
-station_id = "my_station_id"
-enabled = true
-
-[output]
-local_db = "~/birdash/data/birds.db"
-```
-
-### /etc/birdnet/birdnet.conf (shared with birdash UI)
-
-```ini
-MODEL=BirdNET_GLOBAL_6K_V2.4_Model_FP16
-DUAL_MODEL_ENABLED=1
-SECONDARY_MODEL=Perch_v2_int8
-SENSITIVITY=1.3
-CONFIDENCE=0.7
-AUDIO_RETENTION_DAYS=90
-```
-
-BirdEngine applies changes made to birdnet.conf (models, thresholds, filters) within seconds, without a restart.
-
-## Detection Refinement Module (Phase 1+2, mai 2026)
-
-Two-level signal-processing layer that adds time-frequency localization
-and stability scoring to every detection. Full design lives in
-[`docs/refinement/SPEC-v2.md`](../docs/refinement/SPEC-v2.md); engine-side
-quick reference below.
+## Where the call is, and weak detections heard again
 
 **`locate.py`** — where in a clip the model heard its species. The model is asked
 again with one second left as it is and the rest of the window replaced by the
@@ -405,31 +321,10 @@ sudo systemctl restart birdengine.service           # producer picks up enabled
 sudo systemctl enable --now birdengine-stability.service  # worker drains queue
 ```
 
-## File Structure
+## Tests
 
+```bash
+cd engine && venv/bin/python -m unittest
 ```
-engine/
-├── engine.py                  # Main engine (1100+ lines)
-├── locate.py                  # Where in a clip the model heard its species
-├── stability.py               # Recentring check worker + enqueue helper
-├── config.toml                # Local configuration (not in git)
-├── config.toml.example        # Template for new installations
-├── record.sh                  # Audio capture via arecord
-├── quantize_perch_mac.py      # Quantization script (run on Mac/x86)
-├── birdengine.service         # systemd service
-├── birdengine-recording.service
-├── birdengine-stability.service  # Phase 2 worker (disabled by default)
-├── ttyd.service               # Web terminal
-├── venv/                      # Python virtual environment (not in git)
-├── audio/
-│   ├── incoming/              # New WAV files from recording
-│   └── processed/             # Analyzed WAV files (auto-purged after 1h)
-└── models/                    # TFLite models (not in git)
-    ├── BirdNET_GLOBAL_6K_V2.4_Model_FP16.tflite
-    ├── BirdNET_GLOBAL_6K_V2.4_Model_FP16_Labels.txt
-    ├── BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16.tflite
-    ├── Perch_v2_int8.tflite
-    ├── Perch_v2_int8_Labels.txt
-    ├── Perch_v2_int8_bird_indices.json
-    └── l18n/                  # Species name translations (36 languages)
-```
+
+They need no model file: the models are played by small stand-ins.

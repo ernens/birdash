@@ -51,8 +51,8 @@ test('settings save: an untouched mask keeps the stored value, an edited one is 
 });
 
 test('visitor in public-read: position is rounded, accounts are absent', () => {
-  const out = secrets.publicSettings({ LATITUDE: '49.69704', SITE_NAME: 'Nid', AUTH_USERNAME: 'b', MQTT_BROKER: 'x' });
-  assert.deepEqual(out, { SITE_NAME: 'Nid', LATITUDE: '49.70' });
+  const out = secrets.publicSettings({ LATITUDE: '50.80471', SITE_NAME: 'Nid', AUTH_USERNAME: 'b', MQTT_BROKER: 'x' });
+  assert.deepEqual(out, { SITE_NAME: 'Nid', LATITUDE: '50.80' });
 });
 
 test('notification addresses: hidden, and still movable', () => {

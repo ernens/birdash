@@ -1,6 +1,6 @@
 # Theme system
 
-Birdash ships **15 themes** built on a single design-token system in
+BirdStation ships **21 themes**, the automatic one included, built on a single design-token system in
 [`public/css/bird-styles.css`](../public/css/bird-styles.css). This document
 covers the architecture, the cascade tricks that keep it small, and how to
 add a new theme.
@@ -23,6 +23,12 @@ add a new theme.
 | `solar-light` | light | Solarized teal  | Schoonover's Solarized Light         |
 | `solar-dark`  | dark  | Solarized teal  | Schoonover's Solarized Dark          |
 | `nord`        | dark  | Frost cyan      | Arctic Ice Studio Nord               |
+| `midnight-galaxy`   | dark  | lavender   |                                |
+| `golden-hour`       | dark  | amber      |                                |
+| `modern-minimalist` | dark  | light grey |                                |
+| `arctic-frost`      | light | steel blue |                                |
+| `desert-rose`       | light | dusty rose |                                |
+| `botanical-garden`  | light | leaf green |                                |
 | `hicontrast`  | dark  | saturated green | WCAG AAA target                      |
 
 The active theme is set via `data-theme="..."` on `<html>` and persisted in
@@ -209,7 +215,7 @@ gotcha as #1: equal specificity → source order wins.
 
 ## Adding a new theme
 
-After phase 4 of the theme refactor, adding a new theme is roughly 30 lines:
+A new theme is roughly 30 lines:
 
 1. **Declare the tokens** in `bird-styles.css`, after the existing themes:
 
@@ -304,11 +310,21 @@ After phase 4 of the theme refactor, adding a new theme is roughly 30 lines:
    { id:'my-theme', label:'My Theme', colors:['#accent','#bg'] },
    ```
 
+7. **Work out the colours that are read.** Text in the colour of the accent, of
+   a danger or of a species status uses the `-ink` version (`--accent-ink`,
+   `--danger-ink`…), dark or light enough for this theme's cards:
+
+   ```bash
+   node scripts/theme-inks.js
+   ```
+
+   Then `npm test`: `tests/charte.test.js` measures the contrast of every theme.
+
 That's the entire process. No JS color logic, no Vue changes, no rebuild.
 
 ### Optional: deep UI treatment
 
-Most themes stop after step 6 — they re-skin everything via the token system
+Most themes stop after step 7 — they re-skin everything via the token system
 alone. Two themes go further (`colonial`, `waddenzee`) by adding
 component-specific overrides for a stronger atmosphere. The pattern is
 opt-in and entirely scoped to `[data-theme="..."]` so no other theme is
@@ -361,6 +377,9 @@ is the single source of truth. Concretely:
 - **Don't** write `background: rgba(0,0,0,.5)` for a modal scrim — use
   `var(--overlay-scrim)`.
 - **Don't** write hardcoded chart colors — use the `--data-*` palette.
+- **Don't** give a page its own sizes, corners or buttons: they are at the end
+  of `bird-styles.css` (`.btn`, `.chip`, `.seg`, `.tabs`, `.in`, `.card`,
+  `--t1` to `--t7`), the same on every page.
 - **Don't** invent new tokens locally in HTML `<style>` blocks. If you need
   a new semantic token, add it to `bird-styles.css` so every theme can set it.
 

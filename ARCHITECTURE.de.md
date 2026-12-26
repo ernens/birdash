@@ -1,80 +1,66 @@
-# BirdStation Architektur
+# Wie BirdStation aufgebaut ist
 
-> [English](ARCHITECTURE.md) | [Français](ARCHITECTURE.fr.md) | [Nederlands](ARCHITECTURE.nl.md)
+[English](ARCHITECTURE.md) | [Français](ARCHITECTURE.fr.md) | **Deutsch** | [Nederlands](ARCHITECTURE.nl.md)
 
-Umfassende technische Referenz des BirdStation-Systems (birdash) — ein eigenständiges Vogelerkennungs-Dashboard und Engine für Raspberry Pi.
+Eine Zusammenfassung, um die Teile einzuordnen. Die Einzelheiten stehen auf Englisch in [ARCHITECTURE.md](ARCHITECTURE.md): Diese Fassung wird mit dem Code gepflegt.
 
-> Dieses Dokument wird aus Gründen der technischen Konsistenz auf Englisch gepflegt. Die vollständige Version finden Sie in [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Zusammenfassung
-
-```
-Raspberry Pi 5 + SSD
-├── USB-Audio-Interface (Mikrofon)
-│     ↓
-├── BirdEngine (Python)
-│   ├── Aufnahmedienst (arecord → WAV 45s)
-│   ├── Audio-Pipeline: Adaptive Verstärkung → Hochpass → Tiefpass
-│   │   → Geräuschprofil-Subtraktion → RMS-Normalisierung
-│   ├── BirdNET V2.4 (primär, ~2s/Datei)
-│   ├── Perch V2 FP16 (sekundär, ~2s/Datei)
-│   ├── MP3-Extraktion + Spektrogramme
-│   └── BirdWeather-Upload
-│
-├── Birdash (Node.js)
-│   ├── Dashboard-API (Port 7474)
-│   ├── Live-Spektrogramm (PCM + MP3-Stream)
-│   ├── Push-Benachrichtigungen via Apprise (100+ Dienste)
-│   ├── Worker-Thread für What's New (nicht-blockierend)
-│   └── Bug-Meldung (GitHub Issues)
-│
-├── Caddy (Reverse-Proxy :80)
-├── ttyd (Web-Terminal)
-└── SQLite (1M+ Erkennungen)
+```mermaid
+flowchart LR
+  mic([Mikrofon]) --> rec[record.sh<br>Aufnahmen von 45 s]
+  rec --> eng[Engine, Python<br>BirdNET, Perch]
+  eng --> db[(birds.db)]
+  eng --> clips[(Töne, MP3)]
+  db --> srv[Server, Node.js<br>port 7474]
+  val[(birdash.db<br>Urteile, Wetter)] <--> srv
+  srv --> caddy[Caddy<br>ports 80, 443]
+  clips --> caddy
+  site[public/<br>Seiten, Vue 3] --> caddy
+  caddy --> you([Browser])
+  srv --> out([Nachrichten, MQTT, Sicherung])
 ```
 
-### Schlüsselkomponenten
+Zwei Programme, die nur Dateien teilen. Die **Engine** (Python, `engine/`) hört zu und schreibt die Erkennungen. Der **Server** (Node.js, `server/`) antwortet den Seiten und erledigt den Rest. Eines kann ohne das andere anhalten. Die **Website** (`public/`) besteht aus einfachen Dateien, ohne Build-Schritt.
 
-| Komponente | Technologie | Rolle |
-|-----------|------------|------|
-| **BirdEngine** | Python 3 + TFLite | Audioaufnahme, Filterung, Dual-Model-Inferenz |
-| **Birdash** | Node.js + better-sqlite3 | REST-API, 18 Vue-3-Seiten, Cache, Aggregate |
-| **Caddy** | Go | Reverse-Proxy HTTPS, Gzip, statische Dateien |
-| **SQLite** | C | Erkennung, Validierung, Taxonomie |
+## Vom Ton zur Erkennung
 
-### Audio-Pipeline
+1. `arecord` nimmt ohne Pause auf, in Dateien von 45 Sekunden; mehrere Programme können das Mikrofon teilen.
+2. Sind die Filter an, wird eine Aufnahme mit Stimme oder Gebell verworfen.
+3. Der Ton wird nur für die Modelle bereinigt: Die Ausschnitte behalten den ursprünglichen Ton.
+4. BirdNET hört in Abschnitten von 3 Sekunden, Perch von 5.
+5. Eine Erkennung des zweiten Modells unter 85 % braucht im selben Moment ein Echo beim ersten.
+6. Arten, die diese Woche nicht hier leben, werden verworfen.
+7. Eine Art, die vor weniger als 5 Minuten gehört wurde, wird nicht erneut notiert, außer ab 99,5 %.
+8. Die Erkennung wird in `birds.db` geschrieben, ihr Ausschnitt als MP3.
 
-```
-🎤 Mikrofon → Adaptive Verstärkung → Hochpass → Tiefpass → Geräuschprofil / Auto-Denoise → RMS → 🐦 BirdNET + Perch
-```
+## Wo die Daten liegen
 
-### Dashboard-Seiten (18)
+| Datenbank | Inhalt |
+|---|---|
+| `birds.db` | die Erkennungen und was daraus gezählt wird; die von BirdNET-Pi lässt sich unverändert nutzen |
+| `birdash.db` | was ein Mensch beurteilt hat, und das Wetter Stunde für Stunde |
+| `config/taxonomy.db` | Ordnungen und Familien, nach eBird |
 
-| Bereich | Seiten |
-|---------|--------|
-| Startseite | Übersicht, Heute |
-| Live | Bird Flow, Live Board, Spektrogramm, Protokoll |
-| Verlauf | Kalender (Monatsraster), Timeline, Erkennungen, Überprüfung |
-| Arten | Artenkarten, Aufnahmen (Bibliothek + Beste), Seltenheiten, Favoriten |
-| Indikatoren | Wetter, Statistiken + Diversität (Tabs), Analysen, Phänologie, Vergleich |
-| Station | Einstellungen (9 Tabs), System |
+Die angezeigten Zahlen lesen die Sicht `active_detections`, die nach dem Hören abgelehnte Erkennungen auslässt. Die Einstellungen der Station stehen in `/etc/birdnet/birdnet.conf`.
 
-### Performance
+## Dienste
 
-- **Worker-Thread** für schwere Berechnungen (What's New: 10 SQL-Abfragen → eigener Thread)
-- **Proaktiver Cache**: Aktualisierung alle 5 min im Hintergrund
-- **Voraggregierte Tabellen**: daily_stats, monthly_stats, species_stats, hourly_stats
-- **Hardware-angepasste SQLite-PRAGMAs** (`server/lib/db-pragmas.js`) — `mmap_size=256MB` + `cache_size=64MB` auf Pi 4/5, auf Pi 3 deaktiviert (RAM eng neben arecord)
-- **Ausdrucksindex** `idx_date_hour_conf` auf `(Date, hour, Confidence)` — die Wetter-Heatmap fällt von 43 s (Caddy-Timeout) auf 12 s
-- **5-min-Ergebniscache** auf den 5 Endpoints `/birds/api/external/weather/*` — warme Anfragen < 10 ms
-- **Vendored JS**: Vue.js + Chart.js lokal ausgeliefert (kein CDN)
+| Dienst | Aufgabe |
+|---|---|
+| `birdengine-recording` | nimmt auf |
+| `birdengine` | analysiert |
+| `birdengine-stability` | hört schwache Erkennungen erneut, standardmäßig aus |
+| `birdash` | Server, auf `127.0.0.1:7474` |
+| `caddy` | als einziger zum Netz offen |
+| `ttyd` | Terminal im Browser, standardmäßig aus |
 
-### Engine-Module (engine/)
+## Wo im Code nachsehen
 
-`engine.py` (~850 Zeilen) enthält jetzt nur noch die `BirdEngine`-Klasse + `main()`. Die Helfer wurden in dedizierte Module extrahiert: `audio.py` (I/O + Filter), `models.py` (TFLite-Wrappers + Factory), `clips.py` (mp3 + Spektrogramm), `birdweather.py`, `db.py`, `watcher.py`, `yamnet_filter.py`. Re-Exports in `engine.py` halten `from engine import X` für Tests am Laufen.
-
-### Artspezifische Drosselung
-
-Die Engine kann dominante Arten drosseln, damit sie die DB nicht überfluten. Konfigurierbarer Cooldown pro Art (Standard 120 s) mit Konfidenz-Bypass-Schwelle (Standard 0.95), die sichere Erkennungen immer durchlässt. Zustand im Speicher der Engine, Hot-Reload aus `birdnet.conf`. Skript `scripts/cleanup_throttle.py` wendet dieselbe Regel rückwirkend auf historische Daten an, mit DB-Backup und Audio-Quarantäne.
-
-→ **[Vollständige technische Dokumentation lesen (EN)](ARCHITECTURE.md)**
+| Für | Siehe |
+|---|---|
+| die Modelle, ihre Schwellen und Prüfungen | `engine/engine.py`, `engine/models.py`, [engine/ENGINE.md](engine/ENGINE.md) |
+| was eine Seite als Antwort bekommt | `server/routes/`, eine Datei pro Thema |
+| wie eine Zahl berechnet wird | `server/lib/`, die ersten Zeilen jeder Datei sagen, warum |
+| eine Seite | `public/<Seite>.html`, und `public/js/bird-vue-core.js` für den gemeinsamen Rahmen |
+| die Texte | `public/i18n/`, vier Sprachen, gleiche Schlüssel |
+| Farben und Größen | `public/css/bird-styles.css`, [docs/THEMES.md](docs/THEMES.md) |
+| ein Update | `scripts/update.sh`, `scripts/migrations/` |

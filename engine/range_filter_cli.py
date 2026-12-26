@@ -10,7 +10,7 @@ slider in Settings → Detection actually does — instead of just trusting
 a magic 0.03 number.
 
 Usage:
-  range_filter_cli.py --lat 49.7 --lon 5.74 --week 16 --threshold 0.03 \\
+  range_filter_cli.py --lat 50.8 --lon 4.45 --week 16 --threshold 0.03 \\
                       --models-dir ./models \\
                       [--mdata-version 2] [--lang fr]
 
@@ -18,7 +18,7 @@ JSON output:
   {
     "week": 16,
     "threshold": 0.03,
-    "lat": 49.7, "lon": 5.74,
+    "lat": 50.8, "lon": 4.45,
     "model_version": 2,
     "species_count": 247,
     "species": [

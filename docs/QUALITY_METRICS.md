@@ -1,52 +1,10 @@
-# Detection Quality Metrics — semantic spec
+# What the quality figures mean
 
-**Status:** Phase A shipped (read-only DB inferences). Phase B (engine
-instrumentation) is gated on this document staying authoritative — any
-counter we wire in must match a definition here, or this doc gets
-amended first.
+Each figure of the Quality and Models pages has one definition, here. A counter that does not match this page is a bug.
 
-This spec exists because "we already log it in journalctl" is not the
-same thing as "we measure it correctly". The page surfaces numbers as
-facts to the user; ambiguous numbers there are worse than no numbers.
+## What the pages show
 
-## Provenance taxonomy
-
-Every value in `/api/quality` carries a `source` field:
-
-| `source`           | Meaning                                                                 | Phase A | Phase B |
-|--------------------|-------------------------------------------------------------------------|---------|---------|
-| `observed`         | Computed from rows the engine actually wrote (DB query).                | ✅      | ✅      |
-| `inferred`         | Derived from observed signal + a heuristic (e.g. delta avg before/after).| ✅     | ✅      |
-| `not_instrumented` | Currently no measurement at all; UI shows a "Phase B" placeholder.       | ✅      | n/a     |
-| `measured`         | Direct counter from a `quality_events` row written by the engine.        | n/a     | ✅      |
-
-The frontend renders the `source` as a coloured badge next to each
-card title — green/observed, amber/inferred, grey/not_instrumented,
-green/measured. Users always know whether a number reflects a thing
-the engine watched happen, or our reconstruction.
-
-## Phase A definitions (currently shipped)
-
-### Review outcomes (`source: observed`)
-
-```
-total      = COUNT(detections WHERE Date >= today - days)
-confirmed  = COUNT(validations WHERE date >= today - days AND status='confirmed')
-doubtful   = COUNT(validations WHERE date >= today - days AND status='doubtful')
-rejected   = COUNT(validations WHERE date >= today - days AND status='rejected')
-unreviewed = MAX(0, total - confirmed - doubtful - rejected)
-```
-
-Notes:
-- Excludes `detections_trashed` rows by definition (they're not in
-  `detections`).
-- A row in `validations` with `status='unreviewed'` is treated as no
-  validation at all — `unreviewed` is what's left over after the
-  three terminal statuses.
-
-### Since 1.104.0
-
-The page no longer guesses the agreement of the detectors, the effect of the
+The page does not guess the agreement of the detectors, the effect of the
 throttle or a volume trend from the stored rows (each detector stays silent
 five minutes per species on its own side, so a missing row is not a
 disagreement). It shows:
@@ -59,7 +17,7 @@ disagreement). It shows:
 - **Counters**: each one with the day it starts, never as if it covered the
   whole period.
 
-### Since 1.105.0
+## What makes two periods comparable
 
 - **Settings journal** (`engine_settings`): the engine writes the settings that
   decide the counts when it starts and each time one changes (`Kind` = `start`
@@ -81,22 +39,13 @@ disagreement). It shows:
   `bn_heard` at Perch's own threshold, `bn_faint` from 0.15, `bn_alone` below.
   Species Perch has no name for are not counted. No decision depends on it.
 
-## Phase B definitions (engine instrumentation, NOT YET WIRED)
+## Counters written by the engine
 
-The pre-filter card is the obvious gap in Phase A — it shows
-`Engine counter wired in Phase B`. To stay honest, here are the
-definitions Phase B will implement, locked **before** any code lands:
+Table `quality_events`, one row per hour.
 
 ### `cross_confirm_rejected`
 
-**Status:** measured. The rule runs since 1.55.37; its counter was dropped on
-the way to the database until 1.56.0 (the engine calls it
-`perch_rejected_no_echo`), so earlier days read 0.
-
-Definition:
-
-
-
+Counted since 1.56.0: earlier days read 0.
 
 ```
 Increment when:
@@ -198,7 +147,7 @@ Used as the denominator for filter rates ("X% of files dropped to
 privacy") so the page can show ratios, not just absolute counts.
 ```
 
-### Persistence shape
+### How they are kept
 
 ```sql
 CREATE TABLE quality_events (
@@ -221,13 +170,7 @@ once more so the in-flight hour isn't lost. **On crash, the
 in-memory counters since the last hourly flush are lost** — that's
 acceptable, the granularity is hourly, not per-detection.
 
-## Out of scope (deliberately)
+## Left out on purpose
 
-- A composite "trust score" rolling everything into a single 0-100
-  number. The 5-card layout is the answer to "is my station healthy"
-  — a score adds noise without adding decisions.
-- Real-time SSE for these counters. They're hourly summaries, not
-  live data; an HTTP poll on page open is fine.
-- Per-species pre-filter breakdown ("which species got dropped to
-  dog filter?"). The filters operate on whole files before
-  inference, so we don't have a species attribution.
+- One score from 0 to 100 for the whole station: it would hide what to do about it.
+- Species in the recordings dropped for a voice or a dog: they are dropped before any model listens.

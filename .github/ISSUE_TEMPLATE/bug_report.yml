@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to file a bug report. The more specific you can be,
-        the faster the fix. If you have a screenshot or a server log, attach it.
+        the faster the fix. The red beetle at the top of your station fills in most of it for you, with secrets masked. If you have a screenshot or a server log, attach it.
 
   - type: textarea
     id: what-happened
@@ -24,7 +24,7 @@ body:
       label: Steps to reproduce
       description: Numbered steps so someone else can hit the same bug.
       placeholder: |
-        1. Open system.html#health
+        1. Open Station → Monitoring
         2. Click on the Detection engine row
         3. Click Restart in the modal
         4. Wait 10s
@@ -36,8 +36,8 @@ body:
     id: version
     attributes:
       label: BirdStation version
-      description: Visible in the header next to the brand name (e.g. "v1.45.0"), or run `git describe --tags`.
-      placeholder: v1.45.0
+      description: Visible in the header next to the brand name (e.g. "v1.128.1"), or run `git describe --tags`.
+      placeholder: v1.128.1
     validations:
       required: true
 
@@ -76,7 +76,7 @@ body:
     id: logs
     attributes:
       label: Relevant logs
-      description: Server log (`journalctl -u birdash`), browser console errors, or anything from the Logs section of the failing service modal. Use code blocks (```).
+      description: Server log (`journalctl -u birdash`), engine log (`journalctl -u birdengine`), browser console errors, or anything from the Logs section of the failing service modal. Use code blocks (```).
       render: shell
     validations:
       required: false

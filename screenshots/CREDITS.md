@@ -1,0 +1,144 @@
+# Photos of birds in these pictures
+
+BirdStation is under the MIT licence. The photos of birds that its pages show are not: they come from
+iNaturalist and Wikimedia Commons, and each stays under the licence of its author. This list is written by
+`scripts/screenshots.mjs`.
+
+- *Acrocephalus arundinaceus*: (c) Steven Schulting, some rights reserved (CC BY-NC)
+- *Acrocephalus palustris*: (c) Jakob Fahr, some rights reserved (CC BY-NC), uploaded by Jakob Fahr
+- *Acrocephalus schoenobaenus*: (c) David Kaliss, some rights reserved (CC BY-NC), uploaded by David Kaliss
+- *Actitis hypoleucos*: (c) Sergey Pisarevskiy, some rights reserved (CC BY-NC-SA)
+- *Aegithalos caudatus*: (c) Luca Boscain, some rights reserved (CC BY-NC), uploaded by Luca Boscain
+- *Alauda arvensis*: (c) Ani Sarkisyan, some rights reserved (CC BY), uploaded by Ani Sarkisyan
+- *Alcedo atthis*: (c) Mark Kilner, some rights reserved (CC BY-NC-SA)
+- *Anas acuta*: (c) Matt Felperin, some rights reserved (CC BY), uploaded by Matt Felperin
+- *Anas crecca*: (c) Vasilii Medvedev, some rights reserved (CC BY-NC)
+- *Anas platyrhynchos*: (c) anonymous, some rights reserved (CC BY-SA)
+- *Anser albifrons*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Anser anser*: (c) Frans Vandewalle, some rights reserved (CC BY-NC)
+- *Anthus pratensis*: (c) Valia Pavlou, some rights reserved (CC BY-NC), uploaded by Valia Pavlou
+- *Apus apus*: (c) Алексей Эбель, some rights reserved (CC BY-NC), uploaded by Алексей Эбель
+- *Ardea alba*: (c) daverowe, some rights reserved (CC BY-NC)
+- *Ardea cinerea*: (c) Frank Sengpiel, some rights reserved (CC BY), uploaded by Frank Sengpiel
+- *Arenaria interpres*: (c) John Turner Cambridge, some rights reserved (CC BY-NC), uploaded by John Turner Cambridge
+- *Botaurus stellaris*: (c) Tatyana Zarubo, some rights reserved (CC BY-NC), uploaded by Tatyana Zarubo
+- *Branta bernicla*: (c) Jeremy Gatten, some rights reserved (CC BY-NC)
+- *Branta canadensis*: no rights reserved
+- *Branta leucopsis*: (c) Paul Cools, some rights reserved (CC BY-NC), uploaded by Paul Cools
+- *Bucephala clangula*: (c) brian stahls, some rights reserved (CC BY-NC), uploaded by brian stahls
+- *Buteo buteo*: (c) Manuel Raab, some rights reserved (CC BY-NC), uploaded by Manuel Raab
+- *Calidris alpina*: (c) Paul Reeves, some rights reserved (CC BY-NC-SA), uploaded by Paul Reeves
+- *Carduelis carduelis*: (c) Mikhail Ezdakov, some rights reserved (CC BY-NC)
+- *Certhia brachydactyla*: (c) Ina Siebert, some rights reserved (CC BY-NC), uploaded by Ina Siebert
+- *Cettia cetti*: (c) Татьяна Пироженко, some rights reserved (CC BY-NC)
+- *Charadrius hiaticula*: (c) Yura Yahnke, some rights reserved (CC BY-NC)
+- *Chloris chloris*: (c) Martin Kunz, some rights reserved (CC BY)
+- *Chroicocephalus ridibundus*: (c) Dmitry Dubikovskiy, some rights reserved (CC BY-NC), uploaded by Dmitry Dubikovskiy
+- *Ciconia ciconia*: (c) xulescu_g, some rights reserved (CC BY-SA)
+- *Cinclus cinclus*: (c) 
+Dirk-Jan van Roest, some rights reserved (CC BY)
+- *Circus aeruginosus*: (c) Radovan Václav, some rights reserved (CC BY-NC)
+- *Coccothraustes coccothraustes*: (c) Valia Pavlou, some rights reserved (CC BY-NC)
+- *Columba livia*: (c) Birds of Gilgit-Baltistan, some rights reserved (CC BY-SA)
+- *Columba palumbus*: (c) hedera.baltica, some rights reserved (CC BY-SA)
+- *Corvus corax*: (c) arbyreed, some rights reserved (CC BY-NC-SA)
+- *Corvus cornix*: (c) hedera.baltica, some rights reserved (CC BY-SA)
+- *Corvus corone*: (c) Eidiu, some rights reserved (CC BY-NC), uploaded by Eidiu
+- *Corvus frugilegus*: (c) Bex Goreham, some rights reserved (CC BY)
+- *Corvus monedula*: Wikipedia / Wikimedia Commons
+- *Cuculus canorus*: (c) Oleg, some rights reserved (CC BY-NC), uploaded by Oleg
+- *Curruca communis*: (c) Анатолий Стрила, some rights reserved (CC BY-NC)
+- *Curruca curruca*: (c) Helen Bovill, some rights reserved (CC BY)
+- *Cyanistes caeruleus*: (c) rorygardner79, some rights reserved (CC BY-NC)
+- *Cyanistes caeruleus (page of the species)*: (c) rorygardner79, some rights reserved (CC BY-NC)
+- *Cygnus columbianus*: no rights reserved, uploaded by Andy Wilson
+- *Cygnus olor*: (c) spinomaly, some rights reserved (CC BY-NC)
+- *Dendrocopos major*: (c) Elio Giacone, some rights reserved (CC BY-NC), uploaded by Elio Giacone
+- *Dryobates minor*: (c) Axel Gosseries, some rights reserved (CC BY-NC)
+- *Dryocopus martius*: (c) Александр, some rights reserved (CC BY-NC-SA), uploaded by Александр
+- *Egretta garzetta*: (c) Bengt Nyman, some rights reserved (CC BY)
+- *Emberiza cirlus*: (c) Paco Gómez, some rights reserved (CC BY-SA)
+- *Emberiza citrinella*: (c) Diego González Dopico, some rights reserved (CC BY), uploaded by Diego González Dopico
+- *Emberiza schoeniclus*: Wikipedia / Wikimedia Commons
+- *Erithacus rubecula*: (c) Alexis Tinker-Tsavalas, some rights reserved (CC BY)
+- *Falco columbarius*: (c) Jef-B, some rights reserved (CC BY-NC), uploaded by Jef-B
+- *Falco peregrinus*: (c) nautiboy, some rights reserved (CC BY-NC)
+- *Ficedula hypoleuca*: (c) ViiruPesonen, some rights reserved (CC BY-SA)
+- *Fringilla coelebs*: (c) Jonny Andrews, some rights reserved (CC BY-NC), uploaded by Jonny Andrews
+- *Fringilla montifringilla*: (c) Геннадий Колотин, some rights reserved (CC BY-NC), uploaded by Геннадий Колотин
+- *Gallinago gallinago*: (c) Agustín Povedano, some rights reserved (CC BY-NC-SA)
+- *Gallinula chloropus*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Garrulus glandarius*: (c) Luc Viatour, some rights reserved (CC BY-SA)
+- *Grus grus*: (c) Tarique Sani, some rights reserved (CC BY-NC-SA)
+- *Haematopus ostralegus*: (c) Paul Cools, some rights reserved (CC BY-NC), uploaded by Paul Cools
+- *Himantopus himantopus*: (c) Paolo Zucca, some rights reserved (CC BY), uploaded by Paolo Zucca
+- *Hippolais polyglotta*: (c) naturpel, some rights reserved (CC BY-NC), uploaded by naturpel
+- *Hirundo rustica*: (c) Ad Konings, some rights reserved (CC BY-NC), uploaded by Ad Konings
+- *Jynx torquilla*: (c) Happy The Monk Singh, some rights reserved (CC BY-NC), uploaded by Happy The Monk Singh
+- *Lanius collurio*: (c) Alexandru Pintilioaie, some rights reserved (CC BY-NC)
+- *Larus argentatus*: (c) Andrew Thompson, some rights reserved (CC BY-NC), uploaded by Andrew Thompson
+- *Larus marinus*: (c) Alex Shure, some rights reserved (CC BY-NC), uploaded by Alex Shure
+- *Linaria cannabina*: (c) Samuel Beyertt, some rights reserved (CC BY-NC), uploaded by Samuel Beyertt
+- *Locustella naevia*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Lophophanes cristatus*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Loxia curvirostra*: (c) Пакалнис Дэниел, some rights reserved (CC BY-NC), uploaded by Пакалнис Дэниел
+- *Lullula arborea*: (c) Paul Cools, some rights reserved (CC BY-NC)
+- *Luscinia megarhynchos*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Luscinia svecica*: (c) Александр Гончаров, some rights reserved (CC BY-NC)
+- *Mareca penelope*: (c) Manuel Raab, some rights reserved (CC BY-NC), uploaded by Manuel Raab
+- *Mareca strepera*: (c) Craig Chaddock, some rights reserved (CC BY-NC), uploaded by Craig Chaddock
+- *Mergus merganser*: (c) Manuel Raab, some rights reserved (CC BY-NC), uploaded by Manuel Raab
+- *Milvus migrans*: no rights reserved, uploaded by Joshua S. Martin
+- *Milvus milvus*: (c) Dr. Sven Gippner, some rights reserved (CC BY), uploaded by Dr. Sven Gippner
+- *Motacilla alba*: (c) ZTSurvival, some rights reserved (CC BY-NC), uploaded by ZTSurvival
+- *Motacilla cinerea*: (c) kellyr115, some rights reserved (CC BY-NC)
+- *Motacilla flava*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Muscicapa striata*: (c) Manuel Raab, some rights reserved (CC BY-NC)
+- *Netta rufina*: (c) Diego González Dopico, some rights reserved (CC BY), uploaded by Diego González Dopico
+- *Numenius arquata*: (c) alexey_nesmelov, some rights reserved (CC BY-NC)
+- *Numenius phaeopus*: (c) Pierre Dalous, some rights reserved (CC BY-SA)
+- *Nycticorax nycticorax*: no rights reserved, uploaded by Kyle Nessen
+- *Oenanthe oenanthe*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Oriolus oriolus*: (c) Edwin Arrigui Torres, some rights reserved (CC BY-NC), uploaded by Edwin Arrigui Torres
+- *Pandion haliaetus*: (c) Greg Lasley, some rights reserved (CC BY-NC), uploaded by Greg Lasley
+- *Panurus biarmicus*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Parus major*: (c) Oscar Valencoso - Salomé Planas, some rights reserved (CC BY-NC)
+- *Passer domesticus*: (c) Ximo Galarza, some rights reserved (CC BY-NC-SA)
+- *Passer montanus*: (c) Дмитрий Осипов, some rights reserved (CC BY-NC), uploaded by Дмитрий Осипов
+- *Perdix perdix*: (c) patrickgoa, some rights reserved (CC BY-NC), uploaded by patrickgoa
+- *Periparus ater*: (c) Luiz Lapa, some rights reserved (CC BY)
+- *Pernis apivorus*: (c) vyatka, some rights reserved (CC BY-NC), uploaded by vyatka
+- *Phalacrocorax carbo*: (c) Дмитрий Осипов, some rights reserved (CC BY-NC), uploaded by Дмитрий Осипов
+- *Phasianus colchicus*: (c) Frank Lin, some rights reserved (CC BY-NC), uploaded by Frank Lin
+- *Phylloscopus collybita*: (c) Mikhail Ezdakov, some rights reserved (CC BY-NC), uploaded by Mikhail Ezdakov
+- *Pica pica*: (c) Agustín Povedano, some rights reserved (CC BY-NC-SA)
+- *Picus canus*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Picus viridis*: (c) Andrea Poggi, some rights reserved (CC BY), uploaded by Andrea Poggi
+- *Pluvialis apricaria*: (c) Steve Holmes, some rights reserved (CC BY-NC)
+- *Pluvialis squatarola*: (c) vyatka, some rights reserved (CC BY-NC)
+- *Podiceps cristatus*: (c) caroline legg, some rights reserved (CC BY)
+- *Poecile montanus*: (c) Leonid, some rights reserved (CC BY-NC), uploaded by Leonid
+- *Prunella modularis*: (c) Ben Ackerley, some rights reserved (CC BY-NC), uploaded by Ben Ackerley
+- *Pyrrhula pyrrhula*: (c) yury-redkin, some rights reserved (CC BY-NC), uploaded by yury-redkin
+- *Rallus aquaticus*: (c) egorbirder, some rights reserved (CC BY)
+- *Regulus ignicapilla*: (c) Ad Konings, some rights reserved (CC BY-NC), uploaded by Ad Konings
+- *Riparia riparia*: (c) rupperrt78, some rights reserved (CC BY-NC)
+- *Saxicola rubetra*: (c) Mourad Harzallah, some rights reserved (CC BY), uploaded by Mourad Harzallah
+- *Saxicola rubicola*: (c) Erik Eckstein, some rights reserved (CC BY-NC), uploaded by Erik Eckstein
+- *Sitta europaea*: (c) Frank Vassen, some rights reserved (CC BY)
+- *Strix aluco*: (c) caroline legg, some rights reserved (CC BY)
+- *Sturnus vulgaris*: (c) egorbirder, some rights reserved (CC BY)
+- *Sylvia atricapilla*: (c) Marina Ribeiro, some rights reserved (CC BY-NC), uploaded by Marina Ribeiro
+- *Sylvia borin*: (c) Игорь Щербаков, some rights reserved (CC BY-NC)
+- *Tachybaptus ruficollis*: (c) jjulio2000, some rights reserved (CC BY-NC)
+- *Tadorna tadorna*: (c) thegreatdodo, some rights reserved (CC BY-NC), uploaded by thegreatdodo
+- *Thalasseus sandvicensis*: (c) José Antonio Linage Espinosa, some rights reserved (CC BY-NC)
+- *Tringa glareola*: (c) Saurabh Agrawal, some rights reserved (CC BY-NC), uploaded by Saurabh Agrawal
+- *Tringa ochropus*: (c) Gabi Rusu, some rights reserved (CC BY-NC), uploaded by Gabi Rusu
+- *Troglodytes troglodytes*: Wikipedia / Wikimedia Commons
+- *Turdus iliacus*: (c) Aleksey Levashkin, some rights reserved (CC BY-NC), uploaded by Aleksey Levashkin
+- *Turdus merula*: (c) Luiz Lapa, some rights reserved (CC BY)
+- *Turdus philomelos*: (c) Ximo Galarza, some rights reserved (CC BY-NC-SA)
+- *Turdus pilaris*: (c) Ekaterina Dolgushina, some rights reserved (CC BY-NC)
+- *Turdus viscivorus*: (c) Luca Ghiraldi, some rights reserved (CC BY-NC), uploaded by Luca Ghiraldi
+- *Vanellus vanellus*: no rights reserved

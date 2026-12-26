@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.128.1] — 2026-12-26
+
+**The documents, rewritten and with new pictures**
+
+- **README**, in English, French, German and Dutch: what the station does today, page by page, with 36 new pictures taken in English and the eight main ones in each language. Hardware, installation, opening to the outside, privacy and licences are told more plainly. The four versions now say the same thing; the French, German and Dutch ones still described functions removed long ago.
+- **Prometheus address corrected**: figures are at `/birds/api/metrics`. The documents gave `/birds/metrics`, which answers with the home page.
+- **ARCHITECTURE.md** checked against the code and shortened: every page, route and library is in it. CONTRIBUTING, themes, engine, quality figures and the GitHub forms corrected.
+- **Pictures without anything private**: `npm run screenshots` replaces the name of the station, its position, addresses and accounts, refuses a picture in which one is left, and writes nothing on the station. Photos of birds with all rights reserved give way to free ones, and every author is named in `screenshots/CREDITS.md`. Taking pictures by itself after each commit is gone.
+- A real position used as an example in a document, a comment and tests is replaced.
+- A test keeps the documents true: links, pictures, pages, routes, number of themes, same sections in the four languages, no real place or address.
+
 ## [1.128.0] — 2026-12-26
 
 ### Changed — the three models told apart on every page

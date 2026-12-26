@@ -39,7 +39,7 @@ function stationDb() {
 }
 // eBird would call both rare; only the Dunlin is rare at this station.
 const ebirdFreq = { checkRarity: (sci) => ({ isRare: ['Calidris alpina', 'Emberiza citrinella'].includes(sci), source: 'ebird' }) };
-const opts = { minConf: 0.7, maxEvents: 8, lat: 49.697, lon: 5.745, ebirdFreq,
+const opts = { minConf: 0.7, maxEvents: 8, lat: 50.8, lon: 4.45, ebirdFreq,
   rules: { rules: { nocturnal_day: { species: ['Strix aluco'] } } }, now: new Date('2026-12-22T10:00:00') };
 
 test('one event per species; time and recording come from the same detection', () => {

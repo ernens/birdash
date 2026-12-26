@@ -485,7 +485,7 @@
   const _siteName  = ref('BirdStation');
   const _brandName = ref('BirdStation');
   const _siteElev  = ref(null);
-  const _siteCoords = ref('');  // formatted "49.6970° N / 5.7452° E"
+  const _siteCoords = ref('');  // formatted "50.8000° N / 4.4500° E"
   let _siteIdentityLoaded = false;
 
   function _formatCoords(lat, lon) {

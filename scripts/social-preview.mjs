@@ -3,7 +3,7 @@
  * for GitHub repo (also good for Twitter/Mastodon/HN cards).
  *
  * Composes a 6-screenshot collage with logo overlay + tagline.
- * Output : screenshots/social-preview.png
+ * Output : screenshots/social-preview.jpg
  *
  * Usage : node scripts/social-preview.mjs
  *
@@ -17,23 +17,16 @@ import { readFileSync } from 'fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = join(__dirname, '..');
-const OUT_PATH = join(PROJECT_ROOT, 'screenshots', 'social-preview.png');
+const OUT_PATH = join(PROJECT_ROOT, 'screenshots', 'social-preview.jpg');
 
-const SHOTS = [
-  'overview.png',
-  'today.png',
-  'spectrogram.png',
-  'analyses.png',
-  'biodiversity.png',
-  'system.png',
-];
+const SHOTS = ['overview', 'today', 'species', 'spectro-modal', 'migrations', 'stats'];
 
 function imgDataUrl(relPath, mime) {
   const data = readFileSync(join(PROJECT_ROOT, relPath));
   return `data:${mime};base64,${data.toString('base64')}`;
 }
 
-const shotsB64 = SHOTS.map(s => imgDataUrl(join('screenshots', s), 'image/png'));
+const shotsB64 = SHOTS.map(s => imgDataUrl(join('screenshots', 'en', `${s}.webp`), 'image/webp'));
 const logoB64 = imgDataUrl(join('public', 'img', 'robin-logo.svg'), 'image/svg+xml');
 
 const html = `<!DOCTYPE html>
@@ -42,7 +35,7 @@ const html = `<!DOCTYPE html>
   html, body { width: 1280px; height: 640px; overflow: hidden; }
   body {
     background: linear-gradient(135deg, #0a1810 0%, #142820 50%, #0a1810 100%);
-    font-family: 'Lora', Georgia, serif; color: #c8e6c0;
+    font-family: 'Plus Jakarta Sans', 'DejaVu Sans', Arial, sans-serif; color: #c8e6c0;
     position: relative;
   }
   .grid {
@@ -82,7 +75,7 @@ const html = `<!DOCTYPE html>
     text-shadow: 0 2px 18px rgba(0,0,0,.6);
   }
   .tagline {
-    font-size: 26px; color: #c8e6c0; font-style: italic;
+    font-size: 26px; color: #c8e6c0; 
     margin-top: 4px; max-width: 880px; line-height: 1.4;
     text-shadow: 0 2px 8px rgba(0,0,0,.7);
   }
@@ -95,7 +88,7 @@ const html = `<!DOCTYPE html>
     border: 1px solid rgba(90, 158, 58, .5);
     border-radius: 16px;
     padding: 6px 16px;
-    font-family: ui-monospace, monospace;
+    font-family: inherit;
   }
 </style></head><body>
   <div class="grid">
@@ -107,13 +100,13 @@ const html = `<!DOCTYPE html>
       <h1>BirdStation</h1>
     </div>
     <div class="tagline">
-      Real-time bird detection dashboard for Raspberry Pi<br>
-      BirdNET V2.4 + Perch V2 · weather · spectrogram · 4 languages
+      Which birds sing around your home, day and night<br>
+      BirdNET and Perch on a Raspberry Pi, without any cloud
     </div>
     <div class="badges">
-      <span class="badge">Pi 3 / 4 / 5</span>
-      <span class="badge">Vue 3 + Node</span>
-      <span class="badge">MIT</span>
+      <span class="badge">Raspberry Pi 3 / 4 / 5</span>
+      <span class="badge">4 languages</span>
+      <span class="badge">MIT licence</span>
     </div>
   </div>
 </body></html>`;
@@ -122,12 +115,12 @@ const html = `<!DOCTYPE html>
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({
     viewport: { width: 1280, height: 640 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1,
   });
   const page = await context.newPage();
   await page.setContent(html, { waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
-  await page.screenshot({ path: OUT_PATH, fullPage: false, omitBackground: false });
+  await page.screenshot({ path: OUT_PATH, type: 'jpeg', quality: 85 });
   await browser.close();
   console.log(`Social preview written: ${OUT_PATH}`);
   console.log('Upload via: GitHub repo → Settings → Social preview → Upload');

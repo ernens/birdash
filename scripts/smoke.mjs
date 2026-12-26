@@ -6,7 +6,7 @@
  *
  * Usage:
  *   node scripts/smoke.mjs                    # local: http://localhost
- *   node scripts/smoke.mjs http://biloute.local
+ *   node scripts/smoke.mjs http://yourpi.local
  *
  * Exit code:
  *   0 — all pages clean
@@ -17,7 +17,7 @@
  */
 
 import { chromium } from 'playwright';
-import { pages, systemTabs } from './_pages.mjs';
+import { pages } from './_pages.mjs';
 
 const BASE = process.argv[2] || 'http://localhost';
 
@@ -74,12 +74,11 @@ async function checkPage(context, p) {
   });
 
   try {
-    await page.goto(`${BASE}${p.path}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.goto(`${BASE}/birds/${p.path.replace(/\?.*\{.*$/, '')}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
     const mounted = await page.waitForSelector('[v-cloak]', { state: 'detached', timeout: 8000 })
       .then(() => true).catch(() => false);
     errors.mounted = mounted;
     await page.waitForTimeout(p.wait);
-    if (p.action) await p.action(page);
     // Let pending requests settle. SSE pages (log/spectrogram) never idle —
     // networkidle just times out, harmless because the page is already closed
     // right after.
@@ -120,23 +119,6 @@ function fmt(name, errors, ok) {
     const ok = errors.mounted && !errors.pageError.length && !errors.consoleError.length && !errors.httpError.length;
     console.log(fmt(p.name, errors, ok));
     results.push({ name: p.name, errors, ok });
-  }
-
-  // System sub-tabs (model, data, external) reached via tab-click on system.html
-  for (const st of systemTabs) {
-    const tabAction = async (page) => {
-      await page.evaluate((tabName) => {
-        const btns = document.querySelectorAll('.sys-tab, [data-tab], button');
-        for (const b of btns) {
-          if (b.textContent.toLowerCase().includes(tabName) || b.dataset?.tab === tabName) { b.click(); return; }
-        }
-      }, st.tab).catch(() => {});
-      await page.waitForTimeout(1500);
-    };
-    const errors = await checkPage(context, { name: st.name, path: '/birds/system.html', wait: 1500, action: tabAction });
-    const ok = errors.mounted && !errors.pageError.length && !errors.consoleError.length && !errors.httpError.length;
-    console.log(fmt(st.name, errors, ok));
-    results.push({ name: st.name, errors, ok });
   }
 
   await browser.close();
