@@ -18,12 +18,16 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
+  <script src="js/bird-trial.js"></script>
   <style>
-    :root { --mo-birdnet: #5a9e3a; --mo-perch: #5b8fd9; --mo-both: #c98a1b; }
+    :root { --mo-birdnet: #5a9e3a; --mo-perch: #5b8fd9; --mo-both: #c98a1b; --mo-birdnet3: #b0609a; }
     .mo-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t1); color: var(--text-muted); }
     .mo-row { margin-bottom: var(--s4); } .card .mo-row { margin-bottom: var(--s3); } .mo-last { margin: 0; } .mo-more { margin-top: var(--s3); } .card > .note { margin-top: var(--s3); } .card.mo-method { margin-top: var(--s4); }
     .mo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
-    .birdnet { --c: var(--mo-birdnet); } .perch { --c: var(--mo-perch); } .both { --c: var(--mo-both); }
+    .birdnet { --c: var(--mo-birdnet); } .perch { --c: var(--mo-perch); } .both { --c: var(--mo-both); } .birdnet3 { --c: var(--mo-birdnet3); }
+    .tr-both { --c: var(--mo-both); } .tr-trial { --c: var(--mo-birdnet3); } .tr-station { --c: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+    .tr-sp { border-top: 1px solid var(--border); padding: .4rem 0; } .tr-line { display: grid; grid-template-columns: 38px minmax(9rem, 13rem) minmax(0, 1fr) 16rem 7.5rem; gap: .3rem .9rem; align-items: center; font-size: var(--t1); } .tr-line > .btn { justify-self: end; } .tr .mo-tiles + .mo-sub { margin: var(--s3) 0; } .tr .mo-tiles .kpi-label { text-transform: none; }
+    .tr-songs { margin: .5rem 0 .3rem 46px; display: grid; gap: .3rem; } .tr-song { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; font-size: var(--t1); font-variant-numeric: tabular-nums; }
     .mo-dot, .mo-fill { background: var(--c); }
     /* Headline */
     .mo-big { font-size: var(--t4); font-weight: 600; line-height: 1.4; }
@@ -61,6 +65,7 @@
       .mo-tiles { gap: .45rem; } .mo-tiles .kpi-card { padding: var(--s3); }
       .mo-engs { grid-template-columns: minmax(0, 1fr); } .mo-dl { grid-template-columns: 7.5rem minmax(0, 1fr); }
       .mo-s { grid-template-columns: 38px minmax(0, 1fr); } .mo-s--h { display: none; } .mo-s > .mo-split, .mo-s > .mo-d, .mo-s > .mo-act { grid-column: 2; justify-content: flex-start; } .mo-s > .mo-act:empty { display: none; }
+      .tr-line { grid-template-columns: 38px minmax(0, 1fr); } .tr-line > .mo-split, .tr-line > .mo-d, .tr-line > .btn { grid-column: 2; justify-self: start; } .tr-line > .mo-split { justify-self: stretch; } .tr-line > span:empty { display: none; } .tr-songs { margin-left: 0; }
       .mo-a { grid-template-columns: minmax(0, 1fr) 8.5rem; } .mo-a > :first-child { grid-column: 1 / -1; }
     }
   </style>
@@ -105,6 +110,8 @@
           </dl>
         </div>
       </div>
+
+      <model-trial></model-trial>
 
       <div class="mo-row" data-testid="models-choice">
         <span>{{t('cmp_period')}}</span>
@@ -202,7 +209,7 @@ const PARTS = [['both', 'daysBoth'], ['birdnet', 'daysBirdnet'], ['perch', 'days
 const REJECTED = 3;  // rejected at least that often, never confirmed: as on the Quality page
 const SHORT = 14;    // days counted alike under which the figures still move a lot
 const ROWS = window.matchMedia('(max-width: 760px)').matches ? 8 : 15;
-const SECONDS = ['merge_gap', 'pause', 'overlap'], SHARES = ['birdnet_confidence', 'perch_confidence', 'perch_min_margin', 'perch_standalone', 'birdnet_echo', 'pause_bypass'];
+const SECONDS = ['merge_gap', 'pause', 'overlap'], SHARES = ['birdnet_confidence', 'perch_confidence', 'perch_min_margin', 'perch_standalone', 'birdnet_echo', 'birdnet3_confidence', 'birdnet3_sf_thresh', 'birdnet3_echo', 'birdnet3_standalone', 'pause_bypass'];
 // Changes told without values: what they mean is in the sentence.
 const PLAIN = ['perch_names', 'pause_shared', 'perch_range', 'rules'];
 
@@ -353,6 +360,7 @@ const app = createApp({
     };
   }
 });
+app.component('model-trial', BIRDASH._ModelTrial);
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>

@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.127.0] — 2026-12-26
+
+### Added — BirdNET V3, a third model to choose from
+
+- BirdNET+ V3.0 (November 2026) can be used alone, with Perch or with BirdNET V2.4. The other choices stay, and no station changes model by itself. With two models the first checks the second: V3 checks Perch, V2.4 checks V3.
+- It is installed on request from Settings → Detection (99 MB), once its terms are accepted: Apache 2.0 and the acceptable use policy of BirdNET. Every file is checked against its SHA-256 before it takes its place.
+- One name per bird. V3 follows a newer list of species (the Eurasian Wren is *Nannus troglodytes*, the Western Jackdaw *Coloeus monedula*): 271 names are brought back to the one the station already stores, so that no history is cut in two (`config/birdnet-v3-names.json`).
+- V3 comes with its own calendar of species by region (BirdNET Geomodel V4.1), its own confidence and its own echo level. Only birds are kept: the model also knows insects, dogs and engines.
+- « On trial »: V3 can listen to every recording after the models in service, without adding anything to the detections. The Models page then shows, over exactly these recordings, what both heard, what only V3 heard and what it would have missed, with the sounds and two buttons to say right or wrong. It waits for the station: a recording it has no time for is left aside and not counted.
+
+### Changed
+
+- Settings → Detection: BirdNET is now called V2.4 where the two versions could be confused, and each detection profile has values for the three choices with V3.
+
 ## [1.126.0] — 2026-12-25
 
 ### Added — Migrations

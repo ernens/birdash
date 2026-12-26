@@ -5,6 +5,10 @@
  */
 const engineStatus = require('./engine-status');
 
+/** Which detector a model name belongs to: 'perch', 'birdnet3' (V3) or
+ *  'birdnet' (V1, V2.4). The same rule as engine/models.py and bird-shared.js. */
+const family = m => (/^perch/i.test(m || '') ? 'perch' : /^birdnet.*v3\./i.test(m || '') ? 'birdnet3' : 'birdnet');
+
 const LIKE = { birdnet: "Model NOT LIKE 'perch%'", perch: "Model LIKE 'perch%'" };
 const AGAIN_MS = 10 * 60 * 1000;     // an absent one may come; a present one stays
 const seen = {}, asked = {};
@@ -24,4 +28,4 @@ async function detectors(db) {
   return out;
 }
 
-module.exports = { detectors };
+module.exports = { detectors, family };

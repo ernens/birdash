@@ -677,10 +677,10 @@ function handle(req, res, pathname, ctx) {
         const models = [];
         // Some .tflite files in models/ are NOT bird-detection models —
         // they're auxiliary classifiers (YAMNet for privacy/dog filters)
-        // or BirdNET's own geographic-probability companion (MData).
+        // or BirdNET's own geographic-probability companions (MData, Geomodel).
         // Excluded so they don't appear in the primary/secondary model
         // picker.
-        const NON_DETECTION = /^(yamnet|.*_MData_Model)/i;
+        const NON_DETECTION = /^(yamnet|.*_MData_Model|.*Geomodel)/i;
         for (const f of files) {
           if (!f.endsWith('.tflite')) continue;
           // Skip symlinks (e.g. FP16 → FP32 compatibility link)
@@ -807,6 +807,24 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
+
+  // ── Route : GET /api/birdnet-v3 ── { model, installed, bytes, percent, error }
+  // ── Route : POST /api/birdnet-v3 { accept: true } ── downloads it (lib/birdnet-v3.js)
+  if (pathname === '/api/birdnet-v3' && (req.method === 'GET' || req.method === 'POST')) {
+    const v3 = require('../lib/birdnet-v3');
+    const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
+    if (req.method === 'GET') { send(200, v3.state()); return true; }
+    if (!requireAuth(req, res)) return true;
+    let body = '';
+    req.on('data', c => { if (body.length < 1024) body += c; });
+    req.on('end', () => {
+      let accept = false;
+      try { accept = JSON.parse(body || '{}').accept === true; } catch { /* below */ }
+      if (!accept) return send(400, { error: 'the terms have to be accepted' });
+      send(202, v3.state().installed ? v3.state() : v3.install());
+    });
+    return true;
+  }
 
   // ── Route : POST /api/download-birdnet ──────────────────────────────────
   // Downloads BirdNET models from birdnetlib pip package (user-initiated, CC-NC-SA)

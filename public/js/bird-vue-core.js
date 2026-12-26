@@ -3194,6 +3194,7 @@
     chartDefaults:    U.chartDefaults,
     spinnerHTML:      U.spinnerHTML,
     shortModel:       U.shortModel,
+    family:           U.family,
     wmoIcon:          U.wmoIcon,
     wmoKey:           U.wmoKey,
     weatherToday:     U.weatherToday,

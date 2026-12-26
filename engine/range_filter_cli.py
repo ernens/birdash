@@ -36,7 +36,7 @@ import sys
 # Reuse the existing wrappers from engine.py — keeps a single source of
 # truth for the MData model loading / inference path.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from engine import MDataModel, load_labels, load_language
+from engine import BirdNET3Model, MDataModel, load_labels, load_language
 
 
 def parse_args():
@@ -48,26 +48,33 @@ def parse_args():
     p.add_argument("--models-dir", required=True)
     p.add_argument("--mdata-version", type=int, default=2, choices=[1, 2])
     p.add_argument("--lang", default="fr")
+    p.add_argument("--v3", action="store_true", help="the geographic model of BirdNET V3")
     return p.parse_args()
 
 
 def main():
     args = parse_args()
 
-    mdata_name = ("BirdNET_GLOBAL_6K_V2.4_MData_Model_FP16"
-                  if args.mdata_version == 1
-                  else "BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16")
-    mdata_path = os.path.join(args.models_dir, f"{mdata_name}.tflite")
-    if not os.path.exists(mdata_path):
-        print(json.dumps({
-            "error": "mdata_model_missing",
-            "path": mdata_path,
-        }))
-        sys.exit(2)
-
-    # The MData model uses BirdNET V2.4 labels — same naming.
-    birdnet_name = "BirdNET_GLOBAL_6K_V2.4_Model_FP16"
-    labels = load_labels(birdnet_name, args.models_dir)
+    if args.v3:
+        try:
+            species_sci = BirdNET3Model(args.models_dir, args.threshold).get_species_list(args.lat, args.lon, args.week)
+        except FileNotFoundError as e:
+            print(json.dumps({"error": "mdata_model_missing", "path": e.filename}))
+            sys.exit(2)
+    else:
+        mdata_name = ("BirdNET_GLOBAL_6K_V2.4_MData_Model_FP16"
+                      if args.mdata_version == 1
+                      else "BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16")
+        mdata_path = os.path.join(args.models_dir, f"{mdata_name}.tflite")
+        if not os.path.exists(mdata_path):
+            print(json.dumps({
+                "error": "mdata_model_missing",
+                "path": mdata_path,
+            }))
+            sys.exit(2)
+        # The MData model uses BirdNET V2.4 labels — same naming.
+        labels = load_labels("BirdNET_GLOBAL_6K_V2.4_Model_FP16", args.models_dir)
+        species_sci = MDataModel(mdata_path, args.threshold).get_species_list(labels, args.lat, args.lon, args.week)
 
     # Common-name lookup (best-effort — falls back to en if requested lang
     # isn't available).
@@ -79,9 +86,6 @@ def main():
         except FileNotFoundError:
             names = {}
 
-    mdata = MDataModel(mdata_path, args.threshold)
-    species_sci = mdata.get_species_list(labels, args.lat, args.lon, args.week)
-
     species = [{"sci": sci, "com": names.get(sci, sci)} for sci in species_sci]
 
     out = {
@@ -89,7 +93,7 @@ def main():
         "threshold": args.threshold,
         "lat": args.lat,
         "lon": args.lon,
-        "model_version": args.mdata_version,
+        "model_version": "v3" if args.v3 else args.mdata_version,
         "lang": args.lang,
         "species_count": len(species),
         "species": species,

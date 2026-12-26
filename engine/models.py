@@ -1,8 +1,9 @@
-"""BirdEngine — model wrappers (BirdNET v1/v2.4, Perch v2, MData filter).
+"""BirdEngine — model wrappers (BirdNET v1/v2.4/v3, Perch v2, geographic filters).
 
 Extracted from engine.py during the refactor; behavior unchanged.
 """
 
+import csv
 import errno
 import json
 import logging
@@ -13,6 +14,9 @@ import re
 import numpy as np
 
 log = logging.getLogger("birdengine")
+
+V3_NAMES_DIR = "l18n_v3"
+GEOMODEL = "BirdNET_Geomodel_V4.1_Global_17K_FP16"
 
 
 # ---------------------------------------------------------------------------
@@ -75,10 +79,39 @@ def load_synonyms():
 
 
 def load_language(lang, models_dir):
-    """Load localized species names."""
+    """Load localized species names, with those of the birds only BirdNET V3
+    knows when it is installed (get_birdnet_v3.py)."""
     path = os.path.join(models_dir, "l18n", f"labels_{lang}.json")
     with open(path) as f:
-        return json.load(f)
+        names = json.load(f)
+    try:
+        with open(os.path.join(models_dir, V3_NAMES_DIR, f"labels_{lang}.json")) as f:
+            names = {**json.load(f), **names}
+    except (OSError, ValueError):
+        pass
+    return names
+
+
+def birdnet3_names():
+    """BirdNET V3 name -> the name the station stores (config/birdnet-v3-names.json).
+
+    V3 follows a newer list: the Eurasian Wren became Nannus troglodytes. Under
+    that name it would start a second life in the database, without photo,
+    history nor geographic filter. A missing table is an error: the engine must
+    not write names it would have to correct later.
+    """
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "birdnet-v3-names.json")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)["names"]
+
+
+def family(name):
+    """Which of the three detectors a model name belongs to: 'perch',
+    'birdnet3' or 'birdnet' (V1 and V2.4). server/lib/detectors.js says the same."""
+    n = str(name or "").lower()
+    if n.startswith("perch"):
+        return "perch"
+    return "birdnet3" if re.match(r"birdnet.*v3\.", n) else "birdnet"
 
 
 # ---------------------------------------------------------------------------
@@ -151,6 +184,7 @@ class BirdNETv1Model:
     """BirdNET V1 (6K Global) model wrapper — has metadata input layer."""
 
     name = "BirdNET_6K_GLOBAL_MODEL"
+    family = "birdnet"
     sample_rate = 48000
     chunk_duration = 3
 
@@ -199,6 +233,7 @@ class BirdNETModel:
     """BirdNET V2.4 model wrapper (FP16 or FP32 weights)."""
 
     name = "BirdNET_GLOBAL_6K_V2.4_Model_FP16"
+    family = "birdnet"
     sample_rate = 48000
     chunk_duration = 3
 
@@ -257,6 +292,7 @@ class PerchModel:
     """Google Perch V2 model wrapper (FP32 or INT8)."""
 
     name = "Perch_v2"
+    family = "perch"
     sample_rate = 32000
     chunk_duration = 5
 
@@ -356,12 +392,100 @@ class PerchModel:
         return []
 
 
+class GeoModel:
+    """Which species to expect at a place and week: BirdNET Geomodel V4.
+
+    One line per output in the labels: BirdNET id, scientific name, common
+    name. The id is what the audio model shares with it.
+    """
+
+    def __init__(self, models_dir):
+        self.interpreter = create_interpreter(os.path.join(models_dir, f"{GEOMODEL}.tflite"))
+        self._input_idx = self.interpreter.get_input_details()[0]["index"]
+        self._output_idx = self.interpreter.get_output_details()[0]["index"]
+        with open(os.path.join(models_dir, f"{GEOMODEL}_Labels.txt"), encoding="utf-8") as f:
+            self.ids = {line.split("\t")[0]: i for i, line in enumerate(f) if line.strip()}
+        self._key = self._scores = None
+
+    def scores(self, lat, lon, week):
+        if self._key != (lat, lon, week):
+            self.interpreter.set_tensor(self._input_idx, np.array([[lat, lon, week]], dtype=np.float32))
+            self.interpreter.invoke()
+            self._scores = self.interpreter.get_tensor(self._output_idx)[0].copy()
+            self._key = (lat, lon, week)
+        return self._scores
+
+
+class BirdNET3Model:
+    """BirdNET+ V3.0 (get_birdnet_v3.py installs it).
+
+    Not a drop-in for V2.4: 32 kHz, scores already between 0 and 1 (the
+    sensitivity setting does not apply), other species names, insects, dogs
+    and engines among its classes (only birds are kept), and its own
+    geographic model.
+    """
+
+    name = "BirdNET_V3.0_Global_12K_FP16_pruned"
+    family = "birdnet3"
+    sample_rate = 32000
+    chunk_duration = 3
+    # A silent window can score 0.25 for some species in the pruned file.
+    SILENCE = 1e-5
+
+    def __init__(self, models_dir, sf_thresh=0.1, model_name=None):
+        if model_name:
+            self.name = model_name
+        self.interpreter = create_interpreter(os.path.join(models_dir, f"{self.name}.tflite"), num_threads=2)
+        self._input_idx = self.interpreter.get_input_details()[0]["index"]
+        self.interpreter.resize_tensor_input(self._input_idx, [1, self.sample_rate * self.chunk_duration])
+        self.interpreter.allocate_tensors()
+        labels = os.path.join(models_dir, f"{self.name}_Labels.csv")
+        with open(labels, encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        # Two outputs, the scores and an embedding: told apart by their size.
+        self._output_idx = next(o["index"] for o in self.interpreter.get_output_details()
+                                if o["shape"][-1] == len(rows))
+        self._birds = np.array([i for i, r in enumerate(rows) if r["taxon_group"] == "Aves"], dtype=int)
+        stored = birdnet3_names()
+        self.labels = [stored.get(rows[i]["scientific_name"], rows[i]["scientific_name"]) for i in self._birds]
+        self._known = frozenset(self.labels)
+        self._sf_thresh = float(sf_thresh)
+        self._cached = None
+        # Not optional: without it, V3 hears American owls in the Ardennes.
+        self.geo = GeoModel(models_dir)
+        self._places = np.array([self.geo.ids.get(rows[i]["birdnet_id"], -1) for i in self._birds], dtype=int)
+        log.info("%s: %d birds out of %d classes, %d under their stored name",
+                 self.name, len(self.labels), len(rows), len(stored))
+
+    def knows(self, sci_name):
+        return sci_name in self._known
+
+    def predict(self, chunk):
+        if not len(chunk) or float(np.max(np.abs(chunk))) < self.SILENCE:
+            return []
+        self.interpreter.set_tensor(self._input_idx, chunk[np.newaxis, :].astype(np.float32))
+        self.interpreter.invoke()
+        scores = self.interpreter.get_tensor(self._output_idx)[0][self._birds]
+        return [(self.labels[i], float(scores[i])) for i in np.argsort(scores)[::-1]]
+
+    def get_species_list(self, lat, lon, week):
+        key = (lat, lon, week)
+        if self._cached is None or self._cached[0] != key:
+            s = self.geo.scores(lat, lon, week)
+            # A bird the geographic model has no line for is not expected anywhere.
+            ok = (self._places >= 0) & (s[self._places] >= self._sf_thresh)
+            self._cached = (key, [self.labels[i] for i in np.flatnonzero(ok)])
+        return self._cached[1]
+
+
 # ---------------------------------------------------------------------------
 # Factory
 # ---------------------------------------------------------------------------
 
-def get_model(model_name, models_dir, sensitivity=1.0, sf_thresh=0.03, mdata_version=2):
+def get_model(model_name, models_dir, sensitivity=1.0, sf_thresh=0.03, mdata_version=2, sf_thresh_v3=0.1):
     """Factory: instantiate a model by name."""
+    if family(model_name) == "birdnet3":
+        return BirdNET3Model(models_dir, sf_thresh_v3, model_name=model_name)
     if model_name.startswith("perch_v2") or model_name in ("Perch_v2", "Perch_v2_int8"):
         return PerchModel(models_dir, sensitivity, sf_thresh, mdata_version,
                           model_name=model_name)

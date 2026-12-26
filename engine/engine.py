@@ -9,11 +9,12 @@ been split into focused sibling modules:
 
   audio.py       — read_audio, sound-level monitoring,
                    filter pipeline, chunk splitter
-  models.py      — TFLite wrappers (MData, BirdNET v1/v2.4, Perch v2)
+  models.py      — TFLite wrappers (geographic models, BirdNET v1/v2.4/v3, Perch v2)
                    + load_labels / load_language / get_model factory
   db.py          — SQLite bootstrap + write_detection
   birdweather.py — soundscape + detections upload
   clips.py       — MP3 extraction + matching plasma spectrogram PNG
+  trial.py       — a model that listens beside the others and writes no detection
   watcher.py     — WavHandler (rotates one-behind to avoid races)
 
 Tests still import from `engine` so the symbols are re-exported below.
@@ -96,13 +97,14 @@ from audio import (
 )
 from models import (
     load_labels, load_language, create_interpreter,
-    MDataModel, BirdNETv1Model, BirdNETModel, PerchModel,
-    get_model,
+    MDataModel, BirdNETv1Model, BirdNETModel, BirdNET3Model, PerchModel,
+    get_model, family,
 )
 from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement, note_engine_settings
 from birdweather import upload_to_birdweather
 from clips import extract_clip
 from stability import enqueue_for_check
+from trial import Trial
 from watcher import WavHandler
 
 
@@ -117,10 +119,27 @@ DEFAULT_THROTTLE_BYPASS = 0.995
 # Perch scores share one total between all its species: 0.15 for one of them
 # in a window already means it was among the few it hesitated between.
 PERCH_FAINT = 0.15
+V3_FAINT = 0.25      # BirdNET V3 scores each species on its own
+# One model may check the other: (the first one, which checks, the second).
+# Each pair with the setting of the score the first must give, and of the one
+# from which the second is believed alone. Other pairs work side by side.
+CHECKS = {
+    ("birdnet", "perch"): (("birdnet_echo_confidence", 0.15), ("perch_standalone_confidence", 0.85)),
+    ("birdnet3", "perch"): (("birdnet3_echo_confidence", 0.50), ("perch_standalone_confidence", 0.85)),
+    ("birdnet", "birdnet3"): (("birdnet_echo_confidence", 0.15), ("birdnet3_standalone_confidence", 0.85)),
+}
+DETECTOR = {"perch": "Perch", "birdnet": "BirdNET", "birdnet3": "BirdNET V3"}
 # How detections are counted, beyond the settings. Raise it when a change in
 # this file makes one model keep more or fewer of them than before: the
 # dashboard then stops comparing the days before with the days after.
 COUNTING_RULES = 1
+
+
+def family_of(model):
+    """'perch', 'birdnet3' or 'birdnet', None without a model."""
+    if model is None:
+        return None
+    return getattr(model, "family", None) or family(getattr(model, "name", ""))
 
 
 def birdnet_week(date):
@@ -186,6 +205,8 @@ def status_path(base_dir):
 # ---------------------------------------------------------------------------
 
 class BirdEngine:
+    trial = None        # a model on trial (trial.py), once the engine is built
+
     def __init__(self, config_path="config.toml"):
         self.config = load_config(config_path)
         self.base_dir = os.path.dirname(os.path.abspath(config_path))
@@ -208,14 +229,15 @@ class BirdEngine:
         sensitivity = det.get("sensitivity", 1.0)
         sf_thresh = det.get("sf_thresh", 0.03)
         mdata_version = det.get("mdata_version", 2)
+        sf_v3 = det.get("birdnet3_sf_thresh", 0.1)
 
         # Load primary model — prefer birdnet.conf MODEL if it exists
         primary_name = birdnet_settings.get("MODEL") or det["model"]
         log.info("Loading primary model: %s (sens=%.2f, sf=%.3f)",
                  primary_name, sensitivity, sf_thresh)
         self.primary_model = get_model(primary_name, self.models_dir,
-                                       sensitivity, sf_thresh, mdata_version)
-        self._primary_params = (primary_name, sensitivity, sf_thresh, mdata_version)
+                                       sensitivity, sf_thresh, mdata_version, sf_v3)
+        self._primary_params = (primary_name, sensitivity, sf_thresh, mdata_version, sf_v3)
         log.info("Primary model loaded (sample_rate=%d, chunk=%ds)",
                  self.primary_model.sample_rate, self.primary_model.chunk_duration)
 
@@ -234,37 +256,30 @@ class BirdEngine:
             log.info("Loading secondary model: %s", secondary_name)
             try:
                 self.secondary_model = get_model(secondary_name, self.models_dir,
-                                                  sensitivity, sf_thresh, mdata_version)
+                                                  sensitivity, sf_thresh, mdata_version, sf_v3)
             except FileNotFoundError as e:
                 # The second model is optional: keep detecting with the first.
                 log.error("Secondary model %s is missing (%s) — running with the "
                           "primary model only", secondary_name, e.filename or e)
                 self._settings_error = f"{secondary_name}: {e}"
         if self.secondary_model:
-            self._secondary_params = (secondary_name, sensitivity, sf_thresh, mdata_version)
+            self._secondary_params = (secondary_name, sensitivity, sf_thresh, mdata_version, sf_v3)
             log.info("Secondary model loaded (sample_rate=%d, chunk=%ds)",
                      self.secondary_model.sample_rate, self.secondary_model.chunk_duration)
             from queue import Queue
             self._secondary_queue = Queue()
 
-        # Dual-confirm coherence check — the feature is only meaningful with
-        # BirdNET primary + Perch secondary. Any other topology silently
-        # disables it; log a single warning at boot so the user knows their
-        # birdnet.conf toggle has no effect.
-        if int(float(det.get("dual_confirm_enabled", 0))) == 1:
-            primary_is_perch = isinstance(self.primary_model, PerchModel)
-            secondary_is_perch = isinstance(self.secondary_model, PerchModel)
-            if primary_is_perch or not secondary_is_perch:
-                log.warning("[dual-confirm] DUAL_CONFIRM_ENABLED=1 but topology is "
-                            "not BirdNET-primary + Perch-secondary — feature disabled "
-                            "for this run. (primary=%s, secondary=%s)",
-                            self.primary_model.name,
-                            self.secondary_model.name if self.secondary_model else "none")
+        # Say at boot whether one model checks the other (see CHECKS).
+        if int(float(det.get("dual_confirm_enabled", 0))) == 1 and self.secondary_model:
+            rules = self._check_rules()
+            if rules:
+                log.info("[dual-confirm] active — %s below %.2f must echo on %s ≥ %.2f to be accepted",
+                         DETECTOR[family_of(self.secondary_model)], rules[1],
+                         DETECTOR[family_of(self.primary_model)], rules[0])
             else:
-                log.info("[dual-confirm] active — Perch detections below %.2f "
-                         "must echo on BirdNET ≥ %.2f to be accepted",
-                         float(det.get("perch_standalone_confidence", 0.85)),
-                         float(det.get("birdnet_echo_confidence", 0.15)))
+                log.warning("[dual-confirm] no model can check the other in this order "
+                            "(first=%s, second=%s) — both are kept as they are",
+                            self.primary_model.name, self.secondary_model.name)
 
         # Load species names — prefer birdnet.conf DATABASE_LANG (source of
         # truth, shared with birdash UI), fallback to config.toml station.language
@@ -342,6 +357,10 @@ class BirdEngine:
         self._filter_error = None
         self._apply_filters(birdnet_settings)
 
+        # ── A model on trial ──────────────────────────────────────────────
+        self.trial = Trial(self)
+        self.trial.apply(birdnet_settings)
+
         # What the dashboard shows as the real state (see _write_status).
         self._started = time.time()
         self._seconds = {}               # model name -> last analysis time
@@ -411,6 +430,7 @@ class BirdEngine:
             "conf_mtime": self._conf_mtime,
             "primary": self._model_status(self.primary_model),
             "secondary": self._model_status(sec) if sec else None,
+            "trial": self.trial.status() if self.trial else None,
             "dual_confirm": self._dual_confirm_active(),
             "privacy": yam and self.privacy_filter_enabled,
             "dog": yam and self.dog_filter_enabled,
@@ -467,20 +487,29 @@ class BirdEngine:
             log.info("[species-lists] loaded: include=%d, exclude=%d", inc_n, exc_n)
         return self._species_lists
 
+    def _check_rules(self, second=None):
+        """(score the first model must give, score from which the second is
+        believed alone) when the first can check the second, else None."""
+        keys = CHECKS.get((family_of(getattr(self, "primary_model", None)) or "birdnet",
+                           second or family_of(self.secondary_model)))
+        return keys and tuple(float(self.config["detection"].get(k, d)) for k, d in keys)
+
     def _dual_confirm_active(self):
-        """True only when DUAL_CONFIRM_ENABLED=1 AND BirdNET is primary AND
-        Perch is secondary. Other topologies disable the feature silently
-        (the boot warning was already logged in __init__).
-        """
+        """True when DUAL_CONFIRM_ENABLED=1 and the first model can check the
+        second (CHECKS). Other pairs keep what each hears on its own."""
         if int(float(self.config["detection"].get("dual_confirm_enabled", 0))) != 1:
             return False
-        if not self.secondary_model:
-            return False
-        if isinstance(self.primary_model, PerchModel):
-            return False
-        if not isinstance(self.secondary_model, PerchModel):
-            return False
-        return True
+        return self._check_rules() is not None
+
+    def _least(self, model):
+        """(lowest score kept, lead needed over the second species) of a model."""
+        det, kind = self.config["detection"], family_of(model)
+        if kind == "perch":
+            return float(det.get("perch_confidence", 0.15)), float(det.get("perch_min_margin", 0.05))
+        if kind == "birdnet3":
+            return float(det.get("birdnet3_confidence", 0.65)), 0.0
+        # BirdNET scores each species on its own: no lead needed.
+        return float(det.get("birdnet_confidence", det.get("confidence", 0.65))), 0.0
 
     def _source_from_path(self, file_path):
         """Derive the multi-source key from a recording path.
@@ -501,7 +530,8 @@ class BirdEngine:
 
     def _analyze_with_model(self, model, file_path, file_date, week, tag,
                             raw_sig=None, raw_sr=None, source=None,
-                            echo_threshold=None, primary_dets=None, birdnet_rows=None):
+                            echo_threshold=None, primary_dets=None, birdnet_rows=None,
+                            trial_from=None):
         """Run inference on a file with a given model. Returns list of detections.
 
         If raw_sig/raw_sr are provided, skip file read and resample from those.
@@ -509,24 +539,27 @@ class BirdEngine:
 
         Dual-confirm parameters (both opt-in, only set by callers when
         _dual_confirm_active() is True):
-          echo_threshold: when set on a BirdNET primary run, the inference
-            filter drops to min(birdnet_confidence, echo_threshold) so the
+          echo_threshold: when set on the first model's run, the inference
+            filter drops to min(its confidence, echo_threshold) so the
             sub-confidence pool is available as cross-confirmation echoes
-            for Perch. Detections in the echo pool are returned with
+            for the second one. Detections in the echo pool are returned with
             `_echo_only=True` and MUST NOT be written to the DB by the
             caller (they exist only as in-flight echo material for the
             secondary worker).
-          primary_dets: when set on a Perch secondary run, the primary
+          primary_dets: when set on the second model's run, the first
             model's full detection list (DB + echo pool) for this exact
-            WAV. Perch candidates below perch_standalone_confidence are
+            WAV. Candidates below the second one's standalone score are
             cross-checked against this list — same Sci_Name + temporal
             overlap + echo confidence — and dropped silently if no echo
             is found. Never reuse this across files: it MUST come from
             the queue item to guarantee per-file isolation.
 
-        birdnet_rows: on a Perch run, the detections BirdNET wrote for this
-        WAV. What Perch said at the same moment is counted (_check_birdnet);
-        nothing else depends on it.
+        birdnet_rows: on the second model's run, the detections the first one
+        wrote for this WAV. What the second said at the same moment is counted
+        (_check_birdnet); nothing else depends on it.
+
+        trial_from: a model on trial (trial.py). Returns the songs it hears
+        from this score; writes and counts nothing.
         """
         lat = self.config["station"]["latitude"]
         lon = self.config["station"]["longitude"]
@@ -559,30 +592,28 @@ class BirdEngine:
         candidates = []   # rows we intend to write
         echo_only = []    # in-memory echo material for Perch, never written
 
-        # Model-specific thresholds
-        is_perch = isinstance(model, PerchModel)
-        if is_perch:
-            min_conf = self.config["detection"].get("perch_confidence", 0.15)
-            min_margin = self.config["detection"].get("perch_min_margin", 0.05)
-        else:
-            min_conf = self.config["detection"].get("birdnet_confidence",
-                       self.config["detection"].get("confidence", 0.65))
-            min_margin = 0  # BirdNET: sigmoid scores are independent, no margin needed
+        kind, on_trial = family_of(model), trial_from is not None
+        is_perch = kind == "perch"
+        min_conf, min_margin = self._least(model)
+        if on_trial:
+            min_conf = trial_from
+        count = (lambda *_a: None) if on_trial else self._quality_inc
 
-        # Dual-confirm: when this is a BirdNET primary run with echo_threshold
+        # Dual-confirm: when this is the first model's run with echo_threshold
         # set, lower the inference filter so sub-confidence detections are
-        # available as echoes for Perch. They'll be flagged _echo_only=True
+        # available as echoes for the second. They'll be flagged _echo_only=True
         # and the caller must not write them to the DB.
         inference_min_conf = min_conf
-        if echo_threshold is not None and not is_perch:
+        if echo_threshold is not None:
             inference_min_conf = min(min_conf, float(echo_threshold))
-        # Dual-confirm thresholds for Perch secondary runs (only meaningful
-        # when primary_dets is provided).
-        dc_standalone = float(self.config["detection"].get("perch_standalone_confidence", 0.85))
-        dc_echo_thresh = float(self.config["detection"].get("birdnet_echo_confidence", 0.15))
+        # Only used when primary_dets is given.
+        dc_echo_thresh, dc_standalone = (self._check_rules(kind) or (1.0, 1.0)) if primary_dets is not None else (1.0, 1.0)
+        dc_names = (DETECTOR[family_of(getattr(self, "primary_model", None)) or "birdnet"], DETECTOR[kind])
+        tag_v3 = "v3_" if kind == "birdnet3" else ""
 
         pred_start = 0.0
-        perch_said = {}   # index in birdnet_rows -> Perch's best score for that species
+        second_said = {}  # index in birdnet_rows -> this model's best score for that species
+        faint = V3_FAINT if kind == "birdnet3" else PERCH_FAINT
         epoch0 = file_date.timestamp()
         t_infer = time.time()
         for chunk in chunks:
@@ -591,14 +622,14 @@ class BirdEngine:
                 pred_start = pred_end - overlap
                 continue
             predictions = model.predict(chunk)
-            if is_perch and birdnet_rows:
-                self._listen_again(birdnet_rows, perch_said, predictions, pred_start, pred_end)
+            if birdnet_rows:
+                self._listen_again(birdnet_rows, second_said, predictions, pred_start, pred_end, faint)
 
             for rank, (sci_name, confidence) in enumerate(predictions[:10]):
                 if confidence < inference_min_conf:
                     break
                 # Perch: check margin between top-1 and top-2
-                if is_perch and rank == 0 and min_margin > 0 and len(predictions) > 1:
+                if rank == 0 and min_margin > 0 and len(predictions) > 1:
                     top2_conf = predictions[1][1]
                     margin = confidence - top2_conf
                     if margin < min_margin:
@@ -611,18 +642,20 @@ class BirdEngine:
                 # dict (saves work) and before any post-processing kicks off.
                 if sci_name in user_lists['exclude']:
                     com_for_log = self.names.get(sci_name, sci_name)
-                    log.info("  [%s] %s — %s (%.1f%%) DROPPED by exclude list",
-                             tag, com_for_log, sci_name, confidence * 100)
-                    self._quality_inc("species_excluded")
+                    if not on_trial:
+                        log.info("  [%s] %s — %s (%.1f%%) DROPPED by exclude list",
+                                 tag, com_for_log, sci_name, confidence * 100)
+                    count("species_excluded")
                     continue
                 # User include list (whitelist mode) — when non-empty, only
                 # listed species pass. Empty include list is a no-op (default
                 # "detect everything").
                 if user_lists['include'] and sci_name not in user_lists['include']:
                     com_for_log = self.names.get(sci_name, sci_name)
-                    log.info("  [%s] %s — %s (%.1f%%) DROPPED — not in include list",
-                             tag, com_for_log, sci_name, confidence * 100)
-                    self._quality_inc("species_not_in_include")
+                    if not on_trial:
+                        log.info("  [%s] %s — %s (%.1f%%) DROPPED — not in include list",
+                                 tag, com_for_log, sci_name, confidence * 100)
+                    count("species_not_in_include")
                     continue
                 det_time = file_date + datetime.timedelta(seconds=pred_start)
                 com_name = self.names.get(sci_name, sci_name)
@@ -631,12 +664,11 @@ class BirdEngine:
                 conf_pct = round(float(confidence) * 100)
                 clip_name = f"{com_name_safe}-{conf_pct}-{basename.replace('.wav', '.mp3')}"
 
-                # Echo-only flag: BirdNET detection below the user-visible
-                # min_conf, kept in-memory only so Perch can use it for
+                # Echo-only flag: first model's detection below the user-visible
+                # min_conf, kept in-memory only so the second can use it for
                 # cross-confirmation. Never written to the DB; never
                 # surfaced to downstream post-processing.
                 is_echo_only = (echo_threshold is not None
-                                and not is_perch
                                 and confidence < min_conf)
 
                 det = {
@@ -664,13 +696,13 @@ class BirdEngine:
                     echo_only.append(det)
                     continue
 
-                # Dual-confirm: Perch candidates below standalone threshold
-                # need a matching BirdNET echo on this same WAV. Checked
+                # Dual-confirm: the second model's candidates below its standalone
+                # score need a matching echo on this same WAV. Checked
                 # before the throttle, otherwise a rejected candidate would
                 # arm the cooldown and hide the next genuine detection.
-                if is_perch and primary_dets is not None:
+                if primary_dets is not None:
                     outcome = self._dual_confirm_check(
-                        det, primary_dets, dc_standalone, dc_echo_thresh)
+                        det, primary_dets, dc_standalone, dc_echo_thresh, dc_names, tag_v3)
                     if outcome == "rejected":
                         continue
 
@@ -679,11 +711,13 @@ class BirdEngine:
             pred_start = pred_end - overlap
 
         self._infer[model.name] = (round(time.time() - t_infer, 2), len(chunks))
-        if is_perch and birdnet_rows:
-            self._check_birdnet(model, birdnet_rows, perch_said, min_conf)
+        if birdnet_rows:
+            self._check_birdnet(model, birdnet_rows, second_said, min_conf, faint, tag_v3)
 
         # One row per song bout, then the per-species cooldown.
         events, absorbed = merge_consecutive(candidates, self._merge_gap())
+        if on_trial:
+            return events
         if absorbed:
             self._quality_inc("merged_windows", len(absorbed))
         written = []
@@ -702,9 +736,9 @@ class BirdEngine:
             log.info("  [%s] %s — %s (%.1f%%)", tag, det["com_name"],
                      det["sci_name"], det["confidence"] * 100)
 
-        # Windows that were merged or throttled are not rows, but BirdNET did
-        # hear the bird: keep them as echoes so Perch can still be confirmed.
-        if echo_threshold is not None and not is_perch:
+        # Windows that were merged or throttled are not rows, but this model did
+        # hear the bird: keep them as echoes so the second can still be confirmed.
+        if echo_threshold is not None:
             for det in absorbed:
                 det["_echo_only"] = True
             echo_only.extend(absorbed)
@@ -730,8 +764,13 @@ class BirdEngine:
                     "or threshold too high) — every species worldwide is accepted",
                     model.name)
 
-    def _dual_confirm_check(self, perch_det, primary_dets, standalone_thresh, echo_thresh):
-        """Decide whether a Perch detection passes dual-confirm.
+    def _dual_confirm_check(self, perch_det, primary_dets, standalone_thresh, echo_thresh,
+                            names=("BirdNET", "Perch"), prefix=""):
+        """Decide whether a detection of the second model passes dual-confirm.
+
+        Written for Perch checked by BirdNET, hence the names below; `names`
+        are the two models at work and `prefix` keeps the counts of another
+        pair apart (v3_: BirdNET V3 checked by V2.4).
 
         Returns 'standalone' (Perch confidence ≥ standalone threshold —
         accepted on its own), 'confirmed' (BirdNET echoed the same species
@@ -749,6 +788,7 @@ class BirdEngine:
         com = perch_det["com_name"]
         p_start = perch_det["_start"]
         p_stop = perch_det["_stop"]
+        first, second = names
 
         # Search primary detections for an echo — same scientific name,
         # temporal overlap with this Perch chunk, BirdNET confidence
@@ -767,63 +807,63 @@ class BirdEngine:
                 best_echo = pd
 
         if conf >= standalone_thresh:
-            log.info("  [perch] %s — %s (%.2f) ACCEPTED standalone (≥ %.2f)",
-                     com, sci, conf, standalone_thresh)
+            log.info("  [%s] %s — %s (%.2f) ACCEPTED standalone (≥ %.2f)",
+                     second.lower(), com, sci, conf, standalone_thresh)
             self._quality_inc("perch_standalone_accept")
-            self._agreement_note(sci, "sure_heard" if best_echo is not None else "sure_alone")
+            self._agreement_note(sci, prefix + ("sure_heard" if best_echo is not None else "sure_alone"))
             return "standalone"
 
         if best_echo is not None:
             overlap_s = min(p_stop, best_echo["_stop"]) - max(p_start, best_echo["_start"])
-            log.info("  [perch] %s — %s (%.2f) CONFIRMED by BirdNET (echo %.2f, overlap %.1fs)",
-                     com, sci, conf, best_echo["confidence"], overlap_s)
+            log.info("  [%s] %s — %s (%.2f) CONFIRMED by %s (echo %.2f, overlap %.1fs)",
+                     second.lower(), com, sci, conf, first, best_echo["confidence"], overlap_s)
             self._quality_inc("perch_confirmed_by_birdnet")
-            self._agreement_note(sci, "confirmed")
+            self._agreement_note(sci, prefix + "confirmed")
             return "confirmed"
 
         # Diagnose the failure mode so the user can tune thresholds.
         same_sp = [pd for pd in primary_dets if pd["sci_name"] == sci]
         if not same_sp:
-            reason = "no BirdNET candidate for this species"
+            reason = f"no {first} candidate for this species"
         else:
             best_conf = max(pd["confidence"] for pd in same_sp)
             if best_conf < echo_thresh:
-                reason = f"BirdNET top {best_conf:.2f} < echo {echo_thresh:.2f}"
+                reason = f"{first} top {best_conf:.2f} < echo {echo_thresh:.2f}"
             else:
                 reason = "no temporal overlap"
-        log.info("  [perch] %s — %s (%.2f) REJECTED no_echo (%s)",
-                 com, sci, conf, reason)
+        log.info("  [%s] %s — %s (%.2f) REJECTED no_echo (%s)",
+                 second.lower(), com, sci, conf, reason)
         self._quality_inc("perch_rejected_no_echo")
-        self._agreement_note(sci, "unconfirmed")
+        self._agreement_note(sci, prefix + "unconfirmed")
         return "rejected"
 
     @staticmethod
-    def _listen_again(birdnet_rows, said, predictions, start, stop):
-        """Keep Perch's best score, in this window, for the species BirdNET
-        reported at that moment. `predictions` comes sorted."""
+    def _listen_again(birdnet_rows, said, predictions, start, stop, faint=PERCH_FAINT):
+        """Keep the second model's best score, in this window, for the species
+        the first reported at that moment. `predictions` comes sorted."""
         near = [i for i, d in enumerate(birdnet_rows) if start < d["_stop"] and d["_start"] < stop]
         if not near:
             return
         for i in near:
             said.setdefault(i, 0.0)
         for sci, conf in predictions:
-            if conf < PERCH_FAINT:
+            if conf < faint:
                 break
             for i in near:
                 if birdnet_rows[i]["sci_name"] == sci:
                     said[i] = max(said[i], conf)
 
-    def _check_birdnet(self, model, birdnet_rows, said, perch_min):
-        """Count, for each BirdNET detection, whether Perch heard the species
-        too: 'bn_heard' at the score Perch needs, 'bn_faint' below it,
-        'bn_alone' not at all. No decision depends on it. A species Perch has
+    def _check_birdnet(self, model, birdnet_rows, said, perch_min, faint=PERCH_FAINT, prefix=""):
+        """Count, for each detection of the first model, whether the second
+        heard the species too: 'bn_heard' at the score it needs, 'bn_faint'
+        below it, 'bn_alone' not at all. No decision depends on it. A species it has
         no name for, or a window it did not analyse, is not counted."""
         for i, d in enumerate(birdnet_rows):
             if i not in said or not model.knows(d["sci_name"]):
                 continue
             s = said[i]
-            self._agreement_note(d["sci_name"], "bn_heard" if s >= perch_min
-                                 else "bn_faint" if s >= PERCH_FAINT else "bn_alone")
+            self._agreement_note(d["sci_name"], prefix + (
+                "bn_heard" if s >= perch_min else "bn_faint" if s >= faint else "bn_alone"))
 
     def _secondary_worker(self):
         """Background thread that processes files with the secondary model."""
@@ -846,7 +886,7 @@ class BirdEngine:
                 file_path, file_date, week, raw_sig, raw_sr, source, primary_dets = item
             basename = os.path.basename(file_path)
             birdnet_rows = [d for d in primary_dets or []
-                            if not d.get("_echo_only") and str(d.get("model", "")).startswith("BirdNET")]
+                            if not d.get("_echo_only") and family(d.get("model")) != "perch"]
             # Only honor primary_dets when dual-confirm is active for this
             # boot — protects against stale config or topology mismatch.
             if not self._dual_confirm_active():
@@ -1041,8 +1081,7 @@ class BirdEngine:
             # DB.
             echo_threshold = None
             if self._dual_confirm_active():
-                echo_threshold = float(self.config["detection"].get(
-                    "birdnet_echo_confidence", 0.15))
+                echo_threshold = self._check_rules()[0]
             all_dets = self._analyze_with_model(
                 self.primary_model, file_path, file_date, week,
                 self.primary_model.name,
@@ -1103,6 +1142,9 @@ class BirdEngine:
             if self.secondary_model and self._secondary_queue is not None:
                 primary_full = detections + echo_pool if echo_pool else detections
                 self._secondary_queue.put((dest, file_date, week, raw_sig, raw_sr, source, primary_full))
+
+            if self.trial:
+                self.trial.put(dest, file_date, week, source, len(raw_sig) / float(raw_sr))
 
             # Quality counter — fires only on a fully-processed file (after
             # primary inference + move + post-processing kick-off). Files
@@ -1395,12 +1437,16 @@ class BirdEngine:
             "SENSITIVITY":                 "sensitivity",
             "OVERLAP":                     "overlap",
             "SF_THRESH":                   "sf_thresh",
-            # Dual-model cross-confirmation — only honored when
-            # BirdNET is primary and Perch is secondary (see
-            # _dual_confirm_active). Cast: confidence floats, enabled int.
+            # Dual-model cross-confirmation — only honored for the pairs
+            # of CHECKS (see _dual_confirm_active). Cast: confidence floats, enabled int.
             "DUAL_CONFIRM_ENABLED":        "dual_confirm_enabled",
             "PERCH_STANDALONE_CONFIDENCE": "perch_standalone_confidence",
             "BIRDNET_ECHO_CONFIDENCE":     "birdnet_echo_confidence",
+            # BirdNET V3 has its own scores and its own geographic model.
+            "BIRDNET3_CONFIDENCE":            "birdnet3_confidence",
+            "BIRDNET3_ECHO_CONFIDENCE":       "birdnet3_echo_confidence",
+            "BIRDNET3_STANDALONE_CONFIDENCE": "birdnet3_standalone_confidence",
+            "BIRDNET3_SF_THRESH":             "birdnet3_sf_thresh",
         }
         for conf_key, det_key in mapping.items():
             if conf_key in conf:
@@ -1472,6 +1518,7 @@ class BirdEngine:
             sens = det.get("sensitivity", 1.0)
             sf_val = det.get("sf_thresh", 0.03)
             mdv = det.get("mdata_version", 2)
+            sf3 = det.get("birdnet3_sf_thresh", 0.1)
 
             self._apply_filters(conf)
 
@@ -1479,10 +1526,10 @@ class BirdEngine:
             # rest from being applied. The one in use stays, and the dashboard
             # shows the error.
             errors = []
-            params = (conf.get("MODEL") or self._primary_params[0], sens, sf_val, mdv)
+            params = (conf.get("MODEL") or self._primary_params[0], sens, sf_val, mdv, sf3)
             if params != self._primary_params:
                 try:
-                    model = get_model(params[0], self.models_dir, sens, sf_val, mdv)
+                    model = get_model(params[0], self.models_dir, sens, sf_val, mdv, sf3)
                 except Exception as e:
                     errors.append(f"{params[0]}: {e}")
                 else:
@@ -1492,10 +1539,10 @@ class BirdEngine:
             wanted = conf.get("SECONDARY_MODEL", "")
             if conf.get("DUAL_MODEL_ENABLED", "1") != "1":
                 wanted = ""
-            params = (wanted, sens, sf_val, mdv) if wanted else None
+            params = (wanted, sens, sf_val, mdv, sf3) if wanted else None
             if params and params != self._secondary_params:
                 try:
-                    model = get_model(wanted, self.models_dir, sens, sf_val, mdv)
+                    model = get_model(wanted, self.models_dir, sens, sf_val, mdv, sf3)
                 except Exception as e:
                     errors.append(f"{wanted}: {e}")
                 else:
@@ -1505,6 +1552,9 @@ class BirdEngine:
             elif not params and self.secondary_model:
                 log.info("Second model disabled")
                 self.secondary_model = self._secondary_params = None
+
+            if self.trial:
+                self.trial.apply(conf)
 
             error = "; ".join(errors) or None
             if error and error != self._settings_error:
@@ -1528,8 +1578,8 @@ class BirdEngine:
             except (TypeError, ValueError):
                 return float(default)
         dual, second = self._dual_confirm_active(), self.secondary_model
-        models = [m for m in (self.primary_model, second) if m]
-        perch = next((m for m in models if isinstance(m, PerchModel)), None)
+        models = {family_of(m): m for m in (second, self.primary_model) if m}
+        perch, v3, pair = models.get("perch"), models.get("birdnet3"), (family_of(self.primary_model), family_of(second))
         pause = conf.get("NOISY_THROTTLE_ENABLED", "0") == "1"
         return {
             "primary": self.primary_model.name,
@@ -1538,8 +1588,15 @@ class BirdEngine:
             "perch_confidence": num(det.get("perch_confidence"), 0.15) if perch else None,
             "perch_min_margin": num(det.get("perch_min_margin"), 0.05) if perch else None,
             "perch_names": bool(getattr(perch, "renamed", None)) if perch else None,
-            "perch_standalone": num(det.get("perch_standalone_confidence"), 0.85) if dual else None,
-            "birdnet_echo": num(det.get("birdnet_echo_confidence"), 0.15) if dual else None,
+            "perch_standalone": num(det.get("perch_standalone_confidence"), 0.85) if dual and perch else None,
+            "birdnet_echo": num(det.get("birdnet_echo_confidence"), 0.15) if dual and pair[0] == "birdnet" else None,
+            # Only written once V3 is in service: an update of the software
+            # is not a change of settings.
+            **({"birdnet3_confidence": num(det.get("birdnet3_confidence"), 0.65),
+                "birdnet3_sf_thresh": num(det.get("birdnet3_sf_thresh"), 0.1),
+                "birdnet3_echo": num(det.get("birdnet3_echo_confidence"), 0.5) if dual and pair[0] == "birdnet3" else None,
+                "birdnet3_standalone": num(det.get("birdnet3_standalone_confidence"), 0.85) if dual and pair[1] == "birdnet3" else None,
+                } if v3 else {}),
             "sensitivity": num(det.get("sensitivity"), 1.0),
             "overlap": num(det.get("overlap"), 0.5),
             "sf_thresh": num(det.get("sf_thresh"), 0.03),
@@ -1825,6 +1882,8 @@ class BirdEngine:
                 log.info("Waiting for secondary model to finish...")
                 self._secondary_queue.put(None)
                 self._secondary_thread.join(timeout=120)
+            if self.trial:
+                self.trial.stop()
             # Wait for post-processing threads (both primary and secondary
             # model post-processing append to this list now). Each thread
             # loops over detections → ffmpeg + spectrogram, so 30 s total is

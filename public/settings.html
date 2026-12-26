@@ -178,9 +178,12 @@
     .dt-stack { display:flex; flex-direction:column; gap:1rem; }
     .dt-stack > :last-child { flex:1; }
     .dt-line { display:flex; align-items:center; gap:.2rem; }
-    .dt-modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:.7rem; }
+    .dt-modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(240px,31%)),1fr)); gap:.7rem; }
     .dt-modes .st-mode { margin:0; }
     .dt-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:0 1.5rem; margin-top:.6rem; }
+    .dt-v3 { margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--border); }
+    .dt-v3 > .st-sub { margin-top:0; }
+    .dt-v3 > .ck { display:flex; margin:.5rem 0; }
     .dt-engine { display:flex; align-items:flex-start; gap:.6rem; margin:.8rem 0 0; padding-top:.8rem; border-top:1px solid var(--border); font-size:var(--t2); color:var(--text-main); }
     .dt-engine .bkp-dot { margin-top:.3rem; }
     .dt-engine.is-warn { color:var(--text-main); font-weight:500; }
@@ -523,14 +526,16 @@ const app = createApp({
 
     // ── Range Filter preview (Detection tab) ───────────────────
     const rangePreview = reactive({ loading: false, error: '', data: null });
+    // The list of the model that hears the most: V3's own when it is alone.
+    const _rangeV3 = () => !!conf.MODEL && uses('birdnet3') && !uses('birdnet') && !uses('perch');
     let _rangeTimer = null, _rangeAsked = 0;
     async function loadRangePreview() {
-      const threshold = parseFloat(conf.SF_THRESH);
+      const threshold = parseFloat(_rangeV3() ? conf.BIRDNET3_SF_THRESH : conf.SF_THRESH);
       if (isNaN(threshold)) return;
       const asked = ++_rangeAsked;             // a slow answer must not replace a newer one
       rangePreview.loading = true;
       try {
-        const r = await fetch(`${API}/range-filter/preview?threshold=${threshold}`);
+        const r = await fetch(`${API}/range-filter/preview?threshold=${threshold}${_rangeV3() ? '&model=v3' : ''}`);
         const d = await r.json();
         if (asked !== _rangeAsked) return;
         rangePreview.error = r.ok && !d.error ? '' : t(d.error === 'gps_not_set' ? 'det_region_no_gps' : 'det_region_failed');
@@ -542,7 +547,7 @@ const app = createApp({
       rangePreview.loading = false;
     }
     // Whatever changed the threshold: slider, profile, Cancel, defaults.
-    watch(() => [conf.SF_THRESH, conf.DATABASE_LANG, conf.LATITUDE, conf.LONGITUDE].join(), () => {
+    watch(() => [conf.SF_THRESH, conf.BIRDNET3_SF_THRESH, conf.MODEL, conf.DUAL_MODEL_ENABLED, conf.DATABASE_LANG, conf.LATITUDE, conf.LONGITUDE].join(), () => {
       clearTimeout(_rangeTimer);
       _rangeTimer = setTimeout(loadRangePreview, 400);
     });
@@ -829,6 +834,7 @@ const app = createApp({
       if (m === 'perch_v2_fp16') return 'Perch V2 FP16';
       if (m === 'perch_v2_dynint8') return 'Perch V2 INT8';
       if (m === 'perch_v2_original') return 'Perch V2 FP32';
+      if (_isV3(m)) return 'BirdNET V3';
       if (m.includes('Perch') || m.includes('perch')) return 'Perch V2';
       return m;
     }
@@ -897,6 +903,8 @@ const app = createApp({
           AUTH_SESSION_HOURS: '168',
           DUAL_MODEL_ENABLED: '1',            // what the engine does when the key is missing
           DUAL_CONFIRM_ENABLED: '0', PERCH_STANDALONE_CONFIDENCE: '0.85', BIRDNET_ECHO_CONFIDENCE: '0.15',
+          // Same defaults as engine.py
+          BIRDNET3_CONFIDENCE: '0.65', BIRDNET3_ECHO_CONFIDENCE: '0.50', BIRDNET3_STANDALONE_CONFIDENCE: '0.85', BIRDNET3_SF_THRESH: '0.10', TRIAL_MODEL: '',
           RECORDING_LENGTH: '45',
           PRIVACY_FILTER_ENABLED: '0',
           PRIVACY_FILTER_THRESHOLD: '0.5',
@@ -1911,38 +1919,73 @@ const app = createApp({
 
     // ── Which models listen ────────────────────────────────────────
     // The engine knows a primary and a second model. What people choose is
-    // BirdNET, Perch, or both; only "both" with BirdNET first lets BirdNET
-    // check Perch, so that is the only order offered.
-    const _isPerch = m => /perch/i.test(m || '');
+    // one of six modes; with two models the first checks the second, and only
+    // the orders in which it can are offered (CHECKS in engine.py).
+    const _kindOf = m => BIRDASH.family(m);
+    const _isPerch = m => _kindOf(m) === 'perch', _isV3 = m => _kindOf(m) === 'birdnet3';
+    const MODES = { both: ['birdnet', 'perch'], v3_perch: ['birdnet3', 'perch'], v3_birdnet: ['birdnet', 'birdnet3'], birdnet: ['birdnet'], v3: ['birdnet3'], perch: ['perch'] };
     const perchModels = computed(() => ['perch_v2_dynint8', 'perch_v2_fp16', 'perch_v2_original'].filter(m => models.value.includes(m))
       .concat(models.value.filter(m => _isPerch(m) && !/^perch_v2_(dynint8|fp16|original)$/.test(m))));
-    const birdnetModels = computed(() => models.value.filter(m => !_isPerch(m) && !m.includes('MData'))
+    const birdnetModels = computed(() => models.value.filter(m => _kindOf(m) === 'birdnet' && !m.includes('MData'))
       .sort((a, b) => b.includes('V2.4') - a.includes('V2.4')));
     const _dual = () => String(conf.DUAL_MODEL_ENABLED) === '1' && !!conf.SECONDARY_MODEL;
+    const v3Models = computed(() => models.value.filter(_isV3));
+    const _installed = kind => ({ birdnet: birdnetModels, birdnet3: v3Models, perch: perchModels }[kind].value);
     // The one in the form, else the saved one, else the best one installed.
-    const _pick = (perch, list, best) => [conf.MODEL, conf.SECONDARY_MODEL, _saved.conf && _saved.conf.MODEL, _saved.conf && _saved.conf.SECONDARY_MODEL, best, list[0]]
-      .find(m => m && _isPerch(m) === perch && list.includes(m)) || '';
+    const _pick = (kind, best) => [conf.MODEL, conf.SECONDARY_MODEL, _saved.conf && _saved.conf.MODEL, _saved.conf && _saved.conf.SECONDARY_MODEL, best, _installed(kind)[0]]
+      .find(m => m && _kindOf(m) === kind && _installed(kind).includes(m)) || '';
     const analysisMode = computed({
       get() {
-        if (_dual()) return !_isPerch(conf.MODEL) && _isPerch(conf.SECONDARY_MODEL) ? 'both' : 'other';
-        return _isPerch(conf.MODEL) ? 'perch' : 'birdnet';
+        const now = [conf.MODEL, _dual() && conf.SECONDARY_MODEL].filter(Boolean).map(_kindOf).join();
+        return Object.keys(MODES).find(id => MODES[id].join() === now) || 'other';
       },
       set(mode) {
-        const birdnet = _pick(false, birdnetModels.value), perch = _pick(true, perchModels.value, 'perch_v2_fp16');
-        conf.MODEL = mode === 'perch' ? perch : birdnet;
-        if (mode === 'both') conf.SECONDARY_MODEL = perch;
-        conf.DUAL_MODEL_ENABLED = mode === 'both' ? '1' : '0';
+        const [a, b] = MODES[mode].map(k => _pick(k, k === 'perch' ? 'perch_v2_fp16' : ''));
+        conf.MODEL = a;
+        if (b) conf.SECONDARY_MODEL = b;
+        conf.DUAL_MODEL_ENABLED = b ? '1' : '0';
+        // In service, it has nothing left to prove.
+        if (MODES[mode].includes('birdnet3')) conf.TRIAL_MODEL = '';
       },
     });
-    const analysisModes = computed(() => {
-      const b = birdnetModels.value.length > 0, p = perchModels.value.length > 0;
-      return [{ id: 'both', possible: b && p }, { id: 'birdnet', possible: b }, { id: 'perch', possible: p }];
+    const analysisModes = computed(() => Object.keys(MODES).map(id => ({ id, possible: MODES[id].every(k => _installed(k).length > 0) })));
+    /** Is this kind of model at work in the form? */
+    const uses = kind => (MODES[analysisMode.value] || [conf.MODEL, _dual() && conf.SECONDARY_MODEL].filter(Boolean).map(_kindOf)).includes(kind);
+    const DETECTOR = { birdnet: 'BirdNET V2.4', birdnet3: 'BirdNET V3', perch: 'Perch' };
+    /** Who checks whom, and with which two settings. */
+    const checking = computed(() => {
+      const m = MODES[analysisMode.value];
+      if (!m || m.length < 2) return null;
+      return { a: DETECTOR[m[0]], b: DETECTOR[m[1]], mode: analysisMode.value,
+        alone: m[1] === 'perch' ? 'PERCH_STANDALONE_CONFIDENCE' : 'BIRDNET3_STANDALONE_CONFIDENCE', echo: m[0] === 'birdnet3' ? 'BIRDNET3_ECHO_CONFIDENCE' : 'BIRDNET_ECHO_CONFIDENCE',
+        least: m[1] === 'perch' ? 'PERCH_CONFIDENCE' : 'BIRDNET3_CONFIDENCE' };
     });
-    const birdnetModel = computed({ get: () => conf.MODEL, set: m => { conf.MODEL = m; } });
+    const birdnetModel = computed({ get: () => _pick('birdnet'), set: m => { conf.MODEL = m; } });
     const perchModel = computed({
-      get: () => analysisMode.value === 'perch' ? conf.MODEL : conf.SECONDARY_MODEL,
+      get: () => _pick('perch'),
       set: m => { if (analysisMode.value === 'perch') conf.MODEL = m; else conf.SECONDARY_MODEL = m; },
     });
+
+    // ── BirdNET V3: installed on request, tried before it is chosen ─
+    const v3 = reactive({ installed: false, percent: null, error: null, bytes: 0, accepted: false, asking: false });
+    let _v3Timer = null;
+    async function loadV3() {
+      clearTimeout(_v3Timer);
+      try {
+        const was = v3.percent !== null, d = await fetch(API + '/birdnet-v3').then(r => r.json());
+        Object.assign(v3, { installed: d.installed, percent: d.percent, error: d.error, bytes: d.bytes, model: d.model });
+        if (was && d.percent === null && d.installed) models.value = (await fetch(API + '/models').then(r => r.json())).models || models.value;
+      } catch { /* asked again below */ }
+      if (v3.percent !== null && activeTab.value === 'detection') _v3Timer = setTimeout(loadV3, 1500);
+    }
+    async function installV3() {
+      v3.asking = true;
+      try { Object.assign(v3, await _postJson(API + '/birdnet-v3', { accept: true })); } catch (e) { v3.error = e.message; }
+      v3.asking = false;
+      loadV3();
+    }
+    const v3Error = computed(() => (v3.error ? t(['network', 'checksum', 'space', 'write'].includes(v3.error) ? 'det_v3_err_' + v3.error : 'det_v3_err_failed') : ''));
+    const onTrial = computed({ get: () => !!conf.TRIAL_MODEL, set: on => { conf.TRIAL_MODEL = on ? v3.model || v3Models.value[0] || '' : ''; } });
 
     // ── The engine's own account of itself ─────────────────────────
     const engine = ref(null);
@@ -1956,6 +1999,7 @@ const app = createApp({
       _engineTimer = setTimeout(loadEngineStatus, engine.value && engine.value.running && !engine.value.applied ? 1500 : 10000);
     }
     watch(activeTab, loadEngineStatus);
+    watch(activeTab, tab => { if (tab === 'detection') loadV3(); }, { immediate: true });
     const engineView = computed(() => {
       const e = engine.value;
       if (!e) return null;
@@ -1977,7 +2021,7 @@ const app = createApp({
     const workload = computed(() => {
       const e = engine.value, rec = Number(conf.RECORDING_LENGTH), overlap = Number(conf.OVERLAP);
       if (!e || !e.running || !(rec >= 6) || !(overlap >= 0)) return null;
-      const secs = [e.primary, analysisMode.value === 'both' && e.secondary].filter(m => m && m.windows && m.model_seconds).map(m => {
+      const secs = [e.primary, _dual() && e.secondary].filter(m => m && m.windows && m.model_seconds).map(m => {
         const windows = Math.ceil((rec - 1.5) / (m.window_seconds - overlap));
         return m.seconds - m.model_seconds + m.model_seconds / m.windows * windows;
       });
@@ -1989,7 +2033,7 @@ const app = createApp({
     const num = v => Number(v).toLocaleString(lang.value, { maximumFractionDigits: 2 });
     const hiddenRange = computed(() => {
       const shown = Number(conf.DISPLAY_CONFIDENCE || BIRD_CONFIG.defaultConfidence);
-      const kept = Math.min(...[analysisMode.value !== 'perch' && conf.BIRDNET_CONFIDENCE, analysisMode.value !== 'birdnet' && conf.PERCH_CONFIDENCE].filter(Boolean).map(Number));
+      const kept = Math.min(...[uses('birdnet') && conf.BIRDNET_CONFIDENCE, uses('birdnet3') && conf.BIRDNET3_CONFIDENCE, uses('perch') && conf.PERCH_CONFIDENCE].filter(Boolean).map(Number));
       return kept < shown ? { kept: pct(kept), shown: pct(shown) } : null;
     });
 
@@ -2096,25 +2140,13 @@ const app = createApp({
         'BIRDNET_CONFIDENCE', 'PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN',
         'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE', 'OVERLAP',
       ],
+      v3:         ['BIRDNET3_CONFIDENCE', 'OVERLAP'],
+      v3_perch:   ['BIRDNET3_CONFIDENCE', 'PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN', 'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET3_ECHO_CONFIDENCE', 'OVERLAP'],
+      v3_birdnet: ['BIRDNET3_CONFIDENCE', 'BIRDNET_CONFIDENCE', 'DUAL_CONFIRM_ENABLED', 'BIRDNET3_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE', 'OVERLAP'],
     };
-    // Determine which section a profile should apply right now, from
-    // the current form state. Same definition the engine uses for
-    // _dual_confirm_active(): BirdNET-only, Perch-only, or dual.
-    function detectModelMode() {
-      const primary = String(conf.MODEL || '').toLowerCase();
-      const secondary = String(conf.SECONDARY_MODEL || '').toLowerCase();
-      const dualEnabled = String(conf.DUAL_MODEL_ENABLED) === '1';
-      const primaryIsBirdnet = primary.includes('birdnet');
-      const primaryIsPerch = primary.includes('perch');
-      const secondaryIsBirdnet = secondary.includes('birdnet');
-      const secondaryIsPerch = secondary.includes('perch');
-      const hasBirdnet = primaryIsBirdnet || (dualEnabled && secondaryIsBirdnet);
-      const hasPerch = primaryIsPerch || (dualEnabled && secondaryIsPerch);
-      if (dualEnabled && hasBirdnet && hasPerch) return 'dual';
-      if (hasPerch && !hasBirdnet) return 'perch';
-      // Default for unknown / BirdNET-only / no-secondary configs.
-      return 'birdnet';
-    }
+    // Which section of a profile the models of the form call for; two models
+    // in an order where none checks the other take the usual pair's.
+    const detectModelMode = () => ({ both: 'dual', other: 'dual' }[analysisMode.value] || analysisMode.value);
     const detectionProfiles = ref({});
     const detectionProfileErr = ref('');
     const profileNaming = ref(false), profileName = ref('');
@@ -2382,7 +2414,7 @@ const app = createApp({
       speciesDetected, speciesQuery, speciesFocus, speciesCursor, speciesRows, speciesMatches, speciesOnly, speciesDropped,
       addSpecies, removeSpecies, setSpeciesOnly, onSpeciesKey, fmtNumber: fmt.fmtNumber,
       appriseUrls, trial, testChannels, testMqtt, digestText, digestPreview, digestSendNow, messages, loadMessages, messageTime,
-      modelLabel, modelDescription, analysisMode, analysisModes, birdnetModels, perchModels, birdnetModel, perchModel,
+      modelLabel, modelDescription, analysisMode, analysisModes, uses, checking, v3, v3Models, v3Error, installV3, onTrial, birdnetModels, perchModels, birdnetModel, perchModel,
       engineView, filterProblem, workload, pct, num, hiddenRange,
       birdnetLicenseAccepted, birdnetDownloading, downloadBirdnet,
       bwMinConfPct,

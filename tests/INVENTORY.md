@@ -174,6 +174,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | `compare.html` | 101 | 53 | 0 | 10 | — |
 | `phenology.html` | 96 | 53 | 0 | 10 | — |
 | `settings.html` | 153 | 96 | 0 | 10 | 42 spécifiques onglet `detection` au boot — `settings-tab-{detection|audio|notif|station|services|species|backup|database|terminal|external-display|monitoring}`, `settings-save-bar`, `settings-save`, `settings-reset-defaults`, `settings-tabs`, et tous les `settings-detection-*` listés ci-dessous |
+- **BirdNET V3** (1.127.0) : `settings-detection-mode-{both|v3_perch|v3_birdnet|birdnet|v3|perch}`, `settings-detection-v3`, `-v3-accept`, `-v3-install`, `-v3-progress`, `-v3-error`, `settings-detection-trial`, `-trial-on`, `settings-detection-birdnet3-confidence`, `settings-detection-birdnet3-sf-thresh`, `settings-detection-check`.
 | `system.html` | 93 | 53 | 0 | 10 | — |
 | `log.html` | 96 | 53 | 0 | 10 | — |
 | `purge.html` | — | — | — | — | réécrite en 1.110.0, voir 6.26 |
@@ -498,6 +499,7 @@ suivantes :
 - **H1** : `Modèles`
 - **Adresse** : `?range=30d|90d|1y|all`. L'ancienne adresse `stats.html?tab=models` y renvoie.
 - **Testids spécifiques** : `models-headline`, `models-engine` (`data-detector`), `models-choice`, `models-period` (`data-period`), `models-days`. Avec deux modèles et des réglages datés : `models-tile` (`data-kind` = `both|perch|birdnet`), `models-species`, `models-kind` (`data-kind` = `all|both|perch|birdnet`), `models-row` (`data-sci`, `data-kind`), `models-checks`, `models-histogram`. Conditionnels : `models-short` (moins de 14 jours comparables), `models-single`, `models-none`, `models-tag` (`data-tag` = `confirmed|refuted|once|below`), `models-listen`, `models-confirm`, `models-reject`, `models-undo`, `models-more`, `models-check` (`data-id`), `models-checks-none`, `models-event`, `models-failed`.
+- **Modèle à l'essai** (1.127.0, `js/bird-trial.js`, `#trial`, `GET /api/trial`, `/api/trial/songs`, `POST /api/trial/judge`) : `trial`, `trial-state`, `trial-waiting`, `trial-score` (`data-score`), `trial-short`, `trial-tile` (`data-kind` = `both|trial|station`), `trial-verdicts`, `trial-row` (`data-sci`), `trial-open`, `trial-songs`, `trial-song`, `trial-play`, `trial-right`, `trial-wrong`, `trial-more`. Absent sans essai en cours ni passé.
 - **API au boot** : shell standard, `GET /api/models/compare?from=` ; `GET /api/groups/clip` après un rejet ; validation : `POST /api/bulk-validate`.
 
 ### 6.19 `analyses.html` — Analyses par groupe (1.103.0)

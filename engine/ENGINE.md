@@ -142,6 +142,21 @@ Two MData model versions are available:
 - **V1** (`BirdNET_GLOBAL_6K_V2.4_MData_Model_FP16`) — original
 - **V2** (`BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16`) — improved (recommended)
 
+## BirdNET V3
+
+`BirdNET3Model` (models.py), installed by `get_birdnet_v3.py <models dir>`: BirdNET+ V3.0.1 (pruned FP16, 71 MB) and BirdNET Geomodel V4.1 (19 MB). On 914 clips judged by a listener the pruned file ranked songs as well as the full one (area under the curve 0.89 for both), with 0.5 GB of memory instead of 1.2.
+
+It is not a drop-in for V2.4:
+
+- 32 kHz, 3 s windows; scores already between 0 and 1, one per class, so SENSITIVITY does not apply;
+- scores do not compare with those of V2.4: it has its own settings, `BIRDNET3_CONFIDENCE` (0.65), `BIRDNET3_ECHO_CONFIDENCE` (0.50), `BIRDNET3_STANDALONE_CONFIDENCE` (0.85) and `BIRDNET3_SF_THRESH` (0.10);
+- only the classes of the group Aves are kept; a silent window is not analysed (the pruned file scores up to 0.25 on silence);
+- names are brought back to the stored ones (`config/birdnet-v3-names.json`), before any filter. `family()` tells the three detectors apart from a model name; `server/lib/detectors.js` and `public/js/bird-shared.js` hold the same rule.
+
+`CHECKS` (engine.py) lists the pairs in which the first model checks the second: V2.4 → Perch, V3 → Perch, V2.4 → V3. What V2.4 says of V3 is counted in `quality_agreement_v3`.
+
+`TRIAL_MODEL` puts a model on trial (trial.py): it hears the recordings after the others, from the processed folder, and writes to `trial_heard` and `trial_files`, never to `detections`. Sounds of the songs only it heard are in `~/BirdSongs/Extracted/Trial/`, for 30 days.
+
 ## Dual-Model Pipeline
 
 ### Why Two Models?

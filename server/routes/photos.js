@@ -666,7 +666,8 @@ function handle(req, res, pathname, ctx) {
           'Content-Type': 'application/json',
           'Cache-Control': 'public, max-age=86400',
         });
-        res.end(JSON.stringify(_speciesNamesCache[lang]));
+        // The birds only BirdNET V3 knows, when it is installed.
+        res.end(JSON.stringify({ ...require('../lib/birdnet-v3').names(lang), ..._speciesNamesCache[lang] }));
       } catch(e) {
         console.error(`[species-names]`, e.message);
         if (!res.headersSent) {

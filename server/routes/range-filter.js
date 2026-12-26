@@ -81,7 +81,8 @@ function handle(req, res, pathname, ctx) {
         const lat = parseFloat(url.searchParams.get('lat') || conf.LATITUDE || '0');
         const lon = parseFloat(url.searchParams.get('lon') || conf.LONGITUDE || '0');
         const week = parseInt(url.searchParams.get('week') || birdnetWeek(), 10);
-        const threshold = parseFloat(url.searchParams.get('threshold') || conf.SF_THRESH || '0.03');
+        const v3 = url.searchParams.get('model') === 'v3';     // BirdNET V3 has its own
+        const threshold = parseFloat(url.searchParams.get('threshold') || (v3 ? conf.BIRDNET3_SF_THRESH || '0.1' : conf.SF_THRESH || '0.03'));
         const lang = (url.searchParams.get('lang') || conf.DATABASE_LANG || 'en').slice(0, 2);
         const mdataVersion = parseInt(conf.MDATA_VERSION || '2', 10);
 
@@ -96,7 +97,7 @@ function handle(req, res, pathname, ctx) {
           return;
         }
 
-        const cacheKey = `${lat}|${lon}|${week}|${threshold}|${lang}|${mdataVersion}`;
+        const cacheKey = `${lat}|${lon}|${week}|${threshold}|${lang}|${v3 ? 'v3' : mdataVersion}`;
         const cached = _cacheGet(cacheKey);
         if (cached) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -121,6 +122,7 @@ function handle(req, res, pathname, ctx) {
           '--models-dir', modelsDir,
           '--mdata-version', String(mdataVersion),
           '--lang', lang,
+          ...(v3 ? ['--v3'] : []),
         ]);
         if (data.error) {
           res.writeHead(503, { 'Content-Type': 'application/json' });

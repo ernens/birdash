@@ -31,6 +31,7 @@ const _photoRoutes   = require('./routes/photos');
 const _externalRoutes = require('./routes/external');
 const _purgeRoutes   = require('./routes/purge');
 const _qualityRoutes = require('./routes/quality');
+const _trialRoutes = require('./routes/trial');
 const _modelsCompareRoutes = require('./routes/models-compare');
 const _biodiversityRoutes = require('./routes/biodiversity');
 const _refinementRoutes = require('./routes/refinement');
@@ -387,6 +388,7 @@ const server = http.createServer((req, res) => {
   if (_externalRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_purgeRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_qualityRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_trialRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_modelsCompareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_biodiversityRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_refinementRoutes.handle(req, res, pathname, _routeCtx)) return;

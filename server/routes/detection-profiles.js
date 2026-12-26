@@ -24,6 +24,7 @@ const PROFILES = 'detection-profiles.json';
 //   birdnet — only when running in BirdNET-only mode
 //   perch   — only when running in Perch-only mode
 //   dual    — only when dual-model is enabled with BOTH BirdNET and Perch
+//   v3, v3_perch, v3_birdnet — BirdNET V3 alone, with Perch, with V2.4
 //
 // Keys may legitimately appear in more than one section (e.g.
 // BIRDNET_CONFIDENCE in `birdnet` vs `dual`) because their intent
@@ -37,6 +38,15 @@ const SECTION_KEYS = {
   dual:    [
     'BIRDNET_CONFIDENCE', 'PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN',
     'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE', 'OVERLAP',
+  ],
+  v3:         ['BIRDNET3_CONFIDENCE', 'OVERLAP'],
+  v3_perch:   [
+    'BIRDNET3_CONFIDENCE', 'PERCH_CONFIDENCE', 'PERCH_MIN_MARGIN',
+    'DUAL_CONFIRM_ENABLED', 'PERCH_STANDALONE_CONFIDENCE', 'BIRDNET3_ECHO_CONFIDENCE', 'OVERLAP',
+  ],
+  v3_birdnet: [
+    'BIRDNET3_CONFIDENCE', 'BIRDNET_CONFIDENCE',
+    'DUAL_CONFIRM_ENABLED', 'BIRDNET3_STANDALONE_CONFIDENCE', 'BIRDNET_ECHO_CONFIDENCE', 'OVERLAP',
   ],
 };
 const SECTION_NAMES = Object.keys(SECTION_KEYS);
@@ -97,6 +107,15 @@ async function readStore() {
         p.values = migrateFlat(p.values);
       }
     }
+    // The user's copy keeps the supplied profiles of the day it was made:
+    // the sections added since (BirdNET V3) come from the shipped file.
+    let shipped = null;
+    for (const id of Object.keys(data.profiles)) {
+      const p = data.profiles[id];
+      if (!p || !p.builtin || !p.values || p.values.v3) continue;
+      if (!shipped) shipped = JSON.parse(await fsp.readFile(path.join(__dirname, '..', '..', 'config', PROFILES), 'utf8')).profiles;
+      if (shipped[id]) p.values = { ...shipped[id].values, ...p.values };
+    }
     return data;
   } catch (e) {
     if (e.code === 'ENOENT') return { profiles: {} };
@@ -153,7 +172,7 @@ function handle(req, res, pathname, ctx) {
           // rolling upgrade) is auto-migrated to sectioned before validation
           // so older browsers can keep saving while we ship the new UI.
           const input = isFlatShape(values) ? migrateFlat(values) : values;
-          const validated = { shared: {}, birdnet: {}, perch: {}, dual: {} };
+          const validated = Object.fromEntries(SECTION_NAMES.map(s => [s, {}]));
           const errors = [];
           for (const section of SECTION_NAMES) {
             if (!(section in input)) continue;

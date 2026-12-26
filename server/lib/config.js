@@ -209,6 +209,12 @@ const SETTINGS_VALIDATORS = {
   DUAL_CONFIRM_ENABLED: v => v == 0 || v == 1,
   PERCH_STANDALONE_CONFIDENCE: v => !isNaN(v) && v >= 0.50 && v <= 0.99,
   BIRDNET_ECHO_CONFIDENCE:     v => !isNaN(v) && v >= 0.01 && v <= 0.50,
+  // BirdNET V3: its scores, its geographic model, and a model on trial.
+  BIRDNET3_CONFIDENCE:            v => !isNaN(v) && v >= 0.10 && v <= 0.99,
+  BIRDNET3_ECHO_CONFIDENCE:       v => !isNaN(v) && v >= 0.10 && v <= 0.90,
+  BIRDNET3_STANDALONE_CONFIDENCE: v => !isNaN(v) && v >= 0.50 && v <= 0.99,
+  BIRDNET3_SF_THRESH:             v => v !== '' && !isNaN(v) && v >= 0 && v <= 1,
+  TRIAL_MODEL:     v => typeof v === 'string' && /^[a-zA-Z0-9_.+-]{0,100}$/.test(v),
   SENSITIVITY:     v => !isNaN(v) && v >= 0.5 && v <= 1.5,
   OVERLAP:         v => !isNaN(v) && v >= 0 && v <= 2.9,
   RECORDING_LENGTH: v => !isNaN(v) && v >= 6 && v <= 120,

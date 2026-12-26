@@ -159,6 +159,49 @@ def init_db(db_path):
         if col not in have:
             conn.execute(f"ALTER TABLE quality_agreement ADD COLUMN {col} INTEGER DEFAULT 0")
 
+    # The same two counts for another pair: BirdNET V3 checked by V2.4 (1.127.0).
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS quality_agreement_v3 (
+            Date TEXT NOT NULL,
+            Sci_Name TEXT NOT NULL,
+            confirmed   INTEGER DEFAULT 0,
+            unconfirmed INTEGER DEFAULT 0,
+            sure_heard  INTEGER DEFAULT 0,
+            sure_alone  INTEGER DEFAULT 0,
+            bn_heard    INTEGER DEFAULT 0,
+            bn_faint    INTEGER DEFAULT 0,
+            bn_alone    INTEGER DEFAULT 0,
+            PRIMARY KEY (Date, Sci_Name)
+        )
+    """)
+
+    # A model on trial (trial.py): what it heard, and the recordings it had.
+    # Apart from `detections`: nothing here is a detection of the station.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS trial_heard (
+            Date TEXT NOT NULL,
+            Time TEXT NOT NULL,
+            Sci_Name TEXT NOT NULL,
+            Com_Name TEXT NOT NULL,
+            Confidence REAL NOT NULL,
+            Model TEXT NOT NULL,
+            Source TEXT NOT NULL DEFAULT '',
+            File_Name TEXT NOT NULL DEFAULT '',
+            Verdict TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (Date, Time, Sci_Name, Model, Source)
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS trial_files (
+            Date TEXT NOT NULL,
+            Time TEXT NOT NULL,
+            Seconds REAL NOT NULL,
+            Model TEXT NOT NULL,
+            Source TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (Date, Time, Model, Source)
+        )
+    """)
+
     # The settings that decide what is counted, each time they change.
     conn.execute("""
         CREATE TABLE IF NOT EXISTS engine_settings (
@@ -233,19 +276,27 @@ AGREEMENT_KEYS = ("confirmed", "unconfirmed", "sure_heard", "sure_alone",
 
 
 def upsert_quality_agreement(conn, date, counters):
-    """Add { (sci_name, outcome): n } to the day's rows, one per species."""
-    rows = {}
-    for (sci, outcome), n in counters.items():
-        if outcome in AGREEMENT_KEYS:
-            rows.setdefault(sci, dict.fromkeys(AGREEMENT_KEYS, 0))[outcome] += int(n)
+    """Add { (sci_name, outcome): n } to the day's rows, one per species.
+    Outcomes that begin with v3_ belong to the other pair and its table."""
+    for table, prefix in (("quality_agreement", ""), ("quality_agreement_v3", "v3_")):
+        rows = {}
+        for (sci, outcome), n in counters.items():
+            key = outcome[len(prefix):] if outcome.startswith(prefix) else None
+            if key in AGREEMENT_KEYS:
+                rows.setdefault(sci, dict.fromkeys(AGREEMENT_KEYS, 0))[key] += int(n)
+        if rows:
+            _add_agreement(conn, table, date, rows)
+    conn.commit()
+
+
+def _add_agreement(conn, table, date, rows):
     cols = ", ".join(AGREEMENT_KEYS)
     update_clause = ", ".join(f"{k} = {k} + excluded.{k}" for k in AGREEMENT_KEYS)
     conn.executemany(
-        f"INSERT INTO quality_agreement (Date, Sci_Name, {cols}) VALUES ({', '.join('?' * (2 + len(AGREEMENT_KEYS)))}) "
+        f"INSERT INTO {table} (Date, Sci_Name, {cols}) VALUES ({', '.join('?' * (2 + len(AGREEMENT_KEYS)))}) "
         f"ON CONFLICT (Date, Sci_Name) DO UPDATE SET {update_clause}",
         [(date, sci, *[v[k] for k in AGREEMENT_KEYS]) for sci, v in rows.items()]
     )
-    conn.commit()
 
 
 def free_clip_name(conn, det):

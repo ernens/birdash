@@ -13,13 +13,13 @@
           <p v-if="analysisMode === 'other'" class="note note-warn">{{t('det_mode_other', { a: modelLabel(conf.MODEL), b: modelLabel(conf.SECONDARY_MODEL || '') })}}</p>
 
           <div class="dt-cols">
-            <div v-if="analysisMode !== 'perch' && birdnetModels.length > 1" class="bkp-field">
+            <div v-if="uses('birdnet') && birdnetModels.length > 1" class="bkp-field">
               <label for="dt-birdnet">{{t('det_birdnet_version')}}</label>
               <select id="dt-birdnet" v-model="birdnetModel" class="in" data-testid="settings-detection-birdnet-model">
                 <option v-for="m in birdnetModels" :key="m" :value="m">{{modelLabel(m)}}{{m === 'BirdNET_6K_GLOBAL_MODEL' ? ' — ' + t('det_old_version') : ''}}</option>
               </select>
             </div>
-            <div v-if="(analysisMode === 'both' || analysisMode === 'perch') && perchModels.length > 1" class="bkp-field">
+            <div v-if="uses('perch') && analysisMode !== 'other' && perchModels.length > 1" class="bkp-field">
               <label for="dt-perch">{{t('det_perch_version')}}</label>
               <div>
                 <select id="dt-perch" v-model="perchModel" class="in" data-testid="settings-detection-perch-model">
@@ -35,6 +35,25 @@
             <strong>{{t('set_birdnet_missing')}}</strong> {{t('set_birdnet_license_notice')}}
             <label class="ck"><input type="checkbox" v-model="birdnetLicenseAccepted" data-testid="settings-detection-birdnetlicenseaccepted"> {{t('set_birdnet_accept')}}</label>
             <button type="button" class="btn" :disabled="!birdnetLicenseAccepted || birdnetDownloading" @click="downloadBirdnet">{{t('det_birdnet_download')}}</button>
+          </div>
+
+          <!-- BirdNET V3: its terms first, then a trial beside the others -->
+          <div v-if="v3.bytes && !v3.installed" class="dt-v3" data-testid="settings-detection-v3">
+            <h3 class="st-sub">{{t('det_v3_title')}}</h3>
+            <p class="bkp-hint">{{t('det_v3_d')}}</p>
+            <template v-if="v3.percent === null">
+              <label class="ck"><input type="checkbox" v-model="v3.accepted" data-testid="settings-detection-v3-accept"> <span>{{t('det_v3_accept')}} <a href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md" target="_blank" rel="noopener">{{t('det_v3_terms')}}</a></span></label>
+              <button type="button" class="btn" :disabled="!v3.accepted || v3.asking" @click="installV3" data-testid="settings-detection-v3-install"><bird-icon name="download" :size="14"></bird-icon> {{t('det_v3_install', { mb: Math.round(v3.bytes / 1e6) })}}</button>
+            </template>
+            <template v-else>
+              <p class="bkp-hint" role="status">{{t('det_v3_loading', { p: v3.percent })}}</p>
+              <div class="prog" role="progressbar" :aria-valuenow="v3.percent" aria-valuemin="0" aria-valuemax="100" :style="{'--p': v3.percent / 100}" data-testid="settings-detection-v3-progress"><i></i></div>
+            </template>
+            <p v-if="v3Error" class="bkp-err" role="alert" data-testid="settings-detection-v3-error">{{v3Error}}</p>
+          </div>
+          <div v-else-if="v3.installed && !uses('birdnet3')" class="dt-v3" data-testid="settings-detection-trial">
+            <label class="ck"><input type="checkbox" v-model="onTrial" data-testid="settings-detection-trial-on"> <strong>{{t('det_trial')}}</strong></label>
+            <p class="bkp-hint">{{t('det_trial_d')}} <a href="models.html#trial">{{t('det_trial_see')}}</a></p>
           </div>
 
           <!-- What the engine says, not what was asked for -->
@@ -68,8 +87,9 @@
             </form>
             <p v-if="detectionProfileErr" class="bkp-err" role="alert">{{detectionProfileErr}}</p>
 
-            <set-slider v-if="analysisMode !== 'perch'" v-model="conf.BIRDNET_CONFIDENCE" :label="t('set_birdnet_conf')" help="birdnet_confidence" min="0.30" max="0.95" step="0.05" :text="pct(conf.BIRDNET_CONFIDENCE)" testid="settings-detection-birdnet-confidence"></set-slider>
-            <set-slider v-if="analysisMode !== 'birdnet'" v-model="conf.PERCH_CONFIDENCE" :label="t('set_perch_conf')" help="perch_confidence" min="0.05" max="0.90" step="0.01" :text="pct(conf.PERCH_CONFIDENCE)" testid="settings-detection-perch-confidence"></set-slider>
+            <set-slider v-if="uses('birdnet3')" v-model="conf.BIRDNET3_CONFIDENCE" :label="t('det_v3_conf')" :hint="t('det_v3_conf_d')" min="0.30" max="0.95" step="0.05" :text="pct(conf.BIRDNET3_CONFIDENCE)" testid="settings-detection-birdnet3-confidence"></set-slider>
+            <set-slider v-if="uses('birdnet')" v-model="conf.BIRDNET_CONFIDENCE" :label="t(uses('birdnet3') ? 'det_v24_conf' : 'set_birdnet_conf')" help="birdnet_confidence" min="0.30" max="0.95" step="0.05" :text="pct(conf.BIRDNET_CONFIDENCE)" testid="settings-detection-birdnet-confidence"></set-slider>
+            <set-slider v-if="uses('perch')" v-model="conf.PERCH_CONFIDENCE" :label="t('set_perch_conf')" help="perch_confidence" min="0.05" max="0.90" step="0.01" :text="pct(conf.PERCH_CONFIDENCE)" testid="settings-detection-perch-confidence"></set-slider>
             <p class="bkp-hint">{{t('det_strictness_hint')}}</p>
           </div>
 
@@ -115,13 +135,13 @@
           <summary><span class="card-title"><bird-icon name="wrench" :size="14"></bird-icon> {{t('det_advanced')}}</span><span class="bkp-hint">{{t('det_advanced_d')}}</span></summary>
 
           <div class="dt-adv-grid">
-            <section v-if="analysisMode === 'both'">
-              <h3 class="st-sub">{{t('det_check')}} <button type="button" class="info-btn" @click="helpKey='dual_confirm'" :aria-label="t('help_aria')">i</button></h3>
-              <label class="ck"><input type="checkbox" v-model="conf.DUAL_CONFIRM_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dual-confirm-enabled"> {{t('det_check_on')}}</label>
+            <section v-if="checking" data-testid="settings-detection-check">
+              <h3 class="st-sub">{{t('det_check', checking)}} <button type="button" class="info-btn" @click="helpKey='dual_confirm'" :aria-label="t('help_aria')">i</button></h3>
+              <label class="ck"><input type="checkbox" v-model="conf.DUAL_CONFIRM_ENABLED" true-value="1" false-value="0" data-testid="settings-detection-dual-confirm-enabled"> {{t('det_check_on', checking)}}</label>
               <template v-if="conf.DUAL_CONFIRM_ENABLED == 1">
-                <set-slider v-model="conf.PERCH_STANDALONE_CONFIDENCE" :label="t('det_alone')" help="perch_standalone" min="0.50" max="0.99" step="0.01" :text="pct(conf.PERCH_STANDALONE_CONFIDENCE)" testid="settings-detection-perch-standalone-confidence"></set-slider>
-                <p v-if="Number(conf.PERCH_CONFIDENCE) >= Number(conf.PERCH_STANDALONE_CONFIDENCE)" class="note note-warn">{{t('det_alone_useless')}}</p>
-                <set-slider v-model="conf.BIRDNET_ECHO_CONFIDENCE" :label="t('det_echo')" help="birdnet_echo" min="0.05" max="0.50" step="0.01" :text="pct(conf.BIRDNET_ECHO_CONFIDENCE)" testid="settings-detection-birdnet-echo-confidence"></set-slider>
+                <set-slider v-model="conf[checking.alone]" :label="t('det_alone', checking)" :help="checking.mode === 'v3_birdnet' ? '' : 'perch_standalone'" min="0.50" max="0.99" step="0.01" :text="pct(conf[checking.alone])" testid="settings-detection-perch-standalone-confidence"></set-slider>
+                <p v-if="Number(conf[checking.least]) >= Number(conf[checking.alone])" class="note note-warn">{{t('det_alone_useless', checking)}}</p>
+                <set-slider v-model="conf[checking.echo]" :label="t('det_echo', checking)" :help="checking.echo === 'BIRDNET3_ECHO_CONFIDENCE' ? '' : 'birdnet_echo'" min="0.05" :max="checking.echo === 'BIRDNET3_ECHO_CONFIDENCE' ? 0.9 : 0.5" step="0.01" :text="pct(conf[checking.echo])" testid="settings-detection-birdnet-echo-confidence"></set-slider>
               </template>
             </section>
 
@@ -141,7 +161,9 @@
             <section>
               <h3 class="st-sub">{{t('det_region')}}</h3>
               <p class="bkp-hint">{{t('det_region_d')}}</p>
-              <set-slider v-model="conf.SF_THRESH" :label="t('set_range_threshold')" help="sf_thresh" min="0" max="0.5" step="0.01" :text="pct(conf.SF_THRESH)" testid="settings-detection-sf-thresh"></set-slider>
+              <!-- each geographic model has its own scale -->
+              <set-slider v-if="uses('birdnet3') || onTrial" v-model="conf.BIRDNET3_SF_THRESH" :label="t('det_v3_range')" :hint="t('det_v3_range_d')" min="0" max="0.5" step="0.01" :text="pct(conf.BIRDNET3_SF_THRESH)" testid="settings-detection-birdnet3-sf-thresh"></set-slider>
+              <set-slider v-if="uses('birdnet') || uses('perch')" v-model="conf.SF_THRESH" :label="t('set_range_threshold') + (uses('birdnet3') ? ' (' + (uses('perch') ? 'Perch' : 'BirdNET V2.4') + ')' : '')" help="sf_thresh" min="0" max="0.5" step="0.01" :text="pct(conf.SF_THRESH)" testid="settings-detection-sf-thresh"></set-slider>
               <div class="dt-range" :aria-busy="rangePreview.loading" data-testid="settings-detection-range">
                 <span v-if="rangePreview.error" class="bkp-err">{{rangePreview.error}}</span>
                 <details v-else-if="rangePreview.data" :class="{'is-old': rangePreview.loading}">
@@ -154,8 +176,8 @@
 
             <section>
               <h3 class="st-sub">{{t('det_fine')}}</h3>
-              <set-slider v-model="conf.SENSITIVITY" :label="t('set_sensitivity')" help="sensitivity" min="0.5" max="1.5" step="0.05" :text="num(conf.SENSITIVITY)" testid="settings-detection-sensitivity"></set-slider>
-              <set-slider v-if="analysisMode !== 'birdnet'" v-model="conf.PERCH_MIN_MARGIN" :label="t('det_margin')" help="perch_margin" min="0" max="0.20" step="0.01" :text="pct(conf.PERCH_MIN_MARGIN)" testid="settings-detection-perch-min-margin"></set-slider>
+              <set-slider v-if="uses('birdnet') || uses('perch')" v-model="conf.SENSITIVITY" :label="t('set_sensitivity')" help="sensitivity" min="0.5" max="1.5" step="0.05" :text="num(conf.SENSITIVITY)" testid="settings-detection-sensitivity"></set-slider>
+              <set-slider v-if="uses('perch')" v-model="conf.PERCH_MIN_MARGIN" :label="t('det_margin')" help="perch_margin" min="0" max="0.20" step="0.01" :text="pct(conf.PERCH_MIN_MARGIN)" testid="settings-detection-perch-min-margin"></set-slider>
               <set-slider v-model="conf.OVERLAP" :label="t('det_overlap')" help="overlap" min="0" max="2.9" step="0.05" :text="num(conf.OVERLAP) + ' s'" testid="settings-detection-overlap"></set-slider>
               <div class="dt-num">
                 <label for="dt-rec">{{t('det_rec_length')}} <button type="button" class="info-btn" @click.prevent="helpKey='rec_length'" :aria-label="t('help_aria')">i</button></label>

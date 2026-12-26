@@ -526,8 +526,15 @@
     'perch_v2_dynint8':                  'Perch v2',
   };
 
+  /** Which detector a model name belongs to: perch, birdnet3 (V3) or birdnet
+   *  (V1, V2.4). The same rule as server/lib/detectors.js and engine/models.py. */
+  function family(m) {
+    return /^perch/i.test(m || '') ? 'perch' : /^birdnet.*v3\./i.test(m || '') ? 'birdnet3' : 'birdnet';
+  }
+
   function shortModel(m) {
     if (!m) return '';
+    if (family(m) === 'birdnet3') return 'BirdNET V3';
     return _MODEL_SHORT[m] || m.replace(/_/g, ' ');
   }
 
@@ -1486,6 +1493,7 @@
     trapFocus: trapFocus,
     confirmDialog: confirmDialog,
     shortModel: shortModel,
+    family: family,
     wmoIcon: wmoIcon,
     wmoKey: wmoKey,
     weatherToday: weatherToday,

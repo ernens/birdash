@@ -137,9 +137,9 @@ def models_dirs():
 def load_model(name, sensitivity=1.0):
     """The model that made the detection, or the BirdNET that ships with the
     repository for an old or unknown BirdNET name. None when it is not here."""
-    from models import BirdNETModel, get_model
+    from models import BirdNETModel, family, get_model
     names = [name] if name else []
-    if not str(name or "").lower().startswith("perch"):
+    if family(name) == "birdnet":
         names.append(BirdNETModel._FP16)
     for n in names:
         for d in models_dirs():
