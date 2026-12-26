@@ -111,7 +111,7 @@
         <div class="bi-row"><span class="seg" role="group"><button v-for="m in ['effective', 'perDay']" :key="m" type="button" :aria-pressed="metric===m" @click="metric = m" data-testid="bio-metric" :data-metric="m">{{t('bd_m_' + m)}}</button></span></div>
         <div class="card-hint">{{t('bd_m_' + metric + '_hint')}}</div>
         <div class="bi-chart"><canvas ref="canvas" role="img" :aria-label="t('bd_months')"></canvas></div>
-        <div class="bi-legend"><span v-if="bands.some(b => b.kind === 'perch')"><i style="background:rgba(74,126,181,.35)"></i>{{t('st_band_perch')}}</span><span v-if="bands.some(b => b.kind === 'off')"><i style="background:rgba(150,150,150,.4)"></i>{{t('bd_band_off')}}</span><span v-if="metric === 'effective' && data.months.some(m => m.birdnetLow)">{{t('bd_low')}}</span></div>
+        <div class="bi-legend"><span v-for="k in bandKinds" :key="k" :data-kind="k"><i :style="{background: markColor(k, .4)}"></i>{{withName(k)}}</span><span v-if="bands.some(b => b.kind === 'off')"><i style="background:rgba(150,150,150,.4)"></i>{{t('bd_band_off')}}</span><span v-if="metric === 'effective' && data.months.some(m => m.birdnetLow)">{{t('bd_low')}}</span></div>
         <div class="bi-notes"><div v-for="c in data.changes" :key="c.date">{{t('st_note_change', {date: fmtDate(c.date), from: kindName(c.from), to: kindName(c.to)})}}</div>
           <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div></div>
       </div>
@@ -179,7 +179,7 @@
 
       <details class="card bi-method">
         <summary>{{t('cmp_methodology')}}</summary>
-        <ul><li>{{t('bd_me_hours')}}</li><li>{{t('bd_me_hill', {h: dec(data.diversity.shannon), j: dec(data.diversity.evenness), d: dec(data.diversity.simpson)})}}</li><li>{{t('bd_me_classes')}}</li><li v-if="detectors.both">{{t('bd_me_perch')}}</li><li>{{t('bd_me_limits')}}</li></ul>
+        <ul><li>{{t('bd_me_hours')}}</li><li>{{t('bd_me_hill', {h: dec(data.diversity.shannon), j: dec(data.diversity.evenness), d: dec(data.diversity.simpson)})}}</li><li>{{t('bd_me_classes')}}</li><li v-if="detectors.both">{{t('bd_me_models')}}</li><li>{{t('bd_me_limits')}}</li></ul>
       </details>
     </div>
   </birdash-shell>
@@ -187,7 +187,7 @@
 
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, photoUrl, fmtDate, daysAgo, detectors } = BIRDASH;
+const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, photoUrl, fmtDate, daysAgo, detectors, detectorName, detectorTexts, DETECTOR_MARKS } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
@@ -252,25 +252,27 @@ const app = createApp({
 
     // ── Month by month ───────────────────────────────────────
     const measured = computed(() => data.value.months.filter(m => m.perDay !== null));
-    const kindName = k => t('st_kind_' + k.replace('+', '_'));
+    const { kindName, withName } = detectorTexts(t), markColor = (sig, a) => `rgba(${DETECTOR_MARKS[sig].rgb},${a})`;
+    const sigOf = kind => ['birdnet3', 'perch'].filter(d => (kind || '').split('+').includes(d)).join('+');
     const monthName = m => { const s = t('months_short')[+m.slice(5, 7) - 1]; return ['fr', 'nl'].includes(lang.value) ? s.toLowerCase() : s; };
     const monthYear = m => monthName(m) + ' ' + m.slice(0, 4);
     const bands = computed(() => {
       const out = [];
       data.value.months.forEach((m, i) => {
-        const k = m.perDay === null ? 'off' : detectors.both && /perch/.test(m.kind || '') ? 'perch' : null, last = out[out.length - 1];
+        const k = m.perDay === null ? 'off' : (detectors.both && sigOf(m.kind)) || null, last = out[out.length - 1];
         if (!k) return;
         if (last && last.kind === k && last.to === i - 1) last.to = i; else out.push({ kind: k, from: i, to: i });
       });
       return out;
     });
+    const bandKinds = computed(() => Object.keys(DETECTOR_MARKS).filter(k => k && bands.value.some(b => b.kind === k)));
     const bandsPlugin = { id: 'bdBands', beforeDatasetsDraw(chart, args, opts) {
       const { ctx, chartArea: a, scales: { x } } = chart, n = chart.data.labels.length;
       const step = n > 1 ? Math.abs(x.getPixelForValue(1) - x.getPixelForValue(0)) : a.right - a.left;
       ctx.save();
       for (const b of (opts && opts.bands) || []) {
         const x0 = Math.max(a.left, x.getPixelForValue(b.from) - step / 2), x1 = Math.min(a.right, x.getPixelForValue(b.to) + step / 2);
-        ctx.fillStyle = b.kind === 'off' ? 'rgba(150,150,150,.18)' : 'rgba(74,126,181,.14)';
+        ctx.fillStyle = b.kind === 'off' ? 'rgba(150,150,150,.18)' : markColor(b.kind, .14);
         ctx.fillRect(x0, a.top, x1 - x0, a.bottom - a.top);
       }
       ctx.restore();
@@ -280,9 +282,9 @@ const app = createApp({
       const ms = data.value.months, base = chartDefaults(), eff = metric.value === 'effective';
       const line = (label, values, color, extra) => ({ label, data: values, borderColor: color, backgroundColor: color, tension: .25, spanGaps: false, borderWidth: 2, pointRadius: ms.length > 24 ? 2 : 3, ...extra });
       const sets = [line(t(eff ? 'bd_l_all' : 'bd_m_perDay'), ms.map(m => (eff ? m.effective : m.perDay)), '#34b27d')];
-      if (eff && data.value.perch && detectors.both) {
+      if (eff && data.value.others && detectors.birdnet && detectors.both) {
         const low = i => ms[i] && ms[i].birdnetLow;
-        sets.push(line(t('bd_l_birdnet'), ms.map(m => m.birdnet), '#c8a84b', { segment: { borderDash: c => (low(c.p0DataIndex) || low(c.p1DataIndex) ? [4, 4] : undefined) }, pointBackgroundColor: ms.map((m, i) => (low(i) ? 'transparent' : '#c8a84b')) }));
+        sets.push(line(t('st_only', { m: detectorName('birdnet') }), ms.map(m => m.birdnet), '#c8a84b', { segment: { borderDash: c => (low(c.p0DataIndex) || low(c.p1DataIndex) ? [4, 4] : undefined) }, pointBackgroundColor: ms.map((m, i) => (low(i) ? 'transparent' : '#c8a84b')) }));
       }
       mountChart(canvas, () => ({ type: 'line', data: { labels: ms.map(m => monthYear(m.m)), datasets: sets }, plugins: [bandsPlugin],
         options: { ...base, interaction: { mode: 'index', intersect: false },
@@ -366,7 +368,7 @@ const app = createApp({
 
     return {
       detectors, t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
-      fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, setPeriod, at, sorted, of, by, mixed, measured, kindName, monthYear, bands,
+      fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, setPeriod, at, sorted, of, by, mixed, measured, kindName, withName, markColor, monthYear, bands, bandKinds,
       monthNames, calendar, shade, cell, recTip, cellTip, cards, listen, validate, undo, families, orderName, exportCsv,
     };
   }

@@ -31,12 +31,12 @@ test('compared since the last change that favours one detector', () => {
 });
 
 test('species by days heard, and what a species of one detector is worth', () => {
-  const r = (sci, p, d, n, low = 0) => ({ sci, com: sci, p, d, n, low });
+  const r = (sci, p, d, n, low = 0) => ({ sci, com: sci, det: p ? 'perch' : 'birdnet', d, n, low });
   const l = M.species([r('merle', 0, 'd1', 1), r('merle', 1, 'd1', 40), r('merle', 1, 'd2', 30), r('merle', 0, 'd3', 1),
     r('corbeau', 1, 'd1', 5), r('corbeau', 1, 'd2', 5), r('tarin', 1, 'd2', 1), r('tarin', 0, 'd2', 0, 2), r('grive', 0, 'd1', 2), r('grive', 0, 'd3', 1), r('pic', 1, 'd1', 0, 3)],
   new Map([['corbeau', { confirmed: 0, rejected: 33 }]]));
   const by = Object.fromEntries(l.map(s => [s.sci, s]));
-  assert.deepEqual([by.merle.days, by.merle.daysBoth, by.merle.daysBirdnet, by.merle.daysPerch, by.merle.kind], [3, 1, 1, 1, 'both']);
+  assert.deepEqual([by.merle.days, by.merle.daysBoth, by.merle.only.birdnet, by.merle.only.perch, by.merle.kind], [3, 1, 1, 1, 'both']);
   assert.deepEqual([by.corbeau.kind, by.corbeau.checks.rejected, by.corbeau.once], ['perch', 33, false]);
   assert.deepEqual([by.tarin.once, by.tarin.below], [true, true]);
   assert.deepEqual([by.grive.kind, by.grive.once, by.grive.below], ['birdnet', false, false]);
@@ -109,8 +109,8 @@ test('both ways of the agreement, each with the day it starts', async () => {
   ctx.db.exec(`CREATE TABLE quality_agreement (Date TEXT, Sci_Name TEXT, confirmed INTEGER, unconfirmed INTEGER, sure_heard INTEGER, sure_alone INTEGER, bn_heard INTEGER, bn_faint INTEGER, bn_alone INTEGER);
     INSERT INTO quality_agreement VALUES ('${localDateOffset(-2)}', 'Turdus merula', 5, 1, 4, 0, 0, 0, 0), ('${localDateOffset(-1)}', 'Turdus merula', 0, 0, 0, 0, 7, 2, 3), ('${localDateOffset(-1)}', 'Corvus corax', 0, 0, 0, 2, 0, 0, 1)`);
   const { body: { checks: c } } = await call(ctx, '/api/models/compare');
-  assert.deepEqual([c.perchBoth, c.perchAlone, c.birdnetBoth, c.birdnetAlone], [9, 3, 9, 4]);
-  assert.deepEqual([c.sincePerch, c.sinceBirdnet], [localDateOffset(-2), localDateOffset(-1)]);
+  assert.deepEqual([c.secondBoth, c.secondAlone, c.firstBoth, c.firstAlone], [9, 3, 9, 4]);
+  assert.deepEqual([c.sinceSecond, c.sinceFirst], [localDateOffset(-2), localDateOffset(-1)]);
   assert.deepEqual(c.species.map(s => s.com), ['Merle noir']);
 });
 
@@ -130,6 +130,6 @@ test('the page: every template function and text given, the old address leads he
     for (const [, k] of html.matchAll(/'((?:mo|ql|cmp|st)_[a-z0-9_]*[a-z0-9])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of [...keys, 'pause_shared', 'perch_range']) assert.ok(d['mo_k_' + k], `${l} mo_k_${k}`);
     for (const g of ['confirmed', 'refuted', 'once', 'below']) assert.ok(d['mo_tag_' + g] && d[`mo_tag_${g}_tip`], `${l} ${g}`);
-    for (const g of ['all', 'both', 'perch', 'birdnet']) assert.ok(d['mo_kind_' + g]);
+    for (const g of ['all', 'both']) assert.ok(d['mo_kind_' + g]);
   }
 });

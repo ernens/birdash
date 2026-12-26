@@ -249,7 +249,7 @@
             <button type="button" class="btn btn-icon btn-sm" @click="exportChart(canvasMonthly, sp.name+'-monthly')" :title="t('sp_export_png')" :aria-label="t('sp_export_png')"><bird-icon name="download" :size="15"></bird-icon></button>
           </div>
           <div class="chart-wrap"><canvas ref="canvasMonthly"></canvas></div>
-          <p v-if="perchNote" class="sp-card-sub" data-testid="species-perch-note">{{perchNote}}</p>
+          <p v-for="n in modelNotes" :key="n" class="sp-card-sub" data-testid="species-model-note">{{n}}</p>
         </div>
         <div class="card">
           <div class="card-head">
@@ -493,13 +493,7 @@ const app = createApp({
     const fmtMeasure = s => String(s || '').replace(/\d+(\.\d+)?/g, x => Number(x).toLocaleString(lang.value));
     const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
     const detKey = d => `${d.Date}|${d.Time}|${d.Model || ''}`;
-    function modelKey(m) {
-      const s = shortModel(m);
-      if (/^perch/i.test(s)) return 'perch';
-      if (s === 'BirdNET') return 'v24';
-      if (s === 'BirdNET v1') return 'v1';
-      return 'other';
-    }
+    const modelKey = BIRDASH.modelClass;
     const monthsShort = computed(() => t('months_short'));
 
     // ── Photos, videos, Wikipedia ──────────────────────────────────
@@ -772,12 +766,11 @@ const app = createApp({
     // ── Chart data ─────────────────────────────────────────────────
     const hourlyData = ref(null), monthlyData = ref(null), data30d = ref(null), confData = ref(null);
     const monthHour = ref({ rows: Array.from({ length: 12 }, () => Array(24).fill(0)), max: 0 });
-    const perchSince = ref(null);
-    // Said only when the chart shows a year before Perch came.
-    const perchNote = computed(() => {
+    const newSince = ref(null);      // [{ det, d }] the first day of Perch and of BirdNET V3
+    // Said only when the chart shows a year before that model came.
+    const modelNotes = computed(() => {
       const md = monthlyData.value;
-      if (!perchSince.value || !md || !md.years.some(y => y.year < perchSince.value.slice(0, 4))) return '';
-      return t('sp_perch_note', { date: fmtDate(perchSince.value) });
+      return md ? (newSince.value || []).filter(x => md.years.some(y => y.year < x.d.slice(0, 4))).map(x => t('sp_model_note', { m: BIRDASH.detectorName(x.det), date: fmtDate(x.d) })) : [];
     });
 
     async function loadHourly(name, epoch) {
@@ -802,9 +795,9 @@ const app = createApp({
           if (!byYear.has(r.y)) byYear.set(r.y, Array(12).fill(0));
           byYear.get(r.y)[r.m - 1] = r.n;
         }
-        if (perchSince.value === null) {
-          const [p] = await birdQuery("SELECT MIN(Date) AS d FROM detections WHERE Model LIKE 'perch%'");
-          perchSince.value = (p && p.d) || '';
+        if (newSince.value === null) {
+          const [p] = await birdQuery("SELECT (SELECT MIN(Date) FROM detections WHERE Model LIKE 'perch%') AS perch, (SELECT MIN(Date) FROM detections WHERE Model LIKE 'birdnet%v3.%') AS birdnet3");
+          newSince.value = ['birdnet3', 'perch'].filter(det => p && p[det]).map(det => ({ det, d: p[det] })).sort((a, b) => (a.d < b.d ? -1 : 1));
         }
         if (epoch !== _loadEpoch) return;
         monthlyData.value = { years: [...byYear].map(([year, months]) => ({ year, months })) };
@@ -1151,7 +1144,7 @@ const app = createApp({
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
       personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       weatherProfile, wpIcon, wpLabel,
-      canvasHourly, canvasMonthly, canvas30d, canvasConf, exportChart, monthHour, cellColor, perchNote,
+      canvasHourly, canvasMonthly, canvas30d, canvasConf, exportChart, monthHour, cellColor, modelNotes,
       playingKey, playAudio, openSpectro,
       shareSpecies, shareModalOpen, shareText, shareToast, closeShareModal, displayPhotoUrl,
       shareViaClipboard, shareViaNative, shareViaSms, shareViaWhatsAppSmart, shareViaTwitter, shareViaMastodon, shareViaEmail,

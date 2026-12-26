@@ -250,7 +250,7 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, useFavorites, fmtDate, fmtTime, buildAudioUrl, photoUrl, shortModel,
-        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav, showCall, useAudioPlayer, SPECTRO_FILTER_STEPS } = BIRDASH;
+        fetchAndDecodeAudio, drawSpectrogramFromPcm, cleanAudioPipeline, encodeWav, showCall, useAudioPlayer, SPECTRO_FILTER_STEPS, DETECTORS, detectorName } = BIRDASH;
 
 // One button per question asked of the list; a second click goes back to all.
 const FILTERS = ['all', 'new', 'rare', 'review', 'unsure'];
@@ -331,9 +331,14 @@ const app = createApp({
     }
     /** The song to open in an hour: with a clip, not rejected, heard by both, the surest. */
     const bestIn = l => { const w = ([m]) => (clipOf(m) ? 8 : 0) + (m.status === 'rejected' ? 0 : 4) + m.rows.length + Math.max(...m.rows.map(x => x.conf)); return [...l].sort((a, b) => w(b) - w(a))[0][1]; };
+    /** « BirdNET 5, Perch 12, dont 4 ensemble. » or « Perch seul. » */
+    function byText(s) {
+      const l = DETECTORS.filter(d => s.by[d]);
+      return l.length > 1 ? t('td_by', { l: l.map(d => `${detectorName(d)} ${fmtN(s.by[d])}`).join(', '), x: fmtN(s.together) }) : t('st_only', { m: detectorName(l[0]) }) + '.';
+    }
     const summary = computed(() => {
       const s = cur.value, from = fmtTime(s.first), to = fmtTime(s.last);
-      const who = s.birdnet && s.perch ? t('td_by_both', { b: fmtN(s.birdnet), p: fmtN(s.perch), x: fmtN(s.birdnet + s.perch - s.n) }) : t(s.perch ? 'td_by_perch' : 'td_by_birdnet');
+      const who = byText(s);
       return t(one(s.n) ? 'td_moment' : 'td_moments', { n: fmtN(s.n) }) + ', ' + (from === to ? t('td_at', { t: from }) : t('td_between', { a: from, b: to })) + '. ' + who;
     });
     const link = page => `${page}?species=${encodeURIComponent(cur.value.com)}&sci=${encodeURIComponent(cur.value.sci)}`;

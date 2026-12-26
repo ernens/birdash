@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.128.0] — 2026-12-26
+
+### Changed — the three models told apart on every page
+
+- BirdNET V2.4, BirdNET V3 and Perch are named and counted apart everywhere: Today, Detections, Recordings, To check, Species, Compare, Groups, Quality, Models, Purge and the live processing. « BirdNET » becomes « BirdNET V2.4 » only on a station that also has V3.
+- Statistics, Phenology, Biodiversity, Seasons and Groups treat a new model as a change: the day it came is written, each set of models has its own colour and its own kind of line, and two periods recorded with other models are not compared.
+- A song heard by two different models counts as confirmed by both, whichever they are, and still counts once.
+- Models: the comparison, the days and the mutual checks are those of the two models at work, since they work together. Quality measures and draws clips only for the models the station uses now.
+- The box around the call, the detailed view and the sheet ask V3 for its own songs, over its own 3 seconds.
+
+### Fixed
+
+- A station with one model could never finish its random draw: it waited for clips of the model it does not have.
+- Quality no longer reports as silent a model that was replaced.
+
 ## [1.127.0] — 2026-12-26
 
 ### Added — BirdNET V3, a third model to choose from

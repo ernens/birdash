@@ -84,7 +84,7 @@ const script = html.slice(html.lastIndexOf('<script>'));
 test('page: new-species filter by stored name, Perch colour, groups from the server, address kept', () => {
   assert.match(script, /newComSet\.value = new Set\(ns\.map\(r => r\.com_name\)\)/);
   assert.match(script, /const ns = newComSet\.value; eff = eff \? eff\.filter\(s => ns\.has\(s\)\) : \[\.\.\.ns\]/);
-  assert.match(script, /if \(\/\^perch\/i\.test\(s\)\) return 'perch';/);
+  assert.match(script, /const modelKey = BIRDASH\.modelClass;/);
   assert.match(script, /postJson\('\/detections\/groups'/);
   assert.doesNotMatch(script, /LIMIT 5000/);
   assert.match(script, /history\.replaceState\(null, '', url\)/);

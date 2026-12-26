@@ -164,7 +164,7 @@
 
 <script>
 const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, detectorTexts } = BIRDASH;
 
 const ICONS = { spring: 'sprout', summer: 'sun', autumn: 'leaf', winter: 'snowflake' };
 const SIDES = ['arrivals', 'departures'];
@@ -190,7 +190,7 @@ const app = createApp({
     const md = d => new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long' }).replace(/^1 /, lang.value === 'fr' ? '1er ' : '1 ');
     const nameOf = k => { const [s, y] = k.split('-'); return t('ssn_' + s) + ' ' + (s === 'winter' ? `${y}\u2013${+y + 1}` : y); };
     const yearOf = y => (y.season === 'winter' ? `${y.year}\u2013${String(y.year + 1).slice(2)}` : String(y.year));
-    const kindName = k => t('st_kind_' + k.replace('+', '_'));
+    const { kindName } = detectorTexts(t);
 
     // ── Loading ──────────────────────────────────────────────
     let epoch = 0;

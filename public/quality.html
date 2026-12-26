@@ -19,7 +19,7 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    :root { --ql-birdnet: #5a9e3a; --ql-perch: #5b8fd9; }
+    :root { --ql-birdnet: #5a9e3a; --ql-perch: #5b8fd9; --ql-birdnet3: #b0609a; }
     .ql-warn { color: var(--warning-ink); }
     .ql-row { margin-bottom: var(--s4); } .card .ql-row { margin-bottom: var(--s3); } .ql-last { margin: 0; } .ql-more { margin-top: var(--s3); } .ql-head .note { margin-top: var(--s3); } .card.ql-method { margin-top: var(--s4); }
     .ql-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t1); color: var(--text-muted); }
@@ -34,13 +34,13 @@
     .ql-dets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; }
     .ql-det-n { font-size: var(--t2); font-weight: 600; margin-bottom: .1rem; }
     .ql-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
-    .ql-dot.birdnet { background: var(--ql-birdnet); } .ql-dot.perch { background: var(--ql-perch); }
+    .ql-dot.birdnet { background: var(--ql-birdnet); } .ql-dot.perch { background: var(--ql-perch); } .ql-dot.birdnet3 { background: var(--ql-birdnet3); }
     .ql-s { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr) 8.8rem 3.4rem; gap: .7rem; align-items: center; padding: .28rem 0; font-size: var(--t1); font-variant-numeric: tabular-nums; }
     .ql-s > :last-child { color: var(--text-muted); font-size: var(--t1); text-align: right; }
     .ql-s.few { color: var(--text-muted); }
     .ql-track { position: relative; height: 12px; border-radius: 3px; background: var(--bg-deep); }
     .ql-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
-    .ql-fill.birdnet { background: var(--ql-birdnet); } .ql-fill.perch { background: var(--ql-perch); }
+    .ql-fill.birdnet { background: var(--ql-birdnet); } .ql-fill.perch { background: var(--ql-perch); } .ql-fill.birdnet3 { background: var(--ql-birdnet3); }
     .few .ql-fill { opacity: .45; }
     .ql-ci { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--text-main); }
     .ql-ci::before, .ql-ci::after { content: ''; position: absolute; top: -3px; width: 2px; height: 8px; background: var(--text-main); } .ql-ci::after { right: 0; }
@@ -78,7 +78,7 @@
     .ql-days { min-width: 560px; }
     .ql-cols { display: grid; gap: 2px; align-items: end; height: 150px; border-bottom: 1px solid var(--border); }
     .ql-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
-    .ql-col i { display: block; } .ql-col .p { background: var(--ql-perch); border-radius: 2px 2px 0 0; } .ql-col .b { background: var(--ql-birdnet); }
+    .ql-col i { display: block; } .ql-col .perch { background: var(--ql-perch); } .ql-col .birdnet3 { background: var(--ql-birdnet3); } .ql-col .birdnet { background: var(--ql-birdnet); }
     .ql-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
     .ql-rec { display: grid; gap: 2px; margin-top: 4px; } .ql-rec i { height: 7px; border-radius: 2px; background: var(--border); }
     .ql-x { display: flex; justify-content: space-between; font-size: var(--t1); color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
@@ -143,7 +143,7 @@
             <span class="seg seg-wrap" role="group" :aria-label="t('ql_rounds')"><button v-for="(r, i) in data.reliability.rounds" :key="r.from" type="button" :aria-pressed="roundAt===i" @click="roundAt = i" data-testid="quality-round">{{whenOf(r)}} ({{fmtN(r.n)}})</button></span>
           </div>
           <div class="ql-dets">
-            <div v-for="d in DETS" :key="d" :data-detector="d" data-testid="quality-detector">
+            <div v-for="d in measured" :key="d" :data-detector="d" data-testid="quality-detector">
               <div class="ql-det-n"><i class="ql-dot" :class="d"></i>{{NAMES[d]}}</div>
               <div class="card-hint">{{detLine(d)}}</div>
               <div v-for="c in cellsOf(d)" :key="c.slice" class="ql-s" :class="{few: c.n < FEW}">
@@ -161,8 +161,8 @@
         <div class="card" data-testid="quality-thresholds">
           <div class="card-title">{{t('ql_th')}}</div>
           <div class="card-hint">{{t('ql_th_hint', {th: fmtP(data.conf * 100)})}}</div>
-          <div v-if="DETS.length > 1" class="ql-row">
-            <span class="seg" role="group"><button v-for="d in ['both', ...DETS]" :key="d" type="button" :aria-pressed="who===d" @click="who = d" data-testid="quality-who" :data-who="d">{{d === 'both' ? t('ql_both') : NAMES[d]}}</button></span>
+          <div v-if="measured.length > 1" class="ql-row">
+            <span class="seg seg-wrap" role="group"><button v-for="d in ['both', ...measured]" :key="d" type="button" :aria-pressed="who===d" @click="who = d" data-testid="quality-who" :data-who="d">{{d === 'both' ? t(measured.length > 2 ? 'ql_all_three' : 'ql_both') : NAMES[d]}}</button></span>
           </div>
           <table class="ql-t">
             <thead><tr><th>{{t('ql_th_col')}}</th><th>{{t('ql_th_right')}}</th><th>{{t('ql_th_lost')}}</th><th class="ql-opt">{{t('ql_th_kept')}}</th></tr></thead>
@@ -220,15 +220,15 @@
       </div>
 
       <!-- Agreement, counted by the engine -->
-      <details v-if="DETS.length > 1" class="card ql-fold" :open="!PHONE" data-testid="quality-agreement">
-        <summary class="card-title">{{t('ql_ag')}}</summary>
+      <details v-if="data.pair" class="card ql-fold" :open="!PHONE" data-testid="quality-agreement">
+        <summary class="card-title">{{t('ql_ag', AB)}}</summary>
         <div v-if="!ag.since || !agAll" class="card-hint ql-last" data-testid="quality-agreement-none">{{t('ql_ag_none')}}</div>
         <template v-else>
           <div class="card-hint">{{agHint}}</div>
-          <div class="ql-a ql-a--h"><span></span><div>{{t('ql_ag_low', {alone: fmtP(data.rules.alone * 100)})}}</div><div>{{t('ql_ag_high', {alone: fmtP(data.rules.alone * 100)})}}</div></div>
+          <div class="ql-a ql-a--h"><span></span><div>{{t('ql_ag_low', AB)}}</div><div>{{t('ql_ag_high', AB)}}</div></div>
           <div v-for="s in agRows" :key="s.sci" class="ql-a" data-testid="quality-agreement-row" :data-sci="s.sci">
             <span :style="s.sci ? '' : 'font-weight:600'">{{s.sci ? spName(s.com, s.sci) : t('ql_ag_all')}}</span>
-            <div v-for="p in [[s.confirmed, s.unconfirmed, 'ql_ag_low'], [s.sureHeard, s.sureAlone, 'ql_ag_high']]" :key="p[2]" :data-l="t(p[2], {alone: fmtP(data.rules.alone * 100)})"><span class="ql-split"><i class="y" :style="{width: pct(p[0], p[0] + p[1])}"></i><i class="n" :style="{width: pct(p[1], p[0] + p[1])}"></i></span><span>{{p[0] + p[1] ? fmtP(p[0] / (p[0] + p[1]) * 100) : '–'}} <small>{{fmtN(p[0])}} / {{fmtN(p[0] + p[1])}}</small></span></div>
+            <div v-for="p in [[s.confirmed, s.unconfirmed, 'ql_ag_low'], [s.sureHeard, s.sureAlone, 'ql_ag_high']]" :key="p[2]" :data-l="t(p[2], AB)"><span class="ql-split"><i class="y" :style="{width: pct(p[0], p[0] + p[1])}"></i><i class="n" :style="{width: pct(p[1], p[0] + p[1])}"></i></span><span>{{p[0] + p[1] ? fmtP(p[0] / (p[0] + p[1]) * 100) : '–'}} <small>{{fmtN(p[0])}} / {{fmtN(p[0] + p[1])}}</small></span></div>
           </div>
           <button v-if="!allAg && ag.species.length > AG" type="button" class="btn btn-sm ql-more" @click="allAg = true">{{t('ql_sp_more', {n: fmtN(ag.species.length)})}}</button>
         </template>
@@ -239,7 +239,7 @@
         <summary class="card-title">{{t('ql_ch')}}</summary>
         <div class="card-hint">{{t('ql_ch_hint', {from: fmtDate(data.chain.from), to: fmtDate(data.chain.to)})}}</div>
         <div class="ql-chain">
-          <div v-for="k in STEPS" :key="k" class="ql-step" :data-step="k" data-testid="quality-step"><b>{{fmtN(data.chain.counters[k].n)}}</b><span>{{t('ql_ch_' + k)}}</span>{{t('ql_ch_day', {n: fmtN(data.chain.counters[k].perDay)})}}<template v-if="data.chain.counters[k].since"><br>{{t('ql_since', {date: fmtDate(data.chain.counters[k].since)})}}</template></div>
+          <div v-for="k in STEPS" :key="k" class="ql-step" :data-step="k" data-testid="quality-step"><b>{{fmtN(data.chain.counters[k].n)}}</b><span>{{t('ql_ch_' + k, AB)}}</span>{{t('ql_ch_day', {n: fmtN(data.chain.counters[k].perDay)})}}<template v-if="data.chain.counters[k].since"><br>{{t('ql_since', {date: fmtDate(data.chain.counters[k].since)})}}</template></div>
           <div class="ql-step keep" data-step="kept" data-testid="quality-step"><b>{{fmtN(data.chain.kept)}}</b><span>{{t('ql_ch_kept')}}</span>{{t('ql_ch_kept_sub')}}</div>
         </div>
         <div class="ql-notes" v-if="data.rules.pause">{{t('ql_ch_pause', {n: fmtN(Math.round(data.rules.pause / 60))})}}</div>
@@ -250,7 +250,7 @@
         <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
         <div class="card-hint">{{t('ql_days_hint', {max: fmtN(dayMax)})}}</div>
         <div class="ql-scroll" ref="daysEl"><div class="ql-days">
-          <div class="ql-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="ql-col" :class="{out: !d.days}" :title="dayTip(d)"><i class="p" :style="{height: barH(d.perch, d)}"></i><i class="b" :style="{height: barH(d.birdnet, d)}"></i></div></div>
+          <div class="ql-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="ql-col" :class="{out: !d.days}" :title="dayTip(d)"><i v-for="k in STACK" :key="k" :class="k" :style="{height: barH(d[k], d)}"></i></div></div>
           <div class="ql-rec" :style="cols"><i v-for="d in data.days.list" :key="d.from" :style="recShade(d)" :title="dayTip(d)"></i></div>
           <div class="ql-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
         </div></div>
@@ -273,11 +273,10 @@
 
 <script>
 const { createApp, ref, computed, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors, DETECTORS, detectorName, detectorTexts } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
-const NAMES = { birdnet: 'BirdNET', perch: 'Perch' };
 const ALL_STEPS = ['files', 'voice', 'dog', 'unconfirmed', 'paused'];
 const FEW = 20;     // fewer listens than this: a share says little
 const OLD = 90;     // days after which a round is worth doing again
@@ -296,7 +295,7 @@ const app = createApp({
     const daysEl = ref(null);
     const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
     // One model or two, and what only makes sense with both.
-    const DETS = ['birdnet', 'perch'].filter(d => detectors[d]), STEPS = ALL_STEPS.filter(k => k !== 'unconfirmed' || DETS.length > 1);
+    const DETS = DETECTORS.filter(d => detectors[d]), NAMES = Object.fromEntries(DETS.map(d => [d, detectorName(d)])), STEPS = ALL_STEPS.filter(k => k !== 'unconfirmed' || DETS.length > 1);
     const period = ref('30d'), roundAt = ref(0), who = ref('both'), list = ref('doubted'), allCards = ref(false), allAg = ref(false);
 
     const NB = '\u00a0';
@@ -339,6 +338,8 @@ const app = createApp({
     const monthYear = d => { const [y, m] = d.split('-'); return (['fr', 'nl'].includes(lang.value) ? t('months_short')[+m - 1].toLowerCase() : t('months_short')[+m - 1]) + ' ' + y; };
     const whenOf = r => (monthYear(r.from) === monthYear(r.to) ? monthYear(r.to) : monthYear(r.from) + ' – ' + monthYear(r.to));
     const cellsOf = d => round.value.cells.filter(c => c.det === d);
+    // The models this round has something to say of: held today, or listened to.
+    const measured = computed(() => DETS.filter(d => cellsOf(d).some(c => c.held || c.n)));
     const sliceName = c => (c.slice === 0 ? '< ' + fmtP(c.to * 100) : c.to >= 1 ? '≥ ' + fmtP(c.from * 100) : `${Math.round(c.from * 100)} – ${fmtP(c.to * 100)}`);
     const heldAll = computed(() => round.value.cells.reduce((s, c) => s + c.held, 0));
     const heldShare = c => fmtP(heldAll.value ? c.held / heldAll.value * 100 : 0);
@@ -353,7 +354,7 @@ const app = createApp({
       const out = [], l = data.value.days.step === 1 ? data.value.days.list.filter(d => d.to < data.value.today).slice(-7) : [];
       const rec = l.filter(d => d.recorded !== null);
       if (rec.length === 7) { const m = rec.reduce((s, d) => s + d.recorded, 0) / 7; if (m < 90) out.push(t('ql_warn_rec', { p: fmtP(m) })); }
-      if (l.length === 7) for (const d of DETS) {
+      if (l.length === 7) for (const d of DETS.filter(x => !data.value.serving.length || data.value.serving.includes(x))) {
         const before = data.value.days.list.slice(0, -4).reduce((s, x) => s + x[d], 0);
         if (before > 50 && !l.slice(-3).reduce((s, x) => s + x[d], 0) && l.slice(-3).every(x => x.days)) out.push(t('ql_warn_silent', { name: NAMES[d] }));
       }
@@ -397,14 +398,17 @@ const app = createApp({
 
     // ── Agreement ────────────────────────────────────────────
     const ag = computed(() => data.value.agreement);
+    // The two at work: {a} checks what {b} hears.
+    const AB = computed(() => { const [a, b] = data.value.pair || ['birdnet', 'perch'], r = data.value.rules; return { a: detectorName(a), b: detectorName(b), alone: fmtP(r.alone * 100), echo: fmtP(r.echo * 100) }; });
     const agAll = computed(() => (ag.value.confirmed || 0) + (ag.value.unconfirmed || 0) + (ag.value.sureHeard || 0) + (ag.value.sureAlone || 0));
-    const agHint = computed(() => t('ql_ag_hint', { alone: fmtP(data.value.rules.alone * 100), echo: fmtP(data.value.rules.echo * 100) })
+    const agHint = computed(() => t('ql_ag_hint', AB.value)
       + (ag.value.since > data.value.from ? ' ' + t('ql_since', { date: fmtDate(ag.value.since) }) : ''));
     const agRows = computed(() => [{ sci: '', ...ag.value }, ...(allAg.value ? ag.value.species : ag.value.species.slice(0, AG))]);
 
     // ── Days ─────────────────────────────────────────────────
     const perDay = (n, d) => (d.days ? n / d.days : 0);
-    const dayMax = computed(() => Math.max(1, ...data.value.days.list.map(d => Math.round(perDay(d.birdnet + d.perch, d)))));
+    const STACK = [...DETS].reverse();
+    const dayMax = computed(() => Math.max(1, ...data.value.days.list.map(d => Math.round(perDay(DETS.reduce((s, k) => s + d[k], 0), d)))));
     const cols = computed(() => ({ gridTemplateColumns: `repeat(${data.value.days.list.length}, minmax(0, 1fr))` }));
     const barH = (n, d) => (perDay(n, d) / dayMax.value * 100).toFixed(1) + '%';
     const recShade = d => (d.recorded === null ? null : { background: `color-mix(in srgb, var(--accent) ${Math.round(d.recorded)}%, var(--danger, #ef4444))` });
@@ -413,7 +417,7 @@ const app = createApp({
       const rec = d.recorded === null ? '' : ' · ' + t('ql_tip_rec', { p: fmtP(d.recorded) });
       return d.days ? `${when}${DETS.map(k => ` · ${NAMES[k]} ${fmtN(Math.round(perDay(d[k], d)))}`).join('')}${rec}` : `${when} · ${t('ph_legend_na')}`;
     }
-    const kind = k => t('st_kind_' + k.replace('+', '_'));
+    const { kindName: kind } = detectorTexts(t);
 
     onMounted(() => {
       const r = new URL(window.location.href).searchParams.get('range');
@@ -425,7 +429,7 @@ const app = createApp({
       t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, CARDS, AG, PHONE, daysEl, data, failed, busy, saveError, period, roundAt, who, list, allCards, allAg,
       fmtN, fmtP, fmtDate, one, pct, spName, photoUrl, shortModel, setPeriod,
       top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings, cards, checkText, listen, validate, undo,
-      ag, agAll, agHint, agRows, dayMax, cols, barH, recShade, dayTip, kind,
+      ag, AB, agAll, agHint, agRows, STACK, measured, dayMax, cols, barH, recShade, dayTip, kind,
     };
   }
 });

@@ -12,6 +12,7 @@
  * - The lines of Perch carry no file name. Perch runs behind BirdNET, in the
  *   order of the recordings: its lines are for the oldest one it has not done.
  */
+const { family } = require('./detectors');
 const { spawn } = require('child_process');
 const fsp = require('fs').promises;
 const path = require('path');
@@ -32,7 +33,7 @@ const RE = {
   primary: /^\[([^\]]+)\] Done: (\d+) detections in ([\d.]+)s/,
   secondary: /^\[([^\]]+)\] (\S+\.wav): (\d+) detections in ([\d.]+)s/,
   heard: new RegExp(`^\\s*\\[([^\\]]+)\\] ${NAME} \\(([\\d.]+)%\\)(?: DROPPED(.*))?$`),
-  decided: new RegExp(`^\\s*\\[perch\\] ${NAME} \\(([\\d.]+)\\) (ACCEPTED|CONFIRMED|REJECTED)(.*)$`),
+  decided: new RegExp(`^\\s*\\[(?:perch|birdnet v3)\\] ${NAME} \\(([\\d.]+)\\) (ACCEPTED|CONFIRMED|REJECTED)(.*)$`),
   dropped: /^\[(privacy|dog)\] DROP (\S+\.wav)/,
   quiet: /^\[dog\] ignoring the start of (\S+\.wav)/,
   model: /^Loading (primary|secondary) model: (\S+)/,
@@ -101,7 +102,7 @@ class Tracker {
     if (!i) { i = { sci, com, first: null, second: null, echo: null, v: '', why: '' }; r.items.push(i); }
     return i;
   }
-  _onSecond(tag) { return tag === this.secondary || (tag !== this.primary && /^perch/i.test(tag)); }
+  _onSecond(tag) { return tag === this.secondary || (tag !== this.primary && family(tag) !== 'birdnet'); }
   _waiting(second) { return this.list.find(r => r.stage === (second ? 'second' : 'first')); }
 
   _heard([, tag, com, sci, pct, dropped]) {

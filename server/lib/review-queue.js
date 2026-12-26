@@ -17,13 +17,13 @@
  * A song flagged for another reason as well is still asked.
  */
 const { moments, wholeSong } = require('./today');
+const { family } = require('./detectors');
 
 const AGREE = 0.7;
 const HOUR_RULES = ['nocturnal_day', 'diurnal_night'];
-const isPerch = m => /perch/i.test(m || '');
 
-/** Both detectors, each sure enough. A station with one detector never has it. */
-const agreed = rows => rows.some(r => isPerch(r.model) && r.conf >= AGREE) && rows.some(r => !isPerch(r.model) && r.conf >= AGREE);
+/** Two detectors, each sure enough. A station with one detector never has it. */
+const agreed = rows => new Set(rows.filter(r => r.conf >= AGREE).map(r => family(r.model))).size > 1;
 
 /** { rule: [scientific names] } as stored, whatever the file holds. */
 function cleanQuiet(raw) {

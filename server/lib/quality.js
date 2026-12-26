@@ -12,7 +12,7 @@
  * of listens), because 7 right out of 10 is not 70 %.
  */
 const SLICES = [[0, 0.6], [0.6, 0.7], [0.7, 0.85], [0.85, 1.01]];
-const DETECTORS = ['birdnet', 'perch'];
+const { DETECTORS } = require('./detectors');
 const THRESHOLDS = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9];
 const DRAW = 64;                // clips in a draw
 const PER_CELL = 5;             // at least, in each cell; the rest goes where the station keeps most
@@ -100,18 +100,20 @@ function measure(list, counts) {
 /** The share right from the station's threshold up, for the headline. */
 function atThreshold(list, counts, th) {
   const w = weigh(list, counts), pick = d => share(w.filter(x => x.k >= th && (!d || x.det === d)));
-  return { both: pick(), birdnet: pick('birdnet'), perch: pick('perch') };
+  return { both: pick(), ...Object.fromEntries(DETECTORS.map(d => [d, pick(d)])) };
 }
 
 /** How many clips each cell still needs in the round under way: a few
- *  everywhere, the others in proportion to what the station keeps. */
+ *  everywhere, the others in proportion to what the station keeps. Only the
+ *  detectors it has: no clip can be drawn for another. */
 function quotas(list, counts) {
-  const total = CELLS.reduce((s, c) => s + (counts.get(c) || 0), 0), rest = DRAW - PER_CELL * CELLS.length;
-  const want = CELLS.map(c => ({ c, x: total ? (counts.get(c) || 0) / total * rest : rest / CELLS.length }));
+  const mine = DETECTORS.filter(d => SLICES.some((_, i) => counts.get(d + ':' + i))), cells = mine.length ? CELLS.filter(c => mine.includes(c.split(':')[0])) : CELLS;
+  const total = cells.reduce((s, c) => s + (counts.get(c) || 0), 0), rest = DRAW - PER_CELL * cells.length;
+  const want = cells.map(c => ({ c, x: total ? (counts.get(c) || 0) / total * rest : rest / cells.length }));
   const n = new Map(want.map(({ c, x }) => [c, PER_CELL + Math.floor(x)]));
   let left = DRAW - [...n.values()].reduce((a, b) => a + b, 0);
   for (const { c } of want.sort((a, b) => (b.x % 1) - (a.x % 1))) if (left-- > 0) n.set(c, n.get(c) + 1);
-  for (const x of list) { const c = cellOf(x.det, x.k); n.set(c, Math.max(0, n.get(c) - 1)); }
+  for (const x of list) { const c = cellOf(x.det, x.k); if (n.has(c)) n.set(c, Math.max(0, n.get(c) - 1)); }
   return n;
 }
 
@@ -145,10 +147,10 @@ function buckets(from, to, days, files, expected, addDays) {
   const step = len <= 100 ? 1 : 7, out = [];
   let b = null;
   for (let d = from, i = 0; d <= to; d = addDays(d, 1), i++) {
-    if (i % step === 0) { b = { from: d, to: d, days: 0, birdnet: 0, perch: 0, files: null, wanted: 0 }; out.push(b); }
+    if (i % step === 0) { b = { from: d, to: d, days: 0, ...Object.fromEntries(DETECTORS.map(k => [k, 0])), files: null, wanted: 0 }; out.push(b); }
     b.to = d;
     const x = days.get(d);
-    if (x) { b.days++; b.birdnet += x.birdnet; b.perch += x.perch; }
+    if (x) { b.days++; for (const k of DETECTORS) b[k] += x[k] || 0; }
     // A day with detections and no count: the counter was not running.
     if (files.first && d >= files.first && d < files.today && (files.by.has(d) || !x)) { b.files = (b.files || 0) + (files.by.get(d) || 0); b.wanted += expected; }
   }

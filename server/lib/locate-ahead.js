@@ -16,12 +16,12 @@ const path = require('path');
 const { spawn } = require('child_process');
 const calls = require('./call-location');
 const tasks = require('./tasks');
+const { family } = require('./detectors');
 const { enginePython, clipPath } = require('../routes/audio/denoise');
 const { STATE_DIR } = require('./backup/config');
 
 const STATE = path.join(STATE_DIR, 'locate-ahead.json');
 const FROM_H = 1, TO_H = 5, MOST_MS = 60 * 60 * 1000, MOST = 600;
-const isPerch = m => /^perch/i.test(m || '');
 let _timer = null, _busy = false;
 
 /** What is left to look for: [{ clip, sci, model, offset, file }], grouped by model so that each is loaded once. */
@@ -33,7 +33,7 @@ function left(db, items, songsDir, most = MOST) {
     const row = calls.detectionOf(db, d.file_name), clip = clipPath(songsDir, d.file_name), offset = row && calls.offsetOf(d.file_name, row.Time);
     if (row && clip && offset !== null && fs.existsSync(clip)) out.push({ file: d.file_name, clip, sci: row.Sci_Name, model: row.Model || '', offset });
   }
-  return out.sort((a, b) => isPerch(b.model) - isPerch(a.model) || a.model.localeCompare(b.model));
+  return out.sort((a, b) => (family(b.model) === 'perch') - (family(a.model) === 'perch') || a.model.localeCompare(b.model));
 }
 
 /** One pass. items: the songs to check, newest first. → how many clips got an answer. */

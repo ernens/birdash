@@ -12,6 +12,7 @@
  *
  * `idx` is trends.index() of the station: rows per day, species and model.
  */
+const { family, signature } = require('./detectors');
 const phenology = require('./phenology');
 const { _addDays: addDays, _yearBefore: yearBefore } = require('./trends');
 
@@ -37,7 +38,7 @@ function pairsOf(idx, from, to) {
 /** Were the detectors the same on at least 9 of 10 of these pairs of days? */
 function sameDetectors(idx, pairs) {
   let same = 0;
-  for (const [a, b] of pairs) if (idx.days.get(a).fam.has('perch') === idx.days.get(b).fam.has('perch')) same++;
+  for (const [a, b] of pairs) if (signature(idx.days.get(a).fam) === signature(idx.days.get(b).fam)) same++;
   return pairs.length > 0 && same / pairs.length >= 0.9;
 }
 
@@ -128,20 +129,20 @@ function years(idx, set, from, to, all) {
     const dates = idx.dates.filter(d => d >= w.from && d <= w.to);
     const len = Math.round((Date.parse(w.to + 'T12:00:00Z') - Date.parse(w.from + 'T12:00:00Z')) / 86400000) + 1;
     const species = new Set();
-    let heard = 0, sum = 0, perch = 0;
+    let heard = 0, sum = 0; const by = {};
     for (const d of dates) {
       let n = 0;
       for (const s of idx.days.get(d).sp) if (set.has(s)) { n++; species.add(s); }
       if (n) heard++;
       sum += n;
-      if (idx.days.get(d).fam.has('perch')) perch++;
+      for (const f of idx.days.get(d).fam) by[f] = (by[f] || 0) + 1;
     }
     const pairs = pairsOf(idx, w.from, w.to);
     return {
       ...w, length: len, recorded: dates.length, days: heard, species: species.size,
       share: dates.length ? round(heard / dates.length * 100, 10) : null,
       rich: dates.length ? round(sum / dates.length, 100) : null,
-      perch: dates.length ? round(perch / dates.length, 100) : 0,
+      by: Object.fromEntries(Object.entries(by).map(([f, n]) => [f, round(n / dates.length, 100)])),
       change: change(idx, set, pairs), sameDetectors: sameDetectors(idx, pairs),
     };
   }).filter(w => w.recorded > 0);
@@ -159,11 +160,11 @@ function species(idx, scis, from, to, today) {
     if (!known) continue;
     const ph = phenology.build(idx, all.map(r => ({ d: r.d, h: 12, m: r.m, n: r.n })), today);
     if (!rec) rec = ph.years.map(y => ({ year: y.year, rec: y.weeks.map(w => (w.state === 'future' ? null : w.rec)) }));
-    const days = new Set(), models = { birdnet: 0, perch: 0 };
+    const days = new Set(), models = {};
     let n = 0, first = null, last = null;
     for (const r of all) {
       if (r.d < from || r.d > to) continue;
-      days.add(r.d); n += r.n; models[/^perch/i.test(r.m || '') ? 'perch' : 'birdnet'] += r.n;
+      days.add(r.d); n += r.n; { const f = family(r.m); models[f] = (models[f] || 0) + r.n; }
       if (!first || r.d < first) first = r.d;
       if (!last || r.d > last) last = r.d;
     }

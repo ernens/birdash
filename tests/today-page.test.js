@@ -38,7 +38,7 @@ test('species: rejected detections are counted nowhere', () => {
   const x = { checks: new Map([['a', { confirmed: 0, rejected: 3 }]]), rare: new Set(['a']), flagged: new Map([['a', 2]]), before: () => ({ last: '2026-01-01', away: 30 }) };
   const [a, ...rest] = T.build(rows, x);
   assert.equal(rest.length, 0, 'a species entirely rejected is not there');
-  assert.deepEqual([a.n, a.first, a.last, a.perch, a.birdnet, a.hours[7], a.hours[9]], [2, '07:00:00', '07:30:00', 1, 1, 2, 0]);
+  assert.deepEqual([a.n, a.first, a.last, a.by.perch, a.by.birdnet, a.hours[7], a.hours[9]], [2, '07:00:00', '07:30:00', 1, 1, 2, 0]);
   assert.deepEqual([a.trust, a.rare, a.review, a.fresh, a.back], ['doubted', true, 2, false, '2026-01-01']);
   assert.equal(T.build(rows, { ...x, before: () => ({ last: '2026-01-01', away: 29 }) })[0].back, null);
   assert.equal(T.build(rows, { ...x, before: () => null })[0].fresh, true);

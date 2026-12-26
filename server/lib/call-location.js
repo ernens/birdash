@@ -15,11 +15,12 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { enginePython, clipPath } = require('../routes/audio/denoise');
 const engineStatus = require('./engine-status');
+const { family } = require('./detectors');
 
 const SCRIPT = path.join(__dirname, '..', '..', 'engine', 'locate.py');
 const FOUND = 'model_v1', NOT_FOUND = 'model_v1_none', STABILITY = 'stability_v2';
 const SLOW_WINDOW_S = 1;         // more per window: the station has better to do
-const FREE_MB = { perch: 900, birdnet: 250 };
+const FREE_MB = { perch: 900, birdnet3: 600, birdnet: 250 };
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS detection_bbox_v1 (
@@ -35,7 +36,6 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS idx_stability_queue_enqueued ON stability_queue(enqueued_at)',
 ];
 
-const isPerch = m => /^perch/i.test(m || '');
 const quiet = f => { try { return f(); } catch { return null; } };   // tables made a few seconds after the start
 
 /** The row of a clip. Its name holds the day it was recorded; the row may be dated the next. */
@@ -58,11 +58,11 @@ function offsetOf(file, time) {
 /** Why the model cannot be asked here and now, or null. */
 async function obstacle(model) {
   if (!enginePython() || !fs.existsSync(SCRIPT)) return 'unavailable';
-  const perch = isPerch(model), st = await engineStatus.read();
-  const seen = [st.primary, st.secondary].find(x => x && isPerch(x.name) === perch);
+  const kind = family(model), st = await engineStatus.read();
+  const seen = [st.primary, st.secondary, st.trial].find(x => x && x.name && family(x.name) === kind);
   if (seen && seen.windows > 0 && seen.model_seconds / seen.windows > SLOW_WINDOW_S) return 'slow';
   const mem = quiet(() => +/MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8'))[1] / 1024);
-  if (mem !== null && mem < FREE_MB[perch ? 'perch' : 'birdnet']) return 'memory';
+  if (mem !== null && mem < FREE_MB[kind]) return 'memory';
   return null;
 }
 
@@ -75,7 +75,7 @@ async function describe(db, file) {
   if (!d) return { known: false, call: null, ask: false };
   const s = quiet(() => db.prepare('SELECT stability_status AS status, recentered_confidence AS confidence, ratio_to_original AS ratio FROM detection_stability_v1 WHERE file_name = ? AND algorithm_version = ?').get(file, STABILITY));
   const call = answerOf(saved(db, file)), offset = offsetOf(file, d.Time);
-  return { known: true, offset, chunk: isPerch(d.Model) ? 5 : 3, call, ask: !call && offset !== null && !await obstacle(d.Model), stability: s || null };
+  return { known: true, offset, chunk: family(d.Model) === 'perch' ? 5 : 3, call, ask: !call && offset !== null && !await obstacle(d.Model), stability: s || null };
 }
 
 /** Keeps an answer of the model: { found, t0, t1, heard, share }. */

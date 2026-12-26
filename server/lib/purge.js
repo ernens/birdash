@@ -14,6 +14,7 @@
  * - Everything a request trashes shares one `trashed_at`: that is the batch
  *   that can be undone, or deleted for good, in one go.
  */
+const { DETECTORS, only } = require('./detectors');
 const path = require('path');
 const fsp = require('fs').promises;
 const { NAME_RE, clipInUse } = require('./clip-files');
@@ -47,7 +48,7 @@ function readFilter(x) {
     view: str('view') === 'trash' ? 'trash' : 'active',
     status: ['rejected', 'confirmed', 'doubtful', 'none'].includes(str('status')) ? str('status') : '',
     sci: str('sci'), from: DAY.test(str('from')) ? str('from') : '', to: DAY.test(str('to')) ? str('to') : '',
-    min: num('min'), max: num('max'), det: ['birdnet', 'perch'].includes(str('det')) ? str('det') : '',
+    min: num('min'), max: num('max'), det: DETECTORS.includes(str('det')) ? str('det') : '',
     nosound: ['1', 'true', true].includes(get('nosound')), batch: parseInt(get('batch'), 10) || 0,
   };
   f.empty = f.view === 'active' && !f.status && !f.sci && !f.from && !f.to && f.min === null && f.max === null && !f.det && !f.nosound;
@@ -72,7 +73,7 @@ function sqlOf(f) {
   if (f.to) add('d.Date <= ?', f.to);
   if (f.min !== null) add('d.Confidence >= ?', f.min);
   if (f.max !== null) add('d.Confidence < ?', f.max);
-  if (f.det) w.push(`d.Model ${f.det === 'perch' ? '' : 'NOT '}LIKE 'perch%'`);
+  if (f.det) w.push(only(f.det, 'd.Model'));
   if (f.batch) add('d.trashed_at = ?', f.batch);
   return {
     from: judged ? `vdb.validations v CROSS JOIN ${table} d ON ${on}` : `${table} d LEFT JOIN vdb.validations v ON ${LISTEN('d')}`,

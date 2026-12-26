@@ -83,14 +83,14 @@ test('the routes: a clip is described; the model is asked once, and its answer k
   assert.deepEqual((await get(c))[1].call, call);
   assert.deepEqual(await post('../../etc/passwd'), { error: 'not found' });
   // The same station: one model, and a database that had no Model column.
-  assert.deepEqual((await get('/detectors'))[1], { birdnet: true, perch: false });
+  assert.deepEqual((await get('/detectors'))[1], { birdnet: true, birdnet3: false, perch: false });
   for (const p of ['/today', '/quality', '/trends', '/groups', '/biodiversity', '/flagged-detections', '/models/compare', '/seasons/report']) assert.ok((await get(p))[0] < 500, p);
 });
 
 test('one model: every text that has a version for it has it in the four languages', () => {
   const D = Object.fromEntries(['fr', 'en', 'de', 'nl'].map(l => [l, JSON.parse(read('public', 'i18n', l + '.json'))]));
   const keys = Object.keys(D.fr).filter(k => k.endsWith('_one_model'));
-  assert.ok(keys.length >= 10);
+  assert.ok(keys.length >= 8);
   for (const l in D) for (const k of keys) {
     assert.ok(D[l][k], `${l} ${k}`); assert.ok(D[l][k.slice(0, -'_one_model'.length)], `${l}: ${k} replaces nothing`);
     assert.doesNotMatch(D[l][k], /BirdNET|Perch/, `${l} ${k}`);

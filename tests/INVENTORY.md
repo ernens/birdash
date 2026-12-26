@@ -87,7 +87,7 @@ Source : `public/js/bird-config.js` lignes 50–88. **26 pages** distinctes.
 | Indicateurs | `weather` | `weather.html` | météo & oiseaux |
 | Indicateurs | `stats` | `stats.html` | stats générales |
 | Indicateurs | `analyses` | `analyses.html` | groupes d'espèces |
-| Indicateurs | `models` | `models.html` | BirdNET et Perch comparés, onglet voisin de Qualité |
+| Indicateurs | `models` | `models.html` | Les deux modèles en service comparés, onglet voisin de Qualité |
 | Indicateurs | `comparison` | `comparison.html` | rapport saisonnier |
 | Indicateurs | `compare` | `compare.html` | comparaison période |
 | Indicateurs | `phenology` | `phenology.html` | calendrier phénologique |
@@ -175,6 +175,7 @@ mobile-nav + modals) ajoute systématiquement **53** testids à chaque page.
 | `phenology.html` | 96 | 53 | 0 | 10 | — |
 | `settings.html` | 153 | 96 | 0 | 10 | 42 spécifiques onglet `detection` au boot — `settings-tab-{detection|audio|notif|station|services|species|backup|database|terminal|external-display|monitoring}`, `settings-save-bar`, `settings-save`, `settings-reset-defaults`, `settings-tabs`, et tous les `settings-detection-*` listés ci-dessous |
 - **BirdNET V3** (1.127.0) : `settings-detection-mode-{both|v3_perch|v3_birdnet|birdnet|v3|perch}`, `settings-detection-v3`, `-v3-accept`, `-v3-install`, `-v3-progress`, `-v3-error`, `settings-detection-trial`, `-trial-on`, `settings-detection-birdnet3-confidence`, `settings-detection-birdnet3-sf-thresh`, `settings-detection-check`.
+- **Trois modèles distingués** (1.128.0) : `BIRDASH.DETECTORS`, `detectorName`, `detectorTexts(t)`, `DETECTOR_MARKS`, `modelClass`, `familySql` ; côté serveur `lib/detectors.js` (`family`, `familySql`, `only`, `signature`, `inService`, `pairOf`, `rulesOf`). `species-model-note` (remplace `species-perch-note`), `st-month-models`, légendes `data-kind`/`data-sig` (`perch|birdnet3|birdnet3+perch`), `models-check` (`data-id` = `second|first`), Comparer `data-detector`.
 | `system.html` | 93 | 53 | 0 | 10 | — |
 | `log.html` | 96 | 53 | 0 | 10 | — |
 | `purge.html` | — | — | — | — | réécrite en 1.110.0, voir 6.26 |

@@ -46,7 +46,7 @@
     .pb-c.future { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 50%, transparent); }
     .pb-c.now { outline: 1.5px solid var(--accent); outline-offset: 1px; }
     .pb-c.sel { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
-    .pb-perch { position: absolute; left: -1px; right: -1px; bottom: -5px; height: 2px; background: #4a7eb5; border-radius: 2px; pointer-events: none; }
+    .pb-perch { position: absolute; left: -1px; right: -1px; bottom: -5px; height: 2px; border-radius: 2px; pointer-events: none; }
     .pb-mk { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); font-size: var(--t1); scale: .75; line-height: 1; color: var(--text-main); pointer-events: none; }
     .pb-mk.unsure { color: var(--text-muted); }
     .pb-dates { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
@@ -57,7 +57,7 @@
     .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .pb-sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
     .pb-sw.na { box-shadow: inset 0 0 0 1px var(--border); background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 30%, transparent) 3px 4px); }
-    .pb-sw.perch { height: 3px; width: 14px; background: #4a7eb5; vertical-align: 2px; }
+    .pb-sw.perch { height: 3px; width: 14px; vertical-align: 2px; }
     .pb-scale { display: inline-flex; gap: 2px; margin-right: .3rem; vertical-align: -1px; }
     /* Week zoom additions */
     .ph-season-list { font-size: var(--t1); color: var(--text-muted); margin-top: .3rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
@@ -249,7 +249,7 @@
                         :tabindex="c.heard>0 ? 0 : -1" :data-heard="c.heard" :data-state="c.state"
                         @click="openWeek(row.year, w, c)">
                   <span v-if="marks[row.year+'-'+w]" class="pb-mk" :class="{unsure: marks[row.year+'-'+w].unsure}">{{marks[row.year+'-'+w].sym}}</span>
-                  <span v-if="c.perch && hasPerch" class="pb-perch"></span>
+                  <span v-if="c.sig && detectors.both" class="pb-perch" :data-sig="c.sig" :style="{background: markColor(c.sig)}"></span>
                 </button>
               </div>
               <span class="pb-dates">
@@ -270,7 +270,7 @@
             <span v-for="(s,i) in SLOTS" :key="s"><i class="pb-sw" :style="{background: slotColor(i)}"></i>{{t('pheno_legend_'+s)}} ({{SLOT_HOURS[i]}})</span>
           </template>
           <span><i class="pb-sw na"></i>{{t('ph_legend_na')}}</span>
-          <span v-if="hasPerch"><i class="pb-sw perch"></i>{{t('ph_legend_perch')}}</span>
+          <span v-for="k in sigs" :key="k" :data-sig="k"><i class="pb-sw perch" :style="{background: markColor(k)}"></i>{{withName(k)}}</span>
           <span v-if="data.status==='seasonal'">▼ {{t('ph_legend_arrival')}} · ▲ {{t('ph_legend_departure')}}</span>
         </div>
       </div>
@@ -365,7 +365,7 @@
 <script>
 BIRDASH.ready.then(() => {
   const { createApp, ref, computed, onMounted, nextTick } = Vue;
-  const { useI18n, useSpeciesNames, registerComponents, birdQuery, fmtDate, photoUrl, detectors } = BIRDASH;
+  const { useI18n, useSpeciesNames, registerComponents, birdQuery, fmtDate, photoUrl, detectors, detectorTexts, DETECTOR_MARKS } = BIRDASH;
   const Q = BIRDASH_QUERIES;
 
   const vClickOutside = {
@@ -486,7 +486,9 @@ BIRDASH.ready.then(() => {
       }
 
       // ── Ribbon ──────────────────────────────────────────────
-      const hasPerch = computed(() => detectors.both && !!(data.value && data.value.years.some(y => y.weeks.some(c => c.perch))));
+      // What the weeks had beside BirdNET V2.4, for the line under them.
+      const { withName } = detectorTexts(t), markColor = sig => `rgb(${DETECTOR_MARKS[sig].rgb})`;
+      const sigs = computed(() => (detectors.both && data.value ? Object.keys(DETECTOR_MARKS).filter(k => k && data.value.years.some(y => y.weeks.some(c => c.sig === k))) : []));
       // Arrival (▼) and departure (▲) marks by year and week, and listed by year.
       const marks = computed(() => {
         const m = {};
@@ -537,14 +539,14 @@ BIRDASH.ready.then(() => {
         const q = data.value.abundance.map(fmtDec);
         return t('ph_legend_abundance', { a: q[0], b: q[1], c: q[2] });
       });
-      const detectorLabel = c => (c.rec ? (c.perch ? t('st_kind_birdnet_perch') : t('st_kind_birdnet')) : '');
+      const detectorLabel = c => (c.rec ? withName(c.sig) : '');
       function cellTip(c) {
         const r = rangeLabel(c.from, c.to) + ' ' + c.from.slice(0, 4);
         if (c.state === 'future') return r;
         if (c.state === 'na') return r + ' · ' + t('ph_tip_na');
         const parts = [r, t('ph_tip_heard', { h: c.heard, r: c.rec })];
         if (c.heard) parts.push(t(c.n === 1 ? 'ph_tip_det_one' : 'ph_tip_det', { n: fmtN(c.n) }));
-        if (hasPerch.value) parts.push(detectorLabel(c));
+        if (sigs.value.length) parts.push(detectorLabel(c));
         return parts.join(' · ');
       }
       function typTip(c, w) {
@@ -613,7 +615,7 @@ BIRDASH.ready.then(() => {
         allSpecies, listLoaded, currentSci, currentCom, viewMode, data, failed,
         speciesDropdownOpen, speciesFilter, speciesSearchInput, filteredSpeciesList,
         toggleSpeciesDropdown, closeSpeciesDropdown, pickSpecies, pickFirstFiltered,
-        rows, marks, hasPerch, monthCols, thisYear, thisWeek, scrollEl,
+        rows, marks, detectors, sigs, withName, markColor, monthCols, thisYear, thisWeek, scrollEl,
         cellColor, typColor, cellTip, typTip, presenceColor, slotColor, slotOf, abundanceLegend, abundanceLegendText,
         shortDate, mmdd, longMd, rangeLabel, weekGeneric, detectorLabel, statusText, statusSub, slotMain, slotPct,
         sel, zoom, zoomEl, prevCell, openWeek, closeWeek, hourCount, hourBarPct, openSpectro,

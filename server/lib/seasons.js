@@ -10,6 +10,7 @@
  * not the first detection of the year. A date next to a gap in the
  * recordings, or to a change of the species list, is kept but not trusted.
  */
+const { signature } = require('./detectors');
 const { _addDays: addDays } = require('./trends');
 const { trustOf, kindOf } = require('./biodiversity');
 const { frozenAt } = require('./species-list');
@@ -81,9 +82,9 @@ function moves(idx, phen, side, from, to, checks, days, today) {
     if (ph.status !== 'seasonal') continue;
     const all = ph.seasons.filter(over), mine = all.find(s => s[side].date >= from && s[side].date <= to);
     if (!mine) continue;
-    const perch = d => idx.days.get(d).fam.has('perch'), m = mine[side];
-    const years = all.filter(s => s !== mine).map(s => ({ label: s.label, date: s[side].date, unsure: s[side].unsure, list: s[side].list, off: offset(m.date, s[side].date), alike: perch(s[side].date) === perch(m.date) }));
-    // Perch hears a species earlier and longer: only alike years tell.
+    const with_ = d => signature(idx.days.get(d).fam), m = mine[side];
+    const years = all.filter(s => s !== mine).map(s => ({ label: s.label, date: s[side].date, unsure: s[side].unsure, list: s[side].list, off: offset(m.date, s[side].date), alike: with_(s[side].date) === with_(m.date) }));
+    // Perch and BirdNET V3 hear a species earlier and longer: only alike years tell.
     const sure = years.filter(y => !y.unsure && y.alike), off = sure.map(y => y.off), usual = off.length ? median(off) : 0;
     const told = !m.unsure && off.length >= SURE_MIN && Math.max(...off) - Math.min(...off) <= AGREE && Math.abs(usual) <= SAME;
     out.push({ sci, com: idx.species.get(sci).com, date: m.date, unsure: m.unsure, list: m.list, years,

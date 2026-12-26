@@ -220,7 +220,7 @@ const app = createApp({
     const nSpecies = n => t(one(n) ? 'home_species_one' : 'bd_n_species', { n: fmtN(n) });
     const nMoments = n => t(one(n) ? 'td_moment' : 'td_moments', { n: fmtN(n) });
     const speciesUrl = s => `species.html?species=${encodeURIComponent(s.com)}&sci=${encodeURIComponent(s.sci)}`;
-    const detector = m => (/perch/i.test(m || '') ? 'Perch' : 'BirdNET');
+    const detector = m => BIRDASH.detectorName(BIRDASH.family(m));
     const api = async path => { const r = await fetch(`${BIRD_CONFIG.apiUrl}/${path}`); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 
     // ── The day ──────────────────────────────────────────────────

@@ -218,8 +218,7 @@
         <div class="card-title">{{t('cmp_conf')}}</div>
         <div class="card-hint">{{t('cmp_conf_hint')}}</div>
         <div class="cp-confs">
-          <div v-show="hasModel('birdnet')"><div class="sub-title">BirdNET</div><div class="cp-chart"><canvas ref="confBEl"></canvas></div></div>
-          <div v-show="hasModel('perch')"><div class="sub-title">Perch</div><div class="cp-chart"><canvas ref="confPEl"></canvas></div></div>
+          <div v-for="m in DETECTORS" :key="m" v-show="hasModel(m)" :data-detector="m"><div class="sub-title">{{detectorName(m)}}</div><div class="cp-chart"><canvas :ref="el => { confEls[m] = el; }"></canvas></div></div>
         </div>
       </div>
 
@@ -237,7 +236,7 @@
 
 <script>
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, photoUrl, fmtDate, birdQuery, daysAgo, shortModel } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, DETECTORS, detectorName } = BIRDASH;
 
 const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -328,14 +327,13 @@ const app = createApp({
     useTheme(); useNav();
     const { spName } = useSpeciesNames();
     const { mountChart: mountHours } = useChart();
-    const { mountChart: mountConfB } = useChart();
-    const { mountChart: mountConfP } = useChart();
+    const confMount = Object.fromEntries(DETECTORS.map(m => [m, useChart().mountChart])), confEls = {};
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
 
     const speciesList = ref([]), pairs = ref([]);
     const sciA = ref(''), sciB = ref(''), period = ref('all');
     const data = ref(null), loading = ref(true), failed = ref(false), saveError = ref('');
-    const hoursEl = ref(null), confBEl = ref(null), confPEl = ref(null);
+    const hoursEl = ref(null);
     const VERDICT_ICON = { more: 'alert-triangle', chance: 'check-circle', rarely: 'check-circle', few: 'help-circle' };
 
     const NB = '\u00a0';
@@ -454,9 +452,9 @@ const app = createApp({
         data: { labels: Array.from({ length: 24 }, (_, h) => h + NB + 'h'), datasets: sides.value.map(s => ({
           label: s.name, data: s.d.hours.share, borderColor: COL[s.k], backgroundColor: COL[s.k] + '22', fill: true, borderWidth: 2, tension: .3, pointRadius: 2 })) },
         options: options() }));
-      for (const [m, el, mount] of [['birdnet', confBEl, mountConfB], ['perch', confPEl, mountConfP]]) {
-        if (!el.value || !hasModel(m)) continue;
-        mount(el, () => ({ type: 'bar',
+      for (const m of DETECTORS) {
+        if (!confEls[m] || !hasModel(m)) continue;
+        confMount[m]({ value: confEls[m] }, () => ({ type: 'bar',
           data: { labels: Array.from({ length: 10 }, (_, i) => (50 + i * 5) + '–' + (55 + i * 5)), datasets: sides.value.filter(s => s.d.confidence[m]).map(s => ({
             label: `${s.name} (${fmtN(s.d.confidence[m].n)})`, data: s.d.confidence[m].bins, backgroundColor: COL[s.k] + 'b0', borderRadius: 2 })) },
           options: options() }));
@@ -485,7 +483,7 @@ const app = createApp({
       t, PERIODS, VERDICT_ICON, speciesList, pairs, classics, sciA, sciB, period, data, loading, failed, saveError, same,
       pick, pickPair, isPair, swap, setPeriod, nameOf,
       sides, tg, verdictText, barW, checkedText, link, confNote, fmtN, fmtD, fmtP, fmtDate, one, photoUrl, shortModel,
-      listen, validate, years, weeksOf, shade, monthCols, weekTip, hasModel, hoursEl, confBEl, confPEl,
+      listen, validate, years, weeksOf, shade, monthCols, weekTip, hasModel, hoursEl, confEls, DETECTORS, detectorName,
     };
   }
 });

@@ -7,11 +7,11 @@
  * hand stay in the list of moments, to be undone, and are counted nowhere.
  */
 const { trustOf } = require('./biodiversity');
+const { DETECTORS, family } = require('./detectors');
 
 const SAME = 15;      // seconds: two detectors, one song
 const BACK = 30;      // recorded days without the species before it is "back"
 const secs = t => { const [h, m, s] = t.split(':'); return h * 3600 + m * 60 + (+s || 0); };
-const isPerch = m => /perch/i.test(m || '');
 
 /** 'YYYY-MM-DD' that exists in the calendar. */
 function realDate(d) {
@@ -25,7 +25,7 @@ function moments(rows) {
   const out = [];
   for (const r of rows) {
     const last = out[out.length - 1];
-    if (last && secs(r.t) - secs(last.time) <= SAME && !last.rows.some(x => isPerch(x.model) === isPerch(r.m)) && (last.status === 'rejected') === (r.st === 'rejected')) {
+    if (last && secs(r.t) - secs(last.time) <= SAME && !last.rows.some(x => family(x.model) === family(r.m)) && (last.status === 'rejected') === (r.st === 'rejected')) {
       last.rows.push({ time: r.t, model: r.m, conf: r.k, file: r.gone ? null : r.f });
       last.status = last.status || r.st || '';
     } else out.push({ time: r.t, status: r.st || '', rows: [{ time: r.t, model: r.m, conf: r.k, file: r.gone ? null : r.f }] });
@@ -78,7 +78,7 @@ function build(rows, { checks, rare, flagged, before }) {
     const b = before(sci), best = bestOf(kept);
     species.push({
       sci, com: list[list.length - 1].c, n: kept.length, first: kept[0].time, last: kept[kept.length - 1].time, hours,
-      birdnet: kept.filter(m => m.rows.some(r => !isPerch(r.model))).length, perch: kept.filter(m => m.rows.some(r => isPerch(r.model))).length,
+      by: Object.fromEntries(DETECTORS.map(d => [d, kept.filter(m => m.rows.some(r => family(r.model) === d)).length]).filter(([, n]) => n)), together: kept.filter(m => m.rows.length > 1).length,
       conf: Math.max(...best.rows.map(r => r.conf)), best: best.time, trust: trustOf(checks.get(sci)),
       fresh: !b, back: b && b.away >= BACK ? b.last : null, rare: rare.has(sci), review: flagged.get(sci) || 0,
     });

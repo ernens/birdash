@@ -109,7 +109,7 @@
                 </div>
                 <div class="rc-side">
                   <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>
-                  <span v-if="r.Model" :class="'model-tag model-tag-' + (/^perch/i.test(shortModel(r.Model)) ? 'perch' : 'v24')">{{shortModel(r.Model)}}</span>
+                  <span v-if="r.Model" :class="'model-tag model-tag-' + modelClass(r.Model)">{{shortModel(r.Model)}}</span>
                 </div>
               </div>
               <season-bars v-if="season[r.Sci_Name]" :season="season[r.Sci_Name]" data-testid="rc-season"
@@ -205,7 +205,7 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, onUnmounted } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, useFilterPeriod, useFilterConfidence, useFilterSpecies,
-        birdQuery, fmtDate, buildAudioUrl, shortModel, photoUrl, localDateStr } = BIRDASH;
+        birdQuery, fmtDate, buildAudioUrl, shortModel, photoUrl, localDateStr, modelClass, familySql } = BIRDASH;
 
 const PAGE_SIZE = 12;
 
@@ -234,7 +234,7 @@ r AS (
   SELECT c.*,
     EXISTS (SELECT 1 FROM validations v WHERE v.date = c.Date AND v.time = c.Time AND v.sci_name = c.Sci_Name AND v.status = 'confirmed') AS ok,
     EXISTS (SELECT 1 FROM active_detections o WHERE o.Date = c.Date AND o.Sci_Name = c.Sci_Name
-            AND (o.Model LIKE 'perch%') <> (c.Model LIKE 'perch%')
+            AND ${familySql('o.Model')} <> ${familySql('c.Model')}
             AND o.Time BETWEEN time(c.Time, '-3 seconds') AND time(c.Time, '+3 seconds') AND o.Confidence >= ?) AS agree
   FROM c),
 k AS (SELECT r.*, ROW_NUMBER() OVER (PARTITION BY Sci_Name ORDER BY ok DESC, agree DESC, Confidence DESC, Date DESC, Time DESC) AS rk FROM r)
@@ -388,7 +388,7 @@ const app = createApp({
     const speciesHref = r => 'species.html?species=' + encodeURIComponent(r.Com_Name);
     const dlName = r => `${r.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${r.Date}_${r.Time.replace(/:/g, '')}.mp3`;
 
-    return { t, spName, fmtDate, fmtN, fmtPct, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
+    return { t, spName, fmtDate, fmtN, fmtPct, modelClass, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
              season,
              filtersOpen, confNote, periodLabel, sortBy, loading, filtered, paged, hasMore, page,
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };

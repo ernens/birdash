@@ -24,28 +24,34 @@ const trendsRoute = require('./trends');
 const groupsRoute = require('./groups');
 const resultCache = require('../lib/result-cache');
 const { localDateStr, localDateOffset } = require('../lib/local-date');
+const det = require('../lib/detectors');
+const modelsLib = require('../lib/models-compare');
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TTL = 5 * 60 * 1000;
 const HELD_DAYS = 90;          // what the station keeps "today"
 const CARDS = 12;              // species shown with a clip in each list
-const DETECTOR = "CASE WHEN Model LIKE 'perch%' THEN 'perch' ELSE 'birdnet' END";
+const DETECTOR = det.familySql('Model');
+const NOW_DAYS = 7;            // a detector silent that long is not one of today's
 
 const hasTable = (db, name) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
 
-/** What the station holds in each detector × confidence cell, last 90 days. */
+/** What the station holds in each detector × confidence cell, last 90 days.
+ *  A detector it no longer uses does not count: the share is that of today. */
 function held(db) {
   const read = from => new Map(db.prepare(`
     SELECT ${DETECTOR} || ':' || CASE WHEN Confidence < 0.6 THEN 0 WHEN Confidence < 0.7 THEN 1 WHEN Confidence < 0.85 THEN 2 ELSE 3 END as c, COUNT(*) as n
     FROM detections WHERE Date >= ? GROUP BY c`).all(from).map(r => [r.c, r.n]));
   const recent = read(localDateOffset(-(HELD_DAYS - 1)));
+  const now = db.prepare(`SELECT DISTINCT ${DETECTOR} FROM detections WHERE Date >= ?`).pluck().all(localDateOffset(-(NOW_DAYS - 1)));
+  if (now.length) for (const c of [...recent.keys()]) if (!now.includes(c.split(':')[0])) recent.delete(c);
   return recent.size ? recent : read('0000-00-00');
 }
 
 /** Random listens settled right or wrong; a clip both detectors kept counts for both. */
 function listens(db) {
   return db.prepare(`
-    SELECT d.Confidence as k, ${DETECTOR} as det, v.status = 'confirmed' as ok, v.date as date, strftime('%s', v.updated_at) + 0 as at
+    SELECT d.Confidence as k, ${det.familySql('d.Model')} as det, v.status = 'confirmed' as ok, v.date as date, strftime('%s', v.updated_at) + 0 as at
     FROM vdb.validations v CROSS JOIN detections d ON d.Date = v.date AND d.Time = v.time AND d.Sci_Name = v.sci_name
     WHERE v.notes = 'calibration' AND v.status IN ('confirmed', 'rejected')`).all().map(r => ({ ...r, ok: !!r.ok }));
 }
@@ -77,7 +83,7 @@ function checksOf(db) {
 
 /** The two lists, the first species of each with their best clip. */
 async function speciesToReview(db, from, to, conf) {
-  const list = db.prepare(`SELECT Sci_Name as sci, MAX(Com_Name) as com, COUNT(*) as n, COUNT(DISTINCT Date) as days, SUM(Model LIKE 'perch%') as perch
+  const list = db.prepare(`SELECT Sci_Name as sci, MAX(Com_Name) as com, COUNT(*) as n, COUNT(DISTINCT Date) as days
     FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Sci_Name`).all(from, to, conf);
   const out = quality.toReview(list, checksOf(db));
   for (const k of ['doubted', 'never']) {
@@ -91,11 +97,18 @@ async function speciesToReview(db, from, to, conf) {
   return out;
 }
 
-function agreement(db, from, to) {
-  if (!hasTable(db, 'quality_agreement')) return { since: null, species: [] };
-  const since = db.prepare('SELECT MIN(Date) FROM quality_agreement').pluck().get();
+/** The changes of settings the engine noted. */
+const journal = db => modelsLib.journal(hasTable(db, 'engine_settings') ? db.prepare('SELECT At, Kind, Changed, Settings FROM engine_settings').all() : []);
+
+/** Between the two models at work, since they work together. */
+function agreement(db, from, to, pair) {
+  const table = det.agreementTable(pair);
+  if (!hasTable(db, table)) return { since: null, species: [] };
+  const start = modelsLib.pairStart(journal(db));
+  if (start > from) from = start;
+  const since = db.prepare(`SELECT MIN(Date) FROM ${table} WHERE Date >= ?`).pluck().get(start);
   const rows = db.prepare(`SELECT a.Sci_Name as sci, SUM(confirmed) as confirmed, SUM(unconfirmed) as unconfirmed, SUM(sure_heard) as sureHeard, SUM(sure_alone) as sureAlone
-    FROM quality_agreement a WHERE Date BETWEEN ? AND ? GROUP BY a.Sci_Name`).all(from, to);
+    FROM ${table} a WHERE Date BETWEEN ? AND ? GROUP BY a.Sci_Name`).all(from, to);
   const name = db.prepare('SELECT Com_Name FROM detections WHERE Sci_Name = ? ORDER BY rowid DESC LIMIT 1').pluck();
   const sum = k => rows.reduce((s, r) => s + r[k], 0);
   return {
@@ -124,8 +137,11 @@ function chain(db, from, to, today) {
 /** Kept and recorded, day by day or week by week. */
 function dayBuckets(db, from, to, today, cfg) {
   const expected = 86400 / (parseInt(cfg.RECORDING_LENGTH, 10) || 45);
-  const days = new Map(db.prepare(`SELECT Date as d, SUM(Model LIKE 'perch%') as perch, COUNT(*) as n FROM detections WHERE Date BETWEEN ? AND ? GROUP BY Date`)
-    .all(from, to).map(r => [r.d, { perch: r.perch, birdnet: r.n - r.perch }]));
+  const days = new Map();
+  for (const r of db.prepare(`SELECT Date as d, ${DETECTOR} as det, COUNT(*) as n FROM detections WHERE Date BETWEEN ? AND ? GROUP BY d, det`).all(from, to)) {
+    if (!days.has(r.d)) days.set(r.d, {});
+    days.get(r.d)[r.det] = r.n;
+  }
   const files = { by: new Map(), first: null, today };
   if (hasTable(db, 'quality_events')) {
     for (const r of db.prepare('SELECT Date as d, SUM(files_processed) as n FROM quality_events GROUP BY Date').all()) files.by.set(r.d, r.n);
@@ -149,15 +165,17 @@ async function build(ctx, qs) {
   if (hit) return hit;
 
   const cfg = parseBirdnetConf ? await parseBirdnetConf() : {};
+  const serving = await det.inService(cfg), pair = det.pairOf(serving);
   const hist = trends.history(idx);
   const inside = (a, b) => a <= to && b >= from;
   const out = {
     from, to, today, first: idx.first, conf,
     reliability: reliability(db, conf),
     species: await speciesToReview(db, from, to, conf),
-    agreement: agreement(db, from, to),
+    pair, serving: serving.map(m => m.det),
+    agreement: agreement(db, from, to, pair),
     chain: chain(db, from, to, today),
-    rules: { dual: cfg.DUAL_CONFIRM_ENABLED === '1', alone: parseFloat(cfg.PERCH_STANDALONE_CONFIDENCE) || 0.85, echo: parseFloat(cfg.BIRDNET_ECHO_CONFIDENCE) || 0.15,
+    rules: { ...det.rulesOf(pair, cfg),
       pause: cfg.NOISY_THROTTLE_ENABLED === '1' ? parseInt(cfg.THROTTLE_COOLDOWN_SECONDS, 10) || 0 : 0 },
     days: dayBuckets(db, from, to, today, cfg),
     changes: hist.changes.filter(c => c.date >= from && c.date <= to),
@@ -206,8 +224,8 @@ function randomSample(qs, { db }) {
     rows = [];
     for (const [cell, k] of need) {
       if (!k) continue;
-      const [det, i] = cell.split(':'), [lo, hi] = quality.SLICES[i];
-      rows.push(...db.prepare(`SELECT ${cols} FROM detections d WHERE ${free} AND d.Model ${det === 'perch' ? '' : 'NOT '}LIKE 'perch%'
+      const [who, i] = cell.split(':'), [lo, hi] = quality.SLICES[i];
+      rows.push(...db.prepare(`SELECT ${cols} FROM detections d WHERE ${free} AND ${det.only(who, 'd.Model')}
         AND d.Confidence >= ? AND d.Confidence < ? ORDER BY RANDOM() LIMIT ?`).all(from, lo, hi, k));
     }
     // Shuffled: the order must not tell the detector or the confidence.
@@ -215,8 +233,7 @@ function randomSample(qs, { db }) {
     const seen = new Set();
     rows = rows.filter(r => { const k = r.Date + r.Time + r.Sci_Name; return !seen.has(k) && seen.add(k); });
   } else {
-    const who = model === 'perch' ? "AND d.Model LIKE 'perch%'" : model === 'birdnet' ? "AND d.Model NOT LIKE 'perch%'" : '';
-    rows = db.prepare(`SELECT ${cols} FROM detections d WHERE ${free} ${who} ORDER BY RANDOM() LIMIT ?`).all(from, n);
+    rows = db.prepare(`SELECT ${cols} FROM detections d WHERE ${free} AND ${det.only(model, 'd.Model')} ORDER BY RANDOM() LIMIT ?`).all(from, n);
   }
   const base = rows.map(r => ({ date: r.Date, time: r.Time, sci_name: r.Sci_Name, com_name: r.Com_Name, confidence: r.Confidence, model: r.Model, file_name: r.File_Name }));
   if (qs.get('shape') !== 'review') return { days, n: base.length, from_date: from, sample: base };
@@ -226,4 +243,4 @@ function randomSample(qs, { db }) {
   return { flagged, dateFrom: from, dateTo: localDateStr(), total: flagged.length, returned: flagged.length, mode: 'calibration' };
 }
 
-module.exports = { handle, reliability, checksOf, dayBuckets, hasTable };
+module.exports = { handle, reliability, checksOf, dayBuckets, hasTable, journal };

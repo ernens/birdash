@@ -319,7 +319,7 @@
 
 <script>
 const { createApp, ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, detectors } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, detectorName, DETECTORS } = BIRDASH;
 
 const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const KINDS = ['guild', 'family', 'order', 'favorites', 'list'];
@@ -464,8 +464,8 @@ const app = createApp({
         v.rejected ? t(one(v.rejected) ? 'gp_rejected_one' : 'gp_rejected', { n: fmtN(v.rejected) }) : ''].filter(Boolean).join(', ');
     }
     function modelText(s) {
-      const p = s.models.perch, b = s.models.birdnet;
-      return !p ? 'BirdNET' : !b ? 'Perch' : `BirdNET ${fmtP(b / (b + p) * 100, 0)}, Perch ${fmtP(p / (b + p) * 100, 0)}`;
+      const l = DETECTORS.filter(d => s.models[d]), n = l.reduce((a, d) => a + s.models[d], 0);
+      return l.length === 1 ? detectorName(l[0]) : l.map(d => `${detectorName(d)} ${fmtP(s.models[d] / n * 100, 0)}`).join(', ');
     }
 
     // ── Weeks ────────────────────────────────────────────────
@@ -504,7 +504,12 @@ const app = createApp({
 
     // ── Years ────────────────────────────────────────────────
     const richMax = computed(() => Math.max(...data.value.years.map(y => y.rich || 0), 0.1));
-    const detectorOf = y => (!detectors.both ? (detectors.perch ? 'Perch' : 'BirdNET') : y.perch >= 0.9 ? 'BirdNET + Perch' : y.perch > 0.02 ? t('gp_det_part', { p: fmtP(y.perch * 100, 0) }) : 'BirdNET');
+    /** Those of nearly every day, then the others with their share of the days. */
+    function detectorOf(y) {
+      // A quiet day may have nothing from BirdNET next to another model.
+      const share = d => y.by[d] || 0, all = DETECTORS.filter(d => share(d) >= (d === 'perch' ? 0.9 : 0.5)), some = DETECTORS.filter(d => share(d) > 0.02 && !all.includes(d));
+      return [all.map(detectorName).join(' + '), ...some.map(d => t('gp_det_part', { m: detectorName(d), p: fmtP(share(d) * 100, 0) }))].filter(Boolean).join(', ');
+    }
 
     const vsText = y => t('gp_vs', { n: fmtN(y.change.days), a: fmtD(y.change.rich1), b: fmtD(y.change.rich0) }) + (y.sameDetectors ? '' : ' ' + t('gp_vs_detectors'));
 

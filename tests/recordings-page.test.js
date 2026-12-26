@@ -18,7 +18,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 function bestSql() {
   const html = read('public/recordings.html');
   const src = html.slice(html.indexOf('const BEST_SQL'), html.indexOf('ORDER BY m.com`;') + 'ORDER BY m.com`;'.length);
-  const ctx = {};
+  const ctx = { familySql: require('../server/lib/detectors').familySql };
   vm.runInNewContext(src.replace('const BEST_SQL', 'this.BEST_SQL'), ctx);
   return ctx.BEST_SQL("Confidence >= ? AND Date >= ? AND Date <= ? AND File_Name != ''",
                       "d.Confidence >= ? AND d.Date >= ? AND d.Date <= ? AND d.File_Name != ''");

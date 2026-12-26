@@ -380,14 +380,7 @@ const app = createApp({
     }
     function isNewSpecies(sci) { return newSciSet.value.has(sci); }
 
-    // Model colour: every Perch version ("Perch", "Perch v2") is Perch.
-    function modelKey(m) {
-      const s = shortModel(m);
-      if (/^perch/i.test(s)) return 'perch';
-      if (s === 'BirdNET')    return 'v24';
-      if (s === 'BirdNET v1') return 'v1';
-      return 'other';
-    }
+    const modelKey = BIRDASH.modelClass;
 
     // Species picker, in the reader's language, sorted by the name shown.
     const filteredSpeciesList = computed(() => {

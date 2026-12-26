@@ -10,6 +10,8 @@
  */
 // Settings that act on both detectors alike: noted, but they do not end a
 // comparison. The names Perch gives (perch_names) only concern a few species.
+const { family } = require('./detectors');
+const { _addDays: addDays } = require('./trends');
 const SAME_FOR_BOTH = new Set(['overlap', 'sf_thresh', 'merge_gap', 'pause', 'pause_bypass', 'perch_names']);
 const parse = (s, d) => { try { return JSON.parse(s) ?? d; } catch { return d; } };
 
@@ -41,35 +43,47 @@ function since(list) {
 /** When Perch learnt the names of the birds it calls otherwise, if dated. */
 const namesAt = list => { const x = list.filter(r => r.changes.some(c => c.key === 'perch_names')).pop(); return x ? x.at : null; };
 
+/** The day after another first model came in: from then on the same two answer
+ *  each other. '' when it never changed. */
+function pairStart(list) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const c = list[i].kind === 'change' && list[i].changes.find(x => x.key === 'primary');
+    if (c && 'from' in c && family(c.from) !== family(c.to)) return addDays(list[i].at.slice(0, 10), 1);
+  }
+  return '';
+}
+
 /**
- * One line per species: days heard by each detector, by both, by one alone.
- * rows: { sci, com, p (1 for Perch), d, n (kept), low (under the threshold) }
- * checks: sci -> { confirmed, rejected }
+ * One line per species: days heard by each detector of the pair, by both, by
+ * one alone (`only`). rows: { sci, com, det, d, n (kept), low (under the
+ * threshold) }; checks: sci -> { confirmed, rejected }
  */
-function species(rows, checks = new Map()) {
+function species(rows, checks = new Map(), pair = ['birdnet', 'perch']) {
+  const [A, B] = pair;
   const by = new Map();
   for (const r of rows) {
+    if (!pair.includes(r.det)) continue;
     let s = by.get(r.sci);
-    if (!s) by.set(r.sci, s = { sci: r.sci, com: r.com, at: '', birdnet: { n: 0, low: 0 }, perch: { n: 0, low: 0 }, b: new Set(), p: new Set() });
+    if (!s) by.set(r.sci, s = { sci: r.sci, com: r.com, at: '', [A]: { n: 0, low: 0 }, [B]: { n: 0, low: 0 }, b: new Set(), p: new Set() });
     if (r.com && r.d >= s.at) { s.com = r.com; s.at = r.d; }
-    const x = r.p ? s.perch : s.birdnet;
+    const x = s[r.det];
     x.n += r.n; x.low += r.low;
-    if (r.n) (r.p ? s.p : s.b).add(r.d);
+    if (r.n) (r.det === B ? s.p : s.b).add(r.d);
   }
   const out = [];
   for (const { b, p, at: _at, ...s } of by.values()) {
     if (!b.size && !p.size) continue;
     const both = [...b].filter(d => p.has(d)).length, c = checks.get(s.sci) || {};
-    const x = { ...s, days: b.size + p.size - both, daysBoth: both, daysBirdnet: b.size - both, daysPerch: p.size - both,
-      kind: b.size && p.size ? 'both' : b.size ? 'birdnet' : 'perch', checks: { confirmed: c.confirmed || 0, rejected: c.rejected || 0 } };
+    const x = { ...s, days: b.size + p.size - both, daysBoth: both, only: { [A]: b.size - both, [B]: p.size - both },
+      kind: b.size && p.size ? 'both' : b.size ? A : B, checks: { confirmed: c.confirmed || 0, rejected: c.rejected || 0 } };
     if (x.kind !== 'both') {
-      const mine = s[x.kind], other = x.kind === 'perch' ? s.birdnet : s.perch;
+      const mine = s[x.kind], other = s[x.kind === B ? A : B];
       x.once = mine.n === 1;
       x.below = other.low > 0;
     }
     out.push(x);
   }
-  return out.sort((a, b) => b.days - a.days || (b.birdnet.n + b.perch.n) - (a.birdnet.n + a.perch.n) || a.sci.localeCompare(b.sci));
+  return out.sort((a, b) => b.days - a.days || (b[A].n + b[B].n) - (a[A].n + a[B].n) || a.sci.localeCompare(b.sci));
 }
 
 /** First day of the detector's present service: its last unbroken phases. */
@@ -87,4 +101,4 @@ function histogram(rows) {
   return out;
 }
 
-module.exports = { SAME_FOR_BOTH, journal, since, namesAt, species, serviceSince, histogram };
+module.exports = { SAME_FOR_BOTH, journal, since, namesAt, pairStart, species, serviceSince, histogram };

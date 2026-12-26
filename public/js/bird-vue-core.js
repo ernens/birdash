@@ -146,13 +146,39 @@
     } catch {}
   })();
   // ── Detectors of the station ────────────────────────────────────────────
-  // { birdnet, perch, both }: a station may have only one of the two models.
-  // Then t('key') gives 'key_one_model' when it exists (a text that does not speak
+  // { birdnet, birdnet3, perch, both }: which it has, and whether it has more
+  // than one. With one, t('key') gives 'key_one_model' when it exists (a text that does not speak
   // of the other), and the pages leave out what compares them. Loaded before
   // the pages mount; kept for the session, and asked again in the background.
-  const detectors = Vue.reactive({ birdnet: true, perch: true, both: true });
+  const detectors = Vue.reactive({ birdnet: true, birdnet3: false, perch: true, both: true });
+  const DETECTORS = ['birdnet', 'birdnet3', 'perch'];
   const DETECTORS_KEY = 'shell:detectors';
-  const _setDetectors = d => { if (d && (d.birdnet || d.perch)) Object.assign(detectors, { birdnet: !!d.birdnet, perch: !!d.perch, both: !!(d.birdnet && d.perch) }); };
+  const _setDetectors = d => {
+    const mine = DETECTORS.filter(k => d && d[k]);
+    if (mine.length) Object.assign(detectors, Object.fromEntries(DETECTORS.map(k => [k, mine.includes(k)])), { both: mine.length > 1 });
+  };
+  /** Its name; « V2.4 » only where V3 is there too. */
+  const detectorName = d => (d === 'perch' ? 'Perch' : d === 'birdnet3' ? 'BirdNET V3' : detectors.birdnet3 ? 'BirdNET V2.4' : 'BirdNET');
+  /** 'birdnet+perch' → « BirdNET + Perch ». */
+  const detectorsText = k => String(k).split('+').map(detectorName).join(' + ');
+  /** What days recorded with other detectors look like in a chart: by what
+   *  they had beside BirdNET V2.4 ('' = nothing). Colour (r,g,b), line dash. */
+  const DETECTOR_MARKS = {
+    '': { rgb: '90,158,58', dash: undefined }, perch: { rgb: '74,126,181', dash: [5, 4] },
+    birdnet3: { rgb: '176,96,154', dash: [2, 3] }, 'birdnet3+perch': { rgb: '122,88,190', dash: [8, 3, 2, 3] },
+  };
+  /** The names a page needs, in its language: « Perch seul », « avec Perch »,
+   *  and how the lines of a chart are drawn. */
+  function detectorTexts(t) {
+    const kindName = k => (String(k).includes('+') ? detectorsText(k) : t('st_only', { m: detectorName(k) }));
+    const withName = sig => (sig ? t('st_with', { m: detectorsText(sig) }) : t('st_only', { m: detectorName('birdnet') }));
+    /** sigs: those present in the chart. '' when every line is plain. */
+    const dashText = sigs => {
+      const l = Object.keys(DETECTOR_MARKS).filter(s => s && sigs.includes(s)).map(s => t('st_dash_' + s.replace('+', '_'), { m: detectorsText(s) })).join(t('st_dash_sep'));
+      return l && l.charAt(0).toUpperCase() + l.slice(1) + '. ' + t('st_dash_why');
+    };
+    return { kindName, withName, dashText };
+  }
   const _detectorsLoaded = (() => {
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(DETECTORS_KEY) || 'null'); } catch {}
@@ -1362,6 +1388,8 @@
     'BirdNET_GLOBAL_6K_V2.4_MData_Model_FP16':     'BirdNET V2.4 MData',
     'BirdNET_GLOBAL_6K_V2.4_MData_Model_V2_FP16':  'BirdNET V2.4 MData V2',
     'BirdNET_6K_GLOBAL_MODEL':                      'BirdNET V1',
+    'BirdNET_V3.0_Global_12K_FP16_pruned':          'BirdNET V3.0',
+    'BirdNET_V3.0_Global_12K_FP16':                 'BirdNET V3.0',
     'Perch_v2':                                     'Perch V2',
     'Perch_v2_int8':                                'Perch V2 INT8',
     'perch_v2_original':                            'Perch V2 FP32',
@@ -3160,7 +3188,7 @@
 
   // ── Export global ─────────────────────────────────────────────────────────
   window.BIRDASH = {
-    sharedJson, detectors, useStationVersion, judge, offerUndo, useMigrations,
+    sharedJson, detectors, DETECTORS, DETECTOR_MARKS, detectorName, detectorsText, detectorTexts, useStationVersion, judge, offerUndo, useMigrations,
     // Vue composables
     useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables
@@ -3195,6 +3223,8 @@
     spinnerHTML:      U.spinnerHTML,
     shortModel:       U.shortModel,
     family:           U.family,
+    familySql:        U.familySql,
+    modelClass:       U.modelClass,
     wmoIcon:          U.wmoIcon,
     wmoKey:           U.wmoKey,
     weatherToday:     U.weatherToday,

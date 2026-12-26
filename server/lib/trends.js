@@ -14,6 +14,7 @@
  * than on counts.
  */
 
+const { family, signature } = require('./detectors');
 const DAY = 86400000;
 const MIN_RUN = 4;          // a model state must last this many days to make a phase
 const OUTAGE_MIN = 2;       // missing days in a row that make an outage
@@ -36,8 +37,16 @@ const utcDay = x => `${x.getUTCFullYear()}-${pad(x.getUTCMonth() + 1)}-${pad(x.g
 const toD = t => utcDay(new Date(t));
 const addDays = (d, n) => toD(toT(d) + n * DAY);
 const daysBetween = (a, b) => Math.round((toT(b) - toT(a)) / DAY);
-const family = m => /^perch/i.test(m || '') ? 'perch' : 'birdnet';
 const doy = d => daysBetween(d.slice(0, 4) + '-01-01', d) + 1;
+
+/** What most of these days had beside BirdNET V2.4: '', 'perch', 'birdnet3' or both. */
+function most(list) {
+  const n = new Map();
+  for (const s of list) n.set(s, (n.get(s) || 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
+/** Share of these days with Perch. */
+const withPerch = list => (list.length ? Math.round(list.filter(s => s.includes('perch')).length / list.length * 100) / 100 : 0);
 
 /** Index the rows by day and by species. */
 function index(rows) {
@@ -164,13 +173,13 @@ function period(idx, hist, from, to, { fdow = 1, today } = {}) {
     for (let d = start; d <= end; d = addDays(d, 1)) {
       const k = bucketOf(d, res, fdow);
       let b = buckets.get(k);
-      if (!b) { b = { key: k, from: d, to: d, cal: 0, days: 0, det: 0, richSum: 0, sp: new Set(), perchDays: 0 }; buckets.set(k, b); }
+      if (!b) { b = { key: k, from: d, to: d, cal: 0, days: 0, det: 0, richSum: 0, sp: new Set(), dets: [] }; buckets.set(k, b); }
       b.to = d; b.cal++;
       const day = idx.days.get(d);
       if (day) {
         b.days++; b.det += day.n; b.richSum += day.sp.size;
         for (const s of day.sp) b.sp.add(s);
-        if (day.fam.has('perch')) b.perchDays++;
+        b.dets.push(signature(day.fam));
       }
     }
   }
@@ -178,7 +187,7 @@ function period(idx, hist, from, to, { fdow = 1, today } = {}) {
     key: b.key, from: b.from, to: b.to, cal: b.cal, days: b.days, det: b.det, sp: b.sp.size,
     perDay: b.days ? Math.round(b.det / b.days) : null,
     rich: b.days ? Math.round(b.richSum / b.days * 10) / 10 : null,
-    perch: b.days ? Math.round(b.perchDays / b.days * 100) / 100 : 0,
+    sig: most(b.dets), perch: withPerch(b.dets),
   }));
 
   const within = x => x >= start && x <= end;
@@ -210,15 +219,15 @@ function yearOverYear(idx) {
   for (const d of idx.dates) {
     const y = d.slice(0, 4), w = Math.min(52, Math.floor((doy(d) - 1) / 7));
     let yr = years.get(y);
-    if (!yr) { yr = Array.from({ length: 53 }, () => ({ days: 0, det: 0, rich: 0, perch: 0 })); years.set(y, yr); }
+    if (!yr) { yr = Array.from({ length: 53 }, () => ({ days: 0, det: 0, rich: 0, dets: [] })); years.set(y, yr); }
     const day = idx.days.get(d), c = yr[w];
-    c.days++; c.det += day.n; c.rich += day.sp.size; if (day.fam.has('perch')) c.perch++;
+    c.days++; c.det += day.n; c.rich += day.sp.size; c.dets.push(signature(day.fam));
   }
   return [...years.entries()].sort().map(([year, weeks]) => ({
     year,
     perDay: weeks.map(c => c.days >= YOY_MIN_DAYS ? Math.round(c.det / c.days) : null),
     rich: weeks.map(c => c.days >= YOY_MIN_DAYS ? Math.round(c.rich / c.days * 10) / 10 : null),
-    perch: weeks.map(c => c.days > 0 && c.perch / c.days > 0.5),
+    sig: weeks.map(c => most(c.dets)), perch: weeks.map(c => withPerch(c.dets) > 0.5),
   }));
 }
 
@@ -228,15 +237,15 @@ function months(idx) {
   for (const d of idx.dates) {
     const k = d.slice(0, 7);
     let x = m.get(k);
-    if (!x) { x = { ym: k, days: 0, sp: new Set(), perch: 0 }; m.set(k, x); }
+    if (!x) { x = { ym: k, days: 0, sp: new Set(), dets: [] }; m.set(k, x); }
     const day = idx.days.get(d);
     x.days++; for (const s of day.sp) x.sp.add(s);
-    if (day.fam.has('perch')) x.perch++;
+    x.dets.push(signature(day.fam));
   }
   return [...m.values()].sort((a, b) => a.ym.localeCompare(b.ym)).map(x => {
     const [y, mo] = x.ym.split('-').map(Number);
     const cal = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-    return { ym: x.ym, sp: x.sp.size, days: x.days, cal, perch: x.days ? Math.round(x.perch / x.days * 100) / 100 : 0 };
+    return { ym: x.ym, sp: x.sp.size, days: x.days, cal, sig: most(x.dets), perch: withPerch(x.dets) };
   });
 }
 

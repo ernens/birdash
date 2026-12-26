@@ -29,7 +29,6 @@
     .st-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
     .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .st-sw { display: inline-block; width: .85rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
-    .st-sw--perch { background: rgba(74,126,181,.35); }
     .st-sw--off { background: rgba(150,150,150,.4); }
     .st-empty { font-size: var(--t2); color: var(--text-muted); padding: .4rem 0; }
     .st-trends { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.6rem; }
@@ -143,7 +142,7 @@
             <div v-if="mainHint" class="card-hint">{{mainHint}}</div>
             <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasMain" data-testid="st-main-chart"></canvas></div>
             <div v-if="mainBands.length" class="st-legend">
-              <span v-if="mainBands.some(b => b.kind==='perch')"><i class="st-sw st-sw--perch"></i>{{t('st_band_perch')}}</span>
+              <span v-for="k in bandKinds" :key="k" :data-kind="k"><i class="st-sw" :style="{background: markColor(k, .4)}"></i>{{withName(k)}}</span>
               <span v-if="mainBands.some(b => b.kind==='off')"><i class="st-sw st-sw--off"></i>{{t('st_band_off')}}</span>
             </div>
           </div>
@@ -157,7 +156,7 @@
                 <button type="button" :aria-pressed="yoyMetric==='perDay'" @click="yoyMetric='perDay'" data-testid="st-yoy-metric" data-metric="perDay">{{t('st_kpi_per_day')}}</button>
               </span>
             </div>
-            <div class="card-hint">{{t('st_yoy_hint')}}<template v-if="hasPerch">{{' ' + t('st_dashed_perch')}}</template>{{' '}}<a href="comparison.html">{{t('st_see_seasons')}}</a></div>
+            <div class="card-hint">{{t('st_yoy_hint')}}{{dashed ? ' ' + dashed : ''}}{{' '}}<a href="comparison.html">{{t('st_see_seasons')}}</a></div>
             <div class="chart-wrap chart-wrap-tall"><canvas ref="canvasYoy"></canvas></div>
           </div>
 
@@ -218,11 +217,12 @@
               </span>
               <div class="card-hint">{{t('st_months_hint')}}</div>
               <div class="chart-wrap"><canvas ref="canvasMonths"></canvas></div>
+              <div v-if="monthSigs.length > 1" class="st-legend" data-testid="st-month-models"><span v-for="k in monthSigs" :key="k"><i class="st-sw" :style="{background: markColor(k, .8)}"></i>{{withName(k)}}</span></div>
             </div>
             <!-- Year lists -->
             <div class="card" v-if="L && L.yearLists.length">
               <div class="card-title">{{t('st_yearlist_title')}}</div>
-              <div class="card-hint">{{t('st_yearlist_hint')}}</div>
+              <div class="card-hint">{{t('st_yearlist_hint')}}{{dashed ? ' ' + dashed : ''}}</div>
               <div class="chart-wrap"><canvas ref="canvasYearList"></canvas></div>
             </div>
           </div>
@@ -327,7 +327,7 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies, detectors } = BIRDASH;
+        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies, detectors, detectorTexts, DETECTOR_MARKS } = BIRDASH;
 
 const app = createApp({
   setup() {
@@ -367,7 +367,8 @@ const app = createApp({
     // Singular labels: French takes the singular for 0 and 1.
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const sep = () => (lang.value === 'fr' ? '\u00a0: ' : ': ');
-    const kindLabel = k => t('st_kind_' + String(k).replace('+', '_'));
+    const { kindName: kindLabel, withName, dashText } = detectorTexts(t);
+    const markColor = (sig, a) => `rgba(${(DETECTOR_MARKS[sig] || DETECTOR_MARKS['']).rgb},${a})`, dashOf = sig => (DETECTOR_MARKS[sig] || DETECTOR_MARKS['']).dash;
     const kindsText = ks => ks.map(kindLabel).join(t('st_then'));
     const changesText = cs => cs.map(c => t('st_note_change', { date: fmtDate(c.date), from: kindLabel(c.from), to: kindLabel(c.to) })).join(' · ');
     const chartColor = i => BIRD_CONFIG.chartColors[i % BIRD_CONFIG.chartColors.length];
@@ -379,7 +380,12 @@ const app = createApp({
     const topConf = computed(() => P.value ? P.value.species.filter(s => s.n >= 10).sort((a, b) => b.avg - a.avg).slice(0, 15) : []);
     const newSpeciesRecent = computed(() => P.value ? P.value.newSpecies.slice().reverse().slice(0, 12) : []);
     const multiModel = computed(() => !!(H.value && H.value.phases.some(p => p.kind.includes('+'))));
-    const hasPerch = computed(() => detectors.both && !!(H.value && H.value.phases.some(p => p.kind.includes('perch'))));
+    // What the phases had beside BirdNET V2.4: told only when some days differ.
+    const sigOf = kind => ['birdnet3', 'perch'].filter(d => kind.split('+').includes(d)).join('+');
+    const phaseSigs = computed(() => (detectors.both && H.value ? [...new Set(H.value.phases.map(p => sigOf(p.kind)))] : []));
+    const dashed = computed(() => dashText(phaseSigs.value));
+    // The models of the months on show, for the colours of the bars.
+    const monthSigs = computed(() => { const l = L.value && detectors.both ? L.value.months.filter(m => m.ym.startsWith(monthYear.value || '-')).map(m => m.sig) : []; return Object.keys(DETECTOR_MARKS).filter(k => l.includes(k)); });
     const monthYears = computed(() => L.value ? [...new Set(L.value.months.map(m => m.ym.slice(0, 4)))].reverse() : []);
 
     const timeResLabel = computed(() => {
@@ -390,8 +396,8 @@ const app = createApp({
     const perDayMode = computed(() => P.value && (P.value.resolution === 'weekly' || P.value.resolution === 'monthly') && mainMetric.value === 'perDay');
     const mainHint = computed(() => perDayMode.value ? t('st_per_day_hint') : '');
 
-    // Bands on the activity chart: buckets mostly recorded with Perch, and
-    // buckets the station mostly did not record.
+    // Bands on the activity chart: buckets mostly recorded with another model
+    // than BirdNET V2.4, and buckets the station mostly did not record.
     const mainBands = computed(() => {
       const s = P.value && P.value.resolution !== 'hourly' ? P.value.series : [];
       const bands = [];
@@ -401,10 +407,11 @@ const app = createApp({
       };
       s.forEach((b, i) => {
         if (b.days < b.cal / 2) push('off', i);
-        else if (b.perch >= 0.5 && P.value.notes.changes.length) push('perch', i);
+        else if (b.sig && P.value.notes.changes.length) push(b.sig, i);
       });
       return bands;
     });
+    const bandKinds = computed(() => Object.keys(DETECTOR_MARKS).filter(k => k && mainBands.value.some(b => b.kind === k)));
 
     const bandsPlugin = {
       id: 'stBands',
@@ -418,7 +425,7 @@ const app = createApp({
         for (const b of bands) {
           const x0 = Math.max(a.left, x.getPixelForValue(b.from) - step / 2);
           const x1 = Math.min(a.right, x.getPixelForValue(b.to) + step / 2);
-          ctx.fillStyle = b.kind === 'off' ? 'rgba(150,150,150,.18)' : 'rgba(74,126,181,.14)';
+          ctx.fillStyle = b.kind === 'off' ? 'rgba(150,150,150,.18)' : markColor(b.kind, .14);
           ctx.fillRect(x0, a.top, x1 - x0, a.bottom - a.top);
         }
         ctx.restore();
@@ -482,7 +489,7 @@ const app = createApp({
                 const b = rows[items[0].dataIndex];
                 if (!b || res === 'hourly') return '';
                 const lines = [t('st_tip_days', { n: b.days, cal: b.cal })];
-                if (multiModel.value && b.days) lines.push(b.perch >= 0.5 ? t('st_band_perch') : t('st_kind_birdnet'));
+                if (multiModel.value && b.days) lines.push(withName(b.sig));
                 return lines;
               },
             } } },
@@ -513,7 +520,7 @@ const app = createApp({
           return {
             label: y.year, data: y[yoyMetric.value], borderColor: col, backgroundColor: col,
             borderWidth: i === last ? 2.6 : 1.4, pointRadius: 0, pointHitRadius: 6, tension: 0.3, spanGaps: false,
-            segment: { borderDash: c => (y.perch[c.p1DataIndex] ? [5, 4] : undefined) },
+            segment: { borderDash: c => (detectors.both ? dashOf(y.sig[c.p1DataIndex]) : undefined) },
           };
         }) },
         options: { ...base, interaction: { mode: 'index', intersect: false },
@@ -545,11 +552,11 @@ const app = createApp({
         range.push(others.length ? [Math.min(...others.map(x => x.sp)), Math.max(...others.map(x => x.sp))] : null);
         avg.push(others.length ? Math.round(others.reduce((s, x) => s + x.sp, 0) / others.length) : null);
       }
-      // Green: BirdNET alone, blue: mostly with Perch; pale: month not fully recorded.
+      // The colour of the detectors the month mostly had; pale: not fully recorded.
       const barColor = c => {
         const m = meta[c.dataIndex]; if (!m) return 'transparent';
         const a = m.days < FULL ? .35 : .8;
-        return multiModel.value && m.perch >= 0.5 ? `rgba(74,126,181,${a})` : `rgba(90,158,58,${a})`;
+        return markColor(detectors.both ? m.sig : '', a);
       };
       mountMonths(canvasMonths, () => ({
         type: 'bar',
@@ -568,7 +575,7 @@ const app = createApp({
             afterBody: items => {
               const m = meta[items[0].dataIndex]; if (!m) return '';
               const lines = [t('st_tip_days', { n: m.days, cal: m.cal })];
-              if (multiModel.value) lines.push(m.perch >= 0.5 ? t('st_band_perch') : t('st_kind_birdnet'));
+              if (multiModel.value) lines.push(withName(m.sig));
               return lines;
             },
           } } },
@@ -582,11 +589,11 @@ const app = createApp({
       await nextTick();
       const l = L.value, h = H.value; if (!l || !h || !canvasYearList.value) return;
       const ms = t('months_short'), base = chartDefaults(), last = l.yearLists.length - 1;
-      const perchPhases = h.phases.filter(p => p.kind.includes('perch'));
-      const isPerch = (year, d) => {
+      const sigAt = (year, d) => {
         const x = new Date(Date.UTC(+year, 0, d));
         const date = `${x.getUTCFullYear()}-${String(x.getUTCMonth() + 1).padStart(2, '0')}-${String(x.getUTCDate()).padStart(2, '0')}`;
-        return perchPhases.some(p => date >= p.from && date <= p.to);
+        const p = h.phases.find(x => date >= x.from && date <= x.to);
+        return p ? sigOf(p.kind) : '';
       };
       const monthStart = Array.from({ length: 12 }, (_, m) => Math.round((Date.UTC(2023, m, 1) - Date.UTC(2023, 0, 1)) / 86400000) + 1);
       mountYearList(canvasYearList, () => ({
@@ -599,7 +606,7 @@ const app = createApp({
             label: `${y.year} · ${t('st_yearlist_n', { n: y.total, k: y.newForStation })}${partial}`,
             data: pts, borderColor: col, backgroundColor: col, stepped: 'before',
             borderWidth: i === last ? 2.6 : 1.4, pointRadius: 0, pointHitRadius: 6,
-            segment: { borderDash: c => (multiModel.value && isPerch(y.year, c.p1.parsed.x) ? [5, 4] : undefined) },
+            segment: { borderDash: c => (detectors.both ? dashOf(sigAt(y.year, c.p1.parsed.x)) : undefined) },
           };
         }) },
         options: { ...base, interaction: { mode: 'nearest', axis: 'x', intersect: false },
@@ -650,7 +657,7 @@ const app = createApp({
       fp, fc, resetDefaults, loadAll, busy, failed, P, H, L,
       mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,
       canvasMain, canvasYoy, canvasMonths, canvasYearList,
-      topCount, topConf, newSpeciesRecent, multiModel, hasPerch,
+      topCount, topConf, newSpeciesRecent, multiModel, dashed, bandKinds, withName, markColor, monthSigs,
       fmtDate, fmtN, fmtDec, fmtPct, one, kindLabel, chartColor, speciesHref, goSpecies, monthLabel, photoUrl, sparkSegs, exportCsv,
       quickPlay(comName) { quickPlaySpecies(comName); },
     };

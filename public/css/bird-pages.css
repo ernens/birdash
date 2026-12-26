@@ -367,6 +367,7 @@
     /* Pastilles modèle : couleurs distinctes par variante pour repérer au scan
        quand un détecteur diffère. La famille BirdNET reste neutre, Perch
        (famille différente) ressort, BirdNET v1 (legacy) reste discret. */
+    .model-tag-v3 { background:color-mix(in srgb, #b0609a 18%, var(--bg-card)); color:color-mix(in srgb, #b0609a 55%, var(--text-main)); }
     .model-tag-perch { background:color-mix(in srgb, var(--info) 15%, var(--bg-card)); color:var(--info-ink); }
     .fp-date-input { width:100%; box-sizing:border-box; background:var(--bg-deep); border:1px solid var(--border); color:var(--text-main); border-radius:4px; padding:.3rem .45rem; font-size:.8rem; margin-bottom:.3rem; }
     .fp-quick-btns, .quick-btns { display:flex; flex-wrap:nowrap; gap:.25rem; }

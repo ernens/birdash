@@ -69,7 +69,7 @@ test('overview: presence, not counts; confirmed species', () => {
 test('years: the same dates as far back as the station goes, detectors said', () => {
   const idx = trends.index([...days('2024-11-01', 30), ...days('2025-11-01', 30)].map(d => row(d, 'a')).concat(days('2026-11-01', 30).map(d => row(d, 'a', PERCH))));
   const y = groups.years(idx, new Set(['a']), '2026-11-01', '2026-11-30', false);
-  assert.deepEqual(y.map(x => [x.from, x.recorded, x.perch, x.sameDetectors]), [['2026-11-01', 30, 1, false], ['2025-11-01', 30, 0, true], ['2024-11-01', 30, 0, false]]);
+  assert.deepEqual(y.map(x => [x.from, x.recorded, x.by.perch || 0, x.sameDetectors]), [['2026-11-01', 30, 1, false], ['2025-11-01', 30, 0, true], ['2024-11-01', 30, 0, false]]);
   assert.equal(y[2].change, null, 'nothing before');
   const all = groups.years(idx, new Set(['a']), '2024-11-01', '2026-11-30', true);
   assert.deepEqual(all.map(x => x.from), ['2026-01-01', '2025-01-01', '2024-01-01'], 'whole history: from 1 January');

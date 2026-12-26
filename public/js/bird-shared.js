@@ -538,6 +538,19 @@
     return _MODEL_SHORT[m] || m.replace(/_/g, ' ');
   }
 
+  /** End of the class `model-tag-…` that colours the name of a model. */
+  function modelClass(m) {
+    var f = family(m);
+    if (f !== 'birdnet') return f === 'birdnet3' ? 'v3' : 'perch';
+    var s = shortModel(m);
+    return s === 'BirdNET' ? 'v24' : s === 'BirdNET v1' ? 'v1' : 'other';
+  }
+
+  /** The same rule as family(), in SQL. */
+  function familySql(col) {
+    return "CASE WHEN " + col + " LIKE 'perch%' THEN 'perch' WHEN " + col + " LIKE 'birdnet%v3.%' THEN 'birdnet3' ELSE 'birdnet' END";
+  }
+
   // ── Wall displays (Live board, Mosaic): weather of today, moments ───────
 
   /** Icon name for a WMO weather code (Open-Meteo). */
@@ -1494,6 +1507,8 @@
     confirmDialog: confirmDialog,
     shortModel: shortModel,
     family: family,
+    familySql: familySql,
+    modelClass: modelClass,
     wmoIcon: wmoIcon,
     wmoKey: wmoKey,
     weatherToday: weatherToday,

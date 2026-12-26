@@ -21,6 +21,7 @@ const { checksOf, hasTable } = require('./quality');
 const { taxonomyOf } = require('./groups');
 const { familyNames } = require('../lib/family-names');
 const resultCache = require('../lib/result-cache');
+const { only, signature } = require('../lib/detectors');
 const { localDateStr } = require('../lib/local-date');
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,7 +30,7 @@ const ROWS_TTL = 30 * 60 * 1000, TTL = 5 * 60 * 1000;
 
 const HOURS_SQL = `
   SELECT Date as d, Sci_Name as s, COUNT(DISTINCT SUBSTR(Time, 1, 2)) as h,
-         COUNT(DISTINCT CASE WHEN Model NOT LIKE 'perch%' THEN SUBSTR(Time, 1, 2) END) as hb
+         COUNT(DISTINCT CASE WHEN ${only('birdnet')} THEN SUBSTR(Time, 1, 2) END) as hb
   FROM active_detections WHERE Confidence >= ? AND Date %OP% ? GROUP BY Date, Sci_Name`;
 
 /** Hours heard per day and species; the days before today are read once. */
@@ -73,7 +74,7 @@ function build(ctx, qs) {
     tree: lib.tree(list, sci => taxonomyOf(taxonomyDb, sci), f => names[f] || (f && english && english.get(f)) || f),
     changes: hist.changes.filter(c => c.date >= from && c.date <= to),
     outages: hist.outages.filter(o => o.from <= to && o.to >= from),
-    perch: idx.dates.some(d => d >= from && d <= to && idx.days.get(d).fam.has('perch')),
+    others: idx.dates.some(d => d >= from && d <= to && signature(idx.days.get(d).fam)),
   };
   resultCache.set(key, out, TTL);
   return out;

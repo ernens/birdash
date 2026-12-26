@@ -14,6 +14,7 @@
  * often a mistake.
  */
 
+const { signature } = require('./detectors');
 const { afterChange, beforeChange } = require('./species-list');
 
 const WEEKS = 52;
@@ -71,14 +72,14 @@ function build(station, rows, today) {
     const weeks = [];
     for (let w = 0; w < WEEKS; w++) {
       const { from, to } = weekRange(y, w);
-      const c = { from, to, rec: 0, heard: 0, n: 0, slots: [0, 0, 0, 0], perch: false, state: 'ok', firstHeard: null, lastHeard: null };
+      const c = { from, to, rec: 0, heard: 0, n: 0, slots: [0, 0, 0, 0], perch: false, sig: '', state: 'ok', firstHeard: null, lastHeard: null };
       if (from > today) c.state = 'future';
-      let perchDays = 0;
+      const dets = [];
       for (let d = from; d <= to && d <= today; d = addDays(d, 1)) {
         const day = station.days.get(d);
         if (!day) continue;
         c.rec++;
-        if (day.fam.has('perch')) perchDays++;
+        dets.push(signature(day.fam));
         const s = byDay.get(d);
         if (s) {
           c.heard++; c.n += s.n;
@@ -88,7 +89,8 @@ function build(station, rows, today) {
         }
       }
       if (c.state === 'ok' && c.rec === 0) c.state = 'na';
-      c.perch = c.rec > 0 && perchDays * 2 >= c.rec;
+      c.perch = c.rec > 0 && dets.filter(s => s.includes('perch')).length * 2 >= c.rec;
+      c.sig = ['birdnet3', 'perch'].filter(k => c.rec > 0 && dets.filter(s => s.includes(k)).length * 2 >= c.rec).join('+');
       weeks.push(c);
     }
     years.push({ year: y, weeks });

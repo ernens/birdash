@@ -374,13 +374,7 @@ const app = createApp({
     const fmtPct = c => c == null ? '—' : pctFmt.value.format(c);
     const fmtPct0 = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
     const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
-    function modelKey(m) {
-      const s = shortModel(m);
-      if (/^perch/i.test(s)) return 'perch';
-      if (s === 'BirdNET') return 'v24';
-      if (s === 'BirdNET v1') return 'v1';
-      return 'other';
-    }
+    const modelKey = BIRDASH.modelClass;
     const speciesLabel = computed(() => {
       const sp = summary.value && summary.value.species.find(s => s.sci_name === speciesFilter.value || s.com_name === speciesFilter.value);
       return sp ? spName(sp.com_name, sp.sci_name) : speciesFilter.value;

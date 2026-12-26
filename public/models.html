@@ -39,7 +39,7 @@
     .mo-dl { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .35rem .8rem; font-size: var(--t1); margin-top: .6rem; line-height: 1.45; font-variant-numeric: tabular-nums; } .mo-dl dt { color: var(--text-muted); } .mo-dl dd { margin: 0; }
     .mo-track { display: block; position: relative; height: 8px; border-radius: 3px; background: var(--bg-deep); overflow: hidden; margin-top: .25rem; } .mo-fill { position: absolute; inset: 0 auto 0 0; }
     /* Species */
-    .mo-s { display: grid; grid-template-columns: 38px minmax(9rem, 13rem) minmax(0, 1fr) 10.5rem minmax(12rem, 17rem); gap: .3rem .9rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--border); font-size: var(--t1); }
+    .mo-s { display: grid; grid-template-columns: 38px minmax(9rem, 13rem) minmax(0, 1fr) 13rem minmax(12rem, 17rem); gap: .3rem .9rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--border); font-size: var(--t1); }
     .mo-s--h { color: var(--text-muted); font-size: var(--t1); border-top: 0; }
     .mo-ph { width: 38px; height: 38px; border-radius: var(--radius); overflow: hidden; background: var(--bg-card2); } .mo-ph .img-wrap { width: 100%; height: 100%; } .mo-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
     .mo-n { font-weight: 600; line-height: 1.25; } .mo-n a { color: inherit; text-decoration: none; } .mo-n a:hover { color: var(--accent-ink); }
@@ -53,7 +53,7 @@
     /* Days */
     .mo-scroll { overflow-x: auto; } .mo-days { min-width: 560px; }
     .mo-cols { display: grid; gap: 2px; align-items: end; height: 150px; border-bottom: 1px solid var(--border); }
-    .mo-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; } .mo-col i { display: block; background: var(--c); } .mo-col .perch { border-radius: 2px 2px 0 0; }
+    .mo-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; } .mo-col i { display: block; background: var(--c); }
     .mo-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
     .mo-col.cut::before { content: ''; position: absolute; inset: 0 auto 0 -1px; border-left: 1px dashed var(--text-main); opacity: .7; }
     .mo-x { display: flex; justify-content: space-between; font-size: var(--t1); color: var(--text-muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
@@ -85,26 +85,26 @@
     <template v-else>
       <!-- Headline: what the second detector brings, over days counted alike -->
       <div class="card" data-testid="models-headline">
-        <template v-if="C && data.engines.length > 1">
-          <div class="mo-big">{{t('mo_head', {p: fmtN(tot.perch), b: fmtN(tot.birdnet)})}}</div>
+        <template v-if="C && data.pair">
+          <div class="mo-big">{{t('mo_head', {...AB, nb: fmtN(tot[B]), na: fmtN(tot[A])})}}</div>
           <div class="mo-sub">{{headSub}}</div>
           <div v-if="C.days < SHORT" class="note note-warn" data-testid="models-short">{{t('mo_short', {n: SHORT})}}</div>
           <div class="mo-tiles">
-            <button v-for="k in KINDS" :key="k" type="button" class="kpi-card kpi-card--filter" :class="{'is-active': kind===k}" :aria-pressed="kind===k" @click="show(k)" data-testid="models-tile" :data-kind="k"><span class="kpi-value">{{fmtN(tot[k])}}</span><span class="kpi-label"><i class="mo-dot" :class="k"></i>{{t('mo_kind_' + k)}}</span><small>{{tileSub(k)}}</small></button>
+            <button v-for="k in KINDS" :key="k" type="button" class="kpi-card kpi-card--filter" :class="{'is-active': kind===k}" :aria-pressed="kind===k" @click="show(k)" data-testid="models-tile" :data-kind="k"><span class="kpi-value">{{fmtN(tot[k])}}</span><span class="kpi-label"><i class="mo-dot" :class="k"></i>{{kindText(k)}}</span><small>{{tileSub(k)}}</small></button>
           </div>
         </template>
-        <template v-else-if="data.engines.length === 1"><div class="mo-big" data-testid="models-single">{{t('mo_single', {name: NAMES[data.engines[0].det]})}}</div><div class="mo-sub">{{t('mo_single_sub')}}</div></template>
+        <template v-else-if="data.engines.length === 1"><div class="mo-big" data-testid="models-single">{{t('mo_single', {name: detectorName(data.engines[0].det)})}}</div><div class="mo-sub">{{t('mo_single_sub')}}</div></template>
         <template v-else><div class="mo-big" data-testid="models-none">{{t('mo_none')}}</div><div class="mo-sub">{{t('mo_none_sub')}}</div></template>
       </div>
 
       <!-- The detectors in service -->
       <div class="mo-engs">
         <div v-for="e in data.engines" :key="e.name" class="card" :class="e.det" data-testid="models-engine" :data-detector="e.det">
-          <div class="mo-eng-n card-title"><i class="mo-dot"></i>{{NAMES[e.det]}}<small>{{(e.name.match(/v\d+(\.\d+)?/i) || [''])[0]}}</small></div>
+          <div class="mo-eng-n card-title"><i class="mo-dot"></i>{{detectorName(e.det).replace(/ V.*/, '')}}<small>{{(e.name.match(/v\d+(\.\d+)?/i) || [''])[0]}}</small></div>
           <div class="card-hint">{{t('mo_role_' + e.det)}}</div>
           <dl class="mo-dl">
             <dt>{{t('mo_since')}}</dt><dd>{{e.since ? fmtDate(e.since) : '–'}}</dd>
-            <dt>{{t('mo_min')}}</dt><dd>{{e.min === null ? '–' : fmtP(e.min * 100)}}{{e.det === 'perch' && data.alone && data.engines.length > 1 ? ' ' + t('mo_alone', {alone: fmtP(data.alone * 100)}) : ''}}</dd>
+            <dt>{{t('mo_min')}}</dt><dd>{{e.min === null ? '–' : fmtP(e.min * 100)}}{{e.det === B && data.alone ? ' ' + t('mo_alone', {...AB, alone: fmtP(data.alone * 100)}) : ''}}</dd>
             <dt>{{t('mo_right')}}</dt><dd>{{rightText(e)}}</dd>
             <dt>{{t('mo_time')}}</dt><dd><template v-if="e.seconds">{{t('mo_time_v', {s: fmtS(e.seconds), rec: data.recording})}}<span class="mo-track"><i class="mo-fill" :style="{width: Math.min(100, e.seconds / data.recording * 100) + '%'}"></i></span></template><template v-else>–</template></dd>
           </dl>
@@ -120,10 +120,10 @@
 
       <div :style="busy ? 'opacity:.5' : ''">
       <!-- Species by species -->
-      <div v-if="C && data.engines.length > 1" class="card" ref="speciesEl" data-testid="models-species">
+      <div v-if="C && data.pair" class="card" ref="speciesEl" data-testid="models-species">
         <div class="card-title">{{t('mo_sp')}}</div>
         <div class="mo-row">
-          <span class="seg seg-wrap" role="group"><button v-for="k in ['all', ...KINDS]" :key="k" type="button" :aria-pressed="kind===k" @click="kind = k; all = false" data-testid="models-kind" :data-kind="k">{{t('mo_kind_' + k)}} ({{fmtN(k === 'all' ? C.species.length : tot[k])}})</button></span>
+          <span class="seg seg-wrap" role="group"><button v-for="k in ['all', ...KINDS]" :key="k" type="button" :aria-pressed="kind===k" @click="kind = k; all = false" data-testid="models-kind" :data-kind="k">{{kindText(k)}} ({{fmtN(k === 'all' ? C.species.length : tot[k])}})</button></span>
         </div>
         <div class="card-hint">{{t('mo_sp_hint', {th: fmtP(data.conf * 100)})}}{{C.names ? ' ' + t('mo_names', {at: when(C.names)}) : ''}}</div>
         <div v-if="!list.length" class="card-hint mo-last">{{t('ql_sp_empty')}}</div>
@@ -131,8 +131,8 @@
         <div v-for="s in list" :key="s.sci" class="mo-s" data-testid="models-row" :data-sci="s.sci" :data-kind="s.kind">
           <div class="mo-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
           <div class="mo-n"><a :href="'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci)">{{spName(s.com, s.sci)}}</a></div>
-          <span class="mo-split" :title="dayTip(s)"><i v-for="p in PARTS" :key="p[0]" :class="p[0]" :style="{width: s[p[1]] / C.days * 100 + '%'}"></i></span>
-          <span class="mo-d">BirdNET <b>{{fmtN(s.birdnet.n)}}</b> · Perch <b>{{fmtN(s.perch.n)}}</b></span>
+          <span class="mo-split" :title="dayTip(s)"><i v-for="p in PARTS" :key="p[0]" :class="p[0]" :style="{width: p[1](s) / C.days * 100 + '%'}"></i></span>
+          <span class="mo-d">{{AB.a}} <b>{{fmtN(s[A].n)}}</b> · {{AB.b}} <b>{{fmtN(s[B].n)}}</b></span>
           <div class="mo-act">
             <template v-if="s.kind !== 'both'">
               <span v-for="g in tagsOf(s)" :key="g" class="tag" :class="{'tag-warn': g === 'refuted'}" :data-tag="g" data-testid="models-tag" :title="t('mo_tag_' + g + '_tip')">{{t('mo_tag_' + g, {n: fmtN(s.checks.rejected)})}}</span>
@@ -150,19 +150,19 @@
         </div>
         <button v-if="!all && picked.length > ROWS" type="button" class="btn btn-sm mo-more" @click="all = true" data-testid="models-more">{{t('ql_sp_more', {n: fmtN(picked.length)})}}</button>
         <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
-        <div class="mo-legend"><span v-for="p in PARTS" :key="p[0]" :class="p[0]"><i class="mo-dot"></i>{{t('mo_leg_' + p[0])}}</span></div>
+        <div class="mo-legend"><span v-for="p in PARTS" :key="p[0]" :class="p[0]"><i class="mo-dot"></i>{{legText(p[0])}}</span></div>
       </div>
 
       <!-- Each one checks the other -->
-      <div v-if="data.engines.length > 1" class="card" data-testid="models-checks">
+      <div v-if="data.pair" class="card" data-testid="models-checks">
         <div class="card-title">{{t('mo_ck')}}</div>
-        <div v-if="!K || !(K.perchBoth + K.perchAlone + K.birdnetBoth + K.birdnetAlone)" class="card-hint mo-last" data-testid="models-checks-none">{{t('mo_ck_none')}}</div>
+        <div v-if="!K || !(K.secondBoth + K.secondAlone + K.firstBoth + K.firstAlone)" class="card-hint mo-last" data-testid="models-checks-none">{{t('mo_ck_none')}}</div>
         <template v-else>
-          <div class="card-hint">{{t('mo_ck_hint')}}</div>
-          <div v-for="r in checkRows" :key="r.id" class="mo-a" data-testid="models-check" :data-id="r.id"><span :style="r.sci ? '' : 'font-weight:600'">{{r.sci ? spName(r.com, r.sci) : t('mo_ck_' + r.id)}}<small v-if="r.since" style="display:block;font-weight:400;">{{t('ql_since', {date: fmtDate(r.since)})}}</small></span>
+          <div class="card-hint">{{t('mo_ck_hint', AB)}}</div>
+          <div v-for="r in checkRows" :key="r.id" class="mo-a" data-testid="models-check" :data-id="r.id"><span :style="r.sci ? '' : 'font-weight:600'">{{r.sci ? spName(r.com, r.sci) : t('mo_ck_' + r.id, AB)}}<small v-if="r.since" style="display:block;font-weight:400;">{{t('ql_since', {date: fmtDate(r.since)})}}</small></span>
             <span class="mo-split"><i class="y" :style="{width: share(r.y, r.y + r.n) + '%'}"></i><i class="n" :style="{width: share(r.n, r.y + r.n) + '%'}"></i></span>
             <span>{{r.y + r.n ? fmtP(share(r.y, r.y + r.n)) : '–'}} <small v-if="r.y + r.n">{{t('mo_ck_n', {y: fmtN(r.y), n: fmtN(r.y + r.n)})}}</small></span></div>
-          <div class="mo-notes"><a href="quality.html">{{t('mo_ck_more')}}</a></div>
+          <div class="mo-notes"><a href="quality.html">{{t('mo_ck_more', AB)}}</a></div>
         </template>
       </div>
 
@@ -171,10 +171,10 @@
         <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
         <div class="card-hint">{{t('mo_days_hint', {max: fmtN(dayMax)})}}</div>
         <div class="mo-scroll" ref="daysEl"><div class="mo-days">
-          <div class="mo-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="mo-col" :class="{out: !d.days, cut: cutsIn(d)}" :title="colTip(d)"><i class="perch" :style="{height: barH(d.perch, d)}"></i><i class="birdnet" :style="{height: barH(d.birdnet, d)}"></i></div></div>
+          <div class="mo-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="mo-col" :class="{out: !d.days, cut: cutsIn(d)}" :title="colTip(d)"><i v-for="k in STACK" :key="k" :class="k" :style="{height: barH(d[k], d)}"></i></div></div>
           <div class="mo-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
         </div></div>
-        <div class="mo-legend"><span v-for="d in DETS.filter(x => detectors[x])" :key="d" :class="d"><i class="mo-dot"></i>{{NAMES[d]}}</span><span>{{t('ql_days_rec')}}</span><span v-if="events.length">{{t('mo_days_cut')}}</span></div>
+        <div class="mo-legend"><span v-for="d in DETS.filter(x => detectors[x])" :key="d" :class="d"><i class="mo-dot"></i>{{detectorName(d)}}</span><span>{{t('ql_days_rec')}}</span><span v-if="events.length">{{t('mo_days_cut')}}</span></div>
         <div class="mo-notes"><div v-for="e in events" :key="e.id" data-testid="models-event"><b>{{e.when}}</b> {{e.text}}</div>
           <div v-for="o in data.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div></div>
       </div>
@@ -184,8 +184,8 @@
         <summary class="card-title">{{t('mo_hist')}}</summary>
         <div class="card-hint">{{t('mo_hist_hint')}}</div>
         <div v-for="b in bands" :key="b" class="mo-h"><span>{{b * 10}} – {{fmtP((b + 1) * 10)}}</span>
-          <div><template v-for="d in DETS" :key="d"><template v-if="C.histogram[d]"><span class="mo-track" :class="d"><i class="mo-fill" :style="{width: C.histogram[d][b] + '%'}"></i></span><span>{{fmtP(C.histogram[d][b])}}</span></template></template></div></div>
-        <div class="mo-legend"><span v-for="d in DETS" :key="d" :class="d"><i class="mo-dot"></i>{{NAMES[d]}}</span></div>
+          <div><template v-for="d in data.pair" :key="d"><template v-if="C.histogram[d]"><span class="mo-track" :class="d"><i class="mo-fill" :style="{width: C.histogram[d][b] + '%'}"></i></span><span>{{fmtP(C.histogram[d][b])}}</span></template></template></div></div>
+        <div class="mo-legend"><span v-for="d in data.pair" :key="d" :class="d"><i class="mo-dot"></i>{{detectorName(d)}}</span></div>
       </details>
       </div>
 
@@ -199,13 +199,10 @@
 
 <script>
 const { createApp, ref, computed, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors, DETECTORS: DETS, detectorName, detectorTexts } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
-const DETS = ['birdnet', 'perch'], KINDS = ['both', 'perch', 'birdnet'];
-const NAMES = { birdnet: 'BirdNET', perch: 'Perch' };
-const PARTS = [['both', 'daysBoth'], ['birdnet', 'daysBirdnet'], ['perch', 'daysPerch']];
 const REJECTED = 3;  // rejected at least that often, never confirmed: as on the Quality page
 const SHORT = 14;    // days counted alike under which the figures still move a lot
 const ROWS = window.matchMedia('(max-width: 760px)').matches ? 8 : 15;
@@ -255,8 +252,15 @@ const app = createApp({
 
     // ── Species ──────────────────────────────────────────────
     const C = computed(() => data.value.compare);
+    // The two at work: A checks what B hears.
+    const A = computed(() => (data.value.pair || [])[0]), B = computed(() => (data.value.pair || [])[1]);
+    const AB = computed(() => (B.value ? { a: detectorName(A.value), b: detectorName(B.value) } : { a: '', b: '' }));
+    const KINDS = computed(() => ['both', B.value, A.value]);
+    const PARTS = computed(() => [['both', s => s.daysBoth], [A.value, s => s.only[A.value]], [B.value, s => s.only[B.value]]]);
+    const kindText = k => (DETS.includes(k) ? t('mo_only', { m: detectorName(k) }) : t('mo_kind_' + k));
+    const legText = k => (k === 'both' ? t('mo_leg_both') : t('mo_leg_only', { m: detectorName(k) }));
     const of = k => C.value.species.filter(s => s.kind === k);
-    const tot = computed(() => Object.fromEntries(KINDS.map(k => [k, of(k).length])));
+    const tot = computed(() => Object.fromEntries(KINDS.value.map(k => [k, of(k).length])));
     const picked = computed(() => (kind.value === 'all' ? C.value.species : of(kind.value)));
     const list = computed(() => (all.value ? picked.value : picked.value.slice(0, ROWS)));
     const refuted = s => s.checks.rejected >= REJECTED && !s.checks.confirmed;
@@ -271,7 +275,7 @@ const app = createApp({
       return t(one(again) ? 'mo_tile_again_one' : 'mo_tile_again', { n: fmtN(again) }) + (ko ? ' ' + t(one(ko) ? 'mo_tile_ko_one' : 'mo_tile_ko', { n: fmtN(ko) }) : '');
     }
     function show(k) { all.value = false; if (kind.value === k) { kind.value = 'all'; return; } kind.value = k; nextTick(() => speciesEl.value && speciesEl.value.scrollIntoView({ behavior: 'smooth', block: 'start' })); }
-    const dayTip = s => PARTS.filter(p => s[p[1]]).map(p => `${t('mo_leg_' + p[0])}${NB}: ${fmtN(s[p[1]])}`).join(' · ');
+    const dayTip = s => PARTS.value.filter(p => p[1](s)).map(p => `${legText(p[0])}${NB}: ${fmtN(p[1](s))}`).join(' · ');
 
     // ── Listen, confirm, reject ──────────────────────────────
     function listen(s) {
@@ -314,29 +318,30 @@ const app = createApp({
     const K = computed(() => data.value.checks);
     const checkRows = computed(() => {
       const k = K.value, from = data.value.from, late = d => (d && d > from ? d : '');
-      return [{ id: 'perch', y: k.perchBoth, n: k.perchAlone, since: late(k.sincePerch) }, { id: 'birdnet', y: k.birdnetBoth, n: k.birdnetAlone, since: late(k.sinceBirdnet) },
-        ...k.species.slice(0, 10).map(s => ({ id: s.sci, sci: s.sci, com: s.com, y: s.birdnetBoth, n: s.birdnetAlone }))];
+      return [{ id: 'second', y: k.secondBoth, n: k.secondAlone, since: late(k.sinceSecond) }, { id: 'first', y: k.firstBoth, n: k.firstAlone, since: late(k.sinceFirst) },
+        ...k.species.slice(0, 10).map(s => ({ id: s.sci, sci: s.sci, com: s.com, y: s.firstBoth, n: s.firstAlone }))];
     });
 
     // ── Days, and what changed ───────────────────────────────
     const perDay = (n, d) => (d.days ? n / d.days : 0);
-    const dayMax = computed(() => Math.max(1, ...data.value.days.list.map(d => Math.round(perDay(d.birdnet + d.perch, d)))));
+    const STACK = [...DETS].reverse().filter(k => detectors[k]);
+    const dayMax = computed(() => Math.max(1, ...data.value.days.list.map(d => Math.round(perDay(DETS.reduce((s, k) => s + d[k], 0), d)))));
     const cols = computed(() => ({ gridTemplateColumns: `repeat(${data.value.days.list.length}, minmax(0, 1fr))` }));
     const barH = (n, d) => (perDay(n, d) / dayMax.value * 100).toFixed(1) + '%';
     function colTip(d) {
       const w = d.from === d.to ? fmtDate(d.from) : fmtDate(d.from) + ' – ' + fmtDate(d.to);
-      return d.days ? `${w} · BirdNET ${fmtN(Math.round(perDay(d.birdnet, d)))} · Perch ${fmtN(Math.round(perDay(d.perch, d)))}` : `${w} · ${t('ph_legend_na')}`;
+      return d.days ? [w, ...DETS.filter(k => detectors[k]).map(k => `${detectorName(k)} ${fmtN(Math.round(perDay(d[k], d)))}`)].join(' · ') : `${w} · ${t('ph_legend_na')}`;
     }
     function value(k, v) {
       if (v === null || v === undefined) return t('mo_v_none');
-      if (k === 'primary' || k === 'secondary') return shortModel(v);
+      if (k === 'primary' || k === 'secondary') return shortModel(v) === 'BirdNET' ? detectorName('birdnet') : shortModel(v);
       if (SHARES.includes(k)) return Number(v * 100).toLocaleString(lang.value, { maximumFractionDigits: 1 }) + (lang.value === 'en' ? '%' : NB + '%');
       if (SECONDS.includes(k)) return fmtS(v) + NB + 's';
       return typeof v === 'number' ? v.toLocaleString(lang.value) : String(v);
     }
     const label = k => { const s = t('mo_k_' + k); return s === 'mo_k_' + k ? k : s; };
     const changeText = c => (PLAIN.includes(c.key) || !('from' in c) ? label(c.key) : t('mo_change', { name: label(c.key), from: value(c.key, c.from), to: value(c.key, c.to) }));
-    const kindOf = k => t('st_kind_' + k.replace('+', '_'));
+    const { kindName: kindOf } = detectorTexts(t);
     const events = computed(() => [
       ...data.value.changes.map(c => ({ id: 'd' + c.date, day: c.date, at: c.date, when: fmtDate(c.date), text: t('mo_change_det', { from: kindOf(c.from), to: kindOf(c.to) }) })),
       ...data.value.settings.map(s => ({ id: s.at, day: s.at.slice(0, 10), at: s.at, when: when(s.at), text: s.changes.map(changeText).join(' ') })),
@@ -353,7 +358,7 @@ const app = createApp({
     });
 
     return {
-      detectors, t, PERIODS, DETS, KINDS, NAMES, PARTS, SHORT, ROWS, speciesEl, daysEl, data, failed, busy, saveError, period, kind, all,
+      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesEl, daysEl, data, failed, busy, saveError, period, kind, all,
       fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
       C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
       K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,

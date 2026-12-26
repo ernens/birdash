@@ -439,7 +439,7 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
-  // ── Route : GET /api/detectors ── { birdnet, perch }: which this station has
+  // ── Route : GET /api/detectors ── { birdnet, birdnet3, perch }: which this station has
   if (req.method === 'GET' && pathname === '/api/detectors') {
     require('../lib/detectors').detectors(db).then(d => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
