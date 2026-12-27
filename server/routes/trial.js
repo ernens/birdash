@@ -7,11 +7,13 @@
  *   GET  /api/trial/songs?sci=&conf=   songs only it heard, surest first
  *   POST /api/trial/judge { date, time, sci, verdict: right | wrong | '' }
  *        Kept with the trial: it validates no detection of the station.
+ *   /api/trial/blind...            songs drawn on both sides (trial-blind.js)
  */
 const lib = require('../lib/trial');
 const engineStatus = require('../lib/engine-status');
 const resultCache = require('../lib/result-cache');
 const { confParam } = require('../lib/config');
+const blind = require('./trial-blind');
 
 let judged = 0;            // an answer makes the result kept in memory old
 const DAYS = 60, SONGS = 40, TTL = 60 * 1000;
@@ -25,8 +27,16 @@ function rowsOf(db, model, conf, shown, sci) {
   return {
     files: db.prepare('SELECT Date, Time, Seconds FROM trial_files WHERE Model = ? AND Date >= ?').all(model, from),
     heard: db.prepare(`SELECT Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Verdict FROM trial_heard WHERE Model = ? AND Date >= ? AND Confidence >= ? ${only}`).all(model, from, conf, ...more),
-    station: db.prepare(`SELECT Date AS d, Time AS t, Sci_Name AS sci, Com_Name AS com FROM active_detections WHERE Date >= ? AND Confidence >= ? ${only}`).all(from, shown, ...more),
+    station: db.prepare(`SELECT Date AS d, Time AS t, Sci_Name AS sci, Com_Name AS com, File_Name AS file, Audio_Purged_At AS purged FROM active_detections WHERE Date >= ? AND Confidence >= ? ${only}`).all(from, shown, ...more),
   };
+}
+
+/** A song also written by the station, under the display threshold, has the
+ *  station's clip and not one of its own. */
+function soundOf(db, r) {
+  if (r.File_Name) return { file: r.File_Name };
+  const f = blind.stationClip(db, r);
+  return { file: f, own: !!f };
 }
 
 function handle(req, res, pathname, ctx) {
@@ -36,6 +46,9 @@ function handle(req, res, pathname, ctx) {
   const fail = e => { console.error('[trial]', e.message); send(500, { error: 'failed' }); };
   const last = () => hasTable(db) && db.prepare('SELECT Model FROM trial_files ORDER BY Date DESC, Time DESC LIMIT 1').pluck().get();
 
+  if (pathname.startsWith('/api/trial/blind')) return blind.handle(req, res, pathname, ctx, { send, fail, last, qs,
+    // Every score is asked: a song drawn at 65 % also tells about 50 %.
+    rows: async model => { const cfg = await parseBirdnetConf(); return { ...rowsOf(db, model, 0.5, confParam(null)), pause: pauseOf(cfg), conf: scoreOf(qs.get('conf'), cfg) }; } });
   if (req.method === 'GET' && pathname === '/api/trial') {
     (async () => {
       const cfg = await parseBirdnetConf(), st = await engineStatus.read(), conf = scoreOf(qs.get('conf'), cfg), shown = confParam(null);
@@ -59,7 +72,7 @@ function handle(req, res, pathname, ctx) {
       const cfg = await parseBirdnetConf(), sci = qs.get('sci') || '', model = last();
       if (!model || !sci) return send(400, { error: 'sci required' });
       const list = lib.alone({ ...rowsOf(db, model, scoreOf(qs.get('conf'), cfg), confParam(null), sci), pause: pauseOf(cfg) });
-      send(200, { total: list.length, songs: list.slice(0, SONGS).map(r => ({ date: r.Date, time: r.Time, sci: r.Sci_Name, com: r.Com_Name, conf: r.Confidence, file: r.File_Name || null, verdict: r.Verdict || '' })) });
+      send(200, { total: list.length, songs: list.slice(0, SONGS).map(r => ({ date: r.Date, time: r.Time, sci: r.Sci_Name, com: r.Com_Name, conf: r.Confidence, ...soundOf(db, r), verdict: r.Verdict || '' })) });
     })().catch(fail);
     return true;
   }

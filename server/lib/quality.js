@@ -55,11 +55,12 @@ function weigh(list, counts) {
  * Share right of weighted listens. The margin is that of a stratified draw:
  * a cell that is nearly always right needs few listens to be known. It is
  * turned into the number of plain listens that would give the same margin.
+ * cell: how the listens are grouped, when not by detector and confidence.
  */
-function share(list) {
+function share(list, cell = x => cellOf(x.det, x.k)) {
   const cells = new Map();
   for (const x of list) {
-    const k = cellOf(x.det, x.k), c = cells.get(k) || { w: 0, n: 0, ok: 0 };
+    const k = cell(x), c = cells.get(k) || { w: 0, n: 0, ok: 0 };
     c.w += x.w; c.n++; if (x.ok) c.ok++;
     cells.set(k, c);
   }

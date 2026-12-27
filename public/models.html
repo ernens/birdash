@@ -19,6 +19,7 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <script src="js/bird-trial.js"></script>
+  <script src="js/bird-blind.js"></script>
   <style>
     :root { --mo-birdnet: var(--viz-1, #5a9e3a); --mo-perch: var(--viz-4, #5b8fd9); --mo-both: var(--viz-2, #c98a1b); --mo-birdnet3: var(--viz-3, #b0609a); }
     .mo-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t1); color: var(--text-muted); }
@@ -26,8 +27,19 @@
     .mo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }
     .birdnet { --c: var(--mo-birdnet); } .perch { --c: var(--mo-perch); } .both { --c: var(--mo-both); } .birdnet3 { --c: var(--mo-birdnet3); }
     .tr-both { --c: var(--mo-both); } .tr-trial { --c: var(--mo-birdnet3); } .tr-station { --c: color-mix(in srgb, var(--text-muted) 60%, transparent); }
-    .tr-sp { border-top: 1px solid var(--border); padding: .4rem 0; } .tr-line { display: grid; grid-template-columns: 38px minmax(9rem, 13rem) minmax(0, 1fr) 16rem 7.5rem; gap: .3rem .9rem; align-items: center; font-size: var(--t1); } .tr-line > .btn { justify-self: end; } .tr .mo-tiles + .mo-sub { margin: var(--s3) 0; } .tr .mo-tiles .kpi-label { text-transform: none; }
+    .tr-sp { border-top: 1px solid var(--border); padding: .4rem 0; } .tr-line { display: grid; grid-template-columns: 38px minmax(9rem, 13rem) minmax(0, 1fr) 16rem 7.5rem; gap: .3rem .9rem; align-items: center; font-size: var(--t1); } .tr-line > .btn { justify-self: end; } .tr > .sub-title + .mo-sub { margin: 0 0 var(--s3); } .tr .mo-tiles .kpi-label { text-transform: none; }
     .tr-songs { margin: .5rem 0 .3rem 46px; display: grid; gap: .3rem; } .tr-song { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; font-size: var(--t1); font-variant-numeric: tabular-nums; }
+    /* Listening without knowing who heard */
+    .bl { margin: var(--s4) 0; } .bl > .mo-sub { margin: 0 0 var(--s3); }
+    .bl-box { scroll-margin-top: var(--s3); display: grid; gap: var(--s3); padding: var(--s4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card2); }
+    .bl-top { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; } .bl-ph { width: 64px; height: 64px; border-radius: var(--radius); overflow: hidden; } .bl-ph .img-wrap { width: 100%; height: 100%; } .bl-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
+    .bl-who { display: grid; font-size: var(--t1); color: var(--text-muted); } .bl-who b { font-size: var(--t4); line-height: 1.25; color: var(--text-main); } .bl-n { align-self: start; font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .bl-view { position: relative; display: grid; place-items: center; height: 200px; border-radius: var(--radius); overflow: hidden; background: #000; color: #fff; font-size: var(--t2); cursor: pointer; } .bl-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .bl-pos { position: absolute; inset: 0 auto 0 0; width: 2px; background: #fff; } .bl-hz { position: absolute; top: 4px; left: 6px; font-size: var(--t1); text-shadow: 0 0 3px #000; }
+    .bl-ask { font-size: var(--t3); font-weight: 600; } .bl-acts { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; } .bl-say { display: flex; flex-wrap: wrap; gap: var(--s2); } .bl-acts > .btn-quiet { margin-left: auto; } .bl-box .bl-keys { margin: 0; }
+    .bl-res { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); font-size: var(--t2); line-height: 1.5; } .bl-res .note { grid-column: 1 / -1; margin: 0; } .bl-r { padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius); } .bl-r-n span { color: var(--text-muted); font-size: var(--t1); }
+    .bl-bar { display: block; position: relative; height: 12px; margin: .5rem 0; border-radius: 3px; background: var(--bg-deep); overflow: hidden; } .bl-bar i { position: absolute; inset: 0 auto 0 0; background: var(--c); } .bl-bar u { position: absolute; top: 5px; height: 2px; background: var(--text-main); }
+    .bl-last { margin-top: var(--s3); font-size: var(--t1); } .bl-last summary { cursor: pointer; font-weight: 600; } .bl-last ul { margin: .5rem 0 0; padding: 0; list-style: none; } .bl-last li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 8rem minmax(0, 12rem); gap: .2rem .8rem; padding: .3rem 0; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
     .mo-dot, .mo-fill { background: var(--c); }
     /* Headline */
     .mo-big { font-size: var(--t4); font-weight: 600; line-height: 1.4; }
@@ -61,6 +73,7 @@
     .mo-h { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .2rem .8rem; align-items: center; font-size: var(--t1); padding: .25rem 0; font-variant-numeric: tabular-nums; } .mo-h > div { display: grid; grid-template-columns: minmax(0, 1fr) 3.2rem; gap: .15rem .5rem; align-items: center; } .mo-h .mo-track { margin: 0; }
     .mo-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; } .mo-method summary { cursor: pointer; font-weight: 600; } .mo-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
+      .bl-res { grid-template-columns: minmax(0, 1fr); } .bl-say { order: -1; width: 100%; } .bl-say .btn { flex: 1 1 40%; justify-content: center; min-height: 44px; } .bl-say .btn:nth-child(2) { order: 1; } .bl-keys { display: none; } .bl-last li { grid-template-columns: minmax(0, 1fr) auto; } .bl-last li > :nth-child(even) { justify-self: end; text-align: right; } .bl-view { height: 150px; }
       .mo-cols { gap: 1px; }
       .mo-tiles { gap: .45rem; } .mo-tiles .kpi-card { padding: var(--s3); }
       .mo-engs { grid-template-columns: minmax(0, 1fr); } .mo-dl { grid-template-columns: 7.5rem minmax(0, 1fr); }
@@ -364,7 +377,7 @@ const app = createApp({
     };
   }
 });
-app.component('model-trial', BIRDASH._ModelTrial);
+app.component('model-trial', BIRDASH._ModelTrial); app.component('blind-listen', BIRDASH._BlindListen);
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>

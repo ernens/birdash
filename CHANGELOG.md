@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.131.0] — 2026-12-27
+
+- **Models, trial of BirdNET V3: who is right?** 20 songs drawn at random, half that only V3 heard, half that only the station heard, are listened to without the side nor the score, and the list by species is put away meanwhile. At the end the page gives the share right on each side with its margin: how many real songs V3 adds, how many it misses, how many mistakes each makes. These answers are kept apart, in `birdash.db`: they validate no detection.
+- **The comparison counts one bird in one recording as one song.** Each model dates a song from its own best window, sometimes 30 s apart: the same bird was counted as missed by both. A little fewer songs « V3 only » and « station only », a little more heard by both.
+- In the trial, a song the station had written under the display threshold said « the sound is no longer kept »: its clip can now be heard.
+
 ## [1.130.1] — 2026-12-27
 
 - **BirdNET V3 loads with every version of the TFLite library.** Stations installed or updated with `ai-edge-litert` 2.2 or later got « MirrorPad paddings must be no greater… » instead of the trial: the length of the sound was given to the model after it had been prepared, and these versions refuse that order. The scores are the same.

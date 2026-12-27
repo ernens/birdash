@@ -45,7 +45,7 @@ test('trial: only the recordings it had, songs rather than rows', () => {
 });
 
 test('trial: a song the station kept silent about, by its pause, is not a find', () => {
-  const x = { files: [file('2026-12-26', '08:00:00')], station: [row('2026-12-26', '08:00:01', 'A')], heard: [heard('2026-12-26', '08:00:40', 'A')] };
+  const x = { files: [file('2026-12-26', '08:00:00'), file('2026-12-26', '08:00:45')], station: [row('2026-12-26', '08:00:01', 'A')], heard: [heard('2026-12-26', '08:00:50', 'A')] };
   assert.equal(T.compare(x).songs.trial, 1); assert.equal(T.compare({ ...x, pause: 300 }).songs.trial, 0);
   assert.equal(T.alone(x).length, 1); assert.equal(T.alone({ ...x, pause: 300 }).length, 0);
 });
@@ -60,7 +60,7 @@ const call = (route, method, url, ctx, body) => new Promise((resolve, reject) =>
 test('GET /api/trial, its songs, and an answer that validates nothing', async () => {
   const route = require('../server/routes/trial'), db = new Database(':memory:');
   const ctx = { db, dbWrite: db, requireAuth: () => true, parseBirdnetConf: async () => ({ TRIAL_MODEL: V3, BIRDNET3_CONFIDENCE: '0.65' }) };
-  db.exec('CREATE TABLE detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model); CREATE VIEW active_detections AS SELECT * FROM detections');
+  db.exec('CREATE TABLE detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model, Audio_Purged_At); CREATE VIEW active_detections AS SELECT * FROM detections');
   assert.equal((await call(route, 'GET', '/api/trial', ctx)).body.result, undefined, 'an engine that never tried a model');
   db.exec(`CREATE TABLE trial_heard (Date, Time, Sci_Name, Com_Name, Confidence, Model, Source, File_Name, Verdict DEFAULT ''); CREATE TABLE trial_files (Date, Time, Seconds, Model, Source)`);
   const day = require('../server/lib/local-date').localDateStr();

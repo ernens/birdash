@@ -10,7 +10,7 @@
   const ModelTrial = {
     setup() {
       const { lang, t } = BIRDASH.useI18n(), { spName } = BIRDASH.useSpeciesNames(), { fmtDate, photoUrl, shortModel } = BIRDASH;
-      const data = ref(null), conf = ref(null), kind = ref('all'), all = ref(false), open = ref(null), songs = ref(null), busy = ref(false), error = ref(''), root = ref(null);
+      const data = ref(null), conf = ref(null), kind = ref('all'), all = ref(false), open = ref(null), songs = ref(null), busy = ref(false), error = ref(''), root = ref(null), blind = ref(false);
       let timer = 0, asked = 0;
       const NB = '\u00a0';
       const fmtN = n => Number(n || 0).toLocaleString(lang.value);
@@ -47,7 +47,7 @@
         try { const d = await get(`/trial/songs?sci=${encodeURIComponent(s.sci)}&conf=${conf.value}`); if (open.value === s.sci) songs.value = d; } catch (e) { error.value = e.message; }
       }
       const listen = x => BIRDASH.openSpectroModal({ fileName: x.file, speciesName: spName(x.com, x.sci), sciName: x.sci, confidence: x.conf, date: x.date, time: x.time,
-        audioUrl: `${BIRD_CONFIG.audioUrl}/Trial/${encodeURIComponent(x.date)}/${encodeURIComponent(x.file)}` });
+        audioUrl: x.own ? undefined : `${BIRD_CONFIG.audioUrl}/Trial/${encodeURIComponent(x.date)}/${encodeURIComponent(x.file)}` });
       async function judge(s, x, verdict) {
         const v = x.verdict === verdict ? '' : verdict;
         busy.value = true; error.value = '';
@@ -65,7 +65,7 @@
         if (location.hash === '#trial') nextTick(() => root.value && root.value.scrollIntoView({ block: 'start' }));
       });
       onUnmounted(() => { clearTimeout(timer); document.removeEventListener('visibilitychange', again); });
-      return { t, SCORES, KINDS, FEW, ROWS, data, conf, kind, all, open, songs, busy, error, root, R, shown, name, list, rows, state, failed, fmtN, fmtP, fmtDate, photoUrl, spName, setConf, pick, toggle, listen, judge };
+      return { t, SCORES, KINDS, FEW, ROWS, data, conf, kind, all, open, songs, busy, error, root, blind, R, shown, name, list, rows, state, failed, fmtN, fmtP, fmtDate, photoUrl, spName, setConf, pick, toggle, listen, judge };
     },
     template: `
     <div v-if="shown" id="trial" ref="root" class="card tr" data-testid="trial">
@@ -82,6 +82,9 @@
         <div class="mo-tiles">
           <button v-for="k in KINDS" :key="k" type="button" class="kpi-card kpi-card--filter" :class="{'is-active': kind === k}" :aria-pressed="kind === k" @click="pick(k)" data-testid="trial-tile" :data-kind="k"><span class="kpi-value">{{fmtN(R.songs[k])}}</span><span class="kpi-label"><i class="mo-dot" :class="'tr-' + k"></i>{{t('tr_k_' + k, {name})}}</span><small>{{t('tr_k_' + k + '_d', {name})}}</small></button>
         </div>
+        <blind-listen :conf="conf" :name="name" @open="blind = $event"></blind-listen>
+        <template v-if="!blind">
+        <div class="sub-title">{{t('tr_by_species')}}</div>
         <p class="mo-sub" data-testid="trial-verdicts">{{R.right + R.wrong ? t('tr_judged', {right: fmtN(R.right), wrong: fmtN(R.wrong), p: fmtP(R.right / (R.right + R.wrong) * 100)}) : t('tr_judge_hint', {name})}}</p>
         <div v-for="s in rows" :key="s.sci" class="tr-sp" data-testid="trial-row" :data-sci="s.sci">
           <div class="tr-line">
@@ -105,6 +108,7 @@
           </div>
         </div>
         <button v-if="!all && list.length > ROWS" type="button" class="btn btn-sm mo-more" @click="all = true" data-testid="trial-more">{{t('ql_sp_more', {n: fmtN(list.length)})}}</button>
+        </template>
         <div class="mo-notes">{{t('tr_note', {name})}} <a href="settings.html#detection">{{t('tr_settings')}}</a></div>
       </template>
     </div>`,

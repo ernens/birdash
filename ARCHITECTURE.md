@@ -155,6 +155,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `today.js` | Today page | `/api/today`, `/api/today/moments`, `/api/today/usual` |
 | `trends.js` | Statistics and phenology | `/api/trends`, `/api/phenology` |
 | `trial.js` | Model on trial | `/api/trial`, `/api/trial/songs`, `/api/trial/judge` |
+| `trial-blind.js` | Songs of both sides listened to without knowing who heard | `/api/trial/blind`, `/api/trial/blind/*` |
 | `updates.js` | Updates | `/api/update-status`, `/api/apply-update`, `/api/rollback-update` |
 | `weather-effects.js` | Effect of the weather, search by weather | `/api/weather/effects`, `/api/weather/search` |
 
@@ -166,7 +167,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 |---|---|
 | **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
-| **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `models-compare` (what each detector brings), `trial` (model on trial), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
+| **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in four languages) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `alert-i18n` (their texts), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
@@ -346,6 +347,8 @@ CREATE TABLE validations (
 
 `weather_hourly`: one row per hour (`date`, `hour`), with temperature, humidity, wind, rain, clouds, pressure and the WMO code.
 
+`trial_blind`: one row per song drawn to be listened to without knowing who heard (Models page), with its side and the answer. Made at the first draw.
+
 ### `active_detections`
 
 Every detection except those rejected by hand. A temporary view on each connection (`server/lib/active-view.js`), which leaves rows out by their rowid. **Every figure shown reads this view**, not the table.
@@ -380,6 +383,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones |
 | `bird-review-sheet.js`, `bird-species-check.js` | sheet of To check, listening in place |
 | `bird-trial.js` | model on trial |
+| `bird-blind.js` | listening without knowing who heard, in the trial |
 | `bird-guilds.js`, `bird-lookalikes.js`, `bird-season.js` | groups of species, pairs that sound alike, seasons |
 | `bird-weather-chip.js`, `bird-setup-wizard.js`, `sup-checks.js` | weather chip, assistant, checks of Monitoring |
 | `vue.global.prod.min.js`, `chart.umd.min.js` | Vue 3 and Chart.js, kept here |
