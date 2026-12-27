@@ -68,3 +68,47 @@ test('link previews name no place ("Town, Country")', () => {
     if (m) assert.doesNotMatch(m[1], /[A-Z][a-z]+, [A-Z][a-z]+/, f);
   }
 });
+
+// ── Labels that never cover each other (1.131.1) ──
+const placeLabels = new Function(script.slice(script.indexOf('const ROW = 22'), script.indexOf('const { createApp, ref')) + 'return placeLabels;')();
+const G = { pps: 10, rows: 12, free: () => true };
+const lab = (id, s, key, want = 4, w = 150, score = .8) => ({ id, at: s * 1000, key, w, want, score });
+const overlaps = (list, kept, g) => {
+  const seen = list.filter(l => kept.get(l.id).row >= 0), out = [];
+  for (const a of seen) for (const b of seen) if (a !== b && kept.get(a.id).row === kept.get(b.id).row && a.at <= b.at && (b.at - a.at) / 1000 * g.pps < b.w) out.push(a.id + b.id);
+  return out;
+};
+
+test('labels: another species close by takes the nearest free row, the same one adds a count', () => {
+  const list = [lab('a', 0, 'Merle'), lab('b', 3, 'Rougegorge'), lab('c', 6, 'Pie'), lab('d', 9, 'Merle'), lab('e', 12, 'Merle'), lab('f', 40, 'Merle')];
+  list[4].at = 26000; list[3].at = 4000;
+  const k = placeLabels(list, new Map(), G);
+  assert.deepEqual(['a', 'b', 'c'].map(i => k.get(i).row), [4, 3, 5]);
+  assert.deepEqual([k.get('d').row, k.get('d').lead, k.get('a').n], [-1, 'a', 1], '4 s later: the same song');
+  assert.equal(k.get('e').lead, 'e', 'its name has gone by: a new one');
+  assert.deepEqual(overlaps(list, k, G), []);
+  const two = placeLabels([lab('x', 0, 'Merle', 4, 400), lab('y', 20, 'Merle', 4, 400, .95)], new Map(), G);
+  assert.deepEqual([two.get('x').n, two.get('x').best], [2, .95]);
+});
+
+test('labels: a row is kept when others come, whatever the order; nothing overlaps; no room leaves the line', () => {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const pps of [3, 11, 23]) for (const rows of [5, 14, 30]) {
+    const g = { pps, rows, free: () => true }, list = []; let kept = new Map();
+    for (let i = 0; i < 40; i++) {
+      list.push(lab('n' + i, Math.round(rnd() * 120), 'S' + Math.floor(rnd() * 9), Math.floor(rnd() * rows), 120 + Math.round(rnd() * 90)));
+      const before = new Map([...kept].map(([id, x]) => [id, x.row]));
+      kept = placeLabels(list, kept, g);
+      for (const [id, row] of before) assert.equal(kept.get(id).row, row, 'no label jumps');
+    }
+    assert.deepEqual(overlaps(list, kept, g), [], `${pps} px/s, ${rows} rows`);
+  }
+  const full = placeLabels([lab('a', 0, 'A'), lab('b', 1, 'B')], new Map(), { ...G, rows: 1 });
+  assert.deepEqual([full.get('a').row, full.get('b').row], [0, -1]);
+  assert.equal(placeLabels([lab('a', 0, 'A', 1)], new Map(), { ...G, free: r => r > 6 }).get('a').row, 7, 'not under the list of the last detections');
+});
+
+test('labels: the frequencies of a species are read where bird-shared.js puts them', () => {
+  assert.match(script, /BIRDASH_UTILS\.SPECIES_FREQ_RANGES\[sci\]/);
+  assert.match(pub('js/bird-shared.js'), /SPECIES_FREQ_RANGES:\s+SPECIES_FREQ_RANGES/);
+});

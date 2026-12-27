@@ -2,6 +2,10 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.131.1] — 2026-12-27
+
+- **Live spectrogram: the names of the birds no longer cover each other.** Each stands just above the usual frequencies of its species, marked on its line, or in the nearest free row, and keeps that row while the picture moves. A species heard again before its name has gone by adds a line and a count (×2, with the best score) instead of a second name. The list of the last detections is not covered either.
+
 ## [1.131.0] — 2026-12-27
 
 - **Models, trial of BirdNET V3: who is right?** 20 songs drawn at random, half that only V3 heard, half that only the station heard, are listened to without the side nor the score, and the list by species is put away meanwhile. At the end the page gives the share right on each side with its margin: how many real songs V3 adds, how many it misses, how many mistakes each makes. These answers are kept apart, in `birdash.db`: they validate no detection.

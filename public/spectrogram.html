@@ -46,35 +46,17 @@
       display: block; width: 100%; height: 100%;
       image-rendering: pixelated;
     }
-    /* ── Labels détections ───────────────────────────────────────── */
-    .det-label {
-      position: absolute; pointer-events: none;
-      top: 0; bottom: 18px;          /* pleine hauteur du canvas */
-      display: flex; flex-direction: column;
-      align-items: flex-start; z-index: 10;
-    }
-    /* Ligne verticale pleine hauteur */
-    .det-label-line {
-      position: absolute; top: 0; bottom: 0;
-      left: 0; width: 1px; opacity: .55;
-    }
-    /* Bloc texte positionné au tiers supérieur */
+    /* ── Detection labels: a line at the time of the song, thicker over the usual
+       frequencies of the species, and its name just above them (placeLabels). ── */
+    .sp-labels { position: absolute; left: 34px; right: 20px; top: 0; bottom: 18px; overflow: hidden; pointer-events: none; z-index: 10; }
+    .det-label { position: absolute; top: 0; bottom: 0; width: 0; }
+    .det-label-line { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; opacity: .45; }
+    .det-label-band { position: absolute; left: -.5px; width: 2px; opacity: .75; }
     .det-label-text {
-      position: absolute; top: 22%; left: 4px;
-      display: flex; flex-direction: column; gap: 2px;
+      position: absolute; right: 3px; z-index: 1; height: 20px; box-sizing: border-box; display: flex; align-items: center; gap: .4rem;
+      padding: 0 .4rem; border-right: 2px solid; border-radius: 3px; background: rgba(0,0,0,.88); white-space: nowrap; font-size: var(--t1); line-height: 1;
     }
-    .det-label-name {
-      font-size: var(--t1); font-weight: 600; white-space: nowrap;
-      padding: .12rem .4rem; border-radius: 3px;
-      background: rgba(0,0,0,.78); backdrop-filter: blur(2px);
-      border-left: 2px solid;
-      text-shadow: 0 1px 3px rgba(0,0,0,.9);
-    }
-    .det-label-conf {
-      font-size: var(--t1); font-family: monospace;
-      padding: .06rem .3rem; border-radius: 2px;
-      background: rgba(0,0,0,.65);
-    }
+    .det-label-name { font-weight: 600; } .det-label-conf { font-variant-numeric: tabular-nums; color: #dde3e6; }
     /* ── Overlay permission / erreur ─────────────────────────────── */
     .spectro-overlay {
       position: absolute; inset: 0; z-index: 20;
@@ -119,8 +101,6 @@
     .sp-taxis { position: absolute; bottom: 0; left: 0; right: 0; height: 18px; pointer-events: none; background: rgba(0,0,0,.55); border-top: 1px solid var(--border); z-index: 5; }
     .sp-taxis span { position: absolute; top: 2px; transform: translateX(-50%); font-size: var(--t1); font-family: monospace; color: #cfd6da; white-space: nowrap; }
     .sp-now { position: absolute; top: 0; bottom: 18px; width: 1px; background: rgba(255,255,255,.35); pointer-events: none; z-index: 4; }
-    .det-label { bottom: 18px; }
-    .det-label.flip .det-label-text { left: auto; right: 4px; align-items: flex-end; }
     .det-feed { pointer-events: none; }
     .det-feed-item { pointer-events: auto; cursor: pointer; border-top: 0; border-right: 0; border-bottom: 0; text-align: left; width: 100%; font: inherit; color: inherit; }
     .det-feed-item:hover, .det-feed-item:focus-visible { background: rgba(20,20,20,.95); outline: 1px solid rgba(255,255,255,.25); }
@@ -197,11 +177,13 @@
       <div class="sp-now" :style="{left: nowX+'px'}"></div>
 
       <!-- Étiquettes : chaque détection à son heure -->
-      <div v-for="dl in visibleLabels" :key="dl.id" class="det-label" :class="{flip: dl.flip}" :style="{ left: dl.x + 'px' }" data-testid="sp-label">
-        <div class="det-label-line" :style="{ background: dl.color }"></div>
-        <div class="det-label-text">
-          <span class="det-label-name" :style="{ color: dl.color, borderColor: dl.color }">{{dl.name}}</span>
-          <span class="det-label-conf" :style="{ color: dl.color }">{{dl.conf}}</span>
+      <div class="sp-labels">
+        <div v-for="dl in visibleLabels" :key="dl.id" class="det-label" :style="{ left: dl.x + 'px' }" data-testid="sp-label">
+          <div class="det-label-line" :style="{ background: dl.color }"></div>
+          <div class="det-label-band" :style="{ background: dl.color, top: dl.band[0] + 'px', height: dl.band[1] - dl.band[0] + 'px' }"></div>
+          <div v-if="dl.top !== null" class="det-label-text" :style="{ top: dl.top + 'px', borderColor: dl.color }" data-testid="sp-label-text">
+            <span class="det-label-name" :style="{ color: dl.color }">{{dl.name}}</span><span class="det-label-conf">{{dl.n > 1 ? '×' + dl.n + ' ' : ''}}{{dl.conf}}</span>
+          </div>
         </div>
       </div>
 
@@ -261,6 +243,40 @@ const TIME_AXIS = 18;     // time axis overlay at the bottom
 // then analysis): look back at least 2 minutes to catch them all.
 const LOOKBACK_MIN_S = 120;
 
+// ── Labels that never cover each other ───────────────────────────────────────
+// The name stands to the left of its line, just above the usual frequencies of
+// the species, or in the nearest free row. The picture carries every label at
+// the same speed: two that do not touch when placed never will, so a row is
+// given once and kept. A species heard again before its name has gone by adds
+// its line and a count, not a second name.
+const ROW = 22, LABEL_GAP = 8, SAME_SONG_S = 15;
+/**
+ * list: { id, at (ms), key (species), score, w (px of the name), want (row wished) }
+ * kept: Map id -> { row, lead, n, last, best }, completed here. row -1: no room, only the line.
+ * g: { pps, rows, free(row, at) }: free says whether nothing fixed is in the way.
+ */
+function placeLabels(list, kept, g) {
+  const leads = list.filter(l => kept.has(l.id) && kept.get(l.id).lead === l.id && kept.get(l.id).row >= 0), sec = px => px / g.pps * 1000;
+  for (const l of [...list].sort((a, b) => a.at - b.at)) {
+    if (kept.has(l.id)) continue;
+    const mine = leads.find(o => o.key === l.key && l.at >= o.at && l.at - o.at < sec(l.w + LABEL_GAP));
+    if (mine) {
+      const k = kept.get(mine.id);
+      if (l.at - k.last > SAME_SONG_S * 1000) k.n++;      // two models, or one song in two parts
+      k.last = Math.max(k.last, l.at); k.best = Math.max(k.best, l.score);
+      kept.set(l.id, { row: -1, lead: mine.id });
+      continue;
+    }
+    const clash = r => leads.some(o => kept.get(o.id).row === r && l.at - sec(l.w + LABEL_GAP) < o.at && o.at - sec(o.w + LABEL_GAP) < l.at);
+    const want = Math.max(0, Math.min(g.rows - 1, l.want));
+    let row = -1;
+    for (let d = 0; row < 0 && d < g.rows; d++) for (const r of d ? [want - d, want + d] : [want]) if (row < 0 && r >= 0 && r < g.rows && g.free(r, l.at) && !clash(r)) row = r;
+    kept.set(l.id, { row, lead: l.id, n: 1, last: l.at, best: l.score });
+    if (row >= 0) leads.push(l);
+  }
+  return kept;
+}
+
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, fmtConf, localDateStr, buildAudioUrl,
         cleanAudioPipeline, detectionMoment, axisTicks } = BIRDASH;
@@ -294,7 +310,7 @@ const app = createApp({
     const lastPollAge = ref('');
     const clipProgress = ref('');
     const waitingForClips = ref(false);
-    const labels      = ref([]);       // { id, at (ms, this browser's clock), name, conf, color }
+    const labels      = ref([]);       // { id, at (ms, this browser's clock), name, sci, score, color }
     const nowMs       = ref(Date.now());
     const windowOptions = WINDOW_OPTIONS;
     const windowS = ref((() => { try { const v = Number(localStorage.getItem(LS_WINDOW)); return WINDOW_OPTIONS.includes(v) ? v : 120; } catch { return 120; } })());
@@ -344,10 +360,27 @@ const app = createApp({
       }
       return out;
     });
+    // Rows: from the top of the picture down. The list of the last detections,
+    // at the top right, is not to be covered either.
+    const placed = ref(new Map());
+    const _pen = document.createElement('canvas').getContext('2d');
+    const yOf = khz => { const top = Math.min(maxHz.value, nyquist.value); return Math.round((1 - Math.min(khz * 1000, top) / top) * plotH.value); };
+    const bandOf = sci => { const b = BIRDASH_UTILS.SPECIES_FREQ_RANGES[sci] || { min: 2, max: 7 }; return [yOf(b.max), yOf(b.min)]; };
+    function placeAll(again) {
+      const kept = again ? new Map() : new Map(placed.value), small = window.innerWidth <= 600;
+      const feedLeft = W.value - (small ? 22 + 170 : 38 + 220), feedBottom = 8 + 6 * 32, rows = Math.floor(plotH.value / ROW), now = Date.now();
+      const css = getComputedStyle(document.body);
+      _pen.font = `600 ${css.getPropertyValue('--t1').trim() || '12px'} ${css.fontFamily}`;
+      const list = labels.value.map(l => ({ id: l.id, at: l.at, key: l.sci, score: l.score, w: Math.ceil(_pen.measureText(l.name + ' ×99 100 %').width) + 26, want: Math.floor(bandOf(l.sci)[0] / ROW) - 1 }));
+      const ids = new Set(list.map(l => l.id));
+      for (const id of kept.keys()) if (!ids.has(id)) kept.delete(id);
+      placed.value = placeLabels(list, kept, { pps: pps.value, rows, free: (r, at) => r * ROW >= feedBottom || nowX.value - (now - at) / 1000 * pps.value < feedLeft });
+    }
     const visibleLabels = computed(() => labels.value
-      .map(l => ({ ...l, x: xAt(l.at) }))
-      .filter(l => l.x >= LEFT_AXIS && l.x <= nowX.value)
-      .map(l => ({ ...l, flip: l.x > nowX.value - 170 })));
+      .map(l => ({ ...l, x: xAt(l.at) - LEFT_AXIS }))
+      .filter(l => l.x >= 0 && l.x <= nowX.value - LEFT_AXIS)
+      .map(l => { const p = placed.value.get(l.id) || { row: -1 }; return { ...l, band: bandOf(l.sci), top: p.row >= 0 ? p.row * ROW + 1 : null, n: p.n || 1, conf: fmtConf(p.best || l.score) }; }));
+    watch([windowS, W, H, maxHz, nyquist], () => placeAll(true));
 
     // ── Clock ─────────────────────────────────────────────────────
     let _clockTimer = null, _tickTimer = null, _lastPoll = null;
@@ -514,7 +547,8 @@ const app = createApp({
       const name = spName(det.Com_Name, det.Sci_Name), color = colorFor(det.Com_Name);
       const id = det.File_Name || (det.Date + det.Time + det.Com_Name);
       if (labels.value.some(l => l.id === id)) return;
-      labels.value = [{ id, at, name, conf: fmtConf(det.Confidence), color }, ...labels.value].slice(0, 40);
+      labels.value = [{ id, at, name, sci: det.Sci_Name, score: Number(det.Confidence), color }, ...labels.value].slice(0, 40);
+      placeAll();
       feedDets.value = [{ ...det, id, color, confStr: fmtConf(det.Confidence), displayName: name },
                         ...feedDets.value.filter(f => f.id !== id)].slice(0, 6);
     }
@@ -543,7 +577,7 @@ const app = createApp({
       if (status.value === 'live' || status.value === 'connecting') return;
       status.value = 'connecting'; errorMsg.value = '';
       _stopped = false;
-      labels.value = []; feedDets.value = []; nowPlaying.value = null; clipProgress.value = '';
+      labels.value = []; placeAll(true); feedDets.value = []; nowPlaying.value = null; clipProgress.value = '';
       await nextTick();
       initCanvas();
       try {
