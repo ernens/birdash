@@ -2,6 +2,10 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.133.0] — 2026-12-27
+
+- **The Waddenzee theme goes back to the wild.** Dunes and marram grass at the foot of the header, reeds bent by the wind with gulls in front of a low sun, sand for the menu, mudflats and creeks at low water behind the page, an oystercatcher at the edge of the reeds where there is nothing yet. Cards are plain, titles easier to read, and it has its own eight colours for the charts. Its backdrop no longer drifts: that repainted the whole window all the time.
+
 ## [1.132.0] — 2026-12-27
 
 - **A new theme, Noordzee: the Belgian coast on a windy morning.** Sea-wall blue, pearl sky, pale sand, cards white as cabins, oilskin yellow for what is chosen. Four drawings made for it: the coast with its lighthouse in the header, a striped awning under the menu, the beach at low tide behind the page, a gull on its stake where there is nothing yet. Its eight colours for the charts are told apart by everyone. Waddenzee stays as it was.

@@ -16,7 +16,7 @@ add a new theme.
 | `ocean`       | dark  | cyan            |                                      |
 | `dusk`        | dark  | rose            |                                      |
 | `sepia`       | light | warm brown      | Reading-optimized parchment palette  |
-| `waddenzee`   | light | sea blue        | North-Sea coastal — Fraunces+Inter typography, panoramic SVG backdrop with slow drift, full UI treatment (cards, buttons, badges, spectrograms, modals) |
+| `waddenzee`   | light | creek blue      | The Wadden Sea before sunset, wild: Fraunces titles, five drawings, see below |
 | `noordzee`    | light | deep sea blue   | The Belgian coast on a windy morning: Jost titles, four drawings, see below |
 | `colonial`    | light | moss green      | 1930 field-notebook carnet — IM Fell typography, paper grain, ochre/rust/berry |
 | `jungle`      | dark  | mint green      | Tropical naturalist — Playfair Display + DM Sans |
@@ -348,7 +348,7 @@ affected. Typical extras:
 - **Custom typography** — `@import` Google Fonts at the top of
   `bird-styles.css` (must precede any `:root`), then override `--font-display`
   / `--font-body` *after* the `:root "Polices & constantes"` block so the
-  cascade picks up the theme value. See `waddenzee` for Fraunces+Inter,
+  cascade picks up the theme value. See `waddenzee` for Fraunces,
   `colonial` for IM Fell English.
 - **Body backdrop** — a fixed SVG asset under `public/img/` painted via
   `body::before` (`z-index:-2`) plus a tinted veil via `body::after`
@@ -452,3 +452,23 @@ copied. Titles are set in Jost, after the geometric types of the thirties; text 
 figures stay in Inter. Behind the text the beach lies under a mist (`--mist`): the
 text, the secondary text and the links keep a contrast of 4.5 over the darkest part of
 the drawing. It clears on the sides of a wide screen, where there is no text. No motion.
+
+## Waddenzee (`waddenzee`)
+
+Redrawn in 1.133.0. The Wadden Sea lies behind the islands of the Netherlands, Germany
+and Denmark: sand and mud that the tide covers twice a day. Where Noordzee shows what
+people built on a coast, this theme shows a shore with nobody on it.
+
+| On the shore | In the theme |
+|---|---|
+| Dunes held by marram grass | `waddenzee-dunes.svg`, at the foot of the header; the navigation is the sand itself, `--wz-sand` |
+| Common reed, its brown heads bent by the wind, gulls in front of a low sun | `waddenzee-reeds.svg`, in the header |
+| The edge of the sand, in the wind | `waddenzee-sand.svg`, under the navigation and at the top of a window |
+| Mudflats and creeks at low water, reeds in the foreground | `waddenzee-flats.svg`, behind the page |
+| The oystercatcher, its red bill | `waddenzee-bird.svg` where a page has nothing yet; `--wz-bill` for what is chosen |
+| Samphire, sea lavender, heather | three of the colours of the charts |
+
+The drawings were made for this theme. Titles, and scientific names in italics, are set
+in Fraunces; text and figures in Inter. The page lies under the same mist as in
+Noordzee. The slow drift of the former backdrop is gone: it repainted the whole window
+all the time, for a movement hardly seen.

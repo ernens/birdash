@@ -274,45 +274,52 @@
   --overlay-line:  rgba(58,40,24,.10);
 }
 
-/* ── Waddenzee — Mer du Nord, une heure avant le couchant ─────────────────
-   Light theme. Bleus pastel, sable rosé, roseaux dorés. */
+/* ── Waddenzee ────────────────────────────────────────────────────────────────
+   The Wadden Sea an hour before sunset, with nobody there: dunes, common reed,
+   marram, mudflats and their creeks, gulls and oystercatchers. The colours are
+   here, the drawings under « WADDENZEE » below; see docs/THEMES.md. */
 [data-theme="waddenzee"] {
-  --bg-deep:      #b9c8d6;
-  --bg-page:      #d8e1e8;
-  --bg-card:      #eaeef1;
-  --bg-card2:     #dde3e8;
-  --bg-hover:     #cdd6dd;
-  --bg-input:     #e4eaee;
-  --border:       #aebcc8;
-  --border-light: #c2cdd7;
+  /* Sand and evening sky */
+  --bg-deep:      #eadfc6;
+  --bg-page:      #ebe9df;
+  --bg-card:      #fbf9f3;
+  --bg-card2:     #f2ecde;
+  --bg-hover:     #e8e8e0;
+  --bg-input:     #fffefa;
+  --border:       #d6cdb9;
+  --border-light: #b9ae96;
 
-  --accent:     #6b8fa8;
-  --accent-dim: #4f7088;
-  --on-accent:  #f5f7f9;
+  /* Creeks at low water */
+  --accent:     #2b5973;
+  --accent-dim: #21465b;
+  --on-accent:  #fbf8f0;
+  --wz-sand:    #dccaa2;     /* dune: the navigation */
+  --wz-shade:   #b59d6e;     /* the dune in the shade: lines */
+  --wz-reed:    #94713f;     /* heads of the reeds */
+  --wz-bill:    #b5472a;     /* bill of the oystercatcher: what is chosen */
+  --bar: var(--wz-sand); --bar-ink: #5a4a2c;   /* its header, in the window of the themes */
 
-  /* light theme — override dark-mode amber defaults */
-  --amber:     #c9a36b;
-  --amber-dim: #a07a3f;
-  --warning:   #c9a36b;
+  --amber:     #94681a;
+  --amber-dim: #6e4c10;
+  --warning:   #94681a;
+  --danger:    #a83c26;
+  --success:   #55713a;      /* samphire */
+  --info:      #33658c;
+  --blue:      #33658c;
 
-  --danger:  #c47a7a;
-  --success: #8aa982;
-  --info:    #8aa3bf;
-  --blue:    #8aa3bf;
-
-  --text-main:  #2a3a48;
-  --text-muted: #58708a;
-  --text-faint: #8ea3b6; /* decorative only */
+  --text-main:  #2b2f31;     /* wet basalt */
+  --text-muted: #504f46;
+  --text-faint: #97917f; /* decorative only */
 
   --bg-spectro:      #1c2832;
-  --text-spectro:    #6b8fa880;
-  --scrollbar-thumb: #aebcc8;
-  --scrollbar-track: #dde3e8;
+  --text-spectro:    #b3c0c490;
+  --scrollbar-thumb: #b9ae96;
+  --scrollbar-track: #eae4d5;
 
-  --shadow:        0 6px 28px rgba(60,88,110,.14);
-  --shadow-card:   0 1px 2px rgba(60,88,110,.08), 0 1px 3px rgba(60,88,110,.10);
-  --overlay-scrim: rgba(42,58,72,.45);
-  --overlay-line:  rgba(42,58,72,.10); /* light theme override */
+  --shadow:        0 10px 28px -8px rgba(74,60,34,.26), 0 2px 6px rgba(74,60,34,.08);
+  --shadow-card:   0 1px 2px rgba(74,60,34,.10);
+  --overlay-scrim: rgba(40,38,32,.52);
+  --overlay-line:  rgba(74,60,34,.13);
 }
 
 /* ── Noordzee ─────────────────────────────────────────────────────────────────
@@ -1112,7 +1119,6 @@
    colour of « never heard » (--border), so the more birds, the more it shows.
    tests/themes.test.js measures the gaps. */
 [data-theme="sepia"]        { --data-abundance-0: #a3a06b; --data-abundance-1: #797546; --data-abundance-2: #514d24; --data-abundance-3: #2e2810; }
-[data-theme="waddenzee"]    { --data-abundance-0: #7e9db2; --data-abundance-1: #5b7f9a; --data-abundance-2: #3a6280; --data-abundance-3: #1f425a; }
 [data-theme="colonial"]     { --data-abundance-0: #c0bf6a; --data-abundance-1: #899048; --data-abundance-2: #566428; --data-abundance-3: #2a3a10; }
 [data-theme="jungle"]       { --data-abundance-0: #2a7358; --data-abundance-1: #369b73; --data-abundance-2: #59c191; --data-abundance-3: #9ee0b8; }
 [data-theme="lab"]          { --data-abundance-0: #99b0be; --data-abundance-1: #64889c; --data-abundance-2: #346078; --data-abundance-3: #0f3a4e; }
@@ -1129,444 +1135,109 @@
 :is([data-theme="colonial"], [data-theme="jungle"]) :is(.kpi-value, .w-fig, .w-time),
 :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="lab"]) :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .bird-help-btn) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   WADDENZEE — Traitement complet
-   Mer du Nord, une heure avant le couchant. Bleus pastel, sable rosé,
-   roseaux dorés, huîtrier-pie en accent.
-   Tout est scopé à [data-theme="waddenzee"]. Placé APRÈS le :root tardif
-   "Polices & constantes" pour gagner la cascade sur --font-*.
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-/* ── 1) Typographie ────────────────────────────────────────────────────── */
-[data-theme="waddenzee"] {
-  --font-display: 'Fraunces', 'Plus Jakarta Sans', Georgia, serif;
-  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
-}
-[data-theme="waddenzee"] h1,
-[data-theme="waddenzee"] h2,
-[data-theme="waddenzee"] .card-title,
-[data-theme="waddenzee"] .section-title,
-[data-theme="waddenzee"] .brand-name {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 96, "SOFT" 50;
-  letter-spacing: -.012em;
-  font-weight: 500;
-}
-[data-theme="waddenzee"] .bf-det-sci,
-[data-theme="waddenzee"] .cal-panel-sp-sci,
-[data-theme="waddenzee"] .cmp2-id-sci,
-[data-theme="waddenzee"] .cmp-species-sci {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 400;
-}
-
-/* ── 2) Body — panorama fixe + voile pastel ────────────────────────────── */
-[data-theme="waddenzee"] body { position: relative; }
-[data-theme="waddenzee"] body::before {
-  content: "";
-  position: fixed; inset: 0; z-index: -2;
-  background-image: url("../img/waddenzee-bg.svg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  pointer-events: none;
-}
-[data-theme="waddenzee"] body::after {
-  content: "";
-  position: fixed; inset: 0; z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 1200px 700px at 80% -10%, rgba(201,163,107,.18), transparent 60%),
-    radial-gradient(ellipse 1400px 800px at 10% 110%, rgba(107,143,168,.18), transparent 60%),
-    linear-gradient(180deg, rgba(216,225,232,.82) 0%, rgba(216,225,232,.88) 50%, rgba(227,220,208,.84) 100%);
-}
-
-/* ── 3) Cartes — "plage à marée basse" : sable→mer ─────────────────────── */
-[data-theme="waddenzee"] .card {
-  background:
-    linear-gradient(180deg,
-      #efe6d8 0%,
-      #eaeef1 28%,
-      #eaeef1 72%,
-      #dde5ec 100%);
-  border: 1px solid var(--border);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.7) inset,
-    0 1px 2px rgba(60,88,110,.06),
-    0 4px 12px rgba(60,88,110,.08);
-  border-radius: var(--radius-lg);
-}
-[data-theme="waddenzee"] .kpi-card {
-  background:
-    linear-gradient(180deg, #efe6d8 0%, #eaeef1 60%, #dde5ec 100%);
-}
-[data-theme="waddenzee"] .kpi-value,
-[data-theme="waddenzee"] .d-kpi-value,
-[data-theme="waddenzee"] .k-kpi-value {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 144, "SOFT" 30;
-  font-weight: 400;
-  letter-spacing: -.02em;
-  color: var(--text-main);
-}
-
-/* ── 4) Header & navigation — bandeau sable, accent bleu mer ───────────── */
-[data-theme="waddenzee"] .app-header,
-[data-theme="waddenzee"] .app-nav {
-  background:
-    linear-gradient(180deg, #e8dcc8 0%, #ddd1bb 100%);
-  border-bottom: 1px solid #c9b896;
-}
-[data-theme="waddenzee"] .nav-section-btn { color: var(--text-muted); }
-[data-theme="waddenzee"] .nav-section-btn:hover {
-  background: rgba(107,143,168,.08);
-  color: var(--accent-ink);
-}
-[data-theme="waddenzee"] .nav-section-btn.active {
-  color: var(--accent-ink);
-  border-bottom-color: var(--accent);
-  background: rgba(107,143,168,.06);
-}
-[data-theme="waddenzee"] .hdr-toggle {
-  background: rgba(255,255,255,.55);
-  border-color: #c2cdd7;
-}
-[data-theme="waddenzee"] .hdr-menu {
-  background: linear-gradient(180deg, #f3eee4, #eaeef1);
-  border-color: #c2cdd7;
-}
-
-/* ── 5) Drawer mobile (Birdash : .mob-drawer*) ─────────────────────────── */
-[data-theme="waddenzee"] .mob-drawer {
-  background:
-    linear-gradient(180deg, #e8dcc8 0%, #d6dde4 100%);
-  border-right: 1px solid #c9b896;
-}
-[data-theme="waddenzee"] .mob-drawer-header {
-  background: linear-gradient(180deg, #e8dcc8, #ddd1bb);
-  border-bottom: 1px solid #c9b896;
-}
-
-/* ── 7) Badges & chips — sable / oyats / huîtrier ──────────────────────── */
-[data-theme="waddenzee"] .badge {
-  background: rgba(201,163,107,.18);
-  color: #6b4f2a;
-  border: 1px solid rgba(201,163,107,.4);
-  border-radius: 999px;
-  padding: .15rem .55rem;
-  font-size: .72rem;
-  font-weight: 500;
-}
-[data-theme="waddenzee"] .badge.success,
-[data-theme="waddenzee"] .chip.success {
-  background: rgba(138,169,130,.20);
-  color: #4f6a48;
-  border-color: rgba(138,169,130,.45);
-}
-[data-theme="waddenzee"] .badge.danger,
-[data-theme="waddenzee"] .badge.alert,
-[data-theme="waddenzee"] .chip.danger {
-  background: rgba(196,122,122,.18);
-  color: #7a3838;
-  border-color: rgba(196,122,122,.4);
-}
-[data-theme="waddenzee"] .badge.info,
-[data-theme="waddenzee"] .chip.info {
-  background: rgba(138,163,191,.20);
-  color: #3f5a78;
-  border-color: rgba(138,163,191,.45);
-}
-
-/* ── 8) Inputs & selects ───────────────────────────────────────────────── */
-[data-theme="waddenzee"] input[type="text"],
-[data-theme="waddenzee"] input[type="search"],
-[data-theme="waddenzee"] input[type="number"],
-[data-theme="waddenzee"] input[type="email"],
-[data-theme="waddenzee"] input[type="password"],
-[data-theme="waddenzee"] textarea,
-[data-theme="waddenzee"] select {
-  background: rgba(255,255,255,.7);
-  border: 1px solid #c2cdd7;
-  border-radius: var(--radius);
-  color: var(--text-main);
-  color-scheme: light;
-  transition: border-color .15s, box-shadow .15s;
-}
-[data-theme="waddenzee"] input:focus,
-[data-theme="waddenzee"] textarea:focus,
-[data-theme="waddenzee"] select:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow:
-    0 0 0 3px rgba(196,122,122,.18),
-    0 0 0 1px var(--accent) inset;
-  background: #fff;
-}
-[data-theme="waddenzee"] input::placeholder,
-[data-theme="waddenzee"] textarea::placeholder {
-  color: #8ea3b6;
-  font-style: italic;
-}
-
-/* ── 9) Spectrogramme — basalte mouillé ────────────────────────────────── */
-[data-theme="waddenzee"] .spectro,
-[data-theme="waddenzee"] .spectrogram,
-[data-theme="waddenzee"] .spectro-canvas,
-[data-theme="waddenzee"] canvas.spectro {
-  background:
-    linear-gradient(180deg, #1c2832 0%, #243440 100%);
-  border: 1px solid #2a3e4e;
-  border-radius: var(--radius);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.04) inset,
-    0 2px 8px rgba(28,40,50,.18);
-}
-
-/* ── 10) Charts — grille/axes teintés mer ──────────────────────────────── */
-[data-theme="waddenzee"] .chart-wrap,
-[data-theme="waddenzee"] .chart {
-  --chart-grid:  rgba(60,88,110,.10);
-  --chart-axis:  rgba(60,88,110,.55);
-  --chart-label: var(--text-muted);
-}
-
-/* ── 11) Scrollbars ────────────────────────────────────────────────────── */
-[data-theme="waddenzee"] * {
-  scrollbar-width: thin;
-  scrollbar-color: #aebcc8 #dde3e8;
-}
-[data-theme="waddenzee"] *::-webkit-scrollbar { width: 10px; height: 10px; }
-[data-theme="waddenzee"] *::-webkit-scrollbar-track {
-  background: rgba(221,227,232,.6);
-}
-[data-theme="waddenzee"] *::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #b8c5d0, #9eafbe);
-  border-radius: 10px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-[data-theme="waddenzee"] *::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #9eafbe, #7e93a4);
-  background-clip: padding-box;
-  border: 2px solid transparent;
-}
-
-/* ── 12) Empty states ──────────────────────────────────────────────────── */
-[data-theme="waddenzee"] .hint-empty {
-  color: var(--text-muted);
-  position: relative;
-}
-[data-theme="waddenzee"] .hint-empty::before {
-  content: "";
-  display: block;
-  width: 120px; height: 32px;
-  margin: 0 auto .8rem;
-  opacity: .55;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64'><g stroke='%233f5260' stroke-width='2.5' fill='none' stroke-linecap='round'><path d='M 30 30 q 8 -7 16 0 q 8 -7 16 0'/><path d='M 90 22 q 7 -6 14 0 q 7 -6 14 0'/><path d='M 150 36 q 9 -7 18 0 q 9 -7 18 0'/><path d='M 200 26 q 6 -5 12 0 q 6 -5 12 0'/></g></svg>");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: contain;
-}
-
-/* ── 13) Modales & overlays ────────────────────────────────────────────── */
-[data-theme="waddenzee"] .win-back,
-[data-theme="waddenzee"] .tl-popup-overlay,
-[data-theme="waddenzee"] .svc-modal-overlay {
-  background:
-    radial-gradient(ellipse at center, rgba(28,40,50,.55) 0%, rgba(42,58,72,.72) 100%);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-/* ── 14) Mouvement — dérive lente du panorama (90s) ────────────────────── */
-@media (prefers-reduced-motion: no-preference) {
-  [data-theme="waddenzee"] body::before {
-    animation: waddenzee-drift 90s ease-in-out infinite alternate;
-  }
-}
-@keyframes waddenzee-drift {
-  from { background-position: 48% center; }
-  to   { background-position: 52% center; }
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
-   WADDENZEE v2 — Affinage spécifique aux pages Birdash
-   Filtré: sections G (tabs génériques), N (gallery/recording cards),
-   O (.sec-label), et .station de L — sélecteurs absents du DOM Birdash.
+   WADDENZEE — the landscape of [data-theme="waddenzee"]. Five drawings made for
+   it (public/img/waddenzee-*.svg): the dunes and the reeds (header), the edge of
+   the sand (under the navigation), the mudflats (behind the page), the
+   oystercatcher (where there is nothing yet). Cards stay plain.
    ══════════════════════════════════════════════════════════════════════════ */
-
-/* ── A) KPI strip & grid : sable→mer plus marqué + valeur en sérif ──── */
-[data-theme="waddenzee"] .kpi-strip,
-[data-theme="waddenzee"] .kpi-grid {
-  gap: .75rem;
-}
-[data-theme="waddenzee"] .kpi-card {
-  background:
-    linear-gradient(180deg,
-      #f1e8d8 0%,
-      #ece4d2 22%,
-      #e6e8e6 50%,
-      #dde5ec 78%,
-      #cfd9df 100%);
-  border: 1px solid #c8d2db;
-  border-radius: var(--radius-lg);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.7) inset,
-    0 1px 2px rgba(60,88,110,.06),
-    0 4px 14px rgba(60,88,110,.08);
-  transition: transform .2s ease, box-shadow .2s ease;
-}
-[data-theme="waddenzee"] .kpi-value {
-  font-family: var(--font-display);
-  font-variation-settings: "opsz" 144, "SOFT" 30;
-  font-weight: 400;
-  letter-spacing: -.022em;
-  font-size: 1.85rem;
-  line-height: 1.05;
-}
-[data-theme="waddenzee"] .kpi-value.amber  { color: #a07a3f; }
-[data-theme="waddenzee"] .kpi-value.blue   { color: #4f7088; }
-[data-theme="waddenzee"] .kpi-value.muted  { color: var(--text-muted); }
-[data-theme="waddenzee"] .kpi-label {
-  font-family: var(--font-body);
-  font-size: .8rem;
-  color: var(--text-muted);
-  font-weight: 500;
+[data-theme="waddenzee"] {
+  --font-display: 'Fraunces', Georgia, serif;
+  --radius:       8px;
+  --radius-lg:    14px;
+  --wz-line:      color-mix(in srgb, var(--wz-shade) 52%, var(--bg-card));
 }
 
-/* ── B) Dashboard BirdFlow cards (.bf-card, .bf-sys-row) ──────────── */
-[data-theme="waddenzee"] .bf-card,
-[data-theme="waddenzee"] .bf-sys-row {
-  background:
-    linear-gradient(180deg, #efe6d8 0%, #eaeef1 60%, #dde5ec 100%);
-  border-color: #c8d2db;
-}
-[data-theme="waddenzee"] .bf-sys-val.delayed { color: #a85a3a; font-weight: 600; }
-[data-theme="waddenzee"] .bf-sys-val.ok      { color: #5a7a52; font-weight: 600; }
-[data-theme="waddenzee"] .bf-sys-label       { color: var(--text-muted); }
+/* Its data: creek, reed, sea lavender, foam, bill, sky, samphire, heather. In
+   this order two neighbours are told apart by everyone, and each one is at 3 or
+   more on the cards. */
+[data-theme="waddenzee"] {
+  --data-night:  #38507c;
+  --data-dawn:   #cf9433;
+  --data-day:    #4f8c6a;
+  --data-dusk:   #bb4f2c;
 
-/* ── E) Stat-chip (analyses) ─────────────────────────────────────── */
-[data-theme="waddenzee"] .stat-chip {
-  background: rgba(201,163,107,.18);
-  color: #6b4f2a;
-  border: 1px solid rgba(201,163,107,.40);
-  border-radius: 999px;
-  padding: .12rem .5rem;
-  font-size: .7rem;
-  font-weight: 500;
-}
-[data-theme="waddenzee"] .stat-chip.success { background: rgba(138,169,130,.20); color: #4f6a48; border-color: rgba(138,169,130,.45); }
-[data-theme="waddenzee"] .stat-chip.danger  { background: rgba(196,122,122,.18); color: #7a3838; border-color: rgba(196,122,122,.40); }
-[data-theme="waddenzee"] .stat-chip.info    { background: rgba(138,163,191,.20); color: #3f5a78; border-color: rgba(138,163,191,.45); }
+  --data-abundance-0: #93a9a8;
+  --data-abundance-1: #5f8592;
+  --data-abundance-2: #345f78;
+  --data-abundance-3: #1b3547;
 
-/* ── F) Spectrogramme — toolbar, fréquences, curseur, overlay ─────── */
-[data-theme="waddenzee"] .spectro-page,
-[data-theme="waddenzee"] .spectro-wrap {
-  background: linear-gradient(180deg, #1c2832 0%, #243440 100%);
-  border-radius: var(--radius);
-}
-[data-theme="waddenzee"] .spectro-freq-labels span,
-[data-theme="waddenzee"] .spectro-freq-label {
-  color: rgba(207,217,223,.65);
-  font-family: var(--font-body);
-  font-size: .68rem;
-  letter-spacing: .03em;
-}
-[data-theme="waddenzee"] .spectro-cursor {
-  background: linear-gradient(180deg, #c47a7a, #c9a36b);
-  box-shadow: 0 0 8px rgba(196,122,122,.5);
-}
-[data-theme="waddenzee"] .spectro-overlay,
-[data-theme="waddenzee"] .spectro-placeholder {
-  background: rgba(28,40,50,.78);
-  color: #cfd9df;
-  font-style: italic;
-}
-[data-theme="waddenzee"] .spectro-loop-zone {
-  background: rgba(201,163,107,.22);
-  border: 1px dashed rgba(201,163,107,.55);
-}
-[data-theme="waddenzee"] .spectro-expand-btn {
-  background: rgba(255,255,255,.10);
-  border: 1px solid rgba(174,188,200,.30);
-  color: #eaeef1;
-}
-[data-theme="waddenzee"] .spectro-expand-btn:hover { background: rgba(107,143,168,.40); }
+  --data-cat-1: #2c76a8; --data-cat-2: #b98219;
+  --data-cat-3: #8a5aa6; --data-cat-4: #169a92;
+  --data-cat-5: #c4502c; --data-cat-6: #4f7cc4;
+  --data-cat-7: #7c8d2c; --data-cat-8: #c2587c;
 
-/* ── H) Tableaux ─────────────────────────────────────────────────── */
-[data-theme="waddenzee"] table {
-  background: transparent;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-[data-theme="waddenzee"] thead th {
-  background: linear-gradient(180deg, #efe6d8, #e6dcc8);
-  color: #6b4f2a;
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: .8rem;
-  border-bottom: 1px solid #c9b896;
-}
-[data-theme="waddenzee"] tbody tr { transition: background .15s; }
-[data-theme="waddenzee"] tbody tr:hover { background: rgba(107,143,168,.08); }
-[data-theme="waddenzee"] tbody td { border-bottom: 1px solid rgba(174,188,200,.4); }
-
-/* ── I) Liens ────────────────────────────────────────────────────── */
-:where([data-theme="waddenzee"]) a { color: var(--accent-ink); }
-:where([data-theme="waddenzee"]) a:hover {
-  color: #c47a7a; /* huîtrier au survol */
-  opacity: 1;
+  --viz-0: #8f8b7c; --viz-1: var(--data-cat-1); --viz-2: var(--data-cat-2); --viz-3: var(--data-cat-3);
+  --viz-4: var(--data-cat-4); --viz-5: var(--data-cat-5); --viz-6: var(--data-cat-6);
+  --viz-7: var(--data-cat-7); --viz-8: var(--data-cat-8); --viz-9: #bb6a28;
+  --viz-past-0: #6f7672; --viz-past-1: #949a93; --viz-past-2: #b4b7ae; --viz-past-3: #cfcfc4;
+  --badge: #a83c26; --sev-critical: #a83c26; --sev-warning: #b98219; --sev-birds: #2c76a8; --sev-glow: transparent;
 }
 
-/* ── J) Sélection ────────────────────────────────────────────────── */
-[data-theme="waddenzee"] ::selection {
-  background: rgba(201,163,107,.45);
-  color: #3a2a18;
+/* Page: the mudflats, under a mist behind the text; it clears on the sides of a
+   wide screen, where the reeds stand. */
+[data-theme="waddenzee"] body {
+  --mist: color-mix(in srgb, var(--bg-page) 87%, transparent);
+  background: linear-gradient(var(--mist), var(--mist)) fixed, var(--bg-page) url("../img/waddenzee-flats.svg") center bottom / cover no-repeat fixed;
 }
+@media (min-width: 1600px) { [data-theme="waddenzee"] body { background-image: linear-gradient(90deg, transparent, var(--mist) calc(50% - 700px), var(--mist) calc(50% + 700px), transparent), url("../img/waddenzee-flats.svg"); } }
 
-/* ── K) Bio-tax legend rows ──────────────────────────────────────── */
+/* Titles in a soft serif; scientific names too, in italics */
+[data-theme="waddenzee"] :is(.page-title, .page-section, .card-title, .brand-name) { font-variation-settings: "opsz" 48; font-weight: 600; letter-spacing: -.008em; }
+[data-theme="waddenzee"] .page-title { font-size: 1.75rem; }
+[data-theme="waddenzee"] .page-section { font-size: 1.4rem; }
+[data-theme="waddenzee"] .card-title { font-size: 1.14rem; }
+[data-theme="waddenzee"] :is(h2, div).page-section { display: flex; align-items: center; gap: .8rem; }
+[data-theme="waddenzee"] :is(h2, div).page-section::after { content: ''; flex: 1; min-width: 1rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--wz-line), transparent); }
+[data-theme="waddenzee"] :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .tl-list-counter, .card-title :is(small, .tag)) { font-family: var(--font-body); }
+[data-theme="waddenzee"] :is(.kpi-value, .w-fig, .w-time) { font-family: var(--font-body); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
+[data-theme="waddenzee"] :is(.bf-det-sci, .cal-panel-sp-sci, .cmp2-id-sci, .cmp-species-sci, .gSearch-rsci, .w-sci, .sm-sci) { font-family: var(--font-display); font-style: italic; }
 
-/* ── L) Login page voile pastel (sans .station — absent du DOM) ─── */
-[data-theme="waddenzee"] body.login-body,
-[data-theme="waddenzee"] .login-shell {
-  background:
-    linear-gradient(180deg, rgba(216,225,232,.55) 0%, rgba(216,225,232,.65) 100%);
+/* Header: evening sky over the dunes. The navigation is the sand itself. */
+[data-theme="waddenzee"] .app-header { border-bottom: 0; background: url("../img/waddenzee-dunes.svg") center bottom / auto 42px repeat-x, linear-gradient(180deg, #dfe5e3, #f1e3c8); }
+@media (min-width: 1331px) {
+  [data-theme="waddenzee"] .app-header::after { content: ''; order: 1; flex: 1 1 0; align-self: stretch; margin: -.7rem 0 calc(-.8rem - 1px); max-width: 420px; background: url("../img/waddenzee-reeds.svg") center bottom / contain no-repeat; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  [data-theme="waddenzee"] .header-right { order: 2; }
 }
+@media (min-width: 1331px) and (max-width: 1640px) { [data-theme="waddenzee"] .brand-sub { max-width: 21rem; font-size: var(--t1); line-height: 1.3; text-wrap: balance; } }
+[data-theme="waddenzee"] .app-nav { border-top: 0; border-bottom: 0; background: var(--wz-sand); }
+[data-theme="waddenzee"] .nav-sections { border-bottom: 0; }
+[data-theme="waddenzee"] .app-nav::after { content: ''; position: absolute; inset: 100% 0 auto; height: 16px; background: url("../img/waddenzee-sand.svg") center top / auto 16px repeat-x; pointer-events: none; }
+[data-theme="waddenzee"] :is(.header-brand, .hdr-toggle, .gSearch-field, .gSearch-icon-btn, .hdr-bug-btn, .hdr-power-btn, .hdr-task-btn, .bell-btn, .nav-section-btn, .mobile-bottom-nav) {
+  --bg-page: #dccaa2; --bg-card: #fbf7ec; --bg-card2: #f3ead5; --border: #b59d6e; --control: #81704a;
+  --text-main: #2b2a24; --text-muted: #4a4636; --accent-ink: #24506a; --danger-ink: #8a2c18; --warning-ink: #6a4708;
+}
+[data-theme="waddenzee"] .brand-model { border: 1px solid var(--wz-shade); background: #fbf7ec; color: #4a4636; }
+[data-theme="waddenzee"] .nav-section-btn { color: #3a372b; font-family: var(--font-body); }
+[data-theme="waddenzee"] .nav-section-btn:hover { background: #e6d8b6; color: #2b2a24; }
+[data-theme="waddenzee"] .nav-section-btn:is(.active, .has-active-page) { border-bottom-color: var(--wz-bill); color: #2b2a24; font-weight: 700; }
+[data-theme="waddenzee"] .nav-section-btn[class].active { background: #e8dcbd; }
+[data-theme="waddenzee"] :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown) { border-color: var(--wz-line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+[data-theme="waddenzee"] :is(.nav-link, .hdr-option).active { box-shadow: inset 3px 0 0 var(--wz-bill); }
 
-/* ── M) Logo halo de soleil derrière (.header-brand) ──────────────── */
-[data-theme="waddenzee"] .header-brand {
-  position: relative;
-}
-[data-theme="waddenzee"] .header-brand::before {
-  content: "";
-  position: absolute;
-  left: -8px; top: 50%;
-  width: 96px; height: 96px;
-  transform: translateY(-50%);
-  background: radial-gradient(circle, rgba(244,220,182,.45) 0%, transparent 65%);
-  pointer-events: none;
-  z-index: 0;
-}
-[data-theme="waddenzee"] .brand-logo,
-[data-theme="waddenzee"] .brand-text { position: relative; z-index: 1; }
+@media (min-width: 641px) { [data-theme="waddenzee"] .app-main { padding-top: 1.8rem; } }
+@media (max-width: 640px) { [data-theme="waddenzee"] .app-main { padding-top: 1.6rem; } }
 
-/* ── P) Loading / progress ───────────────────────────────────────── */
+/* Cards, buttons, tabs, tables, windows, messages */
+[data-theme="waddenzee"] :is(.card, .kpi-card, .w-card, .filter-panel) { border-color: var(--wz-line); box-shadow: var(--shadow-card); }
+[data-theme="waddenzee"] .kpi-card:is(.kpi-card--link, .kpi-card--filter) { border-color: var(--control); }
+[data-theme="waddenzee"] .kpi-card:is(.kpi-card--link:hover, .kpi-card--filter:hover:not(:disabled)) { border-color: var(--accent-ink); }
+[data-theme="waddenzee"] :is(.btn-primary, .btn-save):hover { border-color: var(--accent-dim); background: var(--accent-dim); }
+[data-theme="waddenzee"] :is(.tabs button[aria-selected=true], .gallery-tab.active) { border-bottom-color: var(--wz-bill); }
+[data-theme="waddenzee"] :is(.in, .gSearch-field):is(:focus, :focus-within) { border-color: var(--accent-ink); }
+[data-theme="waddenzee"] thead th { border-bottom: 1px solid var(--wz-shade); background: var(--bg-card2); color: var(--text-main); }
+[data-theme="waddenzee"] .win { border-color: var(--wz-line); box-shadow: var(--shadow); }
+[data-theme="waddenzee"] .win::before { content: ''; flex: none; display: block; height: 16px; background: url("../img/waddenzee-sand.svg") center top / auto 16px repeat-x; }
+[data-theme="waddenzee"] .toast { box-shadow: inset 3px 0 0 var(--ink), var(--shadow); }
+[data-theme="waddenzee"] :is(.tip, .bird-help-pop, .hdr-task-panel) { border-color: var(--wz-shade); box-shadow: var(--shadow); }
 
-/* ── Q) Hairlines : détache les cartes du panorama ───────────────── */
-[data-theme="waddenzee"] .card,
-[data-theme="waddenzee"] .kpi-card,
-[data-theme="waddenzee"] .bf-card {
-  position: relative;
-}
-[data-theme="waddenzee"] .card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 0 1px rgba(255,255,255,.5) inset;
-}
+/* Nothing yet: an oystercatcher at the edge of the reeds */
+[data-theme="waddenzee"] .hint-empty > :is(.bird-icon-wrap, .hint-icon) { display: none; }
+[data-theme="waddenzee"] .hint-empty:not(:has(.spinner, .spinner-inline))::before { content: ''; width: 156px; height: 92px; background: url("../img/waddenzee-bird.svg") center / contain no-repeat; }
+
+/* On a phone: the bar at the foot is sand too */
+[data-theme="waddenzee"] .mobile-bottom-nav { border-top: 1px solid var(--wz-shade); background: var(--wz-sand); box-shadow: none; }
+[data-theme="waddenzee"] .mob-drawer { border-top: 4px solid var(--wz-shade); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    NOORDZEE — the ornaments of [data-theme="noordzee"]. Four drawings made for
@@ -2195,7 +1866,7 @@ input[type="radio"] {
 .theme-dot[data-t="ocean"]       { --preview-accent:#22d3ee; --preview-card:#0f1a2e; --preview-bg:#0a1220; }
 .theme-dot[data-t="dusk"]        { --preview-accent:#f472b6; --preview-card:#1e1820; --preview-bg:#161218; }
 .theme-dot[data-t="sepia"]       { --preview-accent:#8b5a2b; --preview-card:#fbf3e0; --preview-bg:#f5ecd9; }
-.theme-dot[data-t="waddenzee"]   { --preview-accent:#6b8fa8; --preview-card:#eaeef1; --preview-bg:#d4c0a4; }
+.theme-dot[data-t="waddenzee"]   { --preview-accent:#2b5973; --preview-card:#fbf9f3; --preview-bg:#dccaa2; }
 .theme-dot[data-t="noordzee"]    { --preview-accent:#1f6679; --preview-card:#fdfdfa; --preview-bg:#1b3c4b; }
 .theme-dot[data-t="hicontrast"]  { --preview-accent:#00ff88; --preview-card:#0a0a0a; --preview-bg:#000000; }
 .theme-dot[data-t="solar-dark"]  { --preview-accent:#2aa198; --preview-card:#073642; --preview-bg:#002b36; }
@@ -3423,7 +3094,6 @@ a.kpi-card--link:hover { opacity: 1; }
 .kpi-card--down   { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12l7 7 7-7'/%3E%3C/svg%3E"); }
 .kpi-card--filter { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 3H2l8 9.46V19l4 2v-8.54z'/%3E%3C/svg%3E"); }
 .kpi-card--link:hover::after { background: var(--accent-ink); translate: 2px 0; } .kpi-card--down:hover::after { translate: 0 2px; }
-[data-theme="waddenzee"] :is(.kpi-card--filter, .kpi-card--link, .in) { border-color: var(--control); }
 .kpi-card.kpi-card--filter.is-active { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, var(--bg-card)); box-shadow: inset 0 0 0 1px var(--accent-ink); }
 .kpi-card--filter.is-active::after { background: var(--accent-ink); } .kpi-card--filter.is-active .kpi-label { color: var(--text-main); }
 .kpi-card.kpi-card--filter:disabled { opacity: .55; cursor: default; }
@@ -3745,7 +3415,7 @@ html.spectro-modal-open { overflow: hidden; }
 [data-theme="ocean"] { color-scheme: dark; --accent-ink: #22d3ee; --danger-ink: #fb7185; --warning-ink: #fbbf24; --info-ink: #8993f8; --success-ink: #34d399; --fill: #22d3ee; --on-fill: #04141a; --control: #546e8a; }
 [data-theme="dusk"] { color-scheme: dark; --accent-ink: #f472b6; --danger-ink: #f87171; --warning-ink: #fbbf24; --info-ink: #67e8f9; --success-ink: #4ade80; --fill: #f472b6; --on-fill: #2a0a18; --control: #7c6876; }
 [data-theme="sepia"] { color-scheme: light; --accent-ink: #855629; --danger-ink: #b91c1c; --warning-ink: #86560d; --info-ink: #1e40af; --success-ink: #446d0d; --fill: #8b5a2b; --on-fill: #fbf3e0; --control: #977f60; }
-[data-theme="waddenzee"] { color-scheme: light; --text-main: #283845; --text-muted: #415366; --accent-ink: #3e5361; --danger-ink: #724747; --warning-ink: #604e33; --info-ink: #455260; --success-ink: #455541; --fill: #58758a; --on-fill: #f5f7f9; --control: #5d6e7f; }
+[data-theme="waddenzee"] { color-scheme: light; --accent-ink: #2b5973; --danger-ink: #a83c26; --warning-ink: #825c17; --info-ink: #33658c; --success-ink: #506a37; --fill: #2b5973; --on-fill: #fbf8f0; --control: #837f72; }
 [data-theme="noordzee"] { color-scheme: light; --accent-ink: #1c5f72; --danger-ink: #a93d2a; --warning-ink: #8b5b0f; --info-ink: #2a6596; --success-ink: #2f6f50; --fill: #1c5f72; --on-fill: #fbfaf4; --control: #79868a; }
 [data-theme="colonial"] { color-scheme: light; --text-muted: #564226; --accent-ink: #3e4c1b; --danger-ink: #773211; --warning-ink: #623e0e; --info-ink: #2a4a6a; --success-ink: #3e4c1b; --fill: #4a5a20; --on-fill: #ebdec0; --control: #745e38; }
 [data-theme="jungle"] { color-scheme: dark; --accent-ink: #47bb8b; --danger-ink: #ed8f85; --warning-ink: #f2b93d; --info-ink: #5cb8d4; --success-ink: #47bb8b; --fill: #3fb886; --on-fill: #061a14; --control: #64857a; }
