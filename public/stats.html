@@ -35,7 +35,7 @@
     @media (max-width: 760px) { .st-trends { grid-template-columns: minmax(0, 1fr); } }
     .note { margin-bottom: var(--s4); }
     .st-rising { color: var(--accent-ink); stroke: var(--accent); }
-    .st-falling { color: var(--warning-ink); stroke: #e0915a; }
+    .st-falling { color: var(--warning-ink); stroke: var(--viz-9, #e0915a); }
     .st-tr { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr) auto 6.8rem; gap: .55rem; align-items: center; padding: .35rem 0;
              border-bottom: 1px solid var(--border); color: inherit; text-decoration: none; font-size: var(--t2); }
     .st-tr:hover .st-tr-name { color: var(--accent-ink); }
@@ -327,12 +327,12 @@
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, navigateTo, photoUrl, quickPlaySpecies, detectors, detectorTexts, DETECTOR_MARKS } = BIRDASH;
+        useFilterPeriod, useFilterConfidence, fmtDate, chartDefaults, tone, navigateTo, photoUrl, quickPlaySpecies, detectors, detectorTexts, DETECTOR_MARKS } = BIRDASH;
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
-    useTheme();
+    const { theme } = useTheme();
     useNav('stats');
     const { spName } = useSpeciesNames();
 
@@ -368,10 +368,10 @@ const app = createApp({
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const sep = () => (lang.value === 'fr' ? '\u00a0: ' : ': ');
     const { kindName: kindLabel, withName, dashText } = detectorTexts(t);
-    const markColor = (sig, a) => `rgba(${(DETECTOR_MARKS[sig] || DETECTOR_MARKS['']).rgb},${a})`, dashOf = sig => (DETECTOR_MARKS[sig] || DETECTOR_MARKS['']).dash;
+    const markColor = (sig, a) => (DETECTOR_MARKS[sig] || DETECTOR_MARKS['']).color(a), dashOf = sig => (DETECTOR_MARKS[sig] || DETECTOR_MARKS['']).dash;
     const kindsText = ks => ks.map(kindLabel).join(t('st_then'));
     const changesText = cs => cs.map(c => t('st_note_change', { date: fmtDate(c.date), from: kindLabel(c.from), to: kindLabel(c.to) })).join(' · ');
-    const chartColor = i => BIRD_CONFIG.chartColors[i % BIRD_CONFIG.chartColors.length];
+    const chartColor = i => { const l = BIRD_CONFIG.chartColors, k = i % l.length; return tone((k + 1) % 10, l[k]); };
     const speciesHref = s => 'species.html?species=' + encodeURIComponent(s.com);
     const goSpecies = s => navigateTo('species.html', { species: s.com });
     const monthLabel = ym => { if (!ym) return ''; const [y, m] = ym.split('-'); return t('months_short')[+m - 1] + ' ' + y; };
@@ -464,7 +464,7 @@ const app = createApp({
     }
 
     // ── Activity chart ──
-    watch([P, lang, mainMetric], async () => {
+    watch([P, lang, theme, mainMetric], async () => {
       await nextTick();
       const p = P.value; if (!p || !canvasMain.value) return;
       const rows = p.series, n = rows.length, res = p.resolution, perDay = perDayMode.value;
@@ -474,12 +474,12 @@ const app = createApp({
       const main = rows.map(b => perDay ? b.perDay : b.det);
       const second = rows.map(b => perDay ? b.rich : b.sp);
       const detDs = useLine
-        ? { label: perDay ? t('st_kpi_per_day') : t('detections'), data: main, borderColor: '#5a9e3a', backgroundColor: 'rgba(90,158,58,.15)', fill: true, pointRadius: n > 60 ? 0 : 2, tension: 0.3, spanGaps: false }
-        : { label: perDay ? t('st_kpi_per_day') : t('detections'), data: main, backgroundColor: 'rgba(90,158,58,.55)', borderColor: '#5a9e3a', borderWidth: 1, borderRadius: 3, maxBarThickness: 40 };
+        ? { label: perDay ? t('st_kpi_per_day') : t('detections'), data: main, borderColor: tone(1, '#5a9e3a'), backgroundColor: tone(1, '#5a9e3a', .15), fill: true, pointRadius: n > 60 ? 0 : 2, tension: 0.3, spanGaps: false }
+        : { label: perDay ? t('st_kpi_per_day') : t('detections'), data: main, backgroundColor: tone(1, '#5a9e3a', .55), borderColor: tone(1, '#5a9e3a'), borderWidth: 1, borderRadius: 3, maxBarThickness: 40 };
       mountMain(canvasMain, () => ({
         type: useLine ? 'line' : 'bar',
         data: { labels, datasets: [detDs,
-          { label: perDay ? t('st_kpi_rich') : t('species'), data: second, type: 'line', borderColor: '#c8a84b', backgroundColor: 'transparent', pointRadius: n > 60 ? 0 : 2, tension: 0.3, yAxisID: 'y2', spanGaps: false },
+          { label: perDay ? t('st_kpi_rich') : t('species'), data: second, type: 'line', borderColor: tone(2, '#c8a84b'), backgroundColor: 'transparent', pointRadius: n > 60 ? 0 : 2, tension: 0.3, yAxisID: 'y2', spanGaps: false },
         ] },
         plugins: [bandsPlugin],
         options: { ...base,
@@ -496,14 +496,15 @@ const app = createApp({
           scales: { ...base.scales,
             x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: 20, font: { size: 9 } } },
             y: { ...base.scales.y, beginAtZero: true },
-            y2: { position: 'right', beginAtZero: true, ticks: { color: '#c8a84b' }, grid: { drawOnChartArea: false }, border: { display: false } },
+            y2: { position: 'right', beginAtZero: true, ticks: { color: tone(2, '#c8a84b') }, grid: { drawOnChartArea: false }, border: { display: false } },
           } },
       }));
     });
 
     // ── Year by year ──
-    const YEAR_COLORS = ['#7a8a8e', '#a85c3a', '#4a7eb5', '#c8a84b', '#5a9e3a', '#34d399'];
-    watch([L, lang, yoyMetric], async () => {
+    const YEARS = [[0, '#7a8a8e'], [5, '#a85c3a'], [4, '#4a7eb5'], [2, '#c8a84b'], [6, '#5a9e3a'], [1, '#34d399']];   // the last one: this year
+    const yearColor = back => tone(...YEARS[(YEARS.length * 2 - back - 1) % YEARS.length]);
+    watch([L, lang, theme, yoyMetric], async () => {
       await nextTick();
       const l = L.value; if (!l || !canvasYoy.value) return;
       const ms = t('months_short');
@@ -516,7 +517,7 @@ const app = createApp({
       mountYoy(canvasYoy, () => ({
         type: 'line',
         data: { labels, datasets: years.map((y, i) => {
-          const col = YEAR_COLORS[(YEAR_COLORS.length - (last - i) - 1 + YEAR_COLORS.length) % YEAR_COLORS.length];
+          const col = yearColor(last - i);
           return {
             label: y.year, data: y[yoyMetric.value], borderColor: col, backgroundColor: col,
             borderWidth: i === last ? 2.6 : 1.4, pointRadius: 0, pointHitRadius: 6, tension: 0.3, spanGaps: false,
@@ -535,7 +536,7 @@ const app = createApp({
     });
 
     // ── Species per month against the other years ──
-    watch([L, lang, monthYear], async () => {
+    watch([L, lang, theme, monthYear], async () => {
       await nextTick();
       const l = L.value; if (!l || !canvasMonths.value || !monthYear.value) return;
       const FULL = 20; // days recorded for a month to count as complete
@@ -563,7 +564,7 @@ const app = createApp({
         data: { labels: t('months_short'), datasets: [
           { label: t('st_other_years'), data: range, backgroundColor: 'rgba(150,150,150,.28)', borderRadius: 3 },
           { label: sel, data: cur, backgroundColor: barColor, borderRadius: 3 },
-          { label: t('st_other_years_avg'), data: avg, type: 'line', showLine: false, pointRadius: 6, pointStyle: 'line', borderColor: '#c8a84b', borderWidth: 2, backgroundColor: '#c8a84b' },
+          { label: t('st_other_years_avg'), data: avg, type: 'line', showLine: false, pointRadius: 6, pointStyle: 'line', borderColor: tone(2, '#c8a84b'), borderWidth: 2, backgroundColor: tone(2, '#c8a84b') },
         ] },
         options: { ...base,
           plugins: { ...base.plugins, tooltip: { ...base.plugins.tooltip, callbacks: {
@@ -585,7 +586,7 @@ const app = createApp({
     });
 
     // ── Year lists ──
-    watch([L, H, lang], async () => {
+    watch([L, H, lang, theme], async () => {
       await nextTick();
       const l = L.value, h = H.value; if (!l || !h || !canvasYearList.value) return;
       const ms = t('months_short'), base = chartDefaults(), last = l.yearLists.length - 1;
@@ -599,7 +600,7 @@ const app = createApp({
       mountYearList(canvasYearList, () => ({
         type: 'line',
         data: { datasets: l.yearLists.map((y, i) => {
-          const col = YEAR_COLORS[(YEAR_COLORS.length - (last - i) - 1 + YEAR_COLORS.length) % YEAR_COLORS.length];
+          const col = yearColor(last - i);
           const pts = [{ x: y.firstDoy, y: 0 }, ...y.steps.map(([x, v]) => ({ x, y: v })), { x: y.lastDoy, y: y.total }];
           const partial = y.firstDoy > 7 ? ' ' + t('st_since', { date: fmtDate(y.startDate) }) : '';
           return {

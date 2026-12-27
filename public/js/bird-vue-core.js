@@ -162,10 +162,10 @@
   /** 'birdnet+perch' → « BirdNET + Perch ». */
   const detectorsText = k => String(k).split('+').map(detectorName).join(' + ');
   /** What days recorded with other detectors look like in a chart: by what
-   *  they had beside BirdNET V2.4 ('' = nothing). Colour (r,g,b), line dash. */
+   *  they had beside BirdNET V2.4 ('' = nothing). Colour (opacity), line dash. */
   const DETECTOR_MARKS = {
-    '': { rgb: '90,158,58', dash: undefined }, perch: { rgb: '74,126,181', dash: [5, 4] },
-    birdnet3: { rgb: '176,96,154', dash: [2, 3] }, 'birdnet3+perch': { rgb: '122,88,190', dash: [8, 3, 2, 3] },
+    '': { color: a => U.tone(1, '#5a9e3a', a), dash: undefined }, perch: { color: a => U.tone(4, '#4a7eb5', a), dash: [5, 4] },
+    birdnet3: { color: a => U.tone(3, '#b0609a', a), dash: [2, 3] }, 'birdnet3+perch': { color: a => U.tone(7, '#7a58be', a), dash: [8, 3, 2, 3] },
   };
   /** The names a page needs, in its language: « Perch seul », « avec Perch »,
    *  and how the lines of a chart are drawn. */
@@ -262,27 +262,27 @@
 
   // ── useTheme ──────────────────────────────────────────────────────────────
   const THEMES = [
-    { id:'auto',        label:'Auto',         colors:['#0f1418','#faf8f4'] },
-    { id:'forest',      label:'Forest',       colors:['#34d399','#0f1418'] },
-    { id:'night',       label:'Night',        colors:['#a78bfa','#0e1018'] },
-    { id:'paper',       label:'Paper',        colors:['#0d9488','#faf8f4'] },
-    { id:'ocean',       label:'Ocean',        colors:['#22d3ee','#0a1220'] },
-    { id:'dusk',        label:'Dusk',         colors:['#f472b6','#161218'] },
-    { id:'sepia',       label:'Sepia',        colors:['#8b5a2b','#f5ecd9'] },
-    { id:'waddenzee',   label:'Waddenzee',    colors:['#6b8fa8','#d8e1e8'] },
-    { id:'colonial',    label:'Colonial',     colors:['#7a1e14','#e5d6b0'] },
-    { id:'jungle',      label:'Jungle',       colors:['#3fb886','#0a1612'] },
-    { id:'lab',         label:'Lab',          colors:['#0f5b6b','#ffffff'] },
-    { id:'solar-light', label:'Solar Light',  colors:['#2aa198','#fdf6e3'] },
-    { id:'solar-dark',  label:'Solar Dark',   colors:['#2aa198','#002b36'] },
-    { id:'nord',        label:'Nord',         colors:['#88c0d0','#2e3440'] },
-    { id:'midnight-galaxy',   label:'Midnight Galaxy',   colors:['#a490c2','#241734'] },
-    { id:'golden-hour',       label:'Golden Hour',       colors:['#f4a900','#2a2420'] },
-    { id:'modern-minimalist', label:'Modern Minimalist', colors:['#d3d3d3','#2a333a'] },
-    { id:'arctic-frost',      label:'Arctic Frost',      colors:['#4a6fa5','#e8f0fa'] },
-    { id:'desert-rose',       label:'Desert Rose',       colors:['#b87d6d','#e8d5c4'] },
-    { id:'botanical-garden',  label:'Botanical Garden',  colors:['#4a7c59','#f0ede0'] },
-    { id:'hicontrast',  label:'High Contrast',colors:['#00ff88','#000000'] },
+    { id:'auto',        label:'Auto' },
+    { id:'forest',      label:'Forest', dark:true },
+    { id:'night',       label:'Night', dark:true },
+    { id:'paper',       label:'Paper' },
+    { id:'ocean',       label:'Ocean', dark:true },
+    { id:'dusk',        label:'Dusk', dark:true },
+    { id:'sepia',       label:'Sepia' },
+    { id:'waddenzee',   label:'Waddenzee' },
+    { id:'colonial',    label:'Colonial' },
+    { id:'jungle',      label:'Jungle', dark:true },
+    { id:'lab',         label:'Lab' },
+    { id:'solar-light', label:'Solar Light' },
+    { id:'solar-dark',  label:'Solar Dark', dark:true },
+    { id:'nord',        label:'Nord', dark:true },
+    { id:'midnight-galaxy',   label:'Midnight Galaxy', dark:true },
+    { id:'golden-hour',       label:'Golden Hour', dark:true },
+    { id:'modern-minimalist', label:'Modern Minimalist', dark:true },
+    { id:'arctic-frost',      label:'Arctic Frost' },
+    { id:'desert-rose',       label:'Desert Rose' },
+    { id:'botanical-garden',  label:'Royal Glasshouse' },
+    { id:'hicontrast',  label:'High Contrast', dark:true },
   ];
 
   function useTheme() {
@@ -1404,7 +1404,7 @@
     },
     setup(props) {
       const { lang, t, setLang, langs } = useI18n();
-      const { theme, themes, setTheme } = useTheme();
+      const { theme, themes } = useTheme();
       const { navItems, navSections, siteName, brandName, siteElev, siteCoords } = useNav(props.page);
       const { toasts, showToast, undoToast } = useToast();
       const task = Vue.reactive(useTasks(t, showToast));
@@ -2325,7 +2325,7 @@
       onMounted(() => document.addEventListener('keydown', onWindowKey));
       onUnmounted(() => document.removeEventListener('keydown', onWindowKey));
       const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
-      return { migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, themes, setTheme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2381,7 +2381,7 @@
       <!-- Auth indicator: visitor pill + login button OR username + logout (only when AUTH_MODE != off) -->
       <div v-if="authStatus.mode !== 'off'" class="hdr-auth" style="display:flex;align-items:center;gap:.4rem;">
         <span v-if="authStatus.authenticated" :title="t('auth_logged_in_as', {user: authStatus.user})"
-              style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:var(--accent-ink);font-size:.7rem;">
+              style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:var(--viz-wash, rgba(52,211,153,.1));border:1px solid var(--viz-edge, rgba(52,211,153,.3));color:var(--accent-ink);font-size:.7rem;">
           <bird-icon name="user-check" :size="11"></bird-icon>{{authStatus.user}}
         </span>
         <span v-else style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:var(--bg-deep);border:1px solid var(--border);color:var(--text-muted);font-size:.7rem;">
@@ -2479,24 +2479,10 @@
         </div>
       </div>
       <div class="header-dropdowns">
-        <div class="hdr-dropdown" :class="{open:themeOpen}" v-click-outside="()=>themeOpen=false">
-          <button class="hdr-toggle" @click="themeOpen=!themeOpen" :aria-expanded="themeOpen" data-testid="header-theme-toggle">
-            <span class="theme-dot" :data-t="theme"></span>
-            <span class="hdr-label">{{currentTheme.label}}</span>
-            <svg class="hdr-chevron" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
-          </button>
-          <div class="hdr-menu" v-show="themeOpen" data-testid="header-theme-menu">
-            <button v-for="th in themes" :key="th.id" class="hdr-option"
-                    :class="{active:theme===th.id}"
-                    @click="setTheme(th.id);themeOpen=false"
-                    data-testid="header-theme-option"
-                    :data-theme="th.id">
-              <span class="theme-dot" :data-t="th.id"></span>
-              <span class="hdr-option-label">{{th.label}}</span>
-              <span class="hdr-check" v-if="theme===th.id">✓</span>
-            </button>
-          </div>
-        </div>
+        <button type="button" class="hdr-toggle" @click="themeOpen=true" aria-haspopup="dialog" :aria-label="t('th_open', {name: currentTheme.label})" data-testid="header-theme-toggle">
+          <span class="theme-dot" :data-t="theme"></span>
+          <span class="hdr-label">{{currentTheme.label}}</span>
+        </button>
         <div class="hdr-dropdown" :class="{open:langOpen}" v-click-outside="()=>langOpen=false">
           <button class="hdr-toggle lang-toggle" @click="langOpen=!langOpen" :aria-expanded="langOpen" data-testid="header-lang-toggle">
             <bird-icon name="globe" :size="15"></bird-icon>
@@ -2787,6 +2773,8 @@
     </div>
   </transition>
 
+  <theme-window v-if="themeOpen" @close="themeOpen=false"></theme-window>
+
   <!-- Power modal — reachable from the header power icon on every page -->
   <transition name="pw-fade">
     <div v-if="power.modalOpen" class="win-back" @click.self="power.step === 'choose' && power.close()" data-testid="power-modal">
@@ -3013,6 +3001,65 @@
     `
   };
 
+  // ── ThemeWindow ──────────────────────────────────────────────────────────
+  // The choice of the theme. Each picture carries its own data-theme, so it is
+  // drawn with the real colours of the theme: nothing to keep up to date here.
+  const ThemeWindow = {
+    emits: ['close'],
+    setup(props, { emit }) {
+      const { t } = useI18n(), { theme, themes, setTheme } = useTheme();
+      const root = ref(null), before = theme.value, opener = document.activeElement;
+      const groups = [{ key: 'auto', list: themes.filter(x => x.id === 'auto') }, { key: 'light', list: themes.filter(x => x.id !== 'auto' && !x.dark) }, { key: 'dark', list: themes.filter(x => x.dark) }];
+      const about = id => t('th_d_' + id.replace(/-/g, '_')), was = themes.find(x => x.id === before) || themes[0];
+      function onKey(e) {
+        if (e.key === 'Escape') { emit('close'); return; }
+        if (e.key !== 'Tab') return;
+        // The focus stays in the window. A group of circles is one stop: the one chosen.
+        const f = [...root.value.querySelectorAll('button, input:checked')], edge = e.shiftKey ? f[0] : f[f.length - 1];
+        if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+      }
+      onMounted(() => {
+        document.addEventListener('keydown', onKey);
+        const now = root.value.querySelector('input:checked');
+        if (now) { now.focus({ preventScroll: true }); now.parentElement.scrollIntoView({ block: 'center' }); }
+      });
+      onUnmounted(() => { document.removeEventListener('keydown', onKey); if (opener && opener.isConnected) opener.focus(); });
+      // The button goes away once used: the focus goes to what it brought back.
+      function back() { setTheme(before); nextTick(() => { const e = root.value && root.value.querySelector('input:checked'); if (e) e.focus(); }); }
+      return { t, theme, setTheme, groups, about, before, was, back, root };
+    },
+    template: `
+  <div class="win-back" @click.self="$emit('close')" data-testid="theme-window">
+    <div class="win th-win" ref="root" role="dialog" aria-modal="true" aria-labelledby="th-title">
+      <div class="win-head">
+        <div><div id="th-title" class="card-title">{{t('th_title')}}</div><div class="card-hint">{{t('th_hint')}}</div></div>
+        <button type="button" class="btn btn-icon btn-quiet" @click="$emit('close')" :title="t('close')" :aria-label="t('close')" data-testid="theme-close"><bird-icon name="x" :size="16"></bird-icon></button>
+      </div>
+      <div class="win-body" role="radiogroup" aria-labelledby="th-title">
+        <template v-for="g in groups" :key="g.key">
+          <div v-if="g.key !== 'auto'" class="sub-title">{{t('th_' + g.key)}} <span class="sub-title-n">{{g.list.length}}</span></div>
+          <div class="th-list">
+            <label v-for="x in g.list" :key="x.id" class="th-item" :class="{'is-active': theme === x.id}" data-testid="theme-option" :data-id="x.id">
+              <input type="radio" name="theme" class="sr-only" :value="x.id" :checked="theme === x.id" @change="setTheme(x.id)">
+              <span class="th-pics" aria-hidden="true">
+                <span v-for="d in (x.id === 'auto' ? ['paper', 'forest'] : [x.id])" :key="d" class="th-pic" :data-theme="d">
+                  <span class="th-bar"><i></i><i></i><i></i></span>
+                  <span class="th-page"><b>Aa</b><span class="th-pane"><i class="th-on"></i><i></i><i></i></span><span class="th-pane th-cols"><i></i><i></i><i></i><i></i><i></i></span></span>
+                </span>
+              </span>
+              <span class="th-text"><span class="th-name">{{x.label}}<span v-if="x.id === 'forest'" class="tag">{{t('th_default')}}</span><bird-icon v-if="theme === x.id" name="check" :size="15"></bird-icon></span><small>{{about(x.id)}}</small></span>
+            </label>
+          </div>
+        </template>
+      </div>
+      <div class="win-foot">
+        <button v-if="theme !== before" type="button" class="btn" @click="back" data-testid="theme-back"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('th_back', {name: was.label})}}</button>
+        <button type="button" class="btn btn-primary win-end" @click="$emit('close')" data-testid="theme-done">{{t('th_done')}}</button>
+      </div>
+    </div>
+  </div>`
+  };
+
   // ── SpectroModal — extracted to bird-spectro-modal.js ──────────────────
   // Loaded separately, registers as BIRDASH._SpectroModal
   // ── Filter UI components ──────────────────────────────────────────────────
@@ -3145,6 +3192,7 @@
     app.component('bird-icon', BirdIcon);
     app.component('bird-img', BirdImg);
     app.component('bird-help', BirdHelp);
+    app.component('theme-window', ThemeWindow);
     if (window.BIRDASH && window.BIRDASH._SpectroModal) app.component('spectro-modal', window.BIRDASH._SpectroModal);
     app.component('filter-period', FilterPeriod);
     app.component('filter-confidence', FilterConfidence);
@@ -3220,6 +3268,7 @@
     getUrlParam:      U.getUrlParam,
     navigateTo:       U.navigateTo,
     chartDefaults:    U.chartDefaults,
+    tone:             U.tone,
     spinnerHTML:      U.spinnerHTML,
     shortModel:       U.shortModel,
     family:           U.family,

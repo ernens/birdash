@@ -487,7 +487,7 @@ BIRDASH.ready.then(() => {
 
       // ── Ribbon ──────────────────────────────────────────────
       // What the weeks had beside BirdNET V2.4, for the line under them.
-      const { withName } = detectorTexts(t), markColor = sig => `rgb(${DETECTOR_MARKS[sig].rgb})`;
+      const { withName } = detectorTexts(t), markColor = sig => DETECTOR_MARKS[sig].color();
       const sigs = computed(() => (detectors.both && data.value ? Object.keys(DETECTOR_MARKS).filter(k => k && data.value.years.some(y => y.weeks.some(c => c.sig === k))) : []));
       // Arrival (▼) and departure (▲) marks by year and week, and listed by year.
       const marks = computed(() => {
@@ -512,7 +512,7 @@ BIRDASH.ready.then(() => {
         ...y, marks: (markList.value[y.year] || []).slice().sort((a, b) => a.date.localeCompare(b.date)),
       })) : []));
 
-      const presenceColor = s => (s <= 0 ? 'var(--border)' : `rgba(90,158,58,${(0.32 + 0.68 * s).toFixed(2)})`);
+      const presenceColor = s => (s <= 0 ? 'var(--border)' : BIRDASH.tone(1, '#5a9e3a', (0.32 + 0.68 * s).toFixed(2)));
       const slotColor = i => ['var(--data-night)', 'var(--data-dawn)', 'var(--data-day)', 'var(--data-dusk)'][i];
       const slotOf = h => (h < 4 || h >= 22 ? 0 : h < 8 ? 1 : h < 18 ? 2 : 3);
       const ABUND = ['var(--data-abundance-0)', 'var(--data-abundance-1)', 'var(--data-abundance-2)', 'var(--data-abundance-3)'];

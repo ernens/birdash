@@ -446,14 +446,14 @@
 const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useFavorites, useSpeciesNames, exportChart,
         birdQuery, fmtDate, fmtTime, daysAgo, getUrlParam,
-        buildSpeciesLinks, chartDefaults, shortModel, authHeaders, buildAudioUrl } = BIRDASH;
+        buildSpeciesLinks, chartDefaults, tone, shortModel, authHeaders, buildAudioUrl } = BIRDASH;
 const Q = BIRDASH_QUERIES;
 const LINK_ICONS = { xenocanto: 'audio-lines', ebird: 'globe', wikipedia: 'file-text', inaturalist: 'microscope', avibase: 'database' };
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
-    useTheme();
+    const { theme } = useTheme();
     const { siteName } = useNav('species');
     const { spName } = useSpeciesNames();
     const { toggleFavorite: _toggleFav, isFavorite: _isFav } = useFavorites();
@@ -880,29 +880,29 @@ const app = createApp({
 
     // ── Charts ─────────────────────────────────────────────────────
     const tick12 = { font: { size: 12 } };
-    watch([hourlyData, lang], async () => {
+    watch([hourlyData, lang, theme], async () => {
       await nextTick();
       if (!hourlyData.value || !canvasHourly.value) return;
       const base = chartDefaults();
       mountHourly(canvasHourly, () => ({
         type: 'bar',
         data: { labels: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')),
-          datasets: [{ label: t('detections'), data: hourlyData.value, backgroundColor: 'rgba(52,211,153,.55)', borderColor: '#34d399', borderWidth: 1, borderRadius: 3 }] },
+          datasets: [{ label: t('detections'), data: hourlyData.value, backgroundColor: tone(1, '#34d399', .55), borderColor: tone(1, '#34d399'), borderWidth: 1, borderRadius: 3 }] },
         options: { ...base, plugins: { ...base.plugins, legend: { display: false } },
           scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12 } }, y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
-    watch([monthlyData, lang], async () => {
+    watch([monthlyData, lang, theme], async () => {
       await nextTick();
       if (!monthlyData.value || !canvasMonthly.value) return;
       const base = chartDefaults();
       const years = monthlyData.value.years, last = years.length - 1;
-      const greys = ['#475569', '#64748b', '#94a3b8', '#cbd5e1'];
+      const greys = ['#475569', '#64748b', '#94a3b8', '#cbd5e1'].map((c, k) => tone('past-' + k, c));
       const grey = i => greys[Math.max(0, greys.length - (last - i))];
       const datasets = years.map((y, i) => ({
         label: y.year, data: y.months, borderRadius: 3, borderWidth: 1,
-        backgroundColor: i === last ? 'rgba(251,191,36,.7)' : grey(i) + 'aa',
-        borderColor: i === last ? '#fbbf24' : grey(i),
+        backgroundColor: i === last ? tone(2, '#fbbf24', .7) : grey(i) + 'aa',
+        borderColor: i === last ? tone(2, '#fbbf24') : grey(i),
       }));
       mountMonthly(canvasMonthly, () => ({
         type: 'bar', data: { labels: t('months_short'), datasets },
@@ -910,19 +910,19 @@ const app = createApp({
           scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12 } }, y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
-    watch([data30d, lang], async () => {
+    watch([data30d, lang, theme], async () => {
       await nextTick();
       if (!data30d.value || !canvas30d.value) return;
       const base = chartDefaults();
       const labels = data30d.value.map(d => new Date(d.date + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }));
       mount30d(canvas30d, () => ({
         type: 'bar',
-        data: { labels, datasets: [{ label: t('detections'), data: data30d.value.map(d => d.n), backgroundColor: 'rgba(34,211,238,.55)', borderColor: '#22d3ee', borderWidth: 1, borderRadius: 3 }] },
+        data: { labels, datasets: [{ label: t('detections'), data: data30d.value.map(d => d.n), backgroundColor: tone(6, '#22d3ee', .55), borderColor: tone(6, '#22d3ee'), borderWidth: 1, borderRadius: 3 }] },
         options: { ...base, plugins: { ...base.plugins, legend: { display: false } },
           scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: 6, ...tick12 } }, y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, ...tick12 } } } },
       }));
     });
-    watch([confData, lang], async () => {
+    watch([confData, lang, theme], async () => {
       await nextTick();
       if (!confData.value || !canvasConf.value) return;
       const base = chartDefaults();
@@ -933,7 +933,7 @@ const app = createApp({
       mountConf(canvasConf, () => ({
         type: 'bar',
         data: { labels: steps.map(b => b * 5), datasets: [{ label: t('detections'), data: counts, borderRadius: 3,
-          backgroundColor: steps.map(b => b >= thStep ? 'rgba(52,211,153,.6)' : 'rgba(148,163,184,.35)') }] },
+          backgroundColor: steps.map(b => b >= thStep ? tone(1, '#34d399', .6) : tone(0, '#94a3b8', .35)) }] },
         options: { ...base, plugins: { ...base.plugins, legend: { display: false },
             tooltip: { ...base.plugins.tooltip, callbacks: { title: items => `${items[0].label} – ${+items[0].label + 5} %` } } },
           scales: { x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, ...tick12, callback: (v, i) => steps[i] % 2 === 0 ? steps[i] * 5 + ' %' : '' } },

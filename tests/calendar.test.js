@@ -98,7 +98,7 @@ test('remarkable days: coloured frame, pulsing icon (rare and new only), still f
   assert.match(script, /return 'remark-new';/);
   assert.match(html, /:class="\{'cal-pulse': b\.strong\}"/);
   assert.doesNotMatch(script, /cls: big \? 'cal-badge-return-big' : 'cal-badge-return', strong/, 'returns do not pulse');
-  assert.match(calCss, /\.cal-cell\.remark-rare \{ border:2px solid #ef4444;/);
+  assert.match(calCss, /\.cal-cell\.remark-rare \{ border:2px solid var\(--viz-5, #ef4444\);/);
   assert.match(calCss, /@media \(prefers-reduced-motion: reduce\) \{\s*\.cal-pulse \{ animation:none; \}/);
   assert.match(html, /data-testid="cal-pm-dot"/);
 });

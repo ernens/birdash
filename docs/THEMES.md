@@ -28,12 +28,14 @@ add a new theme.
 | `modern-minimalist` | dark  | light grey |                                |
 | `arctic-frost`      | light | steel blue |                                |
 | `desert-rose`       | light | dusty rose |                                |
-| `botanical-garden`  | light | leaf green |                                |
+| `botanical-garden`  | light | bottle green | Shown as « Royal Glasshouse »: the Royal Greenhouses of Laeken, see below |
 | `hicontrast`  | dark  | saturated green | WCAG AAA target                      |
 
 The active theme is set via `data-theme="..."` on `<html>` and persisted in
-`localStorage` under the key `birdash_theme`. The picker is a Vue component
-in `bird-vue-core.js`; the theme list itself is the `THEMES` array there.
+`localStorage` under the key `birdash_theme`. The button of the header opens a
+window (`ThemeWindow` in `bird-vue-core.js`) with a picture and a line about each
+theme; the list itself is the `THEMES` array there. A picture is not an image: it
+carries the `data-theme` of its theme and is drawn with its real tokens.
 
 ## Token reference
 
@@ -137,6 +139,13 @@ ones** to avoid glare on white. Nord overrides them to its Aurora colors.
 --data-abundance-0 ... --data-abundance-3   (low → high gradient)
 --data-cat-1   ...   --data-cat-8           (categorical palette)
 ```
+
+A theme may also bring its own colours for the series drawn by the pages:
+`--viz-0` (quiet) to `--viz-9`, each a `#rrggbb`. The pages ask for them with
+`var(--viz-1, #5a9e3a)` in CSS and `BIRDASH.tone(1, '#5a9e3a', opacity)` in a
+canvas; a theme without them keeps the colours it always had. Slots: 1 main series
+and BirdNET, 2 second series, 3 BirdNET V3, 4 Perch and rain, 5 rare, 6 confirmed,
+7 the two others together, 8 spare, 9 temperature and « more than usual ».
 
 JS code reading these tokens does so via `var(--data-night)` in inline
 `style` attributes — the browser re-resolves them on every paint, so a
@@ -278,8 +287,9 @@ A new theme is roughly 30 lines:
    ```
 
 4. **Optional: data-viz overrides.** If your theme is light or has a
-   distinct palette, override the data-viz tokens in a second block right
-   after the main theme block:
+   distinct palette, override the data-viz tokens in a second block placed
+   **after** the second `:root` (« Polices & constantes »), or they are locked
+   by it (see the first cascade trick):
 
    ```css
    [data-theme="my-theme"] {
@@ -307,8 +317,10 @@ A new theme is roughly 30 lines:
    `public/js/bird-vue-core.js`:
 
    ```js
-   { id:'my-theme', label:'My Theme', colors:['#accent','#bg'] },
+   { id:'my-theme', label:'My Theme' },   // dark:true for a dark one
    ```
+
+   and a line about it, `th_d_my_theme`, in the four files of `public/i18n/`.
 
 7. **Work out the colours that are read.** Text in the colour of the accent, of
    a danger or of a species status uses the `-ink` version (`--accent-ink`,
@@ -325,7 +337,7 @@ That's the entire process. No JS color logic, no Vue changes, no rebuild.
 ### Optional: deep UI treatment
 
 Most themes stop after step 7 — they re-skin everything via the token system
-alone. Two themes go further (`colonial`, `waddenzee`) by adding
+alone. A few go further (`colonial`, `waddenzee`, `botanical-garden`) by adding
 component-specific overrides for a stronger atmosphere. The pattern is
 opt-in and entirely scoped to `[data-theme="..."]` so no other theme is
 affected. Typical extras:
@@ -387,3 +399,30 @@ The handful of remaining hardcoded `rgba(0,0,0,...)` values in the codebase
 are intentional: they sit on top of bird photos or the spectrogram canvas,
 which are always visually dark regardless of the UI theme. They don't track
 the active theme — and that's correct.
+
+## Royal Glasshouse (`botanical-garden`)
+
+The former « Botanical Garden », redrawn in 1.129.0 after the Royal Greenhouses of
+Laeken, in Brussels. The id has not changed, so that whoever had chosen it keeps it.
+What the theme takes from the place, and from where it was read or seen:
+
+| In the greenhouses | In the theme |
+|---|---|
+| Iron painted green, darker inside, paler and patinated outside | `--gh-green` for the header and the navigation, `--gh-patina` for frames and lines |
+| 36 ribs meeting at the lantern of the Winter Garden (1874-1876) | `glasshouse-vault.svg`, behind the page |
+| The heads of the ribs held three by three, around loops shaped like palmettes | the fans under the navigation, `glasshouse-frieze.svg`, and in the vault |
+| Round-headed bays, small roses in the corners, an openwork crown on the lantern | `glasshouse-dome.svg`, in the header |
+| Panes that turn pearly, blue or mauve in the light | `--bg-card`, and the blue and mauve of the charts |
+| Columns of white marble, light gravel, gilded finials | `--bg-page`, `--gh-champagne`, `--gh-brass` |
+| Tree ferns and palms, fuchsias, geraniums | `glasshouse-fern.svg` where a page has nothing yet, the green and the plum of the charts |
+
+Sources: the [inventory of the architectural heritage of Brussels](https://monument.heritage.brussels/fr/Bruxelles_Laeken/Avenue_du_Parc_Royal/A002/36609)
+for the facts, its photographs and those of Wikimedia Commons for the colours and
+the shapes. The four drawings were made for this theme: no photograph or plan is
+copied, and they are not a survey of the building. Titles are set in Old Standard TT,
+a typeface modelled on scientific printing at the end of the 19th century; text and
+figures stay in Inter.
+
+Rules it keeps: ornaments only behind the page, in the header, under the navigation
+and in empty places; no texture, no blur of its own, no motion; the corners, sizes
+and gaps are those of the shared sheet.

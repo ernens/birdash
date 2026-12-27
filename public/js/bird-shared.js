@@ -432,6 +432,14 @@
 
   // ── Chart.js defaults ──────────────────────────────────────────────────
 
+  /** The colour of a series. A theme may bring its own ones (--viz-0 to --viz-9,
+   *  docs/THEMES.md): slot n is then its colour, else it is `base`, a #rrggbb.
+   *  a: opacity, for a fill. */
+  function tone(n, base, a) {
+    var own = getComputedStyle(document.documentElement).getPropertyValue('--viz-' + n).trim(), c = /^#[0-9a-f]{6}$/i.test(own) ? own : base;
+    return a === undefined ? c : 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
+  }
+
   function chartDefaults() {
     var cs     = getComputedStyle(document.documentElement);
     var txtC   = cs.getPropertyValue('--text-muted').trim()  || '#7a8a8e';
@@ -1498,6 +1506,7 @@
     fetchSpeciesImage: fetchSpeciesImage,
     photoUrl: photoUrl,
     chartDefaults: chartDefaults,
+    tone: tone,
     tipClear: tipClear,
     escHtml: escHtml,
     safeHtml: safeHtml,

@@ -25,7 +25,7 @@
     .log-name, .log-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); } .log-name .page-title { margin: 0; }
     /* The colour of a kind of line is in its dot, the same in its chip. */
     .log-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--log, var(--text-muted)); }
-    .log-cat-detection { --log: var(--accent-ink); } .log-cat-birdweather { --log: var(--info-ink); } .log-cat-error { --log: var(--danger-ink); } .log-cat-recording { --log: var(--warning-ink); } .log-cat-cleanup { --log: #a78bfa; } .log-cat-api { --log: var(--control); }
+    .log-cat-detection { --log: var(--accent-ink); } .log-cat-birdweather { --log: var(--info-ink); } .log-cat-error { --log: var(--danger-ink); } .log-cat-recording { --log: var(--warning-ink); } .log-cat-cleanup { --log: var(--viz-7, #a78bfa); } .log-cat-api { --log: var(--control); }
     .log-wrap { margin-top: var(--s3); height: calc(100vh - 290px); min-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); font-family: monospace; font-size: var(--t1); line-height: 1.6; }
     .log-line { display: flex; align-items: baseline; gap: .6rem; padding: .15rem .8rem; border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent); color: var(--text-muted); } .log-line:hover { background: var(--bg-card2); }
     .log-ts { flex: none; min-width: 60px; } .log-unit { flex: none; min-width: 80px; font-weight: 600; }

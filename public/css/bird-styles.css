@@ -8,8 +8,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
 /* Lab theme fonts — narrow specimen-label sans + humanist body + data mono. */
 @import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&display=swap');
-/* Waddenzee theme fonts — variable serif édito (Fraunces) + Inter étendu. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600;700&display=swap');
+/* Waddenzee theme fonts — variable serif édito (Fraunces) + Inter étendu.
+   Old Standard TT, in the same request: the Glasshouse theme, after the types of
+   scientific printing at the end of the 19th century. */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
 
 /* Hide Vue templates until mounted — prevents {{moustache}} flash */
 [v-cloak] { display: none !important; }
@@ -1123,61 +1125,53 @@
   --data-cat-7: #8a6058; --data-cat-8: #4a4858;
 }
 
-/* ── Botanical Garden — Fern green, marigold accent on cream ───────────── */
+/* ── Royal Glasshouse of Laeken ─────────────────────────────────────────────
+   id "botanical-garden", kept so that who had chosen it keeps it. After the
+   Winter Garden of the Royal Greenhouses of Laeken (A. Balat, 1874-1876): iron
+   painted green, opal panes, white stone, a few gilded finials. The colours are
+   here, what draws the frames and the ornaments is under « GLASSHOUSE » below,
+   and docs/THEMES.md says where each one comes from. */
 [data-theme="botanical-garden"] {
-  --bg-deep:      #dfdbcc;
-  --bg-page:      #f0ede0;
-  --bg-card:      #f5f3ed;
-  --bg-card2:     #eae6d4;
-  --bg-hover:     #e0dac0;
-  --bg-input:     #f0ece0;
-  --border:       #cdc6a8;
-  --border-light: #b8b090;
+  /* Stone and glass */
+  --bg-deep:      #e3e6da;
+  --bg-page:      #f2f0e7;   /* old ivory */
+  --bg-card:      #fbfcf8;   /* opal white */
+  --bg-card2:     #edf1e8;
+  --bg-hover:     #e1eae0;
+  --bg-input:     #fdfefb;
+  --border:       #c6d0c2;   /* sage */
+  --border-light: #a9b8a6;
 
-  --accent:     #4a7c59;
-  --accent-dim: #345a40;
-  --on-accent:  #f5f3ed;
+  /* Iron */
+  --accent:     #1f5c49;     /* bottle green: what is pressed */
+  --accent-dim: #17483a;
+  --on-accent:  #f8f6ec;
+  --gh-green:   #123a30;     /* imperial green: what carries the page */
+  --gh-patina:  #5e9a88;     /* verdigris: frames and lines */
+  --gh-champagne: #dcc99f;   /* fine lines on the green */
+  --gh-brass:   #a98548;
 
-  --amber:     #c47800;
-  --amber-dim: #8a5400;
-  --warning:   #c47800;
+  --amber:     #a96c14;
+  --amber-dim: #7d4f0c;
+  --warning:   #a96c14;
+  --danger:    #a3402c;
+  --success:   #2f7a57;
+  --info:      #3f6f92;
+  --blue:      #3f6f92;
 
-  --danger:  #b7472a;
-  --success: #4a7c59;
-  --info:    #5a7090;
-  --blue:    #5a7090;
+  --text-main:  #2a231b;     /* brown ink */
+  --text-muted: #5a5548;
+  --text-faint: #8f917f; /* decorative only */
 
-  --text-main:  #1c2a1f;
-  --text-muted: #4a604f;
-  --text-faint: #7a8c7a; /* decorative only */
+  --bg-spectro:      #0f2a23;
+  --text-spectro:    #a9c9bb90;
+  --scrollbar-thumb: #a9b8a6;
+  --scrollbar-track: #e9ebe1;
 
-  --bg-spectro:      #1c2a1f;
-  --text-spectro:    #4a7c5980;
-  --scrollbar-thumb: #b8b090;
-  --scrollbar-track: #f0ede0;
-
-  --shadow:        0 4px 24px rgba(28,42,31,.12);
-  --shadow-card:   0 1px 2px rgba(28,42,31,.08), 0 1px 3px rgba(28,42,31,.10);
-  --overlay-scrim: rgba(28,42,31,.45);
-  --overlay-line:  rgba(28,42,31,.10);
-}
-
-/* Botanical Garden data-viz: marigold + fern + terracotta */
-[data-theme="botanical-garden"] {
-  --data-night:  #2a4858;
-  --data-dawn:   #f9a620;
-  --data-day:    #4a7c59;
-  --data-dusk:   #b7472a;
-
-  --data-abundance-0: #c5d6b8;
-  --data-abundance-1: #8aac78;
-  --data-abundance-2: #4a7c59;
-  --data-abundance-3: #2a4a35;
-
-  --data-cat-1: #4a7c59; --data-cat-2: #f9a620;
-  --data-cat-3: #b7472a; --data-cat-4: #5a7090;
-  --data-cat-5: #8aac78; --data-cat-6: #c4a574;
-  --data-cat-7: #7a4858; --data-cat-8: #3a5a6a;
+  --shadow:        0 10px 28px -8px rgba(18,58,48,.22), 0 2px 6px rgba(18,58,48,.07);
+  --shadow-card:   0 1px 2px rgba(18,58,48,.06);
+  --overlay-scrim: rgba(12,36,30,.52);
+  --overlay-line:  rgba(18,58,48,.12);
 }
 
 /* ── Tokens shared by every dark-mode theme ─────────────────────────────── */
@@ -1670,6 +1664,133 @@
   box-shadow: 0 0 0 1px rgba(255,255,255,.5) inset;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   GLASSHOUSE — the frames and ornaments of [data-theme="botanical-garden"].
+   Four motifs, all drawn for this theme (public/img/glasshouse-*.svg): the
+   vault (behind the page), the dome (header), the fans (under the navigation)
+   and the fern in its bay (where there is nothing yet). Everything else is a
+   line of iron and its colour. No motion, no blur, no texture.
+   ══════════════════════════════════════════════════════════════════════════ */
+[data-theme="botanical-garden"] {
+  --font-display: 'Old Standard TT', 'Bodoni MT', Didot, Georgia, serif;
+  --radius:       4px;
+  --radius-lg:    6px;
+  --gh-line:      color-mix(in srgb, var(--gh-patina) 55%, var(--bg-card));
+  --gh-inlay:     inset 0 0 0 3px var(--bg-card), inset 0 0 0 4px color-mix(in srgb, var(--gh-patina) 26%, var(--bg-card));
+}
+
+/* Its data: leaves, brass, fuchsia, blue pane, terracotta, verdigris, mauve
+   pane, moss. In this order two neighbours are told apart by everyone, colour
+   blind or not, and each one is at 3 or more on the opal white. */
+[data-theme="botanical-garden"] {
+  --data-night:  #37466f;
+  --data-dawn:   #c79a3e;
+  --data-day:    #3c8a69;
+  --data-dusk:   #a94c2a;
+
+  --data-abundance-0: #c9dccd;
+  --data-abundance-1: #86b39c;
+  --data-abundance-2: #3f8268;
+  --data-abundance-3: #123a30;
+
+  --data-cat-1: #157a58; --data-cat-2: #b8842a;
+  --data-cat-3: #9c3f72; --data-cat-4: #3f80bb;
+  --data-cat-5: #a94c2a; --data-cat-6: #0f9a92;
+  --data-cat-7: #7a62b0; --data-cat-8: #8a9a35;
+
+  /* The same ones for the series of the pages (tone(), bird-shared.js). */
+  --viz-0: #8a9287; --viz-1: var(--data-cat-1); --viz-2: var(--data-cat-2); --viz-3: var(--data-cat-3);
+  --viz-4: var(--data-cat-4); --viz-5: var(--data-cat-5); --viz-6: var(--data-cat-6);
+  --viz-7: var(--data-cat-7); --viz-8: var(--data-cat-8); --viz-9: #c0702a;
+  --viz-past-0: #5f7a70; --viz-past-1: #86a095; --viz-past-2: #a9beb4; --viz-past-3: #c6d5cc;
+  --badge: #a3402c; --sev-critical: #a3402c; --sev-warning: #b8842a; --sev-birds: #157a58; --sev-glow: transparent;
+}
+
+/* Page: the vault, from under the lantern */
+[data-theme="botanical-garden"] body { background: var(--bg-page) url("../img/glasshouse-vault.svg") center top / max(1500px, 100%) auto no-repeat fixed; }
+[data-theme="botanical-garden"] body.wall { background-position: center -90px; }
+@media (max-width: 640px) { [data-theme="botanical-garden"] body { background-size: 1000px auto; } [data-theme="botanical-garden"] .app-main { padding-top: 1.5rem; } }
+
+/* Titles in the serif; figures stay in the sans, all of the same width */
+[data-theme="botanical-garden"] :is(.page-title, .page-section, .card-title, .brand-name) { letter-spacing: .005em; }
+[data-theme="botanical-garden"] .page-title { font-size: 1.75rem; }   /* its letters are smaller than those of the sans */
+[data-theme="botanical-garden"] .page-section { font-size: 1.42rem; }
+[data-theme="botanical-garden"] .card-title { font-size: 1.2rem; }
+[data-theme="botanical-garden"] :is(h2, div).page-section { display: flex; align-items: center; gap: .8rem; }
+[data-theme="botanical-garden"] :is(h2, div).page-section::after { content: ''; flex: 1; min-width: 1rem; height: 4px; border: solid var(--gh-line); border-width: 1px 0; }
+[data-theme="botanical-garden"] :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .tl-list-counter, .card-title :is(small, .tag)) { font-family: var(--font-body); }
+[data-theme="botanical-garden"] :is(.kpi-value, .w-fig, .w-time) { font-family: var(--font-body); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
+[data-theme="botanical-garden"] .sub-title::before { width: 14px; height: 7px; border-radius: 0 0 7px 7px; background: var(--gh-patina); }
+[data-theme="botanical-garden"] :is(.gSearch-rsci, .w-sci, .sm-sci) { font-family: var(--font-display); }
+
+/* Header and navigation: painted iron. The tokens change on what lies on the
+   green only; the menus that open from it are glass, like the cards. */
+[data-theme="botanical-garden"] .app-header { border-bottom: 0; background: var(--gh-green); }
+/* The dome takes what is left between the name and the tools, never more. */
+@media (min-width: 1331px) {
+  [data-theme="botanical-garden"] .app-header::after { content: ''; order: 1; flex: 1 1 0; align-self: stretch; margin: -.5rem 0 calc(-.8rem - 1px); max-width: 190px; background: url("../img/glasshouse-dome.svg") center bottom / contain no-repeat; }
+  [data-theme="botanical-garden"] .header-right { order: 2; }
+}
+@media (min-width: 1331px) and (max-width: 1640px) { [data-theme="botanical-garden"] .brand-sub { max-width: 21rem; font-size: var(--t1); line-height: 1.3; text-wrap: balance; } }
+[data-theme="botanical-garden"] .app-nav { border-top: 1px solid color-mix(in srgb, var(--gh-champagne) 45%, transparent); border-bottom: 0; background: var(--gh-green); }
+[data-theme="botanical-garden"] .nav-sections { border-bottom: 0; }
+[data-theme="botanical-garden"] .app-nav::after { content: ''; position: absolute; inset: 100% 0 auto; height: 14px; background: url("../img/glasshouse-frieze.svg") center top / auto 14px repeat-x; pointer-events: none; }
+[data-theme="botanical-garden"] :is(.header-brand, .hdr-toggle, .gSearch-field, .gSearch-icon-btn, .hdr-bug-btn, .hdr-power-btn, .hdr-task-btn, .bell-btn, .nav-section-btn, .mobile-bottom-nav) {
+  --bg-page: #123a30; --bg-card: #1b4a3e; --bg-card2: #1b4a3e; --border: #4d7d6f; --control: #7fa99b;
+  --text-main: #f8f6ec; --text-muted: #c3d3c8; --accent: #dcc99f; --accent-ink: #e6d6b0; --fill: #dcc99f; --on-fill: #2a231b;
+  --danger-ink: #efb7a4; --warning-ink: #efcf8d; --danger: #a3402c;
+}
+[data-theme="botanical-garden"] .brand-name { color: var(--text-main); }
+[data-theme="botanical-garden"] .brand-model { border: 1px solid var(--gh-patina); background: var(--gh-green); color: #e6d6b0; }
+[data-theme="botanical-garden"] .hdr-power-btn:hover { background: var(--bg-card); }
+[data-theme="botanical-garden"] .nav-section-btn { color: #dfe7de; font-family: var(--font-body); }
+[data-theme="botanical-garden"] .nav-section-btn:hover { color: var(--text-main); }
+[data-theme="botanical-garden"] .nav-section-btn:is(.active, .has-active-page) { border-bottom-color: var(--gh-champagne); color: #f3e8cc; }
+[data-theme="botanical-garden"] .nav-section-btn[class].active { background: #1b4a3e; }
+[data-theme="botanical-garden"] :is(.app-header, .app-nav, .mobile-bottom-nav) :focus-visible { outline-color: var(--gh-champagne); }
+[data-theme="botanical-garden"] :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown, .hdr-task-panel, .mob-drawer) :focus-visible { outline-color: var(--accent); }
+[data-theme="botanical-garden"] :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown) { border-color: var(--gh-line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+[data-theme="botanical-garden"] :is(.nav-link, .hdr-option) { border-radius: 3px; }
+[data-theme="botanical-garden"] :is(.nav-link, .hdr-option).active { box-shadow: inset 2px 0 0 var(--gh-brass); }
+
+@media (min-width: 641px) { [data-theme="botanical-garden"] .app-main { padding-top: 1.7rem; } }
+
+/* Cards: a pane in its frame, and the fine line of the putty */
+[data-theme="botanical-garden"] :is(.card, .kpi-card, .w-card, .filter-panel) { border-color: var(--gh-line); box-shadow: var(--gh-inlay), var(--shadow-card); }
+[data-theme="botanical-garden"] .kpi-card:is(.kpi-card--link, .kpi-card--filter) { border-color: var(--control); }
+[data-theme="botanical-garden"] .kpi-card:is(.kpi-card--link:hover, .kpi-card--filter:hover:not(:disabled)) { border-color: var(--accent-ink); box-shadow: inset 0 0 0 3px var(--bg-hover), inset 0 0 0 4px var(--gh-line); }
+[data-theme="botanical-garden"] .kpi-card.kpi-card--filter.is-active { box-shadow: inset 0 0 0 1px var(--accent-ink), inset 0 0 0 4px color-mix(in srgb, var(--accent) 15%, var(--bg-card)), inset 0 0 0 5px var(--gh-line); }
+
+/* Buttons: enamel with a champagne thread */
+[data-theme="botanical-garden"] :is(.btn-primary, .btn-save) { box-shadow: inset 0 0 0 2px var(--fill), inset 0 0 0 3px color-mix(in srgb, var(--gh-champagne) 55%, var(--fill)); }
+[data-theme="botanical-garden"] :is(.btn-primary, .btn-save):hover { border-color: var(--gh-green); background: var(--gh-green); box-shadow: inset 0 0 0 2px var(--gh-green), inset 0 0 0 3px var(--gh-champagne); }
+[data-theme="botanical-garden"] :is(.btn, .btn-save, .btn-outline, .chip):active { background: color-mix(in srgb, var(--accent) 22%, var(--bg-card)); }
+[data-theme="botanical-garden"] :is(.btn-primary, .btn-save):active { background: #0c2a22; }
+[data-theme="botanical-garden"] .btn-danger:active { background: color-mix(in srgb, var(--danger) 26%, var(--bg-card)); }
+[data-theme="botanical-garden"] .btn-photo:active { background: rgba(0,0,0,.85); }
+[data-theme="botanical-garden"] .btn-play.btn-primary { box-shadow: inset 0 0 0 2px var(--fill), inset 0 0 0 3px var(--gh-champagne); }
+
+/* Tabs, fields, tables */
+[data-theme="botanical-garden"] :is(.tabs button[aria-selected=true], .gallery-tab.active) { border-bottom-color: var(--gh-brass); }
+[data-theme="botanical-garden"] .seg button[aria-pressed=true] { box-shadow: 0 0 0 1px var(--gh-line); }
+[data-theme="botanical-garden"] :is(.in, .gSearch-field):is(:focus, :focus-within) { border-color: var(--accent-ink); }
+[data-theme="botanical-garden"] thead th { border-bottom: 1px solid var(--gh-patina); background: var(--bg-card2); color: var(--text-main); }
+
+/* Windows, messages, bubbles */
+[data-theme="botanical-garden"] .win { border-color: var(--gh-green); border-top-width: 4px; box-shadow: var(--shadow); }
+[data-theme="botanical-garden"] .win-head { border-bottom: 3px double var(--gh-line); }
+[data-theme="botanical-garden"] :is(.note, .toast) { box-shadow: inset 3px 0 0 var(--ink); }
+[data-theme="botanical-garden"] .toast { box-shadow: inset 3px 0 0 var(--ink), var(--shadow); }
+[data-theme="botanical-garden"] :is(.tip, .bird-help-pop, .hdr-task-panel) { border-color: var(--gh-patina); box-shadow: var(--shadow); }
+
+/* Nothing yet: a fern in its bay */
+[data-theme="botanical-garden"] .hint-empty > .bird-icon-wrap { display: none; }
+[data-theme="botanical-garden"] .hint-empty:not(:has(.spinner, .spinner-inline))::before { content: ''; width: 132px; height: 96px; background: url("../img/glasshouse-fern.svg") center / contain no-repeat; }
+
+/* On a phone: the bar at the foot is iron too */
+[data-theme="botanical-garden"] .mobile-bottom-nav { border-top: 1px solid var(--gh-champagne); background: var(--gh-green); box-shadow: none; }
+[data-theme="botanical-garden"] .mob-drawer { border-top: 4px solid var(--gh-green); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+
 /* Paper needs slightly toned-down data colors so the cards don't glare. */
 [data-theme="paper"] {
   --data-night:  #1a237e;
@@ -2069,7 +2190,7 @@ input[type="radio"] {
 .theme-dot[data-t="modern-minimalist"] { --preview-accent:#d3d3d3; --preview-card:#36454f; --preview-bg:#2a333a; }
 .theme-dot[data-t="arctic-frost"]      { --preview-accent:#4a6fa5; --preview-card:#fafafa; --preview-bg:#e8f0fa; }
 .theme-dot[data-t="desert-rose"]       { --preview-accent:#b87d6d; --preview-card:#f4e8db; --preview-bg:#e8d5c4; }
-.theme-dot[data-t="botanical-garden"]  { --preview-accent:#4a7c59; --preview-card:#f5f3ed; --preview-bg:#f0ede0; }
+.theme-dot[data-t="botanical-garden"]  { --preview-accent:#123a30; --preview-card:#fbfcf8; --preview-bg:#dcc99f; }
 /* Colonial: three earth bands (moss / paper / darker paper) with a tiny red
    stamp dot in the top-right corner — evokes the carnet's defining marks. */
 .theme-dot[data-t="colonial"] {
@@ -2787,7 +2908,7 @@ input[type="radio"] {
 
 /* ── Nav badge ────────────────────────────────────────────────────────────── */
 .nav-badge {
-  background: #e53e3e; color: #fff; font-size: .6rem; font-weight: 700;
+  background: var(--badge, #e53e3e); color: #fff; font-size: .6rem; font-weight: 700;
   min-width: 16px; height: 16px; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center;
   padding: 0 4px; margin-left: auto;
@@ -2839,7 +2960,7 @@ input[type="radio"] {
 /* ── API error banner ─────────────────────────────────────────────────────── */
 .api-error-banner {
   position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
-  background: #e53e3e; color: #fff; padding: .5rem 1rem;
+  background: var(--badge, #e53e3e); color: #fff; padding: .5rem 1rem;
   display: flex; justify-content: center; align-items: center; gap: 1rem;
   font-size: .85rem; font-weight: 500;
 }
@@ -3113,11 +3234,11 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 .wp-bar-row { display: grid; grid-template-columns: 11rem 1fr 3rem; align-items: center; gap: .5rem; padding: .15rem 0; font-size: .78rem; }
 .wp-bar-label { display: inline-flex; align-items: center; gap: .35rem; color: var(--text-muted); }
 .wp-bar-track { height: .65rem; background: var(--bg-deep); border-radius: 4px; overflow: hidden; }
-.wp-bar-fill { height: 100%; background: linear-gradient(90deg, #5a9e3a, #90c65c); }
+.wp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--viz-1, #5a9e3a), var(--viz-1, #90c65c)); }
 .wp-bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent-ink); }
 .wp-temp-hist { display: flex; align-items: flex-end; gap: 4px; height: 100px; padding: 0 .25rem; }
 .wp-temp-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
-.wp-temp-bar { width: 80%; min-height: 2px; background: linear-gradient(180deg, #4a8ec3, #1f4f78); border-radius: 2px 2px 0 0; }
+.wp-temp-bar { width: 80%; min-height: 2px; background: linear-gradient(180deg, var(--viz-4, #4a8ec3), var(--viz-4, #1f4f78)); border-radius: 2px 2px 0 0; }
 .wp-temp-label { font-size: .8rem; color: var(--text-muted); margin-top: .15rem; font-variant-numeric: tabular-nums; }
 .weather-chip .weather-precip, .weather-chip .weather-wind { display: inline-flex; align-items: center; gap: .15rem; padding-left: .35rem; border-left: 1px solid var(--border-faint, rgba(255,255,255,.08)); }
 /* ── Bouton expand spectrogramme ─────────────────────────────────────── */
@@ -3217,9 +3338,9 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 }
 
 /* ── Unified bell — severity sections ──────────────────────────────── */
-.bell-badge { top: -4px; right: -7px; background: #b45309; }
+.bell-badge { top: -4px; right: -7px; background: var(--badge, #b45309); }
 .bell-dot { position: absolute; top: 1px; left: 2px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg-page); }
-.bell-dot.sev-critical { background: #e53935; } .bell-dot.sev-warning { background: #ff9800; } .bell-dot.sev-birds { background: #4caf50; }
+.bell-dot.sev-critical { background: var(--sev-critical, #e53935); } .bell-dot.sev-warning { background: var(--sev-warning, #ff9800); } .bell-dot.sev-birds { background: var(--sev-birds, #4caf50); }
 .bell-review { border-left: 3px solid var(--warning); color: var(--text-main); text-decoration: none; } .bell-review .bell-icon { color: var(--warning-ink); } .bell-review .bell-name { font-weight: 600; }
 .bell-review + .bell-section { border-top: 1px solid var(--border); }
 
@@ -3236,13 +3357,13 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
   width: 7px; height: 7px; border-radius: 50%;
   display: inline-block;
 }
-.bell-sec-critical .bell-sec-dot { background: #e53935; box-shadow: 0 0 6px rgba(229,57,53,.5); }
-.bell-sec-warning  .bell-sec-dot { background: #ff9800; box-shadow: 0 0 6px rgba(255,152,0,.5); }
-.bell-sec-birds    .bell-sec-dot { background: #4caf50; box-shadow: 0 0 6px rgba(76,175,80,.5); }
+.bell-sec-critical .bell-sec-dot { background: var(--sev-critical, #e53935); box-shadow: 0 0 6px var(--sev-glow, rgba(229,57,53,.5)); }
+.bell-sec-warning  .bell-sec-dot { background: var(--sev-warning, #ff9800); box-shadow: 0 0 6px var(--sev-glow, rgba(255,152,0,.5)); }
+.bell-sec-birds    .bell-sec-dot { background: var(--sev-birds, #4caf50); box-shadow: 0 0 6px var(--sev-glow, rgba(76,175,80,.5)); }
 
-.bell-item-critical { border-left: 3px solid #e53935; cursor: pointer; }
-.bell-item-warning  { border-left: 3px solid #ff9800; cursor: pointer; }
-.bell-item-birds    { border-left: 3px solid #4caf50; }
+.bell-item-critical { border-left: 3px solid var(--sev-critical, #e53935); cursor: pointer; }
+.bell-item-warning  { border-left: 3px solid var(--sev-warning, #ff9800); cursor: pointer; }
+.bell-item-birds    { border-left: 3px solid var(--sev-birds, #4caf50); }
 .bell-item-critical:hover, .bell-item-warning:hover { background: var(--bg-card2, rgba(0,0,0,.04)); }
 
 /* ── BirdIcon component (Lucide SVG) ─────────────────────── */
@@ -3499,6 +3620,23 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 .sw-facts { margin: 0 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--radius); background: var(--bg-deep); } .sw-facts .tile-title { margin: 0 0 var(--s2); } .sw-facts > div:not(.tile-title) { display: flex; justify-content: space-between; gap: var(--s4); padding: .3rem 0; } .sw-facts > div > span:first-child { flex: none; color: var(--text-muted); } .sw-facts > div > span:last-child { min-width: 0; overflow-wrap: anywhere; text-align: right; }
 .sw-wait { display: flex; align-items: center; gap: var(--s2); color: var(--text-muted); } .sw-part { margin-bottom: var(--s5); } .wiz .mono { font-family: monospace; }
 
+/* Choice of the theme. A picture carries the data-theme of its theme: the
+   variables below are those of that theme, not of the page. :where() leaves
+   them the last word on what they set, and stops what the page would lend. */
+.th-win { max-width: 940px; } .th-win .sub-title { margin-top: var(--s4); }
+.th-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--s3); }
+.th-item { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--control); border-radius: var(--radius-lg); background: var(--bg-card); cursor: pointer; }
+.th-item:hover { border-color: var(--accent-ink); } .th-item.is-active { border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); } .th-item:has(:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.th-text { padding: var(--s2) var(--s3) var(--s3); } .th-name { display: flex; align-items: center; gap: .4rem; font-size: var(--t2); font-weight: 600; } .th-name .bird-icon-wrap { margin-left: auto; color: var(--accent-ink); } .th-text small { display: block; margin-top: .15rem; color: var(--text-muted); font-size: var(--t1); line-height: 1.4; } .is-active .th-text small { color: var(--text-main); }
+:where(.th-pic) { --font-display: 'Plus Jakarta Sans', system-ui, sans-serif; --radius: 8px; --warning: #fbbf24; --gh-green: initial; --gh-champagne: initial; }
+.th-pics { display: flex; height: 92px; } .th-pic { display: flex; flex: 1; flex-direction: column; min-width: 0; border-bottom: 1px solid var(--border); background: var(--bg-page); color: var(--text-main); }
+.th-bar { display: flex; flex: none; align-items: center; gap: 5px; height: 17px; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--gh-green, var(--bg-deep)); } .th-bar i { width: 18px; height: 3px; border-radius: 2px; background: var(--gh-champagne, var(--text-muted)); } .th-bar i:first-child { width: 7px; height: 7px; border-radius: 50%; background: var(--gh-champagne, var(--accent)); }
+.th-page { display: grid; grid-template-columns: auto 1fr 1fr; flex: 1; align-items: stretch; gap: 7px; min-height: 0; padding: 8px; } .th-page b { align-self: center; font: 700 var(--t5)/1 var(--font-display); }
+.th-pane { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--bg-card); } .th-pane i { height: 4px; border-radius: 2px; background: var(--text-muted); opacity: .55; } .th-pane i:last-child { width: 60%; } .th-pane .th-on { width: 70%; height: 11px; border-radius: calc(var(--radius) * .4); background: var(--fill); opacity: 1; }
+.th-cols { flex-direction: row; align-items: flex-end; gap: 3px; } .th-cols i, .th-cols i:last-child { flex: 1; width: auto; height: 90%; border-radius: 1px 1px 0 0; background: var(--accent); opacity: 1; } .th-cols i:nth-child(1) { height: 35%; } .th-cols i:nth-child(2) { height: 70%; } .th-cols i:nth-child(4) { height: 55%; background: var(--warning); } .th-cols i:nth-child(5) { height: 30%; background: var(--info); }
+@media (max-width: 480px) { .th-list { grid-template-columns: 1fr 1fr; gap: var(--s2); } .th-page { grid-template-columns: auto 1fr; } .th-pane:not(.th-cols) { display: none; } .th-text { padding: var(--s2); } }
+.th-pics:has(.th-pic + .th-pic) .th-page { grid-template-columns: auto 1fr; } .th-pics:has(.th-pic + .th-pic) .th-pane:not(.th-cols) { display: none; }
+
 /* Detailed view of a spectrogram (bird-spectro-modal.js). What lies on the
    picture keeps light colours in every theme: the picture is always dark. */
 html.spectro-modal-open { overflow: hidden; }
@@ -3597,7 +3735,7 @@ html.spectro-modal-open { overflow: hidden; }
 [data-theme="modern-minimalist"] { color-scheme: dark; --text-muted: #b6c1c9; --accent-ink: #d3d3d3; --danger-ink: #ecc6c6; --warning-ink: #fcc843; --info-ink: #bbd2e9; --success-ink: #b1d8b8; --fill: #d3d3d3; --on-fill: #1f262c; --control: #8f9ca5; }
 [data-theme="arctic-frost"] { color-scheme: light; --accent-ink: #3e5d8b; --danger-ink: #a13b3b; --warning-ink: #7d5312; --info-ink: #3e5d8b; --success-ink: #396643; --fill: #4a6fa5; --on-fill: #fafafa; --control: #6b798c; }
 [data-theme="desert-rose"] { color-scheme: light; --text-muted: #684356; --accent-ink: #67463d; --danger-ink: #5d2e46; --warning-ink: #68481a; --info-ink: #4a4e65; --success-ink: #425638; --fill: #885d51; --on-fill: #f4e8db; --control: #85616a; }
-[data-theme="botanical-garden"] { color-scheme: light; --accent-ink: #3e684b; --danger-ink: #a54026; --warning-ink: #895400; --info-ink: #4d607c; --success-ink: #3e684b; --fill: #497a57; --on-fill: #f5f3ed; --control: #717f6a; }
+[data-theme="botanical-garden"] { color-scheme: light; --accent-ink: #1f5c49; --danger-ink: #a3402c; --warning-ink: #8b5910; --info-ink: #3b6889; --success-ink: #2b7050; --fill: #1f5c49; --on-fill: #f8f6ec; --control: #838476; }
 @media (prefers-color-scheme: light) {
   [data-theme="auto"] { color-scheme: light; --accent-ink: #0a766d; --danger-ink: #c62222; --warning-ink: #9c5604; --info-ink: #235ddd; --success-ink: #107937; --fill: #0c857a; --on-fill: #ffffff; --control: #8d8880; }
 }

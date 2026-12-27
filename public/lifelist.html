@@ -162,13 +162,13 @@
 
 <script>
 const { ref, computed, watch, nextTick } = Vue;
-const { photoUrl, birdQuery, fmtDate, chartDefaults } = BIRDASH;
+const { photoUrl, birdQuery, fmtDate, chartDefaults, tone } = BIRDASH;
 const U = BIRDASH_UTILS;
 
 const app = Vue.createApp({
   setup() {
     const { lang, t } = BIRDASH.useI18n();
-    BIRDASH.useTheme();
+    const { theme } = BIRDASH.useTheme();
     const { siteName } = BIRDASH.useNav('lifelist');
     const { spName } = BIRDASH.useSpeciesNames();
     const { mountChart } = BIRDASH.useChart();
@@ -273,7 +273,7 @@ const app = Vue.createApp({
 
     // ── Accumulation curve: species over time, all of them and without
     // the ones still to check. Built from the first dates alone.
-    watch([live, lang, () => rows.value.map(r => r.status).join()], async () => {
+    watch([live, lang, theme, () => rows.value.map(r => r.status).join()], async () => {
       await nextTick();
       if (!canvasCurve.value || live.value.length < 2) return;
       const base = chartDefaults();
@@ -297,8 +297,8 @@ const app = Vue.createApp({
       mountChart(canvasCurve, () => ({
         type: 'line',
         data: { datasets: [
-          { label: t('ll_curve_all'), data: all, stepped: true, borderColor: '#f5b041', backgroundColor: 'rgba(245,176,65,.12)', fill: true, pointRadius: 0, borderWidth: 2 },
-          { label: t('ll_curve_sure'), data: sure, stepped: true, borderColor: '#34d399', pointRadius: 0, borderWidth: 2 },
+          { label: t('ll_curve_all'), data: all, stepped: true, borderColor: tone(2, '#f5b041'), backgroundColor: tone(2, '#f5b041', .12), fill: true, pointRadius: 0, borderWidth: 2 },
+          { label: t('ll_curve_sure'), data: sure, stepped: true, borderColor: tone(1, '#34d399'), pointRadius: 0, borderWidth: 2 },
         ] },
         options: { ...base, parsing: false, interaction: { mode: 'nearest', axis: 'x', intersect: false },
           plugins: { ...base.plugins, legend: { labels: { ...base.plugins.legend.labels, ...tick12 } },

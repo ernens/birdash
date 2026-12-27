@@ -312,17 +312,19 @@
 </div>
 
 <script>
-const { createApp, ref, reactive, computed, onMounted, nextTick } = Vue;
+const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames,
-        birdQuery, localDateStr, daysAgo, chartDefaults, fmtDate } = BIRDASH;
+        birdQuery, localDateStr, daysAgo, chartDefaults, tone, fmtDate } = BIRDASH;
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
-    useTheme();
+    const { theme } = useTheme();
     useNav('weather');
     const { spName } = useSpeciesNames();
     const { mountChart: mountWeather } = useChart();
+    let drawWeather = null;   // again when the theme changes
+    watch(theme, () => drawWeather && drawWeather());
 
     const loading = ref(true), error = ref(null);
     const now = ref(null), forecast = ref(null), eff = ref(null);
@@ -360,7 +362,7 @@ const app = createApp({
     function effBar(r) {
       if (r == null || Math.abs(r - 1) < 0.1) return {};
       const p = Math.max(-1, Math.min(1, r - 1)) * 50; // ±100 % fills half the bar
-      return p < 0 ? { left: (50 + p) + '%', width: -p + '%', background: '#6fa8dc' } : { left: '50%', width: p + '%', background: '#e0915a' };
+      return p < 0 ? { left: (50 + p) + '%', width: -p + '%', background: 'var(--viz-4, #6fa8dc)' } : { left: '50%', width: p + '%', background: 'var(--viz-9, #e0915a)' };
     }
     // Ratio colours: blue below usual, orange above, on a log scale.
     function ratioCell(r) {
@@ -445,24 +447,27 @@ const app = createApp({
         loading.value = false;
         await nextTick();
         if (!canvasWeather.value) return;
+        drawWeather = () => {
         const base = chartDefaults();
         const tempUnit = BirdFmt.unitLabel('temp'), windUnit = BirdFmt.unitLabel('wind');
         mountWeather(canvasWeather, () => ({
           type: 'bar',
           data: { labels, datasets: [
-            { label: t('precipitation') + ' (mm)', data: precipData, backgroundColor: 'rgba(100,180,255,.35)', borderColor: 'rgba(100,180,255,.6)', borderWidth: 1, borderRadius: 2, yAxisID: 'yPrecip', order: 3 },
-            { label: t('detections'), data: detData, backgroundColor: 'rgba(90,158,58,.6)', borderColor: '#5a9e3a', borderWidth: 1, borderRadius: 2, yAxisID: 'y', order: 1 },
-            { label: t('wx_temp_mean') + ' (' + tempUnit + ')', data: tempData, type: 'line', borderColor: '#e6a23c', backgroundColor: 'transparent', pointRadius: 1.5, tension: .3, borderWidth: 2, yAxisID: 'yTemp', order: 0 },
-            { label: t('wx_wind_max_day') + ' (' + windUnit + ')', data: windData, type: 'line', borderColor: '#94a3b8', backgroundColor: 'transparent', pointRadius: 0, tension: .3, borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'yWind', order: 2 },
+            { label: t('precipitation') + ' (mm)', data: precipData, backgroundColor: tone(4, '#64b4ff', .35), borderColor: tone(4, '#64b4ff', .6), borderWidth: 1, borderRadius: 2, yAxisID: 'yPrecip', order: 3 },
+            { label: t('detections'), data: detData, backgroundColor: tone(1, '#5a9e3a', .6), borderColor: tone(1, '#5a9e3a'), borderWidth: 1, borderRadius: 2, yAxisID: 'y', order: 1 },
+            { label: t('wx_temp_mean') + ' (' + tempUnit + ')', data: tempData, type: 'line', borderColor: tone(9, '#e6a23c'), backgroundColor: 'transparent', pointRadius: 1.5, tension: .3, borderWidth: 2, yAxisID: 'yTemp', order: 0 },
+            { label: t('wx_wind_max_day') + ' (' + windUnit + ')', data: windData, type: 'line', borderColor: tone(0, '#94a3b8'), backgroundColor: 'transparent', pointRadius: 0, tension: .3, borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'yWind', order: 2 },
           ] },
           options: { ...base, scales: {
             x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, maxTicksLimit: 15, font: { size: 9 } } },
-            y: { ...base.scales.y, beginAtZero: true, position: 'left', title: { display: true, text: t('detections'), color: '#5a9e3a', font: { size: 10 } } },
-            yTemp: { position: 'right', beginAtZero: false, ticks: { color: '#e6a23c', font: { size: 9 } }, grid: { drawOnChartArea: false }, title: { display: true, text: tempUnit, color: '#e6a23c', font: { size: 10 } } },
-            yPrecip: { position: 'right', beginAtZero: true, ticks: { color: 'rgba(100,180,255,.7)', font: { size: 9 } }, grid: { drawOnChartArea: false }, title: { display: true, text: 'mm', color: 'rgba(100,180,255,.7)', font: { size: 10 } } },
+            y: { ...base.scales.y, beginAtZero: true, position: 'left', title: { display: true, text: t('detections'), color: tone(1, '#5a9e3a'), font: { size: 10 } } },
+            yTemp: { position: 'right', beginAtZero: false, ticks: { color: tone(9, '#e6a23c'), font: { size: 9 } }, grid: { drawOnChartArea: false }, title: { display: true, text: tempUnit, color: tone(9, '#e6a23c'), font: { size: 10 } } },
+            yPrecip: { position: 'right', beginAtZero: true, ticks: { color: tone(4, '#64b4ff', .7), font: { size: 9 } }, grid: { drawOnChartArea: false }, title: { display: true, text: 'mm', color: tone(4, '#64b4ff', .7), font: { size: 10 } } },
             yWind: { display: false, beginAtZero: true },
           } },
         }));
+        };
+        drawWeather();
       } catch (e) {
         console.error('[weather]', e);
         error.value = e.message; loading.value = false;

@@ -21,7 +21,7 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
-    :root { --cp-a: #5b9bd5; --cp-b: #e89a3a; }
+    :root { --cp-a: var(--viz-4, #5b9bd5); --cp-b: var(--viz-2, #e89a3a); }
     /* The colour of each species is in a sign: as text it was too pale in the light themes. */
     .cp-a::before, .cp-b::before { content: ''; display: inline-block; width: .65em; height: .65em; margin-right: .45em; border-radius: 2px; background: var(--cp-a); } .cp-b::before { background: var(--cp-b); }
     /* Choice */
@@ -236,7 +236,7 @@
 
 <script>
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, DETECTORS, detectorName } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, tone, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, DETECTORS, detectorName } = BIRDASH;
 
 const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -324,7 +324,7 @@ const PairPick = {
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
-    useTheme(); useNav();
+    const { theme } = useTheme(); useNav();
     const { spName } = useSpeciesNames();
     const { mountChart: mountHours } = useChart();
     const confMount = Object.fromEntries(DETECTORS.map(m => [m, useChart().mountChart])), confEls = {};
@@ -436,7 +436,7 @@ const app = createApp({
     }
 
     // ── Charts ───────────────────────────────────────────────
-    const COL = { a: '#5b9bd5', b: '#e89a3a' };
+    const COL = { get a() { return tone(4, '#5b9bd5'); }, get b() { return tone(2, '#e89a3a'); } };
     const hasModel = m => !!(data.value && (data.value.a.confidence[m] || data.value.b.confidence[m]));
     function options(yTitle) {
       const base = chartDefaults();
@@ -445,7 +445,7 @@ const app = createApp({
         scales: { ...base.scales, x: { ...base.scales.x, ticks: { ...base.scales.x.ticks, font: { size: 10 }, maxRotation: 0 } },
           y: { ...base.scales.y, beginAtZero: true, ticks: { ...base.scales.y.ticks, font: { size: 10 }, callback: v => fmtP(v, 0) } } } };
     }
-    watch([data, lang], async () => {
+    watch([data, lang, theme], async () => {
       await nextTick();
       if (!data.value) return;
       if (hoursEl.value) mountHours(hoursEl, () => ({ type: 'line',

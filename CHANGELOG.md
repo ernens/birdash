@@ -2,6 +2,18 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.129.0] — 2026-12-27
+
+### Changed
+
+- **The theme « Botanical Garden » becomes « Royal Glasshouse »**, after the Royal Greenhouses of Laeken: painted iron for the header and the navigation, opal panes on old ivory, a few threads of champagne and brass, titles in a serif of the end of the 19th century. The vault, the dome, the fans and the fern are drawn for it. Whoever had chosen the theme keeps it. Where its shapes and colours come from is told in `docs/THEMES.md`.
+- **Choosing a theme opens a window**: a picture of each theme in its real colours, a line about it, the light ones and the dark ones apart. The page changes at once behind the window, and one button brings back the theme you had.
+
+### Fixed
+
+- The charts take the colours of the new theme as soon as it is chosen; the axes and the legends of every theme did not follow before the page was opened again.
+- Colours written in the pages (series of the charts, models, rare species, alerts of the bell) can now be given by a theme (`--viz-0` to `--viz-9`). The other themes keep exactly the ones they had.
+
 ## [1.128.3] — 2026-12-27
 
 - **Species page**: the three charts side by side end at the same height. The rule that removes the space under cards in a row knew rows of two, not of three.

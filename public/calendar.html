@@ -253,8 +253,8 @@
   .cal-pm-name { font-size:var(--t3); font-weight:600; text-transform:capitalize; }
   .cal-pm-sp { font-size:var(--t1); color:var(--text-main); }
   .cal-pm-dot { position:absolute; top:.35rem; right:.4rem; width:.5rem; height:.5rem; border-radius:50%; }
-  .cal-pm-dot.rare { background:#ef4444; }
-  .cal-pm-dot.new  { background:#f59e0b; }
+  .cal-pm-dot.rare { background:var(--viz-5, #ef4444); }
+  .cal-pm-dot.new  { background:var(--viz-2, #f59e0b); }
   .cal-picker-foot { margin-top:.6rem; font-size:var(--t1); color:var(--text-muted); text-align:center; }
 
   /* Body: grid, then the day panel (beside it on wide screens) */
@@ -316,15 +316,15 @@
   /* Remarkable days (rare or very rare species: red; new species: amber):
      a coloured frame and tint, and their badge icon pulses gently. Only
      about 3 days a month on Bird, so the eye finds them at once. */
-  .cal-cell.remark-rare { border:2px solid #ef4444; background:color-mix(in srgb, #ef4444 calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
-  .cal-cell.remark-new  { border:2px solid #f59e0b; background:color-mix(in srgb, #f59e0b calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
-  .cal-cell.remark-rare:hover { border-color:#ef4444; }
-  .cal-cell.remark-new:hover  { border-color:#f59e0b; }
+  .cal-cell.remark-rare { border:2px solid var(--viz-5, #ef4444); background:color-mix(in srgb, var(--viz-5, #ef4444) calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
+  .cal-cell.remark-new  { border:2px solid var(--viz-2, #f59e0b); background:color-mix(in srgb, var(--viz-2, #f59e0b) calc(6% + var(--heat) * 8%), color-mix(in srgb, var(--accent) calc(var(--heat) * 22%), var(--bg-card))); }
+  .cal-cell.remark-rare:hover { border-color:var(--viz-5, #ef4444); }
+  .cal-cell.remark-new:hover  { border-color:var(--viz-2, #f59e0b); }
   .cal-pulse { display:inline-block; animation:cal-pulse 2s ease-in-out infinite; }
   @keyframes cal-pulse { 0%, 100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.35); opacity:.6; } }
   .cal-legend-frame { width:12px; height:12px; border-radius:3px; display:inline-block; }
-  .cal-legend-frame.rare { border:2px solid #ef4444; }
-  .cal-legend-frame.new  { border:2px solid #f59e0b; margin-left:-.15rem; }
+  .cal-legend-frame.rare { border:2px solid var(--viz-5, #ef4444); }
+  .cal-legend-frame.new  { border:2px solid var(--viz-2, #f59e0b); margin-left:-.15rem; }
 
   .cal-badge { font-size:var(--t1); font-weight:700; padding:.1rem .45rem; border-radius:var(--round); line-height:1.25; white-space:nowrap; }
   .cal-badge-veryrare, .cal-signal-label-veryrare { background:color-mix(in srgb, var(--danger) 15%, var(--bg-card)); color:var(--danger-ink); }
@@ -333,9 +333,9 @@
   .cal-badge-new, .cal-signal-label-new           { background:color-mix(in srgb, var(--warning) 15%, var(--bg-card)); color:var(--warning-ink); }
   .cal-badge-return, .cal-signal-label-return     { background:color-mix(in srgb, var(--info) 10%, var(--bg-card)); color:var(--info-ink); }
   .cal-badge-return-big, .cal-signal-label-return-big { background:color-mix(in srgb, var(--info) 15%, var(--bg-card)); color:var(--info-ink); }
-  .cal-mark.cal-badge-veryrare, .cal-mark.cal-badge-rare { background:#ef4444; }
-  .cal-mark.cal-badge-new { background:#f59e0b; }
-  .cal-mark.cal-badge-return, .cal-mark.cal-badge-return-big { background:#60a5fa; }
+  .cal-mark.cal-badge-veryrare, .cal-mark.cal-badge-rare { background:var(--viz-5, #ef4444); }
+  .cal-mark.cal-badge-new { background:var(--viz-2, #f59e0b); }
+  .cal-mark.cal-badge-return, .cal-mark.cal-badge-return-big { background:var(--viz-4, #60a5fa); }
 
   .cal-legend { display:flex; flex-wrap:wrap; gap:.5rem 1rem; justify-content:center; margin-top:.7rem; font-size:var(--t2); color:var(--text-muted); align-items:center; }
   .cal-legend > span { display:flex; align-items:center; gap:.35rem; }

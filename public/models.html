@@ -20,7 +20,7 @@
   <script src="js/bird-setup-wizard.js"></script>
   <script src="js/bird-trial.js"></script>
   <style>
-    :root { --mo-birdnet: #5a9e3a; --mo-perch: #5b8fd9; --mo-both: #c98a1b; --mo-birdnet3: #b0609a; }
+    :root { --mo-birdnet: var(--viz-1, #5a9e3a); --mo-perch: var(--viz-4, #5b8fd9); --mo-both: var(--viz-2, #c98a1b); --mo-birdnet3: var(--viz-3, #b0609a); }
     .mo-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: var(--t1); color: var(--text-muted); }
     .mo-row { margin-bottom: var(--s4); } .card .mo-row { margin-bottom: var(--s3); } .mo-last { margin: 0; } .mo-more { margin-top: var(--s3); } .card > .note { margin-top: var(--s3); } .card.mo-method { margin-top: var(--s4); }
     .mo-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; }

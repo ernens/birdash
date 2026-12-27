@@ -605,13 +605,13 @@
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useChart, useSpeciesNames, MODEL_LABELS,
         birdQuery, fmtDate, fmtTime, freshnessLabel,
-        localDateStr, daysAgo, chartDefaults, navigateTo, authHeaders } = BIRDASH;
+        localDateStr, daysAgo, chartDefaults, tone, navigateTo, authHeaders } = BIRDASH;
 
 const app = createApp({
   setup() {
     const { lang, t } = useI18n();
     const { spName } = useSpeciesNames();
-    useTheme();
+    const { theme } = useTheme();
     useNav('system');
     const { mountChart: mountModC }   = useChart();
     const canvasModConf  = ref(null);
@@ -1054,6 +1054,7 @@ const app = createApp({
       } catch(e) { gaps.value = {...gaps.value, loading:false, error:e.message}; }
     }
 
+    watch(theme, () => renderModCharts());
     // Re-draw the chart when coming back to the tab (its canvas is new).
     watch(activeTab, async (newTab) => {
       if (newTab === 'model' && tabLoaded.value.model) {
@@ -1132,10 +1133,10 @@ const app = createApp({
       const labels = mod.value.confDist.map(r => r.from >= 100 ? '100 %' : `${r.from}-${r.from + 5} %`);
       const data = mod.value.confDist.map(r => r.n);
       const colors = mod.value.confDist.map(r => {
-        if (r.from >= 90) return 'rgba(90,158,58,.8)';
-        if (r.from >= 80) return 'rgba(74,138,181,.8)';
-        if (r.from >= 70) return 'rgba(200,168,75,.8)';
-        return 'rgba(224,108,74,.8)';
+        if (r.from >= 90) return tone(1, '#5a9e3a', .8);
+        if (r.from >= 80) return tone(4, '#4a8ab5', .8);
+        if (r.from >= 70) return tone(2, '#c8a84b', .8);
+        return tone(5, '#e06c4a', .8);
       });
       mountModC(canvasModConf, () => ({
         type: 'bar',
