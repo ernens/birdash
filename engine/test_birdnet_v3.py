@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -84,6 +85,32 @@ def models_dir():
 def build(**kw):
     with mock.patch.object(M, "create_interpreter", lambda p, **_k: Scripted(p)):
         return M.get_model(V3, models_dir(), **kw)
+
+
+class Interpreters(unittest.TestCase):
+    def test_the_length_of_the_sound_is_given_before_anything_is_prepared(self):
+        # ai-edge-litert 2.2 and later refuse to prepare the 1 sample V3's file says.
+        size = [1]
+
+        class Strict:
+            def __init__(self, **_k): size[0] = 1
+            def get_input_details(self): return [{"index": 5}]
+            def resize_tensor_input(self, i, shape): size[0] = shape[1] if i == 5 else 0
+            def allocate_tensors(self):
+                if size[0] < 1537:
+                    raise RuntimeError("MirrorPad paddings must be no greater than the input dimension size")
+
+        module = types.ModuleType("ai_edge_litert.interpreter")
+        module.Interpreter = Strict
+        with mock.patch.dict(sys.modules, {"ai_edge_litert": types.ModuleType("ai_edge_litert"), "ai_edge_litert.interpreter": module}):
+            M.create_interpreter(__file__, 2, input_shape=[1, 96000])
+            self.assertEqual(size[0], 96000)
+            with self.assertRaises(RuntimeError):
+                M.create_interpreter(__file__)
+        with mock.patch.object(M, "create_interpreter", side_effect=lambda p, **k: asked.append(k.get("input_shape")) or Scripted(p)):
+            asked = []
+            M.get_model(V3, models_dir())
+        self.assertEqual(asked[0], [1, 96000])
 
 
 class Names(unittest.TestCase):

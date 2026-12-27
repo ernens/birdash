@@ -257,10 +257,11 @@ class BirdEngine:
             try:
                 self.secondary_model = get_model(secondary_name, self.models_dir,
                                                   sensitivity, sf_thresh, mdata_version, sf_v3)
-            except FileNotFoundError as e:
-                # The second model is optional: keep detecting with the first.
-                log.error("Secondary model %s is missing (%s) — running with the "
-                          "primary model only", secondary_name, e.filename or e)
+            except Exception as e:
+                # The second model is optional: missing or refused by the
+                # library, keep detecting with the first.
+                log.error("Secondary model %s cannot be loaded (%s) — running with the "
+                          "primary model only", secondary_name, getattr(e, "filename", None) or e)
                 self._settings_error = f"{secondary_name}: {e}"
         if self.secondary_model:
             self._secondary_params = (secondary_name, sensitivity, sf_thresh, mdata_version, sf_v3)

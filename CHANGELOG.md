@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.130.1] — 2026-12-27
+
+- **BirdNET V3 loads with every version of the TFLite library.** Stations installed or updated with `ai-edge-litert` 2.2 or later got « MirrorPad paddings must be no greater… » instead of the trial: the length of the sound was given to the model after it had been prepared, and these versions refuse that order. The scores are the same.
+- A second model that the library refuses no longer keeps the engine from starting: the station goes on with the first one, as it did when the file was missing.
+- When the trial cannot run, the Models page no longer promises first results in a few minutes.
+
 ## [1.130.0] — 2026-12-27
 
 **No more stray scrollbars**

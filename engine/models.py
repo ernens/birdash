@@ -118,8 +118,13 @@ def family(name):
 # TFLite interpreter factory
 # ---------------------------------------------------------------------------
 
-def create_interpreter(model_path, num_threads=None):
-    """Create a TFLite interpreter, supporting both ai_edge_litert and tflite_runtime."""
+def create_interpreter(model_path, num_threads=None, input_shape=None):
+    """Create a TFLite interpreter, supporting both ai_edge_litert and tflite_runtime.
+
+    input_shape: for a model whose file leaves the length of the sound open
+    (BirdNET V3 says 1 sample). It is given before anything is prepared:
+    ai-edge-litert 2.2 and later refuse to prepare a sound of 1 sample.
+    """
     try:
         from ai_edge_litert.interpreter import Interpreter
     except ImportError:
@@ -139,6 +144,8 @@ def create_interpreter(model_path, num_threads=None):
     if num_threads:
         kwargs["num_threads"] = num_threads
     interp = Interpreter(**kwargs)
+    if input_shape:
+        interp.resize_tensor_input(interp.get_input_details()[0]["index"], list(input_shape))
     interp.allocate_tensors()
     return interp
 
@@ -435,10 +442,9 @@ class BirdNET3Model:
     def __init__(self, models_dir, sf_thresh=0.1, model_name=None):
         if model_name:
             self.name = model_name
-        self.interpreter = create_interpreter(os.path.join(models_dir, f"{self.name}.tflite"), num_threads=2)
+        self.interpreter = create_interpreter(os.path.join(models_dir, f"{self.name}.tflite"), num_threads=2,
+                                              input_shape=[1, self.sample_rate * self.chunk_duration])
         self._input_idx = self.interpreter.get_input_details()[0]["index"]
-        self.interpreter.resize_tensor_input(self._input_idx, [1, self.sample_rate * self.chunk_duration])
-        self.interpreter.allocate_tensors()
         labels = os.path.join(models_dir, f"{self.name}_Labels.csv")
         with open(labels, encoding="utf-8", newline="") as f:
             rows = list(csv.DictReader(f))

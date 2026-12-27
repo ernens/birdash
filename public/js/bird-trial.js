@@ -37,9 +37,10 @@
         const e = data.value.engine;
         if (!data.value.on) return t('tr_over');
         if (!e) return t('tr_starting');
-        if (e.error) return t('tr_error', { error: e.error });
+        if (e.error) return t('tr_error', { error: String(e.error).replace(/[.\s]+$/, '') });
         return e.skipped ? t('tr_behind', { n: fmtN(e.skipped) }) : e.seconds ? t('tr_running', { s: Number(e.seconds).toLocaleString(lang.value, { maximumFractionDigits: 1 }) }) : t('tr_starting');
       });
+      const failed = computed(() => !!(data.value && data.value.on && data.value.engine && data.value.engine.error));
       async function toggle(s) {
         if (open.value === s.sci) { open.value = null; return; }
         open.value = s.sci; songs.value = null; error.value = '';
@@ -64,14 +65,14 @@
         if (location.hash === '#trial') nextTick(() => root.value && root.value.scrollIntoView({ block: 'start' }));
       });
       onUnmounted(() => { clearTimeout(timer); document.removeEventListener('visibilitychange', again); });
-      return { t, SCORES, KINDS, FEW, ROWS, data, conf, kind, all, open, songs, busy, error, root, R, shown, name, list, rows, state, fmtN, fmtP, fmtDate, photoUrl, spName, setConf, pick, toggle, listen, judge };
+      return { t, SCORES, KINDS, FEW, ROWS, data, conf, kind, all, open, songs, busy, error, root, R, shown, name, list, rows, state, failed, fmtN, fmtP, fmtDate, photoUrl, spName, setConf, pick, toggle, listen, judge };
     },
     template: `
     <div v-if="shown" id="trial" ref="root" class="card tr" data-testid="trial">
       <div class="card-title"><bird-icon name="flask-conical" :size="14"></bird-icon> {{t('tr_title', {name})}}</div>
       <div class="card-hint">{{t('tr_what', {name})}} <span data-testid="trial-state">{{state}}</span></div>
-      <p v-if="!R || !R.recordings" class="card-hint mo-last" data-testid="trial-waiting">{{t('tr_wait')}}</p>
-      <template v-else>
+      <p v-if="(!R || !R.recordings) && !failed" class="card-hint mo-last" data-testid="trial-waiting">{{t('tr_wait')}}</p>
+      <template v-if="R && R.recordings">
         <div class="mo-row">
           <span>{{t('tr_from', {name})}}</span>
           <span class="seg" role="group" :aria-label="t('tr_from', {name})"><button v-for="c in SCORES" :key="c" type="button" :aria-pressed="conf === c" @click="setConf(c)" data-testid="trial-score" :data-score="c">{{fmtP(c * 100)}}</button></span>
