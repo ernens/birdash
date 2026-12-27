@@ -11,7 +11,7 @@ const list = [...core.slice(core.indexOf('const THEMES = ['), core.indexOf('];',
 const all = T.themes(css), GH = 'botanical-garden';
 
 test('the window: every theme has its words in the four languages, and stands on the right side', () => {
-  assert.ok(list.length >= 21);
+  assert.ok(list.length >= 22);
   for (const l of ['fr', 'en', 'nl', 'de']) { const d = JSON.parse(read(`i18n/${l}.json`)); for (const x of list) { const s = d['th_d_' + x.id.replace(/-/g, '_')]; assert.ok(s && s.length <= 90, `${l} ${x.id}`); } }
   for (const x of list) if (x.id !== 'auto') assert.equal(T.inks({ ...all.root, ...all[x.id] })['color-scheme'], x.dark ? 'dark' : 'light', x.id);
 });
@@ -32,18 +32,26 @@ test('tone: the colour of the theme when it has one, the colour given otherwise'
   assert.equal(run('red')(1, '#5a9e3a'), '#5a9e3a', 'only a #rrggbb');
 });
 
-test('Glasshouse: the drawings are there, light, and hold nothing from elsewhere', () => {
-  const used = [...new Set([...css.matchAll(/\.\.\/img\/(glasshouse-[a-z]+\.svg)/g)].map(m => m[1]))];
-  assert.equal(used.length, 4);
-  for (const f of used) { const s = read('img/' + f); assert.ok(s.length < 12000, f); assert.ok(!/<image|<script|href=|url\((?!#)/.test(s), f); }
+for (const [id, name, n] of [[GH, 'glasshouse', 4], ['noordzee', 'noordzee', 4]]) {
+  test(`${name}: the drawings are there, light, and hold nothing from elsewhere`, () => {
+    const used = [...new Set([...css.matchAll(new RegExp(`\\.\\./img/(${name}-[a-z]+\\.svg)`, 'g'))].map(m => m[1]))];
+    assert.equal(used.length, n);
+    for (const f of used) { const s = read('img/' + f); assert.ok(s.length < 14000, f); assert.ok(!/<image|<script|href=|url\((?!#)/.test(s), f); }
+  });
+  test(`${name}: its colours for the charts read on its cards, and come after the shared ones`, () => {
+    const v = all[id];
+    for (let i = 1; i <= 8; i++) assert.ok(T.contrast(T.rgb(v['--data-cat-' + i]), T.rgb(v['--bg-card'])) >= 2.95, `data-cat-${i}`);
+    assert.ok(css.lastIndexOf(`[data-theme="${id}"] {\n  --data-night`) > css.lastIndexOf(':root {\n  --font-display'));
+  });
+}
+
+test('no other theme lends colours to the charts', () => {
+  for (const [k, x] of Object.entries(all)) if (k !== GH && k !== 'noordzee') assert.ok(!Object.keys(x).some(n => n.startsWith('--viz-')), k);
 });
 
-test('Glasshouse: its colours for the charts read on its cards, and no other theme lends any', () => {
-  const v = all[GH];
-  for (let i = 1; i <= 8; i++) assert.ok(T.contrast(T.rgb(v['--data-cat-' + i]), T.rgb(v['--bg-card'])) >= 2.95, `data-cat-${i}`);
-  for (const [k, x] of Object.entries(all)) if (k !== GH) assert.ok(!Object.keys(x).some(n => n.startsWith('--viz-')), k);
-  // After the :root block that sets them for everyone: before it, they would not count.
-  assert.ok(css.lastIndexOf(`[data-theme="${GH}"] {\n  --data-night`) > css.lastIndexOf(':root {\n  --font-display'));
+test('Noordzee: text on the sea wall of the header', () => {
+  const on = css.match(/--bg-page: #1b3c4b;[^}]*\}/)[0], g = n => T.rgb(on.match(new RegExp(`${n}: (#[0-9a-f]{6})`))[1]);
+  for (const n of ['--text-main', '--text-muted', '--accent-ink', '--danger-ink', '--warning-ink']) for (const b of ['--bg-page', '--bg-card']) assert.ok(T.contrast(g(n), g(b)) >= 4.5, `${n} on ${b}`);
 });
 
 test('Glasshouse: text on the green of the header', () => {

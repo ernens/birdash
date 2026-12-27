@@ -8,10 +8,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
 /* Lab theme fonts — narrow specimen-label sans + humanist body + data mono. */
 @import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&display=swap');
-/* Waddenzee theme fonts — variable serif édito (Fraunces) + Inter étendu.
-   Old Standard TT, in the same request: the Glasshouse theme, after the types of
+/* Waddenzee: Fraunces, a soft variable serif. Noordzee: Jost, after the
+   geometric types of the thirties. Old Standard TT, in the same request: the Glasshouse theme, after the types of
    scientific printing at the end of the 19th century. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Jost:wght@400..700&family=Inter:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
 
 /* Hide Vue templates until mounted — prevents {{moustache}} flash */
 [v-cloak] { display: none !important; }
@@ -313,6 +313,55 @@
   --shadow-card:   0 1px 2px rgba(60,88,110,.08), 0 1px 3px rgba(60,88,110,.10);
   --overlay-scrim: rgba(42,58,72,.45);
   --overlay-line:  rgba(42,58,72,.10); /* light theme override */
+}
+
+/* ── Noordzee ─────────────────────────────────────────────────────────────────
+   The Belgian coast on
+   a clear windy morning: pearl sky, silty sea, pale sand, white cabins with a
+   coloured door, the yellow of an oilskin. The colours are here, the ornaments
+   under « NOORDZEE » below; docs/THEMES.md says where each one comes from. */
+[data-theme="noordzee"] {
+  /* Sky and sand */
+  --bg-deep:      #ece6d8;
+  --bg-page:      #edefea;   /* pearl sky */
+  --bg-card:      #fdfdfa;   /* painted cabin */
+  --bg-card2:     #f3efe4;   /* pale sand */
+  --bg-hover:     #e3edec;
+  --bg-input:     #ffffff;
+  --border:       #ccd5d2;
+  --border-light: #aebbb8;
+
+  /* Sea */
+  --accent:     #1c5f72;
+  --accent-dim: #164a59;
+  --on-accent:  #fbfaf4;
+  --nz-deep:    #1b3c4b;     /* the sea wall in the shade: what carries the page */
+  --nz-sea:     #2b6d83;     /* stripes, frames */
+  --nz-sand:    #d9c9a3;
+  --nz-oilskin: #eab93f;     /* what is chosen, on the dark */
+  --bar: var(--nz-deep); --bar-ink: var(--nz-oilskin);      /* its header, in the window of the themes */
+
+  --amber:     #a96f12;
+  --amber-dim: #7c500b;
+  --warning:   #a96f12;
+  --danger:    #a93d2a;      /* buoy */
+  --success:   #2f6f50;
+  --info:      #2a6596;
+  --blue:      #2a6596;
+
+  --text-main:  #1d2b33;
+  --text-muted: #46565e;
+  --text-faint: #8a989c; /* decorative only */
+
+  --bg-spectro:      #10262f;
+  --text-spectro:    #a9c4c990;
+  --scrollbar-thumb: #aebbb8;
+  --scrollbar-track: #e6eae6;
+
+  --shadow:        0 10px 28px -8px rgba(27,60,75,.24), 0 2px 6px rgba(27,60,75,.07);
+  --shadow-card:   0 1px 2px rgba(27,60,75,.08);
+  --overlay-scrim: rgba(13,32,41,.55);
+  --overlay-line:  rgba(27,60,75,.12);
 }
 
 /* ── Colonial — Carnet 1930, parchemin vieilli, encre fer-gallique ────────
@@ -980,6 +1029,7 @@
   --gh-patina:  #5e9a88;     /* verdigris: frames and lines */
   --gh-champagne: #dcc99f;   /* fine lines on the green */
   --gh-brass:   #a98548;
+  --bar: var(--gh-green); --bar-ink: var(--gh-champagne);   /* its header, in the window of the themes */
 
   --amber:     #a96c14;
   --amber-dim: #7d4f0c;
@@ -1519,6 +1569,117 @@
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+   NOORDZEE — the ornaments of [data-theme="noordzee"]. Four drawings made for
+   it (public/img/noordzee-*.svg): the beach at low tide (behind the page), the
+   coast (header), the awning (under the navigation), the gull on its groyne
+   (where there is nothing yet). Cards stay plain: white paint, one line of sea.
+   ══════════════════════════════════════════════════════════════════════════ */
+[data-theme="noordzee"] {
+  --font-display: 'Jost', 'Futura', 'Century Gothic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --radius:       6px;
+  --radius-lg:    10px;
+  --nz-line:      color-mix(in srgb, var(--nz-sea) 34%, var(--bg-card));
+}
+
+/* Its data: sea, oilskin, sea lavender, foam, buoy, sky, samphire, shrimp. In
+   this order two neighbours are told apart by everyone, and each one is at 3 or
+   more on the white of the cards. */
+[data-theme="noordzee"] {
+  --data-night:  #2c4a78;
+  --data-dawn:   #d0982c;
+  --data-day:    #2f8f7f;
+  --data-dusk:   #b4432f;
+
+  --data-abundance-0: #8fb4ba;
+  --data-abundance-1: #558f9b;
+  --data-abundance-2: #2a6679;
+  --data-abundance-3: #153744;
+
+  --data-cat-1: #1b74a0; --data-cat-2: #c1871a;
+  --data-cat-3: #7b5fb8; --data-cat-4: #119a94;
+  --data-cat-5: #b8402c; --data-cat-6: #4a7fc4;
+  --data-cat-7: #7d8f2a; --data-cat-8: #c4567f;
+
+  --viz-0: #87959a; --viz-1: var(--data-cat-1); --viz-2: var(--data-cat-2); --viz-3: var(--data-cat-3);
+  --viz-4: var(--data-cat-4); --viz-5: var(--data-cat-5); --viz-6: var(--data-cat-6);
+  --viz-7: var(--data-cat-7); --viz-8: var(--data-cat-8); --viz-9: #c0702a;
+  --viz-past-0: #567482; --viz-past-1: #7f99a4; --viz-past-2: #a6bac2; --viz-past-3: #c6d3d7;
+  --badge: #b4432f; --sev-critical: #b4432f; --sev-warning: #c1871a; --sev-birds: #1b74a0; --sev-glow: transparent;
+}
+
+/* Page: the beach, its foot at the foot of the window. Behind the text it lies
+   under a mist, so that what scrolls over the sea stays easy to read; it clears
+   on the sides of a wide screen. */
+[data-theme="noordzee"] body {
+  --mist: color-mix(in srgb, var(--bg-page) 82%, transparent);
+  background: linear-gradient(var(--mist), var(--mist)) fixed, var(--bg-page) url("../img/noordzee-beach.svg") center bottom / cover no-repeat fixed;
+}
+@media (min-width: 1600px) { [data-theme="noordzee"] body { background-image: linear-gradient(90deg, transparent, var(--mist) calc(50% - 700px), var(--mist) calc(50% + 700px), transparent), url("../img/noordzee-beach.svg"); } }
+
+/* Titles after the seaside posters of the thirties; figures in the shared sans */
+[data-theme="noordzee"] :is(.page-title, .page-section, .card-title, .brand-name) { font-weight: 600; letter-spacing: -.005em; }
+[data-theme="noordzee"] .page-title { font-size: 1.75rem; }
+[data-theme="noordzee"] .page-section { font-size: 1.4rem; }
+[data-theme="noordzee"] .card-title { font-size: 1.16rem; }
+[data-theme="noordzee"] :is(h2, div).page-section { display: flex; align-items: center; gap: .8rem; }
+[data-theme="noordzee"] :is(h2, div).page-section::after { content: ''; flex: 1; min-width: 1rem; height: 6px; background: repeating-linear-gradient(90deg, var(--nz-line) 0 6px, transparent 6px 14px); }
+[data-theme="noordzee"] :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .tl-list-counter, .card-title :is(small, .tag)) { font-family: var(--font-body); }
+[data-theme="noordzee"] :is(.kpi-value, .w-fig, .w-time) { font-family: var(--font-body); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
+
+/* Header and navigation: the sea wall. The tokens change on what lies on it only. */
+[data-theme="noordzee"] .app-header { border-bottom: 0; background: var(--nz-deep); }
+@media (min-width: 1331px) {
+  [data-theme="noordzee"] .app-header::after { content: ''; order: 1; flex: 1 1 0; align-self: stretch; margin: -.2rem 0 calc(-.8rem - 1px); max-width: 340px; background: url("../img/noordzee-coast.svg") center bottom / contain no-repeat; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 88%, transparent); }
+  [data-theme="noordzee"] .header-right { order: 2; }
+}
+@media (min-width: 1331px) and (max-width: 1640px) { [data-theme="noordzee"] .brand-sub { max-width: 21rem; font-size: var(--t1); line-height: 1.3; text-wrap: balance; } }
+[data-theme="noordzee"] .app-nav { border-top: 1px solid color-mix(in srgb, var(--nz-sand) 40%, transparent); border-bottom: 0; background: var(--nz-deep); }
+[data-theme="noordzee"] .nav-sections { border-bottom: 0; }
+[data-theme="noordzee"] .app-nav::after { content: ''; position: absolute; inset: 100% 0 auto; height: 14px; background: url("../img/noordzee-awning.svg") center top / auto 14px repeat-x; pointer-events: none; }
+[data-theme="noordzee"] :is(.header-brand, .hdr-toggle, .gSearch-field, .gSearch-icon-btn, .hdr-bug-btn, .hdr-power-btn, .hdr-task-btn, .bell-btn, .nav-section-btn, .mobile-bottom-nav) {
+  --bg-page: #1b3c4b; --bg-card: #264b5b; --bg-card2: #264b5b; --border: #507482; --control: #84a5b0;
+  --text-main: #f8f7f1; --text-muted: #c5d5d9; --accent: #eab93f; --accent-ink: #f3cf6e; --fill: #eab93f; --on-fill: #1d2b33;
+  --danger-ink: #f5b7a6; --warning-ink: #f3cf6e; --danger: #b4432f;
+}
+[data-theme="noordzee"] .brand-name { color: var(--text-main); }
+[data-theme="noordzee"] .brand-model { border: 1px solid var(--border); background: var(--nz-deep); color: #f3cf6e; }
+[data-theme="noordzee"] .hdr-power-btn:hover { background: var(--bg-card); }
+[data-theme="noordzee"] .nav-section-btn { color: #dde7e9; font-family: var(--font-body); }
+[data-theme="noordzee"] .nav-section-btn:hover { color: var(--text-main); }
+[data-theme="noordzee"] .nav-section-btn:is(.active, .has-active-page) { border-bottom-color: var(--nz-oilskin); color: #f7dc93; }
+[data-theme="noordzee"] .nav-section-btn[class].active { background: #264b5b; }
+[data-theme="noordzee"] :is(.app-header, .app-nav, .mobile-bottom-nav) :focus-visible { outline-color: var(--nz-oilskin); }
+[data-theme="noordzee"] :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown, .hdr-task-panel, .mob-drawer) :focus-visible { outline-color: var(--accent); }
+[data-theme="noordzee"] :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown) { border-color: var(--nz-line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+[data-theme="noordzee"] :is(.nav-link, .hdr-option).active { box-shadow: inset 3px 0 0 var(--nz-oilskin); }
+
+@media (min-width: 641px) { [data-theme="noordzee"] .app-main { padding-top: 1.7rem; } }
+@media (max-width: 640px) { [data-theme="noordzee"] .app-main { padding-top: 1.5rem; } }
+
+/* Cards: a white cabin, the sea along the top */
+[data-theme="noordzee"] :is(.card, .kpi-card, .w-card, .filter-panel) { border-color: var(--nz-line); box-shadow: var(--shadow-card); }
+[data-theme="noordzee"] .kpi-card:is(.kpi-card--link, .kpi-card--filter) { border-color: var(--control); }
+[data-theme="noordzee"] .kpi-card:is(.kpi-card--link:hover, .kpi-card--filter:hover:not(:disabled)) { border-color: var(--accent-ink); }
+[data-theme="noordzee"] :is(.btn-primary, .btn-save):hover { border-color: var(--nz-deep); background: var(--nz-deep); }
+
+/* Tabs, tables, windows, messages */
+[data-theme="noordzee"] :is(.tabs button[aria-selected=true], .gallery-tab.active) { border-bottom-color: var(--nz-oilskin); }
+[data-theme="noordzee"] :is(.in, .gSearch-field):is(:focus, :focus-within) { border-color: var(--accent-ink); }
+[data-theme="noordzee"] thead th { border-bottom: 1px solid var(--nz-sea); background: var(--bg-card2); color: var(--text-main); }
+[data-theme="noordzee"] .win { border-color: var(--nz-line); box-shadow: var(--shadow); }
+[data-theme="noordzee"] .win::before { content: ''; flex: none; display: block; height: 14px; background: url("../img/noordzee-awning.svg") center top / auto 14px repeat-x; }
+[data-theme="noordzee"] .toast { box-shadow: inset 3px 0 0 var(--ink), var(--shadow); }
+[data-theme="noordzee"] :is(.tip, .bird-help-pop, .hdr-task-panel) { border-color: var(--nz-sea); box-shadow: var(--shadow); }
+
+/* Nothing yet: a gull on its groyne */
+[data-theme="noordzee"] .hint-empty > :is(.bird-icon-wrap, .hint-icon) { display: none; }
+[data-theme="noordzee"] .hint-empty:not(:has(.spinner, .spinner-inline))::before { content: ''; width: 140px; height: 92px; background: url("../img/noordzee-gull.svg") center / contain no-repeat; }
+
+/* On a phone: the bar at the foot is the sea wall too */
+[data-theme="noordzee"] .mobile-bottom-nav { border-top: 1px solid var(--nz-sand); background: var(--nz-deep); box-shadow: none; }
+[data-theme="noordzee"] .mob-drawer { border-top: 4px solid var(--nz-sea); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+
+/* ══════════════════════════════════════════════════════════════════════════
    GLASSHOUSE — the frames and ornaments of [data-theme="botanical-garden"].
    Four motifs, all drawn for this theme (public/img/glasshouse-*.svg): the
    vault (behind the page), the dome (header), the fans (under the navigation)
@@ -1638,7 +1799,7 @@
 [data-theme="botanical-garden"] :is(.tip, .bird-help-pop, .hdr-task-panel) { border-color: var(--gh-patina); box-shadow: var(--shadow); }
 
 /* Nothing yet: a fern in its bay */
-[data-theme="botanical-garden"] .hint-empty > .bird-icon-wrap { display: none; }
+[data-theme="botanical-garden"] .hint-empty > :is(.bird-icon-wrap, .hint-icon) { display: none; }
 [data-theme="botanical-garden"] .hint-empty:not(:has(.spinner, .spinner-inline))::before { content: ''; width: 132px; height: 96px; background: url("../img/glasshouse-fern.svg") center / contain no-repeat; }
 
 /* On a phone: the bar at the foot is iron too */
@@ -2035,6 +2196,7 @@ input[type="radio"] {
 .theme-dot[data-t="dusk"]        { --preview-accent:#f472b6; --preview-card:#1e1820; --preview-bg:#161218; }
 .theme-dot[data-t="sepia"]       { --preview-accent:#8b5a2b; --preview-card:#fbf3e0; --preview-bg:#f5ecd9; }
 .theme-dot[data-t="waddenzee"]   { --preview-accent:#6b8fa8; --preview-card:#eaeef1; --preview-bg:#d4c0a4; }
+.theme-dot[data-t="noordzee"]    { --preview-accent:#1f6679; --preview-card:#fdfdfa; --preview-bg:#1b3c4b; }
 .theme-dot[data-t="hicontrast"]  { --preview-accent:#00ff88; --preview-card:#0a0a0a; --preview-bg:#000000; }
 .theme-dot[data-t="solar-dark"]  { --preview-accent:#2aa198; --preview-card:#073642; --preview-bg:#002b36; }
 .theme-dot[data-t="solar-light"] { --preview-accent:#2aa198; --preview-card:#ffffff; --preview-bg:#fdf6e3; }
@@ -3489,9 +3651,9 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 .th-item { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--control); border-radius: var(--radius-lg); background: var(--bg-card); cursor: pointer; }
 .th-item:hover { border-color: var(--accent-ink); } .th-item.is-active { border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); } .th-item:has(:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .th-text { padding: var(--s2) var(--s3) var(--s3); } .th-name { display: flex; align-items: center; gap: .4rem; font-size: var(--t2); font-weight: 600; } .th-name .bird-icon-wrap { margin-left: auto; color: var(--accent-ink); } .th-text small { display: block; margin-top: .15rem; color: var(--text-muted); font-size: var(--t1); line-height: 1.4; } .is-active .th-text small { color: var(--text-main); }
-:where(.th-pic) { --font-display: 'Plus Jakarta Sans', system-ui, sans-serif; --radius: 8px; --warning: #fbbf24; --gh-green: initial; --gh-champagne: initial; }
+:where(.th-pic) { --font-display: 'Plus Jakarta Sans', system-ui, sans-serif; --radius: 8px; --warning: #fbbf24; --bar: initial; --bar-ink: initial; }
 .th-pics { display: flex; height: 92px; } .th-pic { display: flex; flex: 1; flex-direction: column; min-width: 0; border-bottom: 1px solid var(--border); background: var(--bg-page); color: var(--text-main); }
-.th-bar { display: flex; flex: none; align-items: center; gap: 5px; height: 17px; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--gh-green, var(--bg-deep)); } .th-bar i { width: 18px; height: 3px; border-radius: 2px; background: var(--gh-champagne, var(--text-muted)); } .th-bar i:first-child { width: 7px; height: 7px; border-radius: 50%; background: var(--gh-champagne, var(--accent)); }
+.th-bar { display: flex; flex: none; align-items: center; gap: 5px; height: 17px; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--bar, var(--bg-deep)); } .th-bar i { width: 18px; height: 3px; border-radius: 2px; background: var(--bar-ink, var(--text-muted)); } .th-bar i:first-child { width: 7px; height: 7px; border-radius: 50%; background: var(--bar-ink, var(--accent)); }
 .th-page { display: grid; grid-template-columns: auto 1fr 1fr; flex: 1; align-items: stretch; gap: 7px; min-height: 0; padding: 8px; } .th-page b { align-self: center; font: 700 var(--t5)/1 var(--font-display); }
 .th-pane { display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px; border: 1px solid var(--border); border-radius: calc(var(--radius) * .6); background: var(--bg-card); } .th-pane i { height: 4px; border-radius: 2px; background: var(--text-muted); opacity: .55; } .th-pane i:last-child { width: 60%; } .th-pane .th-on { width: 70%; height: 11px; border-radius: calc(var(--radius) * .4); background: var(--fill); opacity: 1; }
 .th-cols { flex-direction: row; align-items: flex-end; gap: 3px; } .th-cols i, .th-cols i:last-child { flex: 1; width: auto; height: 90%; border-radius: 1px 1px 0 0; background: var(--accent); opacity: 1; } .th-cols i:nth-child(1) { height: 35%; } .th-cols i:nth-child(2) { height: 70%; } .th-cols i:nth-child(4) { height: 55%; background: var(--warning); } .th-cols i:nth-child(5) { height: 30%; background: var(--info); }
@@ -3584,6 +3746,7 @@ html.spectro-modal-open { overflow: hidden; }
 [data-theme="dusk"] { color-scheme: dark; --accent-ink: #f472b6; --danger-ink: #f87171; --warning-ink: #fbbf24; --info-ink: #67e8f9; --success-ink: #4ade80; --fill: #f472b6; --on-fill: #2a0a18; --control: #7c6876; }
 [data-theme="sepia"] { color-scheme: light; --accent-ink: #855629; --danger-ink: #b91c1c; --warning-ink: #86560d; --info-ink: #1e40af; --success-ink: #446d0d; --fill: #8b5a2b; --on-fill: #fbf3e0; --control: #977f60; }
 [data-theme="waddenzee"] { color-scheme: light; --text-main: #283845; --text-muted: #415366; --accent-ink: #3e5361; --danger-ink: #724747; --warning-ink: #604e33; --info-ink: #455260; --success-ink: #455541; --fill: #58758a; --on-fill: #f5f7f9; --control: #5d6e7f; }
+[data-theme="noordzee"] { color-scheme: light; --accent-ink: #1c5f72; --danger-ink: #a93d2a; --warning-ink: #8b5b0f; --info-ink: #2a6596; --success-ink: #2f6f50; --fill: #1c5f72; --on-fill: #fbfaf4; --control: #79868a; }
 [data-theme="colonial"] { color-scheme: light; --text-muted: #564226; --accent-ink: #3e4c1b; --danger-ink: #773211; --warning-ink: #623e0e; --info-ink: #2a4a6a; --success-ink: #3e4c1b; --fill: #4a5a20; --on-fill: #ebdec0; --control: #745e38; }
 [data-theme="jungle"] { color-scheme: dark; --accent-ink: #47bb8b; --danger-ink: #ed8f85; --warning-ink: #f2b93d; --info-ink: #5cb8d4; --success-ink: #47bb8b; --fill: #3fb886; --on-fill: #061a14; --control: #64857a; }
 [data-theme="lab"] { color-scheme: light; --accent-ink: #0f5b6b; --danger-ink: #c0262a; --warning-ink: #93570e; --info-ink: #1d5ea8; --success-ink: #1d7349; --fill: #0f5b6b; --on-fill: #ffffff; --control: #7c8991; }

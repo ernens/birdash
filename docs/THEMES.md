@@ -1,6 +1,6 @@
 # Theme system
 
-BirdStation ships **21 themes**, the automatic one included, built on a single design-token system in
+BirdStation ships **22 themes**, the automatic one included, built on a single design-token system in
 [`public/css/bird-styles.css`](../public/css/bird-styles.css). This document
 covers the architecture, the cascade tricks that keep it small, and how to
 add a new theme.
@@ -17,6 +17,7 @@ add a new theme.
 | `dusk`        | dark  | rose            |                                      |
 | `sepia`       | light | warm brown      | Reading-optimized parchment palette  |
 | `waddenzee`   | light | sea blue        | North-Sea coastal — Fraunces+Inter typography, panoramic SVG backdrop with slow drift, full UI treatment (cards, buttons, badges, spectrograms, modals) |
+| `noordzee`    | light | deep sea blue   | The Belgian coast on a windy morning: Jost titles, four drawings, see below |
 | `colonial`    | light | moss green      | 1930 field-notebook carnet — IM Fell typography, paper grain, ochre/rust/berry |
 | `jungle`      | dark  | mint green      | Tropical naturalist — Playfair Display + DM Sans |
 | `lab`         | light | teal            | Specimen-label sans — Archivo Narrow + Source Serif 4 |
@@ -339,7 +340,7 @@ That's the entire process. No JS color logic, no Vue changes, no rebuild.
 ### Optional: deep UI treatment
 
 Most themes stop after step 7 — they re-skin everything via the token system
-alone. A few go further (`colonial`, `waddenzee`, `botanical-garden`) by adding
+alone. A few go further (`colonial`, `waddenzee`, `noordzee`, `botanical-garden`) by adding
 component-specific overrides for a stronger atmosphere. The pattern is
 opt-in and entirely scoped to `[data-theme="..."]` so no other theme is
 affected. Typical extras:
@@ -428,3 +429,26 @@ figures stay in Inter.
 Rules it keeps: ornaments only behind the page, in the header, under the navigation
 and in empty places; no texture, no blur of its own, no motion; the corners, sizes
 and gaps are those of the shared sheet.
+
+## Noordzee (`noordzee`)
+
+New in 1.132.0: the Belgian coast on a clear, windy morning. `waddenzee` is another
+sea, the one behind the Dutch, German and Danish islands, and stays a theme of its own.
+
+| On the coast | In the theme |
+|---|---|
+| The sea wall in the shade, the silty sea | `--nz-deep` for the header and the navigation, `--accent` and `--nz-sea` |
+| Pearl sky, pale sand, cabins painted white | `--bg-page`, `--bg-card2` and `--bg-deep`, `--bg-card` |
+| Oilskins, buoys | `--nz-oilskin` for what is chosen, `--danger` |
+| Marram grass, cabins with a coloured door, the pier, sails | `noordzee-coast.svg`, in the header |
+| The Lange Nelle, the lighthouse of Ostend, white with two blue waves since 1994 | the lighthouse of the same drawing, simplified |
+| Striped beach cloth | `noordzee-awning.svg`, under the navigation and at the top of a window |
+| Low tide between two groynes | `noordzee-beach.svg`, behind the page |
+| A gull on its stake | `noordzee-gull.svg` where a page has nothing yet |
+| Sea lavender and samphire of the salt marsh, grey shrimps | three of the colours of the charts |
+
+The drawings were made for this theme: no photograph, no map and no work of art is
+copied. Titles are set in Jost, after the geometric types of the thirties; text and
+figures stay in Inter. Behind the text the beach lies under a mist (`--mist`): the
+text, the secondary text and the links keep a contrast of 4.5 over the darkest part of
+the drawing. It clears on the sides of a wide screen, where there is no text. No motion.

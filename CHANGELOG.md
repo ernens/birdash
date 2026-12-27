@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.132.0] — 2026-12-27
+
+- **A new theme, Noordzee: the Belgian coast on a windy morning.** Sea-wall blue, pearl sky, pale sand, cards white as cabins, oilskin yellow for what is chosen. Four drawings made for it: the coast with its lighthouse in the header, a striped awning under the menu, the beach at low tide behind the page, a gull on its stake where there is nothing yet. Its eight colours for the charts are told apart by everyone. Waddenzee stays as it was.
+- Themes: in the window where they are chosen, the picture of Royal Glasshouse and Noordzee shows their dark header; an empty place shows their drawing without the icon under it.
+
 ## [1.131.1] — 2026-12-27
 
 - **Live spectrogram: the names of the birds no longer cover each other.** Each stands just above the usual frequencies of its species, marked on its line, or in the nearest free row, and keeps that row while the picture moves. A species heard again before its name has gone by adds a line and a count (×2, with the best score) instead of a second name. The list of the last detections is not covered either.

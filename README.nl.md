@@ -21,7 +21,7 @@ BirdStation neemt het geluid op, herkent de vogels met BirdNET en Perch, bewaart
 - **Eerlijke cijfers.** Dagen zonder opname en wissels van detector zijn aangeduid, een soort die niemand heeft bevestigd wordt zo getoond, en het station kan meten hoe vaak het gelijk heeft.
 - **Jaren geschiedenis**: aankomst en vertrek, seizoenen, zeldzaamheden, levenslijst, invloed van het weer, trekkalender voor uw streek.
 - **Berichten wanneer het telt**: een nieuwe soort, een zeldzame, een trekvogel die terug is, of een station dat niet meer luistert.
-- **Een site voor het hele gezin**, op telefoon, computer of wandscherm, in het Nederlands, Engels, Frans en Duits, met soortnamen in 36 talen en 21 thema's.
+- **Een site voor het hele gezin**, op telefoon, computer of wandscherm, in het Nederlands, Engels, Frans en Duits, met soortnamen in 36 talen en 22 thema's.
 
 ## Rondleiding langs de pagina's
 

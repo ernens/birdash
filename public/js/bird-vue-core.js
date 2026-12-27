@@ -270,6 +270,7 @@
     { id:'dusk',        label:'Dusk', dark:true },
     { id:'sepia',       label:'Sepia' },
     { id:'waddenzee',   label:'Waddenzee' },
+    { id:'noordzee',    label:'Noordzee' },
     { id:'colonial',    label:'Colonial' },
     { id:'jungle',      label:'Jungle', dark:true },
     { id:'lab',         label:'Lab' },
