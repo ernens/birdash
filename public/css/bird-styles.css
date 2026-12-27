@@ -3,15 +3,15 @@
 /* Colonial theme fonts — loaded only if the user picks the colonial theme.
    Google Fonts fetches the .woff2 files lazily when an element references
    these families, so shipping the import for free doesn't hurt other themes. */
-@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Special+Elite&family=Pinyon+Script&display=swap');
-/* Jungle theme fonts — Victorian-naturalist monograph display + humanist sans. */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap');
+/* Jungle theme fonts — Victorian-naturalist monograph display. */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&display=swap');
 /* Lab theme fonts — narrow specimen-label sans + humanist body + data mono. */
 @import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 /* Waddenzee: Fraunces, a soft variable serif. Noordzee: Jost, after the
-   geometric types of the thirties. Old Standard TT, in the same request: the Glasshouse theme, after the types of
+   geometric types of the thirties. Arctic Frost: Outfit. Old Standard TT, in the same request: the Glasshouse theme, after the types of
    scientific printing at the end of the 19th century. */
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Jost:wght@400..700&family=Inter:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Jost:wght@400..700&family=Outfit:wght@400..700&family=Inter:wght@400;500;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap');
 
 /* Hide Vue templates until mounted — prevents {{moustache}} flash */
 [v-cloak] { display: none !important; }
@@ -371,213 +371,101 @@
   --overlay-line:  rgba(27,60,75,.12);
 }
 
-/* ── Colonial — Carnet 1930, parchemin vieilli, encre fer-gallique ────────
-   Ambiance "coffre colonial belge" : papier parchemin teinté de thé, encre
-   walnut, accents terreux (mousse/ocre/rouille/baie/ciel). Typographie
-   IM Fell English + Special Elite. Contraste ink/paper = 10.8 (AAA). */
+/* ── Colonial ─────────────────────────────────────────────────────────────────
+   The field notebook of a naturalist, about 1930: a leather cover, a survey
+   sheet, a feather, eggs and their labels, a compass. The colours are here, the
+   drawings under « NATURALISTS » below; see docs/THEMES.md. */
 [data-theme="colonial"] {
-  --bg-deep:      #c8b483;      /* darker parchment band — header/nav */
-  --bg-page:      #e5d6b0;
-  --bg-card:      #ebdec0;
-  --bg-card2:     #d9c79a;
-  --bg-hover:     #d0bf8d;
-  --bg-input:     #e5d6b0;
-  --border:       #9e8551;
-  --border-light: #c8b483;
+  /* Paper */
+  --bg-deep:      #e6d6ad;
+  --bg-page:      #e9dcb8;
+  --bg-card:      #f8f1dd;
+  --bg-card2:     #f0e4c4;
+  --bg-hover:     #ebdfb9;
+  --bg-input:     #fdf8ea;
+  --border:       #cfba88;
+  --border-light: #a5834a;
 
-  --accent:     #4a5a20;       /* moss */
-  --accent-dim: #384616;
-  --on-accent:  #ebdec0;
+  /* Ink and leather */
+  --accent:     #42511b;     /* moss */
+  --accent-dim: #323f12;
+  --on-accent:  #fbf5e4;
+  --nt-band:    #3d2614;     /* leather: the header */
+  --nt-line:    #c9b27c;
+  --nt-edge:    #8a6a38;
+  --nt-mark:    #a9651a;     /* brass: what is chosen */
+  --nt-glow:    #dcb65c;     /* the same, on the leather */
+  --bar: var(--nt-band); --bar-ink: var(--nt-glow);   /* its header, in the window of the themes */
 
-  --amber:     #a46818;        /* ochre */
-  --amber-dim: #72470f;
-  --warning:   #a46818;
+  --amber:     #95600f;
+  --amber-dim: #6f460a;
+  --warning:   #95600f;
+  --danger:    #8f3314;      /* rust */
+  --success:   #42511b;
+  --info:      #2a4f74;      /* blue ink */
+  --blue:      #2a4f74;
 
-  --danger:  #8a3a14;          /* rust */
-  --success: #4a5a20;          /* moss */
-  --info:    #2a4a6a;          /* sky */
-  --blue:    #2a4a6a;
-
-  --text-main:  #1d1205;       /* iron-gall ink */
-  --text-muted: #6b5330;       /* faded ink */
-  --text-faint: #8e7340;       /* very faint — decorative only */
+  --text-main:  #24170a;     /* iron-gall ink */
+  --text-muted: #58431f;
+  --text-faint: #97804e; /* decorative only */
 
   --bg-spectro:      #1d1205;
-  --text-spectro:    #4a5a2080;
-  --scrollbar-thumb: #9e8551;
-  --scrollbar-track: #d9c79a;
+  --text-spectro:    #d9c79a90;
+  --scrollbar-thumb: #b39a63;
+  --scrollbar-track: #e6d9b5;
 
-  --shadow:        0 4px 24px rgba(42,20,8,.18);
-  --shadow-card:   0 1px 0 rgba(42,20,8,.08), 0 2px 6px rgba(42,20,8,.12);
-  --overlay-scrim: rgba(42,20,8,.45);
-  --overlay-line:  rgba(42,20,8,.12);
-
-  /* 1930 typography, IM Fell English for the titles: set further down, with the constants. */
+  --shadow:        0 10px 28px -8px rgba(58,32,8,.34), 0 2px 6px rgba(58,32,8,.10);
+  --shadow-card:   0 1px 2px rgba(58,32,8,.14), 0 3px 8px rgba(58,32,8,.07);
+  --overlay-scrim: rgba(36,20,8,.55);
+  --overlay-line:  rgba(58,32,8,.14);
 }
 
-/* Aged parchment body — "inside the open trunk" vibe, warm but bright.
-   Slightly darker than the cards so they visibly sit on the page. */
-[data-theme="colonial"] body {
-  background-color: #d9c79a;   /* paper-2 */
-  background-image:
-    radial-gradient(ellipse 220px 140px at 10% 12%, rgba(120,70,20,.10), transparent 60%),
-    radial-gradient(ellipse 260px 180px at 88% 22%, rgba(120,70,20,.08), transparent 60%),
-    radial-gradient(ellipse 180px 120px at 52% 86%, rgba(100,60,15,.09), transparent 65%),
-    radial-gradient(rgba(80,50,20,.05) 1px, transparent 1.2px),
-    linear-gradient(135deg, rgba(210,170,100,.04), rgba(100,60,20,.03));
-  background-size: auto, auto, auto, 4px 4px, auto;
-}
-
-/* Paper-grain overlay on cards — tea-staining + fibre dots. */
-[data-theme="colonial"] .card {
-  background-color: var(--bg-card);
-  background-image:
-    radial-gradient(ellipse 90px 60px at 12% 18%, rgba(120,70,20,.14), transparent 65%),
-    radial-gradient(ellipse 140px 80px at 82% 24%, rgba(120,70,20,.10), transparent 60%),
-    radial-gradient(ellipse 60px 40px at 48% 62%, rgba(140,80,20,.10), transparent 65%),
-    radial-gradient(ellipse 110px 70px at 18% 88%, rgba(100,60,15,.12), transparent 65%),
-    radial-gradient(rgba(80,50,20,.07) 1px, transparent 1.2px),
-    linear-gradient(135deg, rgba(200,160,90,.05), rgba(100,60,20,.04));
-  background-size: auto, auto, auto, auto, 3px 3px, auto;
-  border-color: var(--border);
-  box-shadow:
-    0 1px 0 rgba(42,20,8,.12),
-    0 6px 16px rgba(42,20,8,.18),
-    inset 0 0 40px rgba(80,40,10,.05);
-}
-
-/* Header/nav ride a slightly darker band of paper. Bump text off the muted
-   walnut so ink stays legible against the parchment band (muted ink vs
-   paper-3 was ~3:1 — below WCAG AA). */
-[data-theme="colonial"] .app-header,
-[data-theme="colonial"] .app-nav,
-[data-theme="colonial"] .nav-link {
-  color: var(--text-main);
-}
-[data-theme="colonial"] .nav-link:hover {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-
-/* Typewriter treatment on section/card labels. */
-[data-theme="colonial"] .card-title,
-[data-theme="colonial"] .section-title,
-[data-theme="colonial"] .sec-label {
-  font-family: 'Special Elite', 'Courier Prime', ui-monospace, monospace;
-  font-weight: 400;
-  letter-spacing: .02em;
-}
-
-/* Scientific / Latin names always italic. */
-[data-theme="colonial"] .sci-name,
-[data-theme="colonial"] .species-sci,
-[data-theme="colonial"] em.sci {
-  font-style: italic;
-}
-
-/* Inputs as pre-printed carnet fields. */
-[data-theme="colonial"] input[type="text"],
-[data-theme="colonial"] input[type="search"],
-[data-theme="colonial"] input[type="number"],
-[data-theme="colonial"] input[type="email"],
-[data-theme="colonial"] input[type="password"],
-[data-theme="colonial"] textarea,
-[data-theme="colonial"] select {
-  background: var(--bg-card2);
-  border-radius: 0;
-  color: var(--text-main);
-  color-scheme: light;
-  font-family: 'IM Fell English', serif;
-  font-style: italic;
-}
-
-/* ── Jungle — Deep canopy, tropical-bird accents ─────────────────────────
-   Ambiance "forêt tropicale à la tombée du jour" : verts profonds tirant
-   sur le bleu, accents perroquet/ara/toucan. Playfair Display en affichage
-   (monographies victoriennes) + DM Sans en corpus. Thème sombre — satisfait
-   AA sur tout le texte corps (text-main vs bg-card ≈ 11.8:1). */
+/* ── Jungle ───────────────────────────────────────────────────────────────────
+   The rain forest at nightfall: palms, split leaves, lianas, fireflies, and the
+   beak of a toucan for what is chosen. The drawings are under « NATURALISTS ». */
 [data-theme="jungle"] {
-  --bg-deep:      #0a1612;      /* canopée — header/nav band */
-  --bg-page:      #0e1f1a;      /* sous-bois */
-  --bg-card:      #14302a;      /* mousse sur tronc */
+  /* Undergrowth */
+  --bg-deep:      #1a3d34;
+  --bg-page:      #0e211b;
+  --bg-card:      #14302a;
   --bg-card2:     #1a3a33;
   --bg-hover:     #204840;
-  --bg-input:     #0e1f1a;
-  --border:       #2a4f46;
-  --border-light: #3a665b;
+  --bg-input:     #0e211b;
+  --border:       #2d554a;
+  --border-light: #42705f;
 
-  --accent:     #3fb886;        /* parakeet green */
+  --accent:     #3fb886;     /* parakeet */
   --accent-dim: #2a8862;
   --on-accent:  #061a14;
+  --nt-band:    #0a1c17;     /* the canopy, against the light: the header */
+  --nt-line:    #2f5a4d;
+  --nt-edge:    #4b8f74;
+  --nt-mark:    #f39a34;     /* beak of the toucan: what is chosen */
+  --nt-glow:    #f39a34;
+  --bar: var(--nt-band); --bar-ink: var(--nt-glow);
 
-  --amber:     #f2b93d;         /* toucan yellow */
+  --amber:     #f2b93d;
   --amber-dim: #c89420;
   --warning:   #f2b93d;
+  --danger:    #e5604f;      /* macaw */
+  --success:   #3fb886;
+  --info:      #5cb8d4;      /* kingfisher */
+  --blue:      #5cb8d4;
 
-  --danger:  #e24a3a;            /* macaw scarlet */
-  --success: #3fb886;
-  --info:    #5cb8d4;            /* kingfisher */
-  --blue:    #5cb8d4;
-
-  --text-main:  #eaf2ec;         /* lichen pâle */
-  --text-muted: #a8c4b8;
-  --text-faint: #6d8a7e;
+  --text-main:  #eaf2ec;
+  --text-muted: #b0cabf;
+  --text-faint: #6d8a7e; /* decorative only */
 
   --bg-spectro:      #061511;
   --text-spectro:    #3fb88680;
-  --scrollbar-thumb: #2a4f46;
-  --scrollbar-track: #0e1f1a;
+  --scrollbar-thumb: #2f5a4d;
+  --scrollbar-track: #0e211b;
 
-  --shadow:        0 6px 32px rgba(0,0,0,.55);
-  --shadow-card:   0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25);
-  --overlay-scrim: rgba(6,20,16,.72);
-
-  /* Typographie : Playfair pour les titres (naturaliste victorien),
-     posée plus bas, avec les constantes. */
+  --shadow:        0 10px 34px rgba(0,0,0,.55);
+  --shadow-card:   0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.22);
+  --overlay-scrim: rgba(4,15,12,.74);
 }
 
-/* Feuillage — lueur chaude ponctuelle, grain subtil. */
-[data-theme="jungle"] body {
-  background-color: #0e1f1a;
-  background-image:
-    radial-gradient(ellipse 500px 300px at 15% 10%, rgba(63,184,134,.08), transparent 60%),
-    radial-gradient(ellipse 600px 400px at 85% 85%, rgba(92,184,212,.06), transparent 60%),
-    radial-gradient(ellipse 300px 200px at 50% 50%, rgba(242,185,61,.04), transparent 60%),
-    radial-gradient(rgba(180,220,200,.025) 1px, transparent 1px);
-  background-size: auto, auto, auto, 3px 3px;
-}
-
-[data-theme="jungle"] .card {
-  background-color: var(--bg-card);
-  background-image:
-    radial-gradient(ellipse 240px 140px at 12% 18%, rgba(63,184,134,.07), transparent 65%),
-    radial-gradient(ellipse 160px 120px at 88% 82%, rgba(92,184,212,.05), transparent 65%),
-    linear-gradient(135deg, rgba(255,255,255,.012), rgba(0,0,0,.04));
-  border-color: var(--border);
-  box-shadow:
-    0 1px 0 rgba(255,255,255,.03) inset,
-    0 2px 8px rgba(0,0,0,.35);
-}
-
-/* Display serif en italique pour les titres de cartes (naturaliste). */
-[data-theme="jungle"] .card-title,
-[data-theme="jungle"] .section-title {
-  font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -.005em;
-}
-[data-theme="jungle"] .sec-label {
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-[data-theme="jungle"] .sci-name,
-[data-theme="jungle"] .species-sci,
-[data-theme="jungle"] em.sci {
-  font-family: var(--font-display);
-  font-style: italic;
-}
 /* ── Lab — Ornithologie de laboratoire ────────────────────────────────────
    Clinique, clair, tiroir-de-collection-d'institut. Blancs tirés du froid,
    gris-bleus neutres, filets hairline, rouge d'accession en accent.
@@ -933,43 +821,52 @@
   --overlay-scrim: rgba(14,20,24,.68);
 }
 
-/* ── Arctic Frost — Cool crisp light, steel-blue accent ────────────────── */
+/* ── Arctic Frost ─────────────────────────────────────────────────────────────
+   Pack ice under the northern lights: snow, icebergs, icicles, puffins, terns
+   and a snowy owl. The drawings are under « NATURALISTS ». */
 [data-theme="arctic-frost"] {
-  --bg-deep:      #c8d8eb;
-  --bg-page:      #e8f0fa;
-  --bg-card:      #fafafa;
-  --bg-card2:     #eef4fc;
-  --bg-hover:     #d4e4f7;
-  --bg-input:     #f4f8fd;
-  --border:       #c0c8d4;
-  --border-light: #a8b8c8;
+  /* Snow and ice */
+  --bg-deep:      #d5e3ef;
+  --bg-page:      #e2ebf3;
+  --bg-card:      #fbfdff;
+  --bg-card2:     #ebf2f8;
+  --bg-hover:     #dfeaf4;
+  --bg-input:     #ffffff;
+  --border:       #c1d1df;
+  --border-light: #9db5c9;
 
-  --accent:     #4a6fa5;
-  --accent-dim: #365380;
-  --on-accent:  #fafafa;
+  /* Water */
+  --accent:     #2a5b8a;
+  --accent-dim: #1f466c;
+  --on-accent:  #f7fbff;
+  --nt-band:    #12283f;     /* polar night: the header */
+  --nt-line:    #b4c9da;
+  --nt-edge:    #6e93b3;
+  --nt-mark:    #1f9d78;     /* northern lights: what is chosen */
+  --nt-glow:    #6fe0b5;
+  --bar: var(--nt-band); --bar-ink: var(--nt-glow);
 
-  --amber:     #b87a1a;
-  --amber-dim: #80540c;
-  --warning:   #b87a1a;
+  --amber:     #966010;
+  --amber-dim: #6f460a;
+  --warning:   #966010;
+  --danger:    #b03a3a;      /* bill of the tern */
+  --success:   #2b7357;
+  --info:      #2a5b8a;
+  --blue:      #2a5b8a;
 
-  --danger:  #c44848;
-  --success: #4d8a5a;
-  --info:    #4a6fa5;
-  --blue:    #4a6fa5;
+  --text-main:  #172737;
+  --text-muted: #44566a;
+  --text-faint: #7f93a6; /* decorative only */
 
-  --text-main:  #1a2a40;
-  --text-muted: #4a5a70;
-  --text-faint: #7a8a9c; /* decorative only */
+  --bg-spectro:      #0f2033;
+  --text-spectro:    #a8c4dc90;
+  --scrollbar-thumb: #9db5c9;
+  --scrollbar-track: #e2ebf3;
 
-  --bg-spectro:      #1a2a40;
-  --text-spectro:    #4a6fa580;
-  --scrollbar-thumb: #a8b8c8;
-  --scrollbar-track: #e8f0fa;
-
-  --shadow:        0 4px 24px rgba(26,42,64,.10);
-  --shadow-card:   0 1px 2px rgba(26,42,64,.06), 0 1px 3px rgba(26,42,64,.08);
-  --overlay-scrim: rgba(26,42,64,.45);
-  --overlay-line:  rgba(26,42,64,.10);
+  --shadow:        0 10px 28px -8px rgba(18,40,63,.26), 0 2px 6px rgba(18,40,63,.07);
+  --shadow-card:   0 1px 2px rgba(18,40,63,.08);
+  --overlay-scrim: rgba(12,28,45,.55);
+  --overlay-line:  rgba(18,40,63,.12);
 }
 
 /* ── Desert Rose — Dusty rose & clay on sand ───────────────────────────── */
@@ -1119,21 +1016,15 @@
    colour of « never heard » (--border), so the more birds, the more it shows.
    tests/themes.test.js measures the gaps. */
 [data-theme="sepia"]        { --data-abundance-0: #a3a06b; --data-abundance-1: #797546; --data-abundance-2: #514d24; --data-abundance-3: #2e2810; }
-[data-theme="colonial"]     { --data-abundance-0: #c0bf6a; --data-abundance-1: #899048; --data-abundance-2: #566428; --data-abundance-3: #2a3a10; }
-[data-theme="jungle"]       { --data-abundance-0: #2a7358; --data-abundance-1: #369b73; --data-abundance-2: #59c191; --data-abundance-3: #9ee0b8; }
 [data-theme="lab"]          { --data-abundance-0: #99b0be; --data-abundance-1: #64889c; --data-abundance-2: #346078; --data-abundance-3: #0f3a4e; }
 [data-theme="solar-light"]  { --data-abundance-0: #abbc6c; --data-abundance-1: #7c8e36; --data-abundance-2: #516300; --data-abundance-3: #2a3a00; }
 [data-theme="nord"]         { --data-abundance-0: #5b6d7d; --data-abundance-1: #77979e; --data-abundance-2: #99c2c0; --data-abundance-3: #d3e8dc; }
-[data-theme="arctic-frost"] { --data-abundance-0: #8daacf; --data-abundance-1: #6789b7; --data-abundance-2: #44689c; --data-abundance-3: #2a4878; }
 [data-theme="desert-rose"]  { --data-abundance-0: #b97f6f; --data-abundance-1: #9a6050; --data-abundance-2: #7a4438; --data-abundance-3: #572a24; }
 
 /* Titles in the type of the theme. Text and figures keep the shared ones: old
    style figures go up and down the line and are hard to compare. */
-[data-theme="colonial"] { --font-display: 'IM Fell English', 'Newsreader', Georgia, serif; }
-[data-theme="jungle"]   { --font-display: 'Playfair Display', 'Newsreader', Georgia, serif; }
 [data-theme="lab"]      { --font-display: 'Archivo Narrow', 'Inter', system-ui, sans-serif; }
-:is([data-theme="colonial"], [data-theme="jungle"]) :is(.kpi-value, .w-fig, .w-time),
-:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="lab"]) :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .bird-help-btn) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+[data-theme="lab"] :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .bird-help-btn) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    WADDENZEE — the landscape of [data-theme="waddenzee"]. Five drawings made for
@@ -1349,6 +1240,151 @@
 /* On a phone: the bar at the foot is the sea wall too */
 [data-theme="noordzee"] .mobile-bottom-nav { border-top: 1px solid var(--nz-sand); background: var(--nz-deep); box-shadow: none; }
 [data-theme="noordzee"] .mob-drawer { border-top: 4px solid var(--nz-sea); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   NATURALISTS — Colonial, Jungle and Arctic Frost. One way of drawing the page
+   for the three; each brings four drawings (public/img/colonial-*.svg,
+   jungle-*.svg, arctic-*.svg), its type, its colours for the charts, and the
+   tokens --nt-* of its block above.
+   ══════════════════════════════════════════════════════════════════════════ */
+[data-theme="colonial"] {
+  --font-display: 'IM Fell English', Georgia, serif;
+  --radius: 4px; --radius-lg: 6px;
+  --nt-header:   url("../img/colonial-desk.svg"); --nt-header-w: 330px;
+  --nt-frieze:   url("../img/colonial-seam.svg"); --nt-frieze-h: 14px;
+  --nt-scene:    url("../img/colonial-map.svg");  --nt-veil: 80%;
+  --nt-empty:    url("../img/colonial-page.svg");
+  --nt-sky:      linear-gradient(180deg, #4c301a, var(--nt-band));
+
+  --data-night:  #34456e; --data-dawn: #b9831c; --data-day: #5f7a2a; --data-dusk: #b04a22;
+  --data-abundance-0: #a0a848; --data-abundance-1: #727d2c; --data-abundance-2: #495619; --data-abundance-3: #262f0a;
+  --data-cat-1: #2b6c9c; --data-cat-2: #a97410; --data-cat-3: #834f9e; --data-cat-4: #08928a;
+  --data-cat-5: #b04422; --data-cat-6: #4a72b8; --data-cat-7: #6f7f1f; --data-cat-8: #b04a6e;
+  --viz-0: #93835c; --viz-9: #b3601f;
+  --viz-past-0: #7b6b48; --viz-past-1: #9c8c66; --viz-past-2: #bbac85; --viz-past-3: #d6c9a4;
+  --badge: #8f3314; --sev-critical: #8f3314; --sev-warning: #a97410; --sev-birds: #2b6c9c; --sev-glow: transparent;
+}
+[data-theme="jungle"] {
+  --font-display: 'Playfair Display', Georgia, serif;
+  --radius: 8px; --radius-lg: 14px;
+  --nt-header:   url("../img/jungle-canopy.svg"); --nt-header-w: 330px;
+  --nt-frieze:   url("../img/jungle-leaves.svg"); --nt-frieze-h: 26px;
+  --nt-scene:    url("../img/jungle-forest.svg"); --nt-veil: 85%;
+  --nt-empty:    url("../img/jungle-toucan.svg");
+  --nt-sky:      linear-gradient(180deg, #113026, var(--nt-band));
+
+  --data-night:  #7f8fe0; --data-dawn: #f2b93d; --data-day: #3fb886; --data-dusk: #ee7d54;
+  --data-abundance-0: #2f8161; --data-abundance-1: #3ea77d; --data-abundance-2: #6bcb9c; --data-abundance-3: #b9ecca;
+  --data-cat-1: #2ea877; --data-cat-2: #9a78d8; --data-cat-3: #d9822b; --data-cat-4: #4a9ad8;
+  --data-cat-5: #d65a50; --data-cat-6: #1f9c9c; --data-cat-7: #a89a22; --data-cat-8: #d070a8;
+  --viz-0: #6d8a7e; --viz-9: #e08a4a;
+  --viz-past-0: #8fb0a3; --viz-past-1: #6f9185; --viz-past-2: #527367; --viz-past-3: #3b594f;
+  --badge: #bf3d2e; --sev-critical: #e5604f; --sev-warning: #f2b93d; --sev-birds: #2ea877; --sev-glow: transparent;
+}
+[data-theme="arctic-frost"] {
+  --font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --radius: 8px; --radius-lg: 14px;
+  --nt-header:   url("../img/arctic-lights.svg"); --nt-header-w: 330px;
+  --nt-frieze:   url("../img/arctic-icicles.svg"); --nt-frieze-h: 24px;
+  --nt-scene:    url("../img/arctic-floes.svg");  --nt-veil: 88%;
+  --nt-empty:    url("../img/arctic-puffins.svg");
+  --nt-sky:      linear-gradient(180deg, #0e2036, #1b3f5e);
+
+  --data-night:  #34508c; --data-dawn: #cf9433; --data-day: #3a9478; --data-dusk: #c0584a;
+  --data-abundance-0: #8daacf; --data-abundance-1: #6188b4; --data-abundance-2: #3b6492; --data-abundance-3: #1d3f63;
+  --data-cat-1: #2f74b5; --data-cat-2: #b9801a; --data-cat-3: #7a5fc4; --data-cat-4: #0f9590;
+  --data-cat-5: #c44a4a; --data-cat-6: #4a86cc; --data-cat-7: #6f8a24; --data-cat-8: #bc5590;
+  --viz-0: #8799aa; --viz-9: #c0702a;
+  --viz-past-0: #5b7690; --viz-past-1: #839bb1; --viz-past-2: #a9bccd; --viz-past-3: #c8d5e1;
+  --badge: #b03a3a; --sev-critical: #b03a3a; --sev-warning: #b9801a; --sev-birds: #2f74b5; --sev-glow: transparent;
+}
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) {
+  --viz-1: var(--data-cat-1); --viz-2: var(--data-cat-2); --viz-3: var(--data-cat-3); --viz-4: var(--data-cat-4);
+  --viz-5: var(--data-cat-5); --viz-6: var(--data-cat-6); --viz-7: var(--data-cat-7); --viz-8: var(--data-cat-8);
+}
+
+/* Page: the scene, under a mist behind the text; it clears on the sides of a
+   wide screen */
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) body {
+  --mist: color-mix(in srgb, var(--bg-page) var(--nt-veil), transparent);
+  background: linear-gradient(var(--mist), var(--mist)) fixed, var(--bg-page) var(--nt-scene) center bottom / cover no-repeat fixed;
+}
+@media (min-width: 1600px) { :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) body { background-image: linear-gradient(90deg, transparent, var(--mist) calc(50% - 700px), var(--mist) calc(50% + 700px), transparent), var(--nt-scene); } }
+
+/* Titles in the type of the theme, figures in the shared one */
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .page-title { font-size: 1.8rem; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .page-section { font-size: 1.42rem; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .card-title { font-size: 1.2rem; }
+[data-theme="colonial"] { font-synthesis-weight: none; }   /* IM Fell English has no bold: no false one */
+[data-theme="colonial"] :is(.page-title, .page-section, .card-title, .brand-name) { font-weight: 400; letter-spacing: .005em; }
+@media (min-width: 901px) { [data-theme="colonial"] .brand-name { font-size: 2.05rem; } }
+[data-theme="arctic-frost"] :is(.page-title, .page-section, .card-title, .brand-name) { font-weight: 600; letter-spacing: -.005em; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(h2, div).page-section { display: flex; align-items: center; gap: .8rem; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(h2, div).page-section::after { content: ''; flex: 1; min-width: 1rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--nt-line), transparent); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .tl-list-counter, .bird-help-btn, .card-title :is(small, .tag)) { font-family: var(--font-body); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.kpi-value, .w-fig, .w-time) { font-family: var(--font-body); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: lining-nums tabular-nums; }
+:is([data-theme="colonial"], [data-theme="jungle"]) :is(.sci-name, .species-sci, .bf-det-sci, .cal-panel-sp-sci, .cmp2-id-sci, .cmp-species-sci, .gSearch-rsci, .w-sci, .sm-sci) { font-family: var(--font-display); font-style: italic; }
+
+/* Header and navigation: a dark band. The tokens change on what lies on it. */
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .app-header { border-bottom: 0; background: var(--nt-sky); }
+@media (min-width: 1331px) {
+  :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .app-header::after { content: ''; order: 1; flex: 1 1 0; align-self: stretch; margin: -.8rem 0 calc(-.8rem - 1px); max-width: var(--nt-header-w); background: var(--nt-header) center bottom / contain no-repeat; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+  :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .header-right { order: 2; }
+  /* a sky: it melts at the top too */
+  [data-theme="arctic-frost"] .app-header::after { mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(0deg, #000 62%, transparent 92%); mask-composite: intersect; }
+}
+@media (min-width: 1331px) and (max-width: 1640px) { :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .brand-sub { max-width: 21rem; font-size: var(--t1); line-height: 1.3; text-wrap: balance; } }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .app-nav { border-top: 1px solid color-mix(in srgb, var(--nt-glow) 32%, transparent); border-bottom: 0; background: var(--nt-band); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .nav-sections { border-bottom: 0; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .app-nav::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--nt-frieze-h); background: var(--nt-frieze) center top / auto var(--nt-frieze-h) repeat-x; pointer-events: none; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .nav-section-btn { color: var(--text-main); font-family: var(--font-body); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .nav-section-btn:is(.active, .has-active-page) { border-bottom-color: var(--nt-glow); color: var(--accent-ink); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .nav-section-btn[class].active { background: var(--bg-card); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .brand-name { color: var(--text-main); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .brand-model { border: 1px solid var(--nt-edge); background: var(--nt-band); color: var(--nt-glow); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .hdr-power-btn:hover { background: var(--bg-card); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.app-header, .app-nav, .mobile-bottom-nav) :focus-visible { outline-color: var(--nt-glow); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown, .hdr-task-panel, .mob-drawer) :focus-visible { outline-color: var(--accent); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.hdr-menu, .nav-dropdown, .bell-panel, .gSearch-dropdown) { border-color: var(--nt-line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.nav-link, .hdr-option).active { box-shadow: inset 3px 0 0 var(--nt-mark); }
+[data-theme="colonial"] :is(.header-brand, .hdr-toggle, .gSearch-field, .gSearch-icon-btn, .hdr-bug-btn, .hdr-power-btn, .hdr-task-btn, .bell-btn, .nav-section-btn, .mobile-bottom-nav) {
+  --bg-page: #3d2614; --bg-card: #553720; --bg-card2: #553720; --border: #7d5d3a; --control: #b39468;
+  --text-main: #f8efd8; --text-muted: #dfcfab; --accent: #dcb65c; --accent-ink: #efcf7e; --fill: #dcb65c; --on-fill: #24170a;
+  --danger-ink: #f5b79b; --warning-ink: #efcf7e; --danger: #a23c19;
+}
+[data-theme="jungle"] :is(.header-brand, .hdr-toggle, .gSearch-field, .gSearch-icon-btn, .hdr-bug-btn, .hdr-power-btn, .hdr-task-btn, .bell-btn, .nav-section-btn, .mobile-bottom-nav) {
+  --bg-page: #0a1c17; --bg-card: #17382f; --bg-card2: #17382f; --border: #356354; --control: #6f9f8b;
+  --text-main: #eef5ef; --text-muted: #b9d1c6; --accent: #f39a34; --accent-ink: #f8b765; --fill: #f39a34; --on-fill: #0a1c17;
+  --danger-ink: #f7a396; --warning-ink: #f5c75f; --danger: #c9402f;
+}
+[data-theme="arctic-frost"] :is(.header-brand, .hdr-toggle, .gSearch-field, .gSearch-icon-btn, .hdr-bug-btn, .hdr-power-btn, .hdr-task-btn, .bell-btn, .nav-section-btn, .mobile-bottom-nav) {
+  --bg-page: #12283f; --bg-card: #1f3d5a; --bg-card2: #1f3d5a; --border: #46688a; --control: #83a3c0;
+  --text-main: #f5f9fd; --text-muted: #c2d3e2; --accent: #6fe0b5; --accent-ink: #93ecca; --fill: #6fe0b5; --on-fill: #12283f;
+  --danger-ink: #f6b0ac; --warning-ink: #f1cd83; --danger: #b8403f;
+}
+
+@media (min-width: 641px) { :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .app-main { padding-top: calc(var(--nt-frieze-h) + .9rem); } }
+@media (max-width: 640px) { :is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .app-main { padding-top: calc(var(--nt-frieze-h) + .6rem); } }
+
+/* Cards, buttons, tabs, tables, windows, messages */
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.card, .kpi-card, .w-card, .filter-panel) { border-color: var(--nt-line); box-shadow: var(--shadow-card); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .kpi-card:is(.kpi-card--link, .kpi-card--filter) { border-color: var(--control); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .kpi-card:is(.kpi-card--link:hover, .kpi-card--filter:hover:not(:disabled)) { border-color: var(--accent-ink); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.tabs button[aria-selected=true], .gallery-tab.active) { border-bottom-color: var(--nt-mark); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.in, .gSearch-field):is(:focus, :focus-within) { border-color: var(--accent-ink); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) thead th { border-bottom: 1px solid var(--nt-edge); background: var(--bg-card2); color: var(--text-main); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .win { border-color: var(--nt-line); box-shadow: var(--shadow); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .win::before { content: ''; flex: none; display: block; height: var(--nt-frieze-h); background: var(--nt-frieze) center top / auto var(--nt-frieze-h) repeat-x; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .toast { box-shadow: inset 3px 0 0 var(--ink), var(--shadow); }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) :is(.tip, .bird-help-pop, .hdr-task-panel) { border-color: var(--nt-edge); box-shadow: var(--shadow); }
+
+/* Nothing yet: a feather on its page, a toucan, two puffins */
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .hint-empty > :is(.bird-icon-wrap, .hint-icon) { display: none; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .hint-empty:not(:has(.spinner, .spinner-inline))::before { content: ''; width: 156px; height: 96px; background: var(--nt-empty) center / contain no-repeat; }
+
+/* On a phone */
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .mobile-bottom-nav { border-top: 1px solid var(--nt-edge); background: var(--nt-band); box-shadow: none; }
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="arctic-frost"]) .mob-drawer { border-top: 4px solid var(--nt-edge); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    GLASSHOUSE — the frames and ornaments of [data-theme="botanical-garden"].
@@ -1875,19 +1911,18 @@ input[type="radio"] {
 .theme-dot[data-t="midnight-galaxy"]   { --preview-accent:#a490c2; --preview-card:#2b1e3e; --preview-bg:#241734; }
 .theme-dot[data-t="golden-hour"]       { --preview-accent:#f4a900; --preview-card:#352d28; --preview-bg:#2a2420; }
 .theme-dot[data-t="modern-minimalist"] { --preview-accent:#d3d3d3; --preview-card:#36454f; --preview-bg:#2a333a; }
-.theme-dot[data-t="arctic-frost"]      { --preview-accent:#4a6fa5; --preview-card:#fafafa; --preview-bg:#e8f0fa; }
+.theme-dot[data-t="arctic-frost"]      { --preview-accent:#12283f; --preview-card:#fbfdff; --preview-bg:#6fe0b5; }
 .theme-dot[data-t="desert-rose"]       { --preview-accent:#b87d6d; --preview-card:#f4e8db; --preview-bg:#e8d5c4; }
 .theme-dot[data-t="botanical-garden"]  { --preview-accent:#123a30; --preview-card:#fbfcf8; --preview-bg:#dcc99f; }
-/* Colonial: three earth bands (moss / paper / darker paper) with a tiny red
-   stamp dot in the top-right corner — evokes the carnet's defining marks. */
+/* Colonial: leather, page, survey sheet, and a red stamp. */
 .theme-dot[data-t="colonial"] {
   background:
     radial-gradient(circle 2.5px at 82% 24%, #7a1e14 55%, transparent 60%),
     linear-gradient(
       to bottom,
-      #4a5a20 0% 28%,
-      #ebdec0 28% 62%,
-      #c8b483 62% 100%
+      #3d2614 0% 28%,
+      #f8f1dd 28% 62%,
+      #e9dcb8 62% 100%
     );
 }
 /* Jungle: canopée sombre / mousse / feuillage, avec point toucan jaune. */
@@ -3417,8 +3452,8 @@ html.spectro-modal-open { overflow: hidden; }
 [data-theme="sepia"] { color-scheme: light; --accent-ink: #855629; --danger-ink: #b91c1c; --warning-ink: #86560d; --info-ink: #1e40af; --success-ink: #446d0d; --fill: #8b5a2b; --on-fill: #fbf3e0; --control: #977f60; }
 [data-theme="waddenzee"] { color-scheme: light; --accent-ink: #2b5973; --danger-ink: #a83c26; --warning-ink: #825c17; --info-ink: #33658c; --success-ink: #506a37; --fill: #2b5973; --on-fill: #fbf8f0; --control: #837f72; }
 [data-theme="noordzee"] { color-scheme: light; --accent-ink: #1c5f72; --danger-ink: #a93d2a; --warning-ink: #8b5b0f; --info-ink: #2a6596; --success-ink: #2f6f50; --fill: #1c5f72; --on-fill: #fbfaf4; --control: #79868a; }
-[data-theme="colonial"] { color-scheme: light; --text-muted: #564226; --accent-ink: #3e4c1b; --danger-ink: #773211; --warning-ink: #623e0e; --info-ink: #2a4a6a; --success-ink: #3e4c1b; --fill: #4a5a20; --on-fill: #ebdec0; --control: #745e38; }
-[data-theme="jungle"] { color-scheme: dark; --accent-ink: #47bb8b; --danger-ink: #ed8f85; --warning-ink: #f2b93d; --info-ink: #5cb8d4; --success-ink: #47bb8b; --fill: #3fb886; --on-fill: #061a14; --control: #64857a; }
+[data-theme="colonial"] { color-scheme: light; --accent-ink: #42511b; --danger-ink: #8f3314; --warning-ink: #83540d; --info-ink: #2a4f74; --success-ink: #42511b; --fill: #42511b; --on-fill: #fbf5e4; --control: #8c774d; }
+[data-theme="jungle"] { color-scheme: dark; --accent-ink: #47bb8b; --danger-ink: #ed9084; --warning-ink: #f2b93d; --info-ink: #5cb8d4; --success-ink: #47bb8b; --fill: #3fb886; --on-fill: #061a14; --control: #67887d; }
 [data-theme="lab"] { color-scheme: light; --accent-ink: #0f5b6b; --danger-ink: #c0262a; --warning-ink: #93570e; --info-ink: #1d5ea8; --success-ink: #1d7349; --fill: #0f5b6b; --on-fill: #ffffff; --control: #7c8991; }
 [data-theme="hicontrast"] { color-scheme: dark; --accent-ink: #00ff88; --danger-ink: #ff4f4f; --warning-ink: #fbbf24; --info-ink: #44aaff; --success-ink: #00ff88; --fill: #00ff88; --on-fill: #000000; --control: #626262; }
 [data-theme="solar-dark"] { color-scheme: dark; --text-main: #cfd6d6; --text-muted: #a3b0b1; --accent-ink: #61b9b3; --danger-ink: #ed9493; --warning-ink: #fbbf24; --info-ink: #70b2e1; --success-ink: #a5b442; --fill: #2aa198; --on-fill: #002b36; --control: #778f94; }
@@ -3427,7 +3462,7 @@ html.spectro-modal-open { overflow: hidden; }
 [data-theme="midnight-galaxy"] { color-scheme: dark; --accent-ink: #a997c6; --danger-ink: #e08aa0; --warning-ink: #fbbf24; --info-ink: #939bdb; --success-ink: #8ad0a8; --fill: #a490c2; --on-fill: #1a1228; --control: #7d7198; }
 [data-theme="golden-hour"] { color-scheme: dark; --accent-ink: #f4a900; --danger-ink: #d9a0a3; --warning-ink: #fbbf24; --info-ink: #c8aa7c; --success-ink: #a8b870; --fill: #f4a900; --on-fill: #1f1a17; --control: #8c7e6e; }
 [data-theme="modern-minimalist"] { color-scheme: dark; --text-muted: #b6c1c9; --accent-ink: #d3d3d3; --danger-ink: #ecc6c6; --warning-ink: #fcc843; --info-ink: #bbd2e9; --success-ink: #b1d8b8; --fill: #d3d3d3; --on-fill: #1f262c; --control: #8f9ca5; }
-[data-theme="arctic-frost"] { color-scheme: light; --accent-ink: #3e5d8b; --danger-ink: #a13b3b; --warning-ink: #7d5312; --info-ink: #3e5d8b; --success-ink: #396643; --fill: #4a6fa5; --on-fill: #fafafa; --control: #6b798c; }
+[data-theme="arctic-frost"] { color-scheme: light; --accent-ink: #2a5b8a; --danger-ink: #b03a3a; --warning-ink: #8a580f; --info-ink: #2a5b8a; --success-ink: #296e54; --fill: #2a5b8a; --on-fill: #f7fbff; --control: #718294; }
 [data-theme="desert-rose"] { color-scheme: light; --text-muted: #684356; --accent-ink: #67463d; --danger-ink: #5d2e46; --warning-ink: #68481a; --info-ink: #4a4e65; --success-ink: #425638; --fill: #885d51; --on-fill: #f4e8db; --control: #85616a; }
 [data-theme="botanical-garden"] { color-scheme: light; --accent-ink: #1f5c49; --danger-ink: #a3402c; --warning-ink: #8b5910; --info-ink: #3b6889; --success-ink: #2b7050; --fill: #1f5c49; --on-fill: #f8f6ec; --control: #838476; }
 @media (prefers-color-scheme: light) {

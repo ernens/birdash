@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.134.0] — 2026-12-27
+
+- **Colonial, Jungle and Arctic Frost redrawn, each with its own world.** Colonial is the notebook of a naturalist about 1930: a sewn leather cover with a feather, a compass and speckled eggs, and an old survey sheet behind the page. Jungle is the rain forest at nightfall, with its toucan, palms, hanging leaves and fireflies. Arctic Frost is pack ice under the northern lights: a snowy owl, terns, puffins, and icicles under the menu.
+- Each has its own eight colours for the charts, told apart by everyone, and text that stays readable over the drawings.
+
 ## [1.133.0] — 2026-12-27
 
 - **The Waddenzee theme goes back to the wild.** Dunes and marram grass at the foot of the header, reeds bent by the wind with gulls in front of a low sun, sand for the menu, mudflats and creeks at low water behind the page, an oystercatcher at the edge of the reeds where there is nothing yet. Cards are plain, titles easier to read, and it has its own eight colours for the charts. Its backdrop no longer drifts: that repainted the whole window all the time.

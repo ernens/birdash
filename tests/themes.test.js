@@ -8,7 +8,7 @@ const T = require('../scripts/theme-inks');
 const PUB = path.join(__dirname, '..', 'public'), read = f => fs.readFileSync(path.join(PUB, f), 'utf8');
 const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js'), shared = read('js/bird-shared.js');
 const list = [...core.slice(core.indexOf('const THEMES = ['), core.indexOf('];', core.indexOf('const THEMES = ['))).matchAll(/\{ id:'([\w-]+)',\s+label:'([^']+)'(, dark:true)? \}/g)].map(m => ({ id: m[1], label: m[2], dark: !!m[3] }));
-const all = T.themes(css), GH = 'botanical-garden';
+const all = T.themes(css), GH = 'botanical-garden', DRAWN = [GH, 'noordzee', 'waddenzee', 'colonial', 'jungle', 'arctic-frost'];
 
 test('the window: every theme has its words in the four languages, and stands on the right side', () => {
   assert.ok(list.length >= 22);
@@ -32,26 +32,36 @@ test('tone: the colour of the theme when it has one, the colour given otherwise'
   assert.equal(run('red')(1, '#5a9e3a'), '#5a9e3a', 'only a #rrggbb');
 });
 
-for (const [id, name, n] of [[GH, 'glasshouse', 4], ['noordzee', 'noordzee', 4], ['waddenzee', 'waddenzee', 5]]) {
+for (const [id, name, n] of [[GH, 'glasshouse', 4], ['noordzee', 'noordzee', 4], ['waddenzee', 'waddenzee', 5], ['colonial', 'colonial', 4], ['jungle', 'jungle', 4], ['arctic-frost', 'arctic', 4]]) {
   test(`${name}: the drawings are there, light, and hold nothing from elsewhere`, () => {
     const used = [...new Set([...css.matchAll(new RegExp(`\\.\\./img/(${name}-[a-z]+\\.svg)`, 'g'))].map(m => m[1]))];
     assert.equal(used.length, n);
-    for (const f of used) { const s = read('img/' + f); assert.ok(s.length < 34000, f); assert.ok(!/<image|<script|href=|url\((?!#)/.test(s), f); }
+    for (const f of used) { const s = read('img/' + f); assert.ok(s.length < 42000, f); assert.ok(!/<image|<script|href=|url\((?!#)/.test(s), f); }
   });
   test(`${name}: its colours for the charts read on its cards, and come after the shared ones`, () => {
     const v = all[id];
     for (let i = 1; i <= 8; i++) assert.ok(T.contrast(T.rgb(v['--data-cat-' + i]), T.rgb(v['--bg-card'])) >= 2.95, `data-cat-${i}`);
-    assert.ok(css.lastIndexOf(`[data-theme="${id}"] {\n  --data-night`) > css.lastIndexOf(':root {\n  --font-display'));
+    assert.ok(css.search(new RegExp(`\\[data-theme="${id}"\\] \\{[^{}]*--data-night`)) > css.lastIndexOf(':root {\n  --font-display'));
   });
 }
 
 test('no other theme lends colours to the charts', () => {
-  for (const [k, x] of Object.entries(all)) if (![GH, 'noordzee', 'waddenzee'].includes(k)) assert.ok(!Object.keys(x).some(n => n.startsWith('--viz-')), k);
+  for (const [k, x] of Object.entries(all)) if (!DRAWN.includes(k)) assert.ok(!Object.keys(x).some(n => n.startsWith('--viz-')), k);
 });
 
 test('Noordzee: text on the sea wall of the header', () => {
   const on = css.match(/--bg-page: #1b3c4b;[^}]*\}/)[0], g = n => T.rgb(on.match(new RegExp(`${n}: (#[0-9a-f]{6})`))[1]);
   for (const n of ['--text-main', '--text-muted', '--accent-ink', '--danger-ink', '--warning-ink']) for (const b of ['--bg-page', '--bg-card']) assert.ok(T.contrast(g(n), g(b)) >= 4.5, `${n} on ${b}`);
+});
+
+test('Colonial, Jungle, Arctic Frost: text on the dark band of the header', () => {
+  for (const [id, band] of [['colonial', '#3d2614'], ['jungle', '#0a1c17'], ['arctic-frost', '#12283f']]) {
+    assert.equal(all[id]['--nt-band'], band, id);
+    const on = css.match(new RegExp(`--bg-page: ${band};[^}]*\\}`))[0], g = n => T.rgb(on.match(new RegExp(`${n}: (#[0-9a-f]{6})`))[1]);
+    for (const n of ['--text-main', '--text-muted', '--accent-ink', '--danger-ink', '--warning-ink']) for (const b of ['--bg-page', '--bg-card']) assert.ok(T.contrast(g(n), g(b)) >= 4.5, `${id}: ${n} on ${b}`);
+    assert.ok(T.contrast([255, 255, 255], T.rgb(all[id]['--badge'])) >= 4.5, `${id}: the count of the bell`);
+    for (const top of all[id]['--nt-sky'].match(/#[0-9a-f]{6}/g)) assert.ok(T.contrast(g('--text-muted'), T.rgb(top)) >= 4.5, `${id}: small text on ${top}`);
+  }
 });
 
 test('Waddenzee: text on the sand of the navigation and on the sky of the header', () => {

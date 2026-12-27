@@ -18,8 +18,8 @@ add a new theme.
 | `sepia`       | light | warm brown      | Reading-optimized parchment palette  |
 | `waddenzee`   | light | creek blue      | The Wadden Sea before sunset, wild: Fraunces titles, five drawings, see below |
 | `noordzee`    | light | deep sea blue   | The Belgian coast on a windy morning: Jost titles, four drawings, see below |
-| `colonial`    | light | moss green      | 1930 field-notebook carnet — IM Fell typography, paper grain, ochre/rust/berry |
-| `jungle`      | dark  | mint green      | Tropical naturalist — Playfair Display + DM Sans |
+| `colonial`    | light | moss green      | The notebook of a naturalist about 1930: IM Fell English titles, four drawings, see below |
+| `jungle`      | dark  | mint green      | The rain forest at nightfall: Playfair Display titles, four drawings, see below |
 | `lab`         | light | teal            | Specimen-label sans — Archivo Narrow + Source Serif 4 |
 | `solar-light` | light | Solarized teal  | Schoonover's Solarized Light         |
 | `solar-dark`  | dark  | Solarized teal  | Schoonover's Solarized Dark          |
@@ -27,7 +27,7 @@ add a new theme.
 | `midnight-galaxy`   | dark  | lavender   |                                |
 | `golden-hour`       | dark  | amber      |                                |
 | `modern-minimalist` | dark  | light grey |                                |
-| `arctic-frost`      | light | steel blue |                                |
+| `arctic-frost`      | light | deep ice blue | Pack ice under the northern lights: Outfit titles, four drawings, see below |
 | `desert-rose`       | light | dusty rose |                                |
 | `botanical-garden`  | light | bottle green | Shown as « Royal Glasshouse »: the Royal Greenhouses of Laeken, see below |
 | `hicontrast`  | dark  | saturated green | WCAG AAA target                      |
@@ -340,7 +340,7 @@ That's the entire process. No JS color logic, no Vue changes, no rebuild.
 ### Optional: deep UI treatment
 
 Most themes stop after step 7 — they re-skin everything via the token system
-alone. A few go further (`colonial`, `waddenzee`, `noordzee`, `botanical-garden`) by adding
+alone. A few go further (`colonial`, `jungle`, `arctic-frost`, `waddenzee`, `noordzee`, `botanical-garden`) by adding
 component-specific overrides for a stronger atmosphere. The pattern is
 opt-in and entirely scoped to `[data-theme="..."]` so no other theme is
 affected. Typical extras:
@@ -472,3 +472,26 @@ The drawings were made for this theme. Titles, and scientific names in italics, 
 in Fraunces; text and figures in Inter. The page lies under the same mist as in
 Noordzee. The slow drift of the former backdrop is gone: it repainted the whole window
 all the time, for a movement hardly seen.
+
+## Colonial, Jungle and Arctic Frost
+
+Redrawn in 1.134.0. The three share one set of rules, « NATURALISTS » in
+`bird-styles.css`: a dark header with its drawing, an edge under the navigation, a
+scene behind the page under the same mist as in Noordzee, a drawing where there is
+nothing yet. A theme only brings its tokens, `--nt-*` among them (`--nt-band` the
+header, `--nt-glow` and `--nt-mark` what is chosen, on it and elsewhere, `--nt-header`,
+`--nt-frieze`, `--nt-scene`, `--nt-empty` the drawings, `--nt-veil` how thick the mist
+is), its type and its colours for the charts.
+
+| | `colonial` | `jungle` | `arctic-frost` |
+|---|---|---|---|
+| The idea | the field notebook of a naturalist, about 1930 | the rain forest at nightfall | pack ice under the northern lights |
+| Header | leather; a feather, a compass, speckled eggs, a magnifier, a label | the canopy against the light; a toucan, a hummingbird, palms | polar night; aurora, mountains, icebergs, a snowy owl, terns |
+| Under the navigation | the sewn edge of the cover | hanging leaves | icicles |
+| Behind the page | a survey sheet with its contour lines | palms, split leaves, lianas, fireflies | floes, snow, puffins, a low sun |
+| Nothing yet | a feather on its page | a toucan | two puffins |
+| What is chosen | brass | the beak of the toucan | the green of the aurora |
+
+`colonial` keeps its id and its name; it shows the work of a naturalist and nothing of
+a colony: no map of a real place, no emblem, no people. The contour lines are computed
+from random hills. All the drawings were made for these themes.
