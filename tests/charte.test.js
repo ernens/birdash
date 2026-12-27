@@ -99,3 +99,11 @@ test('the sheet leaves alone the words the pages use for a state', () => {
   // .empty, a day without data, once took the padding of a message.
   assert.ok(!/(^|[\s,}])\.empty\s*[,{]/m.test(css));
 });
+
+test('cards side by side end at the same height: no space of their own under them', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'bird-styles.css'), 'utf8');
+  const rows = new Set([...css.matchAll(/^\.(grid-\d) \{/gm)].map(m => m[1]));
+  assert.ok(rows.size >= 2);
+  const rule = css.match(/^(.*) \{ margin-bottom: 0; min-width: 0; \}/m)[1];
+  for (const g of rows) assert.ok(rule.includes(`.${g} > .card`), g);
+});

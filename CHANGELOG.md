@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.128.3] — 2026-12-27
+
+- **Species page**: the three charts side by side end at the same height. The rule that removes the space under cards in a row knew rows of two, not of three.
+- The names of the weather conditions hold on one line.
+
 ## [1.128.2] — 2026-12-27
 
 - **Monitoring names the birds in the language of the site**: the last detection, the detections of the night and the comparison of two periods showed the names as written by the engine, in the language of the detections whatever the one chosen. The same for the list of species of the region, in Settings, Detection.

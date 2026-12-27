@@ -2257,7 +2257,7 @@ input[type="radio"] {
   margin-bottom: var(--s4);
 }
 .card:last-child { margin-bottom: 0; }
-.grid-2 > .card, .kpi-grid > .card { margin-bottom: 0; min-width: 0; }   /* a long name is cut, it does not widen the page */
+.grid-2 > .card, .grid-3 > .card, .kpi-grid > .card { margin-bottom: 0; min-width: 0; }   /* a long name is cut, it does not widen the page */
 
 /* One scale of titles for every page (tests/titles.test.js keeps it):
    .page-section  a part of the page, above its cards
@@ -3110,7 +3110,7 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 
 .weather-chip { display: inline-flex; align-items: center; gap: .35rem; padding: 0 .45rem; border-radius: .8rem; background: var(--card-bg-faint, rgba(255,255,255,.05)); border: 1px solid var(--border-faint, rgba(255,255,255,.08)); font-size: var(--t1); }
 /* ── Weather profile (species page) ──────────────────────────────────── */
-.wp-bar-row { display: grid; grid-template-columns: 9rem 1fr 3rem; align-items: center; gap: .5rem; padding: .15rem 0; font-size: .78rem; }
+.wp-bar-row { display: grid; grid-template-columns: 11rem 1fr 3rem; align-items: center; gap: .5rem; padding: .15rem 0; font-size: .78rem; }
 .wp-bar-label { display: inline-flex; align-items: center; gap: .35rem; color: var(--text-muted); }
 .wp-bar-track { height: .65rem; background: var(--bg-deep); border-radius: 4px; overflow: hidden; }
 .wp-bar-fill { height: 100%; background: linear-gradient(90deg, #5a9e3a, #90c65c); }
