@@ -3269,6 +3269,7 @@
     navigateTo:       U.navigateTo,
     chartDefaults:    U.chartDefaults,
     tone:             U.tone,
+    thumbRows:        U.thumbRows,
     spinnerHTML:      U.spinnerHTML,
     shortModel:       U.shortModel,
     family:           U.family,

@@ -31,13 +31,19 @@
     .weather-lb-list li:first-child { border-top: 0; }
     .weather-lb-name, .hm-sp a { color: var(--text-main); } .weather-lb-name:hover, .hm-sp a:hover { color: var(--accent-ink); }
     .weather-lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .weather-heatmap-wrap { overflow-x: auto; margin-top: .4rem; }
+    .weather-heatmap-wrap { container-type: inline-size; margin-top: .4rem; }
     .weather-heatmap { border-collapse: collapse; font-size: var(--t1); width: 100%; }
     .weather-heatmap th, .weather-heatmap td { padding: .25rem .4rem; text-align: center; border: 1px solid var(--border); }
-    .weather-heatmap th.hm-sp { text-align: left; min-width: 12rem; position: sticky; left: 0; background: var(--bg-card); z-index: 1; }
-    .weather-heatmap td.hm-sp { text-align: left; min-width: 12rem; position: sticky; left: 0; background: var(--bg-card); font-weight: 500; z-index: 1; }
+    .weather-heatmap th.hm-sp { text-align: left; width: 12rem; }
+    .weather-heatmap td.hm-sp { text-align: left; font-weight: 500; }
     .weather-heatmap th.hm-h { font-weight: 500; color: var(--text-muted); white-space: nowrap; }
-    .weather-heatmap td.hm-cell { font-variant-numeric: tabular-nums; min-width: 2.5rem; }
+    .weather-heatmap td.hm-cell { font-variant-numeric: tabular-nums; }
+    /* In a narrow card the bird goes above its row, and the cells share the width. */
+    @container (max-width: 640px) {
+      .weather-heatmap, .weather-heatmap :is(thead, tbody) { display: block; } .weather-heatmap tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1px; margin-bottom: 7px; }
+      .weather-heatmap .hm-sp { grid-column: 1 / -1; padding: 0 0 1px; border: 0; } .weather-heatmap th.hm-sp { display: none; }
+      .weather-heatmap th.hm-h { padding: 0; border: 0; white-space: normal; line-height: 1.25; } .weather-heatmap td.hm-cell { min-height: 1.6rem; padding: .15rem 0; }
+    }
     .ws-title-tag { font-weight: 400; color: var(--accent-ink); font-size: var(--t1); margin-left: .35rem; }
     .ws-filters { display: flex; flex-direction: column; gap: .15rem; padding: .35rem; background: var(--bg-deep); border-radius: var(--radius); }
     .ws-row { display: grid; grid-template-columns: 12rem 1fr; align-items: center; gap: 1rem; padding: .5rem .6rem; border-radius: var(--radius); transition: opacity .2s, background .15s; }
@@ -199,21 +205,21 @@
       <div v-if="!eff" class="hint-empty"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
       <div v-else-if="!eff.temperature.species.length" class="hint-empty">{{t('no_data')}}</div>
       <div v-else class="weather-heatmap-wrap">
-        <table class="weather-heatmap">
-          <thead>
-            <tr>
-              <th class="hm-sp"></th>
-              <th v-for="b in eff.temperature.bins" :key="b.lo" class="hm-h" :title="t('wx_hours', {n: fmtNum(b.hours)})">{{binLabel(b)}}</th>
+        <table class="weather-heatmap" role="table" :style="{'--n': eff.temperature.bins.length}">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="hm-sp" role="columnheader"></th>
+              <th v-for="b in eff.temperature.bins" :key="b.lo" class="hm-h" role="columnheader" :title="t('wx_hours', {n: fmtNum(b.hours)})">{{binLabel(b)}}</th>
             </tr>
           </thead>
-          <tbody>
-            <tr class="hm-station">
-              <td class="hm-sp">{{t('wx_whole_station')}}</td>
-              <td v-for="b in eff.temperature.bins" :key="'s'+b.lo" class="hm-cell" :style="ratioCell(b.station)">{{ratioShort(b.station)}}</td>
+          <tbody role="rowgroup">
+            <tr class="hm-station" role="row">
+              <td class="hm-sp" role="rowheader">{{t('wx_whole_station')}}</td>
+              <td v-for="b in eff.temperature.bins" :key="'s'+b.lo" class="hm-cell" role="cell" :style="ratioCell(b.station)">{{ratioShort(b.station)}}</td>
             </tr>
-            <tr v-for="sp in eff.temperature.species" :key="sp.sci">
-              <td class="hm-sp"><a :href="speciesHref(sp.com)">{{spName(sp.com, sp.sci)}}</a></td>
-              <td v-for="(c, i) in sp.cells" :key="i" class="hm-cell" :style="c ? ratioCell(c.ratio) : null"
+            <tr v-for="sp in eff.temperature.species" :key="sp.sci" role="row">
+              <td class="hm-sp" role="rowheader"><a :href="speciesHref(sp.com)">{{spName(sp.com, sp.sci)}}</a></td>
+              <td v-for="(c, i) in sp.cells" :key="i" class="hm-cell" role="cell" :style="c ? ratioCell(c.ratio) : null"
                   :title="c ? spName(sp.com, sp.sci) + ' · ' + binLabel(eff.temperature.bins[i]) + ' · ' + t('wx_heard_vs', {h: c.heard, e: fmtNum(c.expected, 1)}) : t('wx_too_few')">{{c ? ratioShort(c.ratio) : ''}}</td>
             </tr>
           </tbody>
@@ -373,7 +379,7 @@ const app = createApp({
     }
     // Only the cells that differ get a number; the colour carries the rest.
     const ratioShort = r => (r == null || Math.abs(r - 1) < 0.15 ? '' : '×' + fmtNum(r, 1));
-    const binLabel = b => `${Math.round(fromApi.temp(b.lo))}…${Math.round(fromApi.temp(b.hi))}${BirdFmt.unitLabel('temp')}`;
+    const binLabel = b => `${Math.round(fromApi.temp(b.lo))}…\u200b${Math.round(fromApi.temp(b.hi))}${BirdFmt.unitLabel('temp')}`;
     const speciesHref = com => 'species.html?species=' + encodeURIComponent(com);
 
     // ── Today, tomorrow and the 30-day chart ─────────────────

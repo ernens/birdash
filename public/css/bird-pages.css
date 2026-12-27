@@ -1119,11 +1119,12 @@
 .sh-main { min-width: 0; } .sh-muted { color: var(--text-muted); font-size: var(--t1); }
 .sh-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
 .sh-top { margin-bottom: var(--s3); } .sh-top .card-title { margin: 0; } .sh-top .seg { margin-left: auto; }
-.sh-queue { display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: 4px; }
+.sh-queue { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, calc(50% - 4px)), 1fr)); gap: var(--s2); }
 .sh-sp { flex: none; display: flex; align-items: center; gap: .55rem; min-height: var(--h); padding: .3rem .6rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text-main); font: 500 var(--t2)/1.25 var(--font-body); text-align: left; cursor: pointer; }
 .sh-sp:hover { border-color: var(--accent-ink); } .sh-sp:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; } .sh-sp .rv-photo { flex: none; width: 32px; height: 32px; }
+.sh-sp > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .sh-sp-more { justify-content: center; border-style: dashed; color: var(--accent-ink); }
 .sh-sp b { margin-left: auto; font-variant-numeric: tabular-nums; } .sh-sp[aria-current=true] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
-.is-wide .sh-queue { flex-direction: column; gap: 3px; max-height: calc(100vh - var(--top, 1rem) - 1rem); overflow: hidden auto; position: sticky; top: var(--top, 1rem); } .is-wide .sh-sp { border-color: transparent; background: none; } .is-wide .sh-sp[aria-current=true] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
+.is-wide .sh-queue { display: flex; flex-direction: column; gap: 3px; max-height: calc(100vh - var(--top, 1rem) - 1rem); overflow: hidden auto; position: sticky; top: var(--top, 1rem); } .is-wide .sh-sp { border-color: transparent; background: none; } .is-wide .sh-sp[aria-current=true] { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 12%, var(--bg-card)); }
 .sh-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); align-items: end; margin-bottom: var(--s3); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
 .sh-set p { grid-column: 1 / -1; margin: 0; } .sh-set .ck { grid-column: span 2; } .sh-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .sh-two .in { padding-left: .5rem; padding-right: 1.4rem; background-position-x: calc(100% - 12px), calc(100% - 7px); }
 .sh-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--s2); }

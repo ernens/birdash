@@ -432,6 +432,22 @@
 
   // ── Chart.js defaults ──────────────────────────────────────────────────
 
+  // Thumbnails under a photo: `n` of them in full rows as wide as `width`, so
+  // that none sticks out. As many a row as `min` px allows, the rows of near
+  // equal length, squares up to `max` px high. `whole`: wide tiles (few
+  // photos), where the photo is shown entire on a blurred ground.
+  function thumbRows(n, width, o) {
+    var gap = o.gap, per = Math.max(1, Math.floor((width + gap) / (o.min + gap)));
+    var count = Math.ceil(n / per), rows = [], at = 0;
+    for (var r = 0; r < count; r++) {
+      var size = Math.floor(n / count) + (r < n % count ? 1 : 0), row = [];
+      for (var i = 0; i < size; i++) row.push(at++);
+      rows.push(row);
+    }
+    var most = rows.length ? rows[0].length : 1, side = (width - (most - 1) * gap) / most;
+    return { rows: rows, h: Math.round(Math.min(side, o.max)), whole: side > o.max * 1.15 };
+  }
+
   /** The colour of a series. A theme may bring its own ones (--viz-0 to --viz-9,
    *  docs/THEMES.md): slot n is then its colour, else it is `base`, a #rrggbb.
    *  a: opacity, for a fill. */
@@ -1507,6 +1523,7 @@
     photoUrl: photoUrl,
     chartDefaults: chartDefaults,
     tone: tone,
+    thumbRows: thumbRows,
     tipClear: tipClear,
     escHtml: escHtml,
     safeHtml: safeHtml,

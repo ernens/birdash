@@ -26,7 +26,6 @@
     .set .note { display: block; margin: var(--s2) 0; } .set p.link, .set a.link { display: inline-flex; align-items: center; gap: .35rem; overflow-wrap: anywhere; } .set .note .link { display: inline; } .dt .ck { min-height: 0; padding: .3rem 0; }
     /* Ten tabs: two rows where they fit, one row to slide on a phone, whose end fades to say that there is more. */
     @media (min-width: 601px) { .set-tabs { flex-wrap: wrap; row-gap: 0; } }
-    @media (max-width: 600px) { .set-tabs { padding-right: 2.5rem; scrollbar-width: none; -webkit-mask-image: linear-gradient(to left, transparent, #000 2.5rem); mask-image: linear-gradient(to left, transparent, #000 2.5rem); } }
     .set-grow { flex: 1; min-width: 0; } .set-ok { color: var(--accent-ink); font-size: var(--t2); } .set-more { margin-top: var(--s2); } .mono { font-family: monospace; }
     .info-scope { margin-bottom: .6rem; color: var(--text-muted); font-size: var(--t1); } .set-wait { display: flex; justify-content: center; padding: 2rem; } .dt-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .4rem 0; }
     .info-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 1rem; background: var(--overlay-scrim); }
@@ -329,7 +328,7 @@
 
       <!-- ── Tab Navigation ──────────────────────────────────────── -->
       <h2 class="page-title">{{t('nav_settings')}}</h2>
-      <nav class="gallery-tabs set-tabs" :aria-label="t('nav_settings')" data-testid="settings-tabs">
+      <nav class="gallery-tabs tabs-slide no-bar set-tabs" :aria-label="t('nav_settings')" data-testid="settings-tabs">
         <button v-for="tab in tabs" :key="tab.id" type="button" class="gallery-tab" :class="{active: activeTab === tab.id}" :aria-current="activeTab === tab.id ? 'page' : null"
                 :data-testid="'settings-tab-' + tab.id" @click="switchTab(tab.id)">
           <bird-icon :name="tab.icon" :size="14"></bird-icon> {{tab.label || t(tab.labelKey)}}

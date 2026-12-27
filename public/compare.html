@@ -68,18 +68,18 @@
     .cp-side-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cp-side-c { font-variant-numeric: tabular-nums; color: var(--text-muted); }
     /* Weeks: two bands a year */
-    .cp-scroll { overflow-x: auto; padding-bottom: .2rem; }
-    .cp-weeks { min-width: 600px; }
+    .cp-box { container-type: inline-size; }
     .cp-w { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: .5rem; align-items: center; padding: .28rem 0; }
     .cp-w--typ { border-bottom: 1px dashed var(--border); padding-bottom: .55rem; margin-bottom: .25rem; }
-    .cp-w-l { position: sticky; left: 0; z-index: 2; background: var(--bg-card); font-size: var(--t1); font-variant-numeric: tabular-nums; }
+    .cp-w-l { font-size: var(--t1); font-variant-numeric: tabular-nums; }
     .cp-band { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
     .cp-band + .cp-band { margin-top: 2px; }
-    .cp-c { height: 9px; min-width: 8px; border-radius: 2px; background: var(--border); }
+    .cp-c { height: 9px; min-width: 0; border-radius: 2px; background: var(--border); }
     .cp-c.na { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); box-shadow: inset 0 0 0 1px var(--border); }
     .cp-c.future { background: transparent; }
     .cp-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: var(--t1); color: var(--text-muted); }
     .cp-months span { white-space: nowrap; }
+    @container (max-width: 640px) { .cp-w { grid-template-columns: minmax(0, 1fr); gap: 3px; } .cp-w-l:empty { display: none; } .cp-w-l { font-weight: 600; } .cp-band { gap: 1px; } .cp-c { height: 12px; border-radius: 0; } }
     .cp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .cp-legend i { display: inline-block; width: 12px; height: 9px; min-width: 0; margin-right: .3rem; vertical-align: 0; }
     .cp-confs { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
@@ -191,7 +191,7 @@
       <div class="card" data-testid="compare-weeks">
         <div class="card-title">{{t('cmp_weeks')}}</div>
         <div class="card-hint">{{t('cmp_weeks_hint')}}</div>
-        <div class="cp-scroll"><div class="cp-weeks">
+        <div class="cp-box"><div class="cp-weeks">
           <div class="cp-w"><span class="cp-w-l"></span><div class="cp-months"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div></div>
           <div class="cp-w cp-w--typ"><span class="cp-w-l">{{t('ph_typical_year')}}</span><div>
             <div v-for="s in sides" :key="s.k" class="cp-band"><div v-for="(v, w) in s.d.weeks.typical" :key="w" class="cp-c" :class="{na: v == null}" :style="shade(s.k, v)" :title="s.name + ' · ' + (v == null ? t('ph_legend_na') : fmtP(v * 100, 0))"></div></div>

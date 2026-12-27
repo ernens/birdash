@@ -137,7 +137,7 @@
         </div>
 
         <!-- Photos -->
-        <div class="sp-carousel" v-swipe="{ left: nextPhoto, right: prevPhoto }">
+        <div class="sp-carousel" ref="carEl" v-swipe="{ left: nextPhoto, right: prevPhoto }">
           <div class="sp-carousel-main">
             <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img" blur-fill></bird-img>
             <div v-else-if="photosLoading" class="sp-carousel-placeholder"><div class="spinner"></div></div>
@@ -155,15 +155,18 @@
             <span v-if="photoMsg">{{photoMsg}}</span>
           </div>
           <div v-if="photos.length>1 || videos.length" class="sp-thumbs">
-            <template v-if="photos.length>1">
-              <button v-for="(p,i) in photos" :key="i" type="button" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-pressed="i===photoIdx" :aria-label="t('sp_photo_n', {n: i+1})">
-                <img :src="p.url + (p.url.includes('/api/photo') ? (p.url.includes('?') ? '&' : '?') + 'w=160' : '')" alt="" loading="lazy">
-              </button>
-            </template>
-            <button v-if="videos.length" type="button" class="sp-thumb sp-video-thumb" @click="videoModalOpen = true" :title="t('sp_videos')" :aria-label="t('sp_videos')">
-              <bird-icon name="play" :size="20"></bird-icon>
-              <span>{{Math.min(videos.length, 4)}}</span>
-            </button>
+            <div v-for="(row, r) in thumbs.rows" :key="r" class="sp-thumb-row" :style="{'--h': thumbs.h + 'px'}">
+              <template v-for="i in row" :key="i">
+                <button v-if="i < photos.length" type="button" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-pressed="i===photoIdx" :aria-label="t('sp_photo_n', {n: i+1})">
+                  <bird-img v-if="thumbs.whole" :src="small(photos[i].url, 320)" alt="" blur-fill></bird-img>
+                  <img v-else :src="small(photos[i].url, 160)" alt="" loading="lazy">
+                </button>
+                <button v-else type="button" class="sp-thumb sp-video-thumb" @click="videoModalOpen = true" :title="t('sp_videos')" :aria-label="t('sp_videos')">
+                  <bird-icon name="play" :size="20"></bird-icon>
+                  <span>{{Math.min(videos.length, 4)}}</span>
+                </button>
+              </template>
+            </div>
           </div>
         </div>
       </div>
@@ -228,7 +231,7 @@
 
       <div class="card" data-testid="species-month-hour">
         <div class="card-title">{{t('activity_month_hour')}}</div>
-        <div class="sp-grid-wrap">
+        <div>
           <table class="sp-mh">
             <thead><tr><th></th><th v-for="h in 24" :key="h" class="sp-mh-h">{{(h-1) % 3 === 0 ? String(h-1).padStart(2,'0') : ''}}</th></tr></thead>
             <tbody>
@@ -381,7 +384,7 @@
   .sp-kpi .kpi-value { font-size: var(--t5); white-space: nowrap; }
   .sp-page .note { margin: 0; }
   .sp-note { margin: 0; font-size: var(--t2); color: var(--text-muted); }
-  .sp-summary { padding: var(--s3) var(--s4); max-height: 10rem; overflow-y: auto; line-height: 1.6; background: var(--bg-card2); border-radius: var(--radius); }
+  .sp-summary { padding: var(--s3) var(--s4); line-height: 1.6; background: var(--bg-card2); border-radius: var(--radius); }
   .sp-links { display: flex; gap: var(--s2); flex-wrap: wrap; }
   .sp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
   .sp-go { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 2.4rem var(--s3) var(--s3); color: var(--text-main); text-align: left; } .sp-go > .bird-icon-wrap, .sp-go > svg { flex: none; color: var(--accent-ink); }
@@ -395,10 +398,13 @@
   .sp-carousel-main .btn-photo { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; } .sp-arrow-l { left: var(--s2); } .sp-arrow-r { right: var(--s2); }
   .sp-photo-counter { bottom: var(--s2); left: var(--s2); } .sp-photo-attr { bottom: var(--s2); right: var(--s2); max-width: 60%; font-weight: 400; } .sp-photo-attr span { overflow: hidden; text-overflow: ellipsis; }
   .sp-photo-tools { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; } .sp-photo-tools > span { font-size: var(--t1); color: var(--text-muted); }
-  .sp-thumbs { display: flex; gap: var(--s2); overflow-x: auto; padding-bottom: 2px; }
-  .sp-thumb { width: 56px; height: 56px; padding: 0; border: 2px solid transparent; border-radius: var(--radius); overflow: hidden; background: none; cursor: pointer; flex-shrink: 0; }
-  .sp-thumb.active { border-color: var(--accent-ink); } .sp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0; }
-  .sp-video-thumb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-color: var(--control); background: var(--bg-card2); color: var(--accent-ink); font: 600 var(--t1)/1 var(--font-body); } .sp-video-thumb:hover { border-color: var(--accent-ink); }
+  /* Thumbnails share the width of the photo above, videos included: full rows, never a bar (thumbRows). */
+  .sp-thumbs { display: grid; gap: var(--s2); } .sp-thumb-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s2); height: var(--h); }
+  .sp-thumb { position: relative; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); cursor: pointer; }
+  .sp-thumb.active::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--accent-ink); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--bg-card); }
+  .sp-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; border-radius: 0; } .sp-thumb .img-wrap { width: 100%; height: 100%; } .sp-thumb .img-wrap img:not(.img-fill) { object-fit: contain; }
+  .sp-thumb:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  .sp-video-thumb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 2px solid var(--control); background: var(--bg-card2); color: var(--accent-ink); font: 600 var(--t1)/1 var(--font-body); } .sp-video-thumb:hover { border-color: var(--accent-ink); }
 
   .sp-two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s4); margin-bottom: var(--s4); } .sp-two > .card { margin: 0; }
   .sp-card-sub { margin: 0 0 var(--s2); font-size: var(--t2); color: var(--text-muted); }
@@ -408,10 +414,10 @@
   .sp-det-note { display: grid; gap: var(--s2); justify-items: end; padding-bottom: var(--s2); } .sp-more { margin-top: var(--s3); }
   .sp-noted { color: var(--accent-ink); border-color: var(--accent-ink); }
   .sp-hourly { height: 300px; }
-  .sp-grid-wrap { overflow-x: auto; }
-  .sp-mh { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; min-width: 520px; }
+  .sp-mh { border-collapse: separate; border-spacing: 2px; width: 100%; table-layout: fixed; }
   .sp-mh td { height: 18px; padding: 0; border: 0; border-radius: 3px; background: var(--bg-card2); }
-  .sp-mh th { padding: 0; border: 0; background: none; font-size: var(--t1); font-weight: 500; color: var(--text-muted); text-align: left; text-transform: none; letter-spacing: 0; } .sp-mh th.sp-mh-m { width: 3.2em; text-align: right; padding-right: .35rem; }
+  .sp-mh th { padding: 0; border: 0; background: none; font-size: var(--t1); font-weight: 500; color: var(--text-muted); text-align: left; text-transform: none; letter-spacing: 0; } .sp-mh thead th:first-child { width: 2.1rem; } .sp-mh th.sp-mh-m { text-align: right; padding-right: .35rem; }
+  .sp-mh thead th { white-space: nowrap; } @media (max-width: 640px) { .sp-mh { border-spacing: 1px 2px; } .sp-mh td { border-radius: 2px; } }
   .sp-wp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s2); margin-bottom: var(--s4); } .sp-wp-kpis .kpi-value { font-size: var(--t5); white-space: nowrap; }
   .sp-page .wp-bar-row, .sp-page .wp-temp-label { font-size: var(--t1); }
 
@@ -519,6 +525,19 @@ const app = createApp({
       const s = conservationRaw.value.toLowerCase();
       return s.includes('least concern') ? 'tag-good' : /near threatened|vulnerable/.test(s) ? 'tag-warn' : s.includes('endangered') ? 'tag-bad' : '';
     });
+    // ── Thumbnails: full rows as wide as the photo above, whatever the screen ──
+    const THUMB_GAP = 8, THUMB_MIN = 48, THUMB_MAX = 110;
+    const carEl = ref(null), carWidth = ref(669);
+    let carSize = null;
+    watch(carEl, el => {
+      if (carSize) { carSize.disconnect(); carSize = null; }
+      if (el && window.ResizeObserver) { carSize = new window.ResizeObserver(() => { if (el.clientWidth) carWidth.value = el.clientWidth; }); carSize.observe(el); }
+    });
+    const thumbs = computed(() => {
+      const n = videos.value.length || photos.value.length > 1 ? photos.value.length + (videos.value.length ? 1 : 0) : 0;
+      return BIRDASH.thumbRows(n, carWidth.value, { gap: THUMB_GAP, min: THUMB_MIN, max: THUMB_MAX });
+    });
+    const small = (url, w) => (url.includes('/api/photo') ? url + (url.includes('?') ? '&' : '?') + 'w=' + w : url);
     function prevPhoto() { photoIdx.value = (photoIdx.value - 1 + photos.value.length) % photos.value.length; }
     function nextPhoto() { photoIdx.value = (photoIdx.value + 1) % photos.value.length; }
 
@@ -1140,7 +1159,7 @@ const app = createApp({
       lang, t, spName, mode, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
       fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
-      photos, photoIdx, photosLoading, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
+      photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
       personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       weatherProfile, wpIcon, wpLabel,

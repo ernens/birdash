@@ -137,7 +137,7 @@ test('1.97.3: bands filled with the same photo blurred, on the pages already red
   const css = read('public/css/bird-styles.css');
   assert.match(css, /\.img-wrap--fill \{ isolation: isolate; \}/);
   assert.match(css, /\.img-wrap--fill img\.img-fill \{[^}]*z-index: -1;[^}]*filter: blur\(18px\)/);
-  for (const [page, n] of [['recordings.html', 1], ['species.html', 1], ['liveboard.html', 1], ['dashboard-kiosk.html', 2]]) {
+  for (const [page, n] of [['recordings.html', 1], ['species.html', 2], ['liveboard.html', 1], ['dashboard-kiosk.html', 2]]) {
     assert.equal((read('public/' + page).match(/<bird-img [^>]*blur-fill>/g) || []).length, n, page);
   }
   assert.match(read('public/recordings.html'), /\.rc-body \.rc-spectro \{ margin-top: auto; \}/);

@@ -27,19 +27,19 @@
     .ph-photo-wrap .bird-img, .ph-photo-wrap img { width: 100%; height: 100%; object-fit: contain; }
     .ph-status { margin-top: .45rem; font-size: var(--t2); color: var(--text-main); }
     /* Weekly ribbon */
-    .pb-scroll { overflow-x: auto; padding-bottom: .3rem; }
-    .pb-grid { min-width: 620px; }
+    /* The year always fits the card. In a narrow one, the name of the year and its
+       dates go above the weeks, which then take the whole width. */
+    .pb-box { container-type: inline-size; padding-bottom: 6px; }
     .pb-row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 8.4rem; gap: .55rem; align-items: center; padding-top: 11px; }
-    .pb-plain { min-width: 480px; } .pb-plain .pb-row { grid-template-columns: 4.6rem minmax(0, 1fr); } .pb-plain .pb-dates { display: none; }
+    .pb-plain .pb-row { grid-template-columns: 4.6rem minmax(0, 1fr); } .pb-plain .pb-dates { display: none; }
     .pb-row--head { padding-top: 0; }
-    .pb-row--head .pb-lab { padding-top: 0; margin-top: 0; align-self: stretch; }
     .pb-row--typ { margin-bottom: .45rem; padding-bottom: .55rem; border-bottom: 1px dashed var(--border); }
-    .pb-lab { position: sticky; left: 0; z-index: 3; background: var(--bg-card); font-size: var(--t1); color: var(--text-main); font-variant-numeric: tabular-nums; padding: 12px .2rem 7px 0; margin: -12px 0 -7px; }
+    .pb-lab { font-size: var(--t1); color: var(--text-main); font-variant-numeric: tabular-nums; }
     .pb-row--typ .pb-lab { color: var(--text-muted); font-size: var(--t1); }
     .pb-months { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); font-size: var(--t1); color: var(--text-muted); }
     .pb-months span { white-space: nowrap; overflow: visible; }
     .pb-cells { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
-    .pb-c { position: relative; height: 18px; min-width: 9px; border-radius: 2px; border: 0; padding: 0; background: var(--border); cursor: default; font: inherit; }
+    .pb-c { position: relative; height: 18px; min-width: 0; border-radius: 2px; border: 0; padding: 0; background: var(--border); cursor: default; font: inherit; }
     .pb-c.heard { cursor: pointer; }
     .pb-c.heard:hover, .pb-c:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; z-index: 2; }
     .pb-c.na { background: transparent; box-shadow: inset 0 0 0 1px var(--border); background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 22%, transparent) 3px 4px); }
@@ -53,6 +53,12 @@
     .pb-dates b { font-weight: 600; color: var(--text-main); }
     .pb-dates .unsure { opacity: .65; }
     .pb-dm { display: inline-block; margin-right: .45rem; white-space: nowrap; }
+    @container (max-width: 640px) {
+      .pb-row, .pb-plain .pb-row { grid-template-columns: auto minmax(0, 1fr); gap: 3px .8rem; } .pb-row:has(.pb-mk) { row-gap: 13px; }
+      .pb-cells, .pb-months { grid-column: 1 / -1; order: 1; } .pb-cells { gap: 1px; } .pb-c { height: 24px; border-radius: 0; }
+      .pb-lab { font-weight: 600; } .pb-row--head .pb-lab { display: none; } .pb-row--head .pb-dates { grid-column: 1 / -1; }
+      .pb-dates { text-align: right; } .pb-dm { margin: 0 0 0 .45rem; }
+    }
     .pb-hint { font-size: var(--t1); color: var(--text-muted); margin-top: .55rem; }
     .pb-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; align-items: center; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
     .pb-sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: .3rem; }
@@ -163,7 +169,7 @@
     .ph-species-item { display: block; width: 100%; padding: .4rem .55rem; border: 0; border-radius: var(--radius); background: none; color: var(--text-main); font: 400 var(--t2)/1.35 var(--font-body); text-align: left; cursor: pointer; } .ph-species-item[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 15%, var(--bg-card)); color: var(--accent-ink); }
     .ph-species-item-count { font-size: var(--t1); color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .ph-hero .page-section { margin: 0; } .ph-hero small { display: block; font: italic 400 var(--t3)/1.4 var(--font-body); color: var(--text-muted); }
-    .ph-week-zoom { border-color: var(--accent-ink); } .ph-zoom-stats .kpi-card, .ph-phases .kpi-card { padding: var(--s3) var(--s4); } .ph-zoom-stats .kpi-value { font-size: var(--t4); } .ph-phases .kpi-label { display: flex; align-items: center; gap: .35rem; }
+    .ph-week-zoom { border-color: var(--accent-ink); } .ph-zoom-acts { display: flex; gap: var(--s2); } .ph-zoom-stats .kpi-card, .ph-phases .kpi-card { padding: var(--s3) var(--s4); } .ph-zoom-stats .kpi-value { font-size: var(--t4); } .ph-phases .kpi-label { display: flex; align-items: center; gap: .35rem; }
     .note { margin-bottom: var(--s4); }
   </style>
 </head>
@@ -226,7 +232,7 @@
       <!-- ── Weekly ribbon ───────────────────────────────────────── -->
       <div class="card" data-testid="ph-ribbon">
         <div class="card-title">{{t('pheno_weekly_ribbon')}}</div>
-        <div class="pb-scroll" ref="scrollEl">
+        <div class="pb-box">
           <div class="pb-grid" :class="{'pb-plain': !data.typicalArrival && !data.typicalDeparture && !rows.some(r => r.marks.length)}">
             <div class="pb-row pb-row--head">
               <span class="pb-lab"></span>
@@ -242,12 +248,12 @@
             </div>
             <div v-for="row in rows" :key="row.year" class="pb-row" data-testid="ph-year-row" :data-year="row.year">
               <span class="pb-lab">{{row.year}}</span>
-              <div class="pb-cells">
+              <div class="pb-cells" @click="nearWeek($event, row)">
                 <button v-for="(c,w) in row.weeks" :key="w" type="button" class="pb-c"
                         :class="{na: c.state==='na', future: c.state==='future', heard: c.heard>0, now: row.year===thisYear && w===thisWeek, sel: sel && sel.year===row.year && sel.week===w}"
                         :style="{background: cellColor(c)}" :title="cellTip(c)" :aria-label="cellTip(c)"
                         :tabindex="c.heard>0 ? 0 : -1" :data-heard="c.heard" :data-state="c.state"
-                        @click="openWeek(row.year, w, c)">
+                        @click="c.heard && ($event.stopPropagation(), openWeek(row.year, w, c))">
                   <span v-if="marks[row.year+'-'+w]" class="pb-mk" :class="{unsure: marks[row.year+'-'+w].unsure}">{{marks[row.year+'-'+w].sym}}</span>
                   <span v-if="c.sig && detectors.both" class="pb-perch" :data-sig="c.sig" :style="{background: markColor(c.sig)}"></span>
                 </button>
@@ -282,7 +288,11 @@
             <div class="card-title">{{rangeLabel(sel.cell.from, sel.cell.to)}} {{sel.year}}</div>
             <div class="ph-zoom-dates">{{detectorLabel(sel.cell)}}</div>
           </div>
-          <button type="button" class="btn btn-sm" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('pheno_week_close')}}</button>
+          <div class="ph-zoom-acts">
+            <button type="button" class="btn btn-icon btn-sm" :disabled="!stepWeek(-1)" @click="goWeek(-1)" :title="t('ph_week_prev')" :aria-label="t('ph_week_prev')" data-testid="ph-week-prev"><bird-icon name="chevron-left" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" :disabled="!stepWeek(1)" @click="goWeek(1)" :title="t('ph_week_next')" :aria-label="t('ph_week_next')" data-testid="ph-week-next"><bird-icon name="chevron-right" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-sm" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('pheno_week_close')}}</button>
+          </div>
         </div>
         <div class="ph-zoom-stats">
           <div class="kpi-card"><div class="kpi-value">{{fmtN(sel.cell.n)}}</div><div class="kpi-label">{{t('detections')}}</div></div>
@@ -395,7 +405,7 @@ BIRDASH.ready.then(() => {
       const speciesDropdownOpen = ref(false), speciesFilter = ref(''), speciesSearchInput = ref(null);
       const viewMode = ref('presence');
       const data = ref(null), failed = ref(false);
-      const sel = ref(null), zoom = ref(null), zoomEl = ref(null), scrollEl = ref(null);
+      const sel = ref(null), zoom = ref(null), zoomEl = ref(null);
 
       const today = localToday();
       const thisYear = Number(today.slice(0, 4)), thisWeek = weekOf(today);
@@ -478,10 +488,6 @@ BIRDASH.ready.then(() => {
           if (epoch !== _epoch) return;
           if (json.com) currentCom.value = json.com;
           data.value = json;
-          // Phones: bring the current weeks into view.
-          await nextTick();
-          const el = scrollEl.value;
-          if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth - el.clientWidth) * (thisWeek / WEEKS);
         } catch (e) { console.error('phenology:', e); if (epoch === _epoch) failed.value = true; }
       }
 
@@ -597,6 +603,18 @@ BIRDASH.ready.then(() => {
         } catch (e) { console.error('week:', e); if (epoch === _wEpoch) zoom.value = { hourly: [], top: [] }; }
       }
       function closeWeek() { sel.value = null; zoom.value = null; }
+      // Narrow weeks (a phone) are finer than a finger: the heard one closest to it, up to 22px away.
+      function nearWeek(e, row) {
+        const box = e.currentTarget.getBoundingClientRect(), one = box.width / row.weeks.length;
+        if (one >= 12) return;
+        let best = null;
+        row.weeks.forEach((c, w) => { const d = Math.abs(box.left + (w + .5) * one - e.clientX); if (c.heard && d <= 22 && (!best || d < best.d)) best = { d, w, c }; });
+        if (best) openWeek(row.year, best.w, best.c);
+      }
+      /** The heard week before (-1) or after (1) the open one, whatever the year. */
+      const heardWeeks = computed(() => (data.value ? data.value.years.slice().sort((a, b) => a.year - b.year).flatMap(y => y.weeks.map((cell, week) => ({ year: y.year, week, cell }))).filter(x => x.cell.heard) : []));
+      function stepWeek(by) { const l = heardWeeks.value, i = sel.value ? l.findIndex(x => x.year === sel.value.year && x.week === sel.value.week) : -1; return i < 0 ? null : l[i + by] || null; }
+      function goWeek(by) { const x = stepWeek(by); if (x) openWeek(x.year, x.week, x.cell); }
       function hourCount(h) { const r = zoom.value && zoom.value.hourly.find(x => x.h === h); return r ? r.n : 0; }
       function hourBarPct(h) {
         if (!zoom.value || !zoom.value.hourly.length) return 0;
@@ -615,7 +633,7 @@ BIRDASH.ready.then(() => {
         allSpecies, listLoaded, currentSci, currentCom, viewMode, data, failed,
         speciesDropdownOpen, speciesFilter, speciesSearchInput, filteredSpeciesList,
         toggleSpeciesDropdown, closeSpeciesDropdown, pickSpecies, pickFirstFiltered,
-        rows, marks, detectors, sigs, withName, markColor, monthCols, thisYear, thisWeek, scrollEl,
+        rows, marks, detectors, sigs, withName, markColor, monthCols, thisYear, thisWeek, nearWeek, stepWeek, goWeek,
         cellColor, typColor, cellTip, typTip, presenceColor, slotColor, slotOf, abundanceLegend, abundanceLegendText,
         shortDate, mmdd, longMd, rangeLabel, weekGeneric, detectorLabel, statusText, statusSub, slotMain, slotPct,
         sel, zoom, zoomEl, prevCell, openWeek, closeWeek, hourCount, hourBarPct, openSpectro,

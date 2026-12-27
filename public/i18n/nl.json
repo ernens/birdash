@@ -3148,5 +3148,9 @@
   "th_d_arctic_frost": "Staalblauw op ijzig wit.",
   "th_d_desert_rose": "Poederroze en klei.",
   "th_d_botanical_garden": "De Koninklijke Serres van Laken: groen geverfd ijzer, opaalglas, messing.",
-  "th_d_hicontrast": "Het sterkste contrast, om makkelijk te lezen."
+  "th_d_hicontrast": "Het sterkste contrast, om makkelijk te lezen.",
+  "ph_week_prev": "Vorige week gehoord",
+  "ph_week_next": "Volgende week gehoord",
+  "sh_queue_more": "nog {n}",
+  "sh_queue_less": "Minder soorten"
 }

@@ -63,22 +63,19 @@
     .gp-opt.in { color: var(--accent-ink); }
     .gp-opt small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     /* Weeks and hours: one line per species */
-    .gp-scroll { overflow-x: auto; padding-bottom: .3rem; }
-    .gp-lines { min-width: 640px; }
+    .gp-box { container-type: inline-size; }
     .gp-l { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 9.5rem; gap: .6rem; align-items: center; padding: 1.5px 0; font-size: var(--t1); }
     .gp-l--h { grid-template-columns: 11.5rem minmax(0, 1fr) 5.5rem; }
-    .gp-l-n { position: sticky; left: 0; z-index: 2; background: var(--bg-card); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); text-decoration: none; padding-right: .3rem; }
+    .gp-l-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-main); text-decoration: none; padding-right: .3rem; }
     a.gp-l-n:hover { color: var(--accent-ink); }
     .gp-l-r { color: var(--text-muted); font-size: var(--t1); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .gp-l-r.gp-warn { color: var(--warning-ink); }
     .gp-l.hl .gp-l-n { color: var(--accent-ink); font-weight: 600; }
     .gp-weeks { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); gap: 2px; }
     .gp-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; }
-    .gp-c { height: 13px; min-width: 6px; border-radius: 2px; background: var(--border); }
+    .gp-c { height: 13px; min-width: 0; border-radius: 2px; background: var(--border); }
     .gp-c.na { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); box-shadow: inset 0 0 0 1px var(--border); }
     .gp-c.future { background: transparent; }
-    /* Stays in view when the weeks scroll sideways. */
-    .gp-lines .sub-title { position: sticky; left: 0; width: min(100%, calc(100vw - 4.2rem)); }
     .gp-scale { font-size: var(--t1); color: var(--text-muted); }
     .gp-scale span { white-space: nowrap; }
     .gp-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; align-items: center; }
@@ -110,11 +107,9 @@
     .gp-method summary { cursor: pointer; font-weight: 600; }
     .gp-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
-      .gp-kinds { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; }
       .gp-grid, .gp-checks { grid-template-columns: minmax(0, 1fr); }
       .gp-head-r { margin-left: 0; }
       .gp-l { grid-template-columns: 7.6rem minmax(0, 1fr) 8.6rem; } .gp-l--h { grid-template-columns: 7.6rem minmax(0, 1fr) 4rem; }
-      .gp-lines--h { min-width: 480px; }
       .gp-y { grid-template-columns: minmax(0, 1fr); }
       .gp-t thead { display: none; }
       .gp-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; padding: .6rem 0; border-bottom: 1px solid var(--border); }
@@ -124,6 +119,10 @@
       .gp-t td.gp-td-n { text-align: right; }
       .gp-t td.gp-td-fl { grid-area: 3 / 1; } .gp-t td.gp-td-mo { grid-area: 3 / 2; } .gp-t td.gp-td-ck { grid-area: 4 / 1 / 5 / -1; }
       .gp-t td.gp-td-fl, .gp-t td.gp-td-mo { font-size: var(--t1); color: var(--text-muted); } .gp-t td.gp-td-mo { text-align: right; }
+    }
+    @container (max-width: 640px) {
+      .gp-l, .gp-l--h { grid-template-columns: minmax(0, 1fr) auto; gap: 2px .6rem; padding: 4px 0; } .gp-l > :is(.gp-weeks, .gp-hours) { grid-column: 1 / -1; order: 1; }
+      .gp-l > :is(.gp-l-n, .gp-l-r):empty { display: none; } .gp-weeks, .gp-hours { gap: 1px; }
     }
   </style>
 </head>
@@ -209,9 +208,9 @@
           <div class="card-title">{{t('gp_weeks')}}</div>
           <div class="card-hint">{{t('gp_weeks_hint')}}</div>
           <div class="gp-row gp-years">
-            <span class="seg" role="group"><button v-for="y in yearChoices" :key="y" type="button" :aria-pressed="year===y" @click="year = y" data-testid="groups-year" :data-year="y">{{y === 'typ' ? t('ph_typical_year') : y}}</button></span>
+            <span class="seg seg-wrap" role="group"><button v-for="y in yearChoices" :key="y" type="button" :aria-pressed="year===y" @click="year = y" data-testid="groups-year" :data-year="y">{{y === 'typ' ? t('ph_typical_year') : y}}</button></span>
           </div>
-          <div class="gp-scroll"><div class="gp-lines">
+          <div class="gp-box"><div class="gp-lines">
             <div class="gp-l"><span class="gp-l-n"></span><div class="gp-weeks gp-scale"><span v-for="m in monthCols" :key="m.i" :style="{gridColumn: (m.week+1) + ' / span ' + m.span}">{{m.label}}</span></div><span class="gp-l-r">{{t('gp_arrival_departure')}}</span></div>
             <template v-for="b in blocks" :key="b.status">
               <div class="sub-title">{{t('gp_status_' + b.status)}}<span class="sub-title-n">{{b.list.length}}</span></div>
@@ -265,7 +264,7 @@
         <div class="card" data-testid="groups-hours">
           <div class="card-title">{{t('cmp_hours')}}</div>
           <div class="card-hint">{{t('gp_hours_hint')}} <template v-if="data.sun">{{sunText}}</template></div>
-          <div class="gp-scroll"><div class="gp-lines gp-lines--h">
+          <div class="gp-box"><div class="gp-lines gp-lines--h">
             <div class="gp-l gp-l--h"><span class="gp-l-n"></span><div class="gp-hours gp-scale"><span v-for="h in 24" :key="h">{{(h - 1) % 3 ? '' : hourLabel(h - 1)}}</span></div><span class="gp-l-r">{{t('gp_col_days')}}</span></div>
             <div v-if="data.sun" class="gp-l gp-l--h" data-testid="groups-sun"><span class="gp-l-n gp-sun">{{t('gp_daylight')}}</span><div class="gp-hours"><div v-for="(v, h) in data.sun.hours" :key="h" class="gp-c" :style="sunShade(v)" :title="hourLabel(h) + ' · ' + t('gp_daylight_tip', {p: fmtP(v * 100, 0)})"></div></div><span></span></div>
             <div v-for="s in heard" :key="s.sci" class="gp-l gp-l--h" :class="{hl: s.sci===highlight}">

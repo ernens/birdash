@@ -3148,5 +3148,9 @@
   "th_d_arctic_frost": "Stahlblau auf eisigem Weiß.",
   "th_d_desert_rose": "Puderrosa und Ton.",
   "th_d_botanical_garden": "Die Königlichen Gewächshäuser von Laeken: grün gestrichenes Eisen, Opalglas, Messing.",
-  "th_d_hicontrast": "Der stärkste Kontrast, für leichtes Lesen."
+  "th_d_hicontrast": "Der stärkste Kontrast, für leichtes Lesen.",
+  "ph_week_prev": "Vorige gehörte Woche",
+  "ph_week_next": "Nächste gehörte Woche",
+  "sh_queue_more": "{n} weitere",
+  "sh_queue_less": "Weniger Arten"
 }

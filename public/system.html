@@ -67,7 +67,7 @@
   <birdash-shell page="system" :title="t('nav_system')">
 
     <!-- ── Tabs: the page's own views, then links that leave it ── -->
-    <nav class="gallery-tabs" :aria-label="t('nav_system')">
+    <nav class="gallery-tabs tabs-slide no-bar" :aria-label="t('nav_system')">
       <button v-for="tab in tabs" :key="tab.id" type="button" class="gallery-tab" :class="{active: activeTab === tab.id}" :aria-current="activeTab === tab.id ? 'page' : null"
               :data-testid="'sup-tab-' + tab.id" @click="switchTab(tab.id)"><bird-icon :name="tab.icon" :size="14"></bird-icon> {{tab.label}}</button>
     </nav>

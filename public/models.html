@@ -51,7 +51,6 @@
     .mo-a .y { background: var(--accent); } .mo-a .n { background: color-mix(in srgb, var(--text-muted) 45%, transparent); }
     .mo-fold > summary { cursor: pointer; } .mo-fold:not([open]) > summary { margin: 0; }
     /* Days */
-    .mo-scroll { overflow-x: auto; } .mo-days { min-width: 560px; }
     .mo-cols { display: grid; gap: 2px; align-items: end; height: 150px; border-bottom: 1px solid var(--border); }
     .mo-col { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; } .mo-col i { display: block; background: var(--c); }
     .mo-col.out { background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--text-muted) 26%, transparent) 3px 4px); }
@@ -62,6 +61,7 @@
     .mo-h { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .2rem .8rem; align-items: center; font-size: var(--t1); padding: .25rem 0; font-variant-numeric: tabular-nums; } .mo-h > div { display: grid; grid-template-columns: minmax(0, 1fr) 3.2rem; gap: .15rem .5rem; align-items: center; } .mo-h .mo-track { margin: 0; }
     .mo-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; } .mo-method summary { cursor: pointer; font-weight: 600; } .mo-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
+      .mo-cols { gap: 1px; }
       .mo-tiles { gap: .45rem; } .mo-tiles .kpi-card { padding: var(--s3); }
       .mo-engs { grid-template-columns: minmax(0, 1fr); } .mo-dl { grid-template-columns: 7.5rem minmax(0, 1fr); }
       .mo-s { grid-template-columns: 38px minmax(0, 1fr); } .mo-s--h { display: none; } .mo-s > .mo-split, .mo-s > .mo-d, .mo-s > .mo-act { grid-column: 2; justify-content: flex-start; } .mo-s > .mo-act:empty { display: none; }
@@ -170,7 +170,7 @@
       <div class="card" data-testid="models-days">
         <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
         <div class="card-hint">{{t('mo_days_hint', {max: fmtN(dayMax)})}}</div>
-        <div class="mo-scroll" ref="daysEl"><div class="mo-days">
+        <div><div class="mo-days">
           <div class="mo-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="mo-col" :class="{out: !d.days, cut: cutsIn(d)}" :title="colTip(d)"><i v-for="k in STACK" :key="k" :class="k" :style="{height: barH(d[k], d)}"></i></div></div>
           <div class="mo-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
         </div></div>
@@ -215,7 +215,7 @@ const app = createApp({
     const { lang, t } = useI18n();
     useTheme(); useNav('quality');
     const { spName } = useSpeciesNames();
-    const speciesEl = ref(null), daysEl = ref(null);
+    const speciesEl = ref(null);
     const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
     const period = ref('30d'), kind = ref('all'), all = ref(false);
 
@@ -243,7 +243,6 @@ const app = createApp({
         const j = await r.json();
         if (my !== epoch) return;
         data.value = j; all.value = false;
-        nextTick(() => { if (daysEl.value) daysEl.value.scrollLeft = daysEl.value.scrollWidth; });
       } catch (e) {
         if (my === epoch) { console.error('[models]', e); failed.value = true; }
       } finally { if (my === epoch) busy.value = false; }
@@ -358,7 +357,7 @@ const app = createApp({
     });
 
     return {
-      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesEl, daysEl, data, failed, busy, saveError, period, kind, all,
+      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesEl, data, failed, busy, saveError, period, kind, all,
       fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
       C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
       K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,

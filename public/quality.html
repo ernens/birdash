@@ -45,7 +45,6 @@
     .ql-ci { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--text-main); }
     .ql-ci::before, .ql-ci::after { content: ''; position: absolute; top: -3px; width: 2px; height: 8px; background: var(--text-main); } .ql-ci::after { right: 0; }
     /* Tables */
-    .ql-scroll { overflow-x: auto; }
     .ql-t { width: 100%; border-collapse: collapse; font-size: var(--t1); }
     .ql-t th { text-align: left; font-weight: 500; font-size: var(--t1); color: var(--text-muted); padding: .4rem .5rem; border-bottom: 1px solid var(--border); }
     .ql-t td { padding: .42rem .5rem; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
@@ -75,7 +74,6 @@
     .ql-step b { display: block; font-size: var(--t4); color: var(--text-main); font-variant-numeric: tabular-nums; }
     .ql-step.keep { border-color: var(--accent); } .ql-step span { display: block; color: var(--text-main); font-size: var(--t1); }
     /* Days */
-    .ql-days { min-width: 560px; }
     .ql-cols { display: grid; gap: 2px; align-items: end; height: 150px; border-bottom: 1px solid var(--border); }
     .ql-col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
     .ql-col i { display: block; } .ql-col .perch { background: var(--ql-perch); } .ql-col .birdnet3 { background: var(--ql-birdnet3); } .ql-col .birdnet { background: var(--ql-birdnet); }
@@ -86,6 +84,7 @@
     .ql-notes { font-size: var(--t1); color: var(--text-muted); line-height: 1.6; margin-top: .5rem; }
     .ql-method { font-size: var(--t1); color: var(--text-muted); line-height: 1.55; } .ql-method summary { cursor: pointer; font-weight: 600; } .ql-method ul { margin: .5rem 0 0; padding-left: 1.2rem; }
     @media (max-width: 760px) {
+      .ql-cols, .ql-rec { gap: 1px; }
       .ql-head { grid-template-columns: minmax(0, 1fr); } .ql-acts { flex-direction: row; flex-wrap: wrap; }
       .ql-dets, .ql-cards { grid-template-columns: minmax(0, 1fr); }
       .ql-s > :last-child { display: none; }
@@ -249,7 +248,7 @@
       <div class="card" data-testid="quality-days">
         <div class="card-title">{{t(data.days.step === 1 ? 'ql_days' : 'ql_days_week')}}</div>
         <div class="card-hint">{{t('ql_days_hint', {max: fmtN(dayMax)})}}</div>
-        <div class="ql-scroll" ref="daysEl"><div class="ql-days">
+        <div><div class="ql-days">
           <div class="ql-cols" :style="cols"><div v-for="d in data.days.list" :key="d.from" class="ql-col" :class="{out: !d.days}" :title="dayTip(d)"><i v-for="k in STACK" :key="k" :class="k" :style="{height: barH(d[k], d)}"></i></div></div>
           <div class="ql-rec" :style="cols"><i v-for="d in data.days.list" :key="d.from" :style="recShade(d)" :title="dayTip(d)"></i></div>
           <div class="ql-x"><span>{{fmtDate(data.from)}}</span><span>{{fmtDate(data.to)}}</span></div>
@@ -292,7 +291,6 @@ const app = createApp({
     const { lang, t } = useI18n();
     useTheme(); useNav('quality');
     const { spName } = useSpeciesNames();
-    const daysEl = ref(null);
     const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
     // One model or two, and what only makes sense with both.
     const DETS = DETECTORS.filter(d => detectors[d]), NAMES = Object.fromEntries(DETS.map(d => [d, detectorName(d)])), STEPS = ALL_STEPS.filter(k => k !== 'unconfirmed' || DETS.length > 1);
@@ -320,7 +318,6 @@ const app = createApp({
         const j = await r.json();
         if (my !== epoch) return;
         data.value = j; allCards.value = false; allAg.value = false;
-        nextTick(() => { if (daysEl.value) daysEl.value.scrollLeft = daysEl.value.scrollWidth; });
         if (first) { roundAt.value = topAt.value; first = false; }
         if (!j.species.doubtedTotal && j.species.neverTotal) list.value = 'never';
       } catch (e) {
@@ -426,7 +423,7 @@ const app = createApp({
     });
 
     return {
-      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, CARDS, AG, PHONE, daysEl, data, failed, busy, saveError, period, roundAt, who, list, allCards, allAg,
+      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, CARDS, AG, PHONE, data, failed, busy, saveError, period, roundAt, who, list, allCards, allAg,
       fmtN, fmtP, fmtDate, one, pct, spName, photoUrl, shortModel, setPeriod,
       top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings, cards, checkText, listen, validate, undo,
       ag, AB, agAll, agHint, agRows, STACK, measured, dayMax, cols, barH, recShade, dayTip, kind,

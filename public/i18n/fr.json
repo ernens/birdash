@@ -3148,5 +3148,9 @@
   "th_d_arctic_frost": "Bleu acier sur blanc glacé.",
   "th_d_desert_rose": "Rose poudré et argile.",
   "th_d_botanical_garden": "Les Serres royales de Laeken : fer peint en vert, verre opalin, laiton.",
-  "th_d_hicontrast": "Contraste maximal, pour lire facilement."
+  "th_d_hicontrast": "Contraste maximal, pour lire facilement.",
+  "ph_week_prev": "Semaine entendue précédente",
+  "ph_week_next": "Semaine entendue suivante",
+  "sh_queue_more": "{n} de plus",
+  "sh_queue_less": "Moins d’espèces"
 }

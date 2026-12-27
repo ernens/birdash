@@ -66,7 +66,7 @@
     @media (max-width: 1000px) { .hm-news { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-a { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 700px) {
       .hm-pair, .hm .hm-hero { grid-template-columns: minmax(0, 1fr); } .hm-pic { height: 220px; } .hm-body { padding: 1.1rem 1.2rem; }
-      .hm-sky { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+      .hm-sky { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
       .hm-news { display: flex; overflow-x: auto; margin-right: -1.2rem; padding-right: 1.2rem; scroll-snap-type: x proximity; } .hm-new { flex: 0 0 70%; scroll-snap-align: start; }
       .hm-birds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       :lang(de) .hm-birds, :lang(nl) .hm-birds { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* long names in one word */
@@ -91,7 +91,7 @@
           </p>
           <a class="btn hm-day" href="today.html" data-testid="overview-today"><bird-icon name="calendar-days" :size="15"></bird-icon>{{t('home_day_link')}}</a>
         </div>
-        <div class="hm-sky" data-testid="overview-sky">
+        <div class="hm-sky no-bar" data-testid="overview-sky">
           <a v-if="weather" class="chip" href="weather.html"><bird-icon name="thermometer" :size="14"></bird-icon>{{weather.temp}}<template v-if="weather.rain">, {{weather.rain}}</template></a>
           <a v-if="weather" class="chip" href="weather.html"><bird-icon name="wind" :size="14"></bird-icon>{{weather.wind}}</a>
           <span v-if="d.sunrise && d.sunset" class="tag"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(d.sunrise)}} – {{fmtTime(d.sunset)}}</span>
@@ -161,7 +161,7 @@
 
       <section v-if="others.length" class="card" data-testid="overview-news">
         <div class="hm-row"><div class="card-title">{{t('home_news')}}</div><button v-if="others.length > 4" type="button" class="link" @click="all = !all" :aria-expanded="all" data-testid="overview-news-all">{{all ? t('home_less') : t('home_all', {n: others.length})}}</button></div>
-        <div class="hm-news">
+        <div class="hm-news no-bar">
           <article v-for="x in all ? others : others.slice(0, 4)" :key="x.sci" class="hm-new" :data-sci="x.sci" :data-kind="x.kind" data-testid="overview-news-card">
             <div class="hm-im"><div class="hm-ph"><bird-img :src="photoUrl(x.sci, 320)" :alt="nameOf(x)"></bird-img></div>
               <button v-if="x.clip" type="button" class="btn btn-primary btn-play" @click="toggle(x.clip)" :aria-label="t(playing === x.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(x)})"><bird-icon :name="playing === x.clip.file ? 'pause' : 'play'" :size="15"></bird-icon></button></div>

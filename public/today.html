@@ -86,7 +86,7 @@
       .td-day h2 { order: -1; width: 100%; font-size: var(--t4); }
       .td-player { grid-column: 1 / -1; border-color: var(--accent); scroll-margin-top: .6rem; } .td-card { scroll-margin-top: .6rem; }
       .td-24 { height: 84px; gap: 2px; }
-      .td-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .td-chips .chip { flex: none; min-height: 40px; }
+      .td-chips { flex-wrap: nowrap; overflow-x: auto; } .td-chips .chip { flex: none; min-height: 40px; }
     }
     @media (max-width: 560px) { .td-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .td-sp { padding: .65rem .65rem .7rem; } .td-sp .td-name { font-size: var(--t2); padding-right: 0; } .td-card .btn-play { right: .45rem; top: calc(100% - 48px); } .td-p-head { grid-template-columns: 60px minmax(0, 1fr) auto; } .td-p-head .td-ph { width: 60px; height: 60px; } }
   </style>
@@ -140,7 +140,7 @@
       <div class="td-layout" ref="layout">
         <div class="td-list">
           <div class="td-head" style="order:0;">
-            <div class="chips td-chips" role="group" :aria-label="t('species')">
+            <div class="chips td-chips no-bar" role="group" :aria-label="t('species')">
               <button v-for="f in FILTERS" :key="f" type="button" class="chip" :aria-pressed="filter === f" :disabled="f !== 'all' && !count(f)" @click="setFilter(filter === f ? 'all' : f)" :title="t('td_f_' + f + '_tip')" data-testid="today-filter" :data-filter="f">{{t('td_f_' + f)}} <small>{{fmtN(count(f))}}</small></button>
               <button v-if="hour !== null" type="button" class="chip" aria-pressed="true" @click="setHour(null)" :title="t('td_hour_all')" data-testid="today-hour-clear">{{t('td_hour', {a: hour, b: hour + 1})}} <bird-icon name="x" :size="13"></bird-icon></button>
             </div>

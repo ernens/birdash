@@ -171,6 +171,18 @@
         const fit = clamp(Math.floor(width.value / (kept.crop === 'clip' ? 260 : kept.crop === 'box' ? 130 : 165)), 2, 8);
         return width.value < 560 ? Math.min(kept.cols || 2, 3) : kept.cols || Math.min(fit, kept.crop === 'box' ? 8 : 5);
       });
+      // ── Species to check: a list beside wide sheets, otherwise two rows and "+N" ──
+      const allSpecies = ref(false);
+      const slots = computed(() => 2 * Math.max(2, Math.floor((width.value + 8) / 198)));
+      const shown = computed(() => {
+        const q = p.queue;
+        if (wide.value || allSpecies.value || q.length <= slots.value) return q;
+        const few = q.slice(0, slots.value - 1), now = q.find(x => x.sci_name === p.sci);
+        if (now && !few.includes(now)) few[few.length - 1] = now;   // the species on the sheet always shows
+        return few;
+      });
+      const rest = computed(() => p.queue.length - shown.value.length);
+      watch(() => p.sci, () => { allSpecies.value = false; });
       const colList = computed(() => (width.value < 560 ? COLS.filter(c => c <= 3) : COLS));
 
       // ── Sounds: decoded three at a time, drawn as they come ──────────────
@@ -356,16 +368,17 @@
 
       const pct = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
       const dm = computed(() => new Intl.DateTimeFormat(lang.value, { day: 'numeric', month: 'short' })), short = d => dm.value.format(new Date(d + 'T12:00:00'));
-      return { t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, songs, clips, ready, stateOf, frames,
+      return { t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, shown, rest, allSpecies, songs, clips, ready, stateOf, frames,
         letGo, cur, at, one, rowEnd, touch, look, close, playing, pos, startSound, listen, large, marks, mark, marked, others, unseen, allSeen, busy, judge,
         gains: U.SPECTRO_FILTER_STEPS.gain, highs: U.SPECTRO_FILTER_STEPS.highpass };
     },
     template: `
 <div class="sh" ref="root" @click="letGo" data-testid="review-sheet" :data-sci="sci" :class="{'is-wide': wide, 'is-open': one && !wide}">
   <nav class="sh-queue" :aria-label="t('sh_queue')" data-testid="sheet-queue">
-    <button v-for="q in queue" :key="q.sci_name" type="button" class="sh-sp" :aria-current="q.sci_name === sci ? 'true' : null" @click="$emit('species', q.sci_name)" data-testid="sheet-species" :data-sci="q.sci_name">
+    <button v-for="q in shown" :key="q.sci_name" type="button" class="sh-sp" :aria-current="q.sci_name === sci ? 'true' : null" @click="$emit('species', q.sci_name)" data-testid="sheet-species" :data-sci="q.sci_name">
       <bird-img :src="API + '/photo?w=160&sci=' + encodeURIComponent(q.sci_name)" class="rv-photo" alt=""></bird-img><span>{{spName(q.com_name, q.sci_name)}}</span><b>{{num(q.count)}}</b>
     </button>
+    <button v-if="!wide && (rest || allSpecies)" type="button" class="sh-sp sh-sp-more" :aria-expanded="allSpecies" @click="allSpecies = !allSpecies" data-testid="sheet-queue-more">{{allSpecies ? t('sh_queue_less') : t('sh_queue_more', {n: num(rest)})}}</button>
   </nav>
   <div class="sh-main">
     <div class="sh-row sh-top">

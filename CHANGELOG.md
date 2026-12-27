@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.130.0] — 2026-12-27
+
+**No more stray scrollbars**
+
+- **Species page, thumbnails**: they share the exact width of the photo, videos included, whatever the screen: one row on a computer, full rows on a narrower one. Species with few photos show them whole. The description is no longer cut either, and the names of the months no longer run over the first hour of the table by month.
+- **Phenology, weeks**: the whole year fits the card at every width. On a phone the year and its dates stand above their weeks, touching picks the nearest week heard. Two arrows in the detail go to the week heard before or after.
+- **Compare, Groups, Quality, Models, Weather, months by hour of a species**: fitted to the width of a phone, where they had to be pushed sideways.
+- **To check, sheet**: the species stand on two rows, and « +N » shows the others.
+- **Tabs**: a line of 1 px too many brought a bar on seven pages. What still slides under the finger on a phone shows no bar.
+- `npm run smoke` now measures every page on a computer and on a phone, and names what sticks out.
+
 ## [1.129.1] — 2026-12-27
 
 - **Phenology, Abundance**: in the dark themes the weeks with the most birds were the least visible; they are now the brightest. Nine other themes get the colours meant for them, never applied until now, corrected so that « never heard », few and many are told apart. The same for Royal Glasshouse, where « never heard » and few looked alike.

@@ -3148,5 +3148,9 @@
   "th_d_arctic_frost": "Steel blue on icy white.",
   "th_d_desert_rose": "Powder pink and clay.",
   "th_d_botanical_garden": "The Royal Greenhouses of Laeken: green painted iron, opal glass, brass.",
-  "th_d_hicontrast": "The strongest contrast, for easy reading."
+  "th_d_hicontrast": "The strongest contrast, for easy reading.",
+  "ph_week_prev": "Previous week heard",
+  "ph_week_next": "Next week heard",
+  "sh_queue_more": "{n} more",
+  "sh_queue_less": "Fewer species"
 }

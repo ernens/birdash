@@ -10,7 +10,8 @@
  *
  * Exit code:
  *   0 — all pages clean
- *   1 — at least one page had a pageerror, console.error, or failed to mount
+ *   1 — at least one page had a pageerror, console.error, failed to mount, or
+ *       something that sticks out of its box and brings a scrollbar
  *
  * Designed to catch the silent regressions screenshot-only runs miss:
  * syntax errors in shared JS, missing icons, broken queries, network 5xx.
@@ -52,8 +53,23 @@ function shouldIgnore(text) {
   return IGNORE_PATTERNS.some(re => re.test(text));
 }
 
+// Scrollbars nobody asked for, on a computer and on a phone: content wider than
+// its box, or a few px taller. What slides under the finger carries `no-bar`.
+function strayBars() {
+  const out = [];
+  for (const el of [document.scrollingElement, ...document.querySelectorAll('body *')]) {
+    if (el.clientWidth < 40 || el.closest('.no-bar, pre, textarea, select, .xterm') || !el.checkVisibility()) continue;
+    const cs = getComputedStyle(el), page = el === document.scrollingElement, can = v => page || v === 'auto' || v === 'scroll';
+    const dx = el.scrollWidth - el.clientWidth, dy = el.scrollHeight - el.clientHeight;
+    const what = el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '');
+    if (can(cs.overflowX) && dx > 0) out.push(`${what} +${dx}px wide`);
+    if (!page && can(cs.overflowY) && dy > 0 && dy <= 4) out.push(`${what} +${dy}px high`);
+  }
+  return [...new Set(out)];
+}
+
 async function checkPage(context, p) {
-  const errors = { pageError: [], consoleError: [], httpError: [], mounted: true };
+  const errors = { pageError: [], consoleError: [], httpError: [], bars: [], mounted: true };
   // Fresh page per test — no cross-test contamination from in-flight fetches
   const page = await context.newPage();
 
@@ -83,6 +99,11 @@ async function checkPage(context, p) {
     // networkidle just times out, harmless because the page is already closed
     // right after.
     await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => {});
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(250);
+      errors.bars.push(...(await page.evaluate(strayBars)).map(b => `${b} at ${width}`));
+    }
   } catch (e) {
     errors.pageError.push(`navigation: ${e.message.slice(0, 100)}`);
   } finally {
@@ -97,6 +118,7 @@ function fmt(name, errors, ok) {
   if (errors.pageError.length)    counts.push(`${errors.pageError.length} pageerror`);
   if (errors.consoleError.length) counts.push(`${errors.consoleError.length} console`);
   if (errors.httpError.length)    counts.push(`${errors.httpError.length} http5xx`);
+  if (errors.bars.length)         counts.push(`${errors.bars.length} scrollbar`);
   if (!errors.mounted)             counts.push('NOT MOUNTED');
   const summary = counts.length ? counts.join(', ') : 'clean';
   return `  ${tag} ${name.padEnd(22)} ${summary}`;
@@ -116,7 +138,7 @@ function fmt(name, errors, ok) {
   const results = [];
   for (const p of pages) {
     const errors = await checkPage(context, p);
-    const ok = errors.mounted && !errors.pageError.length && !errors.consoleError.length && !errors.httpError.length;
+    const ok = errors.mounted && !errors.pageError.length && !errors.consoleError.length && !errors.httpError.length && !errors.bars.length;
     console.log(fmt(p.name, errors, ok));
     results.push({ name: p.name, errors, ok });
   }
@@ -133,6 +155,7 @@ function fmt(name, errors, ok) {
       r.errors.pageError.forEach(e => console.log(`  · pageerror: ${e}`));
       r.errors.consoleError.forEach(e => console.log(`  · console:   ${e.slice(0, 200)}`));
       r.errors.httpError.forEach(e => console.log(`  · http:      ${e}`));
+      r.errors.bars.forEach(e => console.log(`  · scrollbar: ${e}`));
     }
   }
 
