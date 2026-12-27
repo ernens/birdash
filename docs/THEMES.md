@@ -129,14 +129,14 @@ selector group. Light themes override it with a dark tint
 
 ### Data-viz palette
 
-Colors used by chart libraries, the phenology histogram, abundance gradients,
-and any future data visualization. Defaults live at `:root` and target dark
-themes; **light themes (paper, sepia, solar-light) override the saturated
-ones** to avoid glare on white. Nord overrides them to its Aurora colors.
+Defaults live at `:root` and suit dark themes. The light ones and a few others
+bring their own abundance colours; Paper and Royal Glasshouse also bring the times
+of the day. Phenology uses both; the categorical ones are there for charts to come
+and, through `--viz-*`, for Royal Glasshouse.
 
 ```
 --data-night   --data-dawn   --data-day    --data-dusk
---data-abundance-0 ... --data-abundance-3   (low → high gradient)
+--data-abundance-0 ... --data-abundance-3   (few → many: many stands out the most)
 --data-cat-1   ...   --data-cat-8           (categorical palette)
 ```
 
@@ -168,7 +168,9 @@ That's why the file is structured as:
 3. `:root { ... font, radius, data-viz palette ... }` ← non-theme constants
 4. Auto-light `@media` block ← must come AFTER both `:root` and theme blocks
 
-If you add a new shared default to the first `:root` block, every theme can
+What a theme changes of block 3 is written **right after it**, in « What a theme
+changes of the block above » (`tests/themes.test.js` refuses it before). If you add
+a new shared default to the first `:root` block, every theme can
 override it. If you add it to the second `:root` block (or later), you've
 locked it for everyone.
 

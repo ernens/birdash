@@ -50,3 +50,28 @@ test('Glasshouse: text on the green of the header', () => {
   const on = css.match(/--bg-page: #123a30;[^}]*\}/)[0], g = n => T.rgb(on.match(new RegExp(`${n}: (#[0-9a-f]{6})`))[1]);
   for (const n of ['--text-main', '--text-muted', '--accent-ink', '--danger-ink', '--warning-ink']) for (const b of ['--bg-page', '--bg-card']) assert.ok(T.contrast(g(n), g(b)) >= 4.5, `${n} on ${b}`);
 });
+
+/** How far apart two colours look, about 2 being the least one can see (OKLab x 100). */
+function gap(a, b) {
+  const lab = h => { const [r, g, u] = T.rgb(h).map(x => x / 255).map(x => (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4));
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * u), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * u), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * u);
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; };
+  const x = lab(a), y = lab(b); return 100 * Math.hypot(...x.map((v, i) => v - y[i]));
+}
+test('abundance, every theme: never, few and many are told apart, and many shows the most', () => {
+  for (const x of list.filter(t => t.id !== 'auto')) {
+    const v = { ...all.root, ...all[x.id] }, r = [0, 1, 2, 3].map(i => v['--data-abundance-' + i]);
+    assert.ok(gap(r[0], v['--border']) >= 10, `${x.id}: never and few`);
+    assert.ok(gap(r[0], v['--bg-card']) >= 10, `${x.id}: few on the card`);
+    for (let i = 0; i < 3; i++) {
+      assert.ok(gap(r[i], r[i + 1]) >= 9.9, `${x.id}: step ${i + 1}`);
+      assert.ok(T.contrast(T.rgb(r[i + 1]), T.rgb(v['--bg-card'])) > T.contrast(T.rgb(r[i]), T.rgb(v['--bg-card'])), `${x.id}: more birds, more visible`);
+    }
+  }
+});
+
+test('nothing a theme sets is undone by the shared constants that come after it', () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, m => ' '.repeat(m.length)), at = bare.lastIndexOf(':root {\n  --font-display'), fixed = new Set([...bare.slice(at, bare.indexOf('}', at)).matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
+  assert.ok(at > 0 && fixed.size > 10);
+  for (const m of bare.slice(0, at).matchAll(/(\[data-theme="[\w-]+"\])\s*\{([^{}]*)\}/g)) for (const [, n] of m[2].matchAll(/(--[\w-]+)\s*:/g)) assert.ok(!fixed.has(n), `${m[1]} ${n}: write it after the constants`);
+});

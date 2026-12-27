@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.129.1] — 2026-12-27
+
+- **Phenology, Abundance**: in the dark themes the weeks with the most birds were the least visible; they are now the brightest. Nine other themes get the colours meant for them, never applied until now, corrected so that « never heard », few and many are told apart. The same for Royal Glasshouse, where « never heard » and few looked alike.
+- **Titles of Colonial, Jungle and Lab** in the type of the theme on every page, and no longer on some cards only. Text and figures do not change.
+
 ## [1.129.0] — 2026-12-27
 
 ### Changed

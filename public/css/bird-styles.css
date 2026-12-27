@@ -274,19 +274,6 @@
   --overlay-line:  rgba(58,40,24,.10);
 }
 
-/* Sepia data-viz: warm earth tones */
-[data-theme="sepia"] {
-  --data-night:  #1e3a5f;
-  --data-dawn:   #a0660f;
-  --data-day:    #4d7c0f;
-  --data-dusk:   #c2410c;
-
-  --data-abundance-0: #a3a06b;
-  --data-abundance-1: #6b6b3a;
-  --data-abundance-2: #4d4920;
-  --data-abundance-3: #2e2810;
-}
-
 /* ── Waddenzee — Mer du Nord, une heure avant le couchant ─────────────────
    Light theme. Bleus pastel, sable rosé, roseaux dorés. */
 [data-theme="waddenzee"] {
@@ -326,24 +313,6 @@
   --shadow-card:   0 1px 2px rgba(60,88,110,.08), 0 1px 3px rgba(60,88,110,.10);
   --overlay-scrim: rgba(42,58,72,.45);
   --overlay-line:  rgba(42,58,72,.10); /* light theme override */
-}
-
-/* Waddenzee data-viz — couchant sur la baie */
-[data-theme="waddenzee"] {
-  --data-night: #4a6478;
-  --data-dawn:  #c9a36b;
-  --data-day:   #8aa982;
-  --data-dusk:  #c47a7a;
-
-  --data-abundance-0: #cfd9df;
-  --data-abundance-1: #9eb5c4;
-  --data-abundance-2: #6b8fa8;
-  --data-abundance-3: #3f6480;
-
-  --data-cat-1: #6b8fa8; --data-cat-2: #8aa982;
-  --data-cat-3: #c9a36b; --data-cat-4: #c47a7a;
-  --data-cat-5: #8aa3bf; --data-cat-6: #b09bb8;
-  --data-cat-7: #8a9ba0; --data-cat-8: #d4b88f;
 }
 
 /* ── Colonial — Carnet 1930, parchemin vieilli, encre fer-gallique ────────
@@ -387,31 +356,7 @@
   --overlay-scrim: rgba(42,20,8,.45);
   --overlay-line:  rgba(42,20,8,.12);
 
-  /* 1930 typography — corpus + display share IM Fell English. */
-  --font-body:    'IM Fell English', 'Newsreader', Georgia, serif;
-  --font-display: 'IM Fell English', 'Newsreader', Georgia, serif;
-}
-
-/* Colonial data-viz — muted earth tones */
-[data-theme="colonial"] {
-  --data-night: #2a4a6a;
-  --data-dawn:  #a46818;
-  --data-day:   #4a5a20;
-  --data-dusk:  #8a3a14;
-
-  --data-abundance-0: #c0bf6a;
-  --data-abundance-1: #8c9a40;
-  --data-abundance-2: #4a5a20;
-  --data-abundance-3: #2a3a10;
-
-  --data-cat-1: #4a5a20;
-  --data-cat-2: #2a4a6a;
-  --data-cat-3: #8a3a14;
-  --data-cat-4: #a46818;
-  --data-cat-5: #5a1a22;
-  --data-cat-6: #6b5330;
-  --data-cat-7: #b88a3a;
-  --data-cat-8: #7a1e14;
+  /* 1930 typography, IM Fell English for the titles: set further down, with the constants. */
 }
 
 /* Aged parchment body — "inside the open trunk" vibe, warm but bright.
@@ -530,33 +475,8 @@
   --shadow-card:   0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25);
   --overlay-scrim: rgba(6,20,16,.72);
 
-  /* Typographie : Playfair pour l'affichage (naturaliste victorien),
-     DM Sans pour le corps lisible. */
-  --font-body:    'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-display: 'Playfair Display', 'Newsreader', Georgia, serif;
-}
-
-/* Jungle data-viz — palette d'oiseaux tropicaux, désaturée pour les grandes
-   zones de data et saturée pour les catégories. */
-[data-theme="jungle"] {
-  --data-night: #1e4d6b;         /* heure bleue */
-  --data-dawn:  #f2b93d;         /* toucan */
-  --data-day:   #3fb886;         /* parakeet */
-  --data-dusk:  #e2744a;         /* coucher */
-
-  --data-abundance-0: #14302a;
-  --data-abundance-1: #2a8862;
-  --data-abundance-2: #3fb886;
-  --data-abundance-3: #9ee0b8;
-
-  --data-cat-1: #3fb886;
-  --data-cat-2: #5cb8d4;
-  --data-cat-3: #f2b93d;
-  --data-cat-4: #e24a3a;
-  --data-cat-5: #b38fd9;         /* orchidée */
-  --data-cat-6: #e2744a;
-  --data-cat-7: #6bd4a0;
-  --data-cat-8: #d93f6e;
+  /* Typographie : Playfair pour les titres (naturaliste victorien),
+     posée plus bas, avec les constantes. */
 }
 
 /* Feuillage — lueur chaude ponctuelle, grain subtil. */
@@ -645,33 +565,9 @@
   --overlay-scrim: rgba(11,20,24,.35);
   --overlay-line:  rgba(11,20,24,.06);
 
-  /* Typographie : Archivo Narrow en affichage, Inter corpus,
-     Source Serif 4 pour les noms scientifiques, JetBrains Mono pour les
-     chiffres et références. */
-  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Archivo Narrow', 'Inter', system-ui, sans-serif;
-}
-
-/* Lab data-viz — palette froide, désaturée, lisible à fond blanc. */
-[data-theme="lab"] {
-  --data-night: #1d3a5c;
-  --data-dawn:  #c27312;
-  --data-day:   #1f7a4e;
-  --data-dusk:  #8a3a2e;
-
-  --data-abundance-0: #dde3e7;
-  --data-abundance-1: #8faab8;
-  --data-abundance-2: #3f6d86;
-  --data-abundance-3: #0f3a4e;
-
-  --data-cat-1: #0f5b6b;
-  --data-cat-2: #1d5ea8;
-  --data-cat-3: #1f7a4e;
-  --data-cat-4: #c27312;
-  --data-cat-5: #c0262a;
-  --data-cat-6: #6a4a85;
-  --data-cat-7: #4a5a64;
-  --data-cat-8: #8a3a2e;
+  /* Typographie : Archivo Narrow pour les titres (posée plus bas, avec les
+     constantes), Source Serif 4 pour les noms scientifiques, JetBrains Mono
+     pour les chiffres et références. */
 }
 
 /* Fond de paillasse — papier millimétrique très discret + hairline. */
@@ -845,19 +741,6 @@
   --overlay-line:  rgba(88,110,117,.10);
 }
 
-/* Solar Light data-viz: muted Solarized accents */
-[data-theme="solar-light"] {
-  --data-night:  #073642;
-  --data-dawn:   #b58900;
-  --data-day:    #859900;
-  --data-dusk:   #cb4b16;
-
-  --data-abundance-0: #b8c97a;
-  --data-abundance-1: #859900;
-  --data-abundance-2: #5e7000;
-  --data-abundance-3: #2a3a00;
-}
-
 /* ── Nord — Arctic palette by Arctic Ice Studio ─────────────────────────── */
 [data-theme="nord"] {
   --bg-deep:      #242933;
@@ -890,23 +773,6 @@
   --shadow:        0 4px 24px rgba(0,0,0,.40);
   --shadow-card:   0 1px 3px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.18);
   --overlay-scrim: rgba(36,41,51,.70);
-}
-
-/* Nord data-viz: aurora colors */
-[data-theme="nord"] {
-  --data-night:  #5e81ac;
-  --data-dawn:   #ebcb8b;
-  --data-day:    #a3be8c;
-  --data-dusk:   #d08770;
-
-  --data-cat-1: #88c0d0;
-  --data-cat-2: #81a1c1;
-  --data-cat-3: #b48ead;
-  --data-cat-4: #ebcb8b;
-  --data-cat-5: #5e81ac;
-  --data-cat-6: #8fbcbb;
-  --data-cat-7: #d08770;
-  --data-cat-8: #bf616a;
 }
 
 /* ── Midnight Galaxy — Deep purple cosmos, lavender accent ──────────────── */
@@ -1050,24 +916,6 @@
   --overlay-line:  rgba(26,42,64,.10);
 }
 
-/* Arctic Frost data-viz: cool muted spectrum */
-[data-theme="arctic-frost"] {
-  --data-night:  #1a2a40;
-  --data-dawn:   #b87a1a;
-  --data-day:    #4d8a5a;
-  --data-dusk:   #c44848;
-
-  --data-abundance-0: #b8d0e8;
-  --data-abundance-1: #7898c0;
-  --data-abundance-2: #4a6fa5;
-  --data-abundance-3: #2a4878;
-
-  --data-cat-1: #4a6fa5; --data-cat-2: #4d8a5a;
-  --data-cat-3: #b87a1a; --data-cat-4: #c44848;
-  --data-cat-5: #6a7a90; --data-cat-6: #5a8aa8;
-  --data-cat-7: #8a6ab0; --data-cat-8: #a06848;
-}
-
 /* ── Desert Rose — Dusty rose & clay on sand ───────────────────────────── */
 [data-theme="desert-rose"] {
   --bg-deep:      #d4bfa8;
@@ -1105,24 +953,6 @@
   --shadow-card:   0 1px 2px rgba(58,30,44,.08), 0 1px 3px rgba(58,30,44,.10);
   --overlay-scrim: rgba(58,30,44,.45);
   --overlay-line:  rgba(58,30,44,.10);
-}
-
-/* Desert Rose data-viz: dusty earth tones */
-[data-theme="desert-rose"] {
-  --data-night:  #5d2e46;
-  --data-dawn:   #a8742a;
-  --data-day:    #6a8a5a;
-  --data-dusk:   #b87d6d;
-
-  --data-abundance-0: #e0c5b4;
-  --data-abundance-1: #c89884;
-  --data-abundance-2: #b87d6d;
-  --data-abundance-3: #8a584a;
-
-  --data-cat-1: #b87d6d; --data-cat-2: #6a8a5a;
-  --data-cat-3: #a8742a; --data-cat-4: #5d2e46;
-  --data-cat-5: #6a7090; --data-cat-6: #d4a5a5;
-  --data-cat-7: #8a6058; --data-cat-8: #4a4858;
 }
 
 /* ── Royal Glasshouse of Laeken ─────────────────────────────────────────────
@@ -1208,11 +1038,12 @@
   --data-day:    #4caf50;
   --data-dusk:   #ff7043;
 
-  /* Abundance gradient (low → high) — used by phenology abundance mode */
-  --data-abundance-0: #aed581;
-  --data-abundance-1: #7cb342;
-  --data-abundance-2: #558b2f;
-  --data-abundance-3: #33691e;
+  /* Abundance gradient (low → high), used by phenology abundance mode.
+     On a dark card many has to be the brightest: it shows the most. */
+  --data-abundance-0: #4f8a5e;
+  --data-abundance-1: #74b06f;
+  --data-abundance-2: #a5d182;
+  --data-abundance-3: #e2f3b0;
 
   /* Generic categorical palette (8 distinguishable hues for ChartJS, etc.) */
   --data-cat-1: #34d399; /* emerald */
@@ -1224,6 +1055,29 @@
   --data-cat-7: #fb923c; /* orange  */
   --data-cat-8: #f87171; /* red     */
 }
+
+/* ── What a theme changes of the block above ─────────────────────────────────
+   It has to come after it: both weigh the same, the last one written counts.
+   Abundance (Phenology), from few to many: away from the card and from the
+   colour of « never heard » (--border), so the more birds, the more it shows.
+   tests/themes.test.js measures the gaps. */
+[data-theme="sepia"]        { --data-abundance-0: #a3a06b; --data-abundance-1: #797546; --data-abundance-2: #514d24; --data-abundance-3: #2e2810; }
+[data-theme="waddenzee"]    { --data-abundance-0: #7e9db2; --data-abundance-1: #5b7f9a; --data-abundance-2: #3a6280; --data-abundance-3: #1f425a; }
+[data-theme="colonial"]     { --data-abundance-0: #c0bf6a; --data-abundance-1: #899048; --data-abundance-2: #566428; --data-abundance-3: #2a3a10; }
+[data-theme="jungle"]       { --data-abundance-0: #2a7358; --data-abundance-1: #369b73; --data-abundance-2: #59c191; --data-abundance-3: #9ee0b8; }
+[data-theme="lab"]          { --data-abundance-0: #99b0be; --data-abundance-1: #64889c; --data-abundance-2: #346078; --data-abundance-3: #0f3a4e; }
+[data-theme="solar-light"]  { --data-abundance-0: #abbc6c; --data-abundance-1: #7c8e36; --data-abundance-2: #516300; --data-abundance-3: #2a3a00; }
+[data-theme="nord"]         { --data-abundance-0: #5b6d7d; --data-abundance-1: #77979e; --data-abundance-2: #99c2c0; --data-abundance-3: #d3e8dc; }
+[data-theme="arctic-frost"] { --data-abundance-0: #8daacf; --data-abundance-1: #6789b7; --data-abundance-2: #44689c; --data-abundance-3: #2a4878; }
+[data-theme="desert-rose"]  { --data-abundance-0: #b97f6f; --data-abundance-1: #9a6050; --data-abundance-2: #7a4438; --data-abundance-3: #572a24; }
+
+/* Titles in the type of the theme. Text and figures keep the shared ones: old
+   style figures go up and down the line and are hard to compare. */
+[data-theme="colonial"] { --font-display: 'IM Fell English', 'Newsreader', Georgia, serif; }
+[data-theme="jungle"]   { --font-display: 'Playfair Display', 'Newsreader', Georgia, serif; }
+[data-theme="lab"]      { --font-display: 'Archivo Narrow', 'Inter', system-ui, sans-serif; }
+:is([data-theme="colonial"], [data-theme="jungle"]) :is(.kpi-value, .w-fig, .w-time),
+:is([data-theme="colonial"], [data-theme="jungle"], [data-theme="lab"]) :is(.cal-stat-v, .st-rec-v, .cmp-kpi-val, .tick-label, .bird-help-btn) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 
 /* ══════════════════════════════════════════════════════════════════════════════
    WADDENZEE — Traitement complet
@@ -1688,9 +1542,9 @@
   --data-day:    #3c8a69;
   --data-dusk:   #a94c2a;
 
-  --data-abundance-0: #c9dccd;
-  --data-abundance-1: #86b39c;
-  --data-abundance-2: #3f8268;
+  --data-abundance-0: #90b5a1;
+  --data-abundance-1: #548e75;
+  --data-abundance-2: #2c6451;
   --data-abundance-3: #123a30;
 
   --data-cat-1: #157a58; --data-cat-2: #b8842a;
