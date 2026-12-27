@@ -365,7 +365,7 @@
 </div>
 <script>
 const { createApp, ref, reactive, onMounted, computed, watch, shallowRef, defineAsyncComponent, provide, inject, nextTick } = Vue;
-const { useI18n, useFormat, registerComponents, safeHtml, authHeaders } = BIRDASH;
+const { useI18n, useFormat, useSpeciesNames, registerComponents, safeHtml, authHeaders } = BIRDASH;
 
 const app = createApp({
   setup() {
@@ -525,6 +525,7 @@ const app = createApp({
     }
 
     // ── Range Filter preview (Detection tab) ───────────────────
+    const { spName } = useSpeciesNames();
     const rangePreview = reactive({ loading: false, error: '', data: null });
     // The list of the model that hears the most: V3's own when it is alone.
     const _rangeV3 = () => !!conf.MODEL && uses('birdnet3') && !uses('birdnet') && !uses('perch');
@@ -2421,7 +2422,7 @@ const app = createApp({
       displayConfidence: BIRD_CONFIG.defaultConfidence,
       terminalKey, term, termShown, termInsecure, termSecureUrl, startTerminal, closeTerminal, termFrameLoaded, location,
       authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
-      rangePreview,
+      rangePreview, spName,
       dbs, dbExamples, dbSql, dbSelected, dbSchema, dbColumns, dbRows, dbShown, dbLoading, dbDone, dbError, dbCountText, dbShownText,
       dbTableGroups, dbInternal, fmtDay, loadDatabase, checkDatabase, useExample, dbSelectTable, dbExec, dbDownload,
       saveAll, resetDefaults, restartService, isDirty,

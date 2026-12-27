@@ -170,7 +170,7 @@
   "bkp_c_audio": "Enregistrements audio",
   "bkp_c_audio_sub": "Seuls les nouveaux fichiers sont envoyés ; rien n'est effacé à destination.",
   "bkp_c_images": "Images des spectrogrammes",
-  "bkp_c_images_sub": "Générées à partir de l'audio et affichées seulement par la page Purge. Rarement utiles à sauvegarder.",
+  "bkp_c_images_sub": "Fabriquées à partir du son. Plus aucune page ne les affiche. Rarement utiles à sauvegarder.",
   "bkp_content_empty": "Choisissez au moins un élément.",
   "bkp_per_copy": "{size} par copie",
   "bkp_about": "environ {size}",

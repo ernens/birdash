@@ -170,7 +170,7 @@
   "bkp_c_audio": "Audio-opnames",
   "bkp_c_audio_sub": "Alleen nieuwe bestanden worden verzonden; op de bestemming wordt niets verwijderd.",
   "bkp_c_images": "Spectrogramafbeeldingen",
-  "bkp_c_images_sub": "Gemaakt op basis van de audio en alleen getoond op de opschoonpagina. Zelden de moeite waard om te bewaren.",
+  "bkp_c_images_sub": "Gemaakt van het geluid. Geen enkele pagina toont ze nog. Zelden de moeite waard om te bewaren.",
   "bkp_content_empty": "Kies minstens één onderdeel.",
   "bkp_per_copy": "{size} per kopie",
   "bkp_about": "ongeveer {size}",

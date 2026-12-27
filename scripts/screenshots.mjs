@@ -20,7 +20,7 @@
  * Nothing is written on the station: only the requests that read are let through.
  */
 import { chromium } from 'playwright';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { hostname, userInfo } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -227,14 +227,17 @@ if (wanted('themes')) {
 await browser.close();
 
 const file = join(OUT, 'CREDITS.md'), LINE = /^- \*(.+?)\*: (.+)$/gm;
-if (existsSync(file) && ONLY.length) for (const [, sci, a] of readFileSync(file, 'utf8').matchAll(LINE)) if (!credits.has(sci)) credits.set(sci, a);
+// With --only, the authors of the pictures left alone stay on the list.
+let before = '';
+if (ONLY.length) try { before = readFileSync(file, 'utf8'); } catch { /* first time */ }
+for (const [, sci, a] of before.matchAll(LINE)) if (!credits.has(sci)) credits.set(sci, a);
 writeFileSync(file, `# Photos of birds in these pictures
 
 BirdStation is under the MIT licence. The photos of birds that its pages show are not: they come from
 iNaturalist and Wikimedia Commons, and each stays under the licence of its author. This list is written by
 \`scripts/screenshots.mjs\`.
 
-${[...credits].sort((a, b) => a[0].localeCompare(b[0])).map(([s, a]) => `- *${s}*: ${a}`).join('\n')}
+${[...credits].sort((a, b) => a[0].localeCompare(b[0])).map(([s, a]) => `- *${s}*: ${String(a).replace(/\s+/g, ' ').trim()}`).join('\n')}
 `);
 console.log(`  CREDITS.md ${credits.size} photos`);
 console.log(bad ? `${bad} picture(s) missing` : 'All pictures taken');

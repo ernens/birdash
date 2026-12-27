@@ -112,3 +112,13 @@ test('the Station menu: each page once, the terminal in Settings only', () => {
     for (const p of ['system', 'log', 'dashboard', 'settings', 'purge']) assert.equal(d['nav_' + p], d['page_title_' + p], `${l}: ${p}`);
   }
 });
+
+test('birds are named in the language of the site, not of the database', () => {
+  const sys = fs.readFileSync(path.join(ROOT, 'public', 'system.html'), 'utf8');
+  for (const shown of ['fresh.species, fresh.sci', 'd.species, d.sci', 'sp.name, sp.sci']) assert.ok(sys.includes(`spName(${shown})`), shown);
+  assert.doesNotMatch(sys, /\{\{ *(fresh\.species|d\.species|sp\.name)\b/);
+  // Each query that brings a name brings the scientific one: spName needs it.
+  for (const q of sys.match(/SELECT[^`]*Com_Name[^`]*/g)) if (!/COUNT\(DISTINCT Com_Name\)/.test(q)) assert.match(q, /Sci_Name/, q.slice(0, 80));
+  const det = fs.readFileSync(path.join(ROOT, 'public', 'settings', 'detection.html'), 'utf8');
+  assert.match(det, /spName\(sp\.com, sp\.sci\)/);
+});

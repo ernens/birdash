@@ -170,7 +170,7 @@
   "bkp_c_audio": "Audioaufnahmen",
   "bkp_c_audio_sub": "Nur neue Dateien werden gesendet; am Ziel wird nichts gelöscht.",
   "bkp_c_images": "Spektrogrammbilder",
-  "bkp_c_images_sub": "Aus den Audiodateien erzeugt und nur auf der Seite „Bereinigen“ angezeigt. Selten sicherungswürdig.",
+  "bkp_c_images_sub": "Aus dem Ton erzeugt. Keine Seite zeigt sie mehr an. Selten sicherungswürdig.",
   "bkp_content_empty": "Wählen Sie mindestens ein Element.",
   "bkp_per_copy": "{size} pro Kopie",
   "bkp_about": "etwa {size}",

@@ -35,8 +35,7 @@ iNaturalist and Wikimedia Commons, and each stays under the licence of its autho
 - *Chloris chloris*: (c) Martin Kunz, some rights reserved (CC BY)
 - *Chroicocephalus ridibundus*: (c) Dmitry Dubikovskiy, some rights reserved (CC BY-NC), uploaded by Dmitry Dubikovskiy
 - *Ciconia ciconia*: (c) xulescu_g, some rights reserved (CC BY-SA)
-- *Cinclus cinclus*: (c) 
-Dirk-Jan van Roest, some rights reserved (CC BY)
+- *Cinclus cinclus*: (c) Dirk-Jan van Roest, some rights reserved (CC BY)
 - *Circus aeruginosus*: (c) Radovan Václav, some rights reserved (CC BY-NC)
 - *Coccothraustes coccothraustes*: (c) Valia Pavlou, some rights reserved (CC BY-NC)
 - *Columba livia*: (c) Birds of Gilgit-Baltistan, some rights reserved (CC BY-SA)

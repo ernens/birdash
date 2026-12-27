@@ -160,7 +160,7 @@
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_det')}}</span>
-              <span class="sys-value">{{fresh.species || '—'}}</span>
+              <span class="sys-value">{{spName(fresh.species, fresh.sci) || '—'}}</span>
             </div>
             <div class="sys-row">
               <span class="sys-label">{{t('sup_when')}}</span>
@@ -355,7 +355,7 @@
               <div v-else class="ph-list sup-scroll">
                 <div v-for="d in mod.night" :key="d.date+d.time+d.species" class="ph-line">
                   <span>{{fmtDate(d.date)}} {{d.time.slice(0,5)}}</span>
-                  <b>{{d.species}}</b>
+                  <b>{{spName(d.species, d.sci)}}</b>
                   <span>{{d.conf}} %</span>
                 </div>
               </div>
@@ -401,8 +401,8 @@
               <h3 class="tile-title">{{t('cmp_species_' + g[0])}} <span class="tag" :class="g[2]">{{g[1].length}}</span></h3>
               <div v-if="!g[1].length" class="sup-muted">{{t('cmp_none')}}</div>
               <div v-else class="ph-list sup-scroll">
-                <div v-for="sp in g[1]" :key="sp.name" class="ph-line">
-                  <b>{{sp.name}}</b>
+                <div v-for="sp in g[1]" :key="sp.sci" class="ph-line">
+                  <b>{{spName(sp.name, sp.sci)}}</b>
                   <span>{{sp.count}}&#215; <span class="sup-faint">({{sp.conf}} %)</span></span>
                 </div>
               </div>
@@ -414,7 +414,7 @@
               <thead><tr><th class="sup-left">{{t('species_name')}}</th><th>{{t('cmp_before')}}</th><th>{{t('cmp_after')}}</th><th>{{t('cmp_change')}}</th><th>{{t('mod_confidence')}}</th></tr></thead>
               <tbody>
                 <tr v-for="sp in cmp.speciesTable" :key="sp.sci">
-                  <td class="sup-left"><div>{{sp.name}}</div><div class="sup-sci">{{sp.sci}}</div></td>
+                  <td class="sup-left"><div>{{spName(sp.name, sp.sci)}}</div><div class="sup-sci">{{sp.sci}}</div></td>
                   <td>{{sp.beforeCount || '—'}}</td>
                   <td>{{sp.afterCount || '—'}}</td>
                   <td>
@@ -1004,14 +1004,14 @@ const app = createApp({
 
     async function loadFresh() {
       try {
-        const [last]  = await birdQuery(`SELECT Date,Time,Com_Name FROM active_detections WHERE Date >= DATE('now','localtime','-7 days') ORDER BY Date DESC,Time DESC LIMIT 1`);
+        const [last]  = await birdQuery(`SELECT Date,Time,Com_Name,Sci_Name FROM active_detections WHERE Date >= DATE('now','localtime','-7 days') ORDER BY Date DESC,Time DESC LIMIT 1`);
         const [today] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=?`, [localDateStr()]);
         const [yest]  = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=?`, [daysAgo(1)]);
         const diffMin = last ? Math.floor((Date.now()-new Date(`${last.Date}T${last.Time}`).getTime())/60000) : null;
         const icon    = diffMin===null?'\u26AB':diffMin<30?'\u{1F7E2}':diffMin<120?'\u{1F7E1}':'\u{1F534}';
         fresh.value   = { loading:false, error:null, icon,
                           lastTs: last ? new Date(`${last.Date}T${last.Time}`).getTime() : null,
-                          species:last?last.Com_Name:null, date:last?last.Date:null, time:last?last.Time:null,
+                          species:last?last.Com_Name:null, sci:last?last.Sci_Name:null, date:last?last.Date:null, time:last?last.Time:null,
                           datetime:last?`${fmtDate(last.Date)} ${fmtTime(last.Time)}`:'\u2014',
                           today:today?today.n:0, yesterday:yest?yest.n:0 };
       } catch(e) { fresh.value = {...fresh.value, loading:false, error:e.message}; }
@@ -1111,7 +1111,7 @@ const app = createApp({
         // false detections (noise, a radio, a car) show first.
         const nightWhere = `Date >= ? AND (CAST(substr(Time,1,2) AS INT) >= 22 OR CAST(substr(Time,1,2) AS INT) < 4)`;
         const night = await birdQuery(
-          `SELECT Date as date, Time as time, Com_Name as species, ROUND(Confidence*100,1) as conf
+          `SELECT Date as date, Time as time, Com_Name as species, Sci_Name as sci, ROUND(Confidence*100,1) as conf
            FROM active_detections WHERE ${nightWhere} ORDER BY Date DESC, Time DESC LIMIT 30`, [dateFrom]);
         const [nightN] = await birdQuery(`SELECT COUNT(*) AS n FROM active_detections WHERE ${nightWhere}`, [dateFrom]);
 
@@ -1223,12 +1223,12 @@ const app = createApp({
         // Gained: in after but not before
         const gained = afterSpecies
           .filter(s => !beforeMap[s.sci])
-          .map(s => ({ name: s.name, count: s.count, conf: s.conf }));
+          .map(s => ({ name: s.name, sci: s.sci, count: s.count, conf: s.conf }));
 
         // Lost: in before but not after
         const lost = beforeSpecies
           .filter(s => !afterMap[s.sci])
-          .map(s => ({ name: s.name, count: s.count, conf: s.conf }));
+          .map(s => ({ name: s.name, sci: s.sci, count: s.count, conf: s.conf }));
 
         // Full species comparison table
         const allSci = new Set([...beforeSpecies.map(s=>s.sci), ...afterSpecies.map(s=>s.sci)]);

@@ -63,6 +63,12 @@ test('pictures: every page has one, none is left unused, none is heavy', async (
   assert.deepEqual(list('public', /\.html$/).filter(f => !visited.has(f) && !away.includes(f)), []);
 });
 
+test('each photo has its author on one line', () => {
+  const lines = read('screenshots/CREDITS.md').split('\n').slice(6).filter(Boolean);
+  assert.ok(lines.length > 50);
+  assert.deepEqual(lines.filter(l => !/^- \*[^*]+\*: \S/.test(l)), []);
+});
+
 test('ARCHITECTURE.md tells every page, route and library', () => {
   const s = read('ARCHITECTURE.md');
   const tell = (files, how) => files.filter(f => !s.includes(how(f)));

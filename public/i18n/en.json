@@ -170,7 +170,7 @@
   "bkp_c_audio": "Audio recordings",
   "bkp_c_audio_sub": "Only new files are sent; nothing is deleted at the destination.",
   "bkp_c_images": "Spectrogram images",
-  "bkp_c_images_sub": "Generated from the audio and shown only by the Purge page. Rarely worth backing up.",
+  "bkp_c_images_sub": "Made from the sound. No page shows them any more. Rarely worth backing up.",
   "bkp_content_empty": "Choose at least one item.",
   "bkp_per_copy": "{size} per copy",
   "bkp_about": "about {size}",

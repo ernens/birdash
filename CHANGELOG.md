@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.128.2] — 2026-12-27
+
+- **Monitoring names the birds in the language of the site**: the last detection, the detections of the night and the comparison of two periods showed the names as written by the engine, in the language of the detections whatever the one chosen. The same for the list of species of the region, in Settings, Detection.
+- **Backup**: the text under the spectrogram pictures said that the Purge page still shows them. No page does.
+- `scripts/screenshots.mjs` reads the list of authors without checking first that it exists (CodeQL alert 159), and keeps an author's name written on two lines.
+
 ## [1.128.1] — 2026-12-26
 
 **The documents, rewritten and with new pictures**

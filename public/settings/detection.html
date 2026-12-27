@@ -168,7 +168,7 @@
                 <span v-if="rangePreview.error" class="bkp-err">{{rangePreview.error}}</span>
                 <details v-else-if="rangePreview.data" :class="{'is-old': rangePreview.loading}">
                   <summary>{{t('det_region_count', { n: rangePreview.data.species_count })}}</summary>
-                  <ul><li v-for="sp in rangePreview.data.species" :key="sp.sci">{{sp.com}} <em>{{sp.sci}}</em></li></ul>
+                  <ul><li v-for="sp in rangePreview.data.species" :key="sp.sci">{{spName(sp.com, sp.sci)}} <em>{{sp.sci}}</em></li></ul>
                 </details>
                 <span v-else>{{t('set_range_loading')}}</span>
               </div>
