@@ -7,6 +7,9 @@ All notable changes to BirdStation are documented here.
 ### Security
 - A badly formed cookie stopped the server, which came back five seconds later. Any device of the network could send one. Only the session cookie is read now, and an unreadable one counts as no session (CodeQL alert 165). More generally, a request that cannot be read is refused, and the server goes on.
 
+### Fixed
+- The check of all the pages and the tool for the screenshots accept the station's own https certificate.
+
 ## [1.139.0] — 2026-12-28
 
 ### Security

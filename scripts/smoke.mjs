@@ -127,7 +127,7 @@ function fmt(name, errors, ok) {
 (async () => {
   console.log(`Smoke testing ${pages.length} pages on ${BASE}\n`);
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: ['--ignore-certificate-errors'] });
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   // Set EN + paper theme on every page in this context
   await context.addInitScript(() => {

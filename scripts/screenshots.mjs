@@ -118,7 +118,7 @@ function freePhoto(sci) {
 }
 
 async function context(browser, rules, { lang, theme = THEME, width = 1440, height = 900, scale = 1 }) {
-  const c = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  const c = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width, height }, deviceScaleFactor: scale, serviceWorkers: 'block', reducedMotion: 'reduce' });
   await c.addInitScript(hideInPage, { rules, lang, theme });
   await c.route('**/js/birdash-local.js', r => r.fulfill({ contentType: 'text/javascript',
     body: `const BIRDASH_LOCAL = { location: { name: '${GARDEN.SITE_NAME}', lat: ${GARDEN.LATITUDE}, lon: ${GARDEN.LONGITUDE} } };` }));
