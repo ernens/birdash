@@ -36,7 +36,7 @@ for (const [id, name, n] of [[GH, 'glasshouse', 4], ['noordzee', 'noordzee', 4],
   test(`${name}: the drawings are there, light, and hold nothing from elsewhere`, () => {
     const used = [...new Set([...css.matchAll(new RegExp(`\\.\\./img/(${name}-[a-z]+\\.svg)`, 'g'))].map(m => m[1]))];
     assert.equal(used.length, n);
-    for (const f of used) { const s = read('img/' + f); assert.ok(s.length < 42000, f); assert.ok(!/<image|<script|href=|url\((?!#)/.test(s), f); }
+    for (const f of used) { const s = read('img/' + f); assert.ok(s.length < 42000, f); assert.ok(!/<image|<script|href="(?!#)|url\((?!#)/.test(s), f); }
   });
   test(`${name}: its colours for the charts read on its cards, and come after the shared ones`, () => {
     const v = all[id];
@@ -52,6 +52,18 @@ test('no other theme lends colours to the charts', () => {
 test('Noordzee: text on the sea wall of the header', () => {
   const on = css.match(/--bg-page: #1b3c4b;[^}]*\}/)[0], g = n => T.rgb(on.match(new RegExp(`${n}: (#[0-9a-f]{6})`))[1]);
   for (const n of ['--text-main', '--text-muted', '--accent-ink', '--danger-ink', '--warning-ink']) for (const b of ['--bg-page', '--bg-card']) assert.ok(T.contrast(g(n), g(b)) >= 4.5, `${n} on ${b}`);
+});
+
+test('the header of Noordzee, Colonial, Jungle, Arctic Frost: one faint drawing, from side to side', () => {
+  const block = css.slice(css.indexOf('The landscape of the header'), css.indexOf('GLASSHOUSE — the frames'));
+  for (const id of ['noordzee', 'colonial', 'jungle', 'arctic-frost']) {
+    assert.ok(block.includes(`[data-theme="${id}"]`), id);
+    assert.ok(!css.includes(`[data-theme="${id}"] .app-header::after`), `${id}: no second drawing`);
+    const file = all[id]['--nt-header'].match(/img\/([a-z-]+\.svg)/)[1];
+    assert.match(read('img/' + file), /viewBox="0 0 2560 100"/, file);
+  }
+  assert.match(block, /z-index: -1; pointer-events: none; opacity: \.2;/);
+  assert.match(block, /--dim: rgb\(0 0 0 \/ \.36\); opacity: \.55;/);   // .55 x .36 = .2 behind the words
 });
 
 test('Colonial, Jungle, Arctic Frost: text on the dark band of the header', () => {

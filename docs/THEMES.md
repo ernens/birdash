@@ -495,3 +495,14 @@ is), its type and its colours for the charts.
 `colonial` keeps its id and its name; it shows the work of a naturalist and nothing of
 a colony: no map of a real place, no emblem, no people. The contour lines are computed
 from random hills. All the drawings were made for these themes.
+
+## The header, from side to side
+
+Since 1.135.0 the drawing in the header of `noordzee`, `colonial`, `jungle` and
+`arctic-frost` runs across the whole width: a coast, the lines of a survey sheet, a
+canopy, a range of mountains under the aurora. One file each (`--nt-header`), 2560 by
+100. It lies at 55 % in the middle and at 20 % behind the words and the buttons (a little
+less in `arctic-frost`, whose snow is light); below
+1331 px, where they take all the room, at 20 % everywhere. The lighthouse, the feather,
+the toucan and the owl stand in the middle only, so that none of them ends up behind a
+word. `waddenzee` has its dunes across the header since 1.133.0.

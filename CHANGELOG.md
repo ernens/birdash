@@ -2,6 +2,10 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.135.0] — 2026-12-28
+
+- **The drawings in the header of Noordzee, Colonial, Jungle and Arctic Frost now run across the whole page**, and are softer: dunes, sea and groynes, the gold lines of an old survey sheet, a canopy, a range of mountains under the aurora. They fade behind the name of the station, the search and the buttons. The header has them on a tablet and a phone too, fainter.
+
 ## [1.134.0] — 2026-12-27
 
 - **Colonial, Jungle and Arctic Frost redrawn, each with its own world.** Colonial is the notebook of a naturalist about 1930: a sewn leather cover with a feather, a compass and speckled eggs, and an old survey sheet behind the page. Jungle is the rain forest at nightfall, with its toucan, palms, hanging leaves and fireflies. Arctic Frost is pack ice under the northern lights: a snowy owl, terns, puffins, and icicles under the menu.
