@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.137.1] — 2026-12-28
+
+### Fixed
+- The check of the code on GitHub stopped at 1.137.0: one file used a shared function without saying where it comes from. Nothing changes on the station.
+
 ## [1.137.0] — 2026-12-28
 
 ### Added
