@@ -301,7 +301,7 @@ require('./lib/locate-ahead').start(_routeCtx, async () => (await require('./rou
 // ── HTTP server ──────────────────────────────────────────────────────────────
 const MAX_BODY_SIZE = 1024 * 1024;
 
-const server = http.createServer((req, res) => {
+function answer(req, res) {
   if (req.method === 'POST') {
     let bodySize = 0;
     let bodyLimited = false;
@@ -423,6 +423,16 @@ const server = http.createServer((req, res) => {
   if (res.headersSent) return;
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: `Route inconnue : ${req.method} ${pathname}` }));
+}
+
+// A request that a route cannot read is refused: it must not stop the server,
+// which would take the live pages and the running tasks with it.
+const server = http.createServer((req, res) => {
+  try { answer(req, res); } catch (e) {
+    console.error('[BIRDASH] request refused:', logSafe(e.message));
+    if (!res.headersSent) res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'bad_request' }));
+  }
 });
 
 // Caddy keeps idle connections to the dashboard open for 2 minutes and

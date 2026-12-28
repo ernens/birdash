@@ -1,6 +1,6 @@
 {
   "name": "birdash",
-  "version": "1.139.0",
+  "version": "1.139.1",
   "private": true,
   "scripts": {
     "start": "node server/server.js",

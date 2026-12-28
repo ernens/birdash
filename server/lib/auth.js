@@ -197,18 +197,11 @@ function verifySessionSync(cookieValue) {
 
 // ── Cookie parsing & header construction ─────────────────────────────────
 
-function parseCookies(req) {
-  const out = {};
-  const raw = req.headers.cookie;
-  if (!raw) return out;
-  for (const part of raw.split(';')) {
-    const eq = part.indexOf('=');
-    if (eq < 1) continue;
-    const k = part.slice(0, eq).trim();
-    const v = part.slice(eq + 1).trim();
-    if (k) out[k] = decodeURIComponent(v);
-  }
-  return out;
+/** The session cookie as the browser sent it, or ''. The others are not read. */
+function sessionCookie(req) {
+  const part = String(req.headers.cookie || '').split(';').map(p => p.trim()).find(p => p.startsWith(COOKIE_NAME + '='));
+  // What cannot be decoded is no session: it must not stop the server.
+  try { return part ? decodeURIComponent(part.slice(COOKIE_NAME.length + 1)) : ''; } catch { return ''; }
 }
 
 /** Over HTTPS, the cookie never travels in clear afterwards. */
@@ -270,9 +263,8 @@ const effectiveMode = () => (_cachedConfig.username && _cachedConfig.passwordHas
 const mayRead = req => effectiveMode() !== 'protected' || !!req.user;
 
 function gate(req, res, pathname) {
-  // Always parse cookie so req.user is available downstream
-  const cookies = parseCookies(req);
-  const raw = cookies[COOKIE_NAME];
+  // Always read, so req.user is available downstream
+  const raw = sessionCookie(req);
   if (raw) {
     const session = verifySessionSync(raw);
     if (session) req.user = session.user;
@@ -358,7 +350,6 @@ module.exports = {
   mayRead,
   hashPassword,
   verifyPassword,
-  parseCookies,
   buildSessionCookie,
   buildLogoutCookie,
   checkLoginRate,

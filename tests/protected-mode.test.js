@@ -39,6 +39,13 @@ test('protected: recordings only for someone signed in; the cookie is Secure ove
   assert.ok('total_detections' in await (await get('/api/health', { cookie: cookieOf(plain) })).json());
 });
 
+test('a cookie that cannot be read is no session, and does not stop the server', async () => {
+  for (const cookie of ['x=%', 'birdash_session=%E0%A4%A', '__proto__=1; birdash_session=%', 'birdash_session=']) assert.equal((await get('/api/auth/audio', { cookie })).status, 401, cookie);
+  assert.equal((await get('/api/health')).status, 200);
+  const good = cookieOf(await post('/api/auth/login', { username: 'me', password: PW }));
+  assert.equal((await get('/api/auth/audio', { cookie: `other=%; ${good}; x=1` })).status, 204, 'found among the others');
+});
+
 test('the word of the server for itself cannot be guessed', async () => {
   for (const v of ['', 'x'.repeat(64), '0'.repeat(64)]) assert.equal((await get('/api/quality/marks', { 'x-birdash-internal': v })).status, 401);
   const auth = require('../server/lib/auth'), w = auth.internalHeaders()['x-birdash-internal'];
@@ -59,6 +66,10 @@ test('a changed password ends the sessions open elsewhere, not this one', async 
   assert.match(fs.readFileSync(path.join(st.home, 'birdnet.conf'), 'utf8'), /^AUTH_SECRET="?(?!abab)[0-9a-f]{64}/m);
 });
 
+test('a route that throws refuses the request, the server goes on', () => {
+  assert.match(read('server/server.js'), /createServer\(\(req, res\) => \{\s+try \{ answer\(req, res\); \} catch/);
+});
+
 test('always https: only from a page already open over https, and never for good', () => {
   const s = read('server/routes/security.js');
   assert.match(s, /open_https_first/);
@@ -74,13 +85,13 @@ test('Caddy serves the recordings alone, once Birdash has agreed', () => {
   assert.match(migrated(), /redir https:\/\/\{host\}\{uri\}\n/);
 });
 function migrated() {
-  const f = path.join(os.tmpdir(), `Caddyfile.audio.${process.pid}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'birdash-caddy-')), f = path.join(dir, 'Caddyfile');
   fs.writeFileSync(f, '(site) {\n\thandle /birds/audio/* {\n\t\tencode zstd gzip\n\t\turi strip_prefix /birds/audio\n\t\troot * /home/x/BirdSongs/Extracted\n\t\tfile_server\n\t}\n}\n:80 {\n\tredir https://{host}{uri} permanent\n}\n');
   const run = () => spawnSync('bash', [path.join(__dirname, 'migrations-sandbox.sh'), path.join(ROOT, 'scripts/migrations/025-caddy-private-audio.sh'), f], { encoding: 'utf8' });
   const r = run(); assert.equal(r.status, 0, r.stderr);
   const once = fs.readFileSync(f, 'utf8'); run();
   assert.equal(fs.readFileSync(f, 'utf8'), once, 'a second time changes nothing');
-  for (const x of [f, f + '.before-025-caddy-private-audio']) fs.rmSync(x, { force: true });
+  fs.rmSync(dir, { recursive: true, force: true });
   return once;
 }
 
