@@ -154,6 +154,7 @@
                 <label for="st-user">{{t('set_security_user')}}</label>
                 <input id="st-user" type="text" v-model.trim="authUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" class="in" data-testid="settings-station-authuser">
               </div>
+              <p v-if="authConfigured" class="bkp-hint">{{t('set_security_sessions')}}</p>
               <div v-if="authConfigured" class="bkp-field">
                 <label for="st-pw0">{{t('set_security_password_current')}}</label>
                 <input id="st-pw0" type="password" v-model="authCurrentPw" autocomplete="current-password" class="in" data-testid="settings-station-authcurrentpw">
@@ -186,6 +187,20 @@
             <a class="link" href="https://github.com/ernens/birdash#expose-on-the-internet" target="_blank" rel="noopener">
               <bird-icon name="external-link" :size="13"></bird-icon> {{t('set_security_expose_help')}}
             </a>
+
+            <div v-if="https.managed !== null" data-testid="settings-station-https" :data-on="https.page">
+              <h3 class="st-sub">{{t('hs_title')}}</h3>
+              <p class="bkp-hint">{{t(https.page ? 'hs_on' : 'hs_off')}}</p>
+              <p v-if="!https.page"><a class="link" :href="https.url" data-testid="settings-station-https-open">{{t('hs_open')}}</a></p>
+              <p class="bkp-hint">{{t('hs_cert')}}</p>
+              <p><a class="btn" :href="API + '/security/certificate'" download data-testid="settings-station-https-cert"><bird-icon name="download" :size="14"></bird-icon> {{t('hs_get')}}</a></p>
+              <details><summary>{{t('hs_how')}}</summary><ul class="st-list"><li v-for="k in ['mac','ios','android','windows']" :key="k">{{t('hs_' + k)}}</li></ul><p class="note note-warn">{{t('hs_own')}}</p></details>
+              <template v-if="https.managed">
+                <label class="ck"><input type="checkbox" :checked="https.enabled" :disabled="https.busy || !https.page && !https.enabled" @change="setHttps($event)" data-testid="settings-station-https-always"> <strong>{{t('hs_always')}}</strong></label>
+                <p class="bkp-hint">{{t(https.page || https.enabled ? 'hs_always_hint' : 'hs_first')}}</p>
+              </template>
+              <p v-if="https.error" class="note note-bad" role="alert">{{https.error}}</p>
+            </div>
           </div>
 
           <!-- ═══ Maintenance ═══ -->

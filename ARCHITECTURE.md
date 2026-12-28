@@ -33,7 +33,7 @@ Two programs that share nothing but files. The **engine** (Python, `engine/`) li
 | `birdengine` | `engine/engine.py`: analyses each recording |
 | `birdengine-stability` | `engine/stability.py`: listens again to weak detections, off unless asked for |
 | `birdash` | `server/server.js`, on `127.0.0.1:7474` |
-| `caddy` | the only one open to the network: files, `/birds/api/` to the server, `/birds/terminal/` to ttyd for a signed-in user |
+| `caddy` | the only one open to the network: files, recordings once the server agrees, `/birds/api/` to the server, `/birds/terminal/` to ttyd for a signed-in user |
 | `ttyd` | terminal in the browser, off until started from the settings |
 | `birdash-deadman`, `birdash-audio-watchdog` (timers) | tell a [dead station](docs/README-deadman.md) and a [stuck sound card](docs/README-audio-watchdog.md) |
 
@@ -186,7 +186,11 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | `public-read` | reading is open, except logs, notification addresses, backup, network and microphones (`SENSITIVE_GET`); writing needs a session |
 | `protected` | everything needs a session |
 
-The session is a signed cookie (HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, 7 days). Changing `AUTH_SECRET` closes them all. Password hashed with bcrypt, five tries a minute. `BIRDASH_API_TOKEN` gives scripts a Bearer token. Secrets never leave in an answer: `server/lib/secrets.js` masks them.
+The session is a signed cookie (HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, `Secure` over https, 7 days). Changing `AUTH_SECRET` closes them all, and a new password changes it. Password hashed with bcrypt, five tries a minute. `BIRDASH_API_TOKEN` gives scripts a Bearer token. Secrets never leave in an answer: `server/lib/secrets.js` masks them.
+
+Caddy serves the recordings from the disk, `By_Date/` and `Trial/` only, after asking `/api/auth/audio`. What cannot sign in still get an answer in every mode: `/api/health` (« ok », no more, for Caddy's certificates and for `update.sh`), and the server's own requests, marked with a word drawn at each start (`internalHeaders()`).
+
+**https**: Caddy signs the certificate of the station itself, for whatever name or address is typed. `/api/security/certificate` gives the root one, `/api/security/https` turns the redirect from http on and off, on only from a page already open over https.
 
 ---
 

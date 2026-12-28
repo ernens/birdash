@@ -182,6 +182,8 @@
     .dt-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:0 1.5rem; margin-top:.6rem; }
     .dt-v3 { margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--border); }
     .dt-v3 > .st-sub { margin-top:0; }
+    [data-testid=settings-station-https] summary { margin:.8rem 0 .2rem; font-size:var(--t1); cursor:pointer; }
+    .st-list { margin:.4rem 0; padding-left:1.1rem; font-size:var(--t1); line-height:1.6; color:var(--text-muted); }
     .dt-v3 > .ck { display:flex; margin:.5rem 0; }
     .dt-engine { display:flex; align-items:flex-start; gap:.6rem; margin:.8rem 0 0; padding-top:.8rem; border-top:1px solid var(--border); font-size:var(--t2); color:var(--text-main); }
     .dt-engine .bkp-dot { margin-top:.3rem; }
@@ -608,6 +610,27 @@ const app = createApp({
       authSaving.value = false;
     }
 
+    // ── https: the state of the station, the certificate, the redirect ──
+    // managed: null when the station has no https at all (or has not answered yet).
+    const https = reactive({ managed: null, enabled: false, page: location.protocol === 'https:', url: '', busy: false, error: '' });
+    https.url = 'https://' + location.hostname + location.pathname + location.search + location.hash;
+    async function loadHttps() {
+      try {
+        const r = await fetch(API + '/security/https'), d = await r.json();
+        if (r.ok && d.offered) Object.assign(https, { managed: !!d.managed, enabled: !!d.enabled });
+      } catch {}
+    }
+    async function setHttps(ev) {
+      const enabled = ev.target.checked;
+      https.busy = true; https.error = '';
+      try {
+        const r = await fetch(API + '/security/https', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ enabled }) }), d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error === 'open_https_first' ? t('hs_first') : d.error || 'HTTP ' + r.status);
+        https.enabled = enabled;
+      } catch (e) { https.error = e.message; ev.target.checked = https.enabled; }
+      https.busy = false;
+    }
+
     // ── Notifications: where messages go ────────────────────────
     const appriseUrls = ref('');
     const trial = reactive({ busy: '', of: '', msg: '', err: false });   // of: 'channels', 'digest' or 'mqtt'
@@ -921,7 +944,7 @@ const app = createApp({
         // has its own state and we don't accidentally save AUTH_PASSWORD_HASH
         // through the generic conf path.
         if (!authEdit.value && !authNewPw.value) authUser.value = conf.AUTH_USERNAME || '';
-        loadAuthStatus();
+        loadAuthStatus(); loadHttps();
         loadBwUploads();
         models.value = modelData.models || [];
         languages.value = langData.languages || [];
@@ -2045,7 +2068,7 @@ const app = createApp({
       bwMinConfPct,
       displayConfidence: BIRD_CONFIG.defaultConfidence,
       terminalKey, term, termShown, termInsecure, termSecureUrl, startTerminal, closeTerminal, termFrameLoaded, location,
-      authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
+      API, https, setHttps, authUser, authCurrentPw, authNewPw, authNewPw2, authSaving, authMsg, authErr, authConfigured, authEdit, savedAuthMode, openAuthEdit, closeAuthEdit, saveAuthCreds,
       rangePreview, spName,
       dbs, dbExamples, dbSql, dbSelected, dbSchema, dbColumns, dbRows, dbShown, dbLoading, dbDone, dbError, dbCountText, dbShownText,
       dbTableGroups, dbInternal, fmtDay, loadDatabase, checkDatabase, useExample, dbSelectTable, dbExec, dbDownload,

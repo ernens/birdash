@@ -61,6 +61,14 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
+  // ── GET /api/auth/audio ─────────────────────────────────────────────────
+  // Asked by Caddy before each recording it serves from the disk.
+  if (req.method === 'GET' && pathname === '/api/auth/audio') {
+    res.writeHead(_auth.mayRead(req) ? 204 : 401, { 'Cache-Control': 'no-store' });
+    res.end();
+    return true;
+  }
+
   // ── POST /api/auth/login ────────────────────────────────────────────────
   if (req.method === 'POST' && pathname === '/api/auth/login') {
     (async () => {
@@ -100,7 +108,7 @@ function handle(req, res, pathname, ctx) {
         return;
       }
       _auth.resetLoginRate(req);
-      const cookie = _auth.buildSessionCookie(conf.username);
+      const cookie = _auth.buildSessionCookie(conf.username, req);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': cookie });
       res.end(JSON.stringify({ ok: true, user: conf.username }));
     })();
@@ -169,8 +177,14 @@ function handle(req, res, pathname, ctx) {
       const before = await safeConfig.etagOfFile(BIRDNET_CONF).catch(() => null);
       await writeBirdnetConf({ AUTH_USERNAME: username, AUTH_PASSWORD_HASH: hash });
       await _auth.refreshConfig();
+      // A changed password ends every session open elsewhere; this one goes on.
+      const cookie = {};
+      if (!isFirstSetup) {
+        await _auth.endSessions();
+        if (req.user) cookie['Set-Cookie'] = _auth.buildSessionCookie(username, req);
+      }
       const etag = await safeConfig.etagOfFile(BIRDNET_CONF).catch(() => null);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Content-Type': 'application/json', ...cookie });
       res.end(JSON.stringify({ ok: true, before, etag }));
     })();
     return true;

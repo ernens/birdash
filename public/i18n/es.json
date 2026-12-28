@@ -3045,5 +3045,21 @@
   "rv_calib_species": "Cantos elegidos al azar, especie por especie: {n} que juzgar de oído. La confianza y el detector están ocultos a propósito. En caso de duda, responda «No lo sé»: no cuenta como error.",
   "rv_calib_over": "Hecho. Gracias por estas escuchas.",
   "rl_tag_uncertain": "Incierta aquí",
-  "rl_tag_wrong": "A menudo errónea aquí"
+  "rl_tag_wrong": "A menudo errónea aquí",
+  "hs_title": "Conexión cifrada (https)",
+  "hs_on": "Esta página está abierta por https: nadie en la red puede leer lo que pasa.",
+  "hs_off": "Esta página está abierta por http: su contraseña y lo que escribe en el terminal pasan sin cifrar por la red.",
+  "hs_open": "Abrir esta página por https",
+  "hs_cert": "La estación crea su propio certificado, por eso el navegador muestra un aviso. Para no verlo más, instale este certificado en sus dispositivos.",
+  "hs_get": "Descargar el certificado",
+  "hs_how": "Cómo instalarlo",
+  "hs_mac": "Mac: abra el archivo y, en Acceso a Llaveros, ponga este certificado en «Confiar siempre».",
+  "hs_ios": "iPhone y iPad: abra el archivo, instale el perfil en Ajustes y actívelo en General, Información, Ajustes de confianza de los certificados.",
+  "hs_android": "Android: en los ajustes de seguridad, elija instalar un certificado de autoridad y después este archivo.",
+  "hs_windows": "Windows: abra el archivo e instálelo en «Entidades de certificación raíz de confianza».",
+  "hs_own": "Solo en sus propios dispositivos: confiarán en todo lo que firme esta estación.",
+  "hs_always": "Usar siempre https",
+  "hs_always_hint": "Una dirección http llevará por sí sola a la versión cifrada. El sitio se reinicia un instante.",
+  "hs_first": "Abra primero esta página por https, para asegurarse de que este navegador lo acepta.",
+  "set_security_sessions": "Cambiar la contraseña desconecta todos los demás dispositivos."
 }

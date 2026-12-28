@@ -2,6 +2,25 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.139.0] — 2026-12-28
+
+### Security
+- **The whole database could be downloaded by anyone on the local network**, on a station that comes from BirdNET-Pi: the folder of the recordings has a link to the old program, and the site served all of it. Only the recordings are served now.
+- **Protected mode: the recordings are closed as well.** The web server gave them out without asking who was listening.
+- Changing the password signs every other device out. Over https, the session never travels in clear.
+
+### Added
+- **Settings, Station: https.** The page says whether the connection is encrypted, gives the certificate of the station with how to install it, and can send every http address to https. This last choice is only offered from a page already open over https, so that nobody locks themselves out.
+
+### Fixed
+- Protected mode: the station could no longer renew its https certificate, an update believed that it had failed, and notifications lost their photo. All three asked the station a question that it refused to answer.
+- The menu fits on the smallest phones (320 px).
+- Italian: « dall'8 marzo », « l'80% », « dall'11 ».
+- The window of the release notes puts the keyboard on its close button.
+
+### Changed
+- Birdash is tested with Node 20 (Debian's) and Node 24.
+
 ## [1.138.1] — 2026-12-28
 
 ### Security

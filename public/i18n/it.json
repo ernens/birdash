@@ -3045,5 +3045,21 @@
   "rv_calib_species": "Canti estratti a caso, specie per specie: {n} da giudicare a orecchio. La confidenza e il rilevatore sono nascosti di proposito. Nel dubbio rispondi «Non so»: non conta come errore.",
   "rv_calib_over": "Fatto. Grazie per questi ascolti.",
   "rl_tag_uncertain": "Incerta qui",
-  "rl_tag_wrong": "Spesso sbagliata qui"
+  "rl_tag_wrong": "Spesso sbagliata qui",
+  "hs_title": "Connessione cifrata (https)",
+  "hs_on": "Questa pagina è aperta in https: nessuno sulla rete può leggere ciò che passa.",
+  "hs_off": "Questa pagina è aperta in http: la tua password e ciò che scrivi nel terminale passano in chiaro sulla rete.",
+  "hs_open": "Apri questa pagina in https",
+  "hs_cert": "La stazione crea da sé il proprio certificato, perciò il browser mostra un avviso. Per non vederlo più, installa questo certificato sui tuoi dispositivi.",
+  "hs_get": "Scarica il certificato",
+  "hs_how": "Come installarlo",
+  "hs_mac": "Mac: apri il file e, in Accesso Portachiavi, imposta questo certificato su «Fidati sempre».",
+  "hs_ios": "iPhone e iPad: apri il file, installa il profilo in Impostazioni, poi attivalo in Generali, Info, Attendibilità certificati.",
+  "hs_android": "Android: nelle impostazioni di sicurezza scegli di installare un certificato di autorità, poi questo file.",
+  "hs_windows": "Windows: apri il file e installalo in «Autorità di certificazione radice attendibili».",
+  "hs_own": "Solo sui tuoi dispositivi: si fideranno di tutto ciò che questa stazione firma.",
+  "hs_always": "Usa sempre https",
+  "hs_always_hint": "Un indirizzo http porterà da solo alla versione cifrata. Il sito si riavvia per un istante.",
+  "hs_first": "Apri prima questa pagina in https, per essere sicuro che questo browser la accetti.",
+  "set_security_sessions": "Cambiare la password disconnette tutti gli altri dispositivi."
 }

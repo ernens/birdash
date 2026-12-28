@@ -605,11 +605,18 @@ sudo tee /etc/caddy/Caddyfile > /dev/null <<EOF
         }
         reverse_proxy localhost:7681
     }
-    handle /birds/audio/* {
-        encode zstd gzip
+    # The recordings, and nothing else of that folder. Birdash says who may listen.
+    @clips path /birds/audio/By_Date/* /birds/audio/Trial/*
+    handle @clips {
+        forward_auth localhost:7474 {
+            uri /api/auth/audio
+        }
         uri strip_prefix /birds/audio
         root * $SONGS_DIR/Extracted
         file_server
+    }
+    handle /birds/audio/* {
+        respond 404
     }
     # /birds without its slash: scripts and styles would be looked for at the root
     redir /birds /birds/ permanent

@@ -13,13 +13,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Debian's Node, and the one still maintained the longest among those tried.
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '24']
 
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: ${{ matrix.node }}
           cache: 'npm'
 
       - name: Install dependencies

@@ -17,6 +17,7 @@ const { privateTmp } = require('./private-tmp');
 const { localDateStr, localDateOffset } = require('./local-date');
 const { createReader } = require('./new-rows');
 const notify = require('./notify');
+const { internalHeaders } = require('./auth');
 const { texts, fill } = require('./texts');
 
 const POLL_INTERVAL = 30 * 1000;
@@ -134,7 +135,7 @@ function downloadPhoto(sciName) {
   return new Promise(resolve => {
     const tmp = privateTmp('photo.jpg'), file = tmp.file;
     const done = v => { if (!v) tmp.cleanup(); resolve(v); };
-    const req = http.get(`http://127.0.0.1:${process.env.BIRDASH_PORT || 7474}/api/photo?sci=${encodeURIComponent(sciName)}`, { timeout: 5000 }, res => {
+    const req = http.get(`http://127.0.0.1:${process.env.BIRDASH_PORT || 7474}/api/photo?sci=${encodeURIComponent(sciName)}`, { timeout: 5000, headers: internalHeaders() }, res => {
       if (res.statusCode !== 200) { res.resume(); done(null); return; }
       const chunks = [];
       res.on('data', c => chunks.push(c));

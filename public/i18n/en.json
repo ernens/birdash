@@ -3045,5 +3045,21 @@
   "rv_calib_species": "Songs drawn at random, species by species: {n} to judge by ear. The confidence and the detector are hidden on purpose. When in doubt, answer “I don't know”: it does not count as a mistake.",
   "rv_calib_over": "All done. Thank you for listening.",
   "rl_tag_uncertain": "Uncertain here",
-  "rl_tag_wrong": "Often wrong here"
+  "rl_tag_wrong": "Often wrong here",
+  "hs_title": "Encrypted connection (https)",
+  "hs_on": "This page is open over https: nobody on the network can read what goes through.",
+  "hs_off": "This page is open over http: your password and what you type in the terminal go through the network in clear.",
+  "hs_open": "Open this page over https",
+  "hs_cert": "The station makes its own certificate, so the browser shows a warning. To be rid of it, install this certificate on your devices.",
+  "hs_get": "Download the certificate",
+  "hs_how": "How to install it",
+  "hs_mac": "Mac: open the file, then, in Keychain Access, set this certificate to “Always Trust”.",
+  "hs_ios": "iPhone and iPad: open the file, install the profile in Settings, then turn it on in General, About, Certificate Trust Settings.",
+  "hs_android": "Android: in the security settings, choose to install a CA certificate, then this file.",
+  "hs_windows": "Windows: open the file, then install it under “Trusted Root Certification Authorities”.",
+  "hs_own": "Only on your own devices: they will trust anything this station signs.",
+  "hs_always": "Always use https",
+  "hs_always_hint": "An http address will lead to the encrypted version by itself. The site restarts for a moment.",
+  "hs_first": "First open this page over https, to be sure that this browser accepts it.",
+  "set_security_sessions": "Changing the password signs every other device out."
 }

@@ -63,6 +63,7 @@ const SENSITIVE_GET = new Set([
   '/api/backup-status',
   '/api/audio/devices',
   '/api/security/https',
+  '/api/security/certificate',
   '/api/network-info',
   '/api/update-log',
 ]);
@@ -75,6 +76,11 @@ const ALWAYS_PUBLIC = new Set([
   '/api/auth/status',
   '/api/auth/set-password', // gated explicitly inside the route handler
   '/api/auth/terminal',     // answers Caddy's forward_auth, checks the session itself
+  '/api/auth/audio',        // the same, before each recording
+  // Asked by Caddy before it makes a certificate, and by update.sh and
+  // rollback.sh to know that the site is back: none of them can sign in.
+  // A visitor who is not signed in learns that the station answers, no more.
+  '/api/health',
 ]);
 
 // ── Cached config (refreshed on startup + after settings writes) ──────────
@@ -108,6 +114,13 @@ async function ensureSecret() {
     _cachedConfig.secret = fresh;
   } catch (e) { console.warn('[auth] Could not persist AUTH_SECRET:', e.message); }
   return fresh;
+}
+
+/** A new secret: every session open anywhere ends. */
+async function endSessions() {
+  const fresh = crypto.randomBytes(32).toString('hex');
+  await _writeBirdnetConf({ AUTH_SECRET: fresh });
+  _cachedConfig.secret = fresh;
 }
 
 async function init({ parseBirdnetConf, writeBirdnetConf }) {
@@ -198,10 +211,13 @@ function parseCookies(req) {
   return out;
 }
 
-function buildSessionCookie(user) {
+/** Over HTTPS, the cookie never travels in clear afterwards. */
+const _secure = req => (req && String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https' ? '; Secure' : '');
+
+function buildSessionCookie(user, req) {
   const value = signSessionSync(user);
   const maxAge = _cachedConfig.sessionHours * 3600;
-  return `${COOKIE_NAME}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`;
+  return `${COOKIE_NAME}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${_secure(req)}`;
 }
 
 function buildLogoutCookie() {
@@ -239,6 +255,20 @@ function resetLoginRate(req) {
 // valid session is present. Returns true if the request should proceed,
 // false if it has been answered with 401.
 
+// The server asks itself for a few things (the photo of a notification): this
+// word, drawn at each start and never written anywhere, tells its own requests.
+const INTERNAL = crypto.randomBytes(32).toString('hex');
+const internalHeaders = () => ({ 'x-birdash-internal': INTERNAL });
+const _isInternal = req => {
+  const v = String(req.headers['x-birdash-internal'] || '');
+  return v.length === INTERNAL.length && crypto.timingSafeEqual(Buffer.from(v), Buffer.from(INTERNAL));
+};
+
+/** The mode that applies: without credentials nobody could sign in, so 'off'. */
+const effectiveMode = () => (_cachedConfig.username && _cachedConfig.passwordHash ? _cachedConfig.mode : 'off');
+/** May this request read what the station has recorded? */
+const mayRead = req => effectiveMode() !== 'protected' || !!req.user;
+
 function gate(req, res, pathname) {
   // Always parse cookie so req.user is available downstream
   const cookies = parseCookies(req);
@@ -247,6 +277,7 @@ function gate(req, res, pathname) {
     const session = verifySessionSync(raw);
     if (session) req.user = session.user;
   }
+  if (!req.user && _isInternal(req)) req.user = '__internal__';
   // Bearer token (BIRDASH_API_TOKEN) — kept for cron / scripted automation
   // even when AUTH_MODE is on. Treated as a privileged "machine user".
   if (!req.user) {
@@ -321,6 +352,10 @@ module.exports = {
   refreshConfig,
   getConfig,
   ensureSecret,
+  endSessions,
+  internalHeaders,
+  effectiveMode,
+  mayRead,
   hashPassword,
   verifyPassword,
   parseCookies,

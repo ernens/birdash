@@ -212,6 +212,10 @@
   document.documentElement.setAttribute('data-theme', _theme.value);
   document.documentElement.lang = _lang.value;
 
+  /** Italian: « dal 8 marzo » is « dall'8 marzo », « il 80% » is « l'80% » (otto…, undici). */
+  const ELISION = { il: "l'", dal: "dall'", al: "all'", del: "dell'", nel: "nell'", sul: "sull'" };
+  const elideIt = s => s.replace(/(^|[^\p{L}])(il|dal|al|del|nel|sul) (?=8|11(?!\d))/giu, (m, before, w) => { const e = ELISION[w.toLowerCase()]; return before + (w[0] === w[0].toUpperCase() ? e[0].toUpperCase() + e.slice(1) : e); });
+
   // ── useI18n ───────────────────────────────────────────────────────────────
   function useI18n() {
     /**
@@ -232,6 +236,7 @@
         Object.entries(vars).forEach(([k, v]) => {
           val = val.replace(new RegExp('\\{' + k + '\\}', 'g'), v);
         });
+        if (_lang.value === 'it') val = elideIt(val);
       }
       return val;
     }
@@ -1461,7 +1466,7 @@
         drawerOpen.value = false;
         notes.open = true;
         document.addEventListener('keydown', _notesKey);
-        nextTick(() => document.querySelector('.rn-modal .update-modal-close')?.focus());
+        nextTick(() => document.querySelector('.rn-modal .win-head button')?.focus());
         try {
           // Asked again each time: an update may have landed since.
           const d = await _notesGet('');

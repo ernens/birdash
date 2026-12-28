@@ -3045,5 +3045,21 @@
   "rv_calib_species": "Zufällig gezogene Gesänge, Art für Art: {n} nach Gehör zu beurteilen. Konfidenz und Detektor sind absichtlich verborgen. Antworten Sie im Zweifel „Ich weiß es nicht“: Das zählt nicht als Fehler.",
   "rv_calib_over": "Fertig. Danke fürs Anhören.",
   "rl_tag_uncertain": "Hier unsicher",
-  "rl_tag_wrong": "Hier oft falsch"
+  "rl_tag_wrong": "Hier oft falsch",
+  "hs_title": "Verschlüsselte Verbindung (https)",
+  "hs_on": "Diese Seite ist über https geöffnet: Niemand im Netzwerk kann mitlesen.",
+  "hs_off": "Diese Seite ist über http geöffnet: Ihr Passwort und Ihre Eingaben im Terminal gehen unverschlüsselt durchs Netzwerk.",
+  "hs_open": "Diese Seite über https öffnen",
+  "hs_cert": "Die Station stellt ihr Zertifikat selbst aus, deshalb zeigt der Browser eine Warnung. Damit sie verschwindet, installieren Sie dieses Zertifikat auf Ihren Geräten.",
+  "hs_get": "Zertifikat herunterladen",
+  "hs_how": "So wird es installiert",
+  "hs_mac": "Mac: Datei öffnen und das Zertifikat in der Schlüsselbundverwaltung auf „Immer vertrauen“ stellen.",
+  "hs_ios": "iPhone und iPad: Datei öffnen, Profil in den Einstellungen installieren und unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.",
+  "hs_android": "Android: In den Sicherheitseinstellungen „CA-Zertifikat installieren“ und dann diese Datei wählen.",
+  "hs_windows": "Windows: Datei öffnen und unter „Vertrauenswürdige Stammzertifizierungsstellen“ installieren.",
+  "hs_own": "Nur auf Ihren eigenen Geräten: Sie vertrauen dann allem, was diese Station signiert.",
+  "hs_always": "Immer https verwenden",
+  "hs_always_hint": "Eine http-Adresse führt dann von selbst zur verschlüsselten Fassung. Die Website startet kurz neu.",
+  "hs_first": "Öffnen Sie diese Seite zuerst über https, um sicher zu sein, dass dieser Browser es akzeptiert.",
+  "set_security_sessions": "Beim Ändern des Passworts werden alle anderen Geräte abgemeldet."
 }

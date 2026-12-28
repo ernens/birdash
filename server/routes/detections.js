@@ -19,6 +19,7 @@ const { flagDetections } = require('../lib/flagging');
 const reviewQueue = require('../lib/review-queue');
 const { confParam } = require('../lib/config');
 const safeConfig = require('../lib/safe-config');
+const { mayRead } = require('../lib/auth');
 
 // Days whose daily totals wait to be recomputed after a validation, one
 // per turn of the event loop so that requests keep being served.
@@ -278,6 +279,11 @@ function handle(req, res, pathname, ctx) {
     try {
       // ?light=1: just "the server answers", for a response time that is
       // the server's own (Supervision). Without it, unchanged for monitors.
+      if (!mayRead(req)) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ok' }));
+        return true;
+      }
       if (/[?&]light=1\b/.test(req.url)) {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ status: 'ok', version: VERSION }));

@@ -2,7 +2,7 @@
 /**
  * Security routes — HTTPS toggle for the Caddy reverse-proxy
  *
- * Phase 1 of the in-app HTTPS feature. Reads/writes the marker-delimited
+ * Reads/writes the marker-delimited
  * `:80 { … }` block in /etc/caddy/Caddyfile so non-technical users can
  * enable HTTPS redirect from Settings → Sécurité without touching a shell.
  *
@@ -19,6 +19,7 @@
  * through Caddy before SIGTERM hits it.
  */
 
+const http = require('http');
 const fs = require('fs').promises;
 const path = require('path');
 const { privateTmp } = require('../lib/private-tmp');
@@ -28,9 +29,11 @@ const CADDYFILE = '/etc/caddy/Caddyfile';
 const MARKER_BEGIN = '# BIRDASH-MANAGED:HTTPS-MODE';
 const MARKER_END = '# BIRDASH-MANAGED-END';
 
+// Not permanent: browsers never forget a permanent redirect, and a station
+// switched back to http could no longer be opened from them.
 const BLOCK_HTTPS = `${MARKER_BEGIN} — do not edit between markers; toggle via Settings → Sécurité
 :80 {
-\tredir https://{host}{uri} permanent
+\tredir https://{host}{uri}
 }
 ${MARKER_END}`;
 
@@ -39,6 +42,25 @@ const BLOCK_HTTP = `${MARKER_BEGIN} — do not edit between markers; toggle via 
 \timport birdash_site
 }
 ${MARKER_END}`;
+
+/** The certificate that signs those of the station, from Caddy's own address (this machine only). */
+function rootCertificate() {
+  return new Promise((resolve, reject) => {
+    const req = http.get('http://127.0.0.1:2019/pki/ca/local', { timeout: 5000 }, res => {
+      let body = '';
+      res.on('data', c => { body += c; });
+      res.on('end', () => {
+        try {
+          const pem = JSON.parse(body).root_certificate;
+          if (res.statusCode !== 200 || !/^-----BEGIN CERTIFICATE-----/.test(pem)) throw new Error('no certificate');
+          resolve(pem);
+        } catch (e) { reject(e); }
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+  });
+}
 
 function run(cmd, args) {
   return new Promise((resolve, reject) => {
@@ -58,11 +80,11 @@ async function readState() {
   const begin = raw.indexOf(MARKER_BEGIN);
   const end = raw.indexOf(MARKER_END);
   if (begin < 0 || end < 0 || end < begin) {
-    return { enabled: null, managed: false, raw };
+    return { enabled: null, managed: false, offered: /^(\S*:443\b|https:)/m.test(raw), raw };
   }
   const section = raw.slice(begin, end);
   const enabled = /redir\s+https:/.test(section);
-  return { enabled, managed: true, raw };
+  return { enabled, managed: true, offered: true, raw };
 }
 
 function buildNewCaddyfile(raw, enabled) {
@@ -103,15 +125,27 @@ function handle(req, res, pathname, ctx) {
   if (req.method === 'GET' && pathname === '/api/security/https') {
     (async () => {
       try {
-        const { enabled, managed } = await readState();
+        const { enabled, managed, offered } = await readState();
         res.writeHead(200, { 'Content-Type': JSON_CT });
-        res.end(JSON.stringify({ enabled, managed }));
+        res.end(JSON.stringify({ enabled, managed, offered }));
       } catch (e) {
         console.error('[security] GET /https:', e.message);
         res.writeHead(500, { 'Content-Type': JSON_CT });
         res.end(JSON.stringify({ error: e.message }));
       }
     })();
+    return true;
+  }
+
+  if (req.method === 'GET' && pathname === '/api/security/certificate') {
+    rootCertificate().then(pem => {
+      res.writeHead(200, { 'Content-Type': 'application/x-x509-ca-cert', 'Content-Disposition': 'attachment; filename="birdash-station.crt"', 'Cache-Control': 'no-store' });
+      res.end(pem);
+    }).catch(e => {
+      console.error('[security] certificate:', e.message);
+      res.writeHead(404, { 'Content-Type': JSON_CT });
+      res.end(JSON.stringify({ error: 'no_certificate' }));
+    });
     return true;
   }
 
@@ -125,6 +159,13 @@ function handle(req, res, pathname, ctx) {
           if (typeof enabled !== 'boolean') {
             res.writeHead(400, { 'Content-Type': JSON_CT });
             res.end(JSON.stringify({ error: 'body must be { enabled: boolean }' }));
+            return;
+          }
+          // Only from a page already open over https: the proof that this browser
+          // accepts the certificate. Otherwise one could lock oneself out.
+          if (enabled && String(req.headers['x-forwarded-proto'] || '') !== 'https') {
+            res.writeHead(409, { 'Content-Type': JSON_CT });
+            res.end(JSON.stringify({ error: 'open_https_first' }));
             return;
           }
           await applyState(enabled);

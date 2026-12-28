@@ -2828,6 +2828,7 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
   .nav-section-btn { font-size: .75rem; padding: .5rem .3rem; }
   .nav-section-btn .nav-section-icon { display: none; }
   .nav-chevron { display: none; }
+  .nav-section-wrap { flex: 1 1 auto; min-width: 0; }
   .nav-dropdown { left: 0; transform: none; min-width: 160px; }
   .nav-label { display: inline; }
   .nav-link  { padding: .45rem .6rem; }
@@ -3286,6 +3287,9 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 /* Tags are read, never clicked: no outline. */
 .card-title > .tag { margin-left: .15rem; vertical-align: .15em; }
 .tag { --tone: var(--text-muted); --ink: var(--text-main); display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: var(--round); background: color-mix(in srgb, var(--tone) 15%, var(--bg-card)); color: var(--ink); font-size: var(--t1); font-weight: 600; line-height: 1.3; white-space: nowrap; }
+/* Six sections side by side on the smallest phones */
+@media (max-width: 374px) { .nav-section-btn { font-size: .68rem; letter-spacing: 0; padding: .5rem .1rem; } }
+@media (max-width: 339px) { .nav-section-btn { font-size: .6rem; } }
 /* How far a species can be believed: where the share right may be, and the listens' own */
 .trust-mark { font-style: normal; white-space: nowrap; margin-right: .4rem; }
 .trust-bar { position: relative; display: block; height: 12px; border-radius: 3px; background: var(--bg-deep); --tone: var(--warning); } .trust-bar.is-sure { --tone: var(--accent); } .trust-bar.is-wrong { --tone: var(--danger); } .trust-bar.is-none { --tone: var(--text-muted); }

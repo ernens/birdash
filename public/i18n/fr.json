@@ -3045,5 +3045,21 @@
   "rv_calib_species": "Chants tirés au hasard, espèce par espèce : {n} à juger à l'oreille. La confiance et le détecteur sont cachés exprès. Dans le doute, répondez « Je ne sais pas » : ce n'est pas compté comme une erreur.",
   "rv_calib_over": "C'est fait. Merci pour ces écoutes.",
   "rl_tag_uncertain": "Incertaine ici",
-  "rl_tag_wrong": "Souvent fausse ici"
+  "rl_tag_wrong": "Souvent fausse ici",
+  "hs_title": "Connexion chiffrée (https)",
+  "hs_on": "Cette page est ouverte en https : personne sur le réseau ne peut lire ce qui passe.",
+  "hs_off": "Cette page est ouverte en http : votre mot de passe et ce que vous tapez au terminal passent en clair sur le réseau.",
+  "hs_open": "Ouvrir cette page en https",
+  "hs_cert": "La station fabrique elle-même son certificat : le navigateur affiche donc un avertissement. Pour ne plus le voir, installez ce certificat sur vos appareils.",
+  "hs_get": "Télécharger le certificat",
+  "hs_how": "Comment l'installer",
+  "hs_mac": "Mac : ouvrez le fichier, puis, dans Trousseaux d'accès, réglez ce certificat sur « Toujours approuver ».",
+  "hs_ios": "iPhone et iPad : ouvrez le fichier, installez le profil dans Réglages, puis activez-le dans Général, Informations, Réglages des certificats.",
+  "hs_android": "Android : dans les paramètres de sécurité, choisissez d'installer un certificat d'autorité, puis ce fichier.",
+  "hs_windows": "Windows : ouvrez le fichier, puis installez-le dans « Autorités de certification racines de confiance ».",
+  "hs_own": "Seulement sur vos propres appareils : ils feront confiance à tout ce que cette station signera.",
+  "hs_always": "Toujours passer par https",
+  "hs_always_hint": "Une adresse en http mènera d'elle-même à la version chiffrée. Le site redémarre un instant.",
+  "hs_first": "Ouvrez d'abord cette page en https, pour être sûr que ce navigateur l'accepte.",
+  "set_security_sessions": "Changer le mot de passe déconnecte tous les autres appareils."
 }

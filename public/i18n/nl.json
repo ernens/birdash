@@ -3045,5 +3045,21 @@
   "rv_calib_species": "Willekeurig getrokken zangen, soort per soort: {n} om op het gehoor te beoordelen. Betrouwbaarheid en detector zijn met opzet verborgen. Antwoord bij twijfel “Ik weet het niet”: dat telt niet als fout.",
   "rv_calib_over": "Klaar. Bedankt voor het luisteren.",
   "rl_tag_uncertain": "Hier onzeker",
-  "rl_tag_wrong": "Hier vaak fout"
+  "rl_tag_wrong": "Hier vaak fout",
+  "hs_title": "Versleutelde verbinding (https)",
+  "hs_on": "Deze pagina is geopend via https: niemand op het netwerk kan meelezen.",
+  "hs_off": "Deze pagina is geopend via http: uw wachtwoord en wat u in de terminal typt gaan leesbaar over het netwerk.",
+  "hs_open": "Deze pagina via https openen",
+  "hs_cert": "Het station maakt zelf zijn certificaat, dus toont de browser een waarschuwing. Installeer dit certificaat op uw toestellen om die niet meer te zien.",
+  "hs_get": "Het certificaat downloaden",
+  "hs_how": "Zo installeert u het",
+  "hs_mac": "Mac: open het bestand en zet dit certificaat in Sleutelhangertoegang op “Vertrouw altijd”.",
+  "hs_ios": "iPhone en iPad: open het bestand, installeer het profiel in Instellingen en schakel het in bij Algemeen, Info, Vertrouwensinstellingen certificaten.",
+  "hs_android": "Android: kies in de beveiligingsinstellingen om een CA-certificaat te installeren en neem dit bestand.",
+  "hs_windows": "Windows: open het bestand en installeer het onder “Vertrouwde basiscertificeringsinstanties”.",
+  "hs_own": "Alleen op uw eigen toestellen: ze vertrouwen dan alles wat dit station ondertekent.",
+  "hs_always": "Altijd https gebruiken",
+  "hs_always_hint": "Een http-adres leidt dan vanzelf naar de versleutelde versie. De site herstart heel even.",
+  "hs_first": "Open deze pagina eerst via https, om zeker te zijn dat deze browser het aanvaardt.",
+  "set_security_sessions": "Het wachtwoord wijzigen meldt alle andere toestellen af."
 }
