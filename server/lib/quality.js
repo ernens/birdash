@@ -118,30 +118,6 @@ function quotas(list, counts) {
   return n;
 }
 
-/**
- * Species the listens speak against, and the ones nobody ever listened to,
- * by detections kept in the period. The ordinary review opens suspicious
- * detections, so it rejects even the Blackbird: with 5 random listens they
- * alone decide (fewer than 7 in 10 right); without them, only a species
- * rejected at least 3 times and never once confirmed is doubted.
- * checks: sci -> { confirmed, rejected, randomRight, randomWrong }
- */
-const RANDOM_MIN = 5, REJECTED_MIN = 3, MANY = 20;
-function toReview(species, checks) {
-  const doubted = [], never = [];
-  for (const s of species) {
-    const c = checks.get(s.sci) || { confirmed: 0, rejected: 0, randomRight: 0, randomWrong: 0 };
-    const heard = c.confirmed + c.rejected, random = c.randomRight + c.randomWrong, x = { ...s, checks: c };
-    if (random >= RANDOM_MIN ? c.randomRight / random < 0.7 : !c.confirmed && c.rejected >= REJECTED_MIN) {
-      // What weighs most first: the detections probably wrong.
-      const right = random >= RANDOM_MIN ? c.randomRight / random : 1 / (heard + 2);
-      doubted.push({ ...x, wrong: Math.round(s.n * (1 - right)) });
-    } else if (!heard && s.n >= MANY) never.push(x);
-  }
-  const by = (a, b) => b.n - a.n || a.sci.localeCompare(b.sci);
-  return { doubted: doubted.sort((a, b) => b.wrong - a.wrong || by(a, b)), never: never.sort(by) };
-}
-
 /** Days, or weeks from 100 days on, with what was kept and recorded. */
 function buckets(from, to, days, files, expected, addDays) {
   const len = Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 86400000) + 1;
@@ -158,4 +134,4 @@ function buckets(from, to, days, files, expected, addDays) {
   return { step, list: out.map(({ wanted, files: f, ...x }) => ({ ...x, recorded: wanted && f !== null ? Math.min(100, r1(f / wanted)) : null })) };
 }
 
-module.exports = { SLICES, DETECTORS, CELLS, THRESHOLDS, DRAW, PER_CELL, ROUND_MIN, ROUND_GAP, sliceOf, cellOf, wilson, rounds, weigh, share, measure, atThreshold, quotas, toReview, buckets };
+module.exports = { SLICES, DETECTORS, CELLS, THRESHOLDS, DRAW, PER_CELL, ROUND_MIN, ROUND_GAP, sliceOf, cellOf, wilson, rounds, weigh, share, measure, atThreshold, quotas, buckets };

@@ -14,6 +14,8 @@ const engineStatus = require('../lib/engine-status');
 const resultCache = require('../lib/result-cache');
 const { confParam } = require('../lib/config');
 const blind = require('./trial-blind');
+const { sinceOf } = require('../lib/listens');
+const { localDateStr, localDateOffset } = require('../lib/local-date');
 
 let judged = 0;            // an answer makes the result kept in memory old
 const DAYS = 60, SONGS = 40, TTL = 60 * 1000;
@@ -22,8 +24,9 @@ const pauseOf = c => (c.NOISY_THROTTLE_ENABLED === '1' ? parseInt(c.THROTTLE_COO
 const scoreOf = (v, c) => { const n = parseFloat(v || c.BIRDNET3_CONFIDENCE); return n >= 0.5 && n < 1 ? n : 0.65; };
 
 /** The rows a comparison needs, of the last model on trial. sci: one species. */
-function rowsOf(db, model, conf, shown, sci) {
-  const from = db.prepare(`SELECT date('now', 'localtime', '-${DAYS} days')`).pluck().get(), only = sci ? 'AND Sci_Name = ?' : '', more = sci ? [sci] : [];
+function rowsOf(db, model, conf, shown, since, sci) {
+  // From the start date on, once it has come (server/lib/listens.js).
+  const ago = localDateOffset(-DAYS), from = since && since > ago && since <= localDateStr() ? since : ago, only = sci ? 'AND Sci_Name = ?' : '', more = sci ? [sci] : [];
   return {
     files: db.prepare('SELECT Date, Time, Seconds FROM trial_files WHERE Model = ? AND Date >= ?').all(model, from),
     heard: db.prepare(`SELECT Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Verdict FROM trial_heard WHERE Model = ? AND Date >= ? AND Confidence >= ? ${only}`).all(model, from, conf, ...more),
@@ -48,17 +51,17 @@ function handle(req, res, pathname, ctx) {
 
   if (pathname.startsWith('/api/trial/blind')) return blind.handle(req, res, pathname, ctx, { send, fail, last, qs,
     // Every score is asked: a song drawn at 65 % also tells about 50 %.
-    rows: async model => { const cfg = await parseBirdnetConf(); return { ...rowsOf(db, model, 0.5, confParam(null)), pause: pauseOf(cfg), conf: scoreOf(qs.get('conf'), cfg) }; } });
+    rows: async model => { const cfg = await parseBirdnetConf(); return { ...rowsOf(db, model, 0.5, confParam(null), sinceOf(cfg)), pause: pauseOf(cfg), conf: scoreOf(qs.get('conf'), cfg), since: sinceOf(cfg) }; } });
   if (req.method === 'GET' && pathname === '/api/trial') {
     (async () => {
       const cfg = await parseBirdnetConf(), st = await engineStatus.read(), conf = scoreOf(qs.get('conf'), cfg), shown = confParam(null);
       const out = { on: !!cfg.TRIAL_MODEL, model: cfg.TRIAL_MODEL || null, conf, shown, engine: (st.running && st.trial) || null };
-      const model = last();
+      const model = last(), since = sinceOf(cfg);
       if (!model) return send(200, out);
-      const key = 'trial:' + JSON.stringify([model, conf, shown, judged]);
+      const key = 'trial:' + JSON.stringify([model, conf, shown, judged, since]);
       let c = resultCache.get(key);
       if (!c) {
-        const rows = rowsOf(db, model, conf, shown);
+        const rows = rowsOf(db, model, conf, shown, since);
         c = { heardBy: model, from: rows.files.reduce((m, f) => (m && m < f.Date ? m : f.Date), ''), to: rows.files.reduce((m, f) => (m > f.Date ? m : f.Date), ''),
           days: new Set(rows.files.map(f => f.Date)).size, recordings: rows.files.length, ...lib.compare({ ...rows, pause: pauseOf(cfg) }) };
         resultCache.set(key, c, TTL);
@@ -71,7 +74,7 @@ function handle(req, res, pathname, ctx) {
     (async () => {
       const cfg = await parseBirdnetConf(), sci = qs.get('sci') || '', model = last();
       if (!model || !sci) return send(400, { error: 'sci required' });
-      const list = lib.alone({ ...rowsOf(db, model, scoreOf(qs.get('conf'), cfg), confParam(null), sci), pause: pauseOf(cfg) });
+      const list = lib.alone({ ...rowsOf(db, model, scoreOf(qs.get('conf'), cfg), confParam(null), sinceOf(cfg), sci), pause: pauseOf(cfg) });
       send(200, { total: list.length, songs: list.slice(0, SONGS).map(r => ({ date: r.Date, time: r.Time, sci: r.Sci_Name, com: r.Com_Name, conf: r.Confidence, ...soundOf(db, r), verdict: r.Verdict || '' })) });
     })().catch(fail);
     return true;

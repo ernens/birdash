@@ -220,6 +220,21 @@
         </div>
       </div>
 
+      <!-- ── How far it can be believed ─────────────────────────── -->
+      <div v-if="trust" class="card" data-testid="species-trust" :data-level="trust.measure.level">
+        <div class="card-head">
+          <div class="card-title">{{t('rl_card')}} <trust-level :level="trust.measure.level" :wanted="trust.wanted"></trust-level></div>
+          <a v-if="!trust.waiting && trust.free" class="btn btn-sm" :href="'review.html?mode=calibration&by=species&sci=' + encodeURIComponent(sp.sci)" data-testid="species-measure"><bird-icon name="headphones" :size="14"></bird-icon> {{t('rl_measure', {w: Math.min(trust.wanted, trust.free)})}}</a>
+        </div>
+        <p class="sp-card-sub">{{t('rl_card_hint', {th: pct0(trust.conf)})}} {{t('rl_' + trust.measure.level + '_tip', {w: trust.wanted})}}</p>
+        <div v-if="trust.measure.n" class="sp-trust"><trust-bar :m="trust.measure" :n="trust.measure.n"></trust-bar><span>{{t('rl_heard', {ok: fmtN(trust.measure.ok), n: fmtN(trust.measure.n)})}} <small>({{t('ql_range', {lo: pct0(trust.measure.lo / 100), hi: pct0(trust.measure.hi / 100)})}})</small><small v-if="trust.measure.unsure">, {{t('rl_unsure', {n: fmtN(trust.measure.unsure)})}}</small></span></div>
+        <p v-if="trust.since" class="sp-card-sub">{{t(trust.waiting ? 'rl_since_wait' : 'rl_since', {date: fmtDate(trust.since)})}}</p>
+        <p v-if="!trust.waiting && !trust.free" class="sp-card-sub">{{t('rl_no_clip')}}</p>
+        <div class="sub-title">{{t('rl_clues')}}</div>
+        <dl class="sp-clues" data-testid="species-clues"><div v-for="c in trustClues" :key="c[0]" :title="c[2]"><dt>{{c[0]}}</dt><dd>{{c[1]}}</dd></div></dl>
+        <p class="sp-card-sub">{{t('rl_clues_note', {d: trust.days})}}</p>
+      </div>
+
       <!-- ── Activity ───────────────────────────────────────────── -->
       <div class="card">
         <div class="card-head">
@@ -410,6 +425,9 @@
   .sp-card-sub { margin: 0 0 var(--s2); font-size: var(--t2); color: var(--text-muted); }
   .sp-det-wrap { border-bottom: 1px solid var(--border); } .sp-det-wrap:last-of-type { border-bottom: 0; }
   .sp-det { display: flex; align-items: center; gap: var(--s2); padding: .35rem 0; flex-wrap: wrap; }
+  .sp-trust { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .8rem; align-items: center; margin-bottom: .8rem; font-size: var(--t1); font-variant-numeric: tabular-nums; } .sp-trust small { color: var(--text-muted); }
+  .sp-clues { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0 2rem; margin: .2rem 0 .8rem; font-size: var(--t1); } .sp-clues > div { display: flex; justify-content: space-between; gap: .8rem; padding: .4rem 0; border-bottom: 1px solid var(--border); } .sp-clues dt { color: var(--text-muted); } .sp-clues dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 560px) { .sp-trust { grid-template-columns: minmax(0, 1fr); gap: .3rem; } }
   .sp-det-when { font-variant-numeric: tabular-nums; } .sp-spacer { flex: 1; }
   .sp-det-note { display: grid; gap: var(--s2); justify-items: end; padding-bottom: var(--s2); } .sp-more { margin-top: var(--s3); }
   .sp-noted { color: var(--accent-ink); border-color: var(--accent-ink); }
@@ -495,6 +513,7 @@ const app = createApp({
     const fmtN = n => n == null ? '—' : Number(n).toLocaleString(lang.value);
     const fmtDec = n => n == null ? '—' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 });
     const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }));
+    const pct0 = c => Math.round(c * 100).toLocaleString(lang.value) + BIRDASH_UTILS.percentSign(lang.value);
     const fmtPct = c => c == null || c === '' ? '—' : pctFmt.value.format(c);
     const fmtMeasure = s => String(s || '').replace(/\d+(\.\d+)?/g, x => Number(x).toLocaleString(lang.value));
     const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
@@ -719,6 +738,7 @@ const app = createApp({
           if (tax.familyCom) speciesInfo.familyCom = tax.familyCom;
         }
         loadSpeciesInfo(sci, epoch);
+        loadTrust(sci, epoch);
         loadVideos(sci, epoch);
         if (!sp.value.total) return;   // nothing at the threshold: no charts
         loadWeatherProfile(sci, epoch);
@@ -732,6 +752,25 @@ const app = createApp({
       }
     }
 
+    // ── How far it can be believed ───────────────────────────────
+    const trust = ref(null);
+    async function loadTrust(sci, epoch) {
+      trust.value = null;
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/quality/species?sci=${encodeURIComponent(sci)}`), d = r.ok ? await r.json() : null;
+        if (epoch === _loadEpoch) trust.value = d;
+      } catch (e) { console.warn('[species] reliability', e.message); }
+    }
+    const trustClues = computed(() => {
+      const x = trust.value, of = (a, b) => t('rl_heard', { ok: fmtN(a), n: fmtN(b) });
+      return !x ? [] : [
+        [t('rl_c_days'), of(x.seen.days, x.seen.recorded)],
+        ...(x.seen.n ? [[t('rl_c_high', { p: pct0(0.95) }), of(x.seen.high, x.seen.n)]] : []),
+        ...x.seen.by.map(m => [t('rl_c_by', { name: BIRDASH.detectorName(m.det) }), fmtN(m.n)]),
+        ...(x.confirmed > 0 ? [[t('rl_c_confirmed'), fmtN(x.confirmed)]] : []),
+        ...(x.batch ? [[t('rl_c_batch'), fmtN(x.batch), t('rl_batch_tip', { b: 5 })]] : []),
+      ];
+    });
     async function loadSpeciesInfo(sciName, epoch) {
       const cachedUrl = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
       try {
@@ -1146,10 +1185,10 @@ const app = createApp({
     return {
       lang, t, spName, mode, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
-      fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
+      fmtN, fmtDec, fmtPct, pct0, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
       photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
-      personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
+      trust, trustClues, personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       weatherProfile, wpIcon, wpLabel,
       canvasHourly, canvasMonthly, canvas30d, canvasConf, exportChart, monthHour, cellColor, modelNotes,
       playingKey, playAudio, openSpectro,

@@ -250,6 +250,7 @@ const SETTINGS_VALIDATORS = {
   APPRISE_NOTIFY_NEW_SPECIES: v => v == 0 || v == 1,
   APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: v => v == 0 || v == 1,
   NOTIFY_DIGEST_ENABLED: v => v == 0 || v == 1,
+  LISTEN_SINCE:    v => v === '' || (/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) && !isNaN(Date.parse(v))),
   STATION_COUNT:   v => ['', '0', '1'].includes(String(v)),     // empty: never answered
   MQTT_ENABLED:        v => v == 0 || v == 1,
   MQTT_BROKER:         v => typeof v === 'string' && v.length <= 200,

@@ -121,7 +121,7 @@
           <div class="hm-pic"><bird-img :src="photoUrl(top.sci)" :alt="nameOf(top)" blur-fill></bird-img></div>
           <div class="hm-body">
             <span class="tag tag-good">{{t(top.kind === 'sound' ? 'home_sound' : 'home_top')}}{{t('home_comma')}}{{whenOf(top, true)}}</span>
-            <h3><a :href="speciesUrl(top)">{{nameOf(top)}}</a></h3>
+            <h3><a :href="speciesUrl(top)">{{nameOf(top)}}</a> <trust-mark :sci="top.sci"></trust-mark></h3>
             <p :title="top.kind === 'back' ? t('home_days_tip') : null">{{factOf(top, true)}}</p>
             <p class="hm-soft">{{hoursOf(top)}}</p>
             <div v-if="top.clip" class="hm-snd">
@@ -154,7 +154,7 @@
           <transition name="hm-in" mode="out-in">
             <div v-if="live[0]" class="hm-now" :key="live[0].key" data-testid="overview-last" :data-sci="live[0].sci">
               <div class="hm-im"><bird-img :src="photoUrl(live[0].sci, 320)" :alt="nameOf(live[0])"></bird-img></div>
-              <div><a class="hm-name" :href="speciesUrl(live[0])">{{nameOf(live[0])}}</a><small>{{ago(live[0])}}, {{fmtP(live[0].conf)}}</small></div>
+              <div><a class="hm-name" :href="speciesUrl(live[0])">{{nameOf(live[0])}}</a><trust-mark :sci="live[0].sci"></trust-mark><small>{{ago(live[0])}}, {{fmtP(live[0].conf)}}</small></div>
               <button v-if="live[0].clip" type="button" class="btn btn-primary btn-play" @click="toggle(live[0].clip)" :aria-label="t(playing === live[0].clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(live[0])})" data-testid="overview-live-play"><bird-icon :name="playing === live[0].clip.file ? 'pause' : 'play'" :size="18"></bird-icon></button>
             </div>
           </transition>
@@ -174,6 +174,7 @@
             <div class="hm-im"><div class="hm-ph"><bird-img :src="photoUrl(x.sci, 320)" :alt="nameOf(x)"></bird-img></div>
               <button v-if="x.clip" type="button" class="btn btn-primary btn-play" @click="toggle(x.clip)" :aria-label="t(playing === x.clip.file ? 'home_stop' : 'home_listen', {sp: nameOf(x)})"><bird-icon :name="playing === x.clip.file ? 'pause' : 'play'" :size="15"></bird-icon></button></div>
             <div class="hm-t"><a class="hm-name" :href="speciesUrl(x)">{{nameOf(x)}}</a><span class="hm-fact" :title="x.kind === 'back' ? t('home_days_tip') : null">{{factOf(x)}}</span><small style="margin-bottom:.4rem;">{{whenOf(x)}}, {{fmtTime(x.latest === x.since ? x.time : x.times[0])}}</small>
+              <trust-mark :sci="x.sci"></trust-mark>
               <span v-if="x.confirmed" class="tag tag-good"><bird-icon name="check" :size="12"></bird-icon>{{t('home_confirmed')}}</span>
               <button v-else-if="x.clip" type="button" class="btn btn-sm" @click="bring(x)">{{t('home_ask')}}</button></div>
           </article>

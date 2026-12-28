@@ -159,7 +159,7 @@
               <button type="button" class="td-sp" :aria-expanded="s.sci === sel" @click="choose(s.sci, true)" data-testid="today-card-open">
                 <span class="td-name">{{nameOf(s)}}</span>
                 <span class="td-num"><b>{{songs(hour === null ? s.n : s.hours[hour])}}</b><template v-if="hour === null">, {{t('td_last', {t: fmtTime(s.last)})}}</template></span>
-                <span class="td-tags"><span v-if="s.fresh" class="tag tag-info">{{t('td_t_new')}}</span><span v-if="s.back" class="tag tag-info" :title="t('td_t_back', {date: fmtDate(s.back)})">{{t('td_t_back_short')}}</span><span v-if="s.rare" class="tag tag-good">{{t('td_t_rare')}}</span><span v-if="s.review" class="tag tag-warn">{{t('td_t_review', {n: s.review})}}</span></span>
+                <span class="td-tags"><trust-mark :sci="s.sci"></trust-mark><span v-if="s.fresh" class="tag tag-info">{{t('td_t_new')}}</span><span v-if="s.back" class="tag tag-info" :title="t('td_t_back', {date: fmtDate(s.back)})">{{t('td_t_back_short')}}</span><span v-if="s.rare" class="tag tag-good">{{t('td_t_rare')}}</span><span v-if="s.review" class="tag tag-warn">{{t('td_t_review', {n: s.review})}}</span></span>
                 <span class="td-mini" aria-hidden="true"><i v-for="(v, h) in s.hours" :key="h" :class="{on: v}" :style="{height: v ? 20 + 80 * v / Math.max(...s.hours) + '%' : '2px'}"></i></span>
               </button>
             </div>
@@ -174,7 +174,7 @@
               <div>
                 <a class="td-p-name" :href="link('species.html')">{{nameOf(cur)}}</a><span class="td-sci">{{cur.sci}}</span>
                 <div class="td-p-line">{{summary}}</div>
-                <div class="td-tags"><span v-if="cur.back" class="tag tag-info">{{t('td_t_back', {date: fmtDate(cur.back)})}}</span><span class="tag" :class="{confirmed: 'tag-good', doubted: 'tag-warn'}[cur.trust]" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
+                <div class="td-tags"><trust-mark :sci="cur.sci"></trust-mark><span v-if="cur.back" class="tag tag-info">{{t('td_t_back', {date: fmtDate(cur.back)})}}</span><span class="tag" :class="{confirmed: 'tag-good', doubted: 'tag-warn'}[cur.trust]" data-testid="today-trust">{{t('sn_t_' + cur.trust)}}</span></div>
                 <div class="td-links"><a class="link" :href="link('species.html')">{{t('td_l_species')}}</a><a class="link" :href="link('phenology.html')">{{t('nav_phenology')}}</a></div>
               </div>
               <button type="button" class="btn btn-icon" @click="toggleFavorite(cur.com, cur.sci)" :aria-pressed="isFavorite(cur.com)" :title="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" :aria-label="t(isFavorite(cur.com) ? 'fav_remove' : 'fav_add')" data-testid="today-species-favorite"><bird-icon name="star" :size="16" :style="isFavorite(cur.com) ? 'color:var(--warning-ink);fill:currentColor' : ''"></bird-icon></button>

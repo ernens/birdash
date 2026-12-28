@@ -152,7 +152,7 @@
               <div><b>{{fmtN(s.d.detections)}}</b> {{t(one(s.d.detections) ? 'cmp_det_one' : 'cmp_det')}} <span class="conf-note">{{confNote}}</span></div>
               <div>{{t(one(s.d.days) ? 'cmp_days_one' : 'cmp_days', {n: fmtN(s.d.days), r: fmtN(data.recorded)})}}</div>
               <div v-if="s.d.last">{{t('cmp_last_heard', {date: fmtDate(s.d.last)})}}</div>
-              <div :class="{'cp-warn': !s.d.validations.confirmed}" data-testid="compare-checked">{{checkedText(s.d.validations)}}</div>
+              <div :class="{'cp-warn': !s.d.validations.confirmed}" data-testid="compare-checked" :title="s.d.validations.batch ? t('rl_batch_tip', {b: 5}) : null">{{checkedText(s.d.validations)}}</div>
             </div>
             <div class="cp-links">
               <a :href="link('species.html', s.d)">{{t('cmp_link_species')}}</a>
@@ -398,9 +398,10 @@ const app = createApp({
         + (g.sameSecond ? ' ' + t('cmp_vt_same', { s: fmtN(g.sameSecond) }) : '');
     });
     const barW = v => { const g = tg.value, m = Math.max(g.observed, g.expected, 1); return (v / m * 100).toFixed(1) + '%'; };
+    const batchText = v => (v.batch ? '. ' + t('rl_batch', { n: fmtN(v.batch) }) : '');
     function checkedText(v) {
-      if (!v.confirmed && !v.rejected) return t('cmp_checked_none');
-      return t('cmp_checked', { c: fmtN(v.confirmed), r: fmtN(v.rejected) }) + (v.confirmed ? '' : t('cmp_checked_never'));
+      if (!v.confirmed && !v.rejected) return t('cmp_checked_none') + batchText(v);
+      return t('cmp_checked', { c: fmtN(v.confirmed), r: fmtN(v.rejected) }) + (v.confirmed ? '' : t('cmp_checked_never')) + batchText(v);
     }
     const link = (page, d) => `${page}?species=${encodeURIComponent(d.com || d.sci)}&sci=${encodeURIComponent(d.sci)}`;
 

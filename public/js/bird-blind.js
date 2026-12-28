@@ -150,7 +150,8 @@
       </div>
 
       <template v-else>
-        <button type="button" class="btn btn-primary" :disabled="busy" @click="start" data-testid="blind-start"><bird-icon name="headphones" :size="15"></bird-icon> {{round.length ? t('bl_resume', {a: done, n: round.length}) : t(data.rounds ? 'bl_again' : 'bl_start', {n: data.size})}}</button>
+        <p v-if="data.since" class="mo-sub" data-testid="blind-since">{{t(data.waiting ? 'rl_since_wait' : 'rl_since', {date: fmtDate(data.since)})}}</p>
+        <button v-if="!data.waiting" type="button" class="btn btn-primary" :disabled="busy" @click="start" data-testid="blind-start"><bird-icon name="headphones" :size="15"></bird-icon> {{round.length ? t('bl_resume', {a: done, n: round.length}) : t(data.rounds ? 'bl_again' : 'bl_start', {n: data.size})}}</button>
         <div v-if="heard" class="bl-res" data-testid="blind-result">
           <div v-for="r in result" :key="r.side" class="bl-r" :data-side="r.side">
             <div class="bl-r-n"><i class="mo-dot" :class="'tr-' + r.side"></i><b>{{t('tr_k_' + r.side, {name})}}</b> <span>{{t('bl_songs', {n: fmtN(r.songs)})}}</span></div>

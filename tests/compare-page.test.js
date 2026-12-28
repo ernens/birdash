@@ -111,7 +111,7 @@ test('GET /api/compare: low confidences count for being together, not in the fig
   assert.equal(body.together.verdict, 'more');
   assert.equal(body.together.n, 29, 'the rejected one is left out');
   assert.equal(body.b.stored, 29); assert.equal(body.b.detections, 14, '15 above the threshold, one rejected');
-  assert.deepEqual(body.b.validations, { confirmed: 0, rejected: 1, doubtful: 0 });
+  assert.deepEqual(body.b.validations, { confirmed: 0, rejected: 1, batch: 0 });
   assert.equal(body.recorded, 30);
   assert.equal(body.moments.length, 12);
   assert.ok(body.moments.every(m => m.a.file && m.b.file && Math.abs(m.gap) <= 5));

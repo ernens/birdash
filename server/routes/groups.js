@@ -18,6 +18,7 @@ const groups = require('../lib/groups');
 const guilds = require('../../public/js/bird-guilds.js');
 const trendsRoute = require('./trends');
 const resultCache = require('../lib/result-cache');
+const { checksOf } = require('../lib/listens');
 const { toEbird } = require('../lib/taxonomy-synonyms');
 const { sunMinutes } = require('../lib/flagging');
 const { localDateStr } = require('../lib/local-date');
@@ -40,12 +41,6 @@ function taxonomyOf(taxonomyDb, sci) {
 }
 const keyOf = (by, x) => (by === 'guild' ? guilds.of(x.o, x.f) : (by === 'family' ? x.f : x.o) || 'none');
 
-function checksOf(db) {
-  const out = new Map();
-  for (const r of db.prepare(`SELECT sci_name as s, SUM(status='confirmed') as confirmed, SUM(status='rejected') as rejected
-    FROM vdb.validations GROUP BY sci_name`).all()) out.set(r.s, { confirmed: r.confirmed, rejected: r.rejected });
-  return out;
-}
 
 function params(req, db) {
   const qs = new URL(req.url, 'http://x').searchParams;
@@ -102,7 +97,7 @@ async function detail(req, ctx) {
   for (const s of list) {
     const c = checks.get(s.sci) || {};
     s.family = taxonomyOf(taxonomyDb, s.sci).f;
-    s.validations = { confirmed: c.confirmed || 0, rejected: c.rejected || 0 };
+    s.validations = { confirmed: c.confirmed || 0, rejected: c.rejected || 0, batch: c.batch || 0 };
     Object.assign(s, s.days ? scanSpecies(db, s.sci, from, to, conf) : { hours: Array(24).fill(0), best: null });
     await new Promise(r => setImmediate(r));
   }

@@ -36,6 +36,7 @@
     .rv-bulk { position:sticky; top:.5rem; z-index:9; padding:.5rem .7rem; margin-bottom:.5rem; border-radius:var(--radius); background:var(--bg-card2); border:1px solid var(--accent); }
     .rv-list.loading { opacity:.6; }
     .rv-card { display:grid; grid-template-columns:auto 44px minmax(0,1fr) auto auto; align-items:center; gap:.4rem .75rem; background:var(--bg-card); border:1px solid var(--border); border-left:3px solid transparent; border-radius:var(--radius-lg); padding:.6rem .8rem; margin-bottom:.4rem; transition:opacity .3s, border-color .2s, background-color .2s; }
+    .rv-card--draw { grid-template-columns:44px minmax(0,1fr) auto auto; }
     .rv-card.focused { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
     .rv-card.selected { background:color-mix(in srgb, var(--accent) 7%, var(--bg-card)); }
     .rv-card.confirmed { border-left-color:var(--success); }
@@ -70,6 +71,7 @@
     .rv-undo { position:fixed; left:50%; bottom:1.2rem; transform:translateX(-50%); z-index:1001; display:flex; align-items:center; gap:.9rem; padding:.6rem .7rem .6rem 1rem; border-radius:var(--radius-lg); background:var(--bg-card2); border:1px solid var(--border); box-shadow:0 6px 24px rgba(0,0,0,.35); font-size:var(--t2); }
     @media (max-width:640px) {
       .rv-card { grid-template-columns:auto 40px minmax(0,1fr) auto; padding:.55rem .6rem; gap:.35rem .55rem; }
+      .rv-card--draw { grid-template-columns:40px minmax(0,1fr) auto; } .rv-card--draw .rv-actions { flex-wrap:wrap; }
       .rv-photo { width:40px; height:40px; }
       .rv-actions { grid-column:1 / -1; }
       .rv-actions .btn { flex:1; padding:0 .4rem; }
@@ -89,7 +91,7 @@
 
     <div v-if="calibrationMode" class="note note-warn">
       <bird-icon name="target" :size="16"></bird-icon>
-      <span>{{t('rv_calib_banner', {n: calibAll.length})}}</span>
+      <span>{{calib.waiting ? t('rl_since_wait', {date: fmtDate(calib.since)}) : !calibAll.length ? (loading ? '…' : t('rl_no_clip')) : calibLeft ? t(bySpecies ? 'rv_calib_species' : 'rv_calib_banner', {n: calibAll.length}) : t('rv_calib_over')}}</span>
       <a href="quality.html" class="link" data-testid="review-calib-result">{{t('rv_calib_result')}}</a>
       <a href="review.html" class="link">{{t('rv_calib_exit')}}</a>
     </div>
@@ -211,10 +213,10 @@
 
     <!-- ── List ────────────────────────────────────────────────── -->
     <template v-else>
-      <div class="rv-row rv-selbar" data-testid="review-selbar">
+      <div v-if="!calibrationMode" class="rv-row rv-selbar" data-testid="review-selbar">
         <label class="ck"><input type="checkbox" :checked="pageAllSelected" :indeterminate.prop="pageSomeSelected" @change="togglePage" data-testid="review-select-all"> {{t('rv_select_page')}}</label>
         <button v-if="total > visible.length" type="button" class="btn" @click="selectFilter(null)" data-testid="review-select-filter">{{t('rv_select_filter', {n: fmtN(total)})}}</button>
-        <select v-if="!calibrationMode" class="in" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
+        <select class="in" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
           <option value="">{{t('review_conf_select')}}…</option>
           <option v-for="th in [50,60,70,80,90].filter(x => below[x])" :key="th" :value="th">{{t('rv_below', {th, n: fmtN(below[th] || 0)})}}</option>
         </select>
@@ -231,16 +233,18 @@
       </div>
 
       <div v-if="!visible.length" class="hint-empty" data-testid="review-empty">
-        <span v-if="speciesFilter">{{t('review_none_for_species', {species: speciesLabel})}}</span>
+        <a v-if="calibrationMode && calibAll.length" class="btn btn-primary" href="quality.html" data-testid="review-calib-over">{{t('rv_calib_result')}}</a>
+        <template v-else-if="calibrationMode"></template>
+        <span v-else-if="speciesFilter">{{t('review_none_for_species', {species: speciesLabel})}}</span>
         <span v-else>{{t('review_none')}}</span>
       </div>
 
       <div v-else class="rv-list" data-testid="review-list" :class="{loading}">
         <div v-for="(det, i) in visible" :key="detKey(det)"
-             class="rv-card" :class="[det.validation, {focused: i===focusIdx, done: det._done, pending: det._pending, selected: selected.has(detKey(det))}]"
+             class="rv-card" :class="[det.validation, {'rv-card--draw': calibrationMode, focused: i===focusIdx, done: det._done, pending: det._pending, selected: selected.has(detKey(det))}]"
              data-testid="review-row" :data-sci="det.sci_name" :data-date="det.date" :data-time="det.time" :data-validation="det.validation"
              @click="focusRow(i, false)">
-          <input type="checkbox" class="rv-sel" data-testid="review-select-row" :checked="selected.has(detKey(det))" @change="toggleSelect(det)" @click.stop :aria-label="spName(det.com_name, det.sci_name)">
+          <input v-if="!calibrationMode" type="checkbox" class="rv-sel" data-testid="review-select-row" :checked="selected.has(detKey(det))" @change="toggleSelect(det)" @click.stop :aria-label="spName(det.com_name, det.sci_name)">
           <bird-img :src="API+'/photo?sci='+encodeURIComponent(det.sci_name)" class="rv-photo" alt=""></bird-img>
           <div class="rv-main">
             <div class="rv-name">
@@ -271,7 +275,7 @@
           </div>
           <div class="rv-actions">
             <button type="button" class="btn btn-yes" data-testid="review-action-confirm" @click.stop="validate(det,'confirmed')" :disabled="det.validation==='confirmed' || det._pending" :title="t('review_confirm') + ' (C)'"><bird-icon name="check" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_confirm')}}</span></button>
-            <button type="button" class="btn btn-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t('review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_doubtful_btn')}}</span></button>
+            <button type="button" class="btn btn-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t(calibrationMode ? 'bl_unsure' : 'review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t(calibrationMode ? 'bl_unsure' : 'review_doubtful_btn')}}</span></button>
             <button type="button" class="btn btn-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
           </div>
         </div>
@@ -330,7 +334,9 @@ const app = createApp({
 
     // ?mode=calibration: random sample from /quality/random-sample; every
     // choice is tagged notes='calibration' (baseline of the Quality page).
-    const calibrationMode = new URL(location.href).searchParams.get('mode') === 'calibration';
+    // &by=species: ten clips of the next species that lack listens, or of &sci=.
+    const asked = new URL(location.href).searchParams, calibrationMode = asked.get('mode') === 'calibration', bySpecies = calibrationMode && asked.get('by') === 'species', calibSci = asked.get('sci') || '';
+    const calib = reactive({ since: null, waiting: false, tag: 'calibration' });
 
     const view = ref('list');            // list | groups | sheet
     const source = ref('flagged');       // sheet only: flagged | unjudged (every song nobody judged)
@@ -354,11 +360,11 @@ const app = createApp({
     const groups = computed(() => (summary.value && summary.value.groups) || []);
     const below = computed(() => (summary.value && summary.value.below) || {});
     const waits = computed(() => queue.value.reduce((n, q) => n + q.count, 0));
-    const counts = computed(() => view.value === 'sheet' ? (status.value === 'doubtful' ? { unreviewed: 0, doubtful: waits.value } : { unreviewed: waits.value, doubtful: 0 }) : summary.value ? { unreviewed: summary.value.unreviewed, doubtful: summary.value.doubtful } : { unreviewed: 0, doubtful: 0 });
+    const counts = computed(() => view.value === 'sheet' ? (status.value === 'doubtful' ? { unreviewed: 0, doubtful: waits.value } : { unreviewed: waits.value, doubtful: 0 }) : summary.value ? { unreviewed: calibrationMode ? calibLeft.value : summary.value.unreviewed, doubtful: summary.value.doubtful } : { unreviewed: 0, doubtful: 0 });
     const reasonList = computed(() => Object.entries((summary.value && summary.value.reasons) || {})
       .map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count));
     const loading = ref(false), loadError = ref(false);
-    const calibAll = ref([]);
+    const calibAll = ref([]), calibLeft = computed(() => calibAll.value.filter(d => !d._done).length);
     const session = reactive({ done: 0, rejected: 0 });
 
     // `ready`: the address is read first (it may set the period and the
@@ -380,7 +386,7 @@ const app = createApp({
       return sp ? spName(sp.com_name, sp.sci_name) : speciesFilter.value;
     });
 
-    const visible = computed(() => view.value === 'sheet' ? items.value.filter(d => !d._done) : hideDone.value ? items.value.filter(d => !d._done || d.validation === 'doubtful' && status.value !== 'unreviewed') : items.value);
+    const visible = computed(() => view.value === 'sheet' ? items.value.filter(d => !d._done) : hideDone.value ? items.value.filter(d => !d._done || !calibrationMode && d.validation === 'doubtful' && status.value !== 'unreviewed') : items.value);
     const pageSize = computed(() => view.value === 'sheet' ? SHEET : PAGE);
     const pageNo = computed(() => Math.floor(offset.value / pageSize.value) + 1);
     const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
@@ -410,13 +416,14 @@ const app = createApp({
       try {
         if (calibrationMode) {
           if (!calibAll.value.length) {
-            const d = await (await fetch(`${API}/quality/random-sample?balanced=1&days=30&shape=review`)).json();
-            calibAll.value = d.flagged || [];
+            const d = await (await fetch(`${API}/quality/random-sample?days=30&shape=review&` + (bySpecies ? new URLSearchParams({ by: 'species', sci: calibSci }) : 'balanced=1'))).json();
+            if (d.error) throw new Error(d.error);
+            calibAll.value = d.flagged || []; Object.assign(calib, { since: d.since, waiting: !!d.waiting, tag: d.tag || 'calibration' });
           }
-          const open = calibAll.value.filter(d => !(d._done && (d.validation === 'confirmed' || d.validation === 'rejected')));
+          const open = calibAll.value.filter(d => !(d._done));
           total.value = calibAll.value.length;
           items.value = calibAll.value.slice(offset.value, offset.value + PAGE);
-          summary.value = { unreviewed: open.filter(d => d.validation === 'unreviewed').length, doubtful: open.filter(d => d.validation === 'doubtful').length, reasons: {}, species: [], groups: [],
+          summary.value = { unreviewed: open.filter(d => d.validation === 'unreviewed').length, doubtful: 0, reasons: {}, species: [], groups: [],
             below: Object.fromEntries([50, 60, 70, 80].map(th => [th, calibAll.value.filter(d => d.confidence < th / 100).length])) };
         } else if (view.value === 'sheet') {
           await loadSheet(my);
@@ -517,6 +524,8 @@ const app = createApp({
     function writeUrl() {
       const q = new URLSearchParams();
       if (calibrationMode) q.set('mode', 'calibration');
+      if (bySpecies) { q.set('by', 'species'); if (calibSci) q.set('sci', calibSci); }
+      if (calibrationMode) { /* no period: the draw has its own */ }
       else if (fp.period.value === 'custom') { q.set('from', fp.dateFrom.value); q.set('to', fp.dateTo.value); }
       else if (fp.period.value !== '7d') q.set('p', fp.period.value);
       if (speciesFilter.value) q.set('species', speciesFilter.value);
@@ -565,10 +574,6 @@ const app = createApp({
     async function selectFilter(th, ev) {
       if (ev && ev.target) ev.target.value = '';
       selected.clear();
-      if (calibrationMode) {
-        for (const d of calibAll.value) if (th == null || d.confidence < th / 100) selected.set(detKey(d), pick(d));
-        return;
-      }
       const d = await (await fetch(`${API}/flagged-detections?${query({ keys: 1, maxConf: th == null ? null : th / 100 })}`)).json();
       for (const k of (d.keys || [])) selected.set(detKey(k), k);
     }
@@ -580,7 +585,7 @@ const app = createApp({
     async function post(dets, st) {
       // A song: every stored row of it gets the answer.
       return BIRDASH.judge(dets.flatMap(d => (d.times || [d.time]).map(time => ({ date: d.date, time, sci_name: d.sci_name }))), st,
-        { notes: calibrationMode && st !== 'unreviewed' ? 'calibration' : '' });
+        { notes: calibrationMode && st !== 'unreviewed' ? calib.tag : '' });
     }
     // Apply on the page, count, offer undo.
     function applied(dets, st, prev) {
@@ -597,7 +602,7 @@ const app = createApp({
           const was = prev.get(detKey(d));
           if (was === 'unreviewed') summary.value.unreviewed--;
           if (was === 'doubtful') summary.value.doubtful--;
-          if (st === 'doubtful') summary.value.doubtful++;
+          if (st === 'doubtful' && !calibrationMode) summary.value.doubtful++;
         }
       }
       // The rules and their numbers follow once the reader pauses; a page
@@ -771,7 +776,7 @@ const app = createApp({
       if (k === 'arrowdown' || k === 'j') { e.preventDefault(); focusRow(focusIdx.value + 1); }
       else if (k === 'arrowup' || k === 'k') { e.preventDefault(); focusRow(focusIdx.value - 1); }
       else if (k === ' ' && d) { e.preventDefault(); playAudio(d); }
-      else if (k === 'x' && d) toggleSelect(d);
+      else if (k === 'x' && d && !calibrationMode) toggleSelect(d);
       else if (k === 'u') runUndo();
       else if (d && (k === 'c' || k === 'd' || k === 'r')) {
         validate(d, { c: 'confirmed', d: 'doubtful', r: 'rejected' }[k]);
@@ -788,7 +793,7 @@ const app = createApp({
 
     return {
       t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
-      calibrationMode, calibAll, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
+      calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, setQuiet, isHour, fmtPct0,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,

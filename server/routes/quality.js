@@ -5,12 +5,16 @@
  *   GET /api/quality?from=&to=      without `from`, the whole history
  *       reliability   the rounds of random listens: right by detector and
  *                     confidence, at each threshold (whatever the period)
- *       species       the ones the listens speak against, the ones never
- *                     listened to, with their best clip
+ *       species       those of the last 90 days, and how far each can be
+ *                     believed from the listens (server/lib/listens.js)
  *       agreement     what BirdNET said of the Perch windows, counted by the
  *                     engine (quality_agreement), since it counts it
  *       chain         recordings analysed, set aside, kept
  *       days          kept and recorded, day by day or week by week
+ *   GET /api/quality/species?sci=   one species, for its page
+ *   GET /api/quality/marks          the species to be read with care
+ *   GET /api/quality/random-sample?by=species&sci=
+ *       ten clips of a species, or of the next two that lack listens
  *   GET /api/quality/random-sample?n=&days=&model=&shape=review&balanced=1
  *       detections drawn at random; balanced: some of each detector and
  *       confidence slice; never one already listened to
@@ -21,7 +25,8 @@
 const quality = require('../lib/quality');
 const trends = require('../lib/trends');
 const trendsRoute = require('./trends');
-const groupsRoute = require('./groups');
+const trust = require('../lib/listens');
+const { confParam } = require('../lib/config');
 const resultCache = require('../lib/result-cache');
 const { localDateStr, localDateOffset } = require('../lib/local-date');
 const det = require('../lib/detectors');
@@ -30,7 +35,6 @@ const modelsLib = require('../lib/models-compare');
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TTL = 5 * 60 * 1000;
 const HELD_DAYS = 90;          // what the station keeps "today"
-const CARDS = 12;              // species shown with a clip in each list
 const DETECTOR = det.familySql('Model');
 const NOW_DAYS = 7;            // a detector silent that long is not one of today's
 
@@ -56,10 +60,16 @@ function listens(db) {
     WHERE v.notes = 'calibration' AND v.status IN ('confirmed', 'rejected')`).all().map(r => ({ ...r, ok: !!r.ok }));
 }
 
-function reliability(db, conf) {
+/** The round under way: listened to lately, of recordings the start date accepts. */
+function underWay(all, since) {
+  const last = all[0] || [];
+  return last.length && Date.now() / 1000 - last[last.length - 1].at < quality.ROUND_GAP ? last.filter(x => !since || x.date >= since) : [];
+}
+
+function reliability(db, conf, since) {
   const counts = held(db), all = quality.rounds(listens(db));
   const now = Date.now() / 1000;
-  const current = all.length && now - all[0][all[0].length - 1].at < quality.ROUND_GAP ? all[0] : [];
+  const current = underWay(all, since);
   const need = [...quality.quotas(current, counts).values()].reduce((a, b) => a + b, 0);
   const span = (l, k) => { const v = l.map(x => x[k]); return [v.reduce((a, b) => (a < b ? a : b)), v.reduce((a, b) => (a > b ? a : b))]; };
   return {
@@ -73,27 +83,36 @@ function reliability(db, conf) {
   };
 }
 
-function checksOf(db) {
-  const out = new Map();
-  for (const r of db.prepare(`SELECT sci_name as s, SUM(status='confirmed') as confirmed, SUM(status='rejected') as rejected,
-      SUM(status='confirmed' AND notes='calibration') as randomRight, SUM(status='rejected' AND notes='calibration') as randomWrong
-    FROM vdb.validations GROUP BY sci_name`).all()) { const { s, ...c } = r; out.set(s, c); }
-  return out;
+/** The species of the last 90 days, and how far each one can be believed. */
+function trusted(db, conf, since) {
+  const known = trust.measures(db, conf, since), checks = trust.checksOf(db);
+  const list = db.prepare(`SELECT Sci_Name as sci, MAX(Com_Name) as com, COUNT(*) as n FROM active_detections WHERE Date >= ? AND Confidence >= ?
+    GROUP BY Sci_Name ORDER BY n DESC, sci`).all(localDateOffset(-(HELD_DAYS - 1)), conf);
+  return list.map(s => { const m = known.get(s.sci) || trust.NOTHING; return { ...s, heard: m.n, ok: m.ok, unsure: m.unsure, p: m.p, lo: m.lo, hi: m.hi, level: m.level, batch: (checks.get(s.sci) || {}).batch || 0 }; });
 }
 
-/** The two lists, the first species of each with their best clip. */
-async function speciesToReview(db, from, to, conf) {
-  const list = db.prepare(`SELECT Sci_Name as sci, MAX(Com_Name) as com, COUNT(*) as n, COUNT(DISTINCT Date) as days
-    FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Sci_Name`).all(from, to, conf);
-  const out = quality.toReview(list, checksOf(db));
-  for (const k of ['doubted', 'never']) {
-    out[k + 'Total'] = out[k].length;
-    out[k] = out[k].slice(0, CARDS);
-    for (const s of out[k]) {
-      s.best = groupsRoute.scanSpecies(db, s.sci, from, to, conf).best;
-      await new Promise(r => setImmediate(r));
-    }
-  }
+/** { since, waiting }: waiting when the start date is still to come. */
+const start = (since, today = localDateStr()) => ({ since, waiting: !!since && since > today });
+
+/** One species, for its page: the measure, and what is seen without listening. */
+function oneSpecies(db, sci, conf, since) {
+  const from = localDateOffset(-(HELD_DAYS - 1)), c = trust.checksOf(db).get(sci) || {};
+  const rows = db.prepare(`SELECT ${DETECTOR} as det, COUNT(*) as n, SUM(Confidence >= 0.95) as high FROM active_detections WHERE Sci_Name = ? AND Date >= ? AND Confidence >= ? GROUP BY det`).all(sci, from, conf);
+  const n = rows.reduce((a, r) => a + r.n, 0), one = (q, ...p) => db.prepare(q).pluck().get(...p);
+  return {
+    ...start(since), conf, days: HELD_DAYS, wanted: trust.WANTED, measure: trust.measures(db, conf, since).get(sci) || trust.NOTHING,
+    confirmed: (c.confirmed || 0) - (c.randomRight || 0), batch: c.batch || 0,
+    free: one(`SELECT COUNT(*) ${trust.FREE} AND d.Sci_Name = ?`, since && since > from ? since : from, conf, sci),
+    seen: { n, high: rows.reduce((a, r) => a + r.high, 0), by: rows.map(r => ({ det: r.det, n: r.n })).sort((a, b) => b.n - a.n),
+      days: one('SELECT COUNT(DISTINCT Date) FROM active_detections WHERE Sci_Name = ? AND Date >= ? AND Confidence >= ?', sci, from, conf),
+      recorded: one('SELECT COUNT(DISTINCT Date) FROM detections WHERE Date >= ?', from) },
+  };
+}
+
+/** The species that deserve a mark wherever they are named: nothing on the others. */
+function marks(db, conf, since) {
+  const out = {};
+  for (const [sci, m] of trust.measures(db, conf, since)) if (m.level === 'wrong' || m.level === 'uncertain') out[sci] = { level: m.level, ok: m.ok, n: m.n };
   return out;
 }
 
@@ -154,24 +173,23 @@ function dayBuckets(db, from, to, today, cfg) {
 
 async function build(ctx, qs) {
   const { db, parseBirdnetConf } = ctx;
-  const conf = require('../lib/config').confParam(qs.get('conf')), today = localDateStr();
+  const conf = confParam(qs.get('conf')), today = localDateStr(), cfg = parseBirdnetConf ? await parseBirdnetConf() : {}, since = trust.sinceOf(cfg);
   const idx = trends.index(trendsRoute.rows(db, conf, today));
   let from = qs.get('from'), to = qs.get('to');
   if (!ISO.test(to || '') || to > today) to = today;
   if (!ISO.test(from || '') || (idx.first && from < idx.first)) from = idx.first || today;
   if (from > to) [from, to] = [to, from];
-  const key = 'quality:' + JSON.stringify([from, to, conf]);
+  const key = 'quality:' + JSON.stringify([from, to, conf, since]);
   const hit = resultCache.get(key);
   if (hit) return hit;
 
-  const cfg = parseBirdnetConf ? await parseBirdnetConf() : {};
   const serving = await det.inService(cfg), pair = det.pairOf(serving);
   const hist = trends.history(idx);
   const inside = (a, b) => a <= to && b >= from;
   const out = {
     from, to, today, first: idx.first, conf,
-    reliability: reliability(db, conf),
-    species: await speciesToReview(db, from, to, conf),
+    ...start(since, today), reliability: reliability(db, conf, since),
+    species: trusted(db, conf, since), speciesDays: HELD_DAYS, wanted: trust.WANTED,
     pair, serving: serving.map(m => m.det),
     agreement: agreement(db, from, to, pair),
     chain: chain(db, from, to, today),
@@ -188,14 +206,21 @@ async function build(ctx, qs) {
 function handle(req, res, pathname, ctx) {
   if (req.method !== 'GET') return false;
   const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
-  if (pathname === '/api/quality/random-sample') {
-    try { send(200, randomSample(new URL(req.url, 'http://x').searchParams, ctx)); } catch (e) {
-      console.error('[quality/random-sample]', e.message); send(500, { error: 'random sample failed' });
-    }
+  const qs = new URL(req.url, 'http://x').searchParams, act = pathname.slice('/api/quality/'.length);
+  if (pathname.startsWith('/api/quality/') && ['random-sample', 'species', 'marks'].includes(act)) {
+    (async () => {
+      const { db } = ctx, since = trust.sinceOf(ctx.parseBirdnetConf ? await ctx.parseBirdnetConf() : {}), conf = confParam(qs.get('conf'));
+      if (act === 'random-sample') return send(200, randomSample(qs, ctx, since));
+      if (act === 'species' && !qs.get('sci')) return send(400, { error: 'sci required' });
+      const key = 'quality-' + act + ':' + JSON.stringify([qs.get('sci'), conf, since, localDateStr()]);
+      let out = resultCache.get(key);
+      if (!out) { out = act === 'marks' ? marks(db, conf, since) : oneSpecies(db, qs.get('sci'), conf, since); resultCache.set(key, out, TTL); }
+      send(200, out);
+    })().catch(e => { console.error('[quality/' + act + ']', e.message); send(500, { error: act + ' failed' }); });
     return true;
   }
   if (pathname !== '/api/quality') return false;
-  build(ctx, new URL(req.url, 'http://x').searchParams).then(d => send(200, d))
+  build(ctx, qs).then(d => send(200, d))
     .catch(e => { console.error('[quality]', e.message); send(500, { error: 'quality failed' }); });
   return true;
 }
@@ -206,17 +231,21 @@ function handle(req, res, pathname, ctx) {
 // session also tells about the detector that keeps fewer; the
 // reading gives each cell its real weight back. Clips already listened to,
 // or no longer on disk, are not drawn.
-function randomSample(qs, { db }) {
+function randomSample(qs, { db }, since) {
   const int = (k, d, lo, hi) => { const x = parseInt(qs.get(k), 10); return Math.min(hi, Math.max(lo, Number.isFinite(x) ? x : d)); };
   const days = int('days', 7, 1, 365), n = int('n', 50, 1, 500);
-  const model = (qs.get('model') || '').toLowerCase(), from = localDateOffset(-days);
+  const model = (qs.get('model') || '').toLowerCase(), ago = localDateOffset(-days), from = since && since > ago ? since : ago;
+  if (start(since).waiting) return { flagged: [], sample: [], total: 0, returned: 0, n: 0, from_date: since, dateFrom: since, dateTo: localDateStr(), mode: 'calibration', ...start(since) };
   const cols = 'd.Date, d.Time, d.Sci_Name, d.Com_Name, d.Confidence, d.Model, d.File_Name';
   const free = `d.Date >= ? AND COALESCE(d.File_Name, '') != '' AND d.Audio_Purged_At IS NULL
     AND NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name)`;
   let rows;
-  if (qs.get('balanced') === '1') {
-    const all = quality.rounds(listens(db)), now = Date.now() / 1000;
-    const current = all.length && now - all[0][all[0].length - 1].at < quality.ROUND_GAP ? all[0] : [];
+  const bySpecies = qs.get('by') === 'species';
+  if (bySpecies) {
+    const conf = confParam(qs.get('conf')), sci = qs.get('sci') || '';
+    rows = trust.drawSpecies(db, { from, conf, sci, list: sci ? [] : trusted(db, conf, since), measures: trust.measures(db, conf, since) });
+  } else if (qs.get('balanced') === '1') {
+    const current = underWay(quality.rounds(listens(db)), since);
     const counts = held(db);
     let need = quality.quotas(current, counts);
     // A finished round can go on: another turn of the same size.
@@ -240,7 +269,7 @@ function randomSample(qs, { db }) {
   // Same shape as /api/flagged-detections, for review.html.
   const flagged = base.map(r => ({ ...r, reasons: ['calibration_random'], reason_codes: ['calibration'],
     models: [{ model: r.model, confidence: r.confidence, file_name: r.file_name }], stability_status: null, validation: 'unreviewed' }));
-  return { flagged, dateFrom: from, dateTo: localDateStr(), total: flagged.length, returned: flagged.length, mode: 'calibration' };
+  return { flagged, dateFrom: from, dateTo: localDateStr(), total: flagged.length, returned: flagged.length, mode: 'calibration', ...start(since), tag: bySpecies ? trust.SPECIES_TAG : 'calibration' };
 }
 
-module.exports = { handle, reliability, checksOf, dayBuckets, hasTable, journal };
+module.exports = { handle, reliability, checksOf: trust.checksOf, dayBuckets, hasTable, journal };

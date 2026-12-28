@@ -140,7 +140,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `photos.js` | Photos, videos, names and facts about a species | `/api/photo*`, `/api/species-info`, `/api/species-names`, `/api/species-videos` |
 | `power.js` | Restart or switch off the Pi | `/api/power` |
 | `purge.js` | Purge and trash | `/api/purge/*` |
-| `quality.js` | Quality page | `/api/quality`, `/api/quality/random-sample` |
+| `quality.js` | Quality page, how far each species can be believed | `/api/quality`, `/api/quality/species`, `/api/quality/marks`, `/api/quality/random-sample` |
 | `range-filter.js` | Species expected here this week | `/api/range-filter/preview` |
 | `refinement.js` | Where the call is | `/api/detections/clip`, `/api/detections/locate` |
 | `security.js` | HTTPS | `/api/security/https` |
@@ -168,7 +168,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 |---|---|
 | **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
-| **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
+| **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
@@ -351,6 +351,8 @@ CREATE TABLE validations (
   PRIMARY KEY (date, time, sci_name)
 );
 ```
+
+`notes` says how a song came to be listened to: `calibration` (drawn over the whole station), `calibration-species` (drawn species by species), empty for the others. Only the drawn ones measure anything. Rejections of at least five songs in the same second are a batch: they set the detections aside and cast no doubt on a species (`server/lib/listens.js`).
 
 `weather_hourly`: one row per hour (`date`, `hour`), with temperature, humidity, wind, rain, clouds, pressure and the WMO code.
 

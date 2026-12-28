@@ -104,7 +104,7 @@ test('a query that writes is refused by what SQLite says of it, whatever its wor
 const read = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
 
 test('every page answers through BIRDASH.judge, so that the menu and the bell count again', () => {
-  const pages = ['today', 'overview', 'dashboard', 'review', 'compare', 'models', 'quality', 'analyses', 'biodiversity', 'comparison'].map(p => p + '.html');
+  const pages = ['today', 'overview', 'dashboard', 'review', 'compare', 'models', 'analyses', 'biodiversity', 'comparison'].map(p => p + '.html');
   for (const f of [...pages, 'js/bird-species-check.js']) { assert.match(read(f), /BIRDASH\.judge\(/, f); assert.doesNotMatch(read(f), /bulk-validate/, f); }
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'public')).filter(f => f.endsWith('.html'))) assert.doesNotMatch(read(f), /bulk-validate/, f);
   assert.match(read('js/bird-vue-core.js'), /dispatchEvent\(new Event\('birdash:review-changed'\)\)/);

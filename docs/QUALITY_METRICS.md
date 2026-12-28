@@ -14,6 +14,20 @@ disagreement). It shows:
   Each slice weighs what the station kept over the last 90 days; intervals
   are 95 % Wilson intervals on the effective number of listens. Listens more
   than 14 days apart belong to different rounds. Code: `server/lib/quality.js`.
+- **How far a species can be believed** (since 1.138.0): the share right among
+  the songs of that species drawn at random, at the display threshold, with its
+  95 % Wilson interval. *Reliable*: at least 10 listens and an interval above
+  70 %. *Often wrong*: at least 5 listens and an interval under 50 %.
+  *Uncertain*: at least 5 listens, with mistakes, that do not decide. *Not
+  measured*: fewer than 5, or fewer than 10 without a single mistake.
+  « I don't know » is shown apart and counts neither way. Rejections made in a
+  batch (at least five songs in the same second) are no listens. The score,
+  the days heard and the rejections one by one never give a level. Nothing is
+  hidden or deleted because of it. Code: `server/lib/listens.js`.
+- **Start date** (`LISTEN_SINCE` in `birdnet.conf`, empty by default): only
+  recordings from that day on are drawn and counted, for the species, for the
+  round under way and for the blind listening of the Models page. Older
+  answers are kept, and count again without the date.
 - **Counters**: each one with the day it starts, never as if it covered the
   whole period.
 

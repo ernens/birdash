@@ -2966,6 +2966,37 @@
   // <bird-help term="consensus"></bird-help> → a small "i" next to a
   // technical word; click shows t('help_<term>') in a popover. One shared
   // glossary (i18n keys help_*) instead of ad-hoc tooltips per page.
+  // ── How far a species can be believed (server/lib/listens.js) ──────────────
+  const LEVEL_TAGS = { sure: 'tag-good', uncertain: 'tag-warn', wrong: 'tag-bad', none: '' };
+  /** The level, and what it rests on. m: { level, ok, heard }; wanted: listens it takes. */
+  const TrustLevel = {
+    props: { level: { type: String, required: true }, wanted: { type: Number, default: 10 } },
+    setup() { const { t } = useI18n(); return { t, LEVEL_TAGS }; },
+    template: `<span class="tag" :class="LEVEL_TAGS[level]" :title="t('rl_' + level + '_tip', {w: wanted})" :data-level="level">{{t('rl_' + level)}}</span>`,
+  };
+  /** The share right among the random listens (a point) and where it may really be (a bar). */
+  const TrustBar = {
+    props: { m: { type: Object, required: true }, n: { type: Number, required: true } },
+    setup() {
+      const { t, lang } = useI18n(), pc = x => Math.round(x) + U.percentSign(lang.value);
+      return { t, pc };
+    },
+    template: `<span class="trust-bar" :class="'is-' + m.level" role="img" :aria-label="n ? t('rl_heard', {ok: m.ok, n}) + ', ' + t('ql_range', {lo: pc(m.lo), hi: pc(m.hi)}) : t('rl_none')" :title="n ? t('ql_ci', {lo: pc(m.lo), hi: pc(m.hi)}) : null"><template v-if="n"><i :style="{left: m.lo + '%', width: m.hi - m.lo + '%'}"></i><b :style="{left: m.p + '%'}"></b></template></span>`,
+  };
+  /** Beside a name, only for a species to be read with care: nothing on the others. */
+  const _marks = ref({});
+  let _marksAsked = null;
+  const askMarks = () => (_marksAsked ||= fetch(`${BIRD_CONFIG.apiUrl}/quality/marks`).then(r => (r.ok ? r.json() : {})).then(m => { _marks.value = m; }).catch(() => {}));
+  const TrustMark = {
+    props: { sci: { type: String, default: '' } },
+    setup(p) {
+      const { t } = useI18n(), m = computed(() => _marks.value[p.sci]);
+      askMarks();
+      return { t, m, LEVEL_TAGS };
+    },
+    template: `<span v-if="m" class="tag trust-mark" :class="LEVEL_TAGS[m.level]" :title="t('rl_mark', {level: t('rl_' + m.level), n: m.n, ok: m.ok})" data-testid="trust-mark" :data-level="m.level">{{t('rl_tag_' + m.level)}}</span>`,
+  };
+
   const BirdHelp = {
     props: { term: { type: String, required: true } },
     setup(props) {
@@ -3184,6 +3215,9 @@
     app.component('bird-icon', BirdIcon);
     app.component('bird-img', BirdImg);
     app.component('bird-help', BirdHelp);
+    app.component('trust-level', TrustLevel);
+    app.component('trust-bar', TrustBar);
+    app.component('trust-mark', TrustMark);
     app.component('theme-window', ThemeWindow);
     if (window.BIRDASH && window.BIRDASH._SpectroModal) app.component('spectro-modal', window.BIRDASH._SpectroModal);
     app.component('filter-period', FilterPeriod);

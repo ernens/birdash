@@ -298,7 +298,7 @@
                 <td><div class="gp-d"><span class="gp-bar"><i :style="{width: pct(s.days, data.recorded)}"></i></span>{{t(one(s.days) ? 'gp_d_one' : 'gp_d', {n: fmtN(s.days)})}}</div></td>
                 <td class="gp-td-n" :data-l="t(one(s.n) ? 'cmp_det_one' : 'cmp_det')">{{fmtN(s.n)}}</td>
                 <td class="gp-td-fl">{{s.first === s.last ? fmtDate(s.first) : fmtDate(s.first) + ' – ' + fmtDate(s.last)}}</td>
-                <td class="gp-td-ck" :class="{'gp-warn': !s.validations.confirmed}">{{checkedText(s.validations)}}</td>
+                <td class="gp-td-ck" :title="s.validations.batch ? t('rl_batch_tip', {b: 5}) : null" :class="{'gp-warn': !s.validations.confirmed}">{{checkedText(s.validations)}}</td>
                 <td class="gp-td-mo">{{modelText(s)}}</td>
                 <td class="gp-td-cl"><span v-if="s.best" class="gp-act" style="margin:0;flex-wrap:nowrap;"><button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)"><bird-icon name="play" :size="13"></bird-icon></button>{{fmtP(s.best.conf * 100, 0)}}</span></td>
               </tr>
@@ -458,9 +458,10 @@ const app = createApp({
     const link = (page, s) => `${page}?species=${encodeURIComponent(s.com || s.sci)}&sci=${encodeURIComponent(s.sci)}`;
     const heardText = s => t(one(s.days) ? 'cmp_days_one' : 'cmp_days', { n: fmtN(s.days), r: fmtN(data.value.recorded) });
     function checkedText(v) {
-      if (!v.confirmed && !v.rejected) return t('gp_ck_none');
+      const batch = v.batch ? t('rl_batch', { n: fmtN(v.batch) }).toLocaleLowerCase(lang.value === 'de' ? 'en' : lang.value) : '';
+      if (!v.confirmed && !v.rejected) return [t('gp_ck_none'), batch].filter(Boolean).join(', ');
       return [v.confirmed ? t(one(v.confirmed) ? 'gp_confirmed_d_one' : 'gp_confirmed_d', { n: fmtN(v.confirmed) }) : t('gp_ck_never'),
-        v.rejected ? t(one(v.rejected) ? 'gp_rejected_one' : 'gp_rejected', { n: fmtN(v.rejected) }) : ''].filter(Boolean).join(', ');
+        v.rejected ? t(one(v.rejected) ? 'gp_rejected_one' : 'gp_rejected', { n: fmtN(v.rejected) }) : '', batch].filter(Boolean).join(', ');
     }
     function modelText(s) {
       const l = DETECTORS.filter(d => s.models[d]), n = l.reduce((a, d) => a + s.models[d], 0);

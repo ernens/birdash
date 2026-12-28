@@ -122,7 +122,7 @@
               <div class="fv-body">
                 <div>
                   <a :href="speciesHref(f)" class="fv-name">{{spName(f.com_name, f.sci_name)}}</a>
-                  <div class="fv-sci">{{f.sci_name}}</div>
+                  <div class="fv-sci">{{f.sci_name}} <trust-mark :sci="f.sci_name"></trust-mark></div>
                 </div>
                 <season-bars v-if="season[f.sci_name]" :season="season[f.sci_name]" data-testid="fv-season"
                              :extra="f.total_detections === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(f.total_detections) })"></season-bars>

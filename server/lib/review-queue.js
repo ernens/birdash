@@ -18,9 +18,13 @@
  */
 const { moments, wholeSong } = require('./today');
 const { family } = require('./detectors');
+const { RANDOM } = require('./listens');
 
 const AGREE = 0.7;
 const HOUR_RULES = ['nocturnal_day', 'diurnal_night'];
+// « I don't know » to a song drawn at random is an answer: it is not asked again.
+const ANSWERED = ['confirmed', 'rejected', 'unsure'];
+const ANSWER = `CASE WHEN status = 'doubtful' AND ${RANDOM} THEN 'unsure' ELSE status END AS status`;
 
 /** Two detectors, each sure enough. A station with one detector never has it. */
 const agreed = rows => new Set(rows.filter(r => r.conf >= AGREE).map(r => family(r.model))).size > 1;
@@ -66,7 +70,7 @@ async function songs(db, flagged, { conf = 0, quiet = {} } = {}) {
   if (!pairs.size) return { open: [], below: [] };
   const read = db.prepare(ROWS), open = [], below = [], said = new Map();
   const dates = flagged.map(d => d.date).sort();
-  for (const v of db.prepare('SELECT date, time, sci_name, status FROM vdb.validations WHERE date BETWEEN ? AND ?').all(dates[0], dates[dates.length - 1])) said.set(`${v.date}|${v.time}|${v.sci_name}`, v.status);
+  for (const v of db.prepare(`SELECT date, time, sci_name, ${ANSWER} FROM vdb.validations WHERE date BETWEEN ? AND ?`).all(dates[0], dates[dates.length - 1])) said.set(`${v.date}|${v.time}|${v.sci_name}`, v.status);
   let turn = 0;
   const mute = cleanQuiet(quiet);
   for (const list of pairs.values()) {
@@ -79,7 +83,7 @@ async function songs(db, flagged, { conf = 0, quiet = {} } = {}) {
     const whole = wholeSong(rows, conf);
     const ask = (part, to) => {
       for (const m of moments(part)) {
-        if (m.status === 'confirmed' || m.status === 'rejected' || m.rows.some(r => r.conf >= conf) !== (to === open)) continue;
+        if (ANSWERED.includes(m.status) || m.rows.some(r => r.conf >= conf) !== (to === open)) continue;
         const hits = [...new Set(m.rows.map(r => why.get(r.time)).filter(Boolean))];
         if (!hits.length) continue;
         const sure = agreed(m.rows);
@@ -107,7 +111,7 @@ const SPECIES = `SELECT Sci_Name AS s, MAX(Com_Name) AS c FROM detections WHERE 
 const LIFE = `SELECT Date AS d, Time AS t, Model AS m, Confidence AS k, File_Name AS f, Audio_Purged_At AS gone
   FROM detections WHERE Sci_Name = ? AND Date BETWEEN ? AND ? ORDER BY Date, Time`;
 async function unjudged(db, { dateFrom, dateTo, conf = 0, sci = null, status = 'open' }) {
-  const read = db.prepare(LIFE), judged = db.prepare('SELECT date, time, status FROM vdb.validations WHERE sci_name = ?'), out = [];
+  const read = db.prepare(LIFE), judged = db.prepare(`SELECT date, time, ${ANSWER} FROM vdb.validations WHERE sci_name = ?`), out = [];
   const names = sci ? [{ s: sci, c: (db.prepare('SELECT Com_Name AS c FROM detections WHERE Sci_Name = ? ORDER BY Date DESC LIMIT 1').get(sci) || {}).c || sci }]
     : db.prepare(SPECIES).all(dateFrom, dateTo, conf);
   for (const { s, c } of names) {
@@ -115,7 +119,7 @@ async function unjudged(db, { dateFrom, dateTo, conf = 0, sci = null, status = '
     for (const r of read.all(s, dateFrom, dateTo)) { r.st = said.get(r.d + r.t); if (!days.has(r.d)) days.set(r.d, []); days.get(r.d).push(r); }
     let count = 0;
     for (const [date, rows] of days) {
-      const shown = moments(rows.filter(r => r.k >= conf)).filter(m => m.status !== 'confirmed' && m.status !== 'rejected' && (status === 'open' || (m.status === 'doubtful') === (status === 'doubtful')) && m.rows.some(r => r.file));
+      const shown = moments(rows.filter(r => r.k >= conf)).filter(m => !ANSWERED.includes(m.status) && (status === 'open' || (m.status === 'doubtful') === (status === 'doubtful')) && m.rows.some(r => r.file));
       if (!sci) { count += shown.length; continue; }
       if (!shown.length) continue;
       const whole = wholeSong(rows, conf);

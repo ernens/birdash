@@ -52,14 +52,10 @@
     .ql-t tr.on td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
     .ql-t tr.few td { color: var(--text-muted); }
     .ql-t small { color: var(--text-muted); } .ql-t .on small { color: inherit; }
-    /* Species cards */
-    .ql-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: .7rem; }
-    .ql-k { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .7rem; border: 1px solid var(--border); border-radius: var(--radius); padding: .55rem; }
-    .ql-ph { width: 72px; height: 72px; border-radius: var(--radius); overflow: hidden; background: var(--bg-card2); }
-    .ql-ph .img-wrap { width: 100%; height: 100%; } .ql-ph img:not(.img-fill) { width: 100%; height: 100%; object-fit: contain; }
-    .ql-k-n { font-size: var(--t2); font-weight: 600; line-height: 1.25; } .ql-k-n a { color: inherit; text-decoration: none; } .ql-k-n a:hover { color: var(--accent-ink); }
-    .ql-k-m { font-size: var(--t1); color: var(--text-muted); line-height: 1.5; font-variant-numeric: tabular-nums; }
-    .ql-act { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .3rem; font-size: var(--t1); }
+    /* Species: how far each can be believed */
+    .ql-since { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: var(--s3); font-size: var(--t1); } .ql-since input { width: 11rem; } .ql-since small { flex-basis: 100%; color: var(--text-muted); line-height: 1.5; }
+    .ql-num { text-align: right !important; } .ql-sp td:first-child { font-weight: 600; } .ql-sp td a:not(.btn) { color: inherit; text-decoration: none; } .ql-sp td a:not(.btn):hover { color: var(--accent-ink); }
+    .ql-sp-r { width: 42%; } .ql-sp-r > .trust-bar { display: inline-block; width: calc(100% - 9.6rem); vertical-align: middle; margin-right: .7rem; } .ql-sp-r > :last-child { display: inline-block; width: 8.6rem; vertical-align: middle; } .ql-sp-r small { margin-left: .5rem; } .ql-sp-a { width: 1%; }
     .ql-fold > summary { cursor: pointer; } .ql-fold:not([open]) > summary { margin: 0; }
     /* Agreement */
     .ql-split { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--bg-deep); }
@@ -86,13 +82,15 @@
     @media (max-width: 760px) {
       .ql-cols, .ql-rec { gap: 1px; }
       .ql-head { grid-template-columns: minmax(0, 1fr); } .ql-acts { flex-direction: row; flex-wrap: wrap; }
-      .ql-dets, .ql-cards { grid-template-columns: minmax(0, 1fr); }
+      .ql-dets { grid-template-columns: minmax(0, 1fr); }
       .ql-s > :last-child { display: none; }
       .ql-a { grid-template-columns: minmax(0, 1fr); padding: .5rem 0; border-top: 1px solid var(--border); } .ql-a--h { display: none; }
       .ql-a > div::before { content: attr(data-l); grid-column: 1 / -1; font-size: var(--t1); color: var(--text-muted); }
       .ql-t td:first-child { white-space: nowrap; } .ql-t small { display: block; }
       .ql-s { grid-template-columns: 4.6rem minmax(0, 1fr) 8.2rem; }
       .ql-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ql-sp thead { display: none; } .ql-sp tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .35rem .6rem; align-items: center; padding: .6rem 0; border-bottom: 1px solid var(--border); } .ql-sp td { padding: 0; border: 0; } .ql-sp td:first-child { white-space: normal; }
+      .ql-sp-r { width: auto; grid-column: 1 / 3; } .ql-sp-r small { display: inline; } .ql-sp .ql-num { display: none; } .ql-sp-r { grid-row: 2; } .ql-sp-a { grid-column: 3; grid-row: 1 / 3; }
       .ql-t .ql-opt, .ql-wide { display: none; }
     }
   </style>
@@ -116,7 +114,8 @@
           <template v-if="top && top.shown.both">
             <div class="ql-big"><i18n-parts :text="t('ql_head', {th: fmtP(data.conf * 100)})" :v="fmtP(top.shown.both.p)"></i18n-parts></div>
             <div class="ql-sub">{{t('ql_head_sub', {lo: fmtP(top.shown.both.lo), hi: fmtP(top.shown.both.hi), n: fmtN(top.n), when: whenOf(top)})}}</div>
-            <div v-if="top.age > OLD" class="note note-warn" data-testid="quality-old">{{t('ql_head_old')}}</div>
+            <div v-if="data.since && top.detTo < data.since" class="note note-warn" data-testid="quality-before">{{t('rl_before', {date: fmtDate(data.since)})}}</div>
+            <div v-else-if="top.age > OLD" class="note note-warn" data-testid="quality-old">{{t('ql_head_old')}}</div>
           </template>
           <template v-else>
             <div class="ql-big">{{t('ql_head_none')}}</div>
@@ -126,10 +125,46 @@
           <div v-for="w in warnings" :key="w" class="note note-warn" data-testid="quality-warning">{{w}}</div>
         </div>
         <div class="ql-acts">
-          <a href="review.html?mode=calibration" class="btn btn-primary" data-testid="quality-draw"><bird-icon name="target" :size="15"></bird-icon>{{t(data.reliability.done && data.reliability.done < data.reliability.target ? 'ql_draw_go_on' : 'ql_draw')}}</a>
+          <a v-if="!data.waiting" href="review.html?mode=calibration" class="btn" data-testid="quality-draw"><bird-icon name="target" :size="15"></bird-icon>{{t(data.reliability.done && data.reliability.done < data.reliability.target ? 'ql_draw_go_on' : 'ql_draw')}}</a>
           <a href="review.html" class="btn"><bird-icon name="check-circle" :size="15"></bird-icon>{{t('ql_open_review')}}</a>
           <a href="settings.html#detection" class="btn"><bird-icon name="sliders-horizontal" :size="15"></bird-icon>{{t('ql_open_settings')}}</a>
         </div>
+      </div>
+
+      <!-- Which species can be believed -->
+      <div class="card" data-testid="quality-species">
+        <div class="card-head">
+          <div class="card-title">{{t('rl_title')}}</div>
+          <a v-if="!data.waiting" href="review.html?mode=calibration&by=species" class="btn btn-primary" :title="t('rl_draw_tip', {w: data.wanted})" data-testid="quality-draw-species"><bird-icon name="headphones" :size="15"></bird-icon>{{t('rl_draw')}}</a>
+        </div>
+        <div class="card-hint">{{t('rl_hint', {d: data.speciesDays, th: fmtP(data.conf * 100)})}}</div>
+        <div class="ql-row" data-testid="quality-since" :data-since="data.since">
+          <span>{{data.waiting ? t('rl_since_wait', {date: fmtDate(data.since)}) : data.since ? t('rl_since', {date: fmtDate(data.since)}) : t('rl_since_none')}}</span>
+          <button v-if="!since.open" type="button" class="link" @click="since.day = data.since || data.today; since.open = true" data-testid="quality-since-open">{{t(data.since ? 'rl_since_change' : 'rl_since_set')}}</button>
+        </div>
+        <div v-if="since.open" class="ql-since" data-testid="quality-since-form">
+          <input type="date" class="in" v-model="since.day" :aria-label="t('rl_since_set')" data-testid="quality-since-day">
+          <button type="button" class="btn btn-primary" :disabled="since.busy || !since.day" @click="saveSince(since.day)" data-testid="quality-since-save">{{t('set_save')}}</button>
+          <button v-if="data.since" type="button" class="btn" :disabled="since.busy" @click="saveSince('')" data-testid="quality-since-clear">{{t('rl_since_clear')}}</button>
+          <button type="button" class="btn btn-quiet" :disabled="since.busy" @click="since.open = false">{{t('cancel')}}</button>
+          <small>{{t('rl_since_why')}}</small>
+        </div>
+        <div v-if="since.error" class="note note-bad" role="alert">{{since.error}}</div>
+        <div class="ql-row">
+          <span class="seg seg-wrap" role="group" :aria-label="t('rl_col_level')"><button v-for="k in ['', ...LEVELS]" :key="k" type="button" :aria-pressed="level===k" @click="level = k; allSpecies = false" data-testid="quality-level" :data-level="k">{{t(k ? 'rl_' + k : 'rl_all')}} ({{fmtN(atLevel(k).length)}})</button></span>
+        </div>
+        <div v-if="!atLevel(level).length" class="card-hint ql-last">{{t('ql_sp_empty')}}</div>
+        <table v-else class="ql-t ql-sp">
+          <thead><tr><th>{{t('rl_col_species')}}</th><th>{{t('rl_col_level')}}</th><th>{{t('rl_col_right')}}</th><th class="ql-num">{{t('rl_col_n')}}</th><th></th></tr></thead>
+          <tbody><tr v-for="s in allSpecies ? atLevel(level) : atLevel(level).slice(0, SPECIES)" :key="s.sci" data-testid="quality-species-row" :data-sci="s.sci" :data-level="s.level">
+            <td><a :href="'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci)">{{spName(s.com, s.sci)}}</a></td>
+            <td><trust-level :level="s.level" :wanted="data.wanted"></trust-level></td>
+            <td class="ql-sp-r"><trust-bar :m="s" :n="s.heard"></trust-bar><span>{{s.heard ? t('rl_heard', {ok: fmtN(s.ok), n: fmtN(s.heard)}) : '–'}}<small v-if="s.unsure">{{t('rl_unsure', {n: fmtN(s.unsure)})}}</small></span></td>
+            <td class="ql-num" :data-l="t('rl_col_n')">{{fmtN(s.n)}}</td>
+            <td class="ql-sp-a"><a v-if="!data.waiting" class="btn btn-icon btn-sm" :href="'review.html?mode=calibration&by=species&sci=' + encodeURIComponent(s.sci)" :title="t('rl_measure_sp', {w: data.wanted, sp: spName(s.com, s.sci)})" :aria-label="t('rl_measure_sp', {w: data.wanted, sp: spName(s.com, s.sci)})" data-testid="quality-measure"><bird-icon name="headphones" :size="14"></bird-icon></a></td>
+          </tr></tbody>
+        </table>
+        <button v-if="!allSpecies && atLevel(level).length > SPECIES" type="button" class="btn btn-sm ql-more" @click="allSpecies = true" data-testid="quality-more">{{t('ql_sp_more', {n: fmtN(atLevel(level).length)})}}</button>
       </div>
 
       <template v-if="round">
@@ -180,44 +215,6 @@
       </div>
 
       <div :style="busy ? 'opacity:.5' : ''">
-      <!-- Species to review -->
-      <div class="card" data-testid="quality-species">
-        <div class="card-title">{{t('ql_sp')}}</div>
-        <div class="ql-row">
-          <span class="seg seg-wrap" role="group"><button v-for="k in ['doubted', 'never']" :key="k" type="button" :aria-pressed="list===k" @click="list = k; allCards = false" data-testid="quality-list" :data-list="k">{{t('ql_sp_' + k)}} ({{fmtN(data.species[k + 'Total'])}})</button></span>
-        </div>
-        <div class="card-hint">{{t('ql_sp_' + list + '_hint')}}</div>
-        <div v-if="!cards.length" class="card-hint ql-last">{{t('ql_sp_empty')}}</div>
-        <div class="ql-cards">
-          <div v-for="s in cards" :key="s.sci" class="ql-k" data-testid="quality-card" :data-sci="s.sci">
-            <div class="ql-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
-            <div>
-              <div class="ql-k-n"><a :href="'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci)">{{spName(s.com, s.sci)}}</a></div>
-              <div class="ql-k-m">{{t(one(s.days) ? 'ql_sp_n_one' : 'ql_sp_n', {n: fmtN(s.n), d: fmtN(s.days)})}}</div>
-              <div class="ql-k-m" :class="{'ql-warn': s.checks.rejected && !s.checks.confirmed}">{{checkText(s)}}</div>
-              <div class="ql-act" v-if="s.best"><span class="ql-k-m">{{fmtDate(s.best.date)}} {{s.best.time.slice(0, 5)}} · {{fmtP(s.best.conf * 100)}}</span><span class="model-tag" v-if="s.best.model">{{shortModel(s.best.model)}}</span></div>
-              <div class="ql-act">
-                <template v-if="s.best">
-                  <button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="quality-listen"><bird-icon name="play" :size="13"></bird-icon></button>
-                  <template v-if="!s.best.status">
-                    <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="quality-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
-                    <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="quality-reject"><bird-icon name="x" :size="13"></bird-icon></button>
-                  </template>
-                  <span v-else-if="!s.done" class="sc-done" :class="s.best.status">{{t('validation_' + s.best.status)}}</span>
-                </template>
-                <span v-else class="ql-k-m">{{t('gp_no_clip')}}</span>
-                <template v-if="s.done">
-                  <span class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span><span class="ql-k-m">{{fmtDate(s.done.date)}} {{s.done.time.slice(0, 5)}}</span>
-                  <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('ll_undo')" :aria-label="t('ll_undo')" @click="undo(s)" data-testid="quality-undo"><bird-icon name="rotate-ccw" :size="13"></bird-icon></button>
-                </template>
-              </div>
-            </div>
-          </div>
-        </div>
-        <button v-if="!allCards && data.species[list].length > CARDS" type="button" class="btn btn-sm ql-more" @click="allCards = true" data-testid="quality-more">{{t('ql_sp_more', {n: fmtN(data.species[list].length)})}}</button>
-        <div v-if="saveError" class="note note-bad" role="alert">{{saveError}}</div>
-      </div>
-
       <!-- Agreement, counted by the engine -->
       <details v-if="data.pair" class="card ql-fold" :open="!PHONE" data-testid="quality-agreement">
         <summary class="card-title">{{t('ql_ag', AB)}}</summary>
@@ -271,8 +268,8 @@
 </div>
 
 <script>
-const { createApp, ref, computed, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors, DETECTORS, detectorName, detectorTexts } = BIRDASH;
+const { createApp, ref, reactive, computed, onMounted, nextTick, h } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, fmtDate, daysAgo, detectors, DETECTORS, detectorName, detectorTexts } = BIRDASH;
 
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
@@ -281,7 +278,8 @@ const FEW = 20;     // fewer listens than this: a share says little
 const OLD = 90;     // days after which a round is worth doing again
 const ENOUGH = 40;  // listens a round needs to give the headline
 const PHONE = window.matchMedia('(max-width: 760px)').matches;
-const CARDS = PHONE ? 3 : 8, AG = PHONE ? 5 : 10;
+const SPECIES = PHONE ? 8 : 12, AG = PHONE ? 5 : 10;
+const LEVELS = ['sure', 'uncertain', 'wrong', 'none'];
 
 /** A sentence with its figure in bold: the text carries {v} where it goes. */
 const I18nParts = { props: { text: String, v: String }, render() { const [a, b] = this.text.split('§'); return [a, h('b', this.v), b || '']; } };
@@ -291,10 +289,10 @@ const app = createApp({
     const { lang, t } = useI18n();
     useTheme(); useNav('quality');
     const { spName } = useSpeciesNames();
-    const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
+    const data = ref(null), failed = ref(false), busy = ref(false), since = reactive({ open: false, day: '', busy: false, error: '' });
     // One model or two, and what only makes sense with both.
     const DETS = DETECTORS.filter(d => detectors[d]), NAMES = Object.fromEntries(DETS.map(d => [d, detectorName(d)])), STEPS = ALL_STEPS.filter(k => k !== 'unconfirmed' || DETS.length > 1);
-    const period = ref('30d'), roundAt = ref(0), who = ref('both'), list = ref('doubted'), allCards = ref(false), allAg = ref(false);
+    const period = ref('30d'), roundAt = ref(0), who = ref('both'), level = ref(''), allSpecies = ref(false), allAg = ref(false);
 
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
@@ -306,7 +304,7 @@ const app = createApp({
     let epoch = 0, first = true;
     async function load() {
       const my = ++epoch;
-      busy.value = true; failed.value = false; saveError.value = '';
+      busy.value = true; failed.value = false;
       const u = new URL(window.location.href);
       u.search = ''; u.searchParams.set('range', period.value);
       window.history.replaceState({}, '', u);
@@ -317,9 +315,8 @@ const app = createApp({
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
         if (my !== epoch) return;
-        data.value = j; allCards.value = false; allAg.value = false;
+        data.value = j; allSpecies.value = false; allAg.value = false;
         if (first) { roundAt.value = topAt.value; first = false; }
-        if (!j.species.doubtedTotal && j.species.neverTotal) list.value = 'never';
       } catch (e) {
         if (my === epoch) { console.error('[quality]', e); failed.value = true; }
       } finally { if (my === epoch) busy.value = false; }
@@ -358,40 +355,20 @@ const app = createApp({
       return out;
     });
 
-    // ── Species to review ────────────────────────────────────
-    const cards = computed(() => (allCards.value ? data.value.species[list.value] : data.value.species[list.value].slice(0, CARDS)));
-    function checkText(s) {
-      const c = s.checks, random = c.randomRight + c.randomWrong;
-      if (!c.confirmed && !c.rejected) return t('ql_sp_unheard');
-      return t('ql_sp_checks', { c: fmtN(c.confirmed), r: fmtN(c.rejected) }) + (random ? ' ' + t('ql_sp_random', { c: fmtN(c.randomRight), n: fmtN(random) }) : '');
+    // ── Species: how far each can be believed ────────────────
+    const atLevel = k => (k ? data.value.species.filter(s => s.level === k) : data.value.species);
+    /** Only recordings from that day on are drawn and counted; '' takes the date off. */
+    async function saveSince(day) {
+      since.busy = true; since.error = '';
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/settings`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() }, body: JSON.stringify({ updates: { LISTEN_SINCE: day } }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+        since.open = false;
+        await load();
+      } catch (e) { since.error = t('error') + t('ph_season_sep') + (e.message || e); }
+      since.busy = false;
     }
-    function listen(s) {
-      const x = s.best;
-      BIRDASH.openSpectroModal({ fileName: x.file, speciesName: spName(s.com, s.sci), sciName: s.sci, confidence: x.conf, date: x.date, time: x.time });
-    }
-    const save = (s, x, status) => BIRDASH.judge([{ date: x.date, time: x.time, sci_name: s.sci }], status, { onward: true });
-    async function run(s, f) {
-      s.busy = true; saveError.value = '';
-      try { await f(); } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
-      s.busy = false;
-    }
-    const validate = (s, status) => run(s, async () => {
-      const x = s.best;
-      await save(s, x, status);
-      s.checks[status]++;
-      s.done = { ...x, status };
-      if (status === 'confirmed') { x.status = status; return; }
-      // Rejected: the best clip of another moment takes its place.
-      const qs = new URLSearchParams({ sci: s.sci, conf: data.value.conf, from: data.value.from, avoid: `${x.date}T${x.time}` });
-      const r = await fetch(`${BIRD_CONFIG.apiUrl}/groups/clip?${qs}`);
-      s.best = r.ok ? (await r.json()).best : null;
-    });
-    const undo = s => run(s, async () => {
-      const x = s.done;
-      await save(s, x, 'unreviewed');
-      s.checks[x.status]--;
-      s.done = null; s.best = { ...x, status: '' };
-    });
 
     // ── Agreement ────────────────────────────────────────────
     const ag = computed(() => data.value.agreement);
@@ -423,9 +400,9 @@ const app = createApp({
     });
 
     return {
-      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, CARDS, AG, PHONE, data, failed, busy, saveError, period, roundAt, who, list, allCards, allAg,
-      fmtN, fmtP, fmtDate, one, pct, spName, photoUrl, shortModel, setPeriod,
-      top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings, cards, checkText, listen, validate, undo,
+      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, busy, since, saveSince, period, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
+      fmtN, fmtP, fmtDate, one, pct, spName, setPeriod,
+      top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings,
       ag, AB, agAll, agHint, agRows, STACK, measured, dayMax, cols, barH, recShade, dayTip, kind,
     };
   }

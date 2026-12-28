@@ -105,7 +105,7 @@
               <div class="rc-head">
                 <div class="rc-names">
                   <a :href="speciesHref(r)" class="rc-name">{{spName(r.Com_Name, r.Sci_Name)}}</a>
-                  <div class="rc-sci">{{r.Sci_Name}}</div>
+                  <div class="rc-sci">{{r.Sci_Name}} <trust-mark :sci="r.Sci_Name"></trust-mark></div>
                 </div>
                 <div class="rc-side">
                   <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>

@@ -2,6 +2,19 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.138.0] — 2026-12-28
+
+### Added
+- **Which species can be believed?** A table on the Quality page, the most detected species first: reliable, uncertain, often wrong, or not measured yet, from songs drawn at random and judged by ear. The same on the page of each species, with what can be seen without listening, which proves nothing on its own.
+- **A draw species by species**: ten songs each, two species at a time, taken from different hours. The score and the detector are hidden. « I don't know » is an answer: it is shown apart, and is not counted as a mistake nor asked again.
+- **A start date for the listens**, for a new microphone or once a background noise is gone: only recordings from that day on are drawn and counted. The blind listening of the Models page follows it. Older answers are kept.
+- A mark beside the name of a species whose detections are uncertain or often wrong here: home, Today, recordings and favourites. Nothing on the others, and nothing is ever hidden or deleted because of it.
+
+### Changed
+- **Rejections made in a batch are no longer taken for listens.** When at least five songs were rejected in the same second, nothing says that anyone listened to them. The Quality, Models, Biodiversity, Seasons, Today, groups and comparison pages no longer doubt a species because of them; they are shown as « set aside in a batch ».
+- In a random draw, songs are answered one at a time: no more selection of a whole page.
+- The list « Species to review » of the Quality page gives way to the new table.
+
 ## [1.137.1] — 2026-12-28
 
 ### Fixed

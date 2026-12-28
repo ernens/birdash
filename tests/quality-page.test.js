@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Quality (1.104.0): reliability from random listens, weighted by what the
- * station keeps; what a threshold loses; species to review; counters given
+ * station keeps; what a threshold loses; how far each species can be believed; counters given
  * since they exist; a balanced, blind draw; every template function given.
  */
 const { test } = require('node:test');
@@ -48,16 +48,6 @@ test('rounds of listens are split by a break of two weeks; quotas go down', () =
   assert.ok(q.get('perch:3') > 20, 'most where the station keeps most');
   assert.equal(Q.quotas(many(3, 3, 'perch', 0.55), counts).get('perch:0'), Q.PER_CELL - 3);
   assert.equal(Q.quotas(many(30, 3, 'birdnet', 0.65), counts).get('birdnet:1'), 0);
-});
-
-test('species: rejected more often than not, or never listened to', () => {
-  const sp = [['raven', 300], ['blackbird', 900], ['crow', 50], ['rare', 5], ['once', 40]].map(([sci, n]) => ({ sci, n }));
-  const c = (confirmed, rejected, randomRight = 0, randomWrong = 0) => ({ confirmed, rejected, randomRight, randomWrong });
-  sp.push({ sci: 'whitethroat', n: 420 }, { sci: 'magpie', n: 700 });
-  const r = Q.toReview(sp, new Map([['raven', c(0, 33, 0, 8)], ['blackbird', c(65, 93, 65, 1)], ['once', c(0, 2)], ['whitethroat', c(4, 104, 4, 8)], ['magpie', c(3, 24, 3, 0)]]));
-  assert.deepEqual(r.doubted.map(s => s.sci), ['raven', 'whitethroat'], 'suspicious clips rejected do not make the Blackbird doubtful; most likely wrong first');
-  assert.deepEqual(r.doubted.map(s => s.wrong), [300, 280]);
-  assert.deepEqual(r.never.map(s => s.sci), ['crow'], 'two listens are too few to doubt, but it was listened to');
 });
 
 test('days and weeks: an outage is empty, the first partial count is left out', () => {
@@ -107,8 +97,10 @@ test('GET /api/quality', async () => {
   assert.equal(status, 200);
   assert.equal(q.reliability.rounds.length, 1); assert.equal(q.reliability.rounds[0].n, 24);
   assert.equal(q.reliability.target, 64); assert.ok(q.reliability.done > 15 && q.reliability.done <= 24);
-  assert.deepEqual(q.species.doubted.map(s => s.sci), ['Corvus corax']);
-  assert.ok(q.species.doubted[0].best.file);
+  const [crow, thrush] = ['Corvus corax', 'Turdus merula'].map(n => q.species.find(s => s.sci === n));
+  assert.deepEqual([crow.level, crow.heard, crow.batch], ['none', 0, 0], 'three rejections one by one measure nothing');
+  assert.ok(thrush.heard >= 10 && thrush.heard < 24, 'only the listens of what is shown at the threshold');
+  assert.deepEqual([q.since, q.waiting, q.wanted], [null, false, 10]);
   assert.equal(q.agreement.unconfirmed, 19); assert.deepEqual(q.agreement.species.map(s => s.com), ['Grand Corbeau']);
   assert.equal(q.chain.counters.files.since, null);
   assert.equal(q.chain.counters.unconfirmed.since, localDateOffset(-1), 'a later counter says since when');
@@ -137,7 +129,7 @@ test('the draw: balanced, playable, never one already listened to', async () => 
 
 test('the pages: blind draw, no English jargon, every template function given', () => {
   const html = read('public/quality.html'), rv = read('public/review.html');
-  assert.match(rv, /balanced=1/); assert.match(rv, /confidence: calibrationMode \? null/);
+  assert.match(rv, /'balanced=1'/); assert.match(rv, /confidence: calibrationMode \? null/);
   assert.match(rv, /<span v-if="!calibrationMode" class="conf-badge rv-conf"/);
   assert.doesNotMatch(html, /toISOString|<canvas|🎤|🤫/);
   const tpl = html.slice(html.indexOf('<div id="app"'), html.indexOf('<script>\nconst {'));
@@ -149,7 +141,8 @@ test('the pages: blind draw, no English jargon, every template function given', 
     assert.match(d.ql_head, /§/);
     for (const [, k] of html.matchAll(/'(ql_[a-z0-9_]*[a-z0-9])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of ['files', 'voice', 'dog', 'unconfirmed', 'paused']) assert.ok(d['ql_ch_' + k]);
-    for (const k of ['doubted', 'never', 'doubted_hint', 'never_hint']) assert.ok(d['ql_sp_' + k]);
+    for (const k of ['sure', 'uncertain', 'wrong', 'none']) assert.ok(d['rl_' + k] && d['rl_' + k + '_tip']);
+    for (const [, k] of html.matchAll(/'(rl_[a-z0-9_]*[a-z0-9])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
   }
   assert.doesNotMatch(JSON.stringify(Object.entries(JSON.parse(read('public/i18n/fr.json'))).filter(([k]) => k.startsWith('ql_'))), /baseline|backlog|proxy|throttle|timeline|\bhits\b/i);
 });

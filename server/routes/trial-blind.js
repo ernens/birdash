@@ -18,6 +18,7 @@ const path = require('path');
 const crypto = require('crypto');
 const lib = require('../lib/trial-blind');
 const { clipPath } = require('./audio/denoise');
+const { localDateStr } = require('../lib/local-date');
 
 const VERDICTS = ['right', 'wrong', 'unsure', ''];
 const trialDir = songsDir => path.resolve(songsDir, '..', 'Trial');
@@ -60,9 +61,11 @@ function clipOf(ctx, s) {
 const shown = r => ({ id: r.id, date: r.date, time: r.time, sci: r.sci_name, com: r.com_name, verdict: r.verdict });
 
 function state(ctx, model, x) {
-  const b = table(ctx), all = b ? b.prepare('SELECT * FROM trial_blind WHERE model = ? ORDER BY round, rank').all(model) : [];
+  // With a start date, only the songs recorded from that day count.
+  const { since } = x, today = localDateStr(), waiting = !!since && since > today;
+  const b = table(ctx), all = b ? b.prepare('SELECT * FROM trial_blind WHERE model = ? AND date >= ? ORDER BY round, rank').all(model, since || '0000') : [];
   const now = all.filter(r => r.round === all[all.length - 1].round), over = now.length > 0 && now.every(r => r.verdict);
-  return { least: lib.LEAST, size: lib.ROUND, rounds: new Set(all.map(r => r.round)).size,
+  return { since, waiting, least: lib.LEAST, size: lib.ROUND, rounds: new Set(all.map(r => r.round)).size,
     // Not the round under way: a count that moves would tell the side of the song.
     result: lib.read(lib.disagreements(x, x.conf), over ? all : all.filter(r => r.round !== now[0].round), x.conf),
     round: over || !now.length ? null : now.map(shown),
@@ -103,7 +106,7 @@ function handle(req, res, pathname, ctx, t) {
         if (!b) return t.send(503, { error: 'birdash.db unavailable' });
         t.qs.set('conf', String(q.conf || ''));
         const x = await t.rows(model), old = state(ctx, model, x);
-        if (old.round) return t.send(200, old);
+        if (old.round || old.waiting) return t.send(200, old);
         const taken = b.prepare('SELECT side, sci_name AS sci, date AS d, time AS t FROM trial_blind WHERE model = ?').all(model);
         const list = lib.draw(lib.disagreements(x, x.conf), taken, s => clipOf(ctx, s));
         const round = (b.prepare('SELECT MAX(round) FROM trial_blind').pluck().get() || 0) + 1;

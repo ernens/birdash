@@ -16,6 +16,7 @@
 const cmp = require('../lib/compare');
 const trends = require('../lib/trends');
 const phenology = require('../lib/phenology');
+const { checksOf } = require('../lib/listens');
 const trendsRoute = require('./trends');
 const { localDateStr } = require('../lib/local-date');
 
@@ -35,10 +36,7 @@ function species(db, sci, from, to, conf, idx, today) {
     SELECT Date as d, CAST(SUBSTR(Time,1,2) AS INTEGER) as h, Model as m, COUNT(*) as n
     FROM active_detections WHERE Sci_Name = ? AND Confidence >= ? GROUP BY Date, h, Model`).all(sci, conf);
   const ph = phenology.build(idx, weekRows, today);
-  const v = { confirmed: 0, rejected: 0, doubtful: 0 };
-  for (const r of db.prepare('SELECT status, COUNT(*) as n FROM vdb.validations WHERE sci_name = ? GROUP BY status').all(sci)) {
-    if (r.status in v) v[r.status] = r.n;
-  }
+  const c = checksOf(db).get(sci) || {}, v = { confirmed: c.confirmed || 0, rejected: c.rejected || 0, batch: c.batch || 0 };
   const known = idx.species.get(sci);
   const name = known ? known.com : db.prepare('SELECT MAX(Com_Name) FROM detections WHERE Sci_Name = ?').pluck().get(sci);
   return {

@@ -18,6 +18,7 @@ const { DETECTORS, only } = require('./detectors');
 const path = require('path');
 const fsp = require('fs').promises;
 const { NAME_RE, clipInUse } = require('./clip-files');
+const { isRandom } = require('./listens');
 
 const RETENTION_DAYS = () => { const n = parseInt(process.env.BIRDASH_TRASH_RETENTION_DAYS || '90', 10); return n > 0 ? n : 0; };
 const SCAN_CAP = 50000;     // files looked for on disk, one by one
@@ -84,7 +85,7 @@ function sqlOf(f) {
 }
 const and = (where, more) => (where ? `${where} AND ${more}` : `WHERE ${more}`);
 const NO_NAME = "(COALESCE(d.File_Name,'') = '' OR d.Audio_Purged_At IS NOT NULL)";
-const PROTECTED = "(v.status = 'confirmed' OR v.notes = 'calibration')";
+const PROTECTED = "(v.status = 'confirmed' OR v.notes LIKE 'calibration%')";
 
 /**
  * Rows without a sound: those the base knows, and, when few enough rows are
@@ -109,7 +110,7 @@ async function withoutSound(db, f, songsDir) {
 const FIELDS = `d.Date, d.Time, d.Sci_Name, d.Com_Name, d.Confidence, d.Model, d.Source, d.File_Name, d.Audio_Purged_At, v.status as st, v.notes as notes`;
 const shown = f => r => ({
   id: r.id, key: keyOf(r), date: r.Date, time: r.Time, sci: r.Sci_Name, com: r.Com_Name, conf: r.Confidence, model: r.Model, source: r.Source || '',
-  file: r.Audio_Purged_At ? '' : r.File_Name || '', status: r.st || '', random: r.notes === 'calibration', at: f.view === 'trash' ? r.trashed_at : undefined,
+  file: r.Audio_Purged_At ? '' : r.File_Name || '', status: r.st || '', random: isRandom(r.notes), at: f.view === 'trash' ? r.trashed_at : undefined,
 });
 
 const AMONG = q => and(q.where, `${q.id} IN (SELECT value FROM json_each(?))`);
@@ -135,7 +136,7 @@ async function all(db, f, songsDir) {
   const rows = db.prepare(`SELECT ${q.id} as id, ${FIELDS} FROM ${q.from} ${ids ? AMONG(q) : q.where} ORDER BY ${q.order}`).all(...q.params, ...(ids ? [ids] : []));
   return rows;
 }
-const isProtected = r => r.st === 'confirmed' || r.notes === 'calibration';
+const isProtected = r => r.st === 'confirmed' || isRandom(r.notes);
 
 /** Bytes of the clips of some rows, estimated from a sample when there are many. */
 async function bytesOf(rows, songsDir, where) {
@@ -160,7 +161,7 @@ async function summary(db, f, songsDir) {
     total: rows.length, n: go.length, days: days.size, from: sorted[0] || null, to: sorted[sorted.length - 1] || null,
     species: [...sp.values()].sort((a, b) => b.n - a.n).slice(0, 8), speciesCount: sp.size,
     judged: { rejected: go.filter(r => r.st === 'rejected').length, doubtful: go.filter(r => r.st === 'doubtful').length },
-    held: { confirmed: held.filter(r => r.st === 'confirmed' && r.notes !== 'calibration').length, random: held.filter(r => r.notes === 'calibration').length },
+    held: { confirmed: held.filter(r => r.st === 'confirmed' && !isRandom(r.notes)).length, random: held.filter(r => isRandom(r.notes)).length },
     ...(await bytesOf(go, songsDir, f.view === 'trash' ? 'trash' : 'live')),
   };
 }
