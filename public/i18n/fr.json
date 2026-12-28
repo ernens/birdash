@@ -3179,5 +3179,18 @@
   "bl_other": "Vos écoutes viennent d'un tirage fait à un autre pourcentage : elles ne disent rien d'une bonne part de ces chants. Faites un tirage ici.",
   "bl_few": "Encore peu d'écoutes : faites un ou deux tirages de plus avant de conclure.",
   "bl_last": "Le dernier tirage, chant par chant",
-  "bl_none": "Aucun chant avec un son à écouter pour l'instant."
+  "bl_none": "Aucun chant avec un son à écouter pour l'instant.",
+  "sc_title": "Compter les stations",
+  "sc_ask": "Cette station peut-elle être comptée ?",
+  "sc_how": "Une fois par mois, elle télécharge un petit fichier sur GitHub, qui compte les téléchargements : c'est la seule façon de savoir combien de stations existent. Rien n'est envoyé, ni nom, ni position, ni détections. GitHub voit l'adresse Internet, comme pour les mises à jour.",
+  "sc_where": "Le choix se change dans les Réglages, onglet Station.",
+  "sc_yes": "Oui, la compter",
+  "sc_no": "Non merci",
+  "sc_on": "Compter cette station, une fois par mois",
+  "sc_n": "{m} : {n} stations",
+  "sc_n_one": "{m} : 1 station",
+  "sc_min": "C'est un ordre de grandeur : seules les stations qui ont accepté sont comptées.",
+  "sc_none": "Aucune station comptée pour l'instant.",
+  "sc_unknown": "Le nombre de stations n'est pas disponible pour le moment.",
+  "sc_last": "Cette station a été comptée le {d}."
 }

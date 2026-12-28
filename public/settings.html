@@ -892,7 +892,7 @@ const app = createApp({
           MQTT_MIN_CONFIDENCE: '',
           MQTT_HASS_DISCOVERY: '0',
           NOTIFY_ENABLED: '1', NOTIFY_RARE_SPECIES: '0', NOTIFY_RARE_THRESHOLD: '10', NOTIFY_FIRST_SEASON: '0', NOTIFY_SEASON_DAYS: '30',
-          NOTIFY_FAVORITES: '0', APPRISE_NOTIFY_NEW_SPECIES: '0', APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: '0', NOTIFY_DIGEST_ENABLED: '0', MQTT_ENABLED: '0',
+          NOTIFY_FAVORITES: '0', APPRISE_NOTIFY_NEW_SPECIES: '0', APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: '0', NOTIFY_DIGEST_ENABLED: '0', MQTT_ENABLED: '0', STATION_COUNT: '',
           // Same defaults as server/lib/alerts.js
           BIRDASH_ALERT_ON_TEMP: '1', BIRDASH_ALERT_TEMP_WARN: '70', BIRDASH_ALERT_ON_DISK: '1', BIRDASH_ALERT_DISK_WARN: '85',
           BIRDASH_ALERT_ON_RAM: '1', BIRDASH_ALERT_RAM_WARN: '90', BIRDASH_ALERT_ON_SVC_DOWN: '1', BIRDASH_ALERT_ON_NO_DET: '1',
@@ -987,7 +987,7 @@ const app = createApp({
     // The server writes what is valid and names what it refused. A refused value
     // is an error only if it was changed here: the whole form is sent each time.
     const _confLabels = { LATITUDE: 'set_latitude', LONGITUDE: 'set_longitude', ELEVATION: 'set_elevation', SITE_NAME: 'set_site_name', SITE_BRAND: 'set_site_brand',
-      BIRDWEATHER_ID: 'set_birdweather', BIRDWEATHER_NUMBER: 'set_bw_num', BIRDWEATHER_MIN_CONFIDENCE: 'set_birdweather_min_conf', EBIRD_API_KEY: 'set_ebird_key', AUTH_MODE: 'set_security_mode',
+      BIRDWEATHER_ID: 'set_birdweather', BIRDWEATHER_NUMBER: 'set_bw_num', BIRDWEATHER_MIN_CONFIDENCE: 'set_birdweather_min_conf', EBIRD_API_KEY: 'set_ebird_key', AUTH_MODE: 'set_security_mode', STATION_COUNT: 'sc_title',
       NOTIFY_RARE_THRESHOLD: 'nt_rare_max', NOTIFY_SEASON_DAYS: 'nt_back_days', BIRDASH_ALERT_NO_DET_H: 'nt_silence', BIRDASH_ALERT_SOUND_LOW_DBFS: 'nt_sound',
       BIRDASH_ALERT_TEMP_WARN: 'nt_temp', BIRDASH_ALERT_DISK_WARN: 'nt_disk', BIRDASH_ALERT_RAM_WARN: 'nt_ram', MQTT_PORT: 'nt_mqtt_port', MQTT_TOPIC_PREFIX: 'nt_mqtt_topic' };
     async function saveConf() {
@@ -1082,7 +1082,7 @@ const app = createApp({
     const _tabOf = { audio: 'audio', mic: 'audio', apprise: 'notif', include: 'species', exclude: 'species', tft: 'external-display', backup: 'backup' };
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
-      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_)/.test(k) ? 'station'
+      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_|STATION_COUNT)/.test(k) ? 'station'
       : /^(AUDIO_CLEANUP|AUDIO_RETENTION_DAYS|PURGE_THRESHOLD|SPECTRO_IMAGES)$/.test(k) ? 'services' : 'detection';
     const _saved = reactive({});
     const _copy = v => JSON.parse(JSON.stringify(v ?? null));
@@ -2545,6 +2545,20 @@ const app = createApp({
       }).sort((a, b) => a.name.localeCompare(b.name, lang.value));
     });
 
+    // How many stations agreed to be counted: the public figure of GitHub.
+    const count = ref(null);
+    watch(activeTab, async tab => {
+      if (tab !== 'station' || count.value) return;
+      try { count.value = await fetch(API + '/station-count').then(r => r.json()); } catch {}
+    }, { immediate: true });
+    const countText = computed(() => {
+      if (!count.value) return '';
+      const { months, last } = count.value, m = months && months[0], day = (d, o) => new Date(d).toLocaleDateString(lang.value, o);
+      const said = !months ? t('sc_unknown') : !m ? t('sc_none')
+        : t(m.stations === 1 ? 'sc_n_one' : 'sc_n', { m: day(m.month + '-15', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()), n: m.stations.toLocaleString(lang.value) }) + '. ' + t('sc_min');
+      return said + (last ? ' ' + t('sc_last', { d: day(last, { day: 'numeric', month: 'long', year: 'numeric' }) }) : '');
+    });
+
     const bwUploads = ref(false);          // what the engine does, from the server
     async function loadBwUploads() {
       try { bwUploads.value = !!(await fetch(API + '/birdweather/status').then(r => r.json())).uploads; } catch {}
@@ -2573,7 +2587,7 @@ const app = createApp({
     }
     // Replace switchTab
     settingsCtx.switchTab = switchTabWithMap;
-    Object.assign(settingsCtx, { geolocateMe, languageOptions, bwUploads, bwState, bwIsToken, bwShowToken, bwNumber, powerHint, mapOffline, canGeolocate, geoBusy, geoError });
+    Object.assign(settingsCtx, { geolocateMe, languageOptions, countText, bwUploads, bwState, bwIsToken, bwShowToken, bwNumber, powerHint, mapOffline, canGeolocate, geoBusy, geoError });
 
     provide('settingsCtx', settingsCtx);
 

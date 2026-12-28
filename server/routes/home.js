@@ -13,6 +13,8 @@ const home = require('../lib/home');
 const daySound = require('../lib/day-sound');
 const resultCache = require('../lib/result-cache');
 const { raresOf } = require('./data');
+const auth = require('../lib/auth');
+const stationCount = require('../lib/station-count');
 const { localDateStr, localDateOffset, localTimeStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
 const path = require('path');
@@ -111,12 +113,19 @@ async function sky(parseBirdnetConf) {
   return { moon: { phase: MOONS[Math.round(moon.phase * 8) % 8], lit: Math.round(moon.fraction * 100) }, ...(await sunOf(parseBirdnetConf, d)) };
 }
 
+/** Shall the page ask to count this station? Only of who may answer. */
+async function askCount(ctx, req) {
+  if (auth.getConfig().mode !== 'off' && !req.user) return false;
+  const conf = await ctx.parseBirdnetConf().catch(() => null);
+  return !!conf && stationCount.toAsk(new Date(), conf, ctx.db.prepare('SELECT MIN(date) FROM daily_stats').pluck().get());
+}
+
 function handle(req, res, pathname, ctx) {
   if (req.method !== 'GET' || (pathname !== '/api/home' && pathname !== '/api/home/news')) return false;
   const send = (s, o) => { res.writeHead(s, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   const conf = confParam(new URL(req.url, 'http://x').searchParams.get('conf'));
   compute(ctx, conf)
-    .then(async h => send(200, pathname === '/api/home' ? { ...h, ...(await sky(ctx.parseBirdnetConf)) } : { date: h.date, news: h.news }))
+    .then(async h => send(200, pathname === '/api/home' ? { ...h, ...(await sky(ctx.parseBirdnetConf)), askCount: await askCount(ctx, req) } : { date: h.date, news: h.news }))
     .catch(e => { console.error('[home]', e.message); send(500, { error: 'home failed' }); });
   return true;
 }

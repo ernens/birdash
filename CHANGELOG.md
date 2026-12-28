@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.136.0] — 2026-12-28
+
+### Added
+- **Counting the stations, for those who agree.** Nobody knows how many BirdStations there are: the project has no server. After a week of detections, the home page asks once whether the station may be counted. If yes, it downloads one small file a month from GitHub, which counts the downloads. Nothing is sent: no identifier, no name, no place, no detections. Without a yes, the station is never counted. The choice, and the number of stations counted, are in Settings, Station tab.
+
 ## [1.135.0] — 2026-12-28
 
 - **The drawings in the header of Noordzee, Colonial, Jungle and Arctic Frost now run across the whole page**, and are softer: dunes, sea and groynes, the gold lines of an old survey sheet, a canopy, a range of mountains under the aurora. They fade behind the name of the station, the search and the buttons. The header has them on a tablet and a phone too, fainter.

@@ -31,6 +31,7 @@
     .hm-top p { margin: .3rem 0 0; color: var(--text-muted); } .hm-top p b { color: var(--text-main); font-weight: 600; }
     .hm-sky { display: flex; flex-wrap: wrap; gap: .5rem; }
     .hm-day { margin-top: .7rem; }
+    .hm-count { align-items: center; flex-wrap: wrap; } .hm-count > div { flex: 1 1 22rem; min-width: 0; } .hm-count small { display: block; margin-top: .2rem; color: inherit; } .hm-count-bad { color: var(--danger-ink); }
     .hm-migr { align-items: center; } .hm-migr .hm-im { flex: none; width: 60px; height: 48px; border-radius: var(--radius); overflow: hidden; } .hm-migr > div:nth-child(2) { flex: 1; min-width: 0; } .hm-migr small { display: block; } @media (max-width: 640px) { .hm-migr { flex-wrap: wrap; } .hm-migr > div:nth-child(2) { flex: 1 1 60%; } }
     .hm-sky > * { min-height: 32px; padding: 0 .85rem; font-size: var(--t2); font-weight: 500; text-decoration: none; white-space: nowrap; }
     .hm-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
@@ -105,6 +106,13 @@
         <div><b>{{migr.say(passing, nameOf(passing))}}</b><small v-if="passing.good.length" :title="t('mg_wind_tip')">{{t('mg_wind', {d: migr.days(passing.good)})}}</small></div>
         <a class="btn" href="migrations.html" data-testid="overview-migration-see">{{t('mg_see')}}</a>
         <button type="button" class="btn btn-quiet btn-icon" @click="migr.markSeen()" :aria-label="t('close')" :title="t('close')" data-testid="overview-migration-close"><bird-icon name="x" :size="16"></bird-icon></button>
+      </div>
+
+      <!-- Asked once, after a week: may this station be counted? Yes and no weigh the same. -->
+      <div v-if="d.askCount" class="note hm-count" data-testid="overview-count">
+        <div><b>{{t('sc_ask')}}</b><small>{{t('sc_how')}} {{t('sc_where')}}</small><small v-if="countError" class="hm-count-bad" role="alert">{{countError}}</small></div>
+        <button type="button" class="btn" @click="answerCount('1')" :disabled="counting" data-testid="overview-count-yes">{{t('sc_yes')}}</button>
+        <button type="button" class="btn" @click="answerCount('0')" :disabled="counting" data-testid="overview-count-no">{{t('sc_no')}}</button>
       </div>
 
       <div class="hm-a">
@@ -234,6 +242,17 @@ const app = createApp({
     async function load() {
       try { d.value = await api('home'); failed.value = false; } catch { failed.value = true; }
     }
+    // ── May this station be counted? The answer is a setting. ────
+    const counting = ref(false), countError = ref('');
+    async function answerCount(v) {
+      counting.value = true; countError.value = '';
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/settings`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ updates: { STATION_COUNT: v } }) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        d.value.askCount = false;
+      } catch (e) { countError.value = t('error') + t('ph_season_sep') + e.message; }
+      counting.value = false;
+    }
     async function loadLive() {
       try {
         const { moments } = await api('live/last?n=5');
@@ -355,7 +374,7 @@ const app = createApp({
     });
     onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', back); stop(); });
 
-    return { t, migr, passing, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
+    return { t, migr, passing, counting, countError, answerCount, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
       nameOf, speciesUrl, photoUrl, detector, whenOf, factOf, hoursOf, hours, shown, playing, progress, toggle, detail, heroCanvas, soundCanvas };
   }
 });

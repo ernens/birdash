@@ -3179,5 +3179,18 @@
   "bl_other": "Ihre Antworten stammen aus einer Ziehung bei einem anderen Prozentwert: über einen guten Teil dieser Gesänge sagen sie nichts. Ziehen Sie hier neu.",
   "bl_few": "Noch wenig angehört: ziehen Sie noch ein- oder zweimal, bevor Sie urteilen.",
   "bl_last": "Die letzte Ziehung, Gesang für Gesang",
-  "bl_none": "Zurzeit kein Gesang mit Ton zum Anhören."
+  "bl_none": "Zurzeit kein Gesang mit Ton zum Anhören.",
+  "sc_title": "Stationen zählen",
+  "sc_ask": "Darf diese Station gezählt werden?",
+  "sc_how": "Einmal im Monat lädt sie eine kleine Datei von GitHub, das die Downloads zählt: der einzige Weg zu erfahren, wie viele Stationen es gibt. Nichts wird gesendet, kein Name, kein Standort, keine Erkennungen. GitHub sieht die Internetadresse, wie bei Updates.",
+  "sc_where": "Die Wahl lässt sich in den Einstellungen ändern, Reiter Station.",
+  "sc_yes": "Ja, zählen",
+  "sc_no": "Nein danke",
+  "sc_on": "Diese Station einmal im Monat zählen",
+  "sc_n": "{m}: {n} Stationen",
+  "sc_n_one": "{m}: 1 Station",
+  "sc_min": "Das ist ein ungefährer Wert: Nur Stationen, die zugestimmt haben, werden gezählt.",
+  "sc_none": "Noch keine Station gezählt.",
+  "sc_unknown": "Die Zahl der Stationen ist derzeit nicht verfügbar.",
+  "sc_last": "Diese Station wurde am {d} gezählt."
 }

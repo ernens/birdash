@@ -3179,5 +3179,18 @@
   "bl_other": "Your listens come from a draw made at another percentage: they say nothing about a good part of these songs. Make a draw here.",
   "bl_few": "Still few listens: do one or two more draws before concluding.",
   "bl_last": "The last draw, song by song",
-  "bl_none": "No song with a sound to listen to for now."
+  "bl_none": "No song with a sound to listen to for now.",
+  "sc_title": "Counting the stations",
+  "sc_ask": "May this station be counted?",
+  "sc_how": "Once a month it downloads a small file from GitHub, which counts the downloads: the only way to know how many stations there are. Nothing is sent, no name, no position, no detections. GitHub sees the internet address, as it does for updates.",
+  "sc_where": "The choice can be changed in the Settings, Station tab.",
+  "sc_yes": "Yes, count it",
+  "sc_no": "No thanks",
+  "sc_on": "Count this station, once a month",
+  "sc_n": "{m}: {n} stations",
+  "sc_n_one": "{m}: 1 station",
+  "sc_min": "This is a rough figure: only the stations that agreed are counted.",
+  "sc_none": "No station counted yet.",
+  "sc_unknown": "The number of stations is not available at the moment.",
+  "sc_last": "This station was counted on {d}."
 }

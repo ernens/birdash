@@ -195,7 +195,7 @@ Beim **Öffentlichen Lesen** kann jeder die Aufnahmen hören. Denken Sie an die 
 
 ## Datenschutz
 
-BirdStation sendet keine Nutzungsstatistik und hat keinen eigenen Server. Erkennungen und Aufnahmen bleiben auf Ihrem Pi und verlassen ihn nur durch das, was Sie einrichten: BirdWeather, Benachrichtigungen, MQTT, Sicherung oder eine Fehlermeldung.
+BirdStation sendet keine Nutzungsstatistik und hat keinen eigenen Server. Wenn Sie zustimmen, und nur dann, lädt Ihre Station einmal im Monat eine kleine Datei von GitHub, dessen öffentlicher Downloadzähler sagt, wie viele Stationen es gibt: Über Ihre wird nichts gesendet (Einstellungen → Station). Erkennungen und Aufnahmen bleiben auf Ihrem Pi und verlassen ihn nur durch das, was Sie einrichten: BirdWeather, Benachrichtigungen, MQTT, Sicherung oder eine Fehlermeldung.
 
 Um zu arbeiten, fragt die Station das Wetter bei Open-Meteo ab, den Vogelzug bei GBIF und, mit einem Schlüssel, die Beobachtungen bei eBird: Diese erhalten ihren Standort. Fotos und Texte kommen von iNaturalist, Wikipedia und Wikidata, Kartenbilder von OpenStreetMap, die Schriften der Seiten von Google Fonts, neue Versionen von GitHub.
 

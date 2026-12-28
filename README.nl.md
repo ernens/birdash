@@ -195,7 +195,7 @@ Bij **Publiek alleen-lezen** kan iedereen de opnames horen. Denk aan de stemmen 
 
 ## Privacy
 
-BirdStation stuurt geen gebruiksstatistieken en heeft geen eigen server. Detecties en opnames blijven op uw Pi en verlaten hem alleen door wat u instelt: BirdWeather, meldingen, MQTT, back-up of een foutmelding.
+BirdStation stuurt geen gebruiksstatistieken en heeft geen eigen server. Als u ermee instemt, en alleen dan, downloadt uw station één klein bestand per maand van GitHub, waarvan de openbare downloadteller zegt hoeveel stations er zijn: over het uwe wordt niets verstuurd (Instellingen → Station). Detecties en opnames blijven op uw Pi en verlaten hem alleen door wat u instelt: BirdWeather, meldingen, MQTT, back-up of een foutmelding.
 
 Om te werken vraagt het station het weer aan Open-Meteo, de vogeltrek aan GBIF en, met een sleutel, de waarnemingen aan eBird: die ontvangen zijn plaats. Foto's en teksten komen van iNaturalist, Wikipedia en Wikidata, kaartbeelden van OpenStreetMap, de lettertypes van de pagina's van Google Fonts, nieuwe versies van GitHub.
 

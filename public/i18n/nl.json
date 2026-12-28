@@ -3179,5 +3179,18 @@
   "bl_other": "Uw beluisteringen komen uit een trekking bij een ander percentage: ze zeggen niets over een groot deel van deze zangen. Doe hier een trekking.",
   "bl_few": "Nog weinig beluisterd: doe nog een of twee trekkingen voor u besluit.",
   "bl_last": "De laatste trekking, zang per zang",
-  "bl_none": "Voorlopig geen zang met geluid om te beluisteren."
+  "bl_none": "Voorlopig geen zang met geluid om te beluisteren.",
+  "sc_title": "Stations tellen",
+  "sc_ask": "Mag dit station worden meegeteld?",
+  "sc_how": "Eén keer per maand downloadt het een klein bestand van GitHub, dat de downloads telt: de enige manier om te weten hoeveel stations er zijn. Er wordt niets verstuurd, geen naam, geen plaats, geen detecties. GitHub ziet het internetadres, zoals bij updates.",
+  "sc_where": "De keuze kan worden gewijzigd in de Instellingen, tabblad Station.",
+  "sc_yes": "Ja, tel het mee",
+  "sc_no": "Nee, bedankt",
+  "sc_on": "Dit station één keer per maand meetellen",
+  "sc_n": "{m}: {n} stations",
+  "sc_n_one": "{m}: 1 station",
+  "sc_min": "Dit is een ruwe schatting: alleen stations die ermee instemden, worden geteld.",
+  "sc_none": "Nog geen station geteld.",
+  "sc_unknown": "Het aantal stations is momenteel niet beschikbaar.",
+  "sc_last": "Dit station werd geteld op {d}."
 }

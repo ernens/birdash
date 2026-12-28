@@ -202,6 +202,13 @@
               </div>
               <button type="button" class="btn" @click="openPower()">{{t('power_open')}}</button>
             </div>
+
+            <h3 class="st-sub">{{t('sc_title')}}</h3>
+            <div data-testid="settings-station-count">
+              <label class="ck"><input type="checkbox" v-model="conf.STATION_COUNT" true-value="1" false-value="0" data-testid="settings-station-count-on"> <strong>{{t('sc_on')}}</strong></label>
+              <p class="bkp-hint">{{t('sc_how')}}</p>
+              <p class="bkp-hint" data-testid="settings-station-count-figures">{{countText}}</p>
+            </div>
           </div>
         </div>
 

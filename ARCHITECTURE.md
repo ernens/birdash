@@ -147,6 +147,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `settings.js` | Settings, live log | `/api/settings`, `/api/logs` |
 | `setup.js` | First start | `/api/setup/*` |
 | `sound-level.js` | Level of the recordings | `/api/sound-level` |
+| `station-count.js` | How many stations were counted | `/api/station-count` |
 | `storage.js` | Room taken, cleaning | `/api/storage*` |
 | `system.js` | Services, machine, models, V3 download, terminal | `/api/services`, `/api/system-health`, `/api/models`, `/api/birdnet-v3`, `/api/engine-status`, `/api/terminal` |
 | `tasks.js` | Tasks in progress | `/api/tasks` |
@@ -172,7 +173,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in four languages) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `alert-i18n` (their texts), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
-| **Outside** | `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from) |
+| **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from) |
 | **Safety** | `auth` (sign-in), `log-safe` (values fit for a log line), `private-tmp` (temporary files nobody can prepare), `event-stream` (live streams through Caddy), `local-date` (the date here, not in Greenwich) |
 
 ### Sign-in
@@ -212,6 +213,12 @@ Every message goes through `server/lib/notify.js`, which calls **Apprise** (ntfy
 **Station problems**: `server/lib/alerts.js` looks every minute at the temperature, disks, memory, services, waiting recordings, sound level and time since the last detection. One message when a problem is confirmed (or gets worse), a reminder every 24 h, and one when it is over. Problems in progress are kept in `config/alert-state.json`, so a restart sends nothing again. A check that fails says so in the journal.
 
 **Weekly summary**: `server/lib/weekly-digest.js`, on Mondays from 08:00, once. Sending it by hand does not count.
+
+### Counting the stations
+
+`server/lib/station-count.js`, off until the owner says yes: asked once on the home page after a week of detections, then a setting (`STATION_COUNT`: empty, `0` or `1`). A station that agreed downloads `YYYY-MM.txt` of the release `census` once a month; GitHub counts the downloads and shows them to everyone. Nothing is sent, and there is no identifier: a station reinstalled in the month counts twice, one that said no never. It is an order of size, not a census. The figures are read from GitHub, whatever the answer, when the Station tab of the settings is opened, twice a day at most.
+
+The files are made ahead by the maintainer: `scripts/census-release.sh 2026-12 37`. Never replace a file: its count would start again from zero.
 
 ### MQTT
 
@@ -482,7 +489,7 @@ Log in `config/update.log`.
 | `config/local/` | the station's own copies of shipped files, so that an update never meets them |
 | `config/apprise.txt` | addresses of the notifications |
 | `config/backup.json` | backup, with encrypted credentials |
-| `config/alert-state.json`, `config/digest.json`, `config/update-state.json` | where things stand |
+| `config/alert-state.json`, `config/digest.json`, `config/update-state.json`, `config/station-count.json` | where things stand |
 | `public/js/birdash-local.js` | optional, `config/birdash-local.example.js` as a model |
 
 ### detection_rules.json
