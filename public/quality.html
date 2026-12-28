@@ -16,6 +16,7 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-reference.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
@@ -150,6 +151,7 @@
           <small>{{t('rl_since_why')}}</small>
         </div>
         <div v-if="since.error" class="note note-bad" role="alert">{{since.error}}</div>
+        <div v-if="data.references && data.references.with.n" class="card-hint" data-testid="quality-references">{{t('ref_quality', {a: fmtN(data.references.with.ok), b: fmtN(data.references.with.n), c: fmtN(data.references.without.ok), d: fmtN(data.references.without.n)})}} {{Math.min(data.references.with.n, data.references.without.n) < 30 ? t('ref_quality_few') : ''}}</div>
         <div class="ql-row">
           <span class="seg seg-wrap" role="group" :aria-label="t('rl_col_level')"><button v-for="k in ['', ...LEVELS]" :key="k" type="button" :aria-pressed="level===k" @click="level = k; allSpecies = false" data-testid="quality-level" :data-level="k">{{t(k ? 'rl_' + k : 'rl_all')}} ({{fmtN(atLevel(k).length)}})</button></span>
         </div>

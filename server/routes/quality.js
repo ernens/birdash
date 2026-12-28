@@ -57,7 +57,7 @@ function listens(db) {
   return db.prepare(`
     SELECT d.Confidence as k, ${det.familySql('d.Model')} as det, v.status = 'confirmed' as ok, v.date as date, strftime('%s', v.updated_at) + 0 as at
     FROM vdb.validations v CROSS JOIN detections d ON d.Date = v.date AND d.Time = v.time AND d.Sci_Name = v.sci_name
-    WHERE v.notes = 'calibration' AND v.status IN ('confirmed', 'rejected')`).all().map(r => ({ ...r, ok: !!r.ok }));
+    WHERE v.notes IN ('calibration', 'calibration-ref') AND v.status IN ('confirmed', 'rejected')`).all().map(r => ({ ...r, ok: !!r.ok }));
 }
 
 /** The round under way: listened to lately, of recordings the start date accepts. */
@@ -189,6 +189,7 @@ async function build(ctx, qs) {
   const out = {
     from, to, today, first: idx.first, conf,
     ...start(since, today), reliability: reliability(db, conf, since),
+    references: trust.references(db, conf, since),
     species: trusted(db, conf, since), speciesDays: HELD_DAYS, wanted: trust.WANTED,
     pair, serving: serving.map(m => m.det),
     agreement: agreement(db, from, to, pair),

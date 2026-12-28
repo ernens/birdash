@@ -19,6 +19,7 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-reference.js"></script>
   <script src="js/bird-review-sheet.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
@@ -585,7 +586,7 @@ const app = createApp({
     async function post(dets, st) {
       // A song: every stored row of it gets the answer.
       return BIRDASH.judge(dets.flatMap(d => (d.times || [d.time]).map(time => ({ date: d.date, time, sci_name: d.sci_name }))), st,
-        { notes: calibrationMode && st !== 'unreviewed' ? calib.tag : '' });
+        { notes: calibrationMode && st !== 'unreviewed' ? calib.tag + (BIRDASH.referenceHeard.has(dets[0].file_name) ? '-ref' : '') : '' });
     }
     // Apply on the page, count, offer undo.
     function applied(dets, st, prev) {
@@ -747,7 +748,7 @@ const app = createApp({
       playingDet.value = key;
     }
     function openSpectro(det) {
-      BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: calibrationMode ? null : det.confidence, date: det.date, time: det.clip_time || det.time });
+      BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: calibrationMode ? null : det.confidence, date: det.date, time: det.clip_time || det.time, marks: calibrationMode });
     }
 
     // ── Keyboard ────────────────────────────────────────────────

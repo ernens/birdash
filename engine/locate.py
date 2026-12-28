@@ -14,6 +14,8 @@ are louder than most birds.
 
     locate.py --batch [<sensitivity>]    # a list on the standard input: batch()
 
+    locate.py --best <clip> <scientific name>    # where to begin: best_start()
+
 prints one JSON line: see locate(). Used by the dashboard, on request
 (server/routes/refinement.js), and by the recentring check (stability.py).
 """
@@ -117,6 +119,18 @@ def recentred(model, audio, sci_name, centre_s):
     return score(model, window(audio, min(max(0.0, centre_s - model.chunk_duration / 2), max(0.0, room)), model), sci_name)
 
 
+def best_start(model, audio, sci_name, step_s=1.5):
+    """{start, heard}: where the species is best heard in a recording of any
+    length, the earliest place when several are as good. 0 when the model does
+    not name it: the recording may still be the right one."""
+    end = max(0.0, len(audio) / model.sample_rate - model.chunk_duration)
+    heard = {float(at): score(model, window(audio, at, model), sci_name) for at in np.arange(0, end + 1e-6, step_s)}
+    top = max(heard.values())
+    if top < MIN_HEARD:
+        return {"start": 0.0, "heard": round(top, 4)}
+    return {"start": min(at for at, p in heard.items() if p >= 0.9 * top), "heard": round(top, 4)}
+
+
 def window_start(duration_s, offset_s, chunk_s):
     """Where the analysed window begins in a clip. The engine cuts 1.5 s on
     each side of it (clips.py), less at the edges of the recording. Rows of
@@ -181,6 +195,10 @@ def batch(sensitivity, lines, out):
 def main():
     if sys.argv[1:2] == ["--batch"]:
         batch(float(sys.argv[2]) if len(sys.argv) > 2 else 1.0, sys.stdin, sys.stdout)
+        return 0
+    if sys.argv[1:2] == ["--best"]:
+        model = load_model("BirdNET")
+        print(json.dumps(best_start(model, decode(sys.argv[2], model.sample_rate), sys.argv[3]) if model else {"error": "no_model"}))
         return 0
     path, sci_name, name, offset = sys.argv[1:5]
     model = load_model(name, float(sys.argv[5]) if len(sys.argv) > 5 else 1.0)

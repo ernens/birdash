@@ -39,8 +39,9 @@
       // ── The sound ─────────────────────────────────────────────────────────
       const kept = new Map();      // id -> promise of the sound
       const soundOf = x => { if (!kept.has(x.id)) kept.set(x.id, sound(API + '/sound?id=' + x.id)); return kept.get(x.id); };
-      let ctx = null, node = null, raf = 0, turn = 0;
-      function stop() { cancelAnimationFrame(raf); const n = node; node = null; playing.value = false; pos.value = 0; if (n) try { n.stop(); } catch { /* already over */ } }
+      let ctx = null, node = null, raf = 0, turn = 0, over = null;
+      const refs = new Set(), reference = ref(null);
+      function stop(ended) { const f = over; over = null; if (f) f(ended === true); cancelAnimationFrame(raf); const n = node; node = null; playing.value = false; pos.value = 0; if (n) try { n.stop(); } catch { /* already over */ } }
       function play() {
         const c = clip.value;
         if (!c || !c.pcm) return;
@@ -48,12 +49,14 @@
         if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)();
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         const buf = ctx.createBuffer(1, c.pcm.length, c.sr), n = ctx.createBufferSource(), t0 = ctx.currentTime;
-        buf.copyToChannel(c.pcm, 0); n.buffer = buf; n.connect(ctx.destination); n.onended = () => { if (n === node) stop(); };
+        buf.copyToChannel(c.pcm, 0); n.buffer = buf; n.connect(ctx.destination); n.onended = () => { if (n === node) stop(true); };
         n.start(); node = n; playing.value = true;
         const tick = () => { if (!playing.value) return; pos.value = Math.min(1, (ctx.currentTime - t0) / c.duration); raf = requestAnimationFrame(tick); };
         tick();
       }
-      const listen = () => (playing.value ? stop() : play());
+      const listen = () => { if (reference.value) reference.value.stop(); if (playing.value) stop(); else play(); };
+      const level = () => (clip.value && clip.value.pcm ? U.voiceLevel(clip.value.pcm, clip.value.sr) : 0);
+      const once = () => { play(); return new Promise(resolve => { over = resolve; }); };
       async function show(auto) {
         const x = song.value, my = ++turn;
         stop(); clip.value = null;
@@ -89,7 +92,7 @@
         if (!x || busy.value || !clip.value) return;
         busy.value = true; error.value = '';
         try {
-          await get('/answer', { id: x.id, verdict }); x.verdict = verdict;
+          await get('/answer', { id: x.id, verdict, ref: refs.has(x.id) }); x.verdict = verdict;
           const next = [...round.value.keys()].find(i => i > at.value && !round.value[i].verdict) ?? round.value.findIndex(y => !y.verdict);
           if (next >= 0) { at.value = next; show(true); } else { turn++; stop(); open.value = false; await load(); }
         } catch (e) { error.value = e.message; } finally { busy.value = false; }
@@ -116,7 +119,7 @@
       watch(() => p.conf, () => { shut(); load(); });
       onMounted(() => { load(); window.addEventListener('keydown', onKey); });
       onBeforeUnmount(() => { turn++; stop(); if (ctx) ctx.close().catch(() => {}); window.removeEventListener('keydown', onKey); });
-      return { t, spName, fmtDate, fmtN, pct, photoUrl, data, open, at, busy, error, playing, pos, clip, canvas, root, round, done, song, start, answer, back, shut, listen, result, heard, few };
+      return { t, spName, fmtDate, fmtN, pct, photoUrl, data, open, at, busy, error, playing, pos, clip, canvas, root, round, done, song, start, answer, back, shut, listen, result, heard, few, refs, reference, once, level, stop, LENGTH };
     },
     template: `
     <section v-if="data" ref="root" class="bl" data-testid="blind">
@@ -147,6 +150,7 @@
           <button type="button" class="btn btn-quiet" @click="shut" data-testid="blind-shut">{{t('bl_pause')}}</button>
         </div>
         <p class="mo-sub bl-keys">{{t('bl_keys')}}</p>
+        <reference-sound v-if="clip && clip.pcm" ref="reference" :key="song.id" :sci="song.sci" :com="song.com" :date="song.date" :span="LENGTH" :own="once" :level="level" marks @play="stop" @heard="refs.add(song.id)"></reference-sound>
       </div>
 
       <template v-else>
@@ -162,6 +166,7 @@
             </template>
             <div v-else class="mo-sub">{{r.other ? t('bl_other') : t('bl_wait', {n: fmtN(r.n), least: data.least})}}</div>
           </div>
+          <p v-if="data.refs" class="mo-sub" data-testid="blind-refs">{{t('bl_refs', {n: fmtN(data.refs)})}}</p>
           <div v-if="few" class="note note-warn" data-testid="blind-few">{{t('bl_few')}}</div>
         </div>
         <details v-if="data.last" class="bl-last" data-testid="blind-last"><summary>{{t('bl_last')}}</summary>

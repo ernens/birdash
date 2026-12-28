@@ -65,14 +65,17 @@
     time: '',
     initial: null,   // listening settings handed over by the page (filters, cleaning)
     audioUrl: '',    // a clip that is not at its usual address (the trash)
+    marks: false,    // the answer will say that a reference was heard
   });
+  /** Clips compared with a reference (bird-reference.js): File_Name. */
+  const referenceHeard = new Set();
 
   let _spectroFocusTrap = null;
   // Every field is reset first, so nothing from the previous clip (a date,
   // the settings handed over) leaks into the next one.
   function openSpectroModal(opts) {
     Object.assign(_spectroModal, {
-      fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null, audioUrl: '',
+      fileName: '', speciesName: '', sciName: '', confidence: 0, date: '', time: '', initial: null, audioUrl: '', marks: false,
     }, opts || {}, { open: true });
   }
   function closeSpectroModal() {
@@ -3225,6 +3228,7 @@
     app.component('trust-mark', TrustMark);
     app.component('theme-window', ThemeWindow);
     if (window.BIRDASH && window.BIRDASH._SpectroModal) app.component('spectro-modal', window.BIRDASH._SpectroModal);
+    if (window.BIRDASH && window.BIRDASH._ReferenceSound) { app.component('reference-sound', window.BIRDASH._ReferenceSound); app.component('reference-list', window.BIRDASH._ReferenceList); }
     app.component('filter-period', FilterPeriod);
     app.component('filter-confidence', FilterConfidence);
     app.component('filter-species', FilterSpecies);
@@ -3332,6 +3336,7 @@
     showCall:              U.showCall,
     // Spectrogram modal
     openSpectroModal: openSpectroModal,
+    referenceHeard,
     closeSpectroModal: closeSpectroModal,
     _spectroModal: _spectroModal,
     // Direct access to translations

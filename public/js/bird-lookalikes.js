@@ -1,5 +1,5 @@
 /**
- * Species close by ear (compare.html): [a, b, how, where it is said].
+ * Species close by ear (compare.html, reference sounds): [a, b, how, where it is said].
  *
  * how: song, call, or mimic (the first imitates the second). Only pairs that a
  * guide, an association or a published recording describes as close by ear; a
@@ -12,7 +12,9 @@
   const NET = 'oiseaux.net, voix chant et cris';
   const XC = 'xeno-canto.org';
   const SA = 'soundapproach.co.uk';
-  window.BIRDASH_LOOKALIKES = [
+  /* global module */
+  // Also read by the server (server/routes/reference.js).
+  (typeof window === 'object' ? window : module.exports).BIRDASH_LOOKALIKES = [
     ['Phylloscopus collybita', 'Phylloscopus trochilus', 'call', BLCH],
     ['Phylloscopus trochilus', 'Fringilla coelebs', 'song', BLCH + '; ' + FOAE],
     ['Curruca curruca', 'Fringilla coelebs', 'song', FOAE],

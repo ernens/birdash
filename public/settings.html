@@ -19,6 +19,7 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-reference.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
@@ -915,7 +916,7 @@ const app = createApp({
           MQTT_MIN_CONFIDENCE: '',
           MQTT_HASS_DISCOVERY: '0',
           NOTIFY_ENABLED: '1', NOTIFY_RARE_SPECIES: '0', NOTIFY_RARE_THRESHOLD: '10', NOTIFY_FIRST_SEASON: '0', NOTIFY_SEASON_DAYS: '30',
-          NOTIFY_FAVORITES: '0', APPRISE_NOTIFY_NEW_SPECIES: '0', APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: '0', NOTIFY_DIGEST_ENABLED: '0', MQTT_ENABLED: '0', STATION_COUNT: '',
+          NOTIFY_FAVORITES: '0', APPRISE_NOTIFY_NEW_SPECIES: '0', APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: '0', NOTIFY_DIGEST_ENABLED: '0', MQTT_ENABLED: '0', STATION_COUNT: '', REFERENCE_SOUNDS: '1',
           // Same defaults as server/lib/alerts.js
           BIRDASH_ALERT_ON_TEMP: '1', BIRDASH_ALERT_TEMP_WARN: '70', BIRDASH_ALERT_ON_DISK: '1', BIRDASH_ALERT_DISK_WARN: '85',
           BIRDASH_ALERT_ON_RAM: '1', BIRDASH_ALERT_RAM_WARN: '90', BIRDASH_ALERT_ON_SVC_DOWN: '1', BIRDASH_ALERT_ON_NO_DET: '1',
@@ -1105,7 +1106,7 @@ const app = createApp({
     const _tabOf = { audio: 'audio', mic: 'audio', apprise: 'notif', include: 'species', exclude: 'species', tft: 'external-display', backup: 'backup' };
     // Keys of birdnet.conf by tab; the others belong to Detection.
     const _confTab = k => /^(APPRISE|MQTT|NOTIFY|BIRDASH_ALERT)/.test(k) ? 'notif'
-      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_|STATION_COUNT)/.test(k) ? 'station'
+      : /^(SITE_|LATITUDE|LONGITUDE|ELEVATION|DATABASE_LANG|BIRDWEATHER|EBIRD|AUTH_|STATION_COUNT|REFERENCE_SOUNDS)/.test(k) ? 'station'
       : /^(AUDIO_CLEANUP|AUDIO_RETENTION_DAYS|PURGE_THRESHOLD|SPECTRO_IMAGES)$/.test(k) ? 'services' : 'detection';
     const _saved = reactive({});
     const _copy = v => JSON.parse(JSON.stringify(v ?? null));

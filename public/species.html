@@ -21,6 +21,7 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-reference.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
 </head>
@@ -219,6 +220,9 @@
           <a :href="'detections.html?sp=' + encodeURIComponent(sp.name)" class="btn sp-more">{{t('nav_detections')}} <bird-icon name="chevron-right" :size="14"></bird-icon></a>
         </div>
       </div>
+
+      <!-- ── Songs and calls to compare with ────────────────────── -->
+      <reference-list :sci="sp.sci" :com="sp.name" :best="bestClip"></reference-list>
 
       <!-- ── How far it can be believed ─────────────────────────── -->
       <div v-if="trust" class="card" data-testid="species-trust" :data-level="trust.measure.level">
@@ -505,6 +509,7 @@ const app = createApp({
     const sp = ref({ name: '', sci: '', total: 0, below: 0, maxConf: null, avgConf: null, first: null, last: null, daysDetected: 0 });
     const feed = ref([]);
     const best = ref([]);
+    const bestClip = computed(() => { const d = best.value.find(x => x.File_Name); return d ? { url: buildAudioUrl(d.File_Name), label: t('ref_station', { date: fmtDate(d.Date), time: fmtTime(d.Time) }) } : null; });
     const extLinks = computed(() => sp.value.name
       ? Object.entries(buildSpeciesLinks(sp.value.name, sp.value.sci, lang.value)).map(([k, l]) => ({ ...l, icon: LINK_ICONS[k] || 'external-link' }))
       : []);
@@ -1183,6 +1188,7 @@ const app = createApp({
     }
 
     return {
+      bestClip,
       lang, t, spName, mode, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
       fmtN, fmtDec, fmtPct, pct0, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,

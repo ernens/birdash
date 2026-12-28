@@ -218,6 +218,12 @@
               <button type="button" class="btn" @click="openPower()">{{t('power_open')}}</button>
             </div>
 
+            <h3 class="st-sub">{{t('ref_set_title')}}</h3>
+            <div data-testid="settings-reference">
+              <label class="ck"><input type="checkbox" v-model="conf.REFERENCE_SOUNDS" true-value="1" false-value="0" data-testid="settings-reference-on"> <strong>{{t('ref_set_on')}}</strong></label>
+              <p class="bkp-hint">{{t('ref_set_how')}}</p>
+            </div>
+
             <h3 class="st-sub">{{t('sc_title')}}</h3>
             <div data-testid="settings-station-count">
               <label class="ck"><input type="checkbox" v-model="conf.STATION_COUNT" true-value="1" false-value="0" data-testid="settings-station-count-on"> <strong>{{t('sc_on')}}</strong></label>

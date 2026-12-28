@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.140.0] — 2026-12-28
+
+### Added
+- **Compare a clip with a recording that is surely the species.** In the enlarged spectrogram, « Compare with a reference » puts a song or a call of Xeno-canto under the clip, at the same scale and with the same colours. Play one then the other, or ask for another one. It begins where the species is best heard.
+- **Species that sound alike stand next to the proposed one**: hearing only the proposed species makes one hear it in the clip.
+- **Page of a species: « Songs and calls »**, with what not to confuse it with, and the station's own best clip.
+- The random listens and the blind listening can use a reference, only on request. The answer is then marked, and the Quality page shows both kinds apart: that will tell whether a reference changes the answers.
+- Settings, Station: reference recordings can be turned off.
+
+### Good to know
+- The recordings are looked up through GBIF, without a key, with a position rounded to the degree. A sound is downloaded only when somebody listens to it, kept on the station, and never changed. Its author, number and licence are always shown.
+
+### Changed
+- `scripts/smoke.mjs` understands protected mode: it does not sign in, and checks that every page leads to the sign-in and that nothing is given out.
+
 ## [1.139.1] — 2026-12-28
 
 ### Security

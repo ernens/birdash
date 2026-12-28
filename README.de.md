@@ -33,7 +33,7 @@ Die **Startseite** vergleicht den Tag mit den üblichen zur gleichen Stunde, ste
 
 ### Hören und genauer hinsehen
 
-Ein Klick auf ein Spektrogramm öffnet es groß: Zoom, langsame Wiedergabe, Schleife, Filter und die Stelle, an der das Modell den Vogel gehört hat. Die Skala zeigt Dezibel über dem Hintergrundgeräusch.
+Ein Klick auf ein Spektrogramm öffnet es groß: Zoom, langsame Wiedergabe, Schleife, Filter und die Stelle, an der das Modell den Vogel gehört hat. Die Skala zeigt Dezibel über dem Hintergrundgeräusch. Eine Referenzaufnahme von [Xeno-canto](https://xeno-canto.org) kann darunter stehen, im gleichen Maßstab, mit den ähnlich klingenden Arten daneben.
 
 <img src="screenshots/de/spectro-modal.webp" width="100%" alt="Vergrößertes Spektrogramm mit dem Rahmen um den Ruf und den Hörwerkzeugen">
 
@@ -197,7 +197,7 @@ Beim **Öffentlichen Lesen** kann jeder die Aufnahmen hören. Denken Sie an die 
 
 BirdStation sendet keine Nutzungsstatistik und hat keinen eigenen Server. Wenn Sie zustimmen, und nur dann, lädt Ihre Station einmal im Monat eine kleine Datei von GitHub, dessen öffentlicher Downloadzähler sagt, wie viele Stationen es gibt: Über Ihre wird nichts gesendet (Einstellungen → Station). Erkennungen und Aufnahmen bleiben auf Ihrem Pi und verlassen ihn nur durch das, was Sie einrichten: BirdWeather, Benachrichtigungen, MQTT, Sicherung oder eine Fehlermeldung.
 
-Um zu arbeiten, fragt die Station das Wetter bei Open-Meteo ab, den Vogelzug bei GBIF und, mit einem Schlüssel, die Beobachtungen bei eBird: Diese erhalten ihren Standort. Fotos und Texte kommen von iNaturalist, Wikipedia und Wikidata, Kartenbilder von OpenStreetMap, die Schriften der Seiten von Google Fonts, neue Versionen von GitHub.
+Um zu arbeiten, fragt die Station das Wetter bei Open-Meteo ab, den Vogelzug bei GBIF und, mit einem Schlüssel, die Beobachtungen bei eBird: Diese erhalten ihren Standort. Fotos und Texte kommen von iNaturalist, Wikipedia und Wikidata, Kartenbilder von OpenStreetMap, die Schriften der Seiten von Google Fonts, neue Versionen von GitHub. Die Gesänge und Rufe zum Vergleichen kommen von Xeno-canto, gefunden über GBIF.
 
 Ihr Mikrofon hört auch Menschen. In vielen Ländern gelten Regeln für Aufnahmen von Nachbarn oder der Straße: Stellen Sie es mit Bedacht auf, und schalten Sie den Stimmenfilter ein.
 

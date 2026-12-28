@@ -147,6 +147,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `settings.js` | Settings, live log | `/api/settings`, `/api/logs` |
 | `setup.js` | First start | `/api/setup/*` |
 | `sound-level.js` | Level of the recordings | `/api/sound-level` |
+| `reference.js` | Recordings to compare a clip with | `/api/reference`, `/api/reference/prepare`, `/api/reference/sound` |
 | `station-count.js` | How many stations were counted | `/api/station-count` |
 | `storage.js` | Room taken, cleaning | `/api/storage*` |
 | `system.js` | Services, machine, models, V3 download, terminal | `/api/services`, `/api/system-health`, `/api/models`, `/api/birdnet-v3`, `/api/engine-status`, `/api/terminal` |
@@ -173,7 +174,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
-| **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from) |
+| **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from), `reference-sounds` (songs and calls of Xeno-canto, looked up through GBIF) |
 | **Safety** | `auth` (sign-in), `log-safe` (values fit for a log line), `private-tmp` (temporary files nobody can prepare), `event-stream` (live streams through Caddy), `local-date` (the date here, not in Greenwich) |
 
 ### Sign-in
@@ -217,6 +218,14 @@ Every message goes through `server/lib/notify.js`, which calls **Apprise** (ntfy
 **Station problems**: `server/lib/alerts.js` looks every minute at the temperature, disks, memory, services, waiting recordings, sound level and time since the last detection. One message when a problem is confirmed (or gets worse), a reminder every 24 h, and one when it is over. Problems in progress are kept in `config/alert-state.json`, so a restart sends nothing again. A check that fails says so in the journal.
 
 **Weekly summary**: `server/lib/weekly-digest.js`, on Mondays from 08:00, once. Sending it by hand does not count.
+
+### Reference recordings
+
+`server/lib/reference-sounds.js`, on unless `REFERENCE_SOUNDS=0`. To compare a clip with a song or a call that is surely the species, the station asks GBIF for the recordings of Xeno-canto (dataset `b1047888…`): no key, and the author, the licence, the kind of sound, the length and the address of the file. The position sent is rounded to the degree. Kept: MP3 of 5 to 45 s, one kind of sound, a licence that allows sharing, eight per kind at most, from around the station first. The list of a species is kept six months, the sounds (400 at most, the oldest listened to go first) in `~/.local/share/birdash/reference-sounds/`.
+
+A sound is fetched only when somebody asks to hear it, one at a time, and never changed. The author, the number and the licence are always shown. Nothing of it goes into the repository. GBIF does not pass on the quality that Xeno-canto gives, so BirdNET says where the species is best heard (`engine/locate.py --best`): of 32 recordings, 8 name it at their beginning, 25 at the place found. It chooses the beginning, it discards nothing.
+
+`<reference-sound>` stands under a clip (enlarged spectrogram, blind listening) and shows the species close by ear next to the proposed one: hearing only the proposed species makes one hear it. An answer to a random listen given after a reference is noted `calibration-ref` or `calibration-species-ref` (`ref` in `trial_blind`), counts like the others, and the Quality page shows the two apart. `<reference-list>` is on the page of a species. In a station open for reading, a visitor hears what is already there and makes it fetch nothing.
 
 ### Counting the stations
 
@@ -394,6 +403,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | `bird-queries.js` | SQL shared by the pages |
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones |
+| `bird-reference.js` | a reference recording under a clip, songs and calls on the page of a species |
 | `bird-review-sheet.js`, `bird-species-check.js` | sheet of To check, listening in place |
 | `bird-trial.js` | model on trial |
 | `bird-blind.js` | listening without knowing who heard, in the trial |

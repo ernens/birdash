@@ -7,7 +7,8 @@
  *          last:  the round that is over, with the side of each song
  *   POST /api/trial/blind/draw { conf }  { round }: a new one, or the open one
  *   GET  /api/trial/blind/sound?id=      the clip, under an address that says nothing
- *   POST /api/trial/blind/answer { id, verdict: right | wrong | unsure | '' }
+ *   POST /api/trial/blind/answer { id, verdict: right | wrong | unsure | '', ref }
+ *          ref: compared with a reference recording before the answer
  *
  * The answers stay in their own table of birdash.db, trial_blind. They
  * validate nothing: rejecting a detection would take it out of the
@@ -31,6 +32,7 @@ function table(ctx, make) {
       id TEXT PRIMARY KEY, round INTEGER NOT NULL, rank INTEGER NOT NULL, model TEXT NOT NULL,
       date TEXT NOT NULL, time TEXT NOT NULL, sci_name TEXT NOT NULL, com_name TEXT NOT NULL,
       side TEXT NOT NULL, score REAL NOT NULL, clip TEXT NOT NULL, verdict TEXT NOT NULL DEFAULT '', answered_at INTEGER)`);
+    if (!b.pragma('table_info(trial_blind)').some(c => c.name === 'ref')) b.exec('ALTER TABLE trial_blind ADD COLUMN ref INTEGER NOT NULL DEFAULT 0');
     return b;
   }
   return b.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'trial_blind'").get() ? b : null;
@@ -68,6 +70,7 @@ function state(ctx, model, x) {
   return { since, waiting, least: lib.LEAST, size: lib.ROUND, rounds: new Set(all.map(r => r.round)).size,
     // Not the round under way: a count that moves would tell the side of the song.
     result: lib.read(lib.disagreements(x, x.conf), over ? all : all.filter(r => r.round !== now[0].round), x.conf),
+    refs: (over ? all : all.filter(r => r.round !== now[0].round)).filter(r => r.verdict && r.ref).length,
     round: over || !now.length ? null : now.map(shown),
     last: over ? now.map(r => ({ ...shown(r), side: r.side, score: r.score })) : null };
 }
@@ -97,7 +100,7 @@ function handle(req, res, pathname, ctx, t) {
         let q; try { q = JSON.parse(body || '{}'); } catch { return t.send(400, { error: 'JSON expected' }); }
         if (act === '/answer') {
           if (typeof q.id !== 'string' || !VERDICTS.includes(q.verdict)) return t.send(400, { error: 'id and verdict required' });
-          const b = table(ctx), n = b ? b.prepare('UPDATE trial_blind SET verdict = ?, answered_at = ? WHERE id = ?').run(q.verdict, Date.now(), q.id).changes : 0;
+          const b = table(ctx) && table(ctx, true), n = b ? b.prepare('UPDATE trial_blind SET verdict = ?, answered_at = ?, ref = ? WHERE id = ?').run(q.verdict, Date.now(), q.ref ? 1 : 0, q.id).changes : 0;
           return t.send(n ? 200 : 404, n ? { ok: true } : { error: 'not found' });
         }
         const model = t.last();

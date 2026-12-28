@@ -385,6 +385,20 @@ class Models(unittest.TestCase):
             self.assertEqual(S.locate.load_model("BirdNET_X"), b)
 
 
+class BestStart(unittest.TestCase):
+    def test_begins_where_the_species_is_heard(self):
+        sr = 8000
+        t = np.arange(12 * sr) / sr
+        tone = np.sin(2 * np.pi * 1000 * t).astype(np.float32)
+        late = np.where((t >= 7) & (t < 7.4), tone, 0).astype(np.float32)
+        r = S.locate.best_start(HearsBetween(), late, "Turdus merula")
+        self.assertTrue(r["start"] <= 7 and r["start"] + 3 >= 7.4, r)
+        self.assertEqual(S.locate.best_start(HearsBetween(), late * 0, "Turdus merula")["start"], 0.0)
+        # The earliest of several, and a recording shorter than a window.
+        self.assertEqual(S.locate.best_start(HearsBetween(), tone, "Turdus merula")["start"], 0.0)
+        self.assertEqual(S.locate.best_start(HearsBetween(), tone[:2 * sr], "Turdus merula")["start"], 0.0)
+
+
 class HearsBetween:
     """Names the species when the sound of 3 to 3.3 s of the clip is there."""
     name, sample_rate, chunk_duration = "BirdNET", 8000, 3

@@ -5,7 +5,9 @@
  * Three kinds of answers are kept in the validations:
  *   - random listens: clips drawn at random. Notes 'calibration' for a draw
  *     over the whole station, 'calibration-species' for one species at a time.
- *     The only ones that measure anything;
+ *     '-ref' at the end: the clip was compared with a reference recording
+ *     before the answer (public/js/bird-reference.js). The only ones that
+ *     measure anything;
  *   - answers one by one: someone opened a detection. Most looked suspicious,
  *     so they say whether a species is there, not how often it is right;
  *   - rejections in a batch: several songs with the same second. Nobody says
@@ -78,6 +80,16 @@ function measures(db, conf, since) {
   for (const m of out.values()) Object.assign(m, m.n ? wilson(m.ok / m.n, m.n) : {}, { level: levelOf(m.ok, m.n) });
   return out;
 }
+/** The same listens, with a reference recording and without: does it change the answers? { with: { ok, n }, without: { ok, n } } */
+function references(db, conf, since) {
+  const out = { with: { ok: 0, n: 0 }, without: { ok: 0, n: 0 } };
+  for (const r of db.prepare(`SELECT v.notes LIKE '%-ref' as ref, v.status = 'confirmed' as ok FROM vdb.validations v
+    WHERE v.${RANDOM} AND v.status IN ('confirmed', 'rejected') AND v.date >= ?
+      AND EXISTS (SELECT 1 FROM detections d WHERE d.Date = v.date AND d.Time = v.time AND d.Sci_Name = v.sci_name AND d.Confidence >= ?)`).all(since || '0000', conf)) {
+    const x = out[r.ref ? 'with' : 'without']; x.n++; x.ok += r.ok;
+  }
+  return out;
+}
 const NOTHING = { ok: 0, n: 0, unsure: 0, level: 'none' };
 
 /** The clips that can still be drawn, from a day on. Params: day, conf. */
@@ -118,4 +130,4 @@ function drawSpecies(db, { from, conf, sci, list, measures: known, rnd }) {
   return shuffle(out, rnd);
 }
 
-module.exports = { RANDOM, SPECIES_TAG, BATCH, WANTED, LEAST, TIRED, NOTHING, isRandom, sinceOf, checksOf, levelOf, measures, FREE, spread, drawSpecies };
+module.exports = { RANDOM, SPECIES_TAG, BATCH, WANTED, LEAST, TIRED, references, NOTHING, isRandom, sinceOf, checksOf, levelOf, measures, FREE, spread, drawSpecies };

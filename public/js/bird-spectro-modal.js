@@ -488,6 +488,7 @@
 
       function startPlay() {
         if (!audioBuf) return;
+        if (reference.value) reference.value.stop();
         if (!audioCtx || audioCtx.state === 'closed') { audioCtx = newAudioContext(); }
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         const node = audioCtx.createBufferSource();
@@ -507,6 +508,7 @@
         node.onended = () => {
           if (node !== sourceNode) return;          // replaced by a restart
           sourceNode = null; isPlaying.value = false;
+          onceOver(true);
           pausedAt = 0; position.value = 0;
           cancelAnimationFrame(rafId);
         };
@@ -522,12 +524,27 @@
         pausedAt = p; position.value = p;
         isPlaying.value = false;
         cancelAnimationFrame(rafId);
+        onceOver(false);
       }
+      // The clip once, then the reference: the part selected, or all of it.
+      const reference = ref(null);
+      let _over = null, _until = 0;
+      function onceOver(ended) { const f = _over; _over = null; if (f) f(ended); }
+      function playOnce() {
+        if (isPlaying.value) stopPlay();
+        loopActive.value = false; pausedAt = hasLoop.value ? loopStart.value : 0; _until = hasLoop.value ? loopEnd.value : Infinity;
+        if (!audioBuf) return Promise.resolve(false);
+        startPlay();
+        return new Promise(resolve => { _over = resolve; });
+      }
+      const ownLevel = () => (basePcm ? U.voiceLevel(basePcm, sr) * Math.pow(10, filters.gain / 20) : 0);
+      function heardReference() { BIRDASH.referenceHeard.add(modal.fileName); }
       function togglePlay() { isPlaying.value ? stopPlay() : startPlay(); }
       function tick() {
         if (!isPlaying.value) return;
         const p = currentPos();
         position.value = p;
+        if (_over && p >= _until) { const f = _over; _over = null; stopPlay(); f(true); return; }
         // Keep the playhead in view: turn the page when it leaves.
         if (zoomed.value && (p > view.t1 || p < view.t0)) {
           const span = view.t1 - view.t0;
@@ -687,7 +704,7 @@
       function close() { cleanup(); closeSpectroModal(); }
 
       function cleanup() {
-        _loadToken++; _specToken++;
+        _loadToken++; _specToken++; onceOver(false);
         if (sourceNode) { const n = sourceNode; sourceNode = null; try { n.stop(); } catch { /* stopped */ } }
         if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {});
         audioCtx = null; audioBuf = null; rawPcm = null; basePcm = null; spec = null; rawNoise = undefined; scale.value = null; probe.value = null;
@@ -747,7 +764,7 @@
         zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, topKHz,
         timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
         loopStart, loopEnd, loopActive, hasLoop, clearLoop,
-        togglePlay, seekBar, close,
+        togglePlay, stopPlay, seekBar, close, reference, playOnce, ownLevel, heardReference, view,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
@@ -843,6 +860,9 @@
         <button type="button" class="btn btn-sm" @click="downloadListened" :disabled="!duration || preparingDl" :title="t('spectro_dl_listened_tip')" data-testid="spectro-dl-listened"><bird-icon name="download" :size="13"></bird-icon> {{t('spectro_dl_listened')}}</button>
       </div>
     </div>
+
+    <reference-sound v-if="modal.sciName && duration" ref="reference" :key="modal.fileName" :sci="modal.sciName" :com="modal.speciesName" :date="modal.date || ''" :span="view.t1 - view.t0" :f0="view.f0" :f1="view.f1"
+                     :own="playOnce" :level="ownLevel" :marks="modal.marks" @play="isPlaying && stopPlay()" @heard="heardReference"></reference-sound>
 
     <div class="sm-bar">
       <div class="sm-group">

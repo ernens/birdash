@@ -37,6 +37,7 @@ const _trialRoutes = require('./routes/trial');
 const _modelsCompareRoutes = require('./routes/models-compare');
 const _biodiversityRoutes = require('./routes/biodiversity');
 const _refinementRoutes = require('./routes/refinement');
+const _referenceRoutes = require('./routes/reference');
 const _tasksRoutes  = require('./routes/tasks');
 const _settingsRoutes = require('./routes/settings');
 const _comparisonRoutes = require('./routes/comparison');
@@ -397,6 +398,7 @@ function answer(req, res) {
   if (_modelsCompareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_biodiversityRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_refinementRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_referenceRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_tasksRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_storageRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_databaseRoutes.handle(req, res, pathname, _routeCtx)) return;

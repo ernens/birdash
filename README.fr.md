@@ -33,7 +33,7 @@ BirdStation enregistre le son, reconnaît les oiseaux avec BirdNET et Perch, gar
 
 ### Écouter et regarder de près
 
-Un clic sur un spectrogramme l'ouvre en grand : zoom, lecture ralentie, boucle, filtres, et l'endroit où le modèle a entendu l'oiseau. L'échelle est en décibels au-dessus du bruit de fond.
+Un clic sur un spectrogramme l'ouvre en grand : zoom, lecture ralentie, boucle, filtres, et l'endroit où le modèle a entendu l'oiseau. L'échelle est en décibels au-dessus du bruit de fond. Un enregistrement de référence de [Xeno-canto](https://xeno-canto.org) peut se placer dessous, à la même échelle, avec à côté les espèces qui se ressemblent à l'oreille.
 
 <img src="screenshots/fr/spectro-modal.webp" width="100%" alt="Spectrogramme agrandi, avec le cadre autour du cri et les outils d'écoute">
 
@@ -197,7 +197,7 @@ En **Lecture publique**, tout le monde peut écouter les enregistrements. Pensez
 
 BirdStation n'envoie aucune statistique d'utilisation et n'a pas de serveur à elle. Si vous l'acceptez, et seulement alors, votre station télécharge un petit fichier par mois sur GitHub, dont le compteur public de téléchargements dit combien de stations existent : rien n'est envoyé sur la vôtre (Réglages → Station). Les détections et les enregistrements restent sur votre Pi, et n'en sortent que par ce que vous réglez : BirdWeather, notifications, MQTT, sauvegarde, ou un signalement de bug.
 
-Pour fonctionner, la station demande la météo à Open-Meteo, les migrations à GBIF et, avec une clé, les observations à eBird : ceux-ci reçoivent sa position. Les photos et les textes viennent d'iNaturalist, de Wikipédia et de Wikidata, les images de carte d'OpenStreetMap, les polices des pages de Google Fonts, les nouvelles versions de GitHub.
+Pour fonctionner, la station demande la météo à Open-Meteo, les migrations à GBIF et, avec une clé, les observations à eBird : ceux-ci reçoivent sa position. Les photos et les textes viennent d'iNaturalist, de Wikipédia et de Wikidata, les images de carte d'OpenStreetMap, les polices des pages de Google Fonts, les nouvelles versions de GitHub. Les chants et les cris de comparaison viennent de Xeno-canto, trouvés par GBIF.
 
 Votre micro entend aussi les gens. Dans beaucoup de pays, enregistrer ses voisins ou la rue obéit à des règles : placez-le avec soin, et activez le filtre des voix.
 

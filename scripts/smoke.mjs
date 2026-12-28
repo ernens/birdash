@@ -13,6 +13,10 @@
  *   1 — at least one page had a pageerror, console.error, failed to mount, or
  *       something that sticks out of its box and brings a scrollbar
  *
+ * A station in protected mode shows its pages to nobody without a session. The
+ * test does not sign in: it then checks that every page leads to the sign-in,
+ * without an error, and that the data and the recordings stay closed.
+ *
  * Designed to catch the silent regressions screenshot-only runs miss:
  * syntax errors in shared JS, missing icons, broken queries, network 5xx.
  */
@@ -112,6 +116,25 @@ async function checkPage(context, p) {
   return errors;
 }
 
+/** A closed station: the page must lead to the sign-in and show nothing. */
+async function checkClosed(context, p) {
+  const errors = { pageError: [], consoleError: [], httpError: [], bars: [], mounted: true };
+  const page = await context.newPage();
+  // The page is left while it opens: its opening effect is cut short.
+  page.on('pageerror', e => { if (!/Transition was skipped/.test(e.message)) errors.pageError.push(e.message); });
+  page.on('response', r => {
+    const u = new URL(r.url());
+    if (u.origin !== new URL(page.url() === 'about:blank' ? BASE : page.url()).origin) return;
+    if (r.status() >= 500 && r.status() !== 502 && r.status() !== 504) errors.httpError.push(`${r.status()} ${u.pathname}`);
+    if (/^\/birds\/(api|audio)\//.test(u.pathname) && !/^\/birds\/api\/(auth\/|health$)/.test(u.pathname) && r.status() < 300) errors.httpError.push(`open to anyone: ${u.pathname}`);
+  });
+  try {
+    await page.goto(`${BASE}/birds/${p.path.replace(/\?.*\{.*$/, '')}`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await page.waitForURL(/\/login\.html/, { timeout: 15000 }).catch(() => errors.pageError.push('does not lead to the sign-in'));
+  } catch (e) { errors.pageError.push(`navigation: ${e.message.slice(0, 100)}`); } finally { await page.close().catch(() => {}); }
+  return errors;
+}
+
 function fmt(name, errors, ok) {
   const tag = ok ? '✓' : '✗';
   const counts = [];
@@ -135,9 +158,14 @@ function fmt(name, errors, ok) {
     localStorage.setItem('birdash_theme', 'paper');
   });
 
+  const status = await context.request.get(`${BASE}/birds/api/auth/status`, { ignoreHTTPSErrors: true }).then(r => r.json()).catch(() => ({}));
+  const closed = status.mode === 'protected' && status.configured && !status.authenticated;
+  if (closed) console.log('This station is in protected mode: checking that it is closed, not what its pages show.\n');
+
   const results = [];
   for (const p of pages) {
-    const errors = await checkPage(context, p);
+    if (closed && p.open) continue;
+    const errors = await (closed ? checkClosed : checkPage)(context, p);
     const ok = errors.mounted && !errors.pageError.length && !errors.consoleError.length && !errors.httpError.length && !errors.bars.length;
     console.log(fmt(p.name, errors, ok));
     results.push({ name: p.name, errors, ok });
@@ -161,6 +189,6 @@ function fmt(name, errors, ok) {
 
   const total = results.length;
   const clean = results.filter(r => r.ok).length;
-  console.log(`\n${clean}/${total} pages clean.`);
+  console.log(closed ? `\n${clean}/${total} pages closed.` : `\n${clean}/${total} pages clean.`);
   process.exit(failed.length ? 1 : 0);
 })();

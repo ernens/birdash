@@ -33,7 +33,7 @@ BirdStation records the sound, names the birds with BirdNET and Perch, keeps eve
 
 ### Listen and look closer
 
-One click on any spectrogram opens it large: zoom, slow playback, loop, filters, and the place where the model heard the bird. The scale is in decibels above the background noise.
+One click on any spectrogram opens it large: zoom, slow playback, loop, filters, and the place where the model heard the bird. The scale is in decibels above the background noise. A reference recording from [Xeno-canto](https://xeno-canto.org) can stand under it, at the same scale, with the species that sound alike beside it.
 
 <img src="screenshots/en/spectro-modal.webp" width="100%" alt="Enlarged spectrogram with the box around the call and the listening tools">
 
@@ -197,7 +197,7 @@ In **Public read-only**, the recordings can be heard by all. Think of the voices
 
 BirdStation sends no usage statistics and has no server of its own. If you agree, and only then, your station downloads one small file a month from GitHub, whose public download count tells how many stations exist: nothing about yours is sent (Settings → Station). Detections and recordings stay on your Pi, and leave it only by what you set up: BirdWeather, notifications, MQTT, backup, or a bug report.
 
-To work, the station asks for the weather from Open-Meteo, the migrations from GBIF and, with a key, the sightings from eBird: these receive its position. Photos and texts come from iNaturalist, Wikipedia and Wikidata, map pictures from OpenStreetMap, the fonts of the pages from Google Fonts, new versions from GitHub.
+To work, the station asks for the weather from Open-Meteo, the migrations from GBIF and, with a key, the sightings from eBird: these receive its position. Photos and texts come from iNaturalist, Wikipedia and Wikidata, map pictures from OpenStreetMap, the fonts of the pages from Google Fonts, new versions from GitHub. The songs and calls to compare a clip with come from Xeno-canto, looked up through GBIF.
 
 Your microphone also hears people. In many countries, recording your neighbours or a public street has rules: place it with care, and switch on the voice filter.
 

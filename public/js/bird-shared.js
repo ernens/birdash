@@ -1317,6 +1317,13 @@
     return { pcm: buf.getChannelData(0).slice(), sr: buf.sampleRate, duration: buf.duration };
   }
 
+  /** How loud a bird sounds in a clip: the strongest twentieth of a second out of twenty, above 1 kHz (hum and wind left out). */
+  function voiceLevel(pcm, sr) {
+    const x = highpassIIR(highpassIIR(pcm, sr, 1000), sr, 1000), n = Math.round(sr / 20), out = [];
+    for (let i = 0; i + n <= x.length; i += n) { let e = 0; for (let k = i; k < i + n; k++) e += x[k] * x[k]; out.push(Math.sqrt(e / n)); }
+    return out.sort((a, b) => a - b)[Math.floor(out.length * 0.95)] || 0;
+  }
+
   /** Highpass IIR 1st order — removes wind/traffic below cutHz. */
   function highpassIIR(pcm, sr, cutHz) {
     cutHz = cutHz || 850;
@@ -1564,6 +1571,7 @@
     axisTicks: axisTicks,
     fetchAndDecodeAudio: fetchAndDecodeAudio,
     highpassIIR: highpassIIR,
+    voiceLevel: voiceLevel,
     spectralSubtract: spectralSubtract,
     cleanAudioPipeline: cleanAudioPipeline,
     encodeWav: encodeWav,
