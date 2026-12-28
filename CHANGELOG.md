@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.138.1] — 2026-12-28
+
+### Security
+- An error of the Quality page is written to the log with a fixed name, no longer with a word taken from the address (CodeQL alerts 161 and 162). That word could only be one of three known ones: nothing could be done with it.
+
 ## [1.138.0] — 2026-12-28
 
 ### Added

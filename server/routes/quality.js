@@ -216,7 +216,7 @@ function handle(req, res, pathname, ctx) {
       let out = resultCache.get(key);
       if (!out) { out = act === 'marks' ? marks(db, conf, since) : oneSpecies(db, qs.get('sci'), conf, since); resultCache.set(key, out, TTL); }
       send(200, out);
-    })().catch(e => { console.error('[quality/' + act + ']', e.message); send(500, { error: act + ' failed' }); });
+    })().catch(e => { console.error('[quality]', e.message); send(500, { error: 'quality failed' }); });
     return true;
   }
   if (pathname !== '/api/quality') return false;
