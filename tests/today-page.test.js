@@ -129,7 +129,7 @@ test('the page: no SQL, no day fixed at opening, every function and text given',
   assert.deepEqual([...called].filter(f => !['var', 'rgba', 'scale'].includes(f) && !new RegExp('\\b' + f + '\\b').test(ret)), []);
   // The keyboard leaves a focused button its own Space.
   assert.match(html, /if \(\/\^\(BUTTON\|A\|SUMMARY\)\$\/\.test\(tag\)\) return;/);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const [, k] of html.matchAll(/'((?:td|gp|ql|sn|ph|fav|audio|spectro|freq|review|validation|ll|display|today|nav|home|jd|bd)_[a-z0-9A-Z_]*[a-z0-9A-Z])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of ['all', 'new', 'rare', 'review', 'unsure']) assert.ok(d['td_f_' + k] && d[`td_f_${k}_tip`]);

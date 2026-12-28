@@ -144,7 +144,7 @@ test('the pages: blind draw, no English jargon, every template function given', 
   const ret = html.slice(html.lastIndexOf('return {'), html.lastIndexOf('};'));
   const called = new Set([...tpl.matchAll(/(?<![\w.'])([a-z][A-Za-z]+)\(/g)].map(m => m[1]));
   assert.deepEqual([...called].filter(f => !['var', 'encodeURIComponent'].includes(f) && !new RegExp('\\b' + f + '\\b').test(ret)), []);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     assert.match(d.ql_head, /§/);
     for (const [, k] of html.matchAll(/'(ql_[a-z0-9_]*[a-z0-9])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);

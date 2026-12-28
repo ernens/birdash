@@ -171,7 +171,7 @@ test('sizes: last backup, else an estimate; what is already sent', () => {
   assert.deepEqual([summary(h, 'B', 800).sent, summary(h, 'B', 800).free], [[], null]);
 });
 
-test('every backup error and choice has a label in the four languages', () => {
+test('every backup error and choice has a label in every language', () => {
   const used = new Set();
   for (const f of ['config', 'engine', 'targets'].map(n => `../server/lib/backup/${n}.js`).concat('../server/routes/backup.js')) {
     const s = fs.readFileSync(path.join(__dirname, f), 'utf8');
@@ -183,7 +183,7 @@ test('every backup error and choice has a label in the four languages', () => {
   for (const c of cfg.CONTENT) used.add('bkp_c_' + c).add(`bkp_c_${c}_sub`).add('bkp_step_' + c);
   for (const s of ['success', 'partial', 'failed', 'stopped', 'running']) used.add('bkp_st_' + s);
   for (const s of ['reach', 'open', 'write', 'read', 'remove']) used.add('bkp_t_' + s);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n', l + '.json'), 'utf8'));
     assert.deepEqual([...used].filter(k => !d[k]), [], l);
   }

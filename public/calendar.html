@@ -187,7 +187,7 @@
             </template>
             <template v-else>
               <a v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" :href="'species.html?species=' + encodeURIComponent(s.com)">
-                <bird-img v-if="s.photo" :src="s.photo" class="cal-panel-thumb" :alt="s.com"></bird-img>
+                <bird-img v-if="s.photo" :src="s.photo" class="cal-panel-thumb" :alt="spName(s.com, s.sci)"></bird-img>
                 <div v-else class="cal-panel-thumb-ph"><bird-icon name="bird" :size="14"></bird-icon></div>
                 <div class="cal-panel-sp-info">
                   <div class="cal-panel-sp-name">{{spName(s.com, s.sci)}}</div>

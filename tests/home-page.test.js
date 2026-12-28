@@ -88,7 +88,7 @@ test('the page: the weather of the day by its date, no SQL, no whole-day compari
   const p = fs.readFileSync(path.join(ROOT, 'public/overview.html'), 'utf8');
   assert.ok(p.includes("(w.time || []).indexOf(BIRDASH_UTILS.localDateStr())"));
   assert.ok(!/birdQuery|SELECT /.test(p));
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const j = JSON.parse(fs.readFileSync(path.join(ROOT, `public/i18n/${l}.json`), 'utf8'));
     for (const k of ['first', 'back', 'back_long', 'rare', 'season', 'record']) assert.ok(j['home_k_' + k], `${l} home_k_${k}`);
     for (const k of ['same', 'more', 'less']) assert.ok(j['home_l_' + k] && j[`home_l_${k}2`], `${l} home_l_${k}`);

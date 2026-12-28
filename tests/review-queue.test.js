@@ -128,8 +128,8 @@ test('species alike by ear: two different names, once each, with a source', () =
   }
 });
 
-test('texts of this version in the four languages', () => {
-  for (const lang of ['fr', 'en', 'de', 'nl']) {
+test('texts of this version in every language', () => {
+  for (const lang of require('./helpers/langs')) {
     const d = JSON.parse(read(`i18n/${lang}.json`));
     for (const k of ['jd_confirmed', 'jd_rejected', 'jd_left', 'jd_left_one', 'jd_none', 'bell_review', 'bell_review_one', 'bell_unseen', 'home_day_link', 'rv_low', 'rv_low_tip', 'rv_quiet_tip', 'rv_quiet_list', 'rv_quiet_again',
       ...['diurnal_night', 'nocturnal_day'].flatMap(r => ['rv_quiet_' + r, 'rv_quiet_item_' + r, 'rv_quiet_done_' + r]), 'cmp_pair_pick', 'cmp_pair_none', 'cmp_classics_tip', 'cmp_like_song', 'cmp_like_call', 'cmp_like_mimic']) assert.ok(d[k], lang + ' ' + k);

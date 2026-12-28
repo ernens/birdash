@@ -96,7 +96,7 @@
           <div class="ll-row" :class="{ gone: r._gone }" data-testid="ll-row" :data-sci="r.Sci_Name" :data-status="r.status">
             <span class="ll-idx">{{ sortKey === 'first_asc' ? i + 1 : '' }}</span>
             <span class="ll-sp">
-              <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="r.Com_Name"></bird-img>
+              <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="spName(r.Com_Name, r.Sci_Name || r.sci)"></bird-img>
               <span class="ll-sp-txt">
                 <a class="ll-name" :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">{{spName(r.Com_Name, r.Sci_Name)}}</a>
                 <span v-if="isNew(r)" class="tag tag-good">{{thisYear}}</span>

@@ -101,7 +101,7 @@ test('the page: four languages, the sheet in the address, nothing ticked beforeh
   for (const m of js.matchAll(/'(sh_[a-z_]+)'/g)) if (!m[1].endsWith('_')) keys.add(m[1]);
   for (const c of ['clip', 'call', 'box']) { keys.add('sh_crop_' + c); keys.add('sh_crop_' + c + '_tip'); }
   for (const c of ['soft', 'normal', 'strong']) keys.add('sh_contrast_' + c);
-  for (const lang of ['fr', 'en', 'de', 'nl']) { const d = JSON.parse(read('public', 'i18n', lang + '.json')); assert.deepEqual([...keys, 'task_calls'].filter(k => !(k in d)), [], lang); }
+  for (const lang of require('./helpers/langs')) { const d = JSON.parse(read('public', 'i18n', lang + '.json')); assert.deepEqual([...keys, 'task_calls'].filter(k => !(k in d)), [], lang); }
   assert.match(html, /\['groups', 'sheet'\]\.includes\(q\.get\('view'\)\)/);
   assert.match(js, /const marks = reactive\(new Set\(\)\)/, 'no mark to begin with');
   assert.match(js, /others = computed\(\(\) => songs\.value\.filter\(d => !marks\.has\(keyOf\(d\)\) && stateOf\(d\) === 'ok'\)\)/, 'a song that could not be drawn is not answered with the others');

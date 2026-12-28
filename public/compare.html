@@ -339,7 +339,7 @@ const app = createApp({
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const fmtD = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n < 10 ? 1 : 0 });
-    const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + (lang.value === 'en' ? '%' : NB + '%');
+    const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const confNote = computed(() => '≥ ' + fmtP(conf * 100, 0));
 

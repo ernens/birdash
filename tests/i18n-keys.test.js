@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PUB = path.join(__dirname, '..', 'public');
-const LANGS = ['fr', 'en', 'de', 'nl'];
+const LANGS = require('./helpers/langs');
 const dicts = Object.fromEntries(LANGS.map(l => [l, JSON.parse(fs.readFileSync(path.join(PUB, 'i18n', l + '.json'), 'utf8'))]));
 
 function files(dir) {

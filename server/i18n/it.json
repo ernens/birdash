@@ -1,0 +1,165 @@
+{
+  "alerts": {
+    "reminder": "Promemoria",
+    "solved": "Tutto di nuovo a posto",
+    "temp": {
+      "title": "🌡️ Raspberry troppo caldo",
+      "title2": "🔥 Raspberry pericolosamente caldo",
+      "body": "{v} °C, con un massimo impostato a {max} °C.",
+      "body2": "{v} °C. Rallenta per proteggersi e può spegnersi.",
+      "solved": "La temperatura è tornata a {v} °C."
+    },
+    "disk": {
+      "title": "💾 Il disco si sta riempiendo",
+      "title2": "💾 Disco quasi pieno",
+      "body": "{v}% usato, con un massimo impostato al {max}%.",
+      "body2": "{v}% usato. Le registrazioni possono fermarsi.",
+      "solved": "Il disco è al {v}%."
+    },
+    "ram": {
+      "title": "🧠 Memoria quasi piena",
+      "body": "{v}% usata, con un massimo impostato al {max}%.",
+      "solved": "La memoria è al {v}%."
+    },
+    "recorder": {
+      "title": "⚠️ La registrazione è ferma",
+      "body": "La stazione non ascolta più. Vedi Impostazioni → Servizi.",
+      "solved": "La registrazione è ripresa."
+    },
+    "engine": {
+      "title": "⚠️ L'analisi è ferma",
+      "body": "Forse la stazione registra ancora, ma non riconosce più nulla. Vedi Impostazioni → Servizi.",
+      "solved": "L'analisi è ripresa."
+    },
+    "backlog": {
+      "title": "📊 L'analisi è in ritardo",
+      "body": "{v} registrazioni attendono di essere analizzate.",
+      "solved": "L'analisi ha recuperato il ritardo."
+    },
+    "silence": {
+      "title": "🔇 Nessun uccello più rilevato",
+      "body": "Nessun rilevamento da {v} ore. Controlla il microfono e la scheda Servizi.",
+      "solved": "È stato appena rilevato un uccello."
+    },
+    "mute": {
+      "title": "🎤 Il microfono non invia quasi più suono",
+      "body": "Livello medio di {v} dB da 15 minuti. Il microfono è forse scollegato o guasto.",
+      "solved": "Il microfono invia di nuovo suono."
+    },
+    "distorted": {
+      "title": "🔊 Il suono è troppo forte e distorto",
+      "body": "Succede nella maggior parte delle registrazioni degli ultimi 15 minuti. Abbassa il volume del microfono in Impostazioni → Audio.",
+      "solved": "Il suono non è più distorto."
+    },
+    "backup": {
+      "title": "💾 Il backup non è riuscito",
+      "body": "Verso {dest}: {why}. Vedi Impostazioni → Backup."
+    },
+    "test": {
+      "title": "Prova",
+      "body": "Se leggi questo messaggio, le notifiche funzionano."
+    }
+  },
+  "birds": {
+    "rare_none": "Rara qui (nessun rilevamento da un anno)",
+    "rare_one": "Rara qui ({n} rilevamento in un anno)",
+    "rare": "Rara qui ({n} rilevamenti in un anno)",
+    "season": "Di ritorno dopo {d} giorni di assenza",
+    "new_species": "Nuova specie, mai rilevata qui",
+    "daily": "Prima volta oggi",
+    "favorite": "Preferito, prima volta oggi",
+    "conf": "Confidenza"
+  },
+  "digest": {
+    "title": "🐦 Riepilogo della settimana, dal {from} al {to}",
+    "summary": "📊 {dets} rilevamenti · {sp} specie · {delta} rispetto alla settimana precedente",
+    "summary_no_prev": "📊 {dets} rilevamenti · {sp} specie",
+    "delta_up": "+{n}",
+    "delta_down": "{n}",
+    "delta_zero": "=",
+    "hl_rare": "🌟 Da notare: {name}, specie rara ({n} rilevamento/i in totale)",
+    "hl_first": "🌟 Da notare: {name}, per la prima volta quest'anno",
+    "hl_notable": "🌟 Da notare: {name}, {n} rilevamenti questa settimana ({conf}% max)",
+    "best": "🎯 Momento migliore: {name}, {time} il {date}, confidenza {conf}%",
+    "phenology": "📅 Fenologia: {name} arrivato {n} giorno/i {dir} rispetto al {prevYear}",
+    "earlier": "prima",
+    "later": "più tardi",
+    "top3": "🏆 Prime 3: {a} ({na}), {b} ({nb}), {c} ({nc})",
+    "empty": "Nessun dato significativo questa settimana."
+  },
+  "terminal": {
+    "title": "Terminale protetto",
+    "locked": "Il terminale dà accesso completo al Raspberry Pi. Accedi per aprirlo.",
+    "sign_in": "Accedi",
+    "no_password": "Imposta prima un nome utente e una password, poi accedi.",
+    "open_settings": "Apri Impostazioni → Stazione"
+  },
+  "families": {
+    "Accipitridae": "Aquile, poiane e nibbi",
+    "Acrocephalidae": "Cannaiole e canapini",
+    "Aegithalidae": "Codibugnoli",
+    "Alaudidae": "Allodole",
+    "Alcedinidae": "Martin pescatori",
+    "Alcidae": "Urie e pulcinelle di mare",
+    "Anatidae": "Anatre, oche e cigni",
+    "Apodidae": "Rondoni",
+    "Ardeidae": "Aironi",
+    "Bombycillidae": "Beccofrusoni",
+    "Burhinidae": "Occhioni",
+    "Calcariidae": "Zigoli delle nevi e di Lapponia",
+    "Caprimulgidae": "Succiacapre",
+    "Certhiidae": "Rampichini",
+    "Cettiidae": "Usignoli di fiume",
+    "Charadriidae": "Pivieri e pavoncelle",
+    "Ciconiidae": "Cicogne",
+    "Cinclidae": "Merli acquaioli",
+    "Cisticolidae": "Beccamoschini",
+    "Columbidae": "Piccioni e tortore",
+    "Coraciidae": "Ghiandaie marine",
+    "Corvidae": "Corvidi",
+    "Cuculidae": "Cuculi",
+    "Emberizidae": "Zigoli",
+    "Falconidae": "Falchi",
+    "Fringillidae": "Fringuelli e cardellini",
+    "Gaviidae": "Strolaghe",
+    "Gruidae": "Gru",
+    "Haematopodidae": "Beccacce di mare",
+    "Hirundinidae": "Rondini e balestrucci",
+    "Laniidae": "Averle",
+    "Laridae": "Gabbiani e sterne",
+    "Locustellidae": "Locustelle",
+    "Meropidae": "Gruccioni",
+    "Motacillidae": "Ballerine e pispole",
+    "Muscicapidae": "Pigliamosche e codirossi",
+    "Oriolidae": "Rigogoli",
+    "Pandionidae": "Falchi pescatori",
+    "Panuridae": "Basettini",
+    "Paridae": "Cince",
+    "Passeridae": "Passeri",
+    "Phalacrocoracidae": "Cormorani",
+    "Phasianidae": "Fagiani, pernici e quaglie",
+    "Phoenicopteridae": "Fenicotteri",
+    "Phylloscopidae": "Luì",
+    "Picidae": "Picchi",
+    "Podicipedidae": "Svassi e tuffetti",
+    "Procellariidae": "Berte e fulmari",
+    "Prunellidae": "Passere scopaiole",
+    "Psittaculidae": "Parrocchetti",
+    "Rallidae": "Porciglioni, gallinelle d'acqua e folaghe",
+    "Recurvirostridae": "Avocette e cavalieri d'Italia",
+    "Regulidae": "Regoli",
+    "Remizidae": "Pendolini",
+    "Scolopacidae": "Piovanelli, piro piro e beccaccini",
+    "Sittidae": "Picchi muratori",
+    "Stercorariidae": "Stercorari e labbi",
+    "Strigidae": "Gufi, allocchi e civette",
+    "Sturnidae": "Storni",
+    "Sulidae": "Sule",
+    "Sylviidae": "Silvie",
+    "Threskiornithidae": "Ibis e spatole",
+    "Troglodytidae": "Scriccioli",
+    "Turdidae": "Tordi e merli",
+    "Tytonidae": "Barbagianni",
+    "Upupidae": "Upupe"
+  }
+}

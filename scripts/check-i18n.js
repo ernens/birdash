@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check-i18n — verify that public/i18n/{fr,en,de,nl}.json all have the
+ * check-i18n — verify that public/i18n/*.json all have the
  * same set of keys, and that no t('foo') call in HTML/JS templates
  * references a key missing from any of them.
  *
@@ -30,14 +30,14 @@ const path = require('path');
 
 const REPO = path.join(__dirname, '..');
 const I18N = path.join(REPO, 'public', 'i18n');
-const LANGS = ['fr', 'en', 'de', 'nl'];
+const LANGS = fs.readdirSync(I18N).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
 
 let exitCode = 0;
 const fail = (msg) => { console.error('  ✗', msg); exitCode = 1; };
 const ok   = (msg) => console.log('  ✓', msg);
 const info = (msg) => console.log('  ·', msg);
 
-// ── 1. Load and parse all four files ───────────────────────────────────────
+// ── 1. Load and parse all the files ───────────────────────────────────────
 
 const dicts = {};
 for (const lang of LANGS) {
@@ -72,7 +72,7 @@ for (let i = 0; i < LANGS.length; i++) {
     }
   }
 }
-if (gaps === 0) ok('all four languages have the same key set');
+if (gaps === 0) ok('all languages have the same key set');
 
 // ── 3. Find t('foo') calls in templates and verify each key exists ─────────
 

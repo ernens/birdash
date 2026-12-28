@@ -114,12 +114,12 @@ test('the season rule: the calendar where it knows the species, the months of th
   rules.rules.out_of_season.enabled = false; assert.deepEqual(flagged({ ...o, calendar: DATA }), []);
 });
 
-test('the page, the header and the home page in the four languages; no date to the day is promised', () => {
+test('the page, the header and the home page in every language; no date to the day is promised', () => {
   const html = read('public', 'migrations.html'), core = read('public', 'js', 'bird-vue-core.js'), home = read('public', 'overview.html');
   const keys = new Set(['nav_migrations', 'page_title_migrations', 'task_migrations', 'mg_making', 'mg_waiting', 'mg_no_place', 'mg_here_winter', 'mg_here_summer', ...['early', 'usual', 'late'].map(k => 'mg_first_' + k),
     'mg_passage', 'mg_passage_north', 'mg_passage_south', 'mg_arrival', 'mg_arrival_summer', 'mg_arrival_winter']);
   for (const src of [html, core, home]) for (const m of src.matchAll(/'(mg_[a-z_]+)'/g)) if (!m[1].endsWith('_')) keys.add(m[1]);
-  for (const lang of ['fr', 'en', 'de', 'nl']) { const d = JSON.parse(read('public', 'i18n', lang + '.json')); assert.deepEqual([...keys].filter(k => !(k in d)), [], lang); }
+  for (const lang of require('./helpers/langs')) { const d = JSON.parse(read('public', 'i18n', lang + '.json')); assert.deepEqual([...keys].filter(k => !(k in d)), [], lang); }
   assert.match(core, /href="migrations\.html"[^>]*data-testid="header-migrations"/); assert.match(home, /data-testid="overview-migration"/);
   assert.match(read('.gitignore'), /data\/migrations\.json/);
 });

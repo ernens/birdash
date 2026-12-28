@@ -342,7 +342,7 @@ const app = createApp({
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const fmtD = n => Number(n || 0).toLocaleString(lang.value, { minimumFractionDigits: n < 10 ? 1 : 0, maximumFractionDigits: n < 10 ? 1 : 0 });
-    const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + (lang.value === 'en' ? '%' : NB + '%');
+    const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const pct = (a, b) => (b ? Math.max(0, Math.min(100, a / b * 100)) : 0).toFixed(1) + '%';
     const shade = v => (v > 0 ? { background: `color-mix(in srgb, var(--accent) ${Math.round(25 + 75 * Math.min(1, v))}%, transparent)` } : null);
@@ -479,7 +479,7 @@ const app = createApp({
       const start = i => Math.floor((Date.UTC(2023, i, 1) - Date.UTC(2023, 0, 1)) / 86400000 / 7);
       return t('months_short').map((label, i) => ({ i, label, week: start(i), span: Math.max(1, (i < 11 ? start(i + 1) : 52) - start(i)) }));
     });
-    const dayMonth = md => { const [m, d] = md.split('-').map(Number); const n = t('months_short')[m - 1]; return d + NB + (['fr', 'nl'].includes(lang.value) ? n.toLowerCase() : n); };
+    const dayMonth = md => { const [m, d] = md.split('-').map(Number); const n = t('months_short')[m - 1]; return d + NB + BIRDASH_UTILS.monthInText(n, lang.value); };
     const weekLabels = computed(() => Array.from({ length: 52 }, (_, w) => {
       const x = new Date(Date.UTC(2023, 0, 1 + w * 7));
       return dayMonth((x.getUTCMonth() + 1) + '-' + x.getUTCDate());
@@ -493,7 +493,7 @@ const app = createApp({
     const datesOf = s => (s.status === 'seasonal' && s.dated ? `${dayMonth(s.arrival)} – ${dayMonth(s.departure)}` : '');
 
     // ── Hours ────────────────────────────────────────────────
-    const hourLabel = h => (lang.value === 'fr' ? h + NB + 'h' : lang.value === 'en' ? String(h).padStart(2, '0') + ':00' : h + NB + (lang.value === 'de' ? 'Uhr' : 'u'));
+    const hourLabel = h => (['fr', 'es', 'it'].includes(lang.value) ? h + NB + 'h' : lang.value === 'en' ? String(h).padStart(2, '0') + ':00' : h + NB + (lang.value === 'de' ? 'Uhr' : 'u'));
     const clock = m => { const h = Math.floor(m / 60), x = String(m % 60).padStart(2, '0'); return lang.value === 'fr' ? `${h}${NB}h${NB}${x}` : `${String(h).padStart(2, '0')}:${x}`; };
     const sunText = computed(() => {
       const { rise, set } = data.value.sun;

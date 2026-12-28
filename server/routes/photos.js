@@ -316,7 +316,7 @@ async function serveJpeg(req, res, file, extraHeaders = {}) {
 
 // ── species-info result cache — persisted to disk, survives restarts ──────
 const _speciesInfoCache = new Map(); // key: "v5|sciName|lang" → { json, ts }
-const INFO_LANGS = ['fr', 'en', 'de', 'nl'];   // those of the site
+const INFO_LANGS = require('../lib/texts').LANGS;   // those of the site
 const _refreshing = new Map();         // key → promise of the fetch in progress
 const SPECIES_INFO_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days (photos rarely change)
 const SPECIES_INFO_DISK = path.join(PHOTO_CACHE_DIR, '_species-info-cache.json');

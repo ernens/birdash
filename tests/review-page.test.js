@@ -194,12 +194,12 @@ test('GET /api/flagged-detections: filters, summary, keys, paging; bulk-validate
 });
 
 // ── Page ────────────────────────────────────────────────────────────────
-test('review page: every text key in the four languages, no raw symbols as buttons, rules filter instead of reject', () => {
+test('review page: every text key in every language, no raw symbols as buttons, rules filter instead of reject', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'review.html'), 'utf8');
   const keys = new Set([...html.matchAll(/\bt\('([a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
   for (const c of [...CODES, 'calibration']) { keys.add('rv_reason_' + c); keys.add('rv_tip_' + c); }
   for (const s of ['confirmed', 'rejected', 'doubtful', 'unreviewed']) keys.add('rv_state_' + s);
-  for (const lang of ['fr', 'en', 'de', 'nl']) {
+  for (const lang of require('./helpers/langs')) {
     const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n', lang + '.json'), 'utf8'));
     const missing = [...keys].filter(k => !(k in dict));
     assert.deepEqual(missing, [], lang);

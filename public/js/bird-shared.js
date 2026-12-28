@@ -189,6 +189,11 @@
 
   // ── Species links ────────────────────────────────────────────────────────
 
+  /** « 12 % » or « 12% », as each language writes it. */
+  const percentSign = lang => (lang === 'en' || lang === 'it' ? '%' : '\u00a0%');
+  /** The name of a month inside a sentence: a capital in English and German only. */
+  const monthInText = (name, lang) => (lang === 'en' || lang === 'de' ? name : name.toLowerCase());
+
   /**
    * buildSpeciesLinks — external reference links for a species.
    * @param {string} comName - Common name
@@ -247,12 +252,7 @@
   function buildSpeciesLinks(comName, sciName, lang) {
     const sci     = encodeURIComponent(sciName || '');
     const sciWiki = (sciName || '').replace(/ /g, '_');
-    var wikiLang  = 'fr';
-    if (lang === 'nl') wikiLang = 'nl';
-    else if (lang === 'de') wikiLang = 'de';
-    else if (lang === 'en') wikiLang = 'en';
-    else if (lang === 'fr') wikiLang = 'fr';
-    else if (lang) wikiLang = lang;
+    const wikiLang = lang || 'en';
   return {
       xenocanto:   { url: 'https://xeno-canto.org/explore?query=' + sci,           label: 'Xeno-canto',  icon: '\uD83C\uDFB5' },
       ebird:       { url: 'https://ebird.org/search?q=' + sci,                     label: 'eBird',        icon: '\uD83C\uDF0D' },
@@ -1518,7 +1518,7 @@
     getUrlParam: getUrlParam,
     navigateTo: navigateTo,
     buildAudioUrl: buildAudioUrl,
-    buildSpeciesLinks: buildSpeciesLinks,
+    percentSign, monthInText, buildSpeciesLinks: buildSpeciesLinks,
     fetchSpeciesImage: fetchSpeciesImage,
     photoUrl: photoUrl,
     chartDefaults: chartDefaults,

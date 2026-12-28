@@ -87,8 +87,8 @@ test('the routes: a clip is described; the model is asked once, and its answer k
   for (const p of ['/today', '/quality', '/trends', '/groups', '/biodiversity', '/flagged-detections', '/models/compare', '/seasons/report']) assert.ok((await get(p))[0] < 500, p);
 });
 
-test('one model: every text that has a version for it has it in the four languages', () => {
-  const D = Object.fromEntries(['fr', 'en', 'de', 'nl'].map(l => [l, JSON.parse(read('public', 'i18n', l + '.json'))]));
+test('one model: every text that has a version for it has it in every language', () => {
+  const D = Object.fromEntries(require('./helpers/langs').map(l => [l, JSON.parse(read('public', 'i18n', l + '.json'))]));
   const keys = Object.keys(D.fr).filter(k => k.endsWith('_one_model'));
   assert.ok(keys.length >= 8);
   for (const l in D) for (const k of keys) {

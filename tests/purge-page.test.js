@@ -173,7 +173,7 @@ test('the page: every function and text given, nothing loaded for nothing', () =
   const ret = html.slice(html.lastIndexOf('return {'), html.lastIndexOf('};'));
   const called = new Set([...tpl.matchAll(/(?<![\w.'])([a-z][A-Za-z]+)\(/g)].map(m => m[1]));
   assert.deepEqual([...called].filter(f => !new RegExp('\\b' + f + '\\b').test(ret)), []);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const [, k] of html.matchAll(/'((?:pg|ph|gp|ll|rr|validation|nav)_[a-z0-9A-Z_]*[a-z0-9A-Z]|close|cancel|error)'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of ['rejected', 'below', 'nosound']) assert.ok(d['pg_c_' + k] && d['pg_h_' + k]);

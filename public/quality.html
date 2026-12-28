@@ -298,7 +298,7 @@ const app = createApp({
 
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + (lang.value === 'en' ? '%' : NB + '%');
+    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const pct = (a, b) => (b ? a / b * 100 : 0).toFixed(1) + '%';
 
@@ -332,7 +332,7 @@ const app = createApp({
     const topAt = computed(() => { const i = data.value.reliability.rounds.findIndex(r => r.shown.both && !r.shown.both.few && r.n >= ENOUGH); return i < 0 ? 0 : i; });
     const top = computed(() => data.value.reliability.rounds[topAt.value] || null);
     const round = computed(() => data.value.reliability.rounds[roundAt.value] || null);
-    const monthYear = d => { const [y, m] = d.split('-'); return (['fr', 'nl'].includes(lang.value) ? t('months_short')[+m - 1].toLowerCase() : t('months_short')[+m - 1]) + ' ' + y; };
+    const monthYear = d => { const [y, m] = d.split('-'); return BIRDASH_UTILS.monthInText(t('months_short')[+m - 1], lang.value) + ' ' + y; };
     const whenOf = r => (monthYear(r.from) === monthYear(r.to) ? monthYear(r.to) : monthYear(r.from) + ' – ' + monthYear(r.to));
     const cellsOf = d => round.value.cells.filter(c => c.det === d);
     // The models this round has something to say of: held today, or listened to.

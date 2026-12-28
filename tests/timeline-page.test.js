@@ -32,7 +32,7 @@ test('sharp canvas, touch gestures, midnight roll-over, Escape closes the popup'
 test('no emoji in the page; sunrise and sunset translated', () => {
   assert.doesNotMatch(html, /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u);
   assert.match(script, /t\(isSunrise \? 'tl_sunrise_full' : 'tl_sunset_full'\)/);
-  for (const lang of ['fr', 'en', 'de', 'nl']) {
+  for (const lang of require('./helpers/langs')) {
     const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n', lang + '.json'), 'utf8'));
     for (const k of ['tl_sunrise_full', 'tl_sunset_full', 'tl_moments_n', 'tl_density_moments', 'tl_tag_dawn_chorus', 'tl_tag_activity_spike'])
       assert.ok(d[k], `${lang}: ${k}`);

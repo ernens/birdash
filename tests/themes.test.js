@@ -10,9 +10,9 @@ const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js'), sha
 const list = [...core.slice(core.indexOf('const THEMES = ['), core.indexOf('];', core.indexOf('const THEMES = ['))).matchAll(/\{ id:'([\w-]+)',\s+label:'([^']+)'(, dark:true)? \}/g)].map(m => ({ id: m[1], label: m[2], dark: !!m[3] }));
 const all = T.themes(css), GH = 'botanical-garden', DRAWN = [GH, 'noordzee', 'waddenzee', 'colonial', 'jungle', 'arctic-frost'];
 
-test('the window: every theme has its words in the four languages, and stands on the right side', () => {
+test('the window: every theme has its words in every language, and stands on the right side', () => {
   assert.ok(list.length >= 22);
-  for (const l of ['fr', 'en', 'nl', 'de']) { const d = JSON.parse(read(`i18n/${l}.json`)); for (const x of list) { const s = d['th_d_' + x.id.replace(/-/g, '_')]; assert.ok(s && s.length <= 90, `${l} ${x.id}`); } }
+  for (const l of require('./helpers/langs')) { const d = JSON.parse(read(`i18n/${l}.json`)); for (const x of list) { const s = d['th_d_' + x.id.replace(/-/g, '_')]; assert.ok(s && s.length <= 90, `${l} ${x.id}`); } }
   for (const x of list) if (x.id !== 'auto') assert.equal(T.inks({ ...all.root, ...all[x.id] })['color-scheme'], x.dark ? 'dark' : 'light', x.id);
 });
 

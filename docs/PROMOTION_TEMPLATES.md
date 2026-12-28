@@ -11,7 +11,7 @@ What can be said without stretching it:
 - every song can be heard again, confirmed or rejected;
 - it measures how often it is right, by random listens;
 - no account, no cloud, no usage statistics;
-- English, French, German, Dutch; species names in 36 languages;
+- English, French, German, Dutch, Spanish, Italian; species names in 36 languages;
 - code under MIT; BirdNET V2.4 does not allow commercial use.
 
 What not to say: a number of species « seen » (they are heard, and some are mistakes), an accuracy without the way it was measured, or that it replaces a birder.

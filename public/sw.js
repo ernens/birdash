@@ -7,7 +7,7 @@
  * Rien de vide n'est jamais mis en cache : voir isUsable() plus bas.
  */
 
-const CACHE_NAME = 'birdash-v308';
+const CACHE_NAME = 'birdash-v309';
 
 // Assets statiques à pré-cacher à l'installation
 const PRECACHE = [
@@ -21,10 +21,6 @@ const PRECACHE = [
   'js/bird-setup-wizard.js',
   'img/robin-logo.svg',
   'img/favicon.svg',
-  'i18n/fr.json',
-  'i18n/en.json',
-  'i18n/de.json',
-  'i18n/nl.json',
 ];
 
 // Patterns d'assets à cacher au vol (cache-first)

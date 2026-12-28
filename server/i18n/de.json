@@ -1,0 +1,120 @@
+{
+  "alerts": {
+    "reminder": "Erinnerung",
+    "solved": "Wieder in Ordnung",
+    "temp": {
+      "title": "🌡️ Raspberry zu heiß",
+      "title2": "🔥 Raspberry gefährlich heiß",
+      "body": "{v} °C, eingestelltes Maximum {max} °C.",
+      "body2": "{v} °C. Er drosselt sich zum Schutz und kann sich abschalten.",
+      "solved": "Die Temperatur ist wieder auf {v} °C gesunken."
+    },
+    "disk": {
+      "title": "💾 Speicher wird knapp",
+      "title2": "💾 Speicher fast voll",
+      "body": "{v} % belegt, eingestelltes Maximum {max} %.",
+      "body2": "{v} % belegt. Aufnahmen können stoppen.",
+      "solved": "Der Speicher ist zu {v} % belegt."
+    },
+    "ram": {
+      "title": "🧠 Arbeitsspeicher fast voll",
+      "body": "{v} % belegt, eingestelltes Maximum {max} %.",
+      "solved": "Der Arbeitsspeicher ist zu {v} % belegt."
+    },
+    "recorder": {
+      "title": "⚠️ Die Aufnahme ist gestoppt",
+      "body": "Die Station hört nicht mehr zu. Siehe Einstellungen → Dienste.",
+      "solved": "Die Aufnahme läuft wieder."
+    },
+    "engine": {
+      "title": "⚠️ Die Analyse ist gestoppt",
+      "body": "Die Station nimmt vielleicht noch auf, erkennt aber nichts mehr. Siehe Einstellungen → Dienste.",
+      "solved": "Die Analyse läuft wieder."
+    },
+    "backlog": {
+      "title": "📊 Die Analyse gerät in Rückstand",
+      "body": "{v} Aufnahmen warten auf die Analyse.",
+      "solved": "Die Analyse hat aufgeholt."
+    },
+    "silence": {
+      "title": "🔇 Kein Vogel mehr erkannt",
+      "body": "Seit {v} Stunden keine Erkennung. Prüfen Sie das Mikrofon und den Reiter Dienste.",
+      "solved": "Soeben wurde ein Vogel erkannt."
+    },
+    "mute": {
+      "title": "🎤 Das Mikrofon liefert fast keinen Ton",
+      "body": "Mittlerer Pegel {v} dB seit 15 Minuten. Das Mikrofon ist vielleicht abgesteckt oder defekt.",
+      "solved": "Das Mikrofon liefert wieder Ton."
+    },
+    "distorted": {
+      "title": "🔊 Der Ton ist zu laut und verzerrt",
+      "body": "Das betrifft die meisten Aufnahmen der letzten 15 Minuten. Verringern Sie die Mikrofonlautstärke unter Einstellungen → Audio.",
+      "solved": "Der Ton ist nicht mehr verzerrt."
+    },
+    "backup": {
+      "title": "💾 Die Sicherung ist fehlgeschlagen",
+      "body": "Nach {dest}: {why}. Siehe Einstellungen → Sicherung."
+    },
+    "test": {
+      "title": "Test",
+      "body": "Wenn Sie diese Nachricht lesen, funktionieren die Benachrichtigungen."
+    }
+  },
+  "birds": {
+    "rare_none": "Hier selten (seit einem Jahr nicht erkannt)",
+    "rare_one": "Hier selten ({n} Erkennung in einem Jahr)",
+    "rare": "Hier selten ({n} Erkennungen in einem Jahr)",
+    "season": "Zurück nach {d} Tagen Abwesenheit",
+    "new_species": "Neue Art, hier noch nie erkannt",
+    "daily": "Erstes Mal heute",
+    "favorite": "Favorit, erstes Mal heute",
+    "conf": "Konfidenz"
+  },
+  "digest": {
+    "title": "🐦 Wochenübersicht, {from} bis {to}",
+    "summary": "📊 {dets} Erkennungen · {sp} Arten · {delta} vs. Vorwoche",
+    "summary_no_prev": "📊 {dets} Erkennungen · {sp} Arten",
+    "delta_up": "+{n}",
+    "delta_down": "{n}",
+    "delta_zero": "=",
+    "hl_rare": "🌟 Höhepunkt: {name} — seltene Art ({n} Erkennung(en) gesamt)",
+    "hl_first": "🌟 Höhepunkt: {name} — erste des Jahres",
+    "hl_notable": "🌟 Höhepunkt: {name} — {n} Erkennungen diese Woche ({conf}% max)",
+    "best": "🎯 Bester Moment: {name}, {time} am {date}, Konfidenz {conf}%",
+    "phenology": "📅 Phänologie: {name} kam {n} Tag(e) {dir} als {prevYear}",
+    "earlier": "früher",
+    "later": "später",
+    "top3": "🏆 Top 3: {a} ({na}), {b} ({nb}), {c} ({nc})",
+    "empty": "Keine signifikanten Daten diese Woche."
+  },
+  "terminal": {
+    "title": "Terminal gesperrt",
+    "locked": "Das Terminal gibt vollen Zugriff auf den Raspberry Pi. Melden Sie sich an, um es zu öffnen.",
+    "sign_in": "Anmelden",
+    "no_password": "Legen Sie zuerst Benutzername und Passwort fest und melden Sie sich dann an.",
+    "open_settings": "Einstellungen → Station öffnen"
+  },
+  "families": {
+    "Alcidae": "Alkenvögel",
+    "Bombycillidae": "Seidenschwänze",
+    "Burhinidae": "Triele",
+    "Calcariidae": "Spornammern",
+    "Caprimulgidae": "Nachtschwalben",
+    "Cisticolidae": "Halmsängerartige",
+    "Coraciidae": "Racken",
+    "Gaviidae": "Seetaucher",
+    "Locustellidae": "Schwirle",
+    "Meropidae": "Bienenfresser",
+    "Panuridae": "Bartmeise",
+    "Phalacrocoracidae": "Kormorane",
+    "Phoenicopteridae": "Flamingos",
+    "Procellariidae": "Sturmvögel",
+    "Recurvirostridae": "Säbelschnäbler",
+    "Remizidae": "Beutelmeisen",
+    "Stercorariidae": "Raubmöwen",
+    "Sulidae": "Tölpel",
+    "Threskiornithidae": "Ibisse und Löffler",
+    "Tytonidae": "Schleiereulen",
+    "Upupidae": "Wiedehopfe"
+  }
+}

@@ -20,7 +20,7 @@ test('without a yes, no request at all', async () => {
 
 test('after a yes: once a month, the file of the month, and nothing of the station', async () => {
   const seen = [], file = tmp(), conf = async () => ({ STATION_COUNT: '1', SITE_NAME: 'Secret name', LATITUDE: '12.3456', LONGITUDE: '65.4321', BIRDWEATHER_ID: 'token' });
-  const get = async (url, o) => { seen.push({ url, o }); return /github\.com/.test(url) ? reply(302, { location: 'https://release-assets.githubusercontent.com/x' }) : reply(200); };
+  const get = async (url, o) => { seen.push({ url, o }); return new URL(url).hostname === 'github.com' ? reply(302, { location: 'https://release-assets.githubusercontent.com/x' }) : reply(200); };
   assert.equal(await c.round(conf, { now: NOW, file, get }), true);
   assert.equal(await c.round(conf, { now: new Date('2027-01-31T23:59:00Z'), file, get }), false, 'same month');
   assert.deepEqual(seen.map(s => s.url), ['https://github.com/ernens/birdash/releases/download/census/2027-01.txt', 'https://release-assets.githubusercontent.com/x']);

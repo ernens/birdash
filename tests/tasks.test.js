@@ -37,7 +37,7 @@ test('a task followed elsewhere, its old end is forgotten, a broken file is not 
   assert.deepStrictEqual(T.list(), { running: [], ended: [] });
 });
 
-test('every kind of task has a name in the four languages, an icon and known outcomes', () => {
+test('every kind of task has a name in every language, an icon and known outcomes', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const files = ['server/lib', 'server/routes'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.js')).map(f => read(`${d}/${f}`)));
   const kinds = new Set(['trash', 'restore', 'delete']);
@@ -48,7 +48,7 @@ test('every kind of task has a name in the four languages, an icon and known out
   const icon = table('TASK_ICON'), page = table('TASK_PAGE');
   for (const k of kinds) assert.ok(icon[k] && icons.includes(`'${icon[k]}':`), `icon of ${k}`);
   for (const p of Object.values(page)) assert.ok(fs.existsSync(path.join(ROOT, 'public', p.split(/[?#]/)[0])), p);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const j = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of [...[...kinds].map(k => 'task_' + k), ...['ok', 'partial', 'stopped', 'failed'].map(o => 'task_end_' + o)]) assert.ok(j[k], `${l}: ${k}`);
   }

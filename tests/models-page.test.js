@@ -125,7 +125,7 @@ test('the page: every template function and text given, the old address leads he
   const snapshot = read('engine/engine.py').split('def _settings_snapshot')[1].split('def _note_settings')[0];
   const keys = [...snapshot.matchAll(/^ {12}"([a-z_]+)":/gm)].map(m => m[1]);
   assert.ok(keys.length >= 15);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const [, k] of html.matchAll(/'((?:mo|ql|cmp|st)_[a-z0-9_]*[a-z0-9])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of [...keys, 'pause_shared', 'perch_range']) assert.ok(d['mo_k_' + k], `${l} mo_k_${k}`);

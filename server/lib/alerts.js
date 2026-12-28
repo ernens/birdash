@@ -12,7 +12,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { BIRDNET_DIR, parseBirdnetConf, execCmd } = require('./config');
 const notify = require('./notify');
-const TEXTS = require('./alert-i18n');
+const { texts: textsOf, fill } = require('./texts');
 
 const CONFIG_DIR = path.join(__dirname, '..', '..', 'config');
 const STATE = path.join(CONFIG_DIR, 'alert-state.json');
@@ -177,16 +177,16 @@ function tracker() {
 async function check({ db, songsDir }) {
   const conf = await parseBirdnetConf();
   const on = settings(conf);
-  const texts = TEXTS[notify.language(conf)] || TEXTS.en;
+  const texts = textsOf(notify.language(conf), 'alerts');
   const t = tracker();
 
   // One problem: is it there (level 1 or 2), and with what words?
   const look = async (id, enabled, value, level, args, opts) => {
     if (!enabled) return t.forget(id);
     if (value === null) return;                        // cannot tell: change nothing
-    const x = texts[id];
-    const problem = level ? { level, title: level === 2 ? x.title2 : x.title, body: level === 2 ? x.body2(...args) : x.body(...args) } : null;
-    await t.report(id, problem, { ...opts, reminder: texts.reminder, solved: { title: `✅ ${texts.solved}`, body: x.solved(...args) } });
+    const x = texts[id], say = tpl => fill(tpl, { v: args[0], max: args[1] });
+    const problem = level ? { level, title: level === 2 ? x.title2 : x.title, body: say(level === 2 ? x.body2 : x.body) } : null;
+    await t.report(id, problem, { ...opts, reminder: texts.reminder, solved: { title: `✅ ${texts.solved}`, body: say(x.solved) } });
   };
 
   const temp = await temperature(), tempMax = on.BIRDASH_ALERT_TEMP_WARN;
@@ -231,8 +231,8 @@ function stopAlerts() { clearTimeout(_start); clearInterval(_timer); }
 /** `last`: a failed entry of the backup history. */
 async function sendBackupAlert(last) {
   const conf = await parseBirdnetConf().catch(() => ({}));
-  const x = (TEXTS[notify.language(conf)] || TEXTS.en).backup;
-  return notify.send('backup', `${x.title} · ${notify.stationName(conf)}`, x.body(last.label || last.destination || '', last.detail || last.code || '')).catch(() => {});
+  const x = textsOf(notify.language(conf), 'alerts').backup;
+  return notify.send('backup', `${x.title} · ${notify.stationName(conf)}`, fill(x.body, { dest: last.label || last.destination || '', why: last.detail || last.code || '' })).catch(() => {});
 }
 
 /** Problems already announced and not over yet. */

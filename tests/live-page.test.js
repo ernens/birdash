@@ -130,7 +130,7 @@ test('the page: every function and text given, nothing that turns for nothing', 
   assert.match(html, /prefers-reduced-motion: reduce/); assert.match(read('public/css/bird-styles.css'), /\.prog--run > i \{ animation-timing-function: steps/);
   assert.match(html, /visibilitychange/);
   const whys = [...read('server/lib/live-engine.js').matchAll(/'(alone|apart|faint|sure|echo|both|first|include|exclude)'/g)].map(m => m[1]);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const [, k] of html.matchAll(/'((?:lv|ph|gp|ll|rr|validation|nav|review)_[a-z0-9A-Z_]*[a-z0-9A-Z]|error|no_data)'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const w of new Set(whys)) assert.ok(d['lv_w_' + w], w);

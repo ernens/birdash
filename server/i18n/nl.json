@@ -1,0 +1,123 @@
+{
+  "alerts": {
+    "reminder": "Herinnering",
+    "solved": "Weer in orde",
+    "temp": {
+      "title": "🌡️ Raspberry te warm",
+      "title2": "🔥 Raspberry gevaarlijk warm",
+      "body": "{v} °C, met een ingesteld maximum van {max} °C.",
+      "body2": "{v} °C. Hij vertraagt om zich te beschermen en kan uitvallen.",
+      "solved": "De temperatuur is gezakt tot {v} °C."
+    },
+    "disk": {
+      "title": "💾 Schijf raakt vol",
+      "title2": "💾 Schijf bijna vol",
+      "body": "{v}% gebruikt, met een ingesteld maximum van {max}%.",
+      "body2": "{v}% gebruikt. Opnames kunnen stoppen.",
+      "solved": "De schijf staat op {v}%."
+    },
+    "ram": {
+      "title": "🧠 Geheugen bijna vol",
+      "body": "{v}% gebruikt, met een ingesteld maximum van {max}%.",
+      "solved": "Het geheugen staat op {v}%."
+    },
+    "recorder": {
+      "title": "⚠️ De opname is gestopt",
+      "body": "Het station luistert niet meer. Zie Instellingen → Diensten.",
+      "solved": "De opname is hervat."
+    },
+    "engine": {
+      "title": "⚠️ De analyse is gestopt",
+      "body": "Het station neemt misschien nog op, maar herkent niets meer. Zie Instellingen → Diensten.",
+      "solved": "De analyse is hervat."
+    },
+    "backlog": {
+      "title": "📊 De analyse loopt achter",
+      "body": "{v} opnames wachten op analyse.",
+      "solved": "De analyse is weer bij."
+    },
+    "silence": {
+      "title": "🔇 Geen vogel meer gedetecteerd",
+      "body": "Al {v} uur geen detectie. Controleer de microfoon en het tabblad Diensten.",
+      "solved": "Er is zojuist een vogel gedetecteerd."
+    },
+    "mute": {
+      "title": "🎤 De microfoon geeft bijna geen geluid",
+      "body": "Gemiddeld niveau van {v} dB sinds 15 minuten. De microfoon is misschien losgekoppeld of defect.",
+      "solved": "De microfoon geeft weer geluid."
+    },
+    "distorted": {
+      "title": "🔊 Het geluid is te luid en vervormd",
+      "body": "Dit geldt voor de meeste opnames van de laatste 15 minuten. Verlaag het microfoonvolume in Instellingen → Audio.",
+      "solved": "Het geluid is niet meer vervormd."
+    },
+    "backup": {
+      "title": "💾 De back-up is mislukt",
+      "body": "Naar {dest}: {why}. Zie Instellingen → Back-up."
+    },
+    "test": {
+      "title": "Test",
+      "body": "Als u dit bericht leest, werken de meldingen."
+    }
+  },
+  "birds": {
+    "rare_none": "Hier zeldzaam (al een jaar niet gedetecteerd)",
+    "rare_one": "Hier zeldzaam ({n} detectie in een jaar)",
+    "rare": "Hier zeldzaam ({n} detecties in een jaar)",
+    "season": "Terug na {d} dagen afwezigheid",
+    "new_species": "Nieuwe soort, hier nooit eerder gedetecteerd",
+    "daily": "Eerste keer vandaag",
+    "favorite": "Favoriet, eerste keer vandaag",
+    "conf": "Betrouwbaarheid"
+  },
+  "digest": {
+    "title": "🐦 Weekoverzicht, {from} tot {to}",
+    "summary": "📊 {dets} detecties · {sp} soorten · {delta} t.o.v. vorige week",
+    "summary_no_prev": "📊 {dets} detecties · {sp} soorten",
+    "delta_up": "+{n}",
+    "delta_down": "{n}",
+    "delta_zero": "=",
+    "hl_rare": "🌟 Opvallend: {name} — zeldzame soort ({n} detectie(s) totaal)",
+    "hl_first": "🌟 Opvallend: {name} — eerste van het jaar",
+    "hl_notable": "🌟 Opvallend: {name} — {n} detecties deze week ({conf}% max)",
+    "best": "🎯 Beste moment: {name}, {time} op {date}, betrouwbaarheid {conf}%",
+    "phenology": "📅 Fenologie: {name} kwam {n} dag(en) {dir} dan in {prevYear}",
+    "earlier": "eerder",
+    "later": "later",
+    "top3": "🏆 Top 3: {a} ({na}), {b} ({nb}), {c} ({nc})",
+    "empty": "Geen significante gegevens deze week."
+  },
+  "terminal": {
+    "title": "Terminal vergrendeld",
+    "locked": "De terminal geeft volledige toegang tot de Raspberry Pi. Meld u aan om hem te openen.",
+    "sign_in": "Aanmelden",
+    "no_password": "Stel eerst een gebruikersnaam en wachtwoord in en meld u daarna aan.",
+    "open_settings": "Instellingen → Station openen"
+  },
+  "families": {
+    "Alcidae": "Alken",
+    "Bombycillidae": "Pestvogels",
+    "Burhinidae": "Grielen",
+    "Calcariidae": "IJsgorzen",
+    "Caprimulgidae": "Nachtzwaluwen",
+    "Cinclidae": "Waterspreeuwen",
+    "Cisticolidae": "Graszangers",
+    "Coraciidae": "Scharrelaars",
+    "Gaviidae": "Duikers",
+    "Locustellidae": "Snorren en Sprinkhaanzangers",
+    "Meropidae": "Bijeneters",
+    "Panuridae": "Baardman",
+    "Phalacrocoracidae": "Aalscholvers",
+    "Phoenicopteridae": "Flamingo's",
+    "Phylloscopidae": "Boszangers",
+    "Procellariidae": "Stormvogels en Pijlstormvogels",
+    "Prunellidae": "Heggenmussen",
+    "Recurvirostridae": "Kluten",
+    "Remizidae": "Buidelmezen",
+    "Stercorariidae": "Jagers",
+    "Sulidae": "Genten",
+    "Threskiornithidae": "Ibissen en Lepelaars",
+    "Tytonidae": "Kerkuilen",
+    "Upupidae": "Hoppen"
+  }
+}

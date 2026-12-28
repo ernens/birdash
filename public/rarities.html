@@ -101,7 +101,7 @@
           </div>
           <div v-else class="rr-recent">
             <div v-for="d in recent" :key="d.Date + d.Time + d.Sci_Name" class="rr-recent-row" data-testid="rr-recent-row">
-              <bird-img :src="photoUrl(d.Sci_Name)" class="det-thumb" :alt="d.Com_Name"></bird-img>
+              <bird-img :src="photoUrl(d.Sci_Name)" class="det-thumb" :alt="spName(d.Com_Name, d.Sci_Name)"></bird-img>
               <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="listen(d)" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" data-testid="rr-recent-play">
                 <bird-icon name="play" :size="13"></bird-icon>
               </button>
@@ -156,7 +156,7 @@
             <template v-for="r in shown" :key="r.sci">
               <div class="rr-row" :class="{ gone: r._gone }" data-testid="rr-row" :data-sci="r.sci" :data-status="r.status">
                 <span class="ll-sp">
-                  <bird-img class="ll-photo" :src="photoUrl(r.sci)" :alt="r.Com_Name"></bird-img>
+                  <bird-img class="ll-photo" :src="photoUrl(r.sci)" :alt="spName(r.Com_Name, r.Sci_Name || r.sci)"></bird-img>
                   <span class="ll-sp-txt">
                     <a class="ll-name" :href="speciesHref(r.Com_Name)">{{spName(r.Com_Name, r.sci)}}</a>
                     <span v-if="isNew(r)" class="tag tag-good">{{thisYear}}</span>

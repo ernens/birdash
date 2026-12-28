@@ -6,7 +6,7 @@ Thank you for coming this far. A bug well described is worth as much as code.
 
 - **A bug**: the red beetle at the top of the site fills in most of the report, with secrets masked. Or an [issue](https://github.com/ernens/birdash/issues), with the version, the Raspberry Pi, and what you expected.
 - **An idea**: [Discussions](https://github.com/ernens/birdash/discussions/categories/ideas) first, so that nobody works for nothing.
-- **A translation**: the texts are in `public/i18n/`. A sentence that sounds wrong in your language is a bug.
+- **A translation**: the texts are in `public/i18n/`. A sentence that sounds wrong in your language is a bug. Spanish and Italian still wait for somebody who speaks them and knows birds.
 - **Security**: never in public, see [SECURITY.md](.github/SECURITY.md).
 
 ## With code
@@ -38,7 +38,7 @@ Then:
 
 - **No build step.** What is in the repository is what the browser gets. Vue 3 and Chart.js are files of the repository.
 - **One look.** Sizes, corners, buttons and colours come from the end of `public/css/bird-styles.css`; a page does not make its own. `tests/charte.test.js` checks it. Themes: [docs/THEMES.md](docs/THEMES.md).
-- **Four languages at once.** A new text goes into `en`, `fr`, `de` and `nl`, under the same key. `tests/i18n-keys.test.js` checks it.
+- **Every language at once.** A new text goes into each file of `public/i18n/`, under the same key. `tests/languages.test.js` checks it.
 - **Say what is known, and how well.** A figure drawn from few listens says so. Days without recording are not days without birds. Models are not compared across a change of settings.
 - **No waiting.** Heavy work goes to its own process; the server answers meanwhile.
 - **Nothing private in a log, an answer or a picture.** Position, keys and addresses are masked.
@@ -50,15 +50,15 @@ Messages of commits: `feat:`, `fix:`, `docs:` or `chore:`, then one line in Engl
 ## Adding a page
 
 1. `public/my-page.html`, from a page that looks like it.
-2. Its place in the menu: `nav` in `public/js/bird-config.js`, and `nav_my_page` in the four languages.
+2. Its place in the menu: `nav` in `public/js/bird-config.js`, and `nav_my_page` in every language.
 3. Its data: a file in `server/routes/`, listed in `server/server.js`, with its test in `tests/`.
 4. Its line in `scripts/_pages.mjs`: `npm run smoke` opens it and `npm run screenshots` takes its picture.
 5. Its line in ARCHITECTURE.md: `tests/docs.test.js` asks for it.
 
 ## Adding a language to the site
 
-1. Copy `public/i18n/en.json` to `public/i18n/es.json` and translate it, `_meta` included.
-2. Add `es` to `_AVAILABLE_LANGS` in `public/js/bird-vue-core.js`, to the files of `public/sw.js`, and to the texts sent by the server (`server/lib/alert-i18n.js`, `server/lib/family-names.js`).
+1. Copy `en.json` to `pl.json`, say, in `public/i18n/`, `public/i18n/help/` and `server/i18n/`, and translate the three, `_meta` included. Keep what is between braces and the tags.
+2. Add `pl` to `LANGS` in `public/js/bird-vue-core.js`, and to `LANGS_DRAFT` until somebody who speaks it has read it.
 3. Run the tests: they name what is missing.
 
 Names of species already exist in 36 languages.

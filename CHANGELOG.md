@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.137.0] — 2026-12-28
+
+### Added
+- **Spanish and Italian.** The whole site, the help of the settings, the notifications, the weekly summary and the families of birds. Nobody who speaks them has read them yet: the language menu says so, and has a link to report a mistake.
+
+### Changed
+- A page loads its language, and English for what would be missing, instead of the four of them.
+- On a first visit, a browser in a language that the site does not speak gets English, no longer French.
+- To add a language: three files and one line. The texts that were in the code (help of the settings, conservation status, notifications, locked terminal) are now in these files.
+
+### Fixed
+- Dutch: the months of the phenology page no longer have a capital inside a sentence.
+- Screen readers: the menus, the search and the names under the photos were in English or in the language of the station, whatever the language of the page.
+
+### Removed
+- 186 texts that no page used any more.
+
 ## [1.136.0] — 2026-12-28
 
 ### Added

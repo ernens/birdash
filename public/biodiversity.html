@@ -212,7 +212,7 @@ const app = createApp({
 
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + (lang.value === 'en' ? '%' : NB + '%');
+    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + BIRDASH_UTILS.percentSign(lang.value);
     const dec = n => (n === null ? '–' : Number(n).toLocaleString(lang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const href = s => 'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci);
@@ -254,7 +254,7 @@ const app = createApp({
     const measured = computed(() => data.value.months.filter(m => m.perDay !== null));
     const { kindName, withName } = detectorTexts(t), markColor = (sig, a) => DETECTOR_MARKS[sig].color(a);
     const sigOf = kind => ['birdnet3', 'perch'].filter(d => (kind || '').split('+').includes(d)).join('+');
-    const monthName = m => { const s = t('months_short')[+m.slice(5, 7) - 1]; return ['fr', 'nl'].includes(lang.value) ? s.toLowerCase() : s; };
+    const monthName = m => { const s = t('months_short')[+m.slice(5, 7) - 1]; return BIRDASH_UTILS.monthInText(s, lang.value); };
     const monthYear = m => monthName(m) + ' ' + m.slice(0, 4);
     const bands = computed(() => {
       const out = [];

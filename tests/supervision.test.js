@@ -41,10 +41,10 @@ test('each check speaks at its own threshold, errors first', () => {
   assert.deepEqual(keys({ services: [], lastDetection: undefined, internet: undefined }), []);
 });
 
-test('every text of the page exists in the four languages, without emoji', () => {
+test('every text of the page exists in every language, without emoji', () => {
   const html = fs.readFileSync(path.join(ROOT, 'public', 'system.html'), 'utf8');
   const used = new Set([...html.matchAll(/t\('([a-z0-9_]+)'/g)].map(m => m[1]));
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'i18n', l + '.json'), 'utf8'));
     for (const k of used) if (!k.endsWith('_')) assert.ok(k in d, `${l}: ${k}`);
     // Built from two pieces: taken for unused, they were removed in 1.102.0.
@@ -107,7 +107,7 @@ test('the Station menu: each page once, the terminal in Settings only', () => {
   assert.doesNotMatch(sys, /settings\.html#terminal|tabLinks/);
   assert.doesNotMatch(set, /href: 'system\.html'/);
   assert.match(fs.readFileSync(path.join(ROOT, 'public', 'log.html'), 'utf8'), /<birdash-shell page="log"/);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'i18n', l + '.json'), 'utf8'));
     for (const p of ['system', 'log', 'dashboard', 'settings', 'purge']) assert.equal(d['nav_' + p], d['page_title_' + p], `${l}: ${p}`);
   }

@@ -21,7 +21,7 @@ BirdStation enregistre le son, reconnaît les oiseaux avec BirdNET et Perch, gar
 - **Des chiffres honnêtes.** Les jours sans enregistrement et les changements de détecteur sont marqués, une espèce que personne n'a confirmée le dit, et la station peut mesurer combien de fois elle a raison.
 - **Des années d'histoire** : arrivées et départs, saisons, raretés, liste de vie, effet de la météo, calendrier des migrations de votre région.
 - **Des messages quand cela compte** : une nouvelle espèce, une rare, un migrateur de retour, ou une station qui n'écoute plus.
-- **Un site pour toute la maison**, sur téléphone, ordinateur ou écran mural, en français, anglais, allemand et néerlandais, avec les noms d'espèces en 36 langues et 22 thèmes.
+- **Un site pour toute la maison**, sur téléphone, ordinateur ou écran mural, en français, anglais, allemand, néerlandais, espagnol et italien, avec les noms d'espèces en 36 langues et 22 thèmes.
 
 ## Visite des pages
 

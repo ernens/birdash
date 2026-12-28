@@ -183,7 +183,7 @@ const app = createApp({
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const dec = n => (n === null ? '–' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 }));
-    const fmtP = n => Math.round(n).toLocaleString(lang.value) + (lang.value === 'en' ? '%' : NB + '%');
+    const fmtP = n => Math.round(n).toLocaleString(lang.value) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const link = s => 'phenology.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci);
     // « 31 mai », « May 31 »: a day of the year in the language of the page.

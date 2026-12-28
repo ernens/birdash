@@ -79,34 +79,28 @@
     _spectroModal.open = false;
   }
 
-  // ── i18n: all four languages loaded async from /i18n/*.json ──
-  // Single source of truth — public/i18n/fr.json is now authoritative
-  // for French (it used to live duplicated inline here, which caused
-  // perpetual drift between the inline copy and the JSON file). The
-  // empty bootstrap dict here is just so t() doesn't crash before the
-  // fetch resolves; pages should await BIRDASH.i18nReady before
-  // mounting Vue if they need translations on first paint.
-  const _TRANSLATIONS = { fr: {}, en: {}, de: {}, nl: {} };
-  const _AVAILABLE_LANGS = ['fr', 'en', 'de', 'nl'];
-
-  const _i18nLoaded = (async () => {
+  // ── Languages of the interface: one file each, public/i18n/<code>.json ──
+  // A page loads its language and English, which stands in for a missing text;
+  // the others when they are chosen. Pages wait for BIRDASH.ready before
+  // mounting, so that no raw key is ever shown.
+  const LANGS = { fr: 'Français', en: 'English', de: 'Deutsch', nl: 'Nederlands', es: 'Español', it: 'Italiano' };
+  // Not read yet by somebody who speaks it: said in the menu.
+  const LANGS_DRAFT = ['es', 'it'];
+  const FALLBACK_LANG = 'en';
+  const _TRANSLATIONS = { [FALLBACK_LANG]: {} };
+  const _langAsked = {};
+  function _loadLang(code) {
     const base = (window.BIRD_CONFIG && window.BIRD_CONFIG.baseUrl) || '/birds';
-    const results = await Promise.all(
-      _AVAILABLE_LANGS.map(lang =>
-        // cache: 'no-cache' = always ask the server whether the file changed
-        // (a cheap 304 when it did not). Without it the browser kept the
-        // translations up to an hour after an update, while the new pages
-        // already used new keys: the menu showed raw keys like "nav_trends".
-        fetch(`${base}/i18n/${lang}.json`, { cache: 'no-cache' }).then(r => r.json()).catch(e => {
-          console.warn(`[i18n] Failed to load ${lang}:`, e.message);
-          return null;
-        })
-      )
-    );
-    _AVAILABLE_LANGS.forEach((lang, i) => {
-      if (results[i]) _TRANSLATIONS[lang] = results[i];
-    });
-  })();
+    // cache: 'no-cache' = always ask the server whether the file changed
+    // (a cheap 304 when it did not). Without it the browser kept the
+    // translations up to an hour after an update, while the new pages
+    // already used new keys: the menu showed raw keys like "nav_trends".
+    return _langAsked[code] || (_langAsked[code] = fetch(`${base}/i18n/${code}.json`, { cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(d => { _TRANSLATIONS[code] = d; return true; })
+      .catch(e => { console.warn(`[i18n] Failed to load ${code}:`, e.message); delete _langAsked[code]; return false; }));
+  }
+  const _i18nLoaded = Promise.all([...new Set([_detectInitialLang(), FALLBACK_LANG])].map(_loadLang));
 
   // ── Display threshold (Settings → Detection, DISPLAY_CONFIDENCE) ─────────
   // One value for every page, set once in the settings. Loaded before the
@@ -198,19 +192,18 @@
     localStorage.removeItem('birdash-theme');
   }
 
-  // First-visit lang: honour the browser's preference (navigator.language)
-  // if it matches a supported lang, else fall back to French. Persisted
-  // explicit choices in localStorage always win.
+  // First visit: the first language of the browser that the site speaks, else
+  // English. A choice made in the menu always wins.
   function _detectInitialLang() {
     const stored = localStorage.getItem('birdash_lang');
-    if (stored && _AVAILABLE_LANGS.includes(stored)) return stored;
+    if (stored && Object.hasOwn(LANGS, stored)) return stored;
     const langs = (navigator.languages && navigator.languages.length)
       ? navigator.languages : [navigator.language || ''];
     for (const l of langs) {
       const code = (l || '').toLowerCase().split('-')[0];
-      if (_AVAILABLE_LANGS.includes(code)) return code;
+      if (Object.hasOwn(LANGS, code)) return code;
     }
-    return 'fr';
+    return FALLBACK_LANG;
   }
   const _lang  = ref(_detectInitialLang());
   const _theme = ref(localStorage.getItem('birdash_theme') || 'forest');
@@ -228,9 +221,9 @@
      * Aucun addEventListener('langchange') nécessaire.
      */
     function t(key, vars = {}) {
-      if (!detectors.both && _TRANSLATIONS.fr && _TRANSLATIONS.fr[key + '_one_model'] !== undefined) key += '_one_model';
-      const dict = _TRANSLATIONS[_lang.value] || _TRANSLATIONS['fr'];
-      const fb   = _TRANSLATIONS['fr'];
+      const fb   = _TRANSLATIONS[FALLBACK_LANG];
+      const dict = _TRANSLATIONS[_lang.value] || fb;
+      if (!detectors.both && (dict[key + '_one_model'] || fb[key + '_one_model']) !== undefined) key += '_one_model';
       let val = dict[key] !== undefined ? dict[key]
               : fb[key]   !== undefined ? fb[key]
               : key;
@@ -243,19 +236,15 @@
       return val;
     }
 
-    function setLang(code) {
-      if (!_TRANSLATIONS[code]) return;
+    async function setLang(code) {
+      if (!Object.hasOwn(LANGS, code) || !(await _loadLang(code))) return;
       _lang.value = code;
       localStorage.setItem('birdash_lang', code);
       document.documentElement.lang = code;
       _applyPageTitle();
     }
 
-    const langs = _AVAILABLE_LANGS.filter(code => _TRANSLATIONS[code]).map(code => ({
-      code,
-      label: _TRANSLATIONS[code]._meta.label,
-      flag:  _TRANSLATIONS[code]._meta.flag,
-    }));
+    const langs = Object.entries(LANGS).map(([code, label]) => ({ code, label }));
 
     return { lang: _lang, t, setLang, langs };
   }
@@ -599,8 +588,8 @@
     const slug = m ? m[1].toLowerCase() : '';
     const key = _PAGE_TITLE_KEYS[slug];
     if (!key) return;  // unknown page — leave the static <title> alone
-    const dict = _TRANSLATIONS[_lang.value] || _TRANSLATIONS['fr'];
-    const fb   = _TRANSLATIONS['fr'];
+    const fb   = _TRANSLATIONS[FALLBACK_LANG];
+    const dict = _TRANSLATIONS[_lang.value] || fb;
     const suffix = (dict[key] !== undefined ? dict[key] : (fb[key] !== undefined ? fb[key] : '')) || '';
     if (!suffix) return;  // i18n not loaded yet
     document.title = `${_siteName.value || 'BirdStation'} — ${suffix}`;
@@ -1442,6 +1431,7 @@
       const langOpen = ref(false);
       const themeOpen = ref(false);
       const currentLang = computed(() => langs.find(l => l.code === lang.value) || langs[0]);
+      const langDraft = computed(() => LANGS_DRAFT.includes(lang.value));
       const currentTheme = computed(() => themes.find(th => th.id === theme.value) || themes[0]);
       // App version shown in the header sub-brand. Fetched once from
       // /api/update-status (which calls git describe). Updated when the
@@ -2326,7 +2316,7 @@
       onMounted(() => document.addEventListener('keydown', onWindowKey));
       onUnmounted(() => document.removeEventListener('keydown', onWindowKey));
       const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
-      return { migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2352,7 +2342,7 @@
       <a v-if="modelName" class="brand-model" href="settings.html#detection" :title="t('header_model_title')" @click="showModel" data-testid="header-model-link">{{modelName}}</a>
       <!-- Global species search -->
       <div class="gSearch" :class="{ expanded: searchExpanded }" v-click-outside="closeSearch">
-        <button class="gSearch-icon-btn" @click="toggleMobileSearch" aria-label="Search" data-testid="header-search-toggle">
+        <button class="gSearch-icon-btn" @click="toggleMobileSearch" :aria-label="t('search')" data-testid="header-search-toggle">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
         <div class="gSearch-field">
@@ -2365,7 +2355,7 @@
                  @focus="searchOpen = searchQuery.trim().length > 0"
                  autocomplete="off" spellcheck="false"
                  data-testid="header-search-input">
-          <button v-if="searchQuery" class="gSearch-clear" @click="searchQuery='';searchOpen=false;searchHighlight=-1" aria-label="Clear" data-testid="header-search-clear">&times;</button>
+          <button v-if="searchQuery" class="gSearch-clear" @click="searchQuery='';searchOpen=false;searchHighlight=-1" :aria-label="t('log_clear')" data-testid="header-search-clear">&times;</button>
         </div>
         <div class="gSearch-dropdown" v-show="searchOpen && searchResults.length" data-testid="header-search-results">
           <button v-for="(r, i) in searchResults" :key="r.sciName||r.comName"
@@ -2500,12 +2490,13 @@
               <span class="hdr-option-label">{{l.label}}</span>
               <span class="hdr-check" v-if="lang===l.code">✓</span>
             </button>
+            <p v-if="langDraft" class="hdr-lang-draft" data-testid="header-lang-draft">{{t('lang_draft')}} <a href="https://github.com/ernens/birdash/issues/new" target="_blank" rel="noopener">{{t('lang_draft_tell')}}</a></p>
           </div>
         </div>
       </div>
     </div>
   </header>
-  <nav class="app-nav" aria-label="Navigation principale">
+  <nav class="app-nav" :aria-label="t('nav_label')">
     <div class="nav-sections">
       <div v-for="(sec, si) in navSections" :key="si" class="nav-section-wrap"
            @mouseenter="hoverSection=si" @mouseleave="hoverSection=-1">
@@ -2740,7 +2731,7 @@
   <div v-if="toasts.length" class="toasts">
     <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a><button v-if="x.undo" type="button" class="link toast-link" @click="undoToast(x)" data-testid="toast-undo">{{t('ll_undo')}}</button></div>
   </div>
-  <nav class="mobile-bottom-nav" aria-label="Mobile navigation" data-testid="mobile-nav">
+  <nav class="mobile-bottom-nav" :aria-label="t('nav_label_phone')" data-testid="mobile-nav">
     <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>
     <a href="today.html" class="mob-nav-item" :class="{active: currentPage==='today'}" data-testid="mobile-nav-today"><span class="mob-nav-icon"><bird-icon name="calendar-days" :size="20" ></bird-icon></span>{{t('nav_today')}}</a>
     <a href="species.html" class="mob-nav-item" :class="{active: currentPage==='species'}" data-testid="mobile-nav-species"><span class="mob-nav-icon"><bird-icon name="bird" :size="20" ></bird-icon></span>{{t('nav_species')}}</a>
@@ -2749,10 +2740,10 @@
   </nav>
   <transition name="drawer">
     <div v-if="drawerOpen" class="mob-drawer-overlay" @click.self="drawerOpen=false">
-      <nav class="mob-drawer" aria-label="Full navigation">
+      <nav class="mob-drawer" :aria-label="t('nav_label')">
         <div class="mob-drawer-header">
           <span class="mob-drawer-brand">{{brandName}}<button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="drawer-version">v{{appVersion}}</button></span>
-          <button class="mob-drawer-close" @click="drawerOpen=false" aria-label="Close">✕</button>
+          <button class="mob-drawer-close" @click="drawerOpen=false" :aria-label="t('close')">✕</button>
         </div>
         <div v-for="(sec, si) in navSections" :key="si" class="mob-drawer-section">
           <button class="mob-drawer-sec-btn"

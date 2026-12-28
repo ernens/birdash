@@ -22,7 +22,7 @@ For UI changes, attach a before/after screenshot.
 - [ ] Tests pass locally (`npm test`)
 - [ ] CHANGELOG.md updated under a `[X.Y.Z]` section
 - [ ] Service worker cache version bumped (`public/sw.js`) if assets changed
-- [ ] i18n keys added/updated in all 4 languages (fr/en/de/nl) if user-facing strings touched
+- [ ] i18n keys added/updated in every file of `public/i18n/` if user-facing strings touched
 - [ ] Documents that mention it are up to date, and the pictures of the pages that changed (`npm run screenshots -- http://yourpi.local --only page`)
 
 ## Screenshots / GIFs (UI changes)

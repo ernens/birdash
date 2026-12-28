@@ -195,7 +195,7 @@
                   <div class="tile-title" :class="'st-'+side"><bird-icon :name="side==='rising' ? 'arrow-up' : 'arrow-down'" :size="14"></bird-icon> {{t('st_'+side)}}</div>
                   <div v-if="!trendSet[side].length" class="st-empty">{{t('st_trends_none')}}</div>
                   <a v-for="s in trendSet[side]" :key="s.sci" class="st-tr" :class="{'st-tr--ns': !s.spark}" :href="speciesHref(s)" data-testid="st-trend" :data-side="side" :data-sci="s.sci">
-                    <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
+                    <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="spName(s.com, s.sci)"></bird-img>
                     <span class="st-tr-name">{{spName(s.com, s.sci)}}</span>
                     <span class="st-tr-rate"><b>{{fmtPct(s.r0)}}</b> → <b :class="'st-'+side">{{fmtPct(s.r1)}}</b></span>
                     <svg v-if="s.spark" class="st-spark" viewBox="0 0 108 24" preserveAspectRatio="none" aria-hidden="true">
@@ -235,7 +235,7 @@
               <div v-else>
                 <div v-for="(r,i) in topCount" :key="r.sci" class="st-rank">
                   <div class="st-rank-i">{{i+1}}</div>
-                  <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="r.com"></bird-img>
+                  <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="spName(r.com, r.sci)"></bird-img>
                   <div class="st-rank-body">
                     <div class="st-rank-line">
                       <a class="st-rank-name" :href="speciesHref(r)">{{spName(r.com, r.sci)}}</a>
@@ -256,7 +256,7 @@
               <div v-else>
                 <div v-for="(r,i) in topConf" :key="r.sci" class="st-rank">
                   <div class="st-rank-i">{{i+1}}</div>
-                  <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="r.com"></bird-img>
+                  <bird-img class="st-rank-img" :src="photoUrl(r.sci)" :alt="spName(r.com, r.sci)"></bird-img>
                   <div class="st-rank-body">
                     <div class="st-rank-line">
                       <a class="st-rank-name" :href="speciesHref(r)">{{spName(r.com, r.sci)}}</a>
@@ -309,7 +309,7 @@
               <div v-else-if="!P.newSpecies.length" class="st-empty">{{t('st_new_none')}}</div>
               <div v-else class="st-new">
                 <a v-for="s in newSpeciesRecent" :key="s.sci" class="st-tr" :href="speciesHref(s)">
-                  <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
+                  <bird-img class="st-tr-img" :src="photoUrl(s.sci)" :alt="spName(s.com, s.sci)"></bird-img>
                   <span class="st-tr-name">{{spName(s.com, s.sci)}}</span>
                   <span class="st-tr-rate">{{fmtDate(s.first)}}</span>
                 </a>

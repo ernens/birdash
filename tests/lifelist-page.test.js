@@ -84,11 +84,11 @@ test('life list page: statuses, accents, checks, curve, first recording', () => 
   assert.match(html, /document\.title = /);
 });
 
-test('life list strings exist in the four languages', () => {
+test('life list strings exist in every language', () => {
   const keys = ['ll_confirmed', 'll_to_check', 'll_to_check_tip', 'll_filter_all', 'll_confirmed_n', 'll_check_title', 'll_curve',
     'll_curve_all', 'll_curve_sure', 'll_listen_first', 'll_first_short', 'll_status_confirmed', 'll_status_check', 'll_nothing_left',
     'll_check_hint', 'll_undo'];
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of keys) assert.ok(d[k], `${l}: ${k}`);
     assert.doesNotMatch(d.ll_sort_first_desc, /^Ajout/);

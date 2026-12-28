@@ -1,0 +1,136 @@
+{
+  "model": {
+    "title": "Ascolto",
+    "body": "Due modelli possono riconoscere gli uccelli.<br><br><strong>BirdNET</strong> (Cornell Lab): veloce, circa 6500 specie.<br><strong>Perch</strong> (Google): circa 10.300 uccelli, più lento, a volte troppo sicuro di sé su rumori gravi come il vento o i motori.<br><br>Insieme, BirdNET verifica ciò che sente solo Perch.",
+    "rec": "Scegli <strong>BirdNET + Perch</strong> su un Pi 4 o 5, <strong>solo BirdNET</strong> su un Pi più modesto."
+  },
+  "birdnet_confidence": {
+    "title": "Confidenza BirdNET (sigmoide)",
+    "body": "Soglia di confidenza propria di BirdNET V2.4.<br><br> BirdNET usa un punteggio <strong>sigmoide</strong>: ogni specie riceve un punteggio indipendente tra 0 e 1. Un punteggio di 0.70 significa «70% di certezza che questa specie sia presente».<br><br> <strong>0.50</strong>: sensibile, più rilevamenti ma più falsi positivi.<br> <strong>0.80</strong>: severo, solo i rilevamenti molto sicuri.",
+    "rec": "Consigliato: <strong>0.65</strong>. Sali a 0.75 in un ambiente rumoroso.",
+    "scope": "BirdNET"
+  },
+  "perch_confidence": {
+    "title": "Confidenza Perch (softmax)",
+    "body": "Soglia di confidenza propria di Perch V2.<br><br> Perch usa un punteggio <strong>softmax solo sugli uccelli</strong> (10.340 specie). I punteggi sono in competizione: la somma fa 100%.<br><br> I punteggi di Perch sono per natura più bassi di quelli di BirdNET, perché la probabilità è divisa tra molte più specie.<br><br> <em>Provato su 15 registrazioni reali (RPi 5, modello FP16):</em><br> Punteggio mediano della prima specie: <strong>0.96</strong>, minimo: 0.28.<br> Le specie ben identificate hanno punteggi &gt; 0.70.<br> Gli errori hanno in genere punteggi &lt; 0.30.<br><br> <strong>0.15</strong>: molto permissivo, lascia passare i falsi positivi.<br> <strong>0.25</strong>: buon equilibrio, filtra i rilevamenti dubbi.<br> <strong>0.40</strong>: severo, solo le identificazioni sicure.",
+    "rec": "Consigliato: <strong>0.25</strong>. Le specie chiare hanno punteggi &gt; 0.70, gli errori &lt; 0.30.",
+    "scope": "Perch"
+  },
+  "perch_margin": {
+    "title": "Margine Perch (1ª - 2ª)",
+    "body": "Scarto minimo tra il punteggio della 1ª e della 2ª specie.<br><br> Se il modello esita tra due specie simili (es. cornacchia 53% e corvo 34%, margine = 19%), il rilevamento è accettato. Ma se i punteggi sono troppo vicini (es. 14% e 13%, margine = 1%), il rilevamento è ambiguo e viene rifiutato.<br><br> <em>Provato su 15 registrazioni reali:</em><br> Margine mediano: <strong>0.95</strong>, minimo: 0.12.<br> I buoni rilevamenti hanno un margine &gt; 0.50.<br> I casi ambigui hanno un margine &lt; 0.15.<br><br> <strong>0.05</strong>: molto permissivo.<br> <strong>0.10</strong>: buon equilibrio, elimina le esitazioni.<br> <strong>0.20</strong>: severo, richiede un'identificazione dominante.",
+    "rec": "Consigliato: <strong>0.10</strong>. Filtra i casi in cui il modello esita tra due specie.",
+    "scope": "Perch"
+  },
+  "dual_confirm": {
+    "title": "Verifica di Perch da parte di BirdNET",
+    "body": "Un rilevamento di Perch è conservato in due casi:<br>1. Perch ne è molto sicuro («Perch viene creduto da solo a partire da»).<br>2. BirdNET ha sentito la stessa specie nello stesso momento, anche debolmente.<br><br>I rilevamenti di BirdNET non sono interessati. Questa verifica elimina soprattutto i grandi uccelli che Perch crede di sentire nel vento o nei motori.",
+    "rec": "Lasciala attiva.",
+    "scope": "BirdNET + Perch"
+  },
+  "perch_standalone": {
+    "title": "Confidenza di Perch da solo",
+    "body": "Soglia sopra la quale un rilevamento di Perch è accettato <strong>senza conferma di BirdNET</strong>.<br><br> <em>Logica:</em> un punteggio Perch alto è molto affidabile. Non si vuole scartare un gabbiano reale nordico a 0.92 solo perché BirdNET non ha detto nulla.<br><br> <strong>0.70</strong>: permissivo, accetta più rilevamenti di Perch da solo.<br> <strong>0.85</strong>: buon equilibrio (predefinito).<br> <strong>0.95</strong>: molto severo, quasi tutto passa dalla conferma di BirdNET.",
+    "rec": "Consigliato: <strong>0.85</strong>. Alzalo se vedi ancora falsi positivi forti di Perch.",
+    "scope": "BirdNET + Perch"
+  },
+  "birdnet_echo": {
+    "title": "Eco minima di BirdNET",
+    "body": "Punteggio BirdNET minimo richiesto per confermare un rilevamento di Perch sotto la sua soglia autonoma.<br><br> <em>Logica:</em> BirdNET usa un punteggio <strong>sigmoide</strong>: anche un'eco debole (0.15) significa «anche BirdNET ha sentito qualcosa che somiglia a questa specie». Non serve superare la soglia abituale di BirdNET (0.65), solo confermare la presenza del segnale.<br><br> La conferma avviene su qualsiasi tratto di 3 s che si sovrappone al tratto di 5 s di Perch (sovrapposizione minima 1 s).<br><br> <strong>0.05</strong>: molto permissivo, passa quasi ogni tratto con un segnale leggero.<br> <strong>0.15</strong>: buon equilibrio (predefinito).<br> <strong>0.30</strong>: severo, accetta solo se BirdNET ha un'eco netta.",
+    "rec": "Consigliato: <strong>0.15</strong>. Abbassa a 0.10 se il filtro ti sembra troppo aggressivo.",
+    "scope": "BirdNET + Perch"
+  },
+  "sensitivity": {
+    "title": "Sensibilità",
+    "body": "Regola la distribuzione dei punteggi (0.5–1.5). Il suo effetto dipende dalla soglia di confidenza, e sorprende.<br><br> <strong>BirdNET</strong>: un valore alto avvicina tutti i punteggi a 0.50, un valore basso li allontana. Con una soglia <strong>sopra 0.50</strong>, il caso normale, <strong>abbassare la sensibilità registra quindi più rilevamenti</strong>, e alzarla ne registra meno. Sotto 0.50 è il contrario.<br> <strong>Perch V2</strong>: un valore alto accentua lo scarto tra la prima specie e le altre, e aumenta quindi il suo punteggio.",
+    "rec": "Per avere più o meno rilevamenti, regola la <strong>soglia di confidenza</strong> e lascia la sensibilità a <strong>1.25</strong>.",
+    "scope": "BirdNET (sigmoide) + Perch (temperatura softmax)"
+  },
+  "sf_thresh": {
+    "title": "Specie attese qui",
+    "body": "In base alla posizione della stazione e alla settimana, BirdNET stima la probabilità di incontrare ogni specie. Quelle sotto questa soglia vengono scartate, sia per BirdNET V2.4 sia per Perch.<br><br><strong>0%</strong>: nessun filtro, sono accettate tutte le specie del mondo.<br><strong>3%</strong>: valore fornito.<br><strong>10% e più</strong>: severo, dei migratori rari andranno persi.",
+    "rec": "Mantieni <strong>3%</strong>, e guarda la lista delle specie se cambi il valore.",
+    "scope": "BirdNET V2.4 e Perch"
+  },
+  "overlap": {
+    "title": "Sovrapposizione",
+    "body": "I modelli analizzano brevi estratti: 3 secondi per BirdNET, 5 per Perch. Una sovrapposizione evita di tagliare un canto tra due estratti.<br><br>Costa cara: con 0,5 s, BirdNET analizza 18 estratti per registrazione di 45 s; con 2,9 s, più di 400. La stima sotto le impostazioni indica se la stazione terrà il passo.",
+    "rec": "Mantieni <strong>0,5 s</strong>. Fino a 1,5 s su un Pi 5.",
+    "scope": "BirdNET e Perch"
+  },
+  "rec_length": {
+    "title": "Durata di una registrazione",
+    "body": "La stazione registra di continuo, in file di questa durata. Ogni file deve essere analizzato prima dell'arrivo del successivo.<br><br>Una voce o un abbaio fa scartare tutto il file: più è lungo, più si perde.",
+    "rec": "Mantieni <strong>45 s</strong>. Cambiare questo valore riavvia la registrazione, con un'interruzione di qualche secondo."
+  },
+  "database_lang": {
+    "title": "Lingua delle specie",
+    "body": "Lingua usata per i nomi comuni delle specie nel database di BirdNET.<br><br> Riguarda il nome mostrato nei rilevamenti (es. «Merlo» in italiano o «Common Blackbird» in inglese).<br><br> <em>Questa lingua è indipendente da quella dell'interfaccia di Birdash.</em>",
+    "rec": "Scegli la lingua che preferisci per identificare le specie."
+  },
+  "birdweather": {
+    "title": "BirdWeather",
+    "body": "Condivide i tuoi rilevamenti su <a href=\"https://app.birdweather.com\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent-ink);\">birdweather.com</a>. Questo campo accetta due valori:<br><br><strong>Il numero</strong> (per esempio 1234, visibile nell'indirizzo della tua stazione) mostra il link e le statistiche della stazione, ma non permette l'invio.<br><br><strong>Il token</strong> della tua stazione permette di inviare i tuoi rilevamenti. Tienilo segreto: autorizza l'invio a tuo nome. Con un token, scrivi anche il numero pubblico nel campo che compare sotto: serve per il link e le statistiche.<br><br>Se un token è già presente nel file del motore (config.toml), è quello a servire per l'invio: qui basta il numero.<br><br><strong>Vuoto</strong>: non viene mostrato nulla.",
+    "rec": "Facoltativo."
+  },
+  "birdweather_min_conf": {
+    "title": "Soglia di confidenza BirdWeather",
+    "body": "Soglia <strong>propria dell'invio a BirdWeather</strong>: non riguarda ciò che è salvato qui.<br><br> Un rilevamento sotto questa soglia è conservato nel tuo database ma <strong>non</strong> viene inviato a BirdWeather. Utile per non riempire la tua pagina pubblica di rilevamenti incerti (tipicamente previsioni di Perch sotto il 50%), conservando qui la storia per l'analisi.<br><br> <strong>Vuoto o 0</strong> = disattivato (tutti i rilevamenti vengono inviati, comportamento predefinito).",
+    "rec": "0.50 è un buon punto di partenza. Nessun effetto sul contenuto del tuo database né sulle notifiche."
+  },
+  "ebird": {
+    "title": "Chiave API eBird",
+    "body": "Chiave personale per interrogare l'API di eBird e ottenere la <strong>lista regionale</strong> intorno alle tue coordinate GPS (raggio di circa 25 km, ultimi 30 giorni).<br><br> Usata dalle notifiche «Specie rara», dalla pagina Rarità e dalla linea del tempo: una specie assente da questa lista è considerata rara qui e adesso.<br><br> Ottieni la tua chiave gratuita su <a href=\"https://ebird.org/api/keygen\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent-ink);\">ebird.org/api/keygen</a> (30 secondi, con un account Cornell Lab).<br><br> <strong>Vuoto</strong> = si usa la regola locale (≤3 osservazioni in 1 anno), attiva dopo 30 giorni di dati.",
+    "rec": "Molto consigliata per riconoscere bene le rarità, soprattutto fuori dall'Europa."
+  },
+  "yamnet_privacy": {
+    "title": "Voci umane",
+    "body": "Prima di cercare uccelli, un piccolo modello (YAMNet) ascolta l'intera registrazione. Se vi riconosce una voce, nulla viene analizzato né annotato.<br><br><strong>30%</strong>: molto prudente, reagisce alle conversazioni lontane, ma scarta anche registrazioni senza voce.<br><strong>50%</strong>: valore fornito.<br><strong>70%</strong>: reagisce solo alle voci nitide.<br><br>Questo filtro riduce il rischio, non lo elimina: una voce debole può passare.",
+    "rec": "Vicino a un luogo di passaggio, attivalo insieme alla cancellazione della registrazione."
+  },
+  "yamnet_dog": {
+    "title": "Abbai",
+    "body": "Lo stesso piccolo modello (YAMNet) riconosce abbai, ululati e ringhi. La registrazione in cui li sente viene scartata per intero.<br><br>I cani abbaiano spesso in serie: anche i secondi successivi, all'inizio della registrazione seguente, possono essere ignorati. Il resto di quella registrazione viene analizzato normalmente.",
+    "rec": "Valori forniti: <strong>50%</strong> e <strong>15 s</strong>."
+  },
+  "noisy_throttle": {
+    "title": "Specie molto loquaci",
+    "body": "Un passero che sta vicino al microfono può riempire il database di centinaia di rilevamenti al giorno. Con questo limite, una specie già registrata non viene più annotata per il tempo scelto. Il tempo è contato separatamente per BirdNET e per Perch.<br><br>I rilevamenti quasi perfetti passano comunque, a partire dalla soglia «Tranne a partire da».<br><br>Il numero di rilevamenti diventa allora un'indicazione di presenza, non un numero di canti.",
+    "rec": "Valori forniti: <strong>300 s</strong> e <strong>99,5%</strong>."
+  },
+  "site_brand": {
+    "title": "Nome principale",
+    "body": "Grande titolo in cima a ogni pagina. Predefinito: BirdStation.",
+    "rec": "Il nome del tuo progetto o della tua stazione."
+  },
+  "site_name": {
+    "title": "Nome del sito",
+    "body": "Mostrato sotto il titolo, in cima a ogni pagina.",
+    "rec": "La tua località o il nome del tuo giardino."
+  },
+  "latitude": {
+    "title": "Latitudine",
+    "body": "Latitudine GPS della tua installazione (massimo 4 decimali). Usata dal filtro geografico MData per determinare quali specie sono probabili nella tua zona.",
+    "rec": "Usa Google Maps per trovare le tue coordinate esatte."
+  },
+  "longitude": {
+    "title": "Longitudine",
+    "body": "Longitudine GPS della tua installazione (massimo 4 decimali). Usata dal filtro geografico MData.",
+    "rec": "Usa Google Maps per trovare le tue coordinate esatte."
+  },
+  "elevation": {
+    "title": "Altitudine",
+    "body": "Altitudine della stazione in metri. Mostrata nell'intestazione. Non usata dal motore di rilevamento.",
+    "rec": "Cerca la tua località su <a href=\"https://en-gb.topographic-map.com/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent-ink);\">topographic-map.com</a> oppure usa l'altitudine mostrata da Google Maps."
+  },
+  "species_lists": {
+    "title": "Specie da rilevare",
+    "body": "<strong>Specie da ignorare</strong>: non verranno mai più registrate, nemmeno con una confidenza alta. Se una specie è anche nell'altra lista, resta ignorata.<br><br> <strong>Solo quelle che scelgo io</strong>: la stazione ignora tutte le altre specie. Da riservare a un monitoraggio mirato.<br><br> Il cambio vale per i prossimi rilevamenti. Quelli già registrati restano.",
+    "rec": "Per eliminare un falso rilevamento ricorrente, aggiungilo alle <strong>specie da ignorare</strong>. Lascia il rilevamento su «Tutte le specie»."
+  },
+  "backup": {
+    "title": "Backup",
+    "body": "Un buon backup è <strong>altrove</strong> rispetto alla stazione, è <strong>automatico</strong> ed è <strong>provato</strong>.<br><br> <strong>Dove</strong>: un NAS di casa è la soluzione più semplice (condivisione SMB). Il pulsante <strong>Prova la connessione</strong> scrive un piccolo file, lo rilegge e lo cancella, con gli stessi strumenti del backup.<br><br> <strong>Cosa viene conservato</strong>: a ogni passaggio, un archivio datato dei rilevamenti e uno delle impostazioni. Il database viene verificato prima dell'invio. Le registrazioni audio sono copiate man mano in <code>data/BirdSongs</code>.<br><br> <strong>Ripristinare</strong>: la procedura è nel file <code>README.txt</code>, accanto agli archivi.<br><br> In caso di errore, parte un avviso dai tuoi canali di notifica.",
+    "rec": "Ogni giorno, <strong>rilevamenti + impostazioni</strong>, verso un NAS. Aggiungi l'audio solo se lo spazio e la rete lo permettono."
+  }
+}

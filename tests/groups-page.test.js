@@ -20,7 +20,7 @@ const add = trends._addDays;
 const days = (from, n) => Array.from({ length: n }, (_, i) => add(from, i));
 const row = (d, s, m = BN, n = 1) => ({ d, s, c: s, m, n, sc: n * 0.9, mx: 0.9 });
 
-test('guilds: written once, named in the four languages, old links kept', () => {
+test('guilds: written once, named in every language, old links kept', () => {
   assert.equal(G.of('Coraciiformes', 'Alcedinidae'), 'herons_rails', 'kingfisher by the water');
   assert.equal(G.of('Passeriformes', 'Aegithalidae'), 'passerines_forest', 'long-tailed tit with the tits');
   assert.equal(G.of('Passeriformes', 'Passeridae'), 'sparrows_starlings');
@@ -28,7 +28,7 @@ test('guilds: written once, named in the four languages, old links kept', () => 
   assert.equal(G.of('Passeriformes', 'Cinclidae'), 'herons_rails', 'a family wins over its order');
   assert.equal(G.of('Cuculiformes', 'Cuculidae'), 'other'); assert.equal(G.of(null, null), 'other');
   assert.equal(G.known('waterbirds'), 'waterfowl'); assert.equal(G.known('x'), '');
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of G.KEYS) assert.ok(d['guild_' + k], `${l} guild_${k}`);
   }
@@ -197,7 +197,7 @@ test('the page: every template function given, nothing drawn from raw counts', (
   const called = new Set([...tpl.matchAll(/(?<![\w.'])([a-z][A-Za-z]+)\(/g)].map(m => m[1]));
   assert.deepEqual([...called].filter(f => f !== 'var' && !new RegExp('\\b' + f + '\\b').test(ret)), []);
   assert.doesNotMatch(read('public/js/bird-queries.js'), /analyses[A-Z]/);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const [, k] of html.matchAll(/'(gp_[a-z0-9_]*[a-z0-9])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of ['guild', 'family', 'order', 'favorites', 'list']) assert.ok(d['gp_by_' + k]);

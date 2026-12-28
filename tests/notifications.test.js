@@ -26,7 +26,7 @@ function station(rows) {
 const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const row = (day, sci, conf = 0.9, time = '12:00:00') => ({ Date: day, Time: time, Sci_Name: sci, Com_Name: sci, Confidence: conf });
 const off = { newSpecies: false, rareSpecies: false, rareMax: 10, firstSeason: false, seasonDays: 30, favorites: false, newDaily: false, minConfidence: 0.7 };
-const msgs = { new_species: 'new', rare: n => 'rare:' + n, season: d => 'back:' + d, favorite: 'fav', daily: 'daily', conf: '' };
+const msgs = { new_species: 'new', rare_none: 'rare:0', rare_one: 'rare:1', rare: 'rare:{n}', season: 'back:{d}', favorite: 'fav', daily: 'daily', conf: '' };
 /** Reasons given for `rows`, on a station that already heard `past`. */
 function reasons(past, rows, rules, { rejected = [], isRare = () => true } = {}) {
   const db = station(past);

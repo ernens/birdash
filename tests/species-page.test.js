@@ -1,6 +1,6 @@
 'use strict';
 // Species page (1.94.0): one confidence threshold, no dead delete code,
-// texts in four languages, icons instead of emoji, Wikidata units.
+// texts in every language, icons instead of emoji, Wikidata units.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -11,10 +11,10 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'species.html'
 const template = html.slice(0, html.indexOf('<script>\nconst {'));
 const script = html.slice(html.indexOf('<script>\nconst {'));
 
-test('every text key exists in the four languages', () => {
+test('every text key exists in every language', () => {
   const keys = new Set([...html.matchAll(/\bt\('([a-z0-9_]+)'/g)].map(m => m[1]).filter(k => !k.endsWith('_')));
   assert.ok(keys.size > 40);
-  for (const lang of ['fr', 'en', 'de', 'nl']) {
+  for (const lang of require('./helpers/langs')) {
     const dict = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n', lang + '.json'), 'utf8'));
     assert.deepEqual([...keys].filter(k => !(k in dict)), [], lang);
   }

@@ -87,7 +87,7 @@ test('live: what the engine writes when V3 is the second model', () => {
   assert.deepEqual([k.list[0].items[0].v, k.list[0].items[0].second], ['aside', .7]);
 });
 
-test('the pages name the models one way, in four languages', () => {
+test('the pages name the models one way, in every language', () => {
   for (const f of fs.readdirSync(path.join(ROOT, 'public')).filter(x => x.endsWith('.html'))) {
     const s = read('public', f);
     assert.doesNotMatch(s, /st_kind_|LIKE 'perch%'\) <>|\^perch\/i/, f);

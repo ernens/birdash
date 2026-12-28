@@ -20,7 +20,7 @@ const mqtt = require('../lib/mqtt-publisher');
 const notify = require('../lib/notify');
 const safeConfig = require('../lib/safe-config');
 const secrets = require('../lib/secrets');
-const TEXTS = require('../lib/alert-i18n');
+const { texts } = require('../lib/texts');
 
 const CHANNELS = path.join(__dirname, '..', '..', 'config', 'apprise.txt');
 const maskKey = () => auth.getConfig().secret || 'birdash';
@@ -40,7 +40,7 @@ const ROUTES = {
     return { ok: true };
   },
   'POST /api/apprise/test': async ({ body, conf }) => {
-    const x = (TEXTS[notify.language(conf)] || TEXTS.en).test;
+    const x = texts(notify.language(conf), 'alerts').test;
     await notify.tryChannels(await unmask(body.urls), `${x.title} · ${notify.stationName(conf)}`, x.body);
     return { ok: true };
   },

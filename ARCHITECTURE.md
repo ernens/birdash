@@ -170,8 +170,8 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `purge` (trash), `clip-files` (clips shared by several detections) |
-| **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in four languages) |
-| **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `alert-i18n` (their texts), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
+| **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
+| **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
 | **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from) |
 | **Safety** | `auth` (sign-in), `log-safe` (values fit for a log line), `private-tmp` (temporary files nobody can prepare), `event-stream` (live streams through Caddy), `local-date` (the date here, not in Greenwich) |
@@ -399,7 +399,15 @@ Every detection except those rejected by hand. A temporary view on each connecti
 
 ### Texts
 
-`public/i18n/{en,fr,de,nl}.json`, the same keys in the four files (a test checks it). Names of species come from `/api/species-names`, in 36 languages.
+One file for each language, always with the same keys (`tests/languages.test.js`):
+
+| | |
+|---|---|
+| `public/i18n/` | the site; a page loads its language, and English for what would be missing |
+| `public/i18n/help/` | the help of the settings, read when it is opened |
+| `server/i18n/` | what the server sends: notifications, weekly summary, families of birds |
+
+The list of languages is `LANGS` in `public/js/bird-vue-core.js`; those of `LANGS_DRAFT` are shown as still to be checked by somebody who speaks them. Spanish says *usted*, Italian *tu*. Names of species come from `/api/species-names`, in 36 languages.
 
 ### Look
 

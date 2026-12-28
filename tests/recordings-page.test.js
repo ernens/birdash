@@ -75,10 +75,10 @@ test('one view, the shared player, no emoji, the reader\'s formats', () => {
   assert.match(html, /history\.replaceState/);
 });
 
-test('recordings strings exist in the four languages', () => {
+test('recordings strings exist in every language', () => {
   const keys = ['rc_intro', 'rc_count', 'rc_why', 'rc_sort_quality', 'rc_sort_date', 'rc_sort_conf', 'rc_sort_n', 'rc_two_models',
     'rc_two_models_tip', 'rc_confirmed_tip', 'rc_n_detections', 'rc_one_detection', 'rc_more_on_species', 'rc_stop', 'rc_all_year', 'rc_season_one', 'rc_season_range', 'rc_peak', 'rc_season_tip'];
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of keys) assert.ok(d[k], `${l}: ${k}`);
     assert.ok(!('gallery_tab_library' in d), l);
@@ -87,7 +87,7 @@ test('recordings strings exist in the four languages', () => {
 
 test('1.97.1: large photo with its credit, the season, a small spectrogram drawn for the cards on screen', () => {
   const html = read('public/recordings.html');
-  assert.match(html, /photoUrl\(r\.Sci_Name, 'large'\)" :alt="r\.Com_Name" :credit-sci="r\.Sci_Name"/);
+  assert.match(html, /photoUrl\(r\.Sci_Name, 'large'\)" :alt="spName\(r\.Com_Name, r\.Sci_Name\)" :credit-sci="r\.Sci_Name"/);
   // The season lives in bird-season.js since 1.98.0 (shared with the favourites).
   const season = read('public/js/bird-season.js');
   assert.match(season, /FROM monthly_stats WHERE count_07 > 0 GROUP BY sci_name, m/);

@@ -507,20 +507,8 @@ const app = createApp({
     const videos = ref([]), videoModalOpen = ref(false);
     const wikiSummary = ref(''), conservationRaw = ref('');
     const speciesInfo = reactive({ order: '', family: '', familyCom: '', size: '', wingspan: '', weight: '' });
-    const _consTranslations = {
-      'Least Concern':         { fr: 'Préoccupation mineure', en: 'Least Concern', de: 'Nicht gefährdet', nl: 'Niet bedreigd' },
-      'Near Threatened':       { fr: 'Quasi menacé', en: 'Near Threatened', de: 'Potenziell gefährdet', nl: 'Gevoelig' },
-      'Vulnerable':            { fr: 'Vulnérable', en: 'Vulnerable', de: 'Gefährdet', nl: 'Kwetsbaar' },
-      'Endangered':            { fr: 'En danger', en: 'Endangered', de: 'Stark gefährdet', nl: 'Bedreigd' },
-      'Critically Endangered': { fr: 'En danger critique', en: 'Critically Endangered', de: 'Vom Aussterben bedroht', nl: 'Ernstig bedreigd' },
-      'Data Deficient':        { fr: 'Données insuffisantes', en: 'Data Deficient', de: 'Unzureichende Datenlage', nl: 'Onvoldoende gegevens' },
-    };
-    const conservation = computed(() => {
-      const raw = conservationRaw.value;
-      if (!raw) return '';
-      const tr = _consTranslations[raw];
-      return tr ? (tr[lang.value] || tr.en || raw) : raw;
-    });
+    const IUCN = { 'Least Concern': 'iucn_lc', 'Near Threatened': 'iucn_nt', Vulnerable: 'iucn_vu', Endangered: 'iucn_en', 'Critically Endangered': 'iucn_cr', 'Data Deficient': 'iucn_dd' };
+    const conservation = computed(() => (IUCN[conservationRaw.value] ? t(IUCN[conservationRaw.value]) : conservationRaw.value));
     const conservationTone = computed(() => {
       const s = conservationRaw.value.toLowerCase();
       return s.includes('least concern') ? 'tag-good' : /near threatened|vulnerable/.test(s) ? 'tag-warn' : s.includes('endangered') ? 'tag-bad' : '';

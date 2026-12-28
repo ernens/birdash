@@ -21,6 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const { localDateStr } = require('./local-date');
 const notify = require('./notify');
+const { texts, fill } = require('./texts');
 
 const PROJECT_ROOT  = path.join(__dirname, '..', '..');
 const DIGEST_STATE   = path.join(PROJECT_ROOT, 'config', 'digest.json');
@@ -28,78 +29,8 @@ const DIGEST_STATE   = path.join(PROJECT_ROOT, 'config', 'digest.json');
 const CONF = 0.7;
 let _cronTimer = null;
 
-// ─── i18n ────────────────────────────────────────────────────────────────
-const MSG = {
-  fr: {
-    title:        '🐦 Résumé de la semaine, du {from} au {to}',
-    summary:      '📊 {dets} détections · {sp} espèces · {delta} par rapport à la semaine précédente',
-    summary_no_prev: '📊 {dets} détections · {sp} espèces',
-    delta_up:     '+{n}',
-    delta_down:   '{n}',
-    delta_zero:   '=',
-    hl_rare:      '🌟 Marquant : {name}, espèce rare ({n} détection(s) au total)',
-    hl_first:     '🌟 Marquant : {name}, pour la première fois de l’année',
-    hl_notable:   '🌟 Marquant : {name}, {n} détections cette semaine ({conf}% max)',
-    best:         '🎯 Meilleur moment : {name}, {time} le {date}, confiance {conf}%',
-    phenology:    '📅 Phénologie : {name} arrivé {n} jour(s) {dir} qu\'en {prevYear}',
-    earlier:      'plus tôt',
-    later:        'plus tard',
-    top3:         '🏆 Top 3 : {a} ({na}), {b} ({nb}), {c} ({nc})',
-    empty:        'Aucune donnée significative cette semaine.',
-  },
-  en: {
-    title:        '🐦 Weekly summary, {from} to {to}',
-    summary:      '📊 {dets} detections · {sp} species · {delta} vs last week',
-    summary_no_prev: '📊 {dets} detections · {sp} species',
-    delta_up:     '+{n}',
-    delta_down:   '{n}',
-    delta_zero:   '=',
-    hl_rare:      '🌟 Highlight: {name} — rare species ({n} detection(s) all-time)',
-    hl_first:     '🌟 Highlight: {name} — first of the year',
-    hl_notable:   '🌟 Highlight: {name} — {n} detections this week ({conf}% max)',
-    best:         '🎯 Best moment: {name}, {time} on {date}, confidence {conf}%',
-    phenology:    '📅 Phenology: {name} arrived {n} day(s) {dir} than in {prevYear}',
-    earlier:      'earlier',
-    later:        'later',
-    top3:         '🏆 Top 3: {a} ({na}), {b} ({nb}), {c} ({nc})',
-    empty:        'No significant data this week.',
-  },
-  nl: {
-    title:        '🐦 Weekoverzicht, {from} tot {to}',
-    summary:      '📊 {dets} detecties · {sp} soorten · {delta} t.o.v. vorige week',
-    summary_no_prev: '📊 {dets} detecties · {sp} soorten',
-    delta_up:     '+{n}', delta_down: '{n}', delta_zero: '=',
-    hl_rare:      '🌟 Opvallend: {name} — zeldzame soort ({n} detectie(s) totaal)',
-    hl_first:     '🌟 Opvallend: {name} — eerste van het jaar',
-    hl_notable:   '🌟 Opvallend: {name} — {n} detecties deze week ({conf}% max)',
-    best:         '🎯 Beste moment: {name}, {time} op {date}, betrouwbaarheid {conf}%',
-    phenology:    '📅 Fenologie: {name} kwam {n} dag(en) {dir} dan in {prevYear}',
-    earlier:      'eerder',
-    later:        'later',
-    top3:         '🏆 Top 3: {a} ({na}), {b} ({nb}), {c} ({nc})',
-    empty:        'Geen significante gegevens deze week.',
-  },
-  de: {
-    title:        '🐦 Wochenübersicht, {from} bis {to}',
-    summary:      '📊 {dets} Erkennungen · {sp} Arten · {delta} vs. Vorwoche',
-    summary_no_prev: '📊 {dets} Erkennungen · {sp} Arten',
-    delta_up:     '+{n}', delta_down: '{n}', delta_zero: '=',
-    hl_rare:      '🌟 Höhepunkt: {name} — seltene Art ({n} Erkennung(en) gesamt)',
-    hl_first:     '🌟 Höhepunkt: {name} — erste des Jahres',
-    hl_notable:   '🌟 Höhepunkt: {name} — {n} Erkennungen diese Woche ({conf}% max)',
-    best:         '🎯 Bester Moment: {name}, {time} am {date}, Konfidenz {conf}%',
-    phenology:    '📅 Phänologie: {name} kam {n} Tag(e) {dir} als {prevYear}',
-    earlier:      'früher',
-    later:        'später',
-    top3:         '🏆 Top 3: {a} ({na}), {b} ({nb}), {c} ({nc})',
-    empty:        'Keine signifikanten Daten diese Woche.',
-  },
-};
 
-function _t(lang, key, vars = {}) {
-  const tpl = (MSG[lang] || MSG.en)[key] || (MSG.en)[key] || key;
-  return tpl.replace(/\{(\w+)\}/g, (_, k) => vars[k] != null ? vars[k] : '');
-}
+const _t = (lang, key, vars) => fill(texts(lang, 'digest')[key], vars);
 
 // ─── Date helpers ────────────────────────────────────────────────────────
 function _isoDate(d) { return localDateStr(d); }

@@ -79,7 +79,7 @@
         <div v-if="addLoading" class="spinner" style="padding:.6rem;"><div></div><div></div><div></div></div>
         <div v-else-if="!addMatches.length" class="fv-add-none">{{t('fv_add_none')}}</div>
         <button v-for="s in addMatches" :key="s.sci" type="button" class="row-btn fv-add-item" @click="addFav(s)" :disabled="adding === s.sci" data-testid="fv-add-item" :data-sci="s.sci">
-          <bird-img class="fv-add-photo" :src="photoUrl(s.sci)" :alt="s.com"></bird-img>
+          <bird-img class="fv-add-photo" :src="photoUrl(s.sci)" :alt="spName(s.com, s.sci)"></bird-img>
           <span class="fv-add-name">{{spName(s.com, s.sci)}} <em>{{s.sci}}</em></span>
           <span class="fv-add-n">{{s.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(s.n) })}}</span>
           <bird-icon name="plus" :size="14"></bird-icon>

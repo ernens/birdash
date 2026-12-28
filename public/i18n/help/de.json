@@ -1,0 +1,136 @@
+{
+  "model": {
+    "title": "Erkennung",
+    "body": "Zwei Modelle können Vögel erkennen.<br><br><strong>BirdNET</strong> (Cornell Lab): schnell, etwa 6.500 Arten.<br><strong>Perch</strong> (Google): etwa 10.300 Vögel, langsamer, bei tiefen Geräuschen wie Wind oder Motoren manchmal zu sicher.<br><br>Zusammen prüft BirdNET, was nur Perch hört.",
+    "rec": "Wählen Sie <strong>BirdNET + Perch</strong> auf einem Pi 4 oder 5, <strong>Nur BirdNET</strong> auf einem kleineren Pi."
+  },
+  "birdnet_confidence": {
+    "title": "BirdNET-Konfidenz (Sigmoid)",
+    "body": "Sigmoid-Score: jede Art erhält einen unabhängigen Score 0–1. 0,70 = 70% Sicherheit.<br>0,50: empfindlich. 0,80: streng.",
+    "rec": "Empfohlen: <strong>0,65</strong>.",
+    "scope": "BirdNET"
+  },
+  "perch_confidence": {
+    "title": "Perch-Konfidenz (Softmax)",
+    "body": "Bird-only Softmax über 10.340 Arten. Scores summieren sich auf 100%.<br><br><em>Getestet mit 15 Aufnahmen (RPi 5, FP16):</em><br>Median Top-1: <strong>0,96</strong>, Minimum: 0,28. Gut erkannte Arten &gt; 0,70, Fehler &lt; 0,30.<br><br><strong>0,15</strong>: sehr permissiv.<br><strong>0,25</strong>: gute Balance.<br><strong>0,40</strong>: streng.",
+    "rec": "Empfohlen: <strong>0,25</strong>.",
+    "scope": "Perch"
+  },
+  "perch_margin": {
+    "title": "Perch-Marge (Top1–Top2)",
+    "body": "Mindestabstand zwischen den beiden besten Arten.<br><br><em>Getestet mit 15 Aufnahmen:</em><br>Median Marge: <strong>0,95</strong>, Minimum: 0,12. Gute Erkennungen &gt; 0,50, mehrdeutige Fälle &lt; 0,15.<br><br><strong>0,05</strong>: sehr permissiv.<br><strong>0,10</strong>: gute Balance.<br><strong>0,20</strong>: streng.",
+    "rec": "Empfohlen: <strong>0,10</strong>.",
+    "scope": "Perch"
+  },
+  "dual_confirm": {
+    "title": "BirdNET prüft Perch",
+    "body": "Eine Perch-Erkennung wird in zwei Fällen behalten:<br>1. Perch ist sehr sicher („Perch wird allein geglaubt ab“).<br>2. BirdNET hat dieselbe Art im selben Moment gehört, auch schwach.<br><br>Die Erkennungen von BirdNET sind nicht betroffen. Diese Prüfung entfernt vor allem große Vögel, die Perch in Wind oder Motoren zu hören glaubt.",
+    "rec": "Eingeschaltet lassen.",
+    "scope": "BirdNET + Perch"
+  },
+  "perch_standalone": {
+    "title": "Perch eigenständige Konfidenz",
+    "body": "Schwellenwert, ab dem eine Perch-Erkennung <strong>ohne BirdNET-Bestätigung</strong> akzeptiert wird.<br><br><strong>0,70</strong>: permissiv.<br><strong>0,85</strong>: gute Balance (Standard).<br><strong>0,95</strong>: sehr streng.",
+    "rec": "Empfohlen: <strong>0,85</strong>.",
+    "scope": "BirdNET + Perch"
+  },
+  "birdnet_echo": {
+    "title": "BirdNET-Echo-Minimum",
+    "body": "Mindest-BirdNET-Score zur Bestätigung einer Perch-Erkennung unterhalb des eigenständigen Schwellenwerts.<br><br>BirdNET-Sigmoid: selbst 0,15 bedeutet \"BirdNET hat diese Art auch erkannt\".<br><br><strong>0,05</strong>: sehr permissiv.<br><strong>0,15</strong>: gute Balance (Standard).<br><strong>0,30</strong>: streng.",
+    "rec": "Empfohlen: <strong>0,15</strong>.",
+    "scope": "BirdNET + Perch"
+  },
+  "sensitivity": {
+    "title": "Empfindlichkeit",
+    "body": "Legt fest, wie weit die Werte auseinanderliegen (0,5–1,5). Die Wirkung hängt von der Konfidenzschwelle ab.<br><br><strong>BirdNET</strong>: Ein hoher Wert zieht alle Werte in Richtung 0,50, ein niedriger schiebt sie davon weg. Bei einer Schwelle <strong>über 0,50</strong>, dem Normalfall, führt eine <strong>niedrigere Empfindlichkeit daher zu mehr Erkennungen</strong>, eine höhere zu weniger. Unter 0,50 ist es umgekehrt.<br><strong>Perch V2</strong>: Ein hoher Wert vergrößert den Abstand der ersten Art zu den anderen und erhöht damit ihren Wert.",
+    "rec": "Für mehr oder weniger Erkennungen die <strong>Konfidenzschwelle</strong> ändern und die Empfindlichkeit bei <strong>1,25</strong> lassen.",
+    "scope": "BirdNET (sigmoid) + Perch (softmax-Temperatur)"
+  },
+  "sf_thresh": {
+    "title": "Hier erwartete Arten",
+    "body": "Aus Position und Woche schätzt BirdNET, wie wahrscheinlich jede Art ist. Arten unter diesem Wert werden verworfen, bei BirdNET V2.4 wie bei Perch.<br><br><strong>0 %</strong>: kein Filter, alle Arten der Welt werden akzeptiert.<br><strong>3 %</strong>: mitgelieferter Wert.<br><strong>10 % und mehr</strong>: streng, seltene Zugvögel werden verpasst.",
+    "rec": "Behalten Sie <strong>3 %</strong> und sehen Sie sich die Artenliste an, wenn Sie den Wert ändern.",
+    "scope": "BirdNET V2.4 und Perch"
+  },
+  "overlap": {
+    "title": "Überlappung",
+    "body": "Die Modelle analysieren kurze Ausschnitte: 3 Sekunden bei BirdNET, 5 bei Perch. Eine Überlappung verhindert, dass ein Gesang zwischen zwei Ausschnitten zerschnitten wird.<br><br>Sie ist teuer: Mit 0,5 s analysiert BirdNET 18 Ausschnitte pro 45-s-Aufnahme, mit 2,9 s über 400. Die Schätzung unter den Einstellungen zeigt, ob die Station mithält.",
+    "rec": "Behalten Sie <strong>0,5 s</strong>. Bis 1,5 s auf einem Pi 5.",
+    "scope": "BirdNET und Perch"
+  },
+  "rec_length": {
+    "title": "Dauer einer Aufnahme",
+    "body": "Die Station nimmt ständig auf, in Dateien dieser Länge. Jede Datei muss analysiert sein, bevor die nächste kommt.<br><br>Eine Stimme oder Gebell verwirft die ganze Datei: Je länger sie ist, desto mehr geht verloren.",
+    "rec": "Behalten Sie <strong>45 s</strong>. Eine Änderung startet die Aufnahme neu, mit einer Lücke von wenigen Sekunden."
+  },
+  "database_lang": {
+    "title": "Artensprache",
+    "body": "Sprache für die Artnamen in der Datenbank. Unabhängig von der Oberflächensprache.",
+    "rec": "Wählen Sie Ihre bevorzugte Sprache."
+  },
+  "birdweather": {
+    "title": "BirdWeather",
+    "body": "Teilt Ihre Erkennungen auf <a href=\"https://app.birdweather.com\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent-ink);\">birdweather.com</a>. Das Feld nimmt zwei Arten von Werten an:<br><br><strong>Die Nummer</strong> (z. B. 1234, in der Adresse Ihrer Station sichtbar) zeigt den Link und die Statistik der Station, erlaubt aber kein Hochladen.<br><br><strong>Das Token</strong> Ihrer Station erlaubt das Hochladen Ihrer Erkennungen. Halten Sie es geheim: Es lädt in Ihrem Namen hoch. Mit einem Token tragen Sie zusätzlich die öffentliche Nummer in das darunter erscheinende Feld ein: Sie dient für den Link und die Statistik.<br><br>Steht bereits ein Token in der Datei der Engine (config.toml), wird dieses zum Hochladen verwendet: Hier genügt die Nummer.<br><br><strong>Leer</strong>: Es wird nichts angezeigt.",
+    "rec": "Optional."
+  },
+  "birdweather_min_conf": {
+    "title": "BirdWeather Konfidenzschwelle",
+    "body": "Schwelle nur für den BirdWeather-Upload — die lokale Datenbank ist nicht betroffen. Erkennungen unterhalb dieses Wertes werden gespeichert, aber nicht hochgeladen. Leer oder 0 = deaktiviert.",
+    "rec": "0.50 ist ein guter Ausgangspunkt."
+  },
+  "ebird": {
+    "title": "eBird API-Schlüssel",
+    "body": "Persönlicher Schlüssel zur Abfrage der eBird-Regionalliste (~25 km Radius, letzte 30 Tage). Wird für Seltenheitserkennung verwendet. Schlüssel holen: <a href=\"https://ebird.org/api/keygen\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent-ink);\">ebird.org/api/keygen</a>. Leer = lokale Heuristik nach 30 Tagen Daten.",
+    "rec": "Empfohlen für genaue Seltenheitserkennung, besonders außerhalb Europas."
+  },
+  "yamnet_privacy": {
+    "title": "Menschliche Stimmen",
+    "body": "Vor der Vogelsuche hört ein kleines Modell (YAMNet) die ganze Aufnahme. Erkennt es eine Stimme, wird nichts analysiert oder notiert.<br><br><strong>30 %</strong>: sehr vorsichtig, reagiert auf ferne Gespräche, verwirft aber auch Aufnahmen ohne Stimme.<br><strong>50 %</strong>: mitgelieferter Wert.<br><strong>70 %</strong>: reagiert nur auf deutliche Stimmen.<br><br>Dieser Filter senkt das Risiko, er beseitigt es nicht: Eine leise Stimme kann durchkommen.",
+    "rec": "An belebten Orten einschalten, zusammen mit dem Löschen der Aufnahme."
+  },
+  "yamnet_dog": {
+    "title": "Gebell",
+    "body": "Dasselbe kleine Modell (YAMNet) erkennt Bellen, Heulen und Knurren. Die Aufnahme, in der es das hört, wird ganz verworfen.<br><br>Hunde bellen oft in Serien: Auch die folgenden Sekunden, am Anfang der nächsten Aufnahme, können ignoriert werden. Der Rest dieser Aufnahme wird normal analysiert.",
+    "rec": "Mitgelieferte Werte: <strong>50 %</strong> und <strong>15 s</strong>."
+  },
+  "noisy_throttle": {
+    "title": "Sehr ruffreudige Arten",
+    "body": "Ein Spatz neben dem Mikrofon kann die Datenbank mit Hunderten Erkennungen pro Tag füllen. Mit dieser Grenze wird eine schon gespeicherte Art in der gewählten Zeit nicht erneut notiert. BirdNET und Perch werden getrennt gezählt.<br><br>Fast perfekte Erkennungen kommen trotzdem durch, ab dem Wert „Außer ab“.<br><br>Die Zahl der Erkennungen zeigt dann die Anwesenheit, nicht die Zahl der Gesänge.",
+    "rec": "Mitgelieferte Werte: <strong>300 s</strong> und <strong>99,5 %</strong>."
+  },
+  "site_brand": {
+    "title": "Hauptname",
+    "body": "Großer Titel oben auf jeder Seite. Standard: BirdStation.",
+    "rec": "Der Name Ihres Projekts oder Ihrer Station."
+  },
+  "site_name": {
+    "title": "Standortname",
+    "body": "Wird unter dem Titel oben auf jeder Seite angezeigt.",
+    "rec": "Ihr Ort oder Gartenname."
+  },
+  "latitude": {
+    "title": "Breitengrad",
+    "body": "GPS-Breitengrad (4 Dezimalstellen). Für den MData-Geofilter.",
+    "rec": "Google Maps verwenden."
+  },
+  "longitude": {
+    "title": "Längengrad",
+    "body": "GPS-Längengrad (4 Dezimalstellen). Für den MData-Geofilter.",
+    "rec": "Google Maps verwenden."
+  },
+  "elevation": {
+    "title": "Höhe",
+    "body": "Stationshöhe in Metern. Im Header angezeigt. Nicht vom Erkennungsmodell genutzt.",
+    "rec": "Suchen Sie Ihren Ort auf <a href=\"https://en-gb.topographic-map.com/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent-ink);\">topographic-map.com</a>."
+  },
+  "species_lists": {
+    "title": "Zu erkennende Arten",
+    "body": "<strong>Zu ignorierende Arten</strong>: Sie werden nie mehr aufgezeichnet, auch nicht mit hoher Konfidenz. Steht eine Art auch in der anderen Liste, bleibt sie ignoriert.<br><br> <strong>Nur die ausgewählten</strong>: Die Station ignoriert alle anderen Arten. Für gezielte Erfassungen gedacht.<br><br> Die Änderung gilt für die nächsten Erkennungen. Bereits aufgezeichnete bleiben erhalten.",
+    "rec": "Um eine wiederkehrende Fehlerkennung loszuwerden, fügen Sie sie zu den <strong>zu ignorierenden Arten</strong> hinzu. Lassen Sie die Erkennung auf „Alle Arten“."
+  },
+  "backup": {
+    "title": "Sicherung",
+    "body": "Eine gute Sicherung liegt <strong>woanders</strong> als auf der Station, läuft <strong>automatisch</strong> und wurde <strong>ausprobiert</strong>.<br><br> <strong>Wohin</strong>: Ein NAS zu Hause ist am einfachsten (SMB-Freigabe). <strong>Verbindung testen</strong> schreibt eine kleine Datei, liest sie zurück und löscht sie, mit denselben Werkzeugen wie die Sicherung.<br><br> <strong>Was aufbewahrt wird</strong>: jedes Mal ein datiertes Archiv der Erkennungen und eines der Einstellungen. Die Datenbank wird vor dem Senden geprüft. Audioaufnahmen werden laufend nach <code>data/BirdSongs</code> kopiert.<br><br> <strong>Wiederherstellen</strong>: Die Schritte stehen in der Datei <code>README.txt</code> neben den Archiven.<br><br> Schlägt eine Sicherung fehl, wird eine Meldung über Ihre Benachrichtigungskanäle gesendet.",
+    "rec": "Täglich <strong>Erkennungen + Einstellungen</strong> auf ein NAS. Audio nur, wenn Platz und Netzwerk es erlauben."
+  }
+}

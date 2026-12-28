@@ -192,5 +192,5 @@ test('the large view shows the scale; the cleaned sound keeps the noise of the o
   assert.match(js, /data-testid="spectro-scale"/);
   assert.match(js, /ref: rawNoise/);
   assert.match(pub('today.html'), /samples === pcm \? \{\} : \{ ref: noise \}/);
-  for (const l of ['fr', 'en', 'de', 'nl']) { const j = JSON.parse(pub(`i18n/${l}.json`)); assert.ok(j.spectro_scale && j.spectro_scale_tip); }
+  for (const l of require('./helpers/langs')) { const j = JSON.parse(pub(`i18n/${l}.json`)); assert.ok(j.spectro_scale && j.spectro_scale_tip); }
 });

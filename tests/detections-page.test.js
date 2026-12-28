@@ -95,7 +95,7 @@ test('page: no emoji, translated species picker, accents kept in downloads', () 
   assert.doesNotMatch(html, /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u);
   assert.match(html, /\{\{s\.label\}\}/);
   assert.match(script, /replace\(\/\[\\\\\/:\*\?"<>\|\]\/g, ''\)/);
-  for (const lang of ['fr', 'en', 'de', 'nl']) {
+  for (const lang of require('./helpers/langs')) {
     const d = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n', lang + '.json'), 'utf8'));
     for (const k of ['det_filters', 'det_groups', 'det_sort', 'det_sort_conf', 'det_group_best']) assert.ok(d[k], `${lang}: ${k}`);
   }

@@ -419,7 +419,7 @@ BIRDASH.ready.then(() => {
       const longMd = s => {
         if (!s) return '–';
         const m = t('months_long')[+s.slice(0, 2) - 1];
-        return `${+s.slice(3, 5)} ${lang.value === 'fr' ? m.toLowerCase() : m}`;
+        return `${+s.slice(3, 5)} ${BIRDASH_UTILS.monthInText(m, lang.value)}`;
       };
       function rangeLabel(from, to) {
         if (!from) return '';

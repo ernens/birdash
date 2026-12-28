@@ -101,11 +101,11 @@ test('page: cards with photo, state, season and listening; add; remove with undo
   assert.doesNotMatch(html, /[★⚠]|\p{Extended_Pictographic}/u);
 });
 
-test('favourites strings exist in the four languages', () => {
+test('favourites strings exist in every language', () => {
   const keys = ['fv_intro', 'fv_today_n', 'fv_yesterday', 'fv_days_ago', 'fv_never', 'fv_never_added', 'fv_last', 'fv_first', 'fv_add_btn',
     'fv_add_ph', 'fv_add_none', 'fv_removed', 'fv_notify_off', 'fv_notify_link', 'fv_notify_on', 'fv_notify_settings', 'fv_sync_done',
     'fv_sync_failed', 'fv_empty'];
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of keys) assert.ok(d[k], `${l}: ${k}`);
     assert.ok(!('fav_last_activity' in d), l);

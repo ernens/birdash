@@ -105,7 +105,7 @@ const html = `<!DOCTYPE html>
     </div>
     <div class="badges">
       <span class="badge">Raspberry Pi 3 / 4 / 5</span>
-      <span class="badge">4 languages</span>
+      <span class="badge">6 languages</span>
       <span class="badge">MIT licence</span>
     </div>
   </div>

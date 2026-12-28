@@ -1,0 +1,165 @@
+{
+  "alerts": {
+    "reminder": "Recordatorio",
+    "solved": "Vuelta a la normalidad",
+    "temp": {
+      "title": "🌡️ Raspberry demasiado caliente",
+      "title2": "🔥 Raspberry peligrosamente caliente",
+      "body": "{v} °C, con un máximo fijado en {max} °C.",
+      "body2": "{v} °C. Reduce su velocidad para protegerse y puede apagarse.",
+      "solved": "La temperatura ha bajado a {v} °C."
+    },
+    "disk": {
+      "title": "💾 El disco se está llenando",
+      "title2": "💾 Disco casi lleno",
+      "body": "{v} % ocupado, con un máximo fijado en el {max} %.",
+      "body2": "{v} % ocupado. Las grabaciones pueden detenerse.",
+      "solved": "El disco está al {v} %."
+    },
+    "ram": {
+      "title": "🧠 Memoria casi llena",
+      "body": "{v} % ocupada, con un máximo fijado en el {max} %.",
+      "solved": "La memoria está al {v} %."
+    },
+    "recorder": {
+      "title": "⚠️ La grabación se ha detenido",
+      "body": "La estación ya no escucha. Vea Ajustes → Servicios.",
+      "solved": "La grabación se ha reanudado."
+    },
+    "engine": {
+      "title": "⚠️ El análisis se ha detenido",
+      "body": "Puede que la estación siga grabando, pero ya no reconoce nada. Vea Ajustes → Servicios.",
+      "solved": "El análisis se ha reanudado."
+    },
+    "backlog": {
+      "title": "📊 El análisis se retrasa",
+      "body": "{v} grabaciones esperan a ser analizadas.",
+      "solved": "El análisis se ha puesto al día."
+    },
+    "silence": {
+      "title": "🔇 Ya no se detecta ningún ave",
+      "body": "Ninguna detección desde hace {v} horas. Compruebe el micrófono y la pestaña Servicios.",
+      "solved": "Se acaba de detectar un ave."
+    },
+    "mute": {
+      "title": "🎤 El micrófono casi no envía sonido",
+      "body": "Nivel medio de {v} dB desde hace 15 minutos. Puede que el micrófono esté desconectado o averiado.",
+      "solved": "El micrófono vuelve a enviar sonido."
+    },
+    "distorted": {
+      "title": "🔊 El sonido es demasiado fuerte y está distorsionado",
+      "body": "Ocurre en la mayoría de las grabaciones de los últimos 15 minutos. Baje el volumen del micrófono en Ajustes → Audio.",
+      "solved": "El sonido ya no está distorsionado."
+    },
+    "backup": {
+      "title": "💾 La copia de seguridad ha fallado",
+      "body": "A {dest}: {why}. Vea Ajustes → Copia de seguridad."
+    },
+    "test": {
+      "title": "Prueba",
+      "body": "Si puede leer este mensaje, las notificaciones funcionan."
+    }
+  },
+  "birds": {
+    "rare_none": "Rara aquí (ninguna detección en un año)",
+    "rare_one": "Rara aquí ({n} detección en un año)",
+    "rare": "Rara aquí ({n} detecciones en un año)",
+    "season": "De regreso después de {d} días de ausencia",
+    "new_species": "Especie nueva, nunca detectada aquí",
+    "daily": "Primera vez hoy",
+    "favorite": "Favorito, primera vez hoy",
+    "conf": "Confianza"
+  },
+  "digest": {
+    "title": "🐦 Resumen de la semana, del {from} al {to}",
+    "summary": "📊 {dets} detecciones · {sp} especies · {delta} respecto a la semana anterior",
+    "summary_no_prev": "📊 {dets} detecciones · {sp} especies",
+    "delta_up": "+{n}",
+    "delta_down": "{n}",
+    "delta_zero": "=",
+    "hl_rare": "🌟 Destacada: {name}, especie rara ({n} detección(es) en total)",
+    "hl_first": "🌟 Destacada: {name}, por primera vez en el año",
+    "hl_notable": "🌟 Destacada: {name}, {n} detecciones esta semana ({conf} % máx.)",
+    "best": "🎯 Mejor momento: {name}, {time} el {date}, confianza {conf} %",
+    "phenology": "📅 Fenología: {name} ha llegado {n} día(s) {dir} que en {prevYear}",
+    "earlier": "antes",
+    "later": "más tarde",
+    "top3": "🏆 Las 3 primeras: {a} ({na}), {b} ({nb}), {c} ({nc})",
+    "empty": "Ningún dato significativo esta semana."
+  },
+  "terminal": {
+    "title": "Terminal protegido",
+    "locked": "El terminal da acceso completo a la Raspberry Pi. Inicie sesión para abrirlo.",
+    "sign_in": "Iniciar sesión",
+    "no_password": "Defina primero un usuario y una contraseña y luego inicie sesión.",
+    "open_settings": "Abrir Ajustes → Estación"
+  },
+  "families": {
+    "Accipitridae": "Águilas, busardos y milanos",
+    "Acrocephalidae": "Carriceros y zarceros",
+    "Aegithalidae": "Mitos",
+    "Alaudidae": "Alondras",
+    "Alcedinidae": "Martines pescadores",
+    "Alcidae": "Araos y frailecillos",
+    "Anatidae": "Patos, gansos y cisnes",
+    "Apodidae": "Vencejos",
+    "Ardeidae": "Garzas",
+    "Bombycillidae": "Ampelis",
+    "Burhinidae": "Alcaravanes",
+    "Calcariidae": "Escribanos nivales y lapones",
+    "Caprimulgidae": "Chotacabras",
+    "Certhiidae": "Agateadores",
+    "Cettiidae": "Ruiseñores bastardos",
+    "Charadriidae": "Chorlitos y avefrías",
+    "Ciconiidae": "Cigüeñas",
+    "Cinclidae": "Mirlos acuáticos",
+    "Cisticolidae": "Cistícolas",
+    "Columbidae": "Palomas y tórtolas",
+    "Coraciidae": "Carracas",
+    "Corvidae": "Córvidos",
+    "Cuculidae": "Cucos",
+    "Emberizidae": "Escribanos",
+    "Falconidae": "Halcones",
+    "Fringillidae": "Pinzones y jilgueros",
+    "Gaviidae": "Colimbos",
+    "Gruidae": "Grullas",
+    "Haematopodidae": "Ostreros",
+    "Hirundinidae": "Golondrinas y aviones",
+    "Laniidae": "Alcaudones",
+    "Laridae": "Gaviotas y charranes",
+    "Locustellidae": "Buscarlas",
+    "Meropidae": "Abejarucos",
+    "Motacillidae": "Lavanderas y bisbitas",
+    "Muscicapidae": "Papamoscas y colirrojos",
+    "Oriolidae": "Oropéndolas",
+    "Pandionidae": "Águilas pescadoras",
+    "Panuridae": "Bigotudos",
+    "Paridae": "Carboneros y herrerillos",
+    "Passeridae": "Gorriones",
+    "Phalacrocoracidae": "Cormoranes",
+    "Phasianidae": "Faisanes, perdices y codornices",
+    "Phoenicopteridae": "Flamencos",
+    "Phylloscopidae": "Mosquiteros",
+    "Picidae": "Pájaros carpinteros",
+    "Podicipedidae": "Somormujos y zampullines",
+    "Procellariidae": "Pardelas y petreles",
+    "Prunellidae": "Acentores",
+    "Psittaculidae": "Cotorras",
+    "Rallidae": "Rascones, pollas de agua y fochas",
+    "Recurvirostridae": "Avocetas y cigüeñuelas",
+    "Regulidae": "Reyezuelos",
+    "Remizidae": "Pájaros moscones",
+    "Scolopacidae": "Correlimos, andarríos y agachadizas",
+    "Sittidae": "Trepadores",
+    "Stercorariidae": "Págalos",
+    "Strigidae": "Búhos, cárabos y mochuelos",
+    "Sturnidae": "Estorninos",
+    "Sulidae": "Alcatraces",
+    "Sylviidae": "Currucas",
+    "Threskiornithidae": "Ibis y espátulas",
+    "Troglodytidae": "Chochines",
+    "Turdidae": "Zorzales y mirlos",
+    "Tytonidae": "Lechuzas",
+    "Upupidae": "Abubillas"
+  }
+}

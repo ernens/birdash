@@ -21,7 +21,7 @@ BirdStation nimmt den Ton auf, erkennt die Vögel mit BirdNET und Perch, bewahrt
 - **Ehrliche Zahlen.** Tage ohne Aufnahme und Wechsel des Detektors sind gekennzeichnet, eine nie bestätigte Art wird als solche gezeigt, und die Station kann messen, wie oft sie recht hat.
 - **Jahre an Geschichte**: Ankunft und Abzug, Jahreszeiten, Seltenheiten, Lebensliste, Einfluss des Wetters, Zugkalender für Ihre Region.
 - **Nachrichten, wenn es zählt**: eine neue Art, eine seltene, ein zurückgekehrter Zugvogel oder eine Station, die nicht mehr zuhört.
-- **Eine Website für das ganze Haus**, auf Telefon, Computer oder Wandbildschirm, auf Deutsch, Englisch, Französisch und Niederländisch, mit Artnamen in 36 Sprachen und 22 Designs.
+- **Eine Website für das ganze Haus**, auf Telefon, Computer oder Wandbildschirm, auf Deutsch, Englisch, Französisch, Niederländisch, Spanisch und Italienisch, mit Artnamen in 36 Sprachen und 22 Designs.
 
 ## Rundgang durch die Seiten
 

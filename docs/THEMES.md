@@ -323,7 +323,7 @@ A new theme is roughly 30 lines:
    { id:'my-theme', label:'My Theme' },   // dark:true for a dark one
    ```
 
-   and a line about it, `th_d_my_theme`, in the four files of `public/i18n/`.
+   and a line about it, `th_d_my_theme`, in each file of `public/i18n/`.
 
 7. **Work out the colours that are read.** Text in the colour of the accent, of
    a danger or of a species status uses the `-ink` version (`--accent-ink`,

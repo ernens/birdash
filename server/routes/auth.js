@@ -9,6 +9,7 @@
 
 const _auth = require('../lib/auth');
 const safeConfig = require('../lib/safe-config');
+const { texts } = require('../lib/texts');
 
 function _readBody(req) {
   return new Promise((resolve, reject) => {
@@ -19,20 +20,9 @@ function _readBody(req) {
   });
 }
 
-const _TERMINAL_TEXT = {
-  fr: ['Terminal protégé', 'Le terminal donne un accès complet au Raspberry Pi. Connectez-vous pour l’ouvrir.', 'Se connecter',
-    'Définissez d’abord un identifiant et un mot de passe, puis connectez-vous.', 'Ouvrir Réglages → Station'],
-  en: ['Terminal locked', 'The terminal gives full access to the Raspberry Pi. Sign in to open it.', 'Sign in',
-    'Set a username and password first, then sign in.', 'Open Settings → Station'],
-  de: ['Terminal gesperrt', 'Das Terminal gibt vollen Zugriff auf den Raspberry Pi. Melden Sie sich an, um es zu öffnen.', 'Anmelden',
-    'Legen Sie zuerst Benutzername und Passwort fest und melden Sie sich dann an.', 'Einstellungen → Station öffnen'],
-  nl: ['Terminal vergrendeld', 'De terminal geeft volledige toegang tot de Raspberry Pi. Meld u aan om hem te openen.', 'Aanmelden',
-    'Stel eerst een gebruikersnaam en wachtwoord in en meld u daarna aan.', 'Instellingen → Station openen'],
-};
-
 function _terminalPage(req, configured) {
   const lang = String(req.headers['accept-language'] || '').slice(0, 2).toLowerCase();
-  const [title, locked, signIn, noPassword, openSettings] = _TERMINAL_TEXT[lang] || _TERMINAL_TEXT.en;
+  const { title, locked, sign_in: signIn, no_password: noPassword, open_settings: openSettings } = texts(lang, 'terminal');
   const login = '/birds/login.html?redirect=' + encodeURIComponent('/birds/settings.html#terminal');
   return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head>
 <body style="margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:1rem;padding:1rem;text-align:center;background:#0c1418;color:#dfe9ec;font:16px/1.5 system-ui,sans-serif">

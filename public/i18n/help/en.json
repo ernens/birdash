@@ -1,0 +1,136 @@
+{
+  "model": {
+    "title": "Listening",
+    "body": "Two models can recognise birds.<br><br><strong>BirdNET</strong> (Cornell Lab): fast, about 6,500 species.<br><strong>Perch</strong> (Google): about 10,300 birds, slower, sometimes too sure of itself on low noises such as wind or engines.<br><br>Together, BirdNET checks what only Perch hears.",
+    "rec": "Choose <strong>BirdNET + Perch</strong> on a Pi 4 or 5, <strong>BirdNET only</strong> on a smaller Pi."
+  },
+  "birdnet_confidence": {
+    "title": "BirdNET confidence (sigmoid)",
+    "body": "Confidence threshold specific to BirdNET V2.4.<br><br> BirdNET uses <strong>sigmoid</strong> scoring: each species gets an independent score between 0 and 1. A score of 0.70 means \"70% certainty this species is present\".<br><br> <strong>0.50</strong>: sensitive, more detections but more false positives.<br> <strong>0.80</strong>: strict, only very confident detections.",
+    "rec": "Recommended: <strong>0.65</strong>. Increase to 0.75 in noisy environments.",
+    "scope": "BirdNET"
+  },
+  "perch_confidence": {
+    "title": "Perch confidence (softmax)",
+    "body": "Confidence threshold specific to Perch V2.<br><br> Perch uses <strong>bird-only softmax</strong> scoring (10,340 species). Scores are competitive: they sum to 100%.<br><br> Perch scores are naturally lower than BirdNET because probability is shared across many more species.<br><br> <em>Tested on 15 real recordings (RPi 5, FP16 model):</em><br> Median top-1 score: <strong>0.96</strong>, minimum: 0.28.<br> Well-identified species score &gt; 0.70.<br> Misidentifications typically score &lt; 0.30.<br><br> <strong>0.15</strong>: very permissive, lets false positives through.<br> <strong>0.25</strong>: good balance, filters doubtful detections.<br> <strong>0.40</strong>: strict, only confident identifications.",
+    "rec": "Recommended: <strong>0.25</strong>. Clear species score &gt; 0.70, errors &lt; 0.30.",
+    "scope": "Perch"
+  },
+  "perch_margin": {
+    "title": "Perch margin (top1 - top2)",
+    "body": "Minimum gap between the top-1 and top-2 species scores.<br><br> If the model hesitates between two species (e.g. Crow 53% vs Raven 34%, margin = 19%), the detection is accepted. But if scores are too close (e.g. 14% vs 13%, margin = 1%), the detection is ambiguous and rejected.<br><br> <em>Tested on 15 real recordings:</em><br> Median margin: <strong>0.95</strong>, minimum: 0.12.<br> Good detections have margin &gt; 0.50.<br> Ambiguous cases have margin &lt; 0.15.<br><br> <strong>0.05</strong>: very permissive.<br> <strong>0.10</strong>: good balance, eliminates hesitations.<br> <strong>0.20</strong>: strict, requires dominant identification.",
+    "rec": "Recommended: <strong>0.10</strong>. Filters cases where the model hesitates between two species.",
+    "scope": "Perch"
+  },
+  "dual_confirm": {
+    "title": "BirdNET checks Perch",
+    "body": "A Perch detection is kept in two cases:<br>1. Perch is very sure (“Perch is trusted alone from”).<br>2. BirdNET heard the same species at the same moment, even faintly.<br><br>BirdNET's own detections are not affected. This check mostly removes the large birds Perch believes it hears in wind or engines.",
+    "rec": "Leave it on.",
+    "scope": "BirdNET + Perch"
+  },
+  "perch_standalone": {
+    "title": "Perch standalone confidence",
+    "body": "Score above which a Perch detection is accepted <strong>without BirdNET confirmation</strong>.<br><br> <em>Rationale:</em> a high Perch score is very reliable. You don't want to drop a Herring Gull at 0.92 just because BirdNET stayed quiet.<br><br> <strong>0.70</strong>: permissive, accepts more Perch-only detections.<br> <strong>0.85</strong>: good balance (default).<br> <strong>0.95</strong>: very strict, almost everything goes through BirdNET confirmation.",
+    "rec": "Recommended: <strong>0.85</strong>. Raise if you still see strong Perch false positives.",
+    "scope": "BirdNET + Perch"
+  },
+  "birdnet_echo": {
+    "title": "BirdNET echo minimum",
+    "body": "Minimum BirdNET score required to confirm a sub-standalone Perch detection.<br><br> <em>Rationale:</em> BirdNET uses <strong>sigmoid</strong> scoring — even a faint echo (0.15) means \"BirdNET also heard something that looks like this species\". No need to reach BirdNET's normal threshold (0.65), just to confirm the signal's presence.<br><br> Confirmation matches on any BirdNET 3 s chunk overlapping the Perch 5 s chunk by ≥ 1 s.<br><br> <strong>0.05</strong>: very permissive, almost any chunk with a faint signal passes.<br> <strong>0.15</strong>: good balance (default).<br> <strong>0.30</strong>: strict, only accept if BirdNET echoes clearly.",
+    "rec": "Recommended: <strong>0.15</strong>. Lower to 0.10 if the filter feels too aggressive.",
+    "scope": "BirdNET + Perch"
+  },
+  "sensitivity": {
+    "title": "Sensitivity",
+    "body": "Sets how far scores spread out (0.5–1.5). Its effect depends on the confidence threshold, and it is counter-intuitive.<br><br> <strong>BirdNET</strong>: a high value pulls every score towards 0.50, a low value pushes them away from it. With a threshold <strong>above 0.50</strong>, the normal case, <strong>lowering the sensitivity therefore records more detections</strong>, and raising it records fewer. Below 0.50 it is the other way round.<br> <strong>Perch V2</strong>: a high value widens the gap between the first species and the others, so its score goes up.",
+    "rec": "To get more or fewer detections, change the <strong>confidence threshold</strong> and leave the sensitivity at <strong>1.25</strong>.",
+    "scope": "BirdNET (sigmoid) + Perch (softmax temperature)"
+  },
+  "sf_thresh": {
+    "title": "Species expected here",
+    "body": "From the station's position and the week, BirdNET estimates how likely each species is. Those below this level are dropped, for BirdNET V2.4 and for Perch.<br><br><strong>0%</strong>: no filter, every species in the world is accepted.<br><strong>3%</strong>: supplied value.<br><strong>10% and more</strong>: strict, rare migrants will be missed.",
+    "rec": "Keep <strong>3%</strong>, and look at the species list if you change the value.",
+    "scope": "BirdNET V2.4 and Perch"
+  },
+  "overlap": {
+    "title": "Overlap",
+    "body": "The models analyse short excerpts: 3 seconds for BirdNET, 5 for Perch. An overlap avoids cutting a song between two excerpts.<br><br>It is costly: with 0.5 s, BirdNET analyses 18 excerpts per 45 s recording; with 2.9 s, more than 400. The estimate below the settings tells whether the station can keep up.",
+    "rec": "Keep <strong>0.5 s</strong>. Up to 1.5 s on a Pi 5.",
+    "scope": "BirdNET and Perch"
+  },
+  "rec_length": {
+    "title": "Length of a recording",
+    "body": "The station records all the time, in files of this length. Each file must be analysed before the next one arrives.<br><br>A voice or a bark drops the whole file: the longer it is, the more is lost.",
+    "rec": "Keep <strong>45 s</strong>. Changing this value restarts the recording, with a gap of a few seconds."
+  },
+  "database_lang": {
+    "title": "Species language",
+    "body": "Language for common species names in the BirdNET database. Independent of the Birdash interface language.",
+    "rec": "Choose your preferred language for species identification."
+  },
+  "birdweather": {
+    "title": "BirdWeather",
+    "body": "Shares your detections on <a href=\"https://app.birdweather.com\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent-ink);\">birdweather.com</a>. This field takes either of two values:<br><br><strong>The number</strong> (for example 1234, shown in your station's address) displays the link and the statistics of the station, but cannot upload.<br><br><strong>The token</strong> of your station allows your detections to be uploaded. Keep it secret: it uploads in your name. With a token, also enter the public number in the field that appears below it: it is used for the link and the statistics.<br><br>If a token is already set in the engine's file (config.toml), that one is used to upload: the number is enough here.<br><br><strong>Empty</strong>: nothing is displayed.",
+    "rec": "Optional."
+  },
+  "birdweather_min_conf": {
+    "title": "BirdWeather confidence threshold",
+    "body": "Threshold <strong>specific to the BirdWeather upload</strong> — does not affect local storage.<br><br> Detections below this threshold are still kept in your database but <strong>not</strong> sent to BirdWeather. Useful to avoid polluting your public feed with low-confidence detections (typically Perch predictions under 50 %), while keeping the local history for analysis.<br><br> <strong>Empty or 0</strong> = disabled (every detection is uploaded, default behaviour).",
+    "rec": "0.50 is a sensible starting point. Has no effect on your local database or notifications."
+  },
+  "ebird": {
+    "title": "eBird API key",
+    "body": "Personal key to query the eBird API for the <strong>regional checklist</strong> around your GPS coordinates (~25 km radius, last 30 days).<br><br> Used by the \"Rare species\" notification, the Rarities page and the timeline — a species absent from this list is considered rare here and now.<br><br> Get your free key at <a href=\"https://ebird.org/api/keygen\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent-ink);\">ebird.org/api/keygen</a> (30 seconds, Cornell Lab login).<br><br> <strong>Empty</strong> = falls back to the local heuristic (≤3 observations in past year), active after 30 days of data.",
+    "rec": "Strongly recommended for accurate rarity detection, especially outside Europe."
+  },
+  "yamnet_privacy": {
+    "title": "Human voices",
+    "body": "Before looking for birds, a small model (YAMNet) listens to the whole recording. If it recognises a voice, nothing is analysed or noted.<br><br><strong>30%</strong>: very careful, reacts to distant conversations, but also drops recordings without a voice.<br><strong>50%</strong>: supplied value.<br><strong>70%</strong>: only reacts to clear voices.<br><br>This filter lowers the risk, it does not remove it: a faint voice can get through.",
+    "rec": "Near a place where people pass, turn it on together with deleting the recording."
+  },
+  "yamnet_dog": {
+    "title": "Barking",
+    "body": "The same small model (YAMNet) recognises barks, howls and growls. The recording where it hears one is dropped entirely.<br><br>Dogs often bark in series: the seconds that follow, at the start of the next recording, can be ignored too. The rest of that recording is analysed normally.",
+    "rec": "Supplied values: <strong>50%</strong> and <strong>15 s</strong>."
+  },
+  "noisy_throttle": {
+    "title": "Very vocal species",
+    "body": "A sparrow living next to the microphone can fill the database with hundreds of detections a day. With this limit, a species already recorded is not noted again for the chosen time. BirdNET and Perch are counted separately.<br><br>Near-perfect detections still go through, from the “Except from” level.<br><br>The number of detections then tells about presence, not about the number of songs.",
+    "rec": "Supplied values: <strong>300 s</strong> and <strong>99.5%</strong>."
+  },
+  "site_brand": {
+    "title": "Main name",
+    "body": "Large title shown at the top of every page. Default: BirdStation.",
+    "rec": "Your project or station name."
+  },
+  "site_name": {
+    "title": "Site name",
+    "body": "Shown under the title, at the top of every page.",
+    "rec": "Your locality or garden name."
+  },
+  "latitude": {
+    "title": "Latitude",
+    "body": "GPS latitude (4 decimals). Used by the MData geographic filter.",
+    "rec": "Use Google Maps."
+  },
+  "longitude": {
+    "title": "Longitude",
+    "body": "GPS longitude (4 decimals). Used by the MData geographic filter.",
+    "rec": "Use Google Maps."
+  },
+  "elevation": {
+    "title": "Elevation",
+    "body": "Station elevation in meters. Shown in the header. Not used by the detection engine.",
+    "rec": "Look up your locality on <a href=\"https://en-gb.topographic-map.com/\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent-ink);\">topographic-map.com</a> or use the altitude Google Maps shows."
+  },
+  "species_lists": {
+    "title": "Species to detect",
+    "body": "<strong>Species to ignore</strong>: they will never be recorded again, even with a high confidence. A species that is also in the other list stays ignored.<br><br> <strong>Only the ones I choose</strong>: the station ignores every other species. Meant for a targeted survey.<br><br> The change applies to the next detections. Those already recorded stay.",
+    "rec": "To get rid of a recurring false detection, add it to the <strong>species to ignore</strong>. Leave detection on “All species”."
+  },
+  "backup": {
+    "title": "Backup",
+    "body": "A good backup is <strong>somewhere else</strong> than on the station, <strong>automatic</strong>, and <strong>tried out</strong>.<br><br> <strong>Where</strong>: a NAS at home is the simplest (SMB share). <strong>Test the connection</strong> writes a small file, reads it back and deletes it, with the same tools as the backup.<br><br> <strong>What is kept</strong>: one dated archive of the detections and one of the settings each time. The database is checked before it is sent. Audio recordings are added to <code>data/BirdSongs</code> as they come.<br><br> <strong>Restoring</strong>: the steps are in the <code>README.txt</code> file next to the archives.<br><br> If a backup fails, an alert is sent through your notification channels.",
+    "rec": "Every day, <strong>detections + settings</strong>, to a NAS. Add audio only if space and network allow."
+  }
+}

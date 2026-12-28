@@ -1,0 +1,120 @@
+{
+  "alerts": {
+    "reminder": "Rappel",
+    "solved": "Rentré dans l’ordre",
+    "temp": {
+      "title": "🌡️ Raspberry trop chaud",
+      "title2": "🔥 Raspberry dangereusement chaud",
+      "body": "{v} °C, pour un maximum réglé à {max} °C.",
+      "body2": "{v} °C. Il ralentit pour se protéger et peut s’arrêter.",
+      "solved": "La température est redescendue à {v} °C."
+    },
+    "disk": {
+      "title": "💾 Disque bientôt plein",
+      "title2": "💾 Disque presque plein",
+      "body": "{v} % utilisés, pour un maximum réglé à {max} %.",
+      "body2": "{v} % utilisés. Les enregistrements peuvent s’arrêter.",
+      "solved": "Le disque est à {v} %."
+    },
+    "ram": {
+      "title": "🧠 Mémoire presque pleine",
+      "body": "{v} % utilisés, pour un maximum réglé à {max} %.",
+      "solved": "La mémoire est à {v} %."
+    },
+    "recorder": {
+      "title": "⚠️ L’enregistrement est arrêté",
+      "body": "La station n’écoute plus. Voir Réglages → Services.",
+      "solved": "L’enregistrement a repris."
+    },
+    "engine": {
+      "title": "⚠️ L’analyse est arrêtée",
+      "body": "La station enregistre peut-être encore, mais ne reconnaît plus rien. Voir Réglages → Services.",
+      "solved": "L’analyse a repris."
+    },
+    "backlog": {
+      "title": "📊 L’analyse prend du retard",
+      "body": "{v} enregistrements attendent d’être analysés.",
+      "solved": "L’analyse a rattrapé son retard."
+    },
+    "silence": {
+      "title": "🔇 Plus aucun oiseau détecté",
+      "body": "Aucune détection depuis {v} heures. Vérifiez le micro et l’onglet Services.",
+      "solved": "Un oiseau vient d’être détecté."
+    },
+    "mute": {
+      "title": "🎤 Le micro n’envoie presque plus de son",
+      "body": "Niveau moyen de {v} dB depuis 15 minutes. Le micro est peut-être débranché ou en panne.",
+      "solved": "Le micro envoie à nouveau du son."
+    },
+    "distorted": {
+      "title": "🔊 Le son est trop fort et déformé",
+      "body": "C’est le cas de la plupart des enregistrements depuis 15 minutes. Baissez le volume du micro dans Réglages → Audio.",
+      "solved": "Le son n’est plus déformé."
+    },
+    "backup": {
+      "title": "💾 La sauvegarde a échoué",
+      "body": "Vers {dest} : {why}. Voir Réglages → Sauvegarde."
+    },
+    "test": {
+      "title": "Essai",
+      "body": "Si vous lisez ce message, les notifications fonctionnent."
+    }
+  },
+  "birds": {
+    "rare_none": "Espèce rare ici (aucune détection depuis un an)",
+    "rare_one": "Espèce rare ici ({n} détection en un an)",
+    "rare": "Espèce rare ici ({n} détections en un an)",
+    "season": "De retour après {d} jours d’absence",
+    "new_species": "Nouvelle espèce, jamais détectée ici",
+    "daily": "Première fois aujourd’hui",
+    "favorite": "Favori, première fois aujourd’hui",
+    "conf": "Confiance"
+  },
+  "digest": {
+    "title": "🐦 Résumé de la semaine, du {from} au {to}",
+    "summary": "📊 {dets} détections · {sp} espèces · {delta} par rapport à la semaine précédente",
+    "summary_no_prev": "📊 {dets} détections · {sp} espèces",
+    "delta_up": "+{n}",
+    "delta_down": "{n}",
+    "delta_zero": "=",
+    "hl_rare": "🌟 Marquant : {name}, espèce rare ({n} détection(s) au total)",
+    "hl_first": "🌟 Marquant : {name}, pour la première fois de l’année",
+    "hl_notable": "🌟 Marquant : {name}, {n} détections cette semaine ({conf}% max)",
+    "best": "🎯 Meilleur moment : {name}, {time} le {date}, confiance {conf}%",
+    "phenology": "📅 Phénologie : {name} arrivé {n} jour(s) {dir} qu'en {prevYear}",
+    "earlier": "plus tôt",
+    "later": "plus tard",
+    "top3": "🏆 Top 3 : {a} ({na}), {b} ({nb}), {c} ({nc})",
+    "empty": "Aucune donnée significative cette semaine."
+  },
+  "terminal": {
+    "title": "Terminal protégé",
+    "locked": "Le terminal donne un accès complet au Raspberry Pi. Connectez-vous pour l’ouvrir.",
+    "sign_in": "Se connecter",
+    "no_password": "Définissez d’abord un identifiant et un mot de passe, puis connectez-vous.",
+    "open_settings": "Ouvrir Réglages → Station"
+  },
+  "families": {
+    "Alcidae": "Guillemots et Macareux",
+    "Bombycillidae": "Jaseurs",
+    "Burhinidae": "Œdicnèmes",
+    "Calcariidae": "Plectrophanes",
+    "Caprimulgidae": "Engoulevents",
+    "Cisticolidae": "Cisticoles",
+    "Coraciidae": "Rolliers",
+    "Gaviidae": "Plongeons",
+    "Locustellidae": "Locustelles",
+    "Meropidae": "Guêpiers",
+    "Panuridae": "Panure à moustaches",
+    "Phalacrocoracidae": "Cormorans",
+    "Phoenicopteridae": "Flamants",
+    "Procellariidae": "Puffins et Fulmars",
+    "Recurvirostridae": "Avocettes et Échasses",
+    "Remizidae": "Rémiz",
+    "Stercorariidae": "Labbes",
+    "Sulidae": "Fous",
+    "Threskiornithidae": "Ibis et Spatules",
+    "Tytonidae": "Effraies",
+    "Upupidae": "Huppes"
+  }
+}

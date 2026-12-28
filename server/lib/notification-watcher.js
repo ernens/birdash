@@ -17,44 +17,10 @@ const { privateTmp } = require('./private-tmp');
 const { localDateStr, localDateOffset } = require('./local-date');
 const { createReader } = require('./new-rows');
 const notify = require('./notify');
+const { texts, fill } = require('./texts');
 
 const POLL_INTERVAL = 30 * 1000;
 
-// Notification message templates (4 languages)
-const MESSAGES = {
-  fr: {
-    rare: (n) => n ? `Espèce rare ici (${n} détection${n > 1 ? 's' : ''} en un an)` : 'Espèce rare ici (aucune détection depuis un an)',
-    season: (d) => `De retour après ${d} jours d’absence`,
-    new_species: 'Nouvelle espèce, jamais détectée ici',
-    daily: 'Première fois aujourd’hui',
-    favorite: 'Favori, première fois aujourd’hui',
-    conf: 'Confiance',
-  },
-  en: {
-    rare: (n) => n ? `Rare here (${n} detection${n > 1 ? 's' : ''} in a year)` : 'Rare here (no detection for a year)',
-    season: (d) => `Back after ${d} days away`,
-    new_species: 'New species, never detected here',
-    daily: 'First time today',
-    favorite: 'Favourite, first time today',
-    conf: 'Confidence',
-  },
-  de: {
-    rare: (n) => n ? `Hier selten (${n} Erkennung${n > 1 ? 'en' : ''} in einem Jahr)` : 'Hier selten (seit einem Jahr nicht erkannt)',
-    season: (d) => `Zurück nach ${d} Tagen Abwesenheit`,
-    new_species: 'Neue Art, hier noch nie erkannt',
-    daily: 'Erstes Mal heute',
-    favorite: 'Favorit, erstes Mal heute',
-    conf: 'Konfidenz',
-  },
-  nl: {
-    rare: (n) => n ? `Hier zeldzaam (${n} detectie${n > 1 ? 's' : ''} in een jaar)` : 'Hier zeldzaam (al een jaar niet gedetecteerd)',
-    season: (d) => `Terug na ${d} dagen afwezigheid`,
-    new_species: 'Nieuwe soort, hier nooit eerder gedetecteerd',
-    daily: 'Eerste keer vandaag',
-    favorite: 'Favoriet, eerste keer vandaag',
-    conf: 'Betrouwbaarheid',
-  },
-};
 
 let _db = null;
 let _parseBirdnetConf = null;
@@ -120,8 +86,8 @@ function rulesOf(conf) {
 function pickReason({ conf, msgs, isNewToday, totalCount, daysAbsent, missed, isFavorite, rareCount = null }) {
   if (!isNewToday) return null;
   if (conf.newSpecies && totalCount === 1) return msgs.new_species;
-  if (conf.rareSpecies && rareCount !== null) return msgs.rare(rareCount);
-  if (conf.firstSeason && daysAbsent !== null && missed >= conf.seasonDays) return msgs.season(daysAbsent);
+  if (conf.rareSpecies && rareCount !== null) return fill(rareCount === 0 ? msgs.rare_none : rareCount === 1 ? msgs.rare_one : msgs.rare, { n: rareCount });
+  if (conf.firstSeason && daysAbsent !== null && missed >= conf.seasonDays) return fill(msgs.season, { d: daysAbsent });
   if (conf.favorites && isFavorite) return msgs.favorite;
   if (conf.newDaily) return msgs.daily;
   return null;
@@ -206,7 +172,7 @@ async function _poll() {
   // Keep today and yesterday only.
   const yesterday = localDateOffset(-1);
   for (const k of _known.heard) if (k.slice(0, 10) < yesterday) _known.heard.delete(k);
-  const msgs = MESSAGES[notify.language(raw)] || MESSAGES.en;
+  const msgs = texts(notify.language(raw), 'birds');
   for (const m of judge(_db, rows, _known, conf, msgs, _ebirdFreq && _ebirdFreq.checkRarity)) await sendBird(m, raw, msgs);
 }
 
@@ -231,4 +197,4 @@ function stop() {
   if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
 }
 
-module.exports = { start, stop, pickReason, judge, load, rulesOf, daysMissed, MESSAGES };
+module.exports = { start, stop, pickReason, judge, load, rulesOf, daysMissed };

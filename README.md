@@ -21,7 +21,7 @@ BirdStation records the sound, names the birds with BirdNET and Perch, keeps eve
 - **Figures that stay honest.** Days without recording and changes of detector are marked, a species that nobody has confirmed says so, and the station can measure how often it is right.
 - **Years of history**: arrivals and departures, seasons, rarities, life list, effect of the weather, migration calendar for your region.
 - **Messages when it matters**: a new species, a rare one, a migrant that is back, or a station that stopped listening.
-- **A site for everyone at home**, on a phone, a computer or a wall screen, in English, French, German and Dutch, with species names in 36 languages and 22 themes.
+- **A site for everyone at home**, on a phone, a computer or a wall screen, in English, French, German, Dutch, Spanish and Italian, with species names in 36 languages and 22 themes.
 
 ## A tour of the pages
 

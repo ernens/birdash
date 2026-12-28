@@ -235,7 +235,7 @@ const app = createApp({
     const NB = '\u00a0';
     const fmtN = n => Number(n || 0).toLocaleString(lang.value);
     const fmtS = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: 1 });
-    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + (lang.value === 'en' ? '%' : NB + '%');
+    const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const share = (a, b) => (b ? a / b * 100 : 0);
     const when = at => (at.slice(11, 16) === '00:00' ? fmtDate(at.slice(0, 10)) : t('mo_at', { date: fmtDate(at.slice(0, 10)), time: at.slice(11, 16) }));
@@ -319,7 +319,7 @@ const app = createApp({
     });
 
     // ── Detectors ────────────────────────────────────────────
-    const monthYear = d => { const m = t('months_short')[+d.slice(5, 7) - 1]; return (['fr', 'nl'].includes(lang.value) ? m.toLowerCase() : m) + ' ' + d.slice(0, 4); };
+    const monthYear = d => { const m = t('months_short')[+d.slice(5, 7) - 1]; return BIRDASH_UTILS.monthInText(m, lang.value) + ' ' + d.slice(0, 4); };
     function rightText(e) {
       const r = e.right;
       if (!r) return t('mo_right_none');
@@ -347,7 +347,7 @@ const app = createApp({
     function value(k, v) {
       if (v === null || v === undefined) return t('mo_v_none');
       if (k === 'primary' || k === 'secondary') return shortModel(v) === 'BirdNET' ? detectorName('birdnet') : shortModel(v);
-      if (SHARES.includes(k)) return Number(v * 100).toLocaleString(lang.value, { maximumFractionDigits: 1 }) + (lang.value === 'en' ? '%' : NB + '%');
+      if (SHARES.includes(k)) return Number(v * 100).toLocaleString(lang.value, { maximumFractionDigits: 1 }) + BIRDASH_UTILS.percentSign(lang.value);
       if (SECONDS.includes(k)) return fmtS(v) + NB + 's';
       return typeof v === 'number' ? v.toLocaleString(lang.value) : String(v);
     }

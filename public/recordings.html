@@ -95,7 +95,7 @@
           <div v-for="r in paged" :key="r.Sci_Name" class="card rc-card" :class="{ active: activeSci === r.Sci_Name }"
                data-testid="rc-card" :data-sci="r.Sci_Name" :data-ok="r.ok" :data-agree="r.agree">
             <a :href="speciesHref(r)" class="rc-hero">
-              <bird-img :src="photoUrl(r.Sci_Name, 'large')" :alt="r.Com_Name" :credit-sci="r.Sci_Name" class="rc-hero-img" blur-fill></bird-img>
+              <bird-img :src="photoUrl(r.Sci_Name, 'large')" :alt="spName(r.Com_Name, r.Sci_Name)" :credit-sci="r.Sci_Name" class="rc-hero-img" blur-fill></bird-img>
               <span class="rc-hero-tags">
                 <span v-if="r.ok" class="tag tag-photo" :title="t('rc_confirmed_tip')"><bird-icon name="check" :size="11"></bird-icon> {{t('ll_status_confirmed')}}</span>
                 <span v-if="r.agree" class="tag tag-photo" :title="t('rc_two_models_tip')"><bird-icon name="check-check" :size="11"></bird-icon> {{t('rc_two_models')}}</span>

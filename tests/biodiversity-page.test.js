@@ -126,7 +126,7 @@ test('the page: no SQL, no 1900, every function and text given', () => {
   const ret = html.slice(html.lastIndexOf('return {'), html.lastIndexOf('};'));
   const called = new Set([...tpl.matchAll(/(?<![\w.'])([a-z][A-Za-z]+)\(/g)].map(m => m[1]));
   assert.deepEqual([...called].filter(f => !['var', 'encodeURIComponent', 'rgba'].includes(f) && !new RegExp('\\b' + f + '\\b').test(ret)), []);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const [, k] of html.matchAll(/'((?:bd|ql|gp|cmp|st)_[a-z0-9A-Z_]*[a-z0-9A-Z])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const k of ['regular', 'frequent', 'occasional', 'brief']) assert.ok(d['bd_k_' + k] && d[`bd_k_${k}_sub`]);

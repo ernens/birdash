@@ -1,0 +1,98 @@
+{
+  "alerts": {
+    "reminder": "Reminder",
+    "solved": "Back to normal",
+    "temp": {
+      "title": "🌡️ Raspberry too hot",
+      "title2": "🔥 Raspberry dangerously hot",
+      "body": "{v} °C, with a maximum set to {max} °C.",
+      "body2": "{v} °C. It slows down to protect itself and may stop.",
+      "solved": "The temperature is back down to {v} °C."
+    },
+    "disk": {
+      "title": "💾 Disk filling up",
+      "title2": "💾 Disk almost full",
+      "body": "{v}% used, with a maximum set to {max}%.",
+      "body2": "{v}% used. Recording may stop.",
+      "solved": "The disk is at {v}%."
+    },
+    "ram": {
+      "title": "🧠 Memory almost full",
+      "body": "{v}% used, with a maximum set to {max}%.",
+      "solved": "Memory is at {v}%."
+    },
+    "recorder": {
+      "title": "⚠️ Recording has stopped",
+      "body": "The station is no longer listening. See Settings → Services.",
+      "solved": "Recording has resumed."
+    },
+    "engine": {
+      "title": "⚠️ Analysis has stopped",
+      "body": "The station may still be recording, but recognises nothing. See Settings → Services.",
+      "solved": "Analysis has resumed."
+    },
+    "backlog": {
+      "title": "📊 Analysis is falling behind",
+      "body": "{v} recordings are waiting to be analysed.",
+      "solved": "Analysis has caught up."
+    },
+    "silence": {
+      "title": "🔇 No bird detected any more",
+      "body": "No detection for {v} hours. Check the microphone and the Services tab.",
+      "solved": "A bird has just been detected."
+    },
+    "mute": {
+      "title": "🎤 The microphone sends almost no sound",
+      "body": "Average level of {v} dB for 15 minutes. The microphone may be unplugged or faulty.",
+      "solved": "The microphone is sending sound again."
+    },
+    "distorted": {
+      "title": "🔊 The sound is too loud and distorted",
+      "body": "This is the case for most recordings in the last 15 minutes. Lower the microphone volume in Settings → Audio.",
+      "solved": "The sound is no longer distorted."
+    },
+    "backup": {
+      "title": "💾 The backup failed",
+      "body": "To {dest}: {why}. See Settings → Backup."
+    },
+    "test": {
+      "title": "Test",
+      "body": "If you can read this message, notifications work."
+    }
+  },
+  "birds": {
+    "rare_none": "Rare here (no detection for a year)",
+    "rare_one": "Rare here ({n} detection in a year)",
+    "rare": "Rare here ({n} detections in a year)",
+    "season": "Back after {d} days away",
+    "new_species": "New species, never detected here",
+    "daily": "First time today",
+    "favorite": "Favourite, first time today",
+    "conf": "Confidence"
+  },
+  "digest": {
+    "title": "🐦 Weekly summary, {from} to {to}",
+    "summary": "📊 {dets} detections · {sp} species · {delta} vs last week",
+    "summary_no_prev": "📊 {dets} detections · {sp} species",
+    "delta_up": "+{n}",
+    "delta_down": "{n}",
+    "delta_zero": "=",
+    "hl_rare": "🌟 Highlight: {name} — rare species ({n} detection(s) all-time)",
+    "hl_first": "🌟 Highlight: {name} — first of the year",
+    "hl_notable": "🌟 Highlight: {name} — {n} detections this week ({conf}% max)",
+    "best": "🎯 Best moment: {name}, {time} on {date}, confidence {conf}%",
+    "phenology": "📅 Phenology: {name} arrived {n} day(s) {dir} than in {prevYear}",
+    "earlier": "earlier",
+    "later": "later",
+    "top3": "🏆 Top 3: {a} ({na}), {b} ({nb}), {c} ({nc})",
+    "empty": "No significant data this week."
+  },
+  "terminal": {
+    "title": "Terminal locked",
+    "locked": "The terminal gives full access to the Raspberry Pi. Sign in to open it.",
+    "sign_in": "Sign in",
+    "no_password": "Set a username and password first, then sign in.",
+    "open_settings": "Open Settings → Station"
+  },
+  "families": {}
+}

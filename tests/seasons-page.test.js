@@ -163,14 +163,14 @@ test('GET /api/seasons/report: keys, older addresses, refusals', () => {
   assert.equal(call('/api/comparison/weekly').status, 301);
 });
 
-test('the page: no SQL, every function and text given, in four languages', () => {
+test('the page: no SQL, every function and text given, in every language', () => {
   const html = read('public/comparison.html');
   assert.doesNotMatch(html, /toISOString|birdQuery|SELECT |v-html|Bird Flow/);
   const tpl = html.slice(html.indexOf('<div id="app"'), html.indexOf('<script>\nconst {'));
   const ret = html.slice(html.lastIndexOf('return {'), html.lastIndexOf('};'));
   const called = new Set([...tpl.matchAll(/(?<![\w.'])([a-z][A-Za-z]+)\(/g)].map(m => m[1]));
   assert.deepEqual([...called].filter(f => !new RegExp('\\b' + f + '\\b').test(ret)), []);
-  for (const l of ['fr', 'en', 'de', 'nl']) {
+  for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const src of [html, read('public/phenology.html')]) for (const [, k] of src.matchAll(/'((?:sn|bd|ql|gp|cmp|ll|rr|ph)_[a-z0-9A-Z_]*[a-z0-9A-Z])'/g)) assert.ok(d[k] !== undefined, `${l} ${k}`);
     for (const s of S.ORDER) assert.ok(d['ssn_' + s]);
