@@ -67,6 +67,7 @@ def make_engine(conf=None):
                               "birdnet_echo_confidence": .15}}
     e._throttle_last, e._throttle_dropped = {}, 0
     e._quality_acc, e._quality_lock = defaultdict(int), threading.Lock()
+    e._listening_acc = {}
     e._agreement_acc = defaultdict(int)
     e._db_lock = threading.Lock()
     e._analysis_lock = threading.Lock()
@@ -383,6 +384,48 @@ class Models(unittest.TestCase):
             return d
         with mock.patch.object(S.locate, "models_dirs", lambda: [a, b]), mock.patch.object(M, "get_model", get_model):
             self.assertEqual(S.locate.load_model("BirdNET_X"), b)
+
+
+class ListeningJournal(unittest.TestCase):
+    def test_levels(self):
+        sr, t = 48000, np.arange(48000 * 6) / 48000
+        tone = lambda hz, a: (a * np.sin(2 * np.pi * hz * t)).astype(np.float32)
+        noise, hum = E.background_levels(tone(4000, 0.1), sr)
+        self.assertAlmostEqual(noise, -23.0, delta=0.5)      # a sine of 0.1: -23 dBFS
+        self.assertLess(hum, -80)
+        noise, hum = E.background_levels(tone(50, 0.1), sr)
+        self.assertAlmostEqual(hum, -23.0, delta=0.5)
+        self.assertLess(noise, -80)
+        self.assertAlmostEqual(E.background_levels(tone(60, 0.1), sr)[1], -23.0, delta=0.5)
+        # A song during half of the recording does not raise the background.
+        song = np.where(t < 3, tone(4000, 0.1), 0).astype(np.float32) + tone(5000, 0.001)
+        self.assertLess(E.background_levels(song, sr)[0], -60)
+        for bad in (None, np.zeros(10, np.float32)):
+            self.assertIsNone(E.background_levels(bad, sr))
+        self.assertEqual(E.background_levels(np.zeros(sr * 2, np.float32), sr), (-120.0, -120.0))
+        self.assertEqual(len(E.background_levels(tone(4000, 0.1)[:44100 * 5], 44100)), 2)
+
+    def test_hours_are_those_of_the_recordings(self):
+        e = make_engine()
+        at = lambda h, m: datetime.datetime(2026, 12, 28, h, m)
+        e._listened(at(9, 59), None, seconds=45, levels=(-80, -40))
+        e._listened(at(9, 0), None, seconds=45, levels=(-70, -42))
+        e._listened(at(10, 0), "garden", dropped=45)
+        e._listening_flush()
+        e._listened(at(9, 30), None, seconds=45, levels=None)
+        e._listening_flush(); e._listening_flush()
+        rows = e.db.execute("SELECT Date, Hour, Source, seconds, dropped, files, noise_sum, hum_sum FROM listening_hours ORDER BY Hour").fetchall()
+        self.assertEqual([tuple(r) for r in rows], [("2026-12-28", 9, "", 135, 0, 2, -150, -82), ("2026-12-28", 10, "garden", 0, 45, 0, 0, 0)])
+
+    def test_nothing_is_lost_when_the_database_is_busy(self):
+        e = make_engine()
+        when = datetime.datetime(2026, 12, 28, 9, 0)
+        e._listened(when, None, seconds=45, levels=(-80, -40))
+        with mock.patch.object(E, "upsert_listening", side_effect=OSError("busy")):
+            e._listening_flush()
+        e._listened(when, None, seconds=45)
+        self.assertEqual(e._listening_acc[("2026-12-28", 9, "")]["seconds"], 90)
+        self.assertEqual(e._listening_acc[("2026-12-28", 9, "")]["files"], 1)
 
 
 class BestStart(unittest.TestCase):

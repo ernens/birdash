@@ -141,6 +141,23 @@ def init_db(db_path):
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_quality_date ON quality_events(Date)")
 
+    # Listening journal: the hours really listened to, per microphone, and how
+    # loud the background was. By the hour of the recording, not of its
+    # analysis. The levels are sums over `files`: divide to read them.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS listening_hours (
+            Date TEXT NOT NULL,
+            Hour INTEGER NOT NULL,
+            Source TEXT NOT NULL DEFAULT '',
+            seconds   REAL DEFAULT 0,
+            dropped   REAL DEFAULT 0,
+            files     INTEGER DEFAULT 0,
+            noise_sum REAL DEFAULT 0,
+            hum_sum   REAL DEFAULT 0,
+            PRIMARY KEY (Date, Hour, Source)
+        )
+    """)
+
     # What BirdNET said of each Perch window, per day and species.
     conn.execute("""
         CREATE TABLE IF NOT EXISTS quality_agreement (
@@ -267,6 +284,21 @@ def upsert_quality_events(conn, date, hour, counters):
         f"INSERT INTO quality_events (Date, Hour, {cols}) VALUES (?, ?, {placeholders}) "
         f"ON CONFLICT (Date, Hour) DO UPDATE SET {update_clause}",
         (date, int(hour), *[values[k] for k in keys])
+    )
+    conn.commit()
+
+
+LISTENING_KEYS = ("seconds", "dropped", "files", "noise_sum", "hum_sum")
+
+
+def upsert_listening(conn, hours):
+    """Add { (date, hour, source): { seconds, dropped, files, noise_sum, hum_sum } }."""
+    cols = ", ".join(LISTENING_KEYS)
+    update_clause = ", ".join(f"{k} = {k} + excluded.{k}" for k in LISTENING_KEYS)
+    conn.executemany(
+        f"INSERT INTO listening_hours (Date, Hour, Source, {cols}) VALUES (?, ?, ?, {', '.join('?' * len(LISTENING_KEYS))}) "
+        f"ON CONFLICT (Date, Hour, Source) DO UPDATE SET {update_clause}",
+        [(date, hour, source or "", *[v.get(k, 0) for k in LISTENING_KEYS]) for (date, hour, source), v in hours.items()]
     )
     conn.commit()
 

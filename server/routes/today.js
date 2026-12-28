@@ -5,6 +5,8 @@
  *   GET /api/today?date=&conf=          default: today at the station
  *       recorded         false: nothing was kept that day, the station was off
  *       near             the recorded days before and after such a day
+ *       listening        hours listened and covered by the weather, gaps; null
+ *                        when that day was not counted (routes/listening.js)
  *       species          moments, hours, detectors, listens, first time or
  *                        back, rare, and how many songs wait on the review page
  *   GET /api/today/moments?sci=&date=&conf=
@@ -21,6 +23,7 @@ const { raresOf } = require('./data');
 const { against, sunOf } = require('./home');
 const { localDateStr, localTimeStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
+const { dayOf } = require('./listening');
 
 const ROWS = `SELECT d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st
   FROM detections d LEFT JOIN vdb.validations v ON v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name
@@ -51,7 +54,7 @@ async function day(ctx, date, conf, today) {
   for (const d of (await toReview(ctx, date, date, conf)).open) flagged.set(d.sci_name, (flagged.get(d.sci_name) || 0) + 1);
   const rare = new Set(rows.length ? raresOf(ctx, date, conf).map(r => r.Sci_Name) : []);
   const species = lib.build(rows, { checks: checksOf(db), rare, flagged, before: earlier(db, date, conf) });
-  return { date, today, now: localTimeStr().slice(0, 5), conf, recorded, near, ...(await sunOf(ctx.parseBirdnetConf, new Date(date + 'T12:00:00'))), first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species };
+  return { date, today, now: localTimeStr().slice(0, 5), conf, recorded, near, listening: await dayOf(ctx, date), ...(await sunOf(ctx.parseBirdnetConf, new Date(date + 'T12:00:00'))), first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species };
 }
 
 async function ofSpecies(ctx, date, conf, sci) {

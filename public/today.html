@@ -121,6 +121,7 @@
         <b>{{t(one(data.species.length) ? 'home_species_one' : 'bd_n_species', {n: fmtN(data.species.length)})}}</b>{{level('species')}} <b>{{songs(data.moments)}}</b>{{level('moments')}}
         <span class="td-key">{{t('td_threshold', {p: fmtP(data.conf)})}} <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a></span>
       </div>
+      <div v-if="data.listening" class="td-line td-key" data-testid="today-listening" :data-off="data.listening.off">{{heardLine}} <a class="bf-conf-link" href="quality.html">{{t('lj_title')}}</a></div>
 
       <section class="card" data-testid="today-hours">
         <div class="card-head"><div class="card-title">{{t('home_hours')}}</div>
@@ -308,6 +309,11 @@ const app = createApp({
 
     // ── Hour by hour ─────────────────────────────────────────────
     const usual = ref(null);
+    // The hours really listened to, and those the weather covered.
+    const heardLine = computed(() => {
+      const l = data.value.listening, day = !l.off && !l.unknown ? t('lj_day_full') : [t('lj_day', { a: fmtN(l.possible - l.off), b: fmtN(l.possible + l.unknown) }), ...l.gaps.map(g => t('lj_day_gap', { a: g.from, b: g.to }))].join(' ');
+      return day + (l.unknown ? ' ' + t('lj_period_unknown', { n: fmtN(l.unknown) }) : '') + (l.disturbed ? ' ' + t('lj_day_cover', { n: fmtN(l.disturbed) }) : '');
+    });
     let usualOf = '', usualAt = 0;
     async function readUsual(date) {
       if (usualOf !== date) usual.value = null; else if (Date.now() - usualAt < USUAL_FOR) return;
@@ -596,7 +602,7 @@ const app = createApp({
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
     return {
-      t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
+      t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
       clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,

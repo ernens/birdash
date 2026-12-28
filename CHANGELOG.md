@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.141.0] — 2026-12-28
+
+### Added
+- **Listening journal**, on the Quality page: hour by hour, when the station really listened, when rain or wind covered the songs, and when it was not listening. Then month by month, since the station counts its recordings.
+- **Background noise and hum of the mains**, measured on every recording by the engine and kept by the hour. A new microphone, a cable or an isolator can now be judged before and after.
+- Today and Statistics say how many hours were listened to, and how many were covered or missed: not hearing a species then does not prove it was absent.
+
+### Good to know
+- No figure is corrected: the detections stay as they are, the hours that hid some are shown beside them.
+- The engine has to be restarted for the two levels to be measured.
+
 ## [1.140.0] — 2026-12-28
 
 ### Added

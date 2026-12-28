@@ -184,6 +184,41 @@ once more so the in-flight hour isn't lost. **On crash, the
 in-memory counters since the last hourly flush are lost** — that's
 acceptable, the granularity is hourly, not per-detection.
 
+## The hours really listened to
+
+Card « Listening journal » of the Quality page, a line on Today and one on Statistics
+(`server/lib/listening.js`). **No count is corrected with it**: detections stay as
+they are, the hours that hid some are shown beside them.
+
+- **Seconds listened, per hour**: table `listening_hours`, written by the engine
+  every five minutes. Before 1.141.0, `files_processed` × `RECORDING_LENGTH`. Before
+  `quality_events` existed, nothing is known, and the page says so.
+- **Not listening**: less than a quarter of an hour in the hour. The hour just
+  ended is left out until it is written.
+- **Listening, not counted**: a run of hours of the day without a count, but with a
+  detection. The station was on (another program recorded, or the count was lost); for
+  how long is not known. Neither in the hours listened nor in the missed ones.
+- **Covered**: rain from 0.5 mm or wind from 20 km/h in that hour, by Open-Meteo.
+  It is the weather of the place, not what the microphone heard.
+- **What a covered hour costs**: species at 0.7 or more in the covered hours,
+  against the mean of the other hours of the same month at the same hour of the
+  day (at least 5 of them, and 20 covered hours in all). Shown from 5 % less.
+
+```sql
+CREATE TABLE listening_hours (
+  Date TEXT, Hour INTEGER, Source TEXT DEFAULT '',  -- the hour of the recording
+  seconds REAL, dropped REAL,                       -- analysed; thrown away for a voice or a dog
+  files INTEGER, noise_sum REAL, hum_sum REAL,      -- sums of dBFS: divide by files
+  PRIMARY KEY (Date, Hour, Source)
+);
+```
+
+Both levels are measured on the raw recording, before any cleaning:
+
+- **Background noise**: 2 to 8 kHz, the level that a fifth of the recording stays
+  under. A song does not raise it; rain and wind do.
+- **Hum**: 50 or 60 Hz (± 2 Hz), the stronger, the median of the seconds.
+
 ## Left out on purpose
 
 - One score from 0 to 100 for the whole station: it would hide what to do about it.

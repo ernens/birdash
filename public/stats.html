@@ -114,6 +114,11 @@
             </div>
           </div>
 
+          <div v-if="ear && ear.sum" class="note" data-testid="st-listening">
+            <bird-icon name="headphones" :size="15"></bird-icon>
+            <div>{{earText}} <a class="link" href="quality.html">{{t('lj_title')}}</a></div>
+          </div>
+
           <div class="kpi-grid kpi-grid-6">
             <template v-if="!P">
               <div class="skeleton skeleton-kpi" v-for="i in 6" :key="i"></div>
@@ -441,6 +446,14 @@ const app = createApp({
       return (+d) + ' ' + ms[+m - 1];
     }
 
+    // The hours listened over the period; without them the page stands as it is.
+    const ear = ref(null);
+    const earText = computed(() => {
+      const { sum, partial, since, from, asked } = ear.value;
+      return [t(sum.weather ? 'lj_period' : 'lj_period_dry', { a: fmtN(Math.round(sum.listened)), b: fmtN(sum.possible), c: fmtN(sum.disturbed) }),
+        sum.unknown && t('lj_period_unknown', { n: fmtN(sum.unknown) }), since.slice(0, 10) > asked && t('lj_since', { date: fmtDate(from) }),
+        partial.length && t('lj_partial', { list: partial.map(p => fmtDate(p.date)).join(', ') })].filter(Boolean).join(' ');
+    });
     let _loadEpoch = 0;
     async function loadAll() {
       const epoch = ++_loadEpoch;
@@ -453,6 +466,8 @@ const app = createApp({
         const json = await r.json();
         if (epoch !== _loadEpoch) return;
         data.value = json;
+        fetch(`${BIRD_CONFIG.apiUrl}/listening/period?${new URLSearchParams({ from: fp.dateFrom.value, to: fp.dateTo.value })}`)
+          .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { if (epoch === _loadEpoch) ear.value = d; });
         if (!monthYear.value || !json.long.months.some(m => m.ym.startsWith(monthYear.value))) {
           monthYear.value = json.long.months.length ? json.long.months[json.long.months.length - 1].ym.slice(0, 4) : null;
         }
@@ -654,7 +669,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, spName,
+      lang, t, spName, ear, earText,
       // Stats
       fp, fc, resetDefaults, loadAll, busy, failed, P, H, L,
       mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,

@@ -31,7 +31,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections import deque
+from collections import defaultdict, deque
 
 import numpy as np
 import soundfile as sf
@@ -91,7 +91,7 @@ def _find_orphans(incoming_dir, pending_path, max_age_seconds=60):
 
 from audio import (
     read_audio,
-    compute_sound_level, record_sound_level,
+    compute_sound_level, record_sound_level, background_levels,
     load_audio_config, apply_filters,
     split_signal,
 )
@@ -100,7 +100,7 @@ from models import (
     MDataModel, BirdNETv1Model, BirdNETModel, BirdNET3Model, PerchModel,
     get_model, family,
 )
-from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement, note_engine_settings
+from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement, upsert_listening, note_engine_settings
 from birdweather import upload_to_birdweather
 from clips import extract_clip
 from stability import enqueue_for_check
@@ -340,11 +340,12 @@ class BirdEngine:
         # so flushing more often than hourly is safe (and survives crash
         # better — at most we lose what's accumulated since the last
         # 5-min purge cycle).
-        from collections import defaultdict
         self._quality_acc = defaultdict(int)
         # What BirdNET said of each Perch window, per species: see
         # _agreement_note and docs/QUALITY_METRICS.md.
         self._agreement_acc = defaultdict(int)   # {(sci_name, outcome): n}
+        # Listening journal: {(date, hour, source): seconds, levels}.
+        self._listening_acc = {}
         self._quality_lock = threading.Lock()
 
         # ── YAMNet pre-filter (privacy + dog) ─────────────────────────────
@@ -1021,9 +1022,11 @@ class BirdEngine:
                 raw_sig = raw_sig.mean(axis=1)
 
             # Sound-level snapshot (dBFS, uncalibrated), before any cleaning
+            duration = len(raw_sig) / float(raw_sr) if raw_sr else 0.0
+            levels = None
             try:
+                levels = background_levels(raw_sig, raw_sr)
                 leq_db, peak_db = compute_sound_level(raw_sig)
-                duration = len(raw_sig) / float(raw_sr) if raw_sr else 0.0
                 record_sound_level(leq_db, peak_db, duration, basename)
             except Exception as e:
                 log.debug("[sound-level] compute failed: %s", e)
@@ -1047,6 +1050,7 @@ class BirdEngine:
                         else:
                             self._move_to_dropped(file_path, source)
                         self._quality_inc("privacy_dropped")
+                        self._listened(file_date, source, dropped=duration)
                         self.processed_files.add(basename)
                         return
                     if (self.dog_filter_enabled
@@ -1060,6 +1064,7 @@ class BirdEngine:
                                  self.dog_cooldown_sec)
                         self._move_to_dropped(file_path, source)
                         self._quality_inc("dog_dropped")
+                        self._listened(file_date, source, dropped=duration)
                         self.processed_files.add(basename)
                         return
                 except Exception as e:
@@ -1151,6 +1156,7 @@ class BirdEngine:
             # primary inference + move + post-processing kick-off). Files
             # rejected upstream by privacy/dog/cooldown are not counted here.
             self._quality_inc("files_processed")
+            self._listened(file_date, source, seconds=duration, levels=levels)
 
         except Exception as e:
             log.exception("Error processing %s: %s", file_path, e)
@@ -1169,6 +1175,33 @@ class BirdEngine:
         except Exception as e:
             log.debug("[quality] agreement counter: %s", e)
 
+    def _listened(self, when, source, seconds=0.0, dropped=0.0, levels=None):
+        """One recording of the listening journal, at the hour it was made."""
+        with self._quality_lock:
+            h = self._listening_acc.setdefault((when.strftime("%Y-%m-%d"), when.hour, source or ""), defaultdict(float))
+            h["seconds"] += seconds
+            h["dropped"] += dropped
+            if levels:
+                h["files"] += 1
+                h["noise_sum"] += levels[0]
+                h["hum_sum"] += levels[1]
+
+    def _listening_flush(self):
+        with self._quality_lock:
+            hours, self._listening_acc = self._listening_acc, {}
+        if not hours:
+            return
+        try:
+            with self._db_lock:
+                upsert_listening(self.db, hours)
+        except Exception as e:
+            log.warning("[listening] flush failed: %s — kept for the next one", e)
+            with self._quality_lock:
+                for key, v in hours.items():
+                    h = self._listening_acc.setdefault(key, defaultdict(float))
+                    for k, n in v.items():
+                        h[k] += n
+
     def _quality_inc(self, key, n=1):
         """Increment a quality counter. Thread-safe; the helper acquires
         the lock briefly so the secondary worker + main thread can both
@@ -1186,6 +1219,7 @@ class BirdEngine:
         is not hour-aware — we trust that flushes happen often enough
         that the bulk of counts land in the correct hour bucket).
         """
+        self._listening_flush()
         with self._quality_lock:
             snap = dict(self._quality_acc)
             agreement = dict(self._agreement_acc)

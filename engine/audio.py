@@ -64,6 +64,36 @@ def compute_sound_level(samples):
     return max(leq, _SOUND_LEVEL_FLOOR), max(pk, _SOUND_LEVEL_FLOOR)
 
 
+def _db(power):
+    return max(_SOUND_LEVEL_FLOOR, 10.0 * math.log10(power)) if power > 1e-12 else _SOUND_LEVEL_FLOOR
+
+
+def background_levels(samples, sr):
+    """(noise, hum) of a recording, in dBFS, for the listening journal.
+
+    noise: what is always there where birds sing, 2 to 8 kHz. The level a fifth
+    of the recording stays under: a song does not raise it, rain and wind do.
+    hum: the mains, 50 or 60 Hz, the stronger; the level of the middle second.
+    """
+    n = 2048
+    if samples is None or sr < 16000 or len(samples) < sr:
+        return None
+    w = np.hanning(n).astype(np.float32)
+    frames = len(samples) // n
+    power = np.abs(np.fft.rfft(samples[:frames * n].reshape(frames, n) * w, axis=1)) ** 2
+    f = np.fft.rfftfreq(n, 1.0 / sr)
+    band = power[:, (f >= 2000) & (f < 8000)].sum(axis=1) * 2.0 / (n * float((w ** 2).sum()))
+    # About a thousand samples a second are enough for the mains.
+    step = sr // 1000
+    low = samples[:len(samples) // step * step].reshape(-1, step).mean(axis=1)
+    rate = int(round(sr / step))
+    secs = len(low) // rate
+    w1 = np.hanning(rate)
+    p1 = np.abs(np.fft.rfft(low[:secs * rate].reshape(secs, rate) * w1, axis=1)) ** 2 * 2.0 / (rate * float((w1 ** 2).sum()))
+    hum = max(float(np.median(p1[:, hz - 2:hz + 3].sum(axis=1))) for hz in (50, 60))
+    return round(_db(float(np.percentile(band, 20))), 2), round(_db(hum), 2)
+
+
 def record_sound_level(leq_dbfs, peak_dbfs, duration_sec, file_basename=""):
     """Append a reading to config/sound_level.json (rolling buffer)."""
     path = _sound_level_path()
