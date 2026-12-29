@@ -3,7 +3,7 @@
  * Observations to hand over (server/lib/share.js, share.html).
  *
  *   GET  /api/share?month=YYYY-MM   { month, first, last, listen, ready, aside, sent, place, birdweather }
- *   POST /api/share/file  { items: [{ date, sci }], exact, sounds, note, lang }   a zip: observations.csv and sons
+ *   POST /api/share/file  { items: [{ date, sci }], exact, sounds, note }   a zip: observations.csv and sons
  *   POST /api/share/sent  { items: [{ date, sci, time }], sent }            remembers them, or forgets them
  *
  * note: a sentence in the language of the page; {m} the detector, {p} its confidence.
@@ -78,7 +78,7 @@ function handle(req, res, pathname, ctx) {
     const list = [...out.ready, ...out.aside.filter(o => o.why !== 'batch')].filter(o => wanted.has(o.date + '|' + o.sci)).sort((a, b2) => (a.date + a.time).localeCompare(b2.date + b2.time));
     if (!list.length) return json(409, { error: 'nothing confirmed' });
     const line = v => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').slice(0, NOTE) : ''), words = line(b.note), wordsOther = line(b.noteOther);
-    const files = [{ name: 'observations.csv', data: Buffer.from(lib.csv(list, { ...place, exact: b.exact === true, lang: Object.keys(lib.WORDS).find(l => l === b.lang), note: o => (o.said ? wordsOther.replace('{s}', o.said) : words).replace('{p}', Math.round(o.conf * 100)).replace('{m}', /perch/i.test(o.model) ? 'Perch' : 'BirdNET') })) }];
+    const files = [{ name: 'observations.csv', data: Buffer.from(lib.csv(list, { ...place, exact: b.exact === true, note: o => (o.said ? wordsOther.replace('{s}', o.said) : words).replace('{p}', Math.round(o.conf * 100)).replace('{m}', /perch/i.test(o.model) ? 'Perch' : 'BirdNET') })) }];
     if (b.sounds !== false) for (const o of list) {
       const p = clipPath(ctx.SONGS_DIR, o.file);
       try { if (p) files.push({ name: `sounds/${lib.refOf(o)}.mp3`, data: await fs.promises.readFile(p) }); } catch { /* purged meanwhile */ }

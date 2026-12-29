@@ -13,9 +13,10 @@
  * says to have sent, so that no observation is handed over twice.
  *
  * The file has the nineteen columns of the example that the import page of
- * Observations.be gives (observations-import-example.xlsx, December 2026). The words
- * it accepts depend on the language of the site: known in French (WORDS). In the
- * others those columns stay empty, and the notes say how the bird was heard.
+ * Observations.be gives (observations-import-example.xlsx, December 2026). That
+ * example gives its words in the language of the reader, but the import refused the
+ * French ones (29 December 2026) and answered with its own list, in English: the
+ * file is written in English for everybody (WORDS), only the notes are translated.
  */
 const { timeRules } = require('./flagging');
 const { oddWeek, weekOf } = require('./migration');
@@ -29,8 +30,9 @@ const COLUMNS = ['date', 'time', 'scientific name', 'lat', 'lng', 'accuracy', 'n
 // Names of the detectors that Observation.org writes otherwise.
 const NAMES = { 'Corvus monedula': 'Coloeus monedula', 'Charadrius dubius': 'Thinornis dubius', 'Corvus cornix': 'Corvus corone' };
 
-// « Lookup tables » of the example, group « Oiseaux ». The detector does not say song or call.
-const WORDS = { fr: { activity: 'présent', 'life stage': 'indéterminé', method: 'détecté par enregistrement audio', 'counting method': 'indéterminé' } };
+// « Lookup reference » of the import, group « Birds ». The detector does not say song or call.
+// « sound trapped » is « détecté par enregistrement audio » on the French site.
+const WORDS = { activity: 'present', 'life stage': 'unknown', method: 'sound trapped', 'counting method': 'unknown' };
 
 const minutes = t => +t.slice(0, 2) * 60 + +t.slice(3, 5) + (+t.slice(6, 8) || 0) / 60;
 const keyOf = (date, sci) => date + '|' + sci;
@@ -124,14 +126,14 @@ const refOf = o => `birdash-${o.date.replace(/-/g, '')}-${o.time.slice(0, 5).rep
 
 /**
  * The file. exact: the position of the station, to four decimals (about 10 m); otherwise rounded to a hundredth
- * of a degree, which stays under the kilometre announced. note(o): plain words. lang: of the page, and so of the site.
+ * of a degree, which stays under the kilometre announced. note(o): plain words, in the language of the page.
  */
-function csv(list, { lat, lon, exact, note, lang }) {
+function csv(list, { lat, lon, exact, note }) {
   const pos = v => v.toFixed(exact ? 4 : 2);
   const rows = list.map(o => {
     const name = NAMES[o.sci] || o.sci;
     const v = { date: o.date, time: o.time.slice(0, 5), 'scientific name': name, lat: pos(lat), lng: pos(lon), accuracy: exact ? 100 : 1000, number: 1,
-      notes: note(o) + (name === o.sci ? '' : ` (${o.sci})`), sex: 'U', 'is certain': 'True', 'is escape': 'False', ...WORDS[lang], 'external reference': refOf(o), obscurity: 0 };
+      notes: note(o) + (name === o.sci ? '' : ` (${o.sci})`), sex: 'U', 'is certain': 'True', 'is escape': 'False', ...WORDS, 'external reference': refOf(o), obscurity: 0 };
     return COLUMNS.map(c => cell(v[c])).join(',');
   });
   return [COLUMNS.join(','), ...rows].join('\r\n') + '\r\n';

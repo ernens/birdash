@@ -78,9 +78,9 @@ test('the file: nineteen columns, no address unless asked, names of the site', (
   const list = [{ date: '2026-12-05', time: '10:01:02', sci: 'Corvus monedula', conf: .9 }], note = () => 'a, "b"';
   const [head, line] = S.csv(list, { lat: 50.123456, lon: 4.987654, note }).split('\r\n');
   assert.equal(head.split(',').length, 19);
-  assert.equal(line, '2026-12-05,10:01,Coloeus monedula,50.12,4.99,1000,1,"a, ""b"" (Corvus monedula)",U,True,False,,,,,,birdash-20261205-1001-corvus-monedula,0,');
+  assert.equal(line, '2026-12-05,10:01,Coloeus monedula,50.12,4.99,1000,1,"a, ""b"" (Corvus monedula)",U,True,False,present,unknown,sound trapped,unknown,,birdash-20261205-1001-corvus-monedula,0,');
   assert.equal(head, 'date,time,scientific name,lat,lng,accuracy,number,notes,sex,is certain,is escape,activity,life stage,method,counting method,associated species,external reference,obscurity,embargo date', 'the example of the site');
-  assert.match(S.csv(list, { lat: 50.123456, lon: 4.987654, note, lang: 'fr' }), /,U,True,False,présent,indéterminé,détecté par enregistrement audio,indéterminé,,birdash-/);
+  assert.deepEqual(Object.values(S.WORDS), ['present', 'unknown', 'sound trapped', 'unknown'], 'the list of the import, in English whatever the page');
   assert.match(S.csv(list, { lat: 50.123456, lon: 4.987654, exact: true, note }), /,50\.1235,4\.9877,100,/);
   assert.match(S.csv(list, { lat: 50.5, lon: 4.9, exact: true, note }), /,50\.5000,4\.9000,100,/, 'always four decimals');
   // Half a hundredth of a degree each way stays under the kilometre announced.

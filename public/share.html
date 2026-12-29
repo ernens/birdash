@@ -222,7 +222,7 @@ const app = createApp({
     const post = async (path, body) => { const r = await fetch(`${BIRD_CONFIG.apiUrl}/share/${path}`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; };
     const items = l => l.map(o => ({ date: o.date, sci: o.sci, time: o.time }));
     const download = () => wait(async () => {
-      const r = await post('file', { items: items(chosen.value), exact: exact.value, sounds: sounds.value, note: t('sh_note'), noteOther: t('sh_note_other'), lang: lang.value });
+      const r = await post('file', { items: items(chosen.value), exact: exact.value, sounds: sounds.value, note: t('sh_note'), noteOther: t('sh_note_other') });
       const url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
       a.href = url; a.download = `observations-${data.value.month}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
     });

@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.144.1] — 2026-12-29
+
+### Fixed
+- **Share: the import file is accepted for its activity, life stage, method and counting method.** The first real import on Observations.be refused these four columns: the example of the site gives its words in French, the import only knows them in English. They are now written in English in every language (method: « sound trapped »), instead of French on French pages and nothing on the others. The notes stay in the language of the page.
+
 ## [1.144.0] — 2026-12-29
 
 ### Added
