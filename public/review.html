@@ -20,6 +20,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
   <script src="js/bird-review-sheet.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
@@ -70,12 +71,16 @@
     .rv-dialog-btns { display:flex; justify-content:flex-end; gap:.5rem; margin-top:.8rem; }
     .rv-busy { display:flex; align-items:center; gap:.8rem; width:auto; }
     .rv-undo { position:fixed; left:50%; bottom:1.2rem; transform:translateX(-50%); z-index:1001; display:flex; align-items:center; gap:.9rem; padding:.6rem .7rem .6rem 1rem; border-radius:var(--radius-lg); background:var(--bg-card2); border:1px solid var(--border); box-shadow:0 6px 24px rgba(0,0,0,.35); font-size:var(--t2); }
+    /* Four answers: under the song as soon as they would crush its name. */
+    @media (max-width:1000px) {
+      .rv-card { grid-template-columns:auto 44px minmax(0,1fr) auto; } .rv-card--draw { grid-template-columns:44px minmax(0,1fr) auto; }
+      .rv-actions { grid-column:1 / -1; justify-content:flex-end; flex-wrap:wrap; }
+    }
     @media (max-width:640px) {
       .rv-card { grid-template-columns:auto 40px minmax(0,1fr) auto; padding:.55rem .6rem; gap:.35rem .55rem; }
       .rv-card--draw { grid-template-columns:40px minmax(0,1fr) auto; } .rv-card--draw .rv-actions { flex-wrap:wrap; }
       .rv-photo { width:40px; height:40px; }
-      .rv-actions { grid-column:1 / -1; }
-      .rv-actions .btn { flex:1; padding:0 .4rem; }
+      .rv-actions .btn { flex:1 1 40%; padding:0 .4rem; }
       .rv-tools { flex-direction:column; }
       .rv-groups { grid-template-columns:1fr; }
       .rv-keys-btn { display:none; }
@@ -251,7 +256,7 @@
             <div class="rv-name">
               {{spName(det.com_name, det.sci_name)}}
               <span v-if="!calibrationMode" class="conf-badge rv-conf" :class="confClass(det.confidence)">{{fmtPct(det.confidence)}}</span>
-              <span v-if="det._done" class="sc-done" :class="det.validation">{{t('rv_state_' + det.validation)}}</span>
+              <span v-if="det._done" class="sc-done" :class="det.validation">{{det.heard ? stateOther(det) : t('rv_state_' + det.validation)}}</span>
             </div>
             <div class="rv-meta">
               <span>{{fmtDate(det.date)}} {{det.time.slice(0,5)}}</span>
@@ -276,6 +281,7 @@
           </div>
           <div class="rv-actions">
             <button type="button" class="btn btn-yes" data-testid="review-action-confirm" @click.stop="validate(det,'confirmed')" :disabled="det.validation==='confirmed' || det._pending" :title="t('review_confirm') + ' (C)'"><bird-icon name="check" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_confirm')}}</span></button>
+            <button type="button" class="btn" data-testid="review-action-other" @click.stop="other(det)" :disabled="det._pending || !det.file_name" :title="t('ob_button') + ' (A)'"><bird-icon name="repeat" :size="15"></bird-icon><span class="rv-act-label"> {{t('ob_button')}}</span></button>
             <button type="button" class="btn btn-maybe" data-testid="review-action-doubtful" @click.stop="validate(det,'doubtful')" :disabled="det.validation==='doubtful' || det._pending" :title="t(calibrationMode ? 'bl_unsure' : 'review_doubtful_btn') + ' (D)'"><bird-icon name="help-circle" :size="15"></bird-icon><span class="rv-act-label"> {{t(calibrationMode ? 'bl_unsure' : 'review_doubtful_btn')}}</span></button>
             <button type="button" class="btn btn-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
           </div>
@@ -487,12 +493,12 @@ const app = createApp({
     const sheetName = computed(() => (queue.value.find(q => q.sci_name === speciesFilter.value) || items.value[0] || {}).com_name || speciesFilter.value);
     function openSpecies(sci) { if (sci === speciesFilter.value) return; speciesFilter.value = sci; resetAndReload(); window.scrollTo({ top: 0 }); }
     /** An answer given on the sheet; false when it could not be saved. */
-    async function sheetAnswer(songs, st) {
+    async function sheetAnswer(songs, st, other) {
       const prev = new Map(songs.map(d => [detKey(d), d.validation]));
       try {
-        await post(songs, st);
+        await post(songs, st, other);
         const q = queue.value.find(x => x.sci_name === songs[0].sci_name); if (q) q.count = Math.max(0, q.count - songs.length);
-        applied(songs, st, prev);
+        applied(songs, st, prev, other);
         total.value = Math.max(0, total.value - songs.length);
         return true;
       } catch (e) { window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('review_action_error') + ' : ' + e.message })); return false; }
@@ -583,16 +589,16 @@ const app = createApp({
     const bulkBusy = ref('');
     const statusLabel = s => ({ confirmed: t('review_confirmed_msg'), rejected: t('review_rejected_msg'), doubtful: t('review_doubtful_msg') }[s] || s);
 
-    async function post(dets, st) {
+    async function post(dets, st, other) {
       // A song: every stored row of it gets the answer.
       return BIRDASH.judge(dets.flatMap(d => (d.times || [d.time]).map(time => ({ date: d.date, time, sci_name: d.sci_name }))), st,
-        { notes: calibrationMode && st !== 'unreviewed' ? calib.tag + (BIRDASH.referenceHeard.has(dets[0].file_name) ? '-ref' : '') : '' });
+        { notes: calibrationMode && st !== 'unreviewed' ? calib.tag + (BIRDASH.referenceHeard.has(dets[0].file_name) ? '-ref' : '') : '', heard: other });
     }
     // Apply on the page, count, offer undo.
-    function applied(dets, st, prev) {
+    function applied(dets, st, prev, other) {
       const keys = new Set(dets.map(detKey));
       const pool = calibrationMode ? calibAll.value : items.value;
-      for (const d of pool) if (keys.has(detKey(d))) { d.validation = st; d._done = true; }
+      for (const d of pool) if (keys.has(detKey(d))) { d.validation = st; d.heard = other || ''; d._done = true; }
       for (const d of dets) {
         if (prev.get(detKey(d)) === 'rejected') session.rejected--;
         if (st === 'rejected') session.rejected++;
@@ -612,7 +618,7 @@ const app = createApp({
       const over = (hideDone.value || view.value === 'sheet') && !visible.value.length;
       if (view.value === 'sheet') { if (over) later = setTimeout(reload, 0); }   // the page has all the numbers it shows
       else if (!calibrationMode) later = setTimeout(() => (over && view.value === 'list' ? reload() : refreshSummary()), over ? 0 : 700);
-      const text = dets.length === 1
+      const text = other ? BIRDASH.otherBirdSaid(t, spName, { sci: dets[0].sci_name, com: dets[0].com_name }, other) : dets.length === 1
         ? t('rv_done_one', { status: statusLabel(st), species: spName(dets[0].com_name, dets[0].sci_name) })
         : t('rv_done_many', { status: statusLabel(st), n: fmtN(dets.length) });
       showUndo(text, dets, prev, st);
@@ -621,7 +627,13 @@ const app = createApp({
     // without blocking the next key: the row shows its new state once the
     // server has saved it.
     let chain = Promise.resolve(), later = null;
-    function validate(det, st) {
+    async function other(det) {
+      stopAudio();
+      const bird = await BIRDASH.askOtherBird({ sci: det.sci_name, com: det.com_name, file: det.file_name, date: det.date, time: det.clip_time || det.time, model: calibrationMode ? '' : det.model });
+      if (bird) validate(det, 'rejected', bird);
+    }
+    const stateOther = d => t('ob_state', { heard: d.heard === '?' ? t('ob_unknown_short') : spName('', d.heard) });
+    function validate(det, st, bird) {
       if (det._pending) return chain;
       det._pending = true;
       // On to the next one at once; it plays if this one was listened to.
@@ -632,8 +644,8 @@ const app = createApp({
       const prev = new Map([[detKey(det), det.validation]]);
       chain = chain.then(async () => {
         try {
-          await post([det], st);
-          applied([det], st, prev);
+          await post([det], st, bird);
+          applied([det], st, prev, bird);
           selected.delete(detKey(det));
         } catch (e) {
           window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('review_action_error') + ' : ' + e.message }));
@@ -717,7 +729,7 @@ const app = createApp({
         const pool = calibrationMode ? calibAll.value : items.value;
         const back = new Map(undo.dets.map(d => [detKey(d), undo.prev.get(detKey(d)) || 'unreviewed']));
         for (const d of pool) if (back.has(detKey(d))) {
-          d.validation = back.get(detKey(d)); d._done = false;
+          d.validation = back.get(detKey(d)); d.heard = ''; d._done = false;
         }
         session.done = Math.max(0, session.done - undo.dets.length);
         if (undo.st === 'rejected') session.rejected -= undo.dets.length;
@@ -779,6 +791,7 @@ const app = createApp({
       else if (k === ' ' && d) { e.preventDefault(); playAudio(d); }
       else if (k === 'x' && d && !calibrationMode) toggleSelect(d);
       else if (k === 'u') runUndo();
+      else if (k === 'a' && d && d.file_name && !d._pending) other(d);
       else if (d && (k === 'c' || k === 'd' || k === 'r')) {
         validate(d, { c: 'confirmed', d: 'doubtful', r: 'rejected' }[k]);
       }
@@ -799,7 +812,7 @@ const app = createApp({
       loading, loadError, session, showBelow, belowCount, threshold, quiet, setQuiet, isHour, fmtPct0,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
       selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
-      bulkBusy, validate, ask, askBulk, groupAction, runAsk, undo, runUndo,
+      bulkBusy, validate, other, stateOther, ask, askBulk, groupAction, runAsk, undo, runUndo,
       playingDet, playAudio, openSpectro, focusIdx, focusRow,
     };
   }

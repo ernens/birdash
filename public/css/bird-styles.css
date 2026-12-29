@@ -3288,6 +3288,7 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 .card-title > .tag { margin-left: .15rem; vertical-align: .15em; }
 .tag { --tone: var(--text-muted); --ink: var(--text-main); display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: var(--round); background: color-mix(in srgb, var(--tone) 15%, var(--bg-card)); color: var(--ink); font-size: var(--t1); font-weight: 600; line-height: 1.3; white-space: nowrap; }
 /* Six sections side by side on the smallest phones */
+@media (min-width: 641px) and (max-width: 700px) { .nav-section-btn .nav-section-icon { display: none; } }
 @media (max-width: 374px) { .nav-section-btn { font-size: .68rem; letter-spacing: 0; padding: .5rem .1rem; } }
 @media (max-width: 339px) { .nav-section-btn { font-size: .6rem; } }
 /* How far a species can be believed: where the share right may be, and the listens' own */
@@ -3492,6 +3493,17 @@ html.spectro-modal-open { overflow: hidden; }
 .tip.on { opacity: 1; visibility: visible; } .tip b { display: block; font-weight: 600; } .tip b + span { margin-top: .15rem; }
 .tip span { display: flex; align-items: baseline; gap: .45rem; } .tip i { flex: none; width: 9px; height: 9px; border-radius: 2px; border: 1px solid rgba(128,128,128,.5); }
 @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+
+/* « Another bird » (bird-other.js): the clip, what the models hear, a search. */
+.ob-clip { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
+.ob-plot { position: relative; flex: 1; min-width: 0; height: 110px; overflow: hidden; display: grid; place-items: center; border-radius: var(--radius); background: var(--bg-spectro, #111); color: #ddd; font-size: var(--t1); cursor: pointer; } .ob-plot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ob-zone { position: absolute; bottom: 0; height: 3px; background: rgba(255,255,255,.8); } .ob-pos { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
+.ob-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: .6rem 0; border-bottom: 1px solid var(--border); }
+.ob-ph { flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--radius); } .ob-ph img { width: 100%; height: 100%; }
+.ob-who { flex: 1 1 10rem; min-width: 0; } .ob-who b { display: block; } .ob-who small { color: var(--text-muted); font-size: var(--t1); } .ob-who > span { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.ob-act { display: flex; gap: var(--s2); } .ob-ref { flex-basis: 100%; min-width: 0; } .ob-ref .rf-head, .ob-ref .rf-who, .ob-ref .rf-note, .ob-ref .sm-bar { padding-left: 0; padding-right: 0; }
+.win-body label.sub-title { display: block; margin-top: var(--s4); } .ob-in { width: 100%; box-sizing: border-box; margin-top: var(--s2); } .ob-in + .ob-row { margin-top: var(--s2); } .ob-wait { display: flex; align-items: center; gap: var(--s2); color: var(--text-muted); } .ob-note { flex-basis: 100%; margin: 0; }
+@media (max-width: 600px) { .ob-act { width: 100%; } .ob-act .btn { flex: 1; justify-content: center; } }
 
 /* theme-inks: start (scripts/theme-inks.js, do not edit) */
 :root, [data-theme="forest"], [data-theme="auto"] { color-scheme: dark; --accent-ink: #34d399; --danger-ink: #f87171; --warning-ink: #fbbf24; --info-ink: #60a5fa; --success-ink: #4ade80; --fill: #34d399; --on-fill: #062018; --control: #606e71; }

@@ -7,6 +7,7 @@
  *   POST /api/share/sent  { items: [{ date, sci, time }], sent }            remembers them, or forgets them
  *
  * note: a sentence in the language of the page; {m} the detector, {p} its confidence.
+ * noteOther: the same for a species recognised by ear instead of the one proposed, {s}.
  *
  * Nothing leaves the station from here.
  */
@@ -76,8 +77,8 @@ function handle(req, res, pathname, ctx) {
     // Read again here: what the page asks for has to be confirmed, one by one.
     const list = [...out.ready, ...out.aside.filter(o => o.why !== 'batch')].filter(o => wanted.has(o.date + '|' + o.sci)).sort((a, b2) => (a.date + a.time).localeCompare(b2.date + b2.time));
     if (!list.length) return json(409, { error: 'nothing confirmed' });
-    const words = typeof b.note === 'string' ? b.note.replace(/[\r\n]+/g, ' ').slice(0, NOTE) : '';
-    const files = [{ name: 'observations.csv', data: Buffer.from(lib.csv(list, { ...place, exact: b.exact === true, lang: Object.keys(lib.WORDS).find(l => l === b.lang), note: o => words.replace('{p}', Math.round(o.conf * 100)).replace('{m}', /perch/i.test(o.model) ? 'Perch' : 'BirdNET') })) }];
+    const line = v => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').slice(0, NOTE) : ''), words = line(b.note), wordsOther = line(b.noteOther);
+    const files = [{ name: 'observations.csv', data: Buffer.from(lib.csv(list, { ...place, exact: b.exact === true, lang: Object.keys(lib.WORDS).find(l => l === b.lang), note: o => (o.said ? wordsOther.replace('{s}', o.said) : words).replace('{p}', Math.round(o.conf * 100)).replace('{m}', /perch/i.test(o.model) ? 'Perch' : 'BirdNET') })) }];
     if (b.sounds !== false) for (const o of list) {
       const p = clipPath(ctx.SONGS_DIR, o.file);
       try { if (p) files.push({ name: `sounds/${lib.refOf(o)}.mp3`, data: await fs.promises.readFile(p) }); } catch { /* purged meanwhile */ }

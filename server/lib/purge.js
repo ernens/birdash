@@ -85,7 +85,7 @@ function sqlOf(f) {
 }
 const and = (where, more) => (where ? `${where} AND ${more}` : `WHERE ${more}`);
 const NO_NAME = "(COALESCE(d.File_Name,'') = '' OR d.Audio_Purged_At IS NOT NULL)";
-const PROTECTED = "(v.status = 'confirmed' OR v.notes LIKE 'calibration%')";
+const PROTECTED = "(v.status = 'confirmed' OR v.notes LIKE 'calibration%' OR v.heard IS NOT NULL)";
 
 /**
  * Rows without a sound: those the base knows, and, when few enough rows are
@@ -107,7 +107,7 @@ async function withoutSound(db, f, songsDir) {
   return { ids, scanned: true };
 }
 
-const FIELDS = `d.Date, d.Time, d.Sci_Name, d.Com_Name, d.Confidence, d.Model, d.Source, d.File_Name, d.Audio_Purged_At, v.status as st, v.notes as notes`;
+const FIELDS = `d.Date, d.Time, d.Sci_Name, d.Com_Name, d.Confidence, d.Model, d.Source, d.File_Name, d.Audio_Purged_At, v.status as st, v.notes as notes, v.heard as heard`;
 const shown = f => r => ({
   id: r.id, key: keyOf(r), date: r.Date, time: r.Time, sci: r.Sci_Name, com: r.Com_Name, conf: r.Confidence, model: r.Model, source: r.Source || '',
   file: r.Audio_Purged_At ? '' : r.File_Name || '', status: r.st || '', random: isRandom(r.notes), at: f.view === 'trash' ? r.trashed_at : undefined,
@@ -136,7 +136,7 @@ async function all(db, f, songsDir) {
   const rows = db.prepare(`SELECT ${q.id} as id, ${FIELDS} FROM ${q.from} ${ids ? AMONG(q) : q.where} ORDER BY ${q.order}`).all(...q.params, ...(ids ? [ids] : []));
   return rows;
 }
-const isProtected = r => r.st === 'confirmed' || isRandom(r.notes);
+const isProtected = r => r.st === 'confirmed' || isRandom(r.notes) || !!r.heard;   // heard: another bird was recognised there
 
 /** Bytes of the clips of some rows, estimated from a sample when there are many. */
 async function bytesOf(rows, songsDir, where) {

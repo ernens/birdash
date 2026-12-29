@@ -221,6 +221,20 @@
         </div>
       </div>
 
+      <!-- ── Heard by a person, whatever the detector said ──────── -->
+      <div v-if="ear.songs.length || ear.instead.length" class="card" data-testid="species-ear">
+        <div class="card-title">{{t('ob_card')}}</div>
+        <template v-if="ear.songs.length">
+          <p class="sp-card-sub">{{t(ear.songs.length === 1 ? 'ob_card_one' : 'ob_card_n', {n: fmtN(ear.songs.length)})}}</p>
+          <div v-for="d in ear.songs.slice(0, 5)" :key="'e' + detKey(d) + d.said" class="sp-det" data-testid="species-ear-row">
+            <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')"><bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon></button>
+            <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
+            <span>{{t('ob_card_said', {m: shortModel(d.Model), sp: spName(d.saidCom, d.said)})}}</span>
+          </div>
+        </template>
+        <p v-if="ear.instead.length" class="sp-card-sub" data-testid="species-ear-instead">{{t('ob_card_instead', {list: ear.instead.map(x => (x.sci === '?' ? t('ob_unknown_short') : spName('', x.sci)) + ' (' + fmtN(x.n) + ')').join(', ')})}}</p>
+      </div>
+
       <!-- ── Songs and calls to compare with ────────────────────── -->
       <reference-list :sci="sp.sci" :com="sp.name" :best="bestClip"></reference-list>
 
@@ -744,6 +758,7 @@ const app = createApp({
         }
         loadSpeciesInfo(sci, epoch);
         loadTrust(sci, epoch);
+        loadEar(sci, epoch);
         loadVideos(sci, epoch);
         if (!sp.value.total) return;   // nothing at the threshold: no charts
         loadWeatherProfile(sci, epoch);
@@ -755,6 +770,16 @@ const app = createApp({
         console.error('[species]', e);
         if (epoch === _loadEpoch) mode.value = 'picker';
       }
+    }
+
+    // ── Recognised by ear (bird-other.js) ────────────────────────
+    const ear = ref({ songs: [], instead: [] });
+    async function loadEar(sci, epoch) {
+      ear.value = { songs: [], instead: [] };
+      try {
+        const r = await fetch(BIRD_CONFIG.apiUrl + '/detections/heard?sci=' + encodeURIComponent(sci)), d = await r.json();
+        if (epoch === _loadEpoch && r.ok) ear.value = { instead: d.instead, songs: d.songs.map(s => ({ Date: s.date, Time: s.time, File_Name: s.file, Model: s.model || '', Confidence: null, said: s.said, saidCom: s.com })) };
+      } catch { /* the rest of the page does not need it */ }
     }
 
     // ── How far it can be believed ───────────────────────────────
@@ -1194,7 +1219,7 @@ const app = createApp({
       fmtN, fmtDec, fmtPct, pct0, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
       photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
-      trust, trustClues, personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
+      ear, trust, trustClues, personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       weatherProfile, wpIcon, wpLabel,
       canvasHourly, canvasMonthly, canvas30d, canvasConf, exportChart, monthHour, cellColor, modelNotes,
       playingKey, playAudio, openSpectro,

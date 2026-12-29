@@ -153,7 +153,7 @@ def models_dirs():
                         os.path.expanduser("~/birdengine/models")) if os.path.isdir(d)]
 
 
-def load_model(name, sensitivity=1.0):
+def load_model(name, sensitivity=1.0, **thresholds):
     """The model that made the detection, or the BirdNET that ships with the
     repository for an old or unknown BirdNET name. None when it is not here."""
     from models import BirdNETModel, family, get_model
@@ -166,7 +166,7 @@ def load_model(name, sensitivity=1.0):
             # while the repository ships the BirdNET model without them.
             try:
                 if os.path.exists(os.path.join(d, f"{n}.tflite")):
-                    return get_model(n, d, sensitivity=sensitivity)
+                    return get_model(n, d, sensitivity=sensitivity, **thresholds)
             except FileNotFoundError:
                 continue
     return None

@@ -286,8 +286,11 @@ try {
     status     TEXT DEFAULT 'unreviewed',
     notes      TEXT DEFAULT '',
     updated_at TEXT,
+    heard      TEXT,
     PRIMARY KEY(date, time, sci_name)
   )`);
+  // The species heard instead, when the one proposed is rejected (other-birds.js). Added in 1.144.0.
+  if (!birdashDb.pragma('table_info(validations)').some(c => c.name === 'heard')) birdashDb.exec('ALTER TABLE validations ADD COLUMN heard TEXT');
   // Observations handed over to a site of naturalists, as their owner says (share.html).
   birdashDb.exec(`CREATE TABLE IF NOT EXISTS shared (
     date     TEXT NOT NULL,

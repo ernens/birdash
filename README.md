@@ -17,7 +17,7 @@ BirdStation records the sound, names the birds with BirdNET and Perch, keeps eve
 ## What you get
 
 - **Two detectors that check each other.** What only one of them believes it hears is dropped unless it is very sure. BirdNET V2.4, BirdNET V3 and Perch V2 can be combined in six ways.
-- **Every song can be heard again**, with its spectrogram and a box around the call. You confirm or reject with one key, alone or in series.
+- **Every song can be heard again**, with its spectrogram and a box around the call. You confirm or reject with one key, alone or in series. If it is another bird, you name it: the models say what else they hear.
 - **Figures that stay honest.** Days without recording and changes of detector are marked, a species that nobody has confirmed says so, and the station can measure how often it is right.
 - **Years of history**: arrivals and departures, seasons, rarities, life list, effect of the weather, migration calendar for your region.
 - **Messages when it matters**: a new species, a rare one, a migrant that is back, or a station that stopped listening.

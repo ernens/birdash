@@ -21,14 +21,16 @@
 
   // A species is "to check" with this many detections or fewer at the
   // threshold, none of them confirmed by hand. A detection confirmed at any
-  // confidence counts: a person heard the bird.
+  // confidence counts: a person heard the bird. So does a song in which it was
+  // recognised instead of the species proposed (bird-other.js).
   const FEW = 3;
   function speciesStatus(n, confirmed) {
     return confirmed ? 'confirmed' : (n <= FEW ? 'check' : '');
   }
   async function confirmedBySpecies() {
     const rows = await BIRDASH.birdQuery(
-      `SELECT sci_name AS s, COUNT(*) AS c FROM validations WHERE status = 'confirmed' GROUP BY sci_name`).catch(() => []);
+      `SELECT s, SUM(c) AS c FROM (SELECT sci_name AS s, COUNT(*) AS c FROM validations WHERE status = 'confirmed' GROUP BY sci_name
+       UNION ALL SELECT heard, COUNT(DISTINCT date || updated_at) FROM validations WHERE status = 'rejected' AND heard <> '?' GROUP BY heard) GROUP BY s`).catch(() => []);
     return new Map(rows.map(r => [r.s, r.c]));
   }
 
@@ -56,10 +58,10 @@
           const rows = await BIRDASH.birdQuery(
             `SELECT Date, Time, Sci_Name, Confidence, Model, File_Name FROM active_detections
              WHERE Sci_Name = ? AND Confidence >= ? ORDER BY Confidence DESC LIMIT 10`, [sci, props.conf]);
-          const st = await BIRDASH.birdQuery(`SELECT date, time, status FROM validations WHERE sci_name = ?`, [sci]).catch(() => []);
+          const st = await BIRDASH.birdQuery(`SELECT date, time, status, heard FROM validations WHERE sci_name = ?`, [sci]).catch(() => []);
           if (sci !== props.sci) return;
-          const byKey = new Map(st.map(v => [v.date + ' ' + v.time, v.status]));
-          items.value = rows.map(d => ({ ...d, status: byKey.get(d.Date + ' ' + d.Time) || '', busy: false }));
+          const byKey = new Map(st.map(v => [v.date + ' ' + v.time, v]));
+          items.value = rows.map(d => { const v = byKey.get(d.Date + ' ' + d.Time) || {}; return { ...d, status: v.status || '', heard: v.heard || '', busy: false }; });
         } catch (e) { error.value = String(e.message || e); }
         loading.value = false;
       }
@@ -72,16 +74,21 @@
           confidence: d.Confidence, date: d.Date, time: d.Time });
       }
       const gone = () => items.value.length > 0 && items.value.length >= props.n && items.value.every(x => x.status === 'rejected');
-      async function validate(d, status) {
+      async function other(d) {
+        const bird = await BIRDASH.askOtherBird({ sci: props.sci, com: props.name, file: d.File_Name, date: d.Date, time: d.Time, conf: d.Confidence, model: d.Model });
+        if (bird) validate(d, 'rejected', bird);
+      }
+      const said = d => (d.heard ? t('ob_state', { heard: d.heard === '?' ? t('ob_unknown_short') : spName('', d.heard) }) : t('validation_' + d.status));
+      async function validate(d, status, bird) {
         d.busy = true; error.value = '';
         try {
-          await BIRDASH.judge([{ date: d.Date, time: d.Time, sci_name: props.sci }], status, { onward: true });
-          d.status = status === 'unreviewed' ? '' : status;
+          await BIRDASH.judge([{ date: d.Date, time: d.Time, sci_name: props.sci }], status, { onward: !bird, heard: bird });
+          d.status = status === 'unreviewed' ? '' : status; d.heard = bird || '';
           emit('change', { confirmed: items.value.filter(x => x.status === 'confirmed').length, gone: gone() });
         } catch (e) { error.value = t('error') + ' : ' + (e.message || e); }
         d.busy = false;
       }
-      return { t, loading, items, error, fmtPct, label, listen, validate, gone, shortModel: BIRDASH.shortModel, fmtDate: BIRDASH.fmtDate };
+      return { t, loading, items, error, fmtPct, label, listen, validate, other, said, gone, hasOther: !!BIRDASH.askOtherBird, shortModel: BIRDASH.shortModel, fmtDate: BIRDASH.fmtDate };
     },
     template: `
 <div class="sc-panel" data-testid="species-check">
@@ -98,12 +105,15 @@
       <button type="button" class="btn btn-sm ok" @click="validate(d, 'confirmed')" :disabled="d.busy" data-testid="ll-confirm">
         <bird-icon name="check" :size="12"></bird-icon> {{ t('review_confirm') }}
       </button>
+      <button v-if="hasOther && d.File_Name" type="button" class="btn btn-sm" @click="other(d)" :disabled="d.busy" data-testid="ll-other">
+        <bird-icon name="repeat" :size="12"></bird-icon> {{ t('ob_button') }}
+      </button>
       <button type="button" class="btn btn-sm ko" @click="validate(d, 'rejected')" :disabled="d.busy" data-testid="ll-reject">
         <bird-icon name="x" :size="12"></bird-icon> {{ t('review_reject') }}
       </button>
     </template>
     <template v-else>
-      <span class="sc-done" :class="d.status">{{ t('validation_' + d.status) }}</span>
+      <span class="sc-done" :class="d.status">{{ said(d) }}</span>
       <button type="button" class="btn btn-sm" @click="validate(d, 'unreviewed')" :disabled="d.busy" data-testid="ll-undo">
         <bird-icon name="rotate-ccw" :size="12"></bird-icon> {{ t('ll_undo') }}
       </button>

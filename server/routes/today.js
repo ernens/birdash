@@ -25,7 +25,7 @@ const { localDateStr, localTimeStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
 const { dayOf } = require('./listening');
 
-const ROWS = `SELECT d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st
+const ROWS = `SELECT d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st, v.heard as h
   FROM detections d LEFT JOIN vdb.validations v ON v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name
   WHERE d.Date = ? AND d.Confidence >= ?`;
 

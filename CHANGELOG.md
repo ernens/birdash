@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.144.0] — 2026-12-29
+
+### Added
+- **« Another bird »**, beside Confirm and Reject, wherever a song is judged one by one: To check, Share, Today, the home page, Live and the lists of species to check (key A in To check). The window plays the clip and asks which bird you hear. The models of the station listen to it again and say what else they hear there; a reference recording of each is one click away; any other bird is found by its name. « I don't know which » is an answer too.
+- **The bird you name counts where a person's ear counts**: on its own page (« Recognised by ear »), in the life list and on the page Share, with a note that says what the detector had suggested. Not in the trends nor in the activity by hour, which stay those of the detectors.
+- On the page of a species, what you heard when the model suggested it.
+
+### Changed
+- Share: with « Exact », the import file always gives the position to four decimals (about 10 m), and the choice is remembered on this device. « To the kilometre » is unchanged, and stays the choice of a new device.
+- To check, as a list: below 1000 px the answers go under the song. Spanish menu on small tablets: no longer wider than the page.
+
+### Good to know
+- The models only suggest. On 361 songs confirmed by ear, the right species was among the first five of the other models 95 times out of 100, but they also named a wrong one on more than half of those songs. Nothing is ticked beforehand.
+- The first answer of the model stays recorded as wrong, so the measures of reliability do not move. Everything can be undone.
+- The clip of a corrected song is kept by the automatic cleaning and by the Purge page, like a confirmed one.
+- Listening again takes a few seconds, on request only. A station too slow or short of memory leaves the search by name.
+
 ## [1.143.0] — 2026-12-29
 
 ### Added

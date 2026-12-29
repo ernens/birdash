@@ -24,10 +24,10 @@ function station() {
   const db = new Database(':memory:');
   const cols = `Date DATE, Time TIME, Sci_Name TEXT, Com_Name TEXT, Confidence FLOAT, Lat FLOAT, Lon FLOAT, Cutoff FLOAT, Week INT, Sens FLOAT,
     Overlap FLOAT, File_Name TEXT, Model TEXT, Source TEXT, Audio_Purged_At INTEGER`;
-  db.exec(`ATTACH ':memory:' AS vdb; CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, PRIMARY KEY(date, time, sci_name));
+  db.exec(`ATTACH ':memory:' AS vdb; CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, heard TEXT, PRIMARY KEY(date, time, sci_name));
     CREATE TABLE detections (${cols}); CREATE INDEX dt ON detections(Date, Time); CREATE TABLE detections_trashed (id INTEGER PRIMARY KEY, ${cols}, trashed_at INTEGER, original_path TEXT);`);
   const ins = db.prepare('INSERT INTO detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model) VALUES (?,?,?,?,?,?,?)');
-  const say = db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,?,?,'')");
+  const say = db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,?,?,'',NULL)");
   const add = (t, sci, com, conf, model, file, status, notes = '') => {
     ins.run(D, t, sci, com, conf, file, model); if (status) say.run(D, t, sci, status, notes);
     if (file) { const d = path.join(songs, D, com); fs.mkdirSync(d, { recursive: true }); for (const e of ['', '.png']) fs.writeFileSync(path.join(d, file + e), 'son'); }

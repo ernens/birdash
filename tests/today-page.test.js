@@ -51,7 +51,7 @@ test('dates: only days of the calendar', () => {
 function station() {
   const db = new Database(':memory:'), today = localDateStr();
   db.exec(`ATTACH ':memory:' AS vdb;
-    CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, PRIMARY KEY(date, time, sci_name));
+    CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, heard TEXT, PRIMARY KEY(date, time, sci_name));
     CREATE TABLE detections (Date, Time, Sci_Name, Com_Name, Confidence REAL, Model, File_Name, Audio_Purged_At);
     CREATE TEMP VIEW active_detections AS SELECT d.* FROM detections d WHERE NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name AND v.status = 'rejected');`);
   const ins = db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,?,?,NULL)');
@@ -87,7 +87,7 @@ test('GET /api/today', async () => {
   assert.deepEqual((await call(ctx, '/api/today/moments?sci=Upupa%20epops&conf=0.7')).body.moments.map(x => x.why), [['diurnal_night']]);
   const m = (await call(ctx, '/api/today/moments?sci=Turdus%20merula&conf=0.7')).body;
   assert.equal(m.moments.length, 1); assert.equal(m.moments[0].rows.length, 2); assert.deepEqual(m.moments[0].why, []);
-  db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,'rejected','','')").run(today, '00:00:01', 'Turdus merula'); db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,'rejected','','')").run(today, '00:00:03', 'Turdus merula');
+  db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,'rejected','','',NULL)").run(today, '00:00:01', 'Turdus merula'); db.prepare("INSERT INTO vdb.validations VALUES (?,?,?,'rejected','','',NULL)").run(today, '00:00:03', 'Turdus merula');
   assert.equal((await call(ctx, '/api/today?conf=0.7')).body.species.length, 2);
   const after = (await call(ctx, '/api/today/moments?sci=Turdus%20merula&conf=0.7')).body;
   assert.deepEqual([after.moments[0].status, after.moments[0].why, after.best], ['rejected', [], null], 'kept to be undone');

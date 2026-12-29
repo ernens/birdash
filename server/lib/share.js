@@ -7,6 +7,8 @@
  *   batch    confirmed with others in one click: nobody says it was listened to
  *   night, day, season   a day bird at night, a night bird by day, a species
  *            outside its season (the rules of flagging.js): a second look first
+ * Also a song in which somebody recognised another species than the one proposed
+ * (`heard`, other-birds.js): an observation of that species, with `said`.
  * Nothing is sent from here. The page makes a file, and remembers what its user
  * says to have sent, so that no observation is handed over twice.
  *
@@ -17,6 +19,7 @@
  */
 const { timeRules } = require('./flagging');
 const { oddWeek, weekOf } = require('./migration');
+const { UNKNOWN } = require('./other-birds');
 
 const CLEAR = 0.9;                  // a clip clear enough to be asked about first
 const TRIES = 3;                    // answers without a yes: the species is no longer proposed this month
@@ -66,7 +69,7 @@ function oddities({ rules, lat, lon, calendar }) {
  */
 function observations(db, { from, to, conf, ...rules }) {
   const odd = oddities(rules);
-  const answers = db.prepare('SELECT date, time, sci_name as sci, status, updated_at as at FROM vdb.validations WHERE date BETWEEN ? AND ?').all(from, to);
+  const answers = db.prepare('SELECT date, time, sci_name as sci, status, updated_at as at, heard FROM vdb.validations WHERE date BETWEEN ? AND ?').all(from, to);
   // A click can answer about several days: all its answers are read, not those of the period only.
   const clicks = new Set(answers.filter(a => a.status === 'confirmed').map(a => a.at));
   const lot = batches(db.prepare("SELECT date, time, sci_name as sci, updated_at as at FROM vdb.validations WHERE status = 'confirmed'").all().filter(a => clicks.has(a.at)));
@@ -75,19 +78,20 @@ function observations(db, { from, to, conf, ...rules }) {
   const days = new Map(), done = new Set(), no = new Map(), met = new Set();
   for (const a of answers) {
     met.add(`${a.date}|${a.time}|${a.sci}`);
-    if (a.status !== 'confirmed') { if (a.at) no.set(a.sci, (no.get(a.sci) || new Set()).add(a.at)); continue; }
+    const other = a.status === 'rejected' && a.heard && a.heard !== UNKNOWN ? a.heard : '';
+    if (a.status !== 'confirmed') { if (a.at) no.set(a.sci, (no.get(a.sci) || new Set()).add(a.at)); if (!other) continue; }
     const d = clip.get(a.date, a.time, a.sci);
     if (!d) continue;
-    const why = lot.has(a.at) ? 'batch' : odd(a.sci, a.date, a.time);
-    if (!why) done.add(a.sci);
-    const k = keyOf(a.date, a.sci);
+    const sci = other || a.sci, why = !other && lot.has(a.at) ? 'batch' : odd(sci, a.date, a.time);
+    if (!why) done.add(sci);
+    const k = keyOf(a.date, sci);
     if (!days.has(k)) days.set(k, []);
-    days.get(k).push({ date: a.date, time: a.time, sci: a.sci, com: d.com, conf: d.conf, model: d.model, file: d.gone ? '' : d.file || '', why, answered: String(a.at || '').slice(0, 10) });
+    days.get(k).push({ date: a.date, time: a.time, sci, com: other || d.com, ...(other ? { said: a.sci, saidCom: d.com } : {}), conf: d.conf, model: d.model, file: d.gone ? '' : d.file || '', why, answered: String(a.at || '').slice(0, 10) });
   }
 
   const ready = [], aside = [], sent = [], given = new Map(db.prepare('SELECT date, sci_name as sci, time, at FROM vdb.shared WHERE date BETWEEN ? AND ?').all(from, to).map(r => [keyOf(r.date, r.sci), r]));
-  // Of a day: a song without a doubt first, then one that still has its sound, then the clearest.
-  const rank = x => (x.why === '' ? 0 : x.why === 'batch' ? 4 : 2) + (x.file ? 0 : 1);
+  // Of a day: a song without a doubt first, then one that still has its sound, one the detector named too, then the clearest.
+  const rank = x => (x.why === '' ? 0 : x.why === 'batch' ? 4 : 2) + (x.file ? 0 : 1) + (x.said ? 0.5 : 0);
   for (const [k, l] of days) {
     const best = l.sort((a, b) => rank(a) - rank(b) || b.conf - a.conf)[0], row = { ...best, n: l.length };
     const g = given.get(k);
@@ -119,11 +123,11 @@ const cell = v => { const s = v === null || v === undefined ? '' : String(v); re
 const refOf = o => `birdash-${o.date.replace(/-/g, '')}-${o.time.slice(0, 5).replace(':', '')}-${o.sci.toLowerCase().replace(/[^a-z]+/g, '-')}`;
 
 /**
- * The file. exact: the position of the station; otherwise rounded to a hundredth
+ * The file. exact: the position of the station, to four decimals (about 10 m); otherwise rounded to a hundredth
  * of a degree, which stays under the kilometre announced. note(o): plain words. lang: of the page, and so of the site.
  */
 function csv(list, { lat, lon, exact, note, lang }) {
-  const pos = v => (exact ? +v.toFixed(5) : +v.toFixed(2));
+  const pos = v => v.toFixed(exact ? 4 : 2);
   const rows = list.map(o => {
     const name = NAMES[o.sci] || o.sci;
     const v = { date: o.date, time: o.time.slice(0, 5), 'scientific name': name, lat: pos(lat), lng: pos(lon), accuracy: exact ? 100 : 1000, number: 1,

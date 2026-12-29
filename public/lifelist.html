@@ -21,6 +21,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-species-check.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
@@ -99,10 +100,11 @@
             <span class="ll-sp">
               <bird-img class="ll-photo" :src="photoUrl(r.Sci_Name)" :alt="spName(r.Com_Name, r.Sci_Name || r.sci)"></bird-img>
               <span class="ll-sp-txt">
-                <a class="ll-name" :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">{{spName(r.Com_Name, r.Sci_Name)}}</a>
+                <a v-if="r.n" class="ll-name" :href="'species.html?species=' + encodeURIComponent(r.Com_Name)">{{spName(r.Com_Name, r.Sci_Name)}}</a>
+                <span v-else class="ll-name" data-testid="ll-ear">{{spName(r.Com_Name, r.Sci_Name)}}</span>
                 <span v-if="isNew(r)" class="tag tag-good">{{thisYear}}</span>
                 <span v-if="r.status === 'confirmed' && !r._checked" class="tag tag-good" :title="t('ll_status_confirmed')">
-                  <bird-icon name="check" :size="11"></bird-icon>
+                  <bird-icon name="check" :size="11"></bird-icon><template v-if="!r.n"> {{t('ob_by_ear')}}</template>
                 </span>
                 <button v-else-if="r.status === 'check' || r._checked" type="button" class="btn btn-sm ll-ask" :class="{ warn: r.status !== 'confirmed' }" @click="toggleCheck(r)"
                         :title="t('ll_to_check_tip', { n: FEW })" data-testid="ll-check-btn">
@@ -211,7 +213,7 @@ const app = Vue.createApp({
         // two spellings counts once). At the usual 0.7 threshold the figures
         // are kept per species in species_stats (refreshed every 5 min);
         // any other threshold reads the detections.
-        const [list, confirmed] = await Promise.all([
+        const [list, confirmed, ear] = await Promise.all([
           Math.abs(conf - 0.7) < 0.001
             ? birdQuery(
               `SELECT com_name AS Com_Name, sci_name AS Sci_Name, count_07 AS n,
@@ -222,9 +224,10 @@ const app = Vue.createApp({
                       MIN(Date) AS first_date, MAX(Date) AS last_date, COUNT(DISTINCT Date) AS days
                FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name`, [conf]),
           BIRDASH.confirmedBySpecies(),
+          fetch(BIRD_CONFIG.apiUrl + '/detections/heard').then(r => (r.ok ? r.json() : { songs: [] })).catch(() => ({ songs: [] })),
         ]);
         rows.value = list.map(r => ({ ...r, confirmed: confirmed.get(r.Sci_Name) || 0, _gone: false, _checked: false,
-          status: BIRDASH.speciesStatus(r.n, confirmed.get(r.Sci_Name) || 0) }));
+          status: BIRDASH.speciesStatus(r.n, confirmed.get(r.Sci_Name) || 0) })).concat(onlyByEar(ear.songs, new Set(list.map(r => r.Sci_Name))));
       } catch (e) { console.error('[lifelist]', e); rows.value = []; }
       loading.value = false;
     }
@@ -315,9 +318,17 @@ const app = Vue.createApp({
       }));
     });
 
+    // A species no detector named, recognised by ear in a song given to another.
+    function onlyByEar(songs, known) {
+      const by = new Map();
+      for (const s of songs) if (!known.has(s.sci)) by.set(s.sci, [...(by.get(s.sci) || []), s]);      // newest first
+      return [...by].map(([sci, l]) => ({ Sci_Name: sci, Com_Name: '', n: 0, first_date: l[l.length - 1].date, last_date: l[0].date, days: new Set(l.map(s => s.date)).size,
+        confirmed: l.length, status: 'confirmed', _gone: false, _checked: false, _song: l[l.length - 1] }));
+    }
     // ── The first recording of a species: the earliest detection at the
     // threshold that kept its sound file.
     async function listenFirst(r) {
+      if (r._song) return listen({ File_Name: r._song.file, Confidence: null, Date: r._song.date, Time: r._song.time }, r);
       try {
         const [d] = await birdQuery(
           `SELECT File_Name, Com_Name, Sci_Name, Confidence, Date, Time FROM active_detections

@@ -83,7 +83,7 @@ async function candidates(ctx, before) {
   for (const r of db.prepare('SELECT com_name, sci_name FROM favorites').all()) { favourites.add(r.com_name); if (r.sci_name) favourites.add(r.sci_name); }
   const key = (d, t, s) => `${d}|${t}|${s}`;
   const reviewed = new Set(ctx.birdashDb.prepare(
-    "SELECT date, time, sci_name FROM validations WHERE status IN ('confirmed','doubtful') OR COALESCE(notes,'') != ''"
+    "SELECT date, time, sci_name FROM validations WHERE status IN ('confirmed','doubtful') OR COALESCE(notes,'') != '' OR heard IS NOT NULL"
   ).all().map(r => key(r.date, r.time, r.sci_name)));
   const limit = [before, localDateOffset(-ALWAYS_KEPT_DAYS)].sort()[0];
   const found = [], keptFiles = new Set();

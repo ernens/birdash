@@ -17,7 +17,7 @@ BirdStation nimmt den Ton auf, erkennt die Vögel mit BirdNET und Perch, bewahrt
 ## Was Sie bekommen
 
 - **Zwei Detektoren, die sich gegenseitig prüfen.** Was nur einer von beiden zu hören glaubt, wird verworfen, außer er ist sich sehr sicher. BirdNET V2.4, BirdNET V3 und Perch V2 lassen sich auf sechs Arten kombinieren.
-- **Jeder Gesang lässt sich nachhören**, mit Spektrogramm und einem Rahmen um den Ruf. Sie bestätigen oder lehnen ab, mit einer Taste, einzeln oder in Serie.
+- **Jeder Gesang lässt sich nachhören**, mit Spektrogramm und einem Rahmen um den Ruf. Sie bestätigen oder lehnen ab, mit einer Taste, einzeln oder in Serie. Ist es ein anderer Vogel, nennen Sie ihn: Die Modelle sagen, was sie sonst noch hören.
 - **Ehrliche Zahlen.** Tage ohne Aufnahme und Wechsel des Detektors sind gekennzeichnet, eine nie bestätigte Art wird als solche gezeigt, und die Station kann messen, wie oft sie recht hat.
 - **Jahre an Geschichte**: Ankunft und Abzug, Jahreszeiten, Seltenheiten, Lebensliste, Einfluss des Wetters, Zugkalender für Ihre Region.
 - **Nachrichten, wenn es zählt**: eine neue Art, eine seltene, ein zurückgekehrter Zugvogel oder eine Station, die nicht mehr zuhört.

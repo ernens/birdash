@@ -17,7 +17,7 @@ BirdStation enregistre le son, reconnaît les oiseaux avec BirdNET et Perch, gar
 ## Ce que vous obtenez
 
 - **Deux détecteurs qui se contrôlent.** Ce qu'un seul des deux croit entendre est écarté, sauf s'il en est très sûr. BirdNET V2.4, BirdNET V3 et Perch V2 se combinent de six façons.
-- **Chaque chant peut être réécouté**, avec son spectrogramme et un cadre autour du cri. Vous confirmez ou rejetez d'une touche, un par un ou en série.
+- **Chaque chant peut être réécouté**, avec son spectrogramme et un cadre autour du cri. Vous confirmez ou rejetez d'une touche, un par un ou en série. Si c'est un autre oiseau, vous le nommez : les modèles disent ce qu'ils entendent d'autre.
 - **Des chiffres honnêtes.** Les jours sans enregistrement et les changements de détecteur sont marqués, une espèce que personne n'a confirmée le dit, et la station peut mesurer combien de fois elle a raison.
 - **Des années d'histoire** : arrivées et départs, saisons, raretés, liste de vie, effet de la météo, calendrier des migrations de votre région.
 - **Des messages quand cela compte** : une nouvelle espèce, une rare, un migrateur de retour, ou une station qui n'écoute plus.

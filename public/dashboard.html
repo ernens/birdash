@@ -21,6 +21,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
   <script src="js/bird-mini-spectro.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
@@ -176,6 +177,7 @@
             <span><span v-if="last.status" class="sc-done" :class="last.status">{{t('validation_' + last.status)}}</span></span>
             <template v-if="!last.status || last.status === 'doubtful'">
               <button type="button" class="btn btn-yes" :disabled="saving" @click="judge('confirmed')" data-testid="live-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+              <button type="button" class="btn" :disabled="saving || !clip(last)" @click="other" data-testid="live-other-bird"><bird-icon name="repeat" :size="14"></bird-icon>{{t('ob_button')}}</button>
               <button type="button" class="btn btn-no" :disabled="saving" @click="judge('rejected')" data-testid="live-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
             </template>
             <button v-else type="button" class="btn" :disabled="saving" @click="judge('unreviewed')" data-testid="live-undo"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('ll_undo')}}</button>
@@ -369,16 +371,21 @@ const app = createApp({
       try { const r = await fetch(API + '/live/last?n=6'); if (r.ok) latest.value = (await r.json()).moments; } catch { /* the next bird asks again */ }
     }
     const listen = m => { const r = m.rows.find(x => x.file === clip(m)); BIRDASH.openSpectroModal({ fileName: r.file, speciesName: nameOf(m), sciName: m.sci, confidence: r.conf, date: m.date, time: r.time }); };
-    async function judge(status) {
-      const m = last.value, key = m.date + m.time + m.sci; saving.value = true; failed.value = ''; pick.value = key;
+    async function other() {
+      const m = last.value, r = m.rows.find(x => x.file === clip(m)); pick.value = m.date + m.time + m.sci;
+      const bird = await BIRDASH.askOtherBird({ sci: m.sci, com: m.com, file: r.file, date: m.date, time: r.time, conf: r.conf, model: r.model });
+      if (bird) judge('rejected', bird, m);   // the list may have been read again meanwhile
+    }
+    async function judge(status, bird, of) {
+      const m = latest.value.find(x => of && x.date + x.time + x.sci === of.date + of.time + of.sci) || of || last.value, key = m.date + m.time + m.sci; saving.value = true; failed.value = ''; pick.value = key;
       try {
-        await BIRDASH.judge([...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status);
+        await BIRDASH.judge([...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status, { heard: bird });
         m.status = status === 'unreviewed' ? '' : status;
         // Answered: the next bird without an answer, if there is one.
         const next = m.status && latest.value.find(x => x !== m && !x.status);
         if (next) {
           pick.value = next.date + next.time + next.sci;
-          BIRDASH.offerUndo(t('jd_' + status, { sp: nameOf(m) }), () => { pick.value = key; if (last.value === m) judge('unreviewed'); });
+          BIRDASH.offerUndo(bird ? BIRDASH.otherBirdSaid(t, spName, m, bird) : t('jd_' + status, { sp: nameOf(m) }), () => { pick.value = key; judge('unreviewed', undefined, m); });
         }
       } catch (e) { failed.value = t('error') + t('ph_season_sep') + e.message; }
       saving.value = false;
@@ -452,7 +459,7 @@ const app = createApp({
     onMounted(() => { document.addEventListener('visibilitychange', seen); seen(); });
     onUnmounted(() => { document.removeEventListener('visibilitychange', seen); close(); clearTimeout(again); cancelAnimationFrame(frame); });
 
-    return {
+    return { other,
       t, FILTERS, recs, day, health, hop, fresh, flash, second, label, cur, capture, steps, sorted, heard, why, brief, nothing, kind, tall, tell, micDown, state,
       filter, sel, shown, tape, count, groups, hidden, step, startOf, last, others, pick, retry, mini, saving, failed, clip, when, listen, judge,
       shares, reasons, load, level, db, nameOf, fmtN, fmtP, fmtTime, one, secs, clock, link, shortModel, photoUrl,

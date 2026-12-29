@@ -28,7 +28,7 @@ function moments(rows) {
     if (last && secs(r.t) - secs(last.time) <= SAME && !last.rows.some(x => family(x.model) === family(r.m)) && (last.status === 'rejected') === (r.st === 'rejected')) {
       last.rows.push({ time: r.t, model: r.m, conf: r.k, file: r.gone ? null : r.f });
       last.status = last.status || r.st || '';
-    } else out.push({ time: r.t, status: r.st || '', rows: [{ time: r.t, model: r.m, conf: r.k, file: r.gone ? null : r.f }] });
+    } else out.push({ time: r.t, status: r.st || '', ...(r.h ? { heard: r.h } : {}), rows: [{ time: r.t, model: r.m, conf: r.k, file: r.gone ? null : r.f }] });
   }
   return out;
 }

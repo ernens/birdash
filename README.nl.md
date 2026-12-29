@@ -17,7 +17,7 @@ BirdStation neemt het geluid op, herkent de vogels met BirdNET en Perch, bewaart
 ## Wat u krijgt
 
 - **Twee detectoren die elkaar controleren.** Wat maar één van beide denkt te horen, valt weg, tenzij die heel zeker is. BirdNET V2.4, BirdNET V3 en Perch V2 kunnen op zes manieren worden gecombineerd.
-- **Elk lied kan opnieuw worden beluisterd**, met zijn spectrogram en een kader rond de roep. U bevestigt of wijst af met één toets, een voor een of in reeks.
+- **Elk lied kan opnieuw worden beluisterd**, met zijn spectrogram en een kader rond de roep. U bevestigt of wijst af met één toets, een voor een of in reeks. Is het een andere vogel, dan noemt u hem: de modellen zeggen wat ze nog horen.
 - **Eerlijke cijfers.** Dagen zonder opname en wissels van detector zijn aangeduid, een soort die niemand heeft bevestigd wordt zo getoond, en het station kan meten hoe vaak het gelijk heeft.
 - **Jaren geschiedenis**: aankomst en vertrek, seizoenen, zeldzaamheden, levenslijst, invloed van het weer, trekkalender voor uw streek.
 - **Berichten wanneer het telt**: een nieuwe soort, een zeldzame, een trekvogel die terug is, of een station dat niet meer luistert.

@@ -85,7 +85,7 @@
   // ── One song, large ──────────────────────────────────────────────────────
   const SheetDetail = {
     props: ['d', 'clip', 'set', 'band', 'zone', 'at', 'playing', 'pos', 'codes', 'icon', 'first', 'last', 'busy'],
-    emits: ['go', 'play', 'seek', 'judge', 'large', 'close'],
+    emits: ['go', 'play', 'seek', 'judge', 'other', 'large', 'close'],
     setup(p, { emit }) {
       const { t, lang } = useI18n(), canvas = ref(null), box = ref(null);
       const view = computed(() => ({ t0: 0, t1: p.clip && p.clip.duration || 1 }));
@@ -126,6 +126,7 @@
   </div>
   <div class="sh-row sh-three">
     <button type="button" class="btn btn-yes" :disabled="busy" @click="$emit('judge', 'confirmed')" data-testid="sheet-one-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
+    <button type="button" class="btn" :disabled="busy" @click="$emit('other')" data-testid="sheet-one-other"><bird-icon name="repeat" :size="15"></bird-icon> {{t('ob_button')}}</button>
     <button type="button" class="btn btn-maybe" :disabled="busy" @click="$emit('judge', 'doubtful')" data-testid="sheet-one-doubtful"><bird-icon name="help-circle" :size="15"></bird-icon> {{t('review_doubtful_btn')}}</button>
     <button type="button" class="btn btn-no" :disabled="busy" @click="$emit('judge', 'rejected')" data-testid="sheet-one-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button>
   </div>
@@ -139,7 +140,7 @@
   // ── The sheet ────────────────────────────────────────────────────────────
   const ReviewSheet = {
     components: { SheetDetail },
-    props: ['items', 'total', 'offset', 'queue', 'sci', 'com', 'loading', 'icon', 'answer'],   // answer(songs, status) → Promise
+    props: ['items', 'total', 'offset', 'queue', 'sci', 'com', 'loading', 'icon', 'answer'],   // answer(songs, status, heard) → Promise
     emits: ['species', 'undo', 'skip'],
     setup(p, { emit }) {
       const { t, lang } = useI18n(), { spName } = useSpeciesNames();
@@ -310,13 +311,19 @@
       const unseen = computed(() => songs.value.filter(d => !marks.has(keyOf(d)) && !['ok', 'wait'].includes(stateOf(d))).length);
       const allSeen = computed(() => songs.value.length > 0 && ready.value === songs.value.length);
       const busy = ref(false);
-      async function judge(list, status) {
+      async function other() {
+        const d = one.value; if (!d || busy.value) return;
+        stopSound();
+        const heard = await BIRDASH.askOtherBird({ sci: d.sci_name, com: d.com_name, file: d.file_name, date: d.date, time: d.clip_time || d.time, model: d.model });
+        if (heard) judge([d], 'rejected', heard);
+      }
+      async function judge(list, status, heard) {
         if (!list.length || busy.value) return;
         busy.value = true;
         const i = at.value, keys = new Set(list.map(keyOf)), hit = one.value && keys.has(cur.value), go = playing.value;
         const after = songs.value.slice(i + 1).find(d => !keys.has(keyOf(d))) || songs.value.slice(0, Math.max(0, i)).reverse().find(d => !keys.has(keyOf(d)));
         try {
-          if (await p.answer(list, status) !== false) {
+          if (await p.answer(list, status, heard) !== false) {
             for (const k of keys) marks.delete(k);
             lastMark = -1;
             if (hit) { if (after) { cur.value = keyOf(after); look(songs.value.findIndex(d => keyOf(d) === keyOf(after)), { play: go }); } else if (cur.value) close(); }
@@ -342,6 +349,7 @@
         if (k === ' ') { e.preventDefault(); listen(); }
         else if (k === 'x') mark(at.value, e);
         else if (k === 'enter') { e.preventDefault(); large(); }
+        else if (k === 'a') other();
         else if ('cdr'.includes(k)) judge([one.value], { c: 'confirmed', d: 'doubtful', r: 'rejected' }[k]);
       }
 
@@ -370,7 +378,7 @@
 
       const pct = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
       const dm = computed(() => new Intl.DateTimeFormat(lang.value, { day: 'numeric', month: 'short' })), short = d => dm.value.format(new Date(d + 'T12:00:00'));
-      return { t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, shown, rest, allSpecies, songs, clips, ready, stateOf, frames,
+      return { other,  t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, shown, rest, allSpecies, songs, clips, ready, stateOf, frames,
         letGo, cur, at, one, rowEnd, touch, look, close, playing, pos, startSound, listen, large, marks, mark, marked, others, unseen, allSeen, busy, judge,
         gains: U.SPECTRO_FILTER_STEPS.gain, highs: U.SPECTRO_FILTER_STEPS.highpass };
     },
@@ -415,7 +423,7 @@
         <div v-if="stateOf(d) === 'ok' && !clips.get(keyOf(d)).box" class="sh-nobox">{{t('sh_no_box')}}</div>
       </div>
       <sheet-detail v-if="one && !wide" :style="{'--order': 2 * rowEnd + 1}" class="sh-under" :key="'u'" :d="one" :at="cur" :clip="clips.get(cur)" :set="set" :band="band" :zone="kept.crop === 'clip' ? null : frames.by.get(cur)" :playing="playing" :pos="pos" :codes="one.reason_codes || []" :icon="icon" :first="at === 0" :last="at === songs.length - 1" :busy="busy"
-        @go="look(at + $event)" @play="listen" @seek="startSound" @judge="judge([one], $event)" @large="large" @close="close"></sheet-detail>
+        @go="look(at + $event)" @play="listen" @seek="startSound" @judge="judge([one], $event)" @other="other" @large="large" @close="close"></sheet-detail>
     </div>
 
     <div v-if="songs.length" class="sh-bar" data-testid="sheet-bar">
@@ -435,7 +443,7 @@
     </div>
   </div>
   <aside v-if="wide && one" class="sh-side"><sheet-detail :d="one" :at="cur" :clip="clips.get(cur)" :set="set" :band="band" :zone="kept.crop === 'clip' ? null : frames.by.get(cur)" :playing="playing" :pos="pos" :codes="one.reason_codes || []" :icon="icon" :first="at === 0" :last="at === songs.length - 1" :busy="busy"
-    @go="look(at + $event)" @play="listen" @seek="startSound" @judge="judge([one], $event)" @large="large" @close="close"></sheet-detail></aside>
+    @go="look(at + $event)" @play="listen" @seek="startSound" @judge="judge([one], $event)" @other="other" @large="large" @close="close"></sheet-detail></aside>
 </div>`,
   };
 

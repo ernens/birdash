@@ -20,6 +20,8 @@ const reviewQueue = require('../lib/review-queue');
 const { confParam } = require('../lib/config');
 const safeConfig = require('../lib/safe-config');
 const { mayRead } = require('../lib/auth');
+const { isBird } = require('../lib/bird-names');
+const { UNKNOWN } = require('../lib/other-birds');
 
 // Days whose daily totals wait to be recomputed after a validation, one
 // per turn of the event loop so that requests keep being served.
@@ -159,7 +161,7 @@ function handle(req, res, pathname, ctx) {
       const url = new URL(req.url, 'http://localhost');
       const date    = url.searchParams.get('date');
       const species = url.searchParams.get('species');
-      let sql = 'SELECT date, time, sci_name, status, notes, updated_at FROM validations';
+      let sql = 'SELECT date, time, sci_name, status, notes, updated_at, heard FROM validations';
       const conditions = [];
       const params = [];
       if (date) { conditions.push('date = ?'); params.push(date); }
@@ -212,7 +214,8 @@ function handle(req, res, pathname, ctx) {
             ON CONFLICT(date, time, sci_name) DO UPDATE SET
               status = excluded.status,
               notes = COALESCE(excluded.notes, notes),
-              updated_at = excluded.updated_at`)
+              updated_at = excluded.updated_at,
+              heard = NULL`)
             .run(date, time, sciName, status || 'unreviewed', notes || '', now);
         }
         // Validation changes what active_detections returns, and cached
@@ -450,17 +453,25 @@ function handle(req, res, pathname, ctx) {
   }
 
   // ── Route : POST /api/bulk-validate ─────────────────────────────────────
-  // Bulk confirm or reject detections
+  // Bulk confirm or reject detections. heard, with « rejected »: the species
+  // heard instead in that one song, or '?' (lib/other-birds.js).
   if (req.method === 'POST' && pathname === '/api/bulk-validate') {
     if (!requireAuth(req, res)) return true;
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
       try {
-        const { detections, status, notes } = JSON.parse(body);
+        const { detections, status, notes, heard } = JSON.parse(body);
         if (!detections || !Array.isArray(detections) || !['confirmed', 'rejected', 'doubtful', 'unreviewed'].includes(status)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'detections array and status required' }));
+          return;
+        }
+        const oneSong = l => l.length > 0 && l.length <= 50 && l.every(d => d && d.date === l[0].date && d.sci_name === l[0].sci_name);
+        if (heard !== undefined && !(status === 'rejected' && oneSong(detections) && (heard === UNKNOWN
+          || (typeof heard === 'string' && /^[A-Z][a-z]+( [a-z-]+){1,2}$/.test(heard) && heard !== detections[0].sci_name && isBird(ctx.taxonomyDb, heard))))) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'heard: another bird, for one rejected song' }));
           return;
         }
         const noteVal = typeof notes === 'string' ? notes : '';
@@ -468,10 +479,11 @@ function handle(req, res, pathname, ctx) {
         // omits notes — so a normal review action on a previously
         // calibration-tagged row doesn't strip the tag.
         const stmt = birdashDb.prepare(`
-          INSERT INTO validations (date, time, sci_name, status, notes, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?)
+          INSERT INTO validations (date, time, sci_name, status, notes, updated_at, heard)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(date, time, sci_name) DO UPDATE SET
             status     = excluded.status,
+            heard      = excluded.heard,
             updated_at = excluded.updated_at,
             notes      = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE validations.notes END
         `);
@@ -482,7 +494,7 @@ function handle(req, res, pathname, ctx) {
         const tx = birdashDb.transaction(() => {
           for (const d of detections) {
             if (status === 'unreviewed') del.run(d.date, d.time, d.sci_name);
-            else stmt.run(d.date, d.time, d.sci_name, status, noteVal, at);
+            else stmt.run(d.date, d.time, d.sci_name, status, noteVal, at, heard || null);
           }
         });
         tx();

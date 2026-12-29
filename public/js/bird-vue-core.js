@@ -716,14 +716,15 @@
   /**
    * dets: [{ date, time, sci_name }]; status: confirmed, rejected, doubtful or
    * unreviewed (undoes). onward: in a list, brings the next question under the
-   * eyes once the page has drawn the answer. Throws when it is not saved.
+   * eyes once the page has drawn the answer. heard, with « rejected »: the bird
+   * it was instead (bird-other.js). Throws when it is not saved.
    */
-  async function judge(dets, status, { notes, onward } = {}) {
+  async function judge(dets, status, { notes, onward, heard } = {}) {
     const from = onward && _pressed, name = from && from.dataset.testid;
     const same = () => [...document.querySelectorAll(`button[data-testid="${name}"]`)].filter(b => b.offsetParent);
     const at = name ? same().indexOf(from) : -1;
     const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: U.authHeaders(),
-      body: JSON.stringify({ detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status, ...(notes ? { notes } : {}) }) });
+      body: JSON.stringify({ detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status, ...(notes ? { notes } : {}), ...(heard ? { heard } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
     offerUndo();   // the one before can no longer be undone from here
@@ -2555,6 +2556,7 @@
     <slot></slot>
   </main>
   <spectro-modal></spectro-modal>
+  <other-bird></other-bird>
   <setup-wizard></setup-wizard>
   <!-- Update modal -->
   <div v-if="updateModalOpen" class="win-back" @click.self="closeUpdateModal" data-testid="update-modal">
@@ -3231,6 +3233,7 @@
     app.component('theme-window', ThemeWindow);
     if (window.BIRDASH && window.BIRDASH._SpectroModal) app.component('spectro-modal', window.BIRDASH._SpectroModal);
     if (window.BIRDASH && window.BIRDASH._ReferenceSound) { app.component('reference-sound', window.BIRDASH._ReferenceSound); app.component('reference-list', window.BIRDASH._ReferenceList); }
+    if (window.BIRDASH && window.BIRDASH._OtherBird) app.component('other-bird', window.BIRDASH._OtherBird);
     app.component('filter-period', FilterPeriod);
     app.component('filter-confidence', FilterConfidence);
     app.component('filter-species', FilterSpecies);

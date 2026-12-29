@@ -24,7 +24,7 @@ function make(t, list, conf) {
   t.after(() => { fs.rmSync(dir, { recursive: true, force: true }); [STATE, LOG].forEach((f, i) => before[i] === null ? fs.rmSync(f, { force: true }) : fs.writeFileSync(f, before[i])); });
   const db = new Database(':memory:'), birdashDb = new Database(':memory:');
   db.exec('CREATE TABLE detections (Date, Time, Com_Name, Sci_Name, File_Name, Audio_Purged_At); CREATE TABLE favorites (com_name, sci_name)');
-  birdashDb.exec("CREATE TABLE validations (date, time, sci_name, status, notes DEFAULT '')");
+  birdashDb.exec("CREATE TABLE validations (date, time, sci_name, status, notes DEFAULT '', heard)");
   const files = {};
   list.forEach(([id, age, name = 'Merle noir', sci = 'Turdus merula'], i) => {
     const date = day(age), time = `06:00:${String(i).padStart(2, '0')}`, dirName = name.replace(/ /g, '_');
@@ -70,7 +70,7 @@ test('age: old ones go, with everything that must stay kept', async t => {
   fakeDisk(t, 10, 100);
   const s = make(t, [['a', 100], ['b', 100, 'Bouvreuil pivoine', 'Pyrrhula pyrrhula'], ['c', 100, 'Gimpel', 'Pyrrhula pyrrhula'], ['d', 100], ['e', 100], ['f', 100], ['g', 100], ['h', 20]], { AUDIO_CLEANUP: 'age', AUDIO_RETENTION_DAYS: '30', PURGE_THRESHOLD: '95' });
   s.db.prepare("INSERT INTO favorites VALUES ('Bouvreuil pivoine', '')").run();   // c: the same species in another language
-  const review = (n, status, notes) => s.birdashDb.prepare('INSERT INTO validations VALUES (?,?,?,?,?)').run(day(100), `06:00:0${n}`, 'Turdus merula', status, notes);
+  const review = (n, status, notes) => s.birdashDb.prepare('INSERT INTO validations VALUES (?,?,?,?,?,NULL)').run(day(100), `06:00:0${n}`, 'Turdus merula', status, notes);
   review(3, 'confirmed', ''); review(4, 'doubtful', ''); review(5, 'rejected', 'wind'); review(6, 'rejected', '');
   const p = await cleanup.preview(s.ctx, cleanup.policy(s.ctx.conf));
   assert.deepEqual([p.count, p.bytes, p.species, p.estimated, s.left()], [2, 8000, 1, false, 'abcdefgh']);
@@ -86,7 +86,7 @@ test('two detections sharing a file: one to keep is enough', async t => {
   const s = make(t, [['a', 100]], { AUDIO_CLEANUP: 'age', AUDIO_RETENTION_DAYS: '30' });
   const d = s.db.prepare('SELECT * FROM detections').get();
   s.db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,NULL)').run(d.Date, '06:30:00', d.Com_Name, d.Sci_Name, d.File_Name);
-  s.birdashDb.prepare("INSERT INTO validations VALUES (?, '06:30:00', ?, 'confirmed', '')").run(d.Date, d.Sci_Name);
+  s.birdashDb.prepare("INSERT INTO validations VALUES (?, '06:30:00', ?, 'confirmed', '', NULL)").run(d.Date, d.Sci_Name);
   await cleanup.clean(s.ctx);
   assert.equal(s.left(), 'a');
 });

@@ -19,11 +19,11 @@ function base() {
   const db = new Database(':memory:');
   db.exec(`ATTACH ':memory:' AS vdb;
     CREATE TABLE detections (Date TEXT, Time TEXT, Sci_Name TEXT, Com_Name TEXT, Confidence REAL, File_Name TEXT, Model TEXT, Audio_Purged_At TEXT);
-    CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, PRIMARY KEY (date, time, sci_name));
+    CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, heard TEXT, PRIMARY KEY (date, time, sci_name));
     CREATE TABLE vdb.shared (date TEXT, sci_name TEXT, time TEXT, at TEXT, PRIMARY KEY (date, sci_name));
     CREATE TEMP VIEW active_detections AS SELECT * FROM detections d WHERE NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.status = 'rejected' AND v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name);`);
   const heard = (date, time, sci, conf, model = 'BirdNET_V2.4', gone = null) => db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,?,?,?)').run(date, time, sci, 'fr ' + sci, conf, `X-${Math.round(conf * 100)}-${date}-birdnet-${time}.mp3`, model, gone);
-  const said = (date, time, sci, status, at) => db.prepare("INSERT OR REPLACE INTO vdb.validations VALUES (?,?,?,?,'',?)").run(date, time, sci, status, at);
+  const said = (date, time, sci, status, at, heard = null) => db.prepare("INSERT OR REPLACE INTO vdb.validations VALUES (?,?,?,?,'',?,?)").run(date, time, sci, status, at, heard);
   return { db, heard, said };
 }
 const names = l => l.map(o => o.sci);
@@ -81,7 +81,8 @@ test('the file: nineteen columns, no address unless asked, names of the site', (
   assert.equal(line, '2026-12-05,10:01,Coloeus monedula,50.12,4.99,1000,1,"a, ""b"" (Corvus monedula)",U,True,False,,,,,,birdash-20261205-1001-corvus-monedula,0,');
   assert.equal(head, 'date,time,scientific name,lat,lng,accuracy,number,notes,sex,is certain,is escape,activity,life stage,method,counting method,associated species,external reference,obscurity,embargo date', 'the example of the site');
   assert.match(S.csv(list, { lat: 50.123456, lon: 4.987654, note, lang: 'fr' }), /,U,True,False,présent,indéterminé,détecté par enregistrement audio,indéterminé,,birdash-/);
-  assert.match(S.csv(list, { lat: 50.123456, lon: 4.987654, exact: true, note }), /,50\.12346,4\.98765,100,/);
+  assert.match(S.csv(list, { lat: 50.123456, lon: 4.987654, exact: true, note }), /,50\.1235,4\.9877,100,/);
+  assert.match(S.csv(list, { lat: 50.5, lon: 4.9, exact: true, note }), /,50\.5000,4\.9000,100,/, 'always four decimals');
   // Half a hundredth of a degree each way stays under the kilometre announced.
   assert.ok(Math.hypot(0.005 * 111320, 0.005 * 111320) < 1000);
 });

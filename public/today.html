@@ -21,6 +21,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
@@ -212,6 +213,7 @@
               <span class="td-gap"></span>
               <span v-if="!now.status || now.status === 'doubtful'" class="td-say">
                 <button type="button" class="btn btn-primary" :disabled="busy" @click="validate('confirmed')" data-testid="today-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+                <button type="button" class="btn" :disabled="busy || !clipOf(now)" @click="other" data-testid="today-other"><bird-icon name="repeat" :size="14"></bird-icon>{{t('ob_button')}}</button>
                 <button type="button" class="btn" :disabled="busy" @click="validate('rejected')" data-testid="today-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
               </span>
               <template v-else>
@@ -239,7 +241,7 @@
               <span class="td-now-t">{{fmtTime(m.time)}}</span>
               <span v-for="r in m.rows" :key="r.model" class="tag">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span>
               <span class="td-m-why" v-if="wait(m)">{{m.why.map(c => t('rv_reason_' + c)).join(', ')}}</span>
-              <span><span v-if="m.status" class="sc-done" :class="m.status">{{t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="tag">{{t('gp_no_clip')}}</span></span>
+              <span><span v-if="m.status" class="sc-done" :class="m.status">{{m.heard && m.status === 'rejected' ? t('ob_state', {heard: m.heard === '?' ? t('ob_unknown_short') : spName('', m.heard)}) : t('validation_' + m.status)}}</span><span v-else-if="!clipOf(m)" class="tag">{{t('gp_no_clip')}}</span></span>
             </button>
             <div v-if="!allMoments && inHour.length > SHOWN" style="padding:.7rem 1rem;border-top:1px solid var(--border);"><button type="button" class="btn" @click="allMoments = true" data-testid="today-more">{{t('td_show_all', {n: fmtN(inHour.length)})}}</button></div>
           </template>
@@ -513,14 +515,23 @@ const app = createApp({
     const busy = ref(false), saveError = ref('');
     const wait = m => !m.status || m.status === 'doubtful';
     const songOf = (m, sci, date) => m.times.map(time => ({ date, time, sci_name: sci }));
-    async function validate(status) {
+    async function other() {
+      const m = now.value, c = clipOf(m), sci = sel.value, date = data.value.date;
+      stopAudio();
+      const bird = await BIRDASH.askOtherBird({ sci, com: cur.value.com, file: c.file, date, time: c.time || m.time, conf: c.conf, model: c.model });
+      if (!bird) return;
+      // The day may have been read again meanwhile: the same song, or the answer goes in by itself.
+      if (now.value && data.value.date === date && sel.value === sci && now.value.times.includes(m.times[0])) return validate('rejected', bird);
+      try { await BIRDASH.judge(songOf(m, sci, date), 'rejected', { heard: bird }); load({ keep: true }); } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
+    }
+    async function validate(status, bird) {
       const m = now.value, sci = sel.value, date = data.value.date, name = nameOf(cur.value), asked = m.why.length > 0;
       if (asked) hour.value = null;   // what is left to check is counted for the whole day
       const order = list.value.map(s => s.sci);
       busy.value = true; saveError.value = '';
       try {
-        await BIRDASH.judge(songOf(m, sci, date), status);
-        m.status = status === 'unreviewed' ? '' : status;
+        await BIRDASH.judge(songOf(m, sci, date), status, { heard: bird });
+        m.status = status === 'unreviewed' ? '' : status; m.heard = bird || '';
         const old = cur.value, d = await api('today' + (day ? '?date=' + encodeURIComponent(day) : ''));
         if (d.date === date && data.value.date === date && sel.value === sci) {
           // The next one. A song to check leads to the next to check, of this
@@ -538,7 +549,7 @@ const app = createApp({
           if (i >= 0) { if (inHour.value.findIndex(x => x[1] === i) >= SHOWN) allMoments.value = true; open(i); } else if (other) next(other); else goOn = false;
           if (status !== 'unreviewed') {
             const more = asked ? ' ' + t(!left.value ? 'jd_none' : one(left.value) ? 'jd_left_one' : 'jd_left', { n: fmtN(left.value) }) : '';
-            BIRDASH.offerUndo(t('jd_' + status, { sp: name }) + more, () => undo(songOf(m, sci, date), sci, m.time));
+            BIRDASH.offerUndo((bird ? BIRDASH.otherBirdSaid(t, spName, old, bird) : t('jd_' + status, { sp: name })) + more, () => undo(songOf(m, sci, date), sci, m.time));
           }
         }
       } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
@@ -601,7 +612,7 @@ const app = createApp({
     });
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
-    return {
+    return { other, spName,
       t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,

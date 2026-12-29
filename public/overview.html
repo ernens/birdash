@@ -20,6 +20,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
@@ -138,6 +139,7 @@
                 </template>
                 <template v-else-if="!top.confirmed && top.clip">
                   <button type="button" class="btn btn-primary" :disabled="busy" @click="judge('confirmed')" data-testid="overview-confirm"><bird-icon name="check" :size="14"></bird-icon>{{t('review_confirm')}}</button>
+                  <button type="button" class="btn" :disabled="busy" @click="other" data-testid="overview-other"><bird-icon name="repeat" :size="14"></bird-icon>{{t('ob_button')}}</button>
                   <button type="button" class="btn" :disabled="busy" @click="judge('rejected')" data-testid="overview-reject"><bird-icon name="x" :size="14"></bird-icon>{{t('review_reject')}}</button>
                 </template>
                 <button v-if="d.news.length > 1" type="button" class="btn" @click="next" data-testid="overview-next">{{t('home_next')}}<bird-icon name="chevron-right" :size="14"></bird-icon></button>
@@ -299,11 +301,16 @@ const app = createApp({
       nextTick(() => heroEl.value && heroEl.value.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
       toggle(x.clip, true);
     }
-    async function judge(s) {
+    async function other() {
+      const x = top.value; stop();
+      const bird = await BIRDASH.askOtherBird({ sci: x.sci, com: x.com, file: x.clip.file, date: x.clip.date, time: x.clip.time, conf: x.clip.conf, model: x.clip.model });
+      if (bird) { held.value = x; judge('rejected', bird); }
+    }
+    async function judge(s, bird) {
       const x = held.value = top.value, heard = playedSci.value === x.sci;
       busy.value = true; saveError.value = '';
       try {
-        await BIRDASH.judge(x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), s);
+        await BIRDASH.judge(x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), s, { heard: bird });
         status.value = s === 'unreviewed' ? '' : s;
         await load();
         // Answered: the next news without an answer, if there is one.
@@ -311,7 +318,7 @@ const app = createApp({
         if (more) {
           stop(); held.value = more; status.value = '';
           if (heard) toggle(more.clip, true);
-          BIRDASH.offerUndo(t('jd_' + s, { sp: nameOf(x) }), () => { stop(); held.value = x; status.value = s; judge('unreviewed'); });
+          BIRDASH.offerUndo(bird ? BIRDASH.otherBirdSaid(t, spName, x, bird) : t('jd_' + s, { sp: nameOf(x) }), () => { stop(); held.value = x; status.value = s; judge('unreviewed'); });
         }
       } catch (e) { saveError.value = t('error') + t('ph_season_sep') + e.message; }
       busy.value = false;
@@ -376,7 +383,7 @@ const app = createApp({
     });
     onUnmounted(() => { timers.forEach(clearInterval); document.removeEventListener('visibilitychange', back); stop(); });
 
-    return { t, migr, passing, counting, countError, answerCount, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
+    return { t, other, migr, passing, counting, countError, answerCount, d, failed, load, title, level, nSpecies, nMoments, weather, fmtTime, fmtN, fmtP, live, ago, top, others, all, next, bring, judge, status, busy, saveError, heroEl,
       nameOf, speciesUrl, photoUrl, detector, whenOf, factOf, hoursOf, hours, shown, playing, progress, toggle, detail, heroCanvas, soundCanvas };
   }
 });

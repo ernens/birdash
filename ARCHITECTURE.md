@@ -89,6 +89,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `yamnet_filter.py` | voices and dogs |
 | `trial.py` | model on trial |
 | `locate.py`, `stability.py` | where the call is, weak detections heard again |
+| `others.py` | what else each model hears in a song |
 | `get_birdnet_v3.py`, `download_birdnet.sh` | downloads |
 | `range_filter_cli.py`, `range_year.py` | species of the week, species of the year |
 | `filter_preview.py`, `denoise_clip.py` | before and after in the settings, cleaned clip |
@@ -146,7 +147,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `quality.js` | Quality page, how far each species can be believed | `/api/quality`, `/api/quality/species`, `/api/quality/marks`, `/api/quality/random-sample` |
 | `share.js` | Share page: what is ready to hand over, the folder to download, what was sent | `/api/share`, `/api/share/file`, `/api/share/sent` |
 | `range-filter.js` | Species expected here this week | `/api/range-filter/preview` |
-| `refinement.js` | Where the call is | `/api/detections/clip`, `/api/detections/locate` |
+| `refinement.js` | Where the call is, what else the song could be, the songs recognised by ear | `/api/detections/clip`, `/api/detections/locate`, `/api/detections/others`, `/api/detections/heard`, `/api/bird-search` |
 | `security.js` | HTTPS | `/api/security/https` |
 | `settings.js` | Settings, live log | `/api/settings`, `/api/logs` |
 | `setup.js` | First start | `/api/setup/*` |
@@ -174,7 +175,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `zip` (an archive in memory), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
-| **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `purge` (trash), `clip-files` (clips shared by several detections) |
+| **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `clip-size` (room a month of clips takes, short or long), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
@@ -366,11 +367,14 @@ CREATE TABLE validations (
   date TEXT, time TEXT, sci_name TEXT,
   status TEXT DEFAULT 'unreviewed',      -- confirmed, doubtful, rejected
   notes TEXT DEFAULT '', updated_at TEXT,
+  heard TEXT,                            -- the species heard instead, '?' unknown
   PRIMARY KEY (date, time, sci_name)
 );
 ```
 
 `notes` says how a song came to be listened to: `calibration` (drawn over the whole station), `calibration-species` (drawn species by species), empty for the others. Only the drawn ones measure anything. Rejections of at least five songs in the same second are a batch: they set the detections aside and cast no doubt on a species (`server/lib/listens.js`).
+
+`heard` comes with a rejection only, and any later answer clears it. It makes an observation, never a detection: the page of the species, the life list and Share count it, no view nor table of figures does (`server/lib/other-birds.js`).
 
 `weather_hourly`: one row per hour (`date`, `hour`), with temperature, humidity, wind, rain, clouds, pressure and the WMO code.
 
@@ -411,6 +415,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones |
 | `bird-listening.js` | the listening journal, on the Quality page |
+| `bird-other.js` | « Another bird »: the window that names what a song really is |
 | `bird-reference.js` | a reference recording under a clip, songs and calls on the page of a species |
 | `bird-review-sheet.js`, `bird-species-check.js` | sheet of To check, listening in place |
 | `bird-trial.js` | model on trial |
@@ -419,7 +424,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | `bird-weather-chip.js`, `bird-setup-wizard.js`, `sup-checks.js` | weather chip, assistant, checks of Monitoring |
 | `vue.global.prod.min.js`, `chart.umd.min.js` | Vue 3 and Chart.js, kept here |
 
-`birdash-shell` wraps each page: menu, search, tasks in progress, bell, update banner, theme, language. A page that judges a song calls `BIRDASH.judge(dets, status)`: every counter follows, and « Undo » shows for ten seconds.
+`birdash-shell` wraps each page: menu, search, tasks in progress, bell, update banner, theme, language. A page that judges a song calls `BIRDASH.judge(dets, status)`: every counter follows, and « Undo » shows for ten seconds. `BIRDASH.askOtherBird(song)` opens the window « Which bird do you hear? » and gives the species chosen; the page then calls `judge(dets, 'rejected', { heard })`.
 
 ### Texts
 
