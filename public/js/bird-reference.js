@@ -223,6 +223,7 @@
 
   // ── On the page of a species ──────────────────────────────────────────
   const SPAN = 6;
+  const fromBird = c => ({ ...c, start: c.heard ? Math.max(0, c.heard.start - 0.5) : 0 });   // SPAN then holds the whole window
   const ReferenceList = {
     components: { 'rf-credit': Credit },
     props: { sci: { type: String, required: true }, com: { type: String, default: '' }, best: { type: Object, default: null } },   // best: { url, label }
@@ -249,7 +250,7 @@
       async function ready(r) {
         if (r.sound) return r.sound;
         if (r.group === 'like' && !r.s) { const d = await listOf(r.sci); r.s = [r.how, ...KINDS].map(k => d.kinds && d.kinds[k][0]).find(Boolean) || null; if (!r.s) throw Object.assign(new Error('none'), { none: true }); }
-        r.sound = Vue.markRaw(r.url ? { ...even(await ownClip(r.url)), start: 0 } : await soundOf(r.sci, r.s));
+        r.sound = Vue.markRaw(r.url ? fromBird(even(await ownClip(r.url))) : await soundOf(r.sci, r.s));
         await nextTick();
         draw(r.canvas, specOf(r.sound), { t0: r.sound.start, t1: Math.min(r.sound.duration, r.sound.start + SPAN), f0: 0, f1: TOP });
         return r.sound;

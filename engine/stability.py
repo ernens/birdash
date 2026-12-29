@@ -268,7 +268,7 @@ def check_one(models, conn, file_name, *, stable_th=DEFAULT_RATIO_STABLE,
             log.warning("[stability] model %s not here — skipping %s", ctx["model"], file_name)
             return None
         audio = locate.decode(mp3, model.sample_rate)
-        start = locate.window_start(len(audio) / model.sample_rate, ctx["offset_s"], model.chunk_duration)
+        start = locate.window_start(len(audio) / model.sample_rate, ctx["offset_s"], model.chunk_duration, mp3)
         call = locate.locate(model, audio, ctx["sci_name"], start)
         recentered_conf = locate.recentred(model, audio, ctx["sci_name"], (call["t0"] + call["t1"]) / 2) if call["found"] else None
     except Exception as e:

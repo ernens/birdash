@@ -15,13 +15,13 @@ import collections
 import datetime
 import logging
 import os
-import subprocess
 import threading
 import time
 
 import soundfile as sf
 
 from audio import apply_filters, load_audio_config
+from clips import cut_clip
 from models import get_model
 
 log = logging.getLogger("birdengine")
@@ -170,9 +170,8 @@ class Trial:
         folder = os.path.join(clips_dir(), d["date"])
         os.makedirs(folder, exist_ok=True)
         out = os.path.join(folder, name)
-        r = subprocess.run(["ffmpeg", "-y", "-i", path, "-ss", str(max(0, d["_start"] - 1.5)), "-to", str(d["_stop"] + 1.5),
-                            "-ac", "1", "-ar", "24000", "-b:a", "128k", "-loglevel", "error", out],
-                           capture_output=True, text=True, timeout=30)
+        # Cut like those of the station: a round of listening mixes both.
+        r = cut_clip(path, d["_start"], d["_stop"], out, self.engine.config.get("long_clips", False))
         if r.returncode != 0 or not os.path.exists(out) or not os.path.getsize(out):
             log.warning("[trial] no clip for %s: %s", name, r.stderr.strip()[:200])
             return ""

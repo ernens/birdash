@@ -3,6 +3,9 @@
 const cleanup = require('../lib/cleanup');
 const sizes = require('../lib/backup/sizes');
 const images = require('../lib/spectro-images');
+const clipSize = require('../lib/clip-size');
+
+const monthOf = db => { try { return clipSize.month(db); } catch (e) { console.warn('[clip-size]', e.message); return null; } };
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -18,7 +21,7 @@ function handle(req, res, pathname, ctx) {
   const answer = p => p.then(d => json(200, d), e => json(e instanceof SyntaxError ? 400 : 500, { error: e.message }));
 
   if (req.method === 'GET' && pathname === '/api/storage') {
-    answer((async () => ({ disk: await cleanup.disk(ctx.SONGS_DIR), media: sizes.media(), backedUp: cleanup.backedUp(), images: images.status(), ...cleanup.status() }))());
+    answer((async () => ({ disk: await cleanup.disk(ctx.SONGS_DIR), media: sizes.media(), backedUp: cleanup.backedUp(), images: images.status(), clips: monthOf(ctx.db), ...cleanup.status() }))());
     return true;
   }
 

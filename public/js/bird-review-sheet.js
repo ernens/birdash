@@ -198,8 +198,8 @@
           const [a, info] = await Promise.all([U.fetchAndDecodeAudio(U.buildAudioUrl(d.file_name)), U.fetchClipInfo(d.file_name)]);
           if (my !== turn) return;
           c.pcm = Vue.markRaw(a.pcm); c.sr = a.sr; c.duration = a.duration; c.ask = !!(info && info.ask);
-          c.window = U.modelWindow(a.duration, info && info.known ? info : null);
-          c.box = U.callBox(a.pcm, a.sr, info, d.sci_name);
+          c.heard = a.heard; c.window = U.modelWindow(a.duration, U.windowHint(info, a.heard));
+          c.box = U.callBox(a.pcm, a.sr, info, d.sci_name, a.heard);
           c.state = 'ok';
         } catch (e) { if (my === turn) c.state = e.status === 404 ? 'gone' : 'failed'; }
         await new Promise(r => setTimeout(r));     // the page answers between two clips
@@ -259,7 +259,7 @@
         c.asked = true;
         try {
           const r = await (await fetch(`${API}/detections/locate`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...U.authHeaders() }, body: JSON.stringify({ file: d.file_name }) })).json();
-          if (r && r.found && clips.get(keyOf(d)) === c) c.box = U.callBox(c.pcm, c.sr, { known: true, call: r }, d.sci_name) || c.box;
+          if (r && r.found && clips.get(keyOf(d)) === c) c.box = U.callBox(c.pcm, c.sr, { known: true, call: r }, d.sci_name, c.heard) || c.box;
         } catch { /* the box from the sound stays */ }
         c.asked = false; c.ask = false;
       }
@@ -269,9 +269,11 @@
       // ── Listening, with the gain and the filter of the species ───────────
       const playing = ref(false), pos = ref(null);
       let ctx = null, node = null, t0 = 0, from = 0, raf = 0;
-      function startSound(offset = 0) {
+      const LEAD = 1.5;     // a long clip is heard from just before what the model listened to
+      function startSound(offset) {
         const c = clips.get(cur.value);
         if (!c || c.state !== 'ok') return;
+        if (!Number.isFinite(offset)) offset = c.heard ? c.heard.start - LEAD : 0;
         stopSound();
         if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)();
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});

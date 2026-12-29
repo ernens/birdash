@@ -359,6 +359,8 @@ PURGE_THRESHOLD=95
 AUDIO_RETENTION_DAYS=$_RETENTION_DAYS
 # 1: also save a spectrogram picture next to each sound (several times its size)
 SPECTRO_IMAGES=0
+# Length of the clips: 15 (seconds), or short (what the model heard, 1.5 s on each side)
+CLIP_LENGTH=15
 
 # Perch. These values suit Perch running alone; step 10 lowers the threshold
 # once BirdNET is there to confirm it.

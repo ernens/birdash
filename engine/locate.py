@@ -27,7 +27,8 @@ import sys
 
 import numpy as np
 
-MARGIN_S = 1.5        # see clips.py
+from clips import MARGIN_S, tagged_window
+
 HALF_S = 0.5          # half of the second that is left
 STEP_S = 0.5          # first pass; the best place is then refined by half
 MIN_HEARD = 0.2       # below, the model does not name the species again
@@ -131,11 +132,15 @@ def best_start(model, audio, sci_name, step_s=1.5):
     return {"start": min(at for at, p in heard.items() if p >= 0.9 * top), "heard": round(top, 4)}
 
 
-def window_start(duration_s, offset_s, chunk_s):
-    """Where the analysed window begins in a clip. The engine cuts 1.5 s on
-    each side of it (clips.py), less at the edges of the recording. Rows of
-    the first versions carry the time of the recording, not of the window:
-    the length of the clip then tells them apart."""
+def window_start(duration_s, offset_s, chunk_s, clip=None):
+    """Where the analysed window begins in a clip: as written in it, or from its
+    length for those made before 1.143.0. The engine cut 1.5 s on each side
+    of it, less at the edges of the recording. Rows of the first versions carry
+    the time of the recording, not of the window: the length of the clip then
+    tells them apart."""
+    tag = tagged_window(clip) if clip else None
+    if tag:
+        return tag[0]
     for s in (min(MARGIN_S, max(0.0, offset_s)), MARGIN_S):
         if abs(duration_s - s - chunk_s - MARGIN_S) < 0.2:
             return s
@@ -184,7 +189,7 @@ def batch(sensitivity, lines, out):
                 r = {"error": "no_model"}
             else:
                 audio = decode(q["clip"], model.sample_rate)
-                start = window_start(len(audio) / model.sample_rate, float(q["offset"]), model.chunk_duration)
+                start = window_start(len(audio) / model.sample_rate, float(q["offset"]), model.chunk_duration, q["clip"])
                 r = locate(model, audio, q["sci"], start)
         except Exception as e:  # one unreadable clip does not stop the others
             r = {"error": type(e).__name__}
@@ -206,7 +211,7 @@ def main():
         print(json.dumps({"error": "no_model"}))
         return 0
     audio = decode(path, model.sample_rate)
-    start = window_start(len(audio) / model.sample_rate, float(offset), model.chunk_duration)
+    start = window_start(len(audio) / model.sample_rate, float(offset), model.chunk_duration, path)
     print(json.dumps(locate(model, audio, sci_name, start)))
     return 0
 

@@ -10,9 +10,10 @@
   // Perch's clips last 8 s and BirdNET's 6: the length would tell who heard.
   const LENGTH = 6, TOP = 12000, LOW_CUT = 150;
 
-  /** The middle of the clip, rumble out, at an even loudness. */
+  /** What the detector listened to, rumble out, at an even loudness. */
   async function sound(url) {
-    const c = await BIRDASH.fetchAndDecodeAudio(url), n = Math.min(c.pcm.length, Math.round(LENGTH * c.sr)), a = Math.floor((c.pcm.length - n) / 2);
+    const c = await BIRDASH.fetchAndDecodeAudio(url), n = Math.min(c.pcm.length, Math.round(LENGTH * c.sr)), room = c.pcm.length - n;
+    const a = c.heard ? Math.max(0, Math.min(room, Math.round((c.heard.start + c.heard.end) / 2 * c.sr - n / 2))) : Math.floor(room / 2);
     const pcm = await U.filterPcmOffline(c.pcm.slice(a, a + n), c.sr, { highpass: LOW_CUT });
     let peak = 0;
     for (const x of pcm) { const v = Math.abs(x); if (v > peak) peak = v; }

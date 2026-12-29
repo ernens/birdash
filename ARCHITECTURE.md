@@ -66,6 +66,8 @@ Models, scores and settings in detail: [engine/ENGINE.md](engine/ENGINE.md).
 7. **Pause.** A species heard less than 300 s ago is skipped, unless the confidence reaches 0.995.
 8. **Writing.** Row in `birds.db`, MP3 clip in `~/BirdSongs/Extracted/By_Date/<day>/<species>/`, sending to BirdWeather.
 
+**Clips** (`clips.py`): MP3, mono, 48 kHz, 128 kb/s. `CLIP_LENGTH=short` keeps the analysed window and 1.5 s on each side; `15` keeps 15 s that begin 3 s before the window, up to 6 s before it when the recording ends (9 to 15 s then). Each clip says where its window is, in an ID3 tag (`birdash_window`, in seconds of the clip), read by the pages (`clipWindow`), by `locate.py` and by `clip-clarity.js`. Clips made before 1.143.0 have no tag and are at 24 kHz: their length tells.
+
 ### Choice of models
 
 `MODEL` and `SECONDARY_MODEL` in `birdnet.conf`. `CHECKS` in `engine.py` lists the pairs in which the first checks the second: V2.4 checks Perch, V3 checks Perch, V2.4 checks V3. `TRIAL_MODEL` adds a third one that writes only to `trial_heard` and `trial_files`.
@@ -175,7 +177,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
-| **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
+| **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `clip-size` (room a month of clips takes, short or long), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
 | **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from), `reference-sounds` (songs and calls of Xeno-canto, looked up through GBIF) |
 | **Safety** | `auth` (sign-in), `log-safe` (values fit for a log line), `private-tmp` (temporary files nobody can prepare), `event-stream` (live streams through Caddy), `local-date` (the date here, not in Greenwich) |
 

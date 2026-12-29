@@ -51,6 +51,17 @@
             <p v-else-if="storage.media" class="bkp-hint">{{t('sto_counting')}}</p>
             <p v-if="storage.loaded && !storage.backedUp" class="note note-warn" data-testid="settings-storage-no-backup">{{t('sto_no_backup')}} <button type="button" class="link" @click="switchTab('backup')">{{t('sto_backup_open')}}</button></p>
 
+            <h3 class="st-sub">{{t('sto_len')}}</h3>
+            <div role="radiogroup" :aria-label="t('sto_len')">
+              <label v-for="m in ['short', '15']" :key="m" class="st-mode" :class="{'is-active': conf.CLIP_LENGTH === m}">
+                <input type="radio" name="cliplength" :value="m" v-model="conf.CLIP_LENGTH" :data-testid="'settings-clips-' + m">
+                <span><strong>{{t('sto_len_' + m)}}</strong><small>{{t('sto_len_' + m + '_d')}}</small></span>
+              </label>
+            </div>
+            <p v-if="storage.clips" class="bkp-hint" data-testid="settings-clips-size">{{t('sto_len_size', {short: fmtSize(storage.clips.short), long: fmtSize(storage.clips.long)})}}</p>
+            <p v-if="conf.CLIP_LENGTH === '15' && conf.PRIVACY_FILTER_ENABLED != 1" class="bkp-hint" data-testid="settings-clips-voice">{{t('sto_len_voice')}}</p>
+            <p class="bkp-hint">{{t('sto_len_new')}}</p>
+
             <h3 class="st-sub">{{t('sto_old')}}</h3>
             <div role="radiogroup" :aria-label="t('sto_old')">
               <label v-for="m in ['keep', 'full', 'age']" :key="m" class="st-mode" :class="{'is-active': conf.AUDIO_CLEANUP === m}">

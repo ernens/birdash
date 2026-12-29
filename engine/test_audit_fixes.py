@@ -508,6 +508,14 @@ class WhereTheModelHeard(unittest.TestCase):
         self.assertEqual([w(8, 9, 5), w(6.5, 0, 5), w(4.5, 1, 3), w(8, 0, 5), w(6, 40, 5), w(6, 12, 3)], [1.5, 0, 1.5, 1.5, 1.5, 1.5])
         self.assertEqual(w(5.5, 1, 3), 1.0)
 
+    def test_window_written_in_the_clip(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile(suffix=".mp3") as f:
+            f.write(b"ID3\x04\0\0\0\0\0\x20TXXX\0\0\0\x1d\0\0\x03birdash_window\x006.000-11.000\0" + b"\xff" * 500)
+            f.flush()
+            self.assertEqual(S.locate.window_start(11, 12, 5, f.name), 6.0)
+        self.assertEqual(S.locate.window_start(8, 9, 5, "/nowhere.mp3"), 1.5, "no tag: the length tells")
+
     def test_the_check_compares_the_same_model_with_itself(self):
         import sqlite3
         db = sqlite3.connect(":memory:")

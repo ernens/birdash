@@ -1187,11 +1187,23 @@
   }
 
   /**
-   * Part of a detection clip the model listened to. The engine cuts each clip
-   * as the analysed window plus 1.5 s on each side (engine/clips.py), less at
-   * the start or the end of a recording.
+   * The analysed window written in a clip by the engine (engine/clips.py), in
+   * seconds of the clip, or null: clips made before 1.143.0, other sounds.
+   */
+  function clipWindow(arrayBuffer) {
+    const head = String.fromCharCode(...new Uint8Array(arrayBuffer, 0, Math.min(1024, arrayBuffer.byteLength)));
+    const m = /birdash_window\0(\d+\.\d+)-(\d+\.\d+)/.exec(head);
+    return m && { start: +m[1], end: +m[2] };
+  }
+
+  /**
+   * Part of a detection clip the model listened to: as written in the clip
+   * (clipWindow), or from its length for those made before 1.143.0. The engine
+   * cut them as the analysed window plus 1.5 s on each side, less at the start
+   * or the end of a recording.
    * @param {number} duration — of the clip, s
-   * @param {{offset?:number, chunk?:number}} [clip] — offset: seconds from the
+   * @param {{heard?:{start:number,end:number}, offset?:number, chunk?:number}} [clip]
+   *   — heard: from clipWindow(); offset: seconds from the
    *   start of the recording to the window; chunk: length of the window
    *   (/api/detections/clip). Guessed from the duration without them.
    * @returns {{start:number, end:number}|null}
@@ -1199,7 +1211,9 @@
   const CLIP_MARGIN_S = 1.5;
   function modelWindow(duration, clip) {
     const c = clip || {}, M = CLIP_MARGIN_S, chunks = c.chunk ? [c.chunk] : [3, 5];
-    if (!(duration >= 3.5)) return null;
+    if (!(duration > 0)) return null;
+    if (c.heard) return { start: c.heard.start, end: Math.min(duration, c.heard.end) };
+    if (duration < 3.5) return null;
     // A whole window with its margins; the one before it cut by the start of
     // the recording. Old rows carry the time of the recording, not of the
     // window: the duration has the last word (same rule as engine/locate.py).
@@ -1310,11 +1324,11 @@
       err.status = resp.status;
       throw err;
     }
-    const arrBuf = await resp.arrayBuffer();
+    const arrBuf = await resp.arrayBuffer(), heard = clipWindow(arrBuf);   // before the decoder takes the bytes
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const buf = await ctx.decodeAudioData(arrBuf);
     await ctx.close();
-    return { pcm: buf.getChannelData(0).slice(), sr: buf.sampleRate, duration: buf.duration };
+    return { pcm: buf.getChannelData(0).slice(), sr: buf.sampleRate, duration: buf.duration, heard };
   }
 
   /** How loud a bird sounds in a clip: the strongest twentieth of a second out of twenty, above 1 kHz (hum and wind left out). */
@@ -1427,10 +1441,13 @@
     return { ...b, t_min_s: Math.max(0, b.t_min_s - T), t_max_s: b.t_max_s + T, f_min_hz: Math.max(0, b.f_min_hz - F), f_max_hz: b.f_max_hz + F };
   }
 
+  /** What modelWindow() needs: what the clip says (heard), and what the station knows of it. */
+  const windowHint = (info, heard) => ({ ...(info && info.known ? info : null), heard: heard || null });
+
   /** Box of the call in a clip: where the model said, or from the sound. */
-  function callBox(pcm, sr, info, sciName) {
+  function callBox(pcm, sr, info, sciName, heard) {
     const call = info && info.call && info.call.found ? info.call : null;
-    const band = SPECIES_FREQ_RANGES[sciName] || null, window = modelWindow(pcm.length / sr, info && info.known ? info : null);
+    const band = SPECIES_FREQ_RANGES[sciName] || null, window = modelWindow(pcm.length / sr, windowHint(info, heard));
     const box = locateCall(pcm, sr, { band, window, region: call });
     return box && { ...box, byModel: !!call };
   }
@@ -1496,7 +1513,7 @@
     if (!getBboxOverlayEnabled()) return;
     const info = await fetchClipInfo(fileName);
     if (_callWanted.get(canvas) !== mine) return;
-    const box = callBox(pcm, sr, info, opts && opts.sciName);
+    const box = callBox(pcm, sr, info, opts && opts.sciName, opts && opts.heard);
     if (box) attachBboxOverlay(canvas, roomAround(box), { ...opts, duration: pcm.length / sr });
   }
 
@@ -1566,6 +1583,8 @@
     spectroDbAt: spectroDbAt,
     filterPcmOffline: filterPcmOffline,
     modelWindow: modelWindow,
+    clipWindow: clipWindow,
+    windowHint: windowHint,
     locateCall: locateCall,
     mp3SampleRate: mp3SampleRate,
     axisTicks: axisTicks,

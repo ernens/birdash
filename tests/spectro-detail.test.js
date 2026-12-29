@@ -86,9 +86,55 @@ test('modelWindow: 1.5 s margins of the engine, cut at the edges of the recordin
   assert.deepEqual(w(6, 40, 3), { start: 1.5, end: 4.5 });
   assert.equal(U.modelWindow(3), null);
   assert.equal(U.modelWindow(undefined), null);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'engine', 'clips.py'), 'utf8'),
-    /start = max\(0, det\.get\("_start", 0\) - 1\.5\)[\s\S]*stop = det\.get\("_stop", start \+ 3\) \+ 1\.5/,
-    'the margins still match the engine');
+  const cut = fs.readFileSync(path.join(__dirname, '..', 'engine', 'clips.py'), 'utf8');
+  assert.match(cut, /^MARGIN_S = 1\.5$/m, 'the margins still match the engine');
+});
+
+/** The first bytes of a clip, as ffmpeg writes them. */
+const tagged = text => {
+  const body = Buffer.from('birdash_window\0' + text + '\0'), n = body.length + 1;
+  return new Uint8Array([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, n + 10, ...Buffer.from('TXXX'), 0, 0, 0, n, 0, 0, 3, ...body, 0xff, 0xfb, 0x94, 0x64, ...new Array(3000).fill(0x55)]);
+};
+
+test('a clip says where its window is', () => {
+  assert.deepEqual({ ...U.clipWindow(tagged('3.000-8.000').buffer) }, { start: 3, end: 8 });
+  assert.equal(U.clipWindow(new Uint8Array(2000).buffer), null, 'made before 1.143.0');
+  assert.equal(U.clipWindow(new Uint8Array(4).buffer), null);
+  assert.equal(U.mp3SampleRate(tagged('3.000-8.000').buffer), 48000);
+  const w = (d, info, heard) => ({ ...U.modelWindow(d, U.windowHint(info, heard)) });
+  assert.deepEqual(w(15, { known: true, offset: 20, chunk: 5 }, { start: 3, end: 8 }), { start: 3, end: 8 });
+  assert.deepEqual(w(8.5, null, { start: 6, end: 9 }), { start: 6, end: 8.5 }, 'never past the clip');
+  assert.deepEqual(w(8, { known: true, offset: 9, chunk: 5 }, null), { start: 1.5, end: 6.5 }, 'an old clip');
+  assert.deepEqual(w(6, { known: false }, null), { start: 1.5, end: 4.5 });
+});
+
+test('the clearest clip of the day is judged on what the detector heard', t => {
+  const { part } = require('../server/lib/clip-clarity'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'clip-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const f = path.join(dir, 'a.mp3'), old = path.join(dir, 'b.mp3');
+  fs.writeFileSync(f, tagged('3.000-8.000')); fs.writeFileSync(old, Buffer.alloc(10));
+  assert.deepEqual([part(f), part(old), part(path.join(dir, 'none.mp3'))], [['-ss', '1.5', '-to', '9.5'], [], []]);
+});
+
+test('the length of the clips: a setting, short unless chosen, 15 s on a new station', () => {
+  const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8'), { SETTINGS_VALIDATORS: v } = require('../server/lib/config');
+  assert.deepEqual(['short', '15', '30', '', 'x'].map(x => v.CLIP_LENGTH(x)), [true, true, false, false, false]);
+  assert.match(read('engine', 'engine.py'), /conf\.get\("CLIP_LENGTH", "short"\)\)\.strip\(\) == "15"/);
+  assert.match(read('public', 'settings.html'), /CLIP_LENGTH: 'short'/);
+  assert.match(read('install.sh'), /^CLIP_LENGTH=15$/m);
+  assert.match(read('engine', 'trial.py'), /cut_clip\(/, 'the two sides of a blind listening are cut alike');
+});
+
+test('room taken by a month of clips', () => {
+  const Database = require('better-sqlite3'), { month } = require('../server/lib/clip-size'), { localDateOffset } = require('../server/lib/local-date');
+  const db = new Database(':memory:');
+  db.exec('CREATE TABLE detections (Date, Model, File_Name)');
+  assert.equal(month(db), null);
+  const other = new Database(':memory:');
+  other.exec('CREATE TABLE detections (Date, Model, File_Name)');
+  const add = other.prepare('INSERT INTO detections VALUES (?, ?, ?)');
+  for (const d of [1, 2]) { for (let i = 0; i < 10; i++) add.run(localDateOffset(-d), 'BirdNET_GLOBAL_6K_V2.4_Model_FP16', `a${d}-${i}`); for (let i = 0; i < 20; i++) add.run(localDateOffset(-d), 'perch_v2', `b${d}-${i}`); add.run(localDateOffset(-d), 'perch_v2', ''); }
+  assert.deepEqual(month(other), { short: 30 * (10 * 6 + 20 * 8) * 16000, long: Math.round(30 * 30 * 14.6 * 16000) });
 });
 
 test('axisTicks: round values, about the asked number', () => {

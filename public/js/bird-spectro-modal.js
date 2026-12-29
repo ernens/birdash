@@ -35,6 +35,7 @@
   const MIN_SPAN_S = 0.15;          // narrowest time view
   const MIN_SPAN_HZ = 500;          // narrowest frequency view
   const DEFAULT_TOP_HZ = 12000;     // same top as every other spectrogram
+  const fftFor = sr => (sr > 30000 ? 2048 : 1024);   // the same detail for the clips at 24 and at 48 kHz
   const LS_BACKGROUND = 'birdash_spectro_background';
   const LS_WINDOW = 'birdash_spectro_window';
 
@@ -178,7 +179,8 @@
       });
 
       // ── Overlays ────────────────────────────────────────────────────────
-      const win = computed(() => duration.value ? U.modelWindow(duration.value, clipInfo.value && clipInfo.value.known ? clipInfo.value : null) : null);
+      const heard = ref(null);     // the window written in the clip
+      const win = computed(() => duration.value ? U.modelWindow(duration.value, U.windowHint(clipInfo.value, heard.value)) : null);
       const windowShade = computed(() => {
         if (!win.value || !showWindow.value) return null;
         return { leftW: clamp(xPct(win.value.start), 0, 100), rightX: clamp(xPct(win.value.end), 0, 100) };
@@ -223,7 +225,7 @@
       // The box from the sound at once; then, if the clip stays open and the
       // station can, the model is asked where it heard the species.
       const rawReady = ref(false);
-      function findCall() { callData.value = rawPcm ? U.callBox(rawPcm, sr, clipInfo.value, modal.sciName) : null; }
+      function findCall() { callData.value = rawPcm ? U.callBox(rawPcm, sr, clipInfo.value, modal.sciName, heard.value) : null; }
       async function loadCall(token) {
         const file = modal.fileName, info = await U.fetchClipInfo(file);
         if (token !== _loadToken) return;
@@ -331,6 +333,7 @@
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
           const arr = await resp.arrayBuffer();
           // Decode at the clip's own rate when the browser allows it.
+          heard.value = U.clipWindow(arr);
           const native = U.mp3SampleRate ? U.mp3SampleRate(arr) : null;
           let ctx;
           try { ctx = native ? newAudioContext({ sampleRate: native }) : newAudioContext(); }
@@ -340,7 +343,7 @@
           if (token !== _loadToken) return;
           rawPcm = buf.getChannelData(0).slice();
           sr = buf.sampleRate;
-          const plain = U.computeSpectrogram(rawPcm, sr, { fftSize: 1024, hopSize: 1024, maxHz: 12000 });
+          const plain = U.computeSpectrogram(rawPcm, sr, { fftSize: fftFor(sr), hopSize: 1024, maxHz: 12000 });
           rawNoise = plain ? plain.ref : undefined;
           duration.value = buf.duration;
           topHz.value = Math.min(16000, sr / 2);
@@ -428,7 +431,7 @@
         // 1024 points (23 Hz at 24 kHz), one column every 4 ms: fine enough
         // to zoom on a short call, light enough for a phone.
         const hop = Math.max(64, Math.round(sr * 0.004));
-        spec = U.computeSpectrogram(pcm, sr, { fftSize: 1024, hopSize: hop, maxHz: topHz.value, background: background.value, ref: rawNoise });
+        spec = U.computeSpectrogram(pcm, sr, { fftSize: fftFor(sr), hopSize: hop, maxHz: topHz.value, background: background.value, ref: rawNoise });
         scale.value = spec ? { lo: spec.lo - spec.ref, hi: spec.hi - spec.ref } : null;
         draw();
       }

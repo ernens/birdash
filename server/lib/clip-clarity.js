@@ -6,8 +6,11 @@
  * a clip takes a few tenths of a second on a Pi.
  *
  * The level of each frequency, over its median along the clip, between 600 Hz
- * and 10 kHz; the mean of the strongest thousandth.
+ * and 10 kHz; the mean of the strongest thousandth. Of a long clip, only what
+ * the detector listened to and 1.5 s on each side, as in a short one: another
+ * bird may sing louder further on.
  */
+const fs = require('fs');
 const { spawnSync } = require('child_process');
 
 const SR = 22050, N = 1024, HOP = 512, LOW = Math.ceil(600 / SR * N), HIGH = Math.floor(10000 / SR * N);
@@ -48,13 +51,22 @@ function clarity(pcm) {
   return +(sum / top).toFixed(1);
 }
 
+/** ffmpeg's options for the part to measure: the window written in the clip (engine/clips.py). */
+function part(file) {
+  const b = Buffer.alloc(1024);
+  let fd, n = 0;
+  try { fd = fs.openSync(file, 'r'); n = fs.readSync(fd, b, 0, b.length, 0); } catch { /* ffmpeg will say */ } finally { if (fd !== undefined) fs.closeSync(fd); }
+  const m = /birdash_window\0(\d+\.\d+)-(\d+\.\d+)/.exec(b.toString('latin1', 0, n));
+  return m ? ['-ss', String(Math.max(0, m[1] - 1.5)), '-to', String(+m[2] + 1.5)] : [];
+}
+
 if (require.main === module) {
   for (const file of process.argv.slice(2)) {
-    const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 64 * 1024 * 1024, timeout: 20000 });
+    const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, ...part(file), '-ac', '1', '-ar', String(SR), '-f', 'f32le', '-'], { maxBuffer: 64 * 1024 * 1024, timeout: 20000 });
     let db = null;
     if (r.status === 0 && r.stdout.length) db = clarity(new Float32Array(Uint8Array.from(r.stdout).buffer, 0, r.stdout.length >> 2));
     process.stdout.write(JSON.stringify({ file, db }) + '\n');
   }
 }
 
-module.exports = { SR, clarity };
+module.exports = { SR, clarity, part };

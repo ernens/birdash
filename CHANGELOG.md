@@ -2,6 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.143.0] — 2026-12-29
+
+### Added
+- **Clips of 15 seconds**, a choice in Settings, Services: a bird that calls again is easier to recognise and to check. They begin 3 seconds before what the model listened to, up to 6 near the end of a recording, and are then a little shorter. The page says how much room a month takes either way. New stations start with 15 seconds; on the others nothing changes until you choose it.
+
+### Changed
+- **Clips keep the whole sound**, whatever their length: 48 kHz instead of 24, for the same size per second. Nothing was left above 12 kHz. Asked to listen to a clip again, BirdNET gave a score 14 points away from the first one on average; it is now 3 (70 detections of one day, those with a score of 30 % or more).
+- Each clip says where the model listened, instead of having it guessed from the length.
+- The sound of the day is judged on what the detector heard, not on another bird further on in the clip.
+- On the validation sheet, a long clip is played from just before the song.
+
+### Good to know
+- Clips already kept do not change.
+- With the voice filter off, a longer clip may hold more voices.
+- The engine has to be restarted.
+
 ## [1.142.0] — 2026-12-29
 
 ### Added

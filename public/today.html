@@ -434,7 +434,7 @@ const app = createApp({
     const { isPlaying, audioProgress, audioDuration, play, stop: stopAudio, seekFromEvent: seekFromProgressBar, filters, setFilter: setAudio } = useAudioPlayer({ filters: true });
     const spectroCanvas = ref(null), spectro = ref({ state: 'idle' });
     const clean = ref(false), strength = ref(0.75), cleaning = ref(false);
-    let pcm = null, rate = 22050, blob = null;
+    let pcm = null, rate = 22050, blob = null, clipHeard = null;
     const dropBlob = () => { if (blob) URL.revokeObjectURL(blob); blob = null; };
     // heard: the reader played this song; goOn: the next one then starts by itself.
     let heard = false, goOn = false;
@@ -449,7 +449,7 @@ const app = createApp({
     function draw(samples) {
       const ref = drawSpectrogramFromPcm(samples, rate, spectroCanvas.value, samples === pcm ? {} : { ref: noise });
       if (samples === pcm) noise = ref;
-      showCall(spectroCanvas.value, pcm, rate, clipOf(now.value).file, { sciName: sel.value, maxHz: 12000 });
+      showCall(spectroCanvas.value, pcm, rate, clipOf(now.value).file, { sciName: sel.value, maxHz: 12000, heard: clipHeard });
     }
     async function open(i, byHand) {
       const my = pick, m = moments.value[i];
@@ -466,7 +466,7 @@ const app = createApp({
       try {
         const a = await fetchAndDecodeAudio(url);
         if (my !== pick || at.value !== i) return;
-        pcm = a.pcm; rate = a.sr; audioDuration.value = a.duration;
+        pcm = a.pcm; rate = a.sr; clipHeard = a.heard; audioDuration.value = a.duration;
         draw(pcm);
         spectro.value = { state: 'ready', url, original: url };
         if (start) togglePlay();

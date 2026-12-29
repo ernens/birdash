@@ -1491,13 +1491,15 @@ class BirdEngine:
                     pass
 
     def _overlay_station(self, conf):
-        """Take the position, BirdWeather ID and pictures from birdnet.conf.
+        """Take the position, BirdWeather ID, clips and pictures from birdnet.conf.
 
         The installer and the Settings page write them there. config.toml
         only holds the template values (0.0/0.0), which used to point the
         geographic filter at the Gulf of Guinea on fresh installs.
         """
         self.config["spectro_images"] = str(conf.get("SPECTRO_IMAGES", "0")).strip() == "1"
+        # Not set on a station installed before 1.143.0: its clips stay short.
+        self.config["long_clips"] = str(conf.get("CLIP_LENGTH", "short")).strip() == "15"
         station = self.config.setdefault("station", {})
         try:
             lat, lon = float(conf["LATITUDE"]), float(conf["LONGITUDE"])
