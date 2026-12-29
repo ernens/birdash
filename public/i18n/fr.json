@@ -3228,5 +3228,8 @@
   "ob_card_n": "{n} chants que le modèle attribuait à une autre espèce. Ils comptent ici, pas dans les tendances.",
   "ob_card_said": "{m} proposait {sp}",
   "ob_card_instead": "Quand le modèle a proposé cette espèce, vous avez entendu : {list}.",
-  "sh_note_other": "Enregistreur automatique fixe, oiseau reconnu à l'écoute. Le détecteur proposait {s}."
+  "sh_note_other": "Enregistreur automatique fixe, oiseau reconnu à l'écoute. Le détecteur proposait {s}.",
+  "trace_name": "Tracé du son",
+  "trace_tip": "Force du son au fil du temps, dans les fréquences de l'oiseau. La hauteur est relative au son le plus fort de cet enregistrement. Un clic déplace la lecture.",
+  "trace_band": "{a} à {b} kHz"
 }

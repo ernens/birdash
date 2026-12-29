@@ -3221,7 +3221,39 @@
   };
 
   // Enregistre les composants globaux sur une instance d'app Vue
+  // ── <sound-trace>: the strength of a sound over time, under its picture ──
+  // sound: { pcm, sr, lo, hi } (Vue.markRaw or shallowRef), t0 and t1 in seconds.
+  // The slot is for the cursor. Shown or hidden everywhere at once (TRACE_ON).
+  const TRACE_KEY = 'birdash_sound_trace', TRACE_ON = ref(true);
+  try { TRACE_ON.value = localStorage.getItem(TRACE_KEY) !== '0'; } catch { /* private mode */ }
+  function setSoundTrace(on) { TRACE_ON.value = on; try { localStorage.setItem(TRACE_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
+  /** « 1.5 to 8 kHz »: what the trace keeps. */
+  function traceBand(t, lang, s) { const kHz = v => (v / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }); return s ? t('trace_band', { a: kHz(s.lo), b: kHz(s.hi) }) : ''; }
+  const SoundTrace = {
+    props: { sound: { type: Object, default: null }, t0: { type: Number, default: 0 }, t1: { type: Number, required: true } },
+    setup(p) {
+      const { t, lang } = useI18n(), canvas = ref(null);
+      let trace = null, of = null, queued = 0, ro = null;
+      function draw() {
+        queued = 0;
+        const el = canvas.value, s = p.sound;
+        if (!el || !s || !s.pcm || !el.clientWidth) return;
+        if (of !== s) { trace = U.soundTrace(s.pcm, s.sr, s); of = s; }
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        el.width = Math.min(2400, Math.round(el.clientWidth * dpr)); el.height = Math.round(el.clientHeight * dpr);
+        U.drawSoundTrace(trace, el, p.t0, p.t1, getComputedStyle(el).color);
+      }
+      const queue = () => { if (!queued) queued = requestAnimationFrame(draw); };
+      watch(() => [p.sound, p.t0, p.t1], queue);
+      watch(canvas, c => { if (ro) ro.disconnect(); ro = null; if (!c) return; queue(); if (window.ResizeObserver) { ro = new window.ResizeObserver(queue); ro.observe(c); } });
+      onUnmounted(() => { if (ro) ro.disconnect(); cancelAnimationFrame(queued); });
+      return { t, canvas, on: TRACE_ON, band: computed(() => traceBand(t, lang.value, p.sound)) };
+    },
+    template: `<div v-if="on && sound" class="tr" :title="t('trace_tip') + ' (' + band + ')'" data-testid="sound-trace"><canvas ref="canvas" role="img" :aria-label="t('trace_name') + ', ' + band"></canvas><slot></slot></div>`,
+  };
+
   function registerComponents(app) {
+    app.component('sound-trace', SoundTrace);
     app.directive('swipe', vSwipe);
     app.component('birdash-shell', PibirdShell);
     app.component('bird-icon', BirdIcon);
@@ -3339,6 +3371,9 @@
     setBboxOverlayEnabled: U.setBboxOverlayEnabled,
     attachBboxOverlay:     U.attachBboxOverlay,
     showCall:              U.showCall,
+    soundTraceOn: TRACE_ON,
+    setSoundTrace,
+    traceBand,
     // Spectrogram modal
     openSpectroModal: openSpectroModal,
     referenceHeard,

@@ -3228,5 +3228,8 @@
   "ob_card_n": "{n} Gesänge, die das Modell einer anderen Art zuschrieb. Sie zählen hier, nicht in den Trends.",
   "ob_card_said": "{m} schlug {sp} vor",
   "ob_card_instead": "Als das Modell diese Art vorschlug, hörten Sie: {list}.",
-  "sh_note_other": "Fest installiertes automatisches Aufnahmegerät, Vogel nach Gehör erkannt. Der Detektor schlug {s} vor."
+  "sh_note_other": "Fest installiertes automatisches Aufnahmegerät, Vogel nach Gehör erkannt. Der Detektor schlug {s} vor.",
+  "trace_name": "Lautstärkeverlauf",
+  "trace_tip": "Stärke des Tons im Lauf der Zeit, im Frequenzbereich des Vogels. Die Höhe bezieht sich auf den lautesten Ton dieser Aufnahme. Ein Klick verschiebt die Wiedergabe.",
+  "trace_band": "{a} bis {b} kHz"
 }

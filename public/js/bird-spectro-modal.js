@@ -46,7 +46,7 @@
 
   const SpectroModal = {
     setup() {
-      const { t } = useI18n();
+      const { t, lang } = useI18n();
       const modal = _spectroModal;
       const loading = ref(false);
       const audioMissing = ref(false);
@@ -72,6 +72,7 @@
       let basePcm = null;                         // what playback uses
       let audioBuf = null;
       let spec = null;                            // what the picture shows
+      const traced = Vue.shallowRef(null);        // what the trace under it shows
       let rawNoise;                               // noise of the clip as recorded, in dB
       const scale = ref(null);                    // { lo, hi } in dB above the noise
 
@@ -431,6 +432,9 @@
         // 1024 points (23 Hz at 24 kHz), one column every 4 ms: fine enough
         // to zoom on a short call, light enough for a phone.
         const hop = Math.max(64, Math.round(sr * 0.004));
+        // The trace keeps the band of the species, or the filters chosen by hand.
+        const band = U.soundBand(modal.sciName);
+        traced.value = { pcm: basePcm, sr, lo: filters.highpass || band.lo, hi: filters.lowpass || Math.min(band.hi, sr / 2) };
         spec = U.computeSpectrogram(pcm, sr, { fftSize: fftFor(sr), hopSize: hop, maxHz: topHz.value, background: background.value, ref: rawNoise });
         scale.value = spec ? { lo: spec.lo - spec.ref, hi: spec.hi - spec.ref } : null;
         draw();
@@ -566,6 +570,10 @@
       function seekBar(e) {
         const r = e.currentTarget.getBoundingClientRect();
         seekTo((e.clientX - r.left) / r.width * duration.value);
+      }
+      function seekTrace(e) {
+        const r = e.currentTarget.getBoundingClientRect();
+        seekTo(view.t0 + (e.clientX - r.left) / r.width * (view.t1 - view.t0));
       }
       function setSpeed(v) {
         if (speed.value === v) return;
@@ -710,7 +718,7 @@
         _loadToken++; _specToken++; onceOver(false);
         if (sourceNode) { const n = sourceNode; sourceNode = null; try { n.stop(); } catch { /* stopped */ } }
         if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {});
-        audioCtx = null; audioBuf = null; rawPcm = null; basePcm = null; spec = null; rawNoise = undefined; scale.value = null; probe.value = null;
+        audioCtx = null; audioBuf = null; rawPcm = null; basePcm = null; spec = null; traced.value = null; rawNoise = undefined; scale.value = null; probe.value = null;
         quickPcm = null; quickFor = null; advPcm = null; advFor = null;
         cancelAnimationFrame(rafId);
         clearTimeout(_filterTimer);
@@ -767,7 +775,7 @@
         zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, topKHz,
         timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
         loopStart, loopEnd, loopActive, hasLoop, clearLoop,
-        togglePlay, stopPlay, seekBar, close, reference, playOnce, ownLevel, heardReference, view,
+        togglePlay, stopPlay, seekBar, seekTrace, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, playOnce, ownLevel, heardReference, view,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
@@ -834,6 +842,12 @@
         <div v-if="audioMissing" class="sm-msg sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_not_found')}}</div>
         <div v-else-if="loadError" class="sm-msg sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_unavailable')}}</div>
       </div>
+      <sound-trace :sound="traced" :t0="view.t0" :t1="view.t1" @click="seekTrace">
+        <div v-if="windowShade" class="sm-shade" :style="{left:0, width: windowShade.leftW+'%'}"></div>
+        <div v-if="windowShade" class="sm-shade" :style="{left: windowShade.rightX+'%', right:0}"></div>
+        <div v-if="duration && cursorX >= 0 && cursorX <= 100" class="sm-cursor" :style="{left: cursorX+'%'}"></div>
+      </sound-trace>
+      <div v-if="traceOn && traced" class="sm-trace-band" :title="t('trace_tip')">{{traceBand}}</div>
       <div class="sm-taxis" aria-hidden="true">
         <span v-for="tk in timeTicks" :key="'t'+tk.v" :style="{left: tk.x+'%'}">{{tk.label}}</span>
       </div>
@@ -879,6 +893,7 @@
       </div>
       <div class="sm-group">
         <button type="button" class="chip" :aria-pressed="background" @click="toggleBackground" :title="t('spectro_background_tip')" data-testid="spectro-background">{{t('spectro_background')}}</button>
+        <button type="button" class="chip" :aria-pressed="traceOn" @click="setTrace(!traceOn)" :title="t('trace_tip')" data-testid="spectro-trace">{{t('trace_name')}}</button>
         <button v-if="win" type="button" class="chip" :aria-pressed="showWindow" @click="toggleWindow" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</button>
         <button type="button" class="chip" :aria-pressed="bboxEnabled" @click="toggleBbox" :title="t('bbox_toggle_title')">{{t('bbox_on')}}</button>
         <button v-if="speciesFreqRange" type="button" class="chip" :aria-pressed="freqOverlayOn" @click="toggleFreqOverlay" :title="freqOverlayOn ? t('freq_hide') : t('freq_show')" data-testid="spectro-modal-freq-toggle">{{t('freq_expected')}}</button>

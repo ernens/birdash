@@ -1,0 +1,57 @@
+'use strict';
+/** The trace under the spectrograms: the calls stand out of a hum, a click does not flatten them. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const pub = p => fs.readFileSync(path.join(__dirname, '..', 'public', p), 'utf8');
+
+const window = { addEventListener() {}, location: { pathname: '/birds/' } };
+const ctx = { window, self: window, BIRD_CONFIG: { apiUrl: '/birds/api' }, console, document: { addEventListener() {}, documentElement: {}, querySelector() { return null; } }, localStorage: { getItem() { return null; }, setItem() {} },
+  navigator: {}, performance: { now: () => 0, getEntriesByType: () => [] }, PerformanceObserver: function () { return { observe() {} }; }, setTimeout, clearTimeout, fetch: async () => ({ ok: false }) };
+vm.createContext(ctx); vm.runInContext(pub('js/bird-shared.js'), ctx);
+const U = window.BIRDASH_UTILS, SR = 48000;
+const near = (a, b, tol, m) => assert.ok(Math.abs(a - b) <= tol, `${m || ''} ${a} is not ${b}`);
+/** 3 s: a hum at 50 Hz (0.2) and a call at 5 kHz (0.02) from 1 to 1.3 s. */
+const clip = (click = 0) => Float32Array.from({ length: 3 * SR }, (_, i) => 0.2 * Math.cos(2 * Math.PI * 50 * i / SR) + (i >= SR && i < 1.3 * SR ? 0.02 * Math.sin(2 * Math.PI * 5000 * i / SR) : 0) + (i >= 2 * SR && i < 2 * SR + 20 ? click * (i % 2 ? 1 : -1) : 0));
+const peak = (x, a, b) => { let m = 0; for (let i = Math.round(a * SR); i < b * SR; i++) m = Math.max(m, Math.abs(x[i])); return m; };
+
+test('a hum ten times louder than the call leaves the trace, from the first instant', () => {
+  const src = clip(), copy = src.slice(), tr = U.soundTrace(src, SR, U.soundBand('Turdus merula'));
+  assert.deepEqual(src, copy, 'what is played is not touched');
+  near(tr.top, 0.02, 0.004, 'the scale is that of the call');
+  assert.ok(peak(tr.pcm, 1.05, 1.25) > 20 * peak(tr.pcm, 1.6, 2.9), 'the call stands out');
+  assert.ok(peak(tr.pcm, 0, 0.9) < tr.top / 5, 'no knock at the start');
+});
+
+test('a click does not set the scale', () => {
+  const tr = U.soundTrace(clip(0.9), SR, { lo: 1500, hi: 10000 });
+  near(tr.top, 0.02, 0.005);
+});
+
+test('above and below the band; a silence is a flat line', () => {
+  const tone = hz => Float32Array.from({ length: SR }, (_, i) => i < SR / 4 ? 0.1 * Math.sin(2 * Math.PI * hz * i / SR) : 0), of = hz => U.soundTrace(tone(hz), SR, { lo: 2000, hi: 6000 }).top;
+  near(of(3500), 0.1, 0.02); assert.ok(of(600) < 0.002); assert.ok(of(15000) < 0.01);
+  const hiss = Float32Array.from({ length: SR }, (_, i) => 0.01 * Math.sin(2 * Math.PI * 4000 * i / SR)); near(U.soundTrace(hiss, SR, { lo: 1500, hi: 10000 }).top, 0.03, 0.004, 'noise alone stays low');
+  assert.equal(U.soundTrace(new Float32Array(SR), SR, { lo: 1500, hi: 10000 }).top, 0);
+  assert.deepEqual({ ...U.soundBand('Nobody here') }, { lo: 1500, hi: 10000 }); assert.deepEqual({ ...U.soundBand() }, { lo: 1500, hi: 10000 }); assert.deepEqual({ ...U.soundBand('Grus grus') }, { lo: 500, hi: 5000 }); assert.deepEqual({ ...U.soundBand('Parus major') }, { lo: 3000, hi: 10000 });
+});
+
+test('drawn for the part shown, never outside', () => {
+  const rects = [], canvas = { width: 300, height: 40, getContext: () => ({ clearRect() {}, fillRect(...r) { rects.push(r); }, set fillStyle(_) {} }) };
+  const tr = U.soundTrace(clip(0.9), SR, { lo: 1500, hi: 10000 });
+  U.drawSoundTrace(tr, canvas, 0, 3, '#fff');
+  assert.equal(rects.length, 300);
+  assert.ok(rects.every(([, y, , h]) => y >= 0 && y + h <= 40.001 && h >= 1));
+  assert.ok(rects[115][3] > 30 && rects[50][3] < 4, 'tall during the call, thin before');
+  rects.length = 0; U.drawSoundTrace(tr, canvas, 1.05, 1.25, '#fff'); assert.ok(rects.every(r => r[3] > 25), 'zoomed on the call');
+  rects.length = 0; U.drawSoundTrace(tr, canvas, 2.9, 3.1, '#fff'); assert.ok(rects.length < 200, 'nothing past the end');
+  U.drawSoundTrace(U.soundTrace(new Float32Array(100), SR, null), canvas, 0, 1);
+});
+
+test('the same trace in the three places, hidden by one choice', () => {
+  for (const f of ['js/bird-spectro-modal.js', 'js/bird-other.js', 'js/bird-reference.js']) assert.match(pub(f), /<sound-trace [^>]*:sound="traced"/, f);
+  assert.match(pub('js/bird-vue-core.js'), /app\.component\('sound-trace', SoundTrace\)/);
+  assert.match(pub('js/bird-spectro-modal.js'), /setTrace\(!traceOn\)/);
+});

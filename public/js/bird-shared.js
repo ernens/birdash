@@ -1164,6 +1164,63 @@
     return out.getChannelData(0).slice();
   }
 
+  // ── Trace of the sound ──────────────────────────────────────────────
+  // Geese, cranes, owls, herons and others with a low voice, when their species has no range of its own.
+  const LOW_VOICES = /^(Aegolius|Alopochen|Anas|Anser|Ardea|Asio|Botaurus|Branta|Bubo|Coloeus|Columba|Corvus|Crex|Cygnus|Gallus|Grus|Larus|Numenius|Nycticorax|Oriolus|Phalacrocorax|Strix|Tadorna|Upupa) /;
+  /** The band a trace keeps, in Hz: that of the species, or where most birds sing. */
+  function soundBand(sci) {
+    const r = SPECIES_FREQ_RANGES[sci];
+    if (!r) return LOW_VOICES.test(sci) ? { lo: 500, hi: 5000 } : { lo: 1500, hi: 10000 };
+    // The ranges are approximate: some room above. None below, where the hum and the wind are.
+    return { lo: r.min * 1000, hi: Math.round(r.max * 2.5) * 500 };
+  }
+  /** One second-order filter, run twice: 24 dB per octave, so that a hum does not fill the trace. */
+  function biquad(x, sr, hz, high) {
+    const w = 2 * Math.PI * hz / sr, c = Math.cos(w), al = Math.sin(w) / Math.SQRT2, a0 = 1 + al;
+    const b0 = (high ? 1 + c : 1 - c) / 2 / a0, b1 = (high ? -1 - c : 1 - c) / a0, a1 = -2 * c / a0, a2 = (1 - al) / a0;
+    for (let pass = 0; pass < 2; pass++) {
+      let x1 = x[0] || 0, x2 = x1, y1 = high ? 0 : x1, y2 = y1;   // as if the sound had always been there: no knock at the start
+      for (let i = 0; i < x.length; i++) {
+        const v = x[i], y = b0 * v + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y;
+      }
+    }
+    return x;
+  }
+  /**
+   * The strength of a sound over time, between two frequencies.
+   * { pcm, sr, top }: top is the loudest call, not the loudest click: the peak
+   * reached during 40 ms at least. A louder knock is cut at the edge. And never
+   * less than three times the ordinary level: without a clear call, the noise stays low.
+   */
+  function soundTrace(pcm, sr, band) {
+    const out = Float32Array.from(pcm);
+    if (band && band.lo > 0) biquad(out, sr, band.lo, true);
+    if (band && band.hi > 0 && band.hi < sr * 0.45) biquad(out, sr, band.hi, false);
+    const n = Math.max(1, Math.round(sr * 0.005)), peaks = [];
+    for (let i = 0; i < out.length; i += n) {
+      let m = 0;
+      for (let j = i; j < Math.min(out.length, i + n); j++) { const v = Math.abs(out[j]); if (v > m) m = v; }
+      peaks.push(m);
+    }
+    peaks.sort((a, b) => b - a);
+    return { pcm: out, sr, top: Math.max(peaks[Math.min(7, peaks.length - 1)], 3 * peaks[peaks.length >> 1]) || 0 };
+  }
+  /** The part t0 to t1 (seconds), in the text colour of the canvas. */
+  function drawSoundTrace(trace, canvas, t0, t1, color) {
+    const W = canvas.width, H = canvas.height, c = canvas.getContext('2d'), mid = H / 2, k = trace.top > 0 ? H * 0.47 / trace.top : 0;
+    c.clearRect(0, 0, W, H); c.fillStyle = color || '#fff';
+    const per = (t1 - t0) * trace.sr / W, from = t0 * trace.sr;
+    for (let x = 0; x < W; x++) {
+      const a = Math.max(0, Math.floor(from + x * per)), b = Math.min(trace.pcm.length, Math.max(a + 1, Math.ceil(from + (x + 1) * per)));
+      if (a >= b) continue;
+      let lo = Infinity, hi = -Infinity;
+      for (let i = a; i < b; i++) { const v = trace.pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      const y0 = Math.max(0, mid - hi * k), y1 = Math.min(H, mid - lo * k);
+      c.fillRect(x, y0, 1, Math.max(1, y1 - y0));
+    }
+  }
+
   /**
    * Sample rate written in the first MPEG audio frame of an MP3 (after an
    * ID3v2 tag if any), or null. Lets a clip be decoded at its own rate:
@@ -1582,6 +1639,9 @@
     SPECTRO_DB: SPECTRO_DB,
     spectroDbAt: spectroDbAt,
     filterPcmOffline: filterPcmOffline,
+    soundBand: soundBand,
+    soundTrace: soundTrace,
+    drawSoundTrace: drawSoundTrace,
     modelWindow: modelWindow,
     clipWindow: clipWindow,
     windowHint: windowHint,

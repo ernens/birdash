@@ -66,6 +66,8 @@
         c.spec = c.spec || U.computeSpectrogram(c.pcm, c.sr, { background: true, fftSize: c.sr > 30000 ? 1024 : 512, hopSize: Math.round(c.sr * 0.004), maxHz: TOP });
         if (c.spec) U.drawSpectrogramView({ ...c.spec, lo: 1, hi: 20 }, el, { f0: 0, f1: TOP });
       }
+      // Where most birds sing, not the band of the species proposed: it is in doubt.
+      const traced = computed(() => { const c = clip.value; return c && c.pcm ? Vue.markRaw({ pcm: c.pcm, sr: c.sr, ...U.soundBand() }) : null; });
       const zone = computed(() => { const c = clip.value, w = c && c.pcm && U.modelWindow(c.duration, U.windowHint(null, c.heard)); return w && c.duration > 4 ? { left: w.start / c.duration * 100 + '%', width: (w.end - w.start) / c.duration * 100 + '%' } : null; });
       async function loadClip(s, my) {
         clip.value = null; pos.value = 0;
@@ -128,7 +130,7 @@
         await nextTick(); if (root.value) root.value.focus({ preventScroll: true });
       });
       onBeforeUnmount(() => { if (song.value) leave(); if (ctx) ctx.close().catch(() => {}); });
-      return { t, song, root, canvas, state, proposals, q, found, searched, open, clip, playing, pos, zone, fmtN, fmtDate, pct, nameOf, spName, shortModel, photoUrl, listen, seek, once, level, stop, reference, answer, close, UNKNOWN };
+      return { t, song, root, canvas, state, proposals, q, found, searched, open, clip, traced, playing, pos, zone, fmtN, fmtDate, pct, nameOf, spName, shortModel, photoUrl, listen, seek, once, level, stop, reference, answer, close, UNKNOWN };
     },
     template: `
 <div v-if="song" class="win-back" @click.self="close" data-testid="other-bird">
@@ -141,11 +143,12 @@
     <div class="win-body">
       <div class="ob-clip">
         <button type="button" class="btn btn-primary btn-play" :disabled="!clip || !clip.pcm" @click="listen" :aria-label="t(playing ? 'rv_stop' : 'rv_listen')" :title="t(playing ? 'rv_stop' : 'rv_listen')" data-testid="other-play"><bird-icon :name="playing ? 'square' : 'play'" :size="17"></bird-icon></button>
-        <div class="ob-plot" @click="seek">
+        <div class="ob-view"><div class="ob-plot" @click="seek">
           <canvas v-show="clip && clip.pcm" ref="canvas" role="img" :aria-label="t('rv_spectro')"></canvas>
           <i v-if="zone" class="ob-zone" :style="zone" :title="t('spectro_model_window_tip')"></i><i v-if="playing" class="ob-pos" :style="{left: pos * 100 + '%'}"></i>
           <div v-if="!clip" class="spinner"></div><span v-else-if="clip.gone">{{t('sh_no_sound')}}</span>
         </div>
+        <sound-trace v-if="traced" :sound="traced" :t1="clip.duration" @click="seek"><i v-if="playing" class="ob-pos" :style="{left: pos * 100 + '%'}"></i></sound-trace></div>
       </div>
 
       <div class="sub-title">{{t('ob_models')}}</div>

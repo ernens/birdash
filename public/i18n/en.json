@@ -3228,5 +3228,8 @@
   "ob_card_n": "{n} songs the model gave to another species. They count here, not in the trends.",
   "ob_card_said": "{m} suggested {sp}",
   "ob_card_instead": "When the model suggested this species, you heard: {list}.",
-  "sh_note_other": "Fixed automatic recorder, bird recognised by ear. The detector suggested {s}."
+  "sh_note_other": "Fixed automatic recorder, bird recognised by ear. The detector suggested {s}.",
+  "trace_name": "Sound trace",
+  "trace_tip": "Strength of the sound over time, within the frequencies of the bird. The height is relative to the loudest sound of this recording. A click moves the playback.",
+  "trace_band": "{a} to {b} kHz"
 }

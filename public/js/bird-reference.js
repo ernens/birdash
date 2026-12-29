@@ -107,6 +107,7 @@
       const item = computed(() => items.value[at.value % (items.value.length || 1)] || null);
       const people = computed(() => (home.value && home.value.on ? [{ sci: home.value.sci, com: p.com || home.value.com }, ...home.value.like] : []));
       const view = computed(() => ({ t0: view0.value, t1: view0.value + p.span, f0: p.f0, f1: p.f1 }));
+      const traced = computed(() => { const c = sound.value; return c ? Vue.markRaw({ pcm: c.pcm, sr: c.sr, ...U.soundBand(who.value) }) : null; });
       const xOf = s => (s - view.value.t0) / p.span * 100;
       const name = computed(() => { const x = people.value.find(y => y.sci === who.value); return x ? spName(x.com, x.sci) : ''; });
       const ticks = computed(() => U.axisTicks(p.f0, p.f1, 6, [100, 200, 250, 500, 1000, 2000, 4000]).map(v => ({ v, y: (p.f1 - v) / (p.f1 - p.f0) * 100, label: String(+(v / 1000).toFixed(p.f1 - p.f0 < 2000 ? 2 : 1)) })).filter(k => k.y >= 5 && k.y <= 88));
@@ -176,7 +177,7 @@
       let ro = null;
       watch(canvas, c => { if (ro) ro.disconnect(); ro = null; if (c && window.ResizeObserver) { ro = new window.ResizeObserver(() => requestAnimationFrame(paint)); ro.observe(c); } });
       onBeforeUnmount(() => { turn++; if (ro) ro.disconnect(); close(); });
-      return { t, spName, open, home, data, who, kind, kinds, items, item, people, name, sound, busy, failed, canvas, on, pos, xOf, ticks, time, turns, start, see, setKind, another, shut, show, toggle, both, seek, stop, kindLabel: s => inside(lang.value, labelOf(t, s)) };
+      return { t, spName, open, home, data, who, kind, kinds, items, item, people, name, sound, busy, failed, canvas, traced, view, on, pos, xOf, ticks, time, turns, start, see, setKind, another, shut, show, toggle, both, seek, stop, kindLabel: s => inside(lang.value, labelOf(t, s)) };
     },
     template: `
 <div class="rf" :class="{open}" data-testid="reference">
@@ -200,6 +201,7 @@
         <span v-if="item" class="sm-badge">{{t('ref_label', {sp: name, kind: kindLabel(item)})}}</span>
         <div v-if="xOf(pos) >= 0 && xOf(pos) <= 100" class="sm-cursor" :style="{left: xOf(pos) + '%'}"></div></template>
       </div>
+      <sound-trace v-if="!busy" :sound="traced" :t0="view.t0" :t1="view.t1" @click="seek"><div v-if="xOf(pos) >= 0 && xOf(pos) <= 100" class="sm-cursor" :style="{left: xOf(pos) + '%'}"></div></sound-trace>
       <div class="sm-bar">
         <div class="sm-play">
           <button type="button" class="btn btn-play" :disabled="!sound" @click="toggle" :title="t(on ? 'td_pause' : 'play')" :aria-label="t(on ? 'td_pause' : 'play')" data-testid="reference-play"><bird-icon :name="on ? 'pause' : 'play'" :size="16"></bird-icon></button>

@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.145.0] — 2026-12-29
+
+### Added
+- **The trace of the sound under the spectrograms**: how strong the sound is over time, in the enlarged view, under the recording of reference and in the window « Another bird ». Each call stands out, so the rhythm and the number of calls can be compared at a glance. It follows the zoom, the playback and the filters; a click moves the playback. « Sound trace », among the display choices of the enlarged view, hides it everywhere on this device.
+
+### Good to know
+- The trace only keeps the frequencies of the bird, written beside it in the enlarged view: of the whole sound, a hum or the wind would fill it. A frequency filter chosen by hand replaces that limit.
+- Its height is relative to the loudest sound of the recording: it does not compare the loudness of two recordings. A distant bird hardly shows; the spectrogram remains better for it.
+- Drawn by the browser from the sound already loaded: older clips have it too, and nothing more is stored.
+
 ## [1.144.1] — 2026-12-29
 
 ### Fixed

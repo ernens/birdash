@@ -413,7 +413,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | `bird-vue-core.js` | texts, themes, the frame of every page (`birdash-shell`), filters, components |
 | `bird-queries.js` | SQL shared by the pages |
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
-| `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones |
+| `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones. `<sound-trace>` (`bird-vue-core.js`, computed by `soundTrace` in `bird-shared.js`) draws the strength of the sound under a picture |
 | `bird-listening.js` | the listening journal, on the Quality page |
 | `bird-other.js` | « Another bird »: the window that names what a song really is |
 | `bird-reference.js` | a reference recording under a clip, songs and calls on the page of a species |

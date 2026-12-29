@@ -3409,9 +3409,13 @@ html.spectro-modal-open { overflow: hidden; }
 .sm-msg { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; gap: var(--s2); background: rgba(0,0,0,.35); color: #e8eef0; font-size: var(--t3); } .sm-missing { background: rgba(120,40,40,.85); font-weight: 600; }
 .sm-faxis { position: absolute; left: 0; top: 0; bottom: 0; z-index: 3; width: 3.2rem; pointer-events: none; } .sm-faxis span { position: absolute; left: 3px; transform: translateY(-50%); color: rgba(255,255,255,.9); font: var(--t1)/1 monospace; text-shadow: 0 0 3px #000, 0 0 2px #000; } .sm-faxis span::after { content: ''; position: absolute; left: -3px; top: 50%; width: 2px; height: 1px; background: rgba(255,255,255,.6); }
 .sm-faxis .sm-faxis-unit { top: auto; bottom: 3px; transform: none; } .sm-faxis .sm-faxis-unit::after { display: none; }
-.sm-taxis { position: relative; grid-row: 2; grid-column: 1; min-width: 0; height: 1.6rem; overflow: hidden; border-top: 1px solid var(--border); background: var(--bg-deep); color: var(--text-muted); font: var(--t1)/1.6rem monospace; } .sm-taxis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; } .sm-taxis span::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 4px; background: var(--text-muted); }
+.tr { --tr-h: 54px; position: relative; grid-column: 1; min-width: 0; height: var(--tr-h); overflow: hidden; border-top: 1px solid rgba(255,255,255,.22); background: var(--bg-spectro, #111); cursor: pointer; } .tr canvas { display: block; width: 100%; height: 100%; color: #e8eef0; }
+.sm-trace-band { position: absolute; right: 0; bottom: 1.6rem; z-index: 1; display: grid; place-items: center; width: 5rem; height: 54px; box-sizing: border-box; padding: 0 .3rem; border: 1px solid var(--border); border-width: 1px 0 1px 1px; background: var(--bg-deep); color: var(--text-muted); font-size: var(--t1); line-height: 1.25; text-align: center; }
+.sm-stage:has(.tr) .sm-scale { padding-bottom: calc(2.3rem + 54px); }
+.sm-stage:has(.tr) .sm-probe { bottom: calc(2.1rem + 54px); }
+.sm-taxis { position: relative; grid-row: 3; grid-column: 1; min-width: 0; height: 1.6rem; overflow: hidden; border-top: 1px solid var(--border); background: var(--bg-deep); color: var(--text-muted); font: var(--t1)/1.6rem monospace; } .sm-taxis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; } .sm-taxis span::before { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 4px; background: var(--text-muted); }
 /* Scale of the colours: upright beside the picture, lying under it on a phone. */
-.sm-scale { grid-row: 1 / 3; grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: .55rem; width: 5rem; box-sizing: border-box; padding: .5rem .3rem 2.3rem; border-left: 1px solid var(--border); background: var(--bg-deep); color: var(--text-muted); font-size: var(--t1); --dir: to top; }
+.sm-scale { grid-row: 1 / 4; grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: .55rem; width: 5rem; box-sizing: border-box; padding: .5rem .3rem 2.3rem; border-left: 1px solid var(--border); background: var(--bg-deep); color: var(--text-muted); font-size: var(--t1); --dir: to top; }
 .sm-scale-name { text-align: center; line-height: 1.2; } .sm-scale-bar { position: relative; flex: 1; width: 12px; margin-right: 1.9rem; border-radius: 2px; box-shadow: 0 0 0 1px var(--border); }
 .sm-scale-bar span { position: absolute; left: 17px; bottom: var(--p); transform: translateY(50%); font: var(--t1)/1 monospace; white-space: nowrap; } .sm-scale-bar span::before { content: ''; position: absolute; left: -5px; top: 50%; width: 4px; height: 1px; background: currentColor; }
 .sm-scale-at { position: absolute; left: -4px; right: -4px; bottom: var(--p); height: 3px; margin-bottom: -1px; border-radius: 2px; background: var(--text-main); box-shadow: 0 0 0 1px var(--bg-deep); }
@@ -3423,7 +3427,7 @@ html.spectro-modal-open { overflow: hidden; }
 @media (max-width: 600px) {
   .win-back:has(> .sm) { padding: 0; } .sm { max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
   .sm-plot { height: 40vh; } .sm-stage { grid-template-columns: minmax(0, 1fr); }
-  .sm-scale { --dir: to right; grid-row: 3; grid-column: 1; flex-direction: row; width: auto; gap: .8rem; padding: .4rem .8rem 1.35rem; border-left: 0; border-top: 1px solid var(--border); } .sm-scale-name { text-align: left; }
+  .tr { --tr-h: 42px; } .sm-trace-band { display: none; } .sm-scale, .sm-stage:has(.tr) .sm-scale { --dir: to right; grid-row: 4; grid-column: 1; flex-direction: row; width: auto; gap: .8rem; padding: .4rem .8rem 1.35rem; border-left: 0; border-top: 1px solid var(--border); } .sm-scale-name { text-align: left; }
   .sm-scale-bar { width: auto; height: 10px; margin-right: .6rem; } .sm-scale-bar span { left: var(--p); bottom: auto; top: 14px; transform: translateX(-50%); } .sm-scale-bar span::before { left: 50%; top: -4px; width: 1px; height: 3px; }
   .sm-bar { gap: var(--s2) var(--s4); padding: var(--s3); } .sm-keys { display: none; }
 }
@@ -3435,13 +3439,13 @@ html.spectro-modal-open { overflow: hidden; }
 .rf-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: 0 var(--s4) var(--s3); }
 .rf-note { margin: 0; padding: 0 var(--s4) var(--s4); color: var(--text-muted); font-size: var(--t2); } .card > .rf-note { padding: var(--s2) 0; }
 .rf-plot { position: relative; height: clamp(150px, 26vh, 320px); overflow: hidden; background: var(--bg-spectro, #111); cursor: pointer; } .rf-plot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.sm .rf-plot { margin-right: 5rem; }   /* under the picture of the clip, beside its scale */
+.sm .rf-plot, .sm .rf .tr { margin-right: 5rem; }   /* under the picture of the clip, beside its scale */
 .rf-credit { color: var(--text-muted); overflow-wrap: anywhere; } .rf-credit a { color: var(--accent-ink); }
 .bl-box .rf { margin-top: var(--s4); } .bl-box .rf-head, .bl-box .rf-who, .bl-box .rf-note, .bl-box .sm-bar { padding-left: 0; padding-right: 0; }
 .rf-row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; border-bottom: 1px solid var(--border); } .rf-row:last-child { border-bottom: 0; }
 .rf-mini { position: relative; flex: none; width: 190px; height: 52px; overflow: hidden; border-radius: var(--radius); background: var(--bg-spectro, #111); } .rf-mini canvas { display: block; width: 100%; height: 100%; } .rf-mini.empty { display: grid; place-items: center; background: var(--bg-card2); color: var(--text-muted); }
 .rf-text { min-width: 0; flex: 1; } .rf-text b { display: block; color: var(--text-main); font-size: var(--t2); font-weight: 600; } .rf-text small { display: block; color: var(--text-muted); font-size: var(--t1); line-height: 1.4; }
-@media (max-width: 600px) { .sm .rf-plot { margin-right: 0; } .rf-head, .rf-who { padding-left: var(--s3); padding-right: var(--s3); } .rf-mini { width: 88px; height: 44px; } }
+@media (max-width: 600px) { .sm .rf-plot, .sm .rf .tr { margin-right: 0; } .rf-head, .rf-who { padding-left: var(--s3); padding-right: var(--s3); } .rf-mini { width: 88px; height: 44px; } }
 
 /* The listening journal (bird-listening.js): one cell per hour of a month. */
 .lj-nav { display: flex; align-items: center; gap: var(--s2); font-size: var(--t2); } .lj-nav b { min-width: 9.5rem; text-align: center; }
@@ -3496,7 +3500,8 @@ html.spectro-modal-open { overflow: hidden; }
 
 /* « Another bird » (bird-other.js): the clip, what the models hear, a search. */
 .ob-clip { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
-.ob-plot { position: relative; flex: 1; min-width: 0; height: 110px; overflow: hidden; display: grid; place-items: center; border-radius: var(--radius); background: var(--bg-spectro, #111); color: #ddd; font-size: var(--t1); cursor: pointer; } .ob-plot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ob-view { flex: 1; min-width: 0; overflow: hidden; border-radius: var(--radius); } .ob-view .tr { --tr-h: 40px; }
+.ob-plot { position: relative; height: 110px; overflow: hidden; display: grid; place-items: center; background: var(--bg-spectro, #111); color: #ddd; font-size: var(--t1); cursor: pointer; } .ob-plot canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .ob-zone { position: absolute; bottom: 0; height: 3px; background: rgba(255,255,255,.8); } .ob-pos { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; }
 .ob-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: .6rem 0; border-bottom: 1px solid var(--border); }
 .ob-ph { flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--radius); } .ob-ph img { width: 100%; height: 100%; }

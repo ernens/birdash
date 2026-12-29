@@ -3228,5 +3228,8 @@
   "ob_card_n": "{n} keer zang die het model aan een andere soort toeschreef. Ze tellen hier, niet in de trends.",
   "ob_card_said": "{m} stelde {sp} voor",
   "ob_card_instead": "Toen het model deze soort voorstelde, hoorde u: {list}.",
-  "sh_note_other": "Vaste automatische recorder, vogel op gehoor herkend. De detector stelde {s} voor."
+  "sh_note_other": "Vaste automatische recorder, vogel op gehoor herkend. De detector stelde {s} voor.",
+  "trace_name": "Geluidsverloop",
+  "trace_tip": "Sterkte van het geluid in de tijd, binnen de frequenties van de vogel. De hoogte is relatief ten opzichte van het luidste geluid van deze opname. Een klik verplaatst het afspelen.",
+  "trace_band": "{a} tot {b} kHz"
 }
