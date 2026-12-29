@@ -174,7 +174,6 @@
               </select>
             </label>
             <button @click="exportCsv" type="button" class="btn btn-sm" :title="t('det_export_csv_tip')" :disabled="exporting" data-testid="detections-export-csv"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
-            <button @click="exportEbird" type="button" class="btn btn-sm" :title="t('ebird_export')" :disabled="exporting" data-testid="detections-export-ebird"><bird-icon name="download" :size="13"></bird-icon> eBird</button>
             <span data-testid="detections-pagination">{{t('page')}} {{page}} {{t('of')}} {{Math.max(1, totalPages)}}</span>
           </span>
         </div>
@@ -581,16 +580,6 @@ const app = createApp({
       } catch (e) { console.error('[export csv]', e); }
       exporting.value = false;
     }
-    async function exportEbird() {
-      exporting.value = true;
-      try {
-        await ensureNewSpeciesSet();
-        const f = currentFilters();
-        const r = await postJson('/export/ebird', f);
-        downloadBlob(await r.blob(), `birdash-ebird-${f.from || 'all'}-${f.to || localDateStr()}.csv`);
-      } catch (e) { console.error('[export ebird]', e); }
-      exporting.value = false;
-    }
     // Downloaded clip name keeps the accents (only characters no file system accepts are replaced).
     function downloadName(d) {
       const name = spName(d.Com_Name, d.Sci_Name).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_');
@@ -687,7 +676,7 @@ const app = createApp({
       buildAudioUrl, downloadName,
       fmtDate, fmtTime, fmtConf, spName, shortModel, modelKey,
       isFavorite, isNewSpecies,
-      applyFilters, resetFilters, goPage, exportCsv, exportEbird, openSpectro,
+      applyFilters, resetFilters, goPage, exportCsv, openSpectro,
     };
   }
 });

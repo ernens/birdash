@@ -83,6 +83,7 @@ Vingt thèmes, sombres et clairs, plus un qui suit votre appareil. [Comment ils 
 | **Écran mural**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Écran mural"> | **Écran mural, mosaïque**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Écran mural, mosaïque"> |
 | **Calendrier**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendrier"> | **Chronologie**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Chronologie"> |
 | **Détections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Détections"> | **À vérifier, en liste**<br><img src="screenshots/en/review.webp" width="100%" alt="À vérifier, en liste"> |
+| **Partager**<br><img src="screenshots/en/share.webp" width="100%" alt="Partager"> | |
 | **Liste de vie**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Liste de vie"> | **Raretés**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Raretés"> |
 | **Enregistrements**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Enregistrements"> | **Favoris**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoris"> |
 | **Biodiversité**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversité"> | **Saisons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Saisons"> |
@@ -118,7 +119,8 @@ Perch existe en trois tailles, choisies par l'installateur selon votre Pi : [les
 ## Fonctionne avec
 
 - **[BirdWeather](https://app.birdweather.com)** : vos détections et leurs sons, si vous donnez un numéro de station.
-- **[eBird](https://ebird.org)** : ce qui est vu autour de vous, avec une clé gratuite, et l'export de vos listes.
+- **[eBird](https://ebird.org)** : ce qui est vu autour de vous, avec une clé gratuite.
+- **[Observations.be](https://observations.be)**, Waarnemingen.be et Observation.org : la page Partager prépare ce que vous avez confirmé à l'écoute, une observation par espèce et par jour, avec son extrait. Vous la déposez vous-même ; le fichier d'import n'a pas été essayé sur chaque site.
 - **Telegram, ntfy, Discord, e-mail et une centaine d'autres**, par [Apprise](https://github.com/caronc/apprise), avec la photo de l'oiseau et un résumé chaque lundi.
 - **Home Assistant** et tout serveur MQTT : chaque détection, et la station qui se déclare toute seule.
 - **Prometheus et Grafana** : les mesures sur `/birds/api/metrics`.

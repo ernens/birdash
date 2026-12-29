@@ -127,7 +127,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `data.js` | Favourites, notes, rare today, read-only SQL | `/api/favorites`, `/api/notes`, `/api/rare-today`, `/api/query` |
 | `database.js` | State and check of the databases | `/api/database`, `/api/database/check` |
 | `detection-profiles.js` | Permissive, balanced, strict and your own | `/api/detection-profiles` |
-| `detections-list.js` | Detections page, CSV and eBird files | `/api/detections/groups`, `/api/export/*` |
+| `detections-list.js` | Detections page, CSV file | `/api/detections/groups`, `/api/export/*` |
 | `detections.js` | Listens, what waits to be checked, health | `/api/validations`, `/api/bulk-validate`, `/api/flagged-detections`, `/api/health` |
 | `external.js` | BirdWeather, eBird, weather | `/api/birdweather`, `/api/ebird-notable`, `/api/weather*` |
 | `groups.js` | Group analysis | `/api/groups` |
@@ -142,6 +142,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `purge.js` | Purge and trash | `/api/purge/*` |
 | `listening.js` | hours really listened to, covered by rain or wind, or missed | `/api/listening`, `/api/listening/period` |
 | `quality.js` | Quality page, how far each species can be believed | `/api/quality`, `/api/quality/species`, `/api/quality/marks`, `/api/quality/random-sample` |
+| `share.js` | Share page: what is ready to hand over, the folder to download, what was sent | `/api/share`, `/api/share/file`, `/api/share/sent` |
 | `range-filter.js` | Species expected here this week | `/api/range-filter/preview` |
 | `refinement.js` | Where the call is | `/api/detections/clip`, `/api/detections/locate` |
 | `security.js` | HTTPS | `/api/security/https` |
@@ -170,7 +171,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 |---|---|
 | **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
-| **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
+| **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `zip` (an archive in memory), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
@@ -371,6 +372,8 @@ CREATE TABLE validations (
 
 `weather_hourly`: one row per hour (`date`, `hour`), with temperature, humidity, wind, rain, clouds, pressure and the WMO code.
 
+`shared`: one row per species and day handed over to a site of naturalists, as their owner says (Share page): `date`, `sci_name`, `time`, `at`. A song confirmed with others in one click (the same `updated_at` over more than ten minutes, or over several species or days) is never ready to share.
+
 `trial_blind`: one row per song drawn to be listened to without knowing who heard (Models page), with its side and the answer. Made at the first draw.
 
 ### `active_detections`
@@ -387,7 +390,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 |---|---|
 | **Home** | Home (`overview.html`), Today (`today.html`) |
 | **Live** | Wall screen (`liveboard.html`), Wall screen, mosaic (`dashboard-kiosk.html`), Live spectrogram (`spectrogram.html`) |
-| **History** | Calendar (`calendar.html`), Timeline (`timeline.html`), Detections (`detections.html`), To check (`review.html`) |
+| **History** | Calendar (`calendar.html`), Timeline (`timeline.html`), Detections (`detections.html`), To check (`review.html`), Share (`share.html`) |
 | **Species** | Species page (`species.html`), Life list (`lifelist.html`), Rarities (`rarities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
 | **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`) |
 | **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Settings (`settings.html`), Purge (`purge.html`) |

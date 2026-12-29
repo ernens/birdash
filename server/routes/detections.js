@@ -469,7 +469,7 @@ function handle(req, res, pathname, ctx) {
         // calibration-tagged row doesn't strip the tag.
         const stmt = birdashDb.prepare(`
           INSERT INTO validations (date, time, sci_name, status, notes, updated_at)
-          VALUES (?, ?, ?, ?, ?, datetime('now'))
+          VALUES (?, ?, ?, ?, ?, ?)
           ON CONFLICT(date, time, sci_name) DO UPDATE SET
             status     = excluded.status,
             updated_at = excluded.updated_at,
@@ -477,10 +477,12 @@ function handle(req, res, pathname, ctx) {
         `);
         // 'unreviewed' removes the validation (undo on the review page).
         const del = birdashDb.prepare('DELETE FROM validations WHERE date = ? AND time = ? AND sci_name = ?');
+        // One click, one time: listens.js and share.js tell a batch by it.
+        const at = new Date().toISOString().slice(0, 19).replace('T', ' ');
         const tx = birdashDb.transaction(() => {
           for (const d of detections) {
             if (status === 'unreviewed') del.run(d.date, d.time, d.sci_name);
-            else stmt.run(d.date, d.time, d.sci_name, status, noteVal);
+            else stmt.run(d.date, d.time, d.sci_name, status, noteVal, at);
           }
         });
         tx();

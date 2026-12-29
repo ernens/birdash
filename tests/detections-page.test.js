@@ -70,12 +70,9 @@ test('CSV export: every filtered detection, with model and file, quoted names', 
   assert.ok(lines.some(l => l.includes('"Pie, ""bavarde"""')));
 });
 
-test('eBird export follows the species filter and reports "X", not a number of detections', async () => {
-  const r = await call('/api/export/ebird', { conf: 0.7, species: ['Geai des chênes'] }, { db: stationDb(), parseBirdnetConf: async () => ({ LATITUDE: '49.7', LONGITUDE: '5.7' }) });
-  const lines = r.body.trim().split('\n').slice(1);
-  assert.equal(lines.length, 2, 'one line per day for the chosen species');
-  assert.ok(lines.every(l => l.split(',')[3] === 'X'));
-  assert.ok(lines.every(l => l.startsWith('Geai des chênes,')));
+test('no eBird export: its lists are for birds observed in person', async () => {
+  assert.equal(require('../server/routes/detections-list').handle({ method: 'POST', url: '/api/export/ebird' }, {}, '/api/export/ebird', {}), false);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'public', 'detections.html'), 'utf8'), /export.ebird|exportEbird/);
 });
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'detections.html'), 'utf8');

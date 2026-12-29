@@ -83,6 +83,7 @@ Zwanzig Designs, dunkel und hell, und eines, das Ihrem Gerät folgt. [Wie sie ge
 | **Wandbildschirm**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Wandbildschirm"> | **Wandbildschirm, Mosaik**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Wandbildschirm, Mosaik"> |
 | **Kalender**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Kalender"> | **Zeitverlauf**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Zeitverlauf"> |
 | **Erkennungen**<br><img src="screenshots/en/detections.webp" width="100%" alt="Erkennungen"> | **Zu prüfen, als Liste**<br><img src="screenshots/en/review.webp" width="100%" alt="Zu prüfen, als Liste"> |
+| **Teilen**<br><img src="screenshots/en/share.webp" width="100%" alt="Teilen"> | |
 | **Lebensliste**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Lebensliste"> | **Seltenheiten**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Seltenheiten"> |
 | **Aufnahmen**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Aufnahmen"> | **Favoriten**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoriten"> |
 | **Biodiversität**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversität"> | **Jahreszeiten**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Jahreszeiten"> |
@@ -118,7 +119,8 @@ Perch gibt es in drei Größen, die der Installer passend zu Ihrem Pi wählt: [d
 ## Arbeitet zusammen mit
 
 - **[BirdWeather](https://app.birdweather.com)**: Ihre Erkennungen und ihre Töne, wenn Sie eine Stationsnummer angeben.
-- **[eBird](https://ebird.org)**: was in Ihrer Umgebung gesehen wird, mit einem kostenlosen Schlüssel, und der Export Ihrer eigenen Listen.
+- **[eBird](https://ebird.org)**: was in Ihrer Umgebung gesehen wird, mit einem kostenlosen Schlüssel.
+- **[Observation.org](https://observation.org)**, Observations.be und Waarnemingen.be: Die Seite Teilen bereitet vor, was Sie nach Gehör bestätigt haben, eine Beobachtung pro Art und Tag, mit ihrem Ton. Sie übergeben sie selbst; die Importdatei wurde nicht auf jeder Website ausprobiert.
 - **Telegram, ntfy, Discord, E-Mail und hundert anderen**, über [Apprise](https://github.com/caronc/apprise), mit dem Foto des Vogels und einer Zusammenfassung jeden Montag.
 - **Home Assistant** und jedem MQTT-Server: jede Erkennung, und die Station meldet sich selbst an.
 - **Prometheus und Grafana**: Messwerte unter `/birds/api/metrics`.

@@ -62,6 +62,7 @@ const BIRD_CONFIG = {
       { id: 'timeline',     icon: 'sunrise', file: 'timeline.html'     },
       { id: 'detections',   icon: 'list', file: 'detections.html'   },
       { id: 'review',       icon: 'check-circle', file: 'review.html'       },
+      { id: 'share',        icon: 'share-2', file: 'share.html'        },
     ]},
     { section: 'nav_sec_species', icon: 'bird', items: [
       { id: 'species',      icon: 'search', file: 'species.html'      },

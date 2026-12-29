@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.142.0] — 2026-12-29
+
+### Added
+- **Page « Share »** (menu History), month by month. First, one clear clip of each species that nobody confirmed yet, the least frequent first: listen, compare with a reference, answer. Then the observations that are ready for Observations.be, Waarnemingen.be or Observation.org: one per species and per day.
+- **What would be questioned is set aside**: a day bird at night, a night bird by day, a species out of season, and what was confirmed with others in one click. Answers older than two months are not ticked.
+- **A folder to download**: the import file and one clip per observation. The position is rounded to the kilometre unless you ask for the exact one. Nothing leaves the station by itself.
+- **« Mark as sent »**, so that nothing is handed over twice. If the answer changes later, the page says so.
+- The page also says what already goes to BirdWeather by itself.
+
+### Removed
+- **eBird export**, on the Detections page and in the API (`/api/export/ebird`). Its lists are for birds observed in person, not for what a recorder picks up on its own.
+
+### Good to know
+- The import file follows the example given by Observations.be. The words it accepts depend on the language of the site: in French, the method is « détecté par enregistrement audio ». In the other languages these columns stay empty, and the notes say how the bird was heard. The import itself has not been tried: start with one observation.
+
 ## [1.141.0] — 2026-12-28
 
 ### Added

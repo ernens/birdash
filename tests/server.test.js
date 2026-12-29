@@ -693,40 +693,6 @@ describe('Validations — CRUD cycle', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════════
-// EXPANDED TESTS — eBird export
-// ══════════════════════════════════════════════════════════════════════════
-
-describe('GET /api/export/ebird', () => {
-  it('returns CSV with correct headers', async () => {
-    const res = await request('/api/export/ebird');
-    assert.equal(res.status, 200);
-    assert.ok(res.headers['content-type'].includes('text/csv'));
-    assert.ok(res.headers['content-disposition']?.includes('attachment'));
-    assert.ok(res.data.startsWith('Common Name,'));
-    assert.ok(res.data.includes('Common Name'));
-  });
-
-  it('respects confidence filter', async () => {
-    const lowConf = await request('/api/export/ebird?from=2025-01-01&to=2025-12-31&conf=0');
-    const highConf = await request('/api/export/ebird?from=2025-01-01&to=2025-12-31&conf=0.99');
-    // High confidence should have fewer or equal rows
-    const lowLines = lowConf.data.split('\n').length;
-    const highLines = highConf.data.split('\n').length;
-    assert.ok(highLines <= lowLines, `high conf (${highLines}) should have <= rows than low conf (${lowLines})`);
-  });
-
-  it('date format is MM/DD/YYYY', async () => {
-    const res = await request('/api/export/ebird');
-    const lines = res.data.split('\n').filter(l => l.trim());
-    if (lines.length > 1) {
-      const fields = lines[1].split(',');
-      const dateField = fields[4]; // Date column
-      assert.match(dateField, /^\d{2}\/\d{2}\/\d{4}$/, `Date "${dateField}" should be MM/DD/YYYY`);
-    }
-  });
-});
-
-// ══════════════════════════════════════════════════════════════════════════
 // EXPANDED TESTS — Backup config
 // ══════════════════════════════════════════════════════════════════════════
 

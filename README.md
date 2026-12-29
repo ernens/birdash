@@ -83,6 +83,7 @@ Twenty themes, dark and light, plus one that follows your device. [How they are 
 | **Wall screen**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Wall screen, list"> | **Wall screen, mosaic**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Wall screen, mosaic"> |
 | **Calendar**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendar"> | **Timeline**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Timeline"> |
 | **Detections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Detections"> | **To check, as a list**<br><img src="screenshots/en/review.webp" width="100%" alt="To check, as a list"> |
+| **Share**<br><img src="screenshots/en/share.webp" width="100%" alt="Share"> | |
 | **Life list**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Life list"> | **Rarities**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Rarities"> |
 | **Recordings**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Recordings"> | **Favourites**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favourites"> |
 | **Biodiversity**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversity"> | **Seasons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Seasons"> |
@@ -118,7 +119,8 @@ Perch comes in three sizes, chosen by the installer for your Pi: [the files and 
 ## It works with
 
 - **[BirdWeather](https://app.birdweather.com)**: your detections and their sounds, if you give a station number.
-- **[eBird](https://ebird.org)**: what is seen around you, with a free key, and export of your own lists.
+- **[eBird](https://ebird.org)**: what is seen around you, with a free key.
+- **[Observation.org](https://observation.org)**, Observations.be and Waarnemingen.be: the page Share prepares what you confirmed by ear, one observation per species and day, with its sound. You hand it over yourself; the import file has not been tried on every site.
 - **Telegram, ntfy, Discord, e-mail and a hundred others**, through [Apprise](https://github.com/caronc/apprise), with the photo of the bird and a summary every Monday.
 - **Home Assistant** and any MQTT server: each detection, and the station declared on its own.
 - **Prometheus and Grafana**: figures at `/birds/api/metrics`.

@@ -10,9 +10,6 @@
  *   row (they used to mix the first row's time with the best row's file).
  * - POST /api/export/detections  — CSV of every filtered detection (the page
  *   was capped at 10 000 rows by /api/query), with model and audio file.
- * - POST /api/export/ebird       — eBird record file following the same
- *   filters as the page; species are reported present ("X"), not with the
- *   number of detections (which is not a number of birds).
  *
  * Filters (JSON body): { from, to, conf, species: [Com_Name…] | null,
  *   sci: [Sci_Name…] | null } (the Analyses page exports by scientific name).
@@ -97,7 +94,7 @@ const csvCell = v => {
 };
 
 function handle(req, res, pathname, ctx) {
-  const { db, parseBirdnetConf } = ctx;
+  const { db } = ctx;
   const json = (code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
   const defaultConf = () => require('../lib/config').confParam(null);
 
@@ -136,33 +133,6 @@ function handle(req, res, pathname, ctx) {
         if (buf.length > 65536) { res.write(buf); buf = ''; }
       }
       res.end(buf);
-    }).catch(e => json(e instanceof SyntaxError ? 400 : 500, { error: e instanceof SyntaxError ? 'invalid JSON' : 'Export failed' }));
-    return true;
-  }
-
-  if (req.method === 'POST' && pathname === '/api/export/ebird') {
-    readJsonBody(req).then(async f => {
-      const { where, params } = buildWhere(f, defaultConf());
-      const rows = db.prepare(`
-        SELECT Com_Name, Sci_Name, Date FROM active_detections WHERE ${where}
-        GROUP BY Date, Sci_Name ORDER BY Date, Com_Name
-      `).all(...params);
-      const conf = await parseBirdnetConf();
-      const lat = conf.LATITUDE || '', lon = conf.LONGITUDE || '';
-      // eBird record format (one line per species and day). "X" = present,
-      // not counted: an acoustic station counts detections, not birds.
-      const lines = ['Common Name,Genus,Species,Number,Species Comments,Location Name,Latitude,Longitude,Date,Start Time,State/Province,Country Code,Protocol,Number of Observers,Duration,All observations reported?,Effort Distance Miles,Effort area acres,Submission Comments'];
-      for (const r of rows) {
-        const [genus, ...rest] = (r.Sci_Name || '').split(' ');
-        const [y, m, d] = (r.Date || '').split('-');
-        lines.push([csvCell(r.Com_Name), csvCell(genus || ''), csvCell(rest.join(' ')), 'X', '', 'BirdStation', lat, lon,
-          `${m}/${d}/${y}`, '', '', '', 'Stationary', '1', '', 'N', '', '', csvCell('Acoustic detection (BirdNET / Perch)')].join(','));
-      }
-      res.writeHead(200, {
-        'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="birdash-ebird-${f.from || 'all'}-to-${f.to || 'all'}.csv"`,
-      });
-      res.end(lines.join('\n') + '\n');
     }).catch(e => json(e instanceof SyntaxError ? 400 : 500, { error: e instanceof SyntaxError ? 'invalid JSON' : 'Export failed' }));
     return true;
   }

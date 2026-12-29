@@ -288,6 +288,14 @@ try {
     updated_at TEXT,
     PRIMARY KEY(date, time, sci_name)
   )`);
+  // Observations handed over to a site of naturalists, as their owner says (share.html).
+  birdashDb.exec(`CREATE TABLE IF NOT EXISTS shared (
+    date     TEXT NOT NULL,
+    sci_name TEXT NOT NULL,
+    time     TEXT NOT NULL,
+    at       TEXT NOT NULL,
+    PRIMARY KEY(date, sci_name)
+  )`);
   birdashDb.exec(`CREATE TABLE IF NOT EXISTS weather_hourly (
     date          TEXT NOT NULL,
     hour          INTEGER NOT NULL,

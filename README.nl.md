@@ -83,6 +83,7 @@ Twintig thema's, donker en licht, plus een dat uw toestel volgt. [Hoe ze gemaakt
 | **Wandscherm**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Wandscherm"> | **Wandscherm, mozaïek**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Wandscherm, mozaïek"> |
 | **Kalender**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Kalender"> | **Tijdlijn**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Tijdlijn"> |
 | **Detecties**<br><img src="screenshots/en/detections.webp" width="100%" alt="Detecties"> | **Te controleren, als lijst**<br><img src="screenshots/en/review.webp" width="100%" alt="Te controleren, als lijst"> |
+| **Delen**<br><img src="screenshots/en/share.webp" width="100%" alt="Delen"> | |
 | **Levenslijst**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Levenslijst"> | **Zeldzaamheden**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Zeldzaamheden"> |
 | **Opnames**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Opnames"> | **Favorieten**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favorieten"> |
 | **Biodiversiteit**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversiteit"> | **Seizoenen**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Seizoenen"> |
@@ -118,7 +119,8 @@ Perch bestaat in drie groottes, door het installatieprogramma gekozen voor uw Pi
 ## Werkt samen met
 
 - **[BirdWeather](https://app.birdweather.com)**: uw detecties en hun geluiden, als u een stationsnummer geeft.
-- **[eBird](https://ebird.org)**: wat er rond u wordt gezien, met een gratis sleutel, en de export van uw eigen lijsten.
+- **[eBird](https://ebird.org)**: wat er rond u wordt gezien, met een gratis sleutel.
+- **[Waarnemingen.be](https://waarnemingen.be)**, Observations.be en Observation.org: de pagina Delen maakt klaar wat u op gehoor hebt bevestigd, één waarneming per soort en per dag, met het geluid. U geeft het zelf door; het importbestand is niet op elke site geprobeerd.
 - **Telegram, ntfy, Discord, e-mail en honderd andere**, via [Apprise](https://github.com/caronc/apprise), met de foto van de vogel en elke maandag een samenvatting.
 - **Home Assistant** en elke MQTT-server: elke detectie, en het station meldt zichzelf aan.
 - **Prometheus en Grafana**: metingen op `/birds/api/metrics`.
