@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.156.0] — 2026-12-30
+
+### Added
+- **The photo of the species** before its name in the enlarged spectrogram, whole, without making the head of the window taller.
+
 ## [1.155.1] — 2026-12-30
 
 ### Security

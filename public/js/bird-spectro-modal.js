@@ -786,7 +786,7 @@
         zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, freqIsBand, onLoop, topKHz, bandLabel, fmtTemp, fmtWind, fmtDate, fmtNumber,
         timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
         loopStart, loopEnd, loopActive, hasLoop, loopBox, loopLabel, clearLoop,
-        togglePlay, stopPlay, confClass: BIRDASH.confClass, fmtPct: BIRDASH.fmtPct, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
+        photoUrl: U.photoUrl, togglePlay, stopPlay, confClass: BIRDASH.confClass, fmtPct: BIRDASH.fmtPct, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
@@ -794,7 +794,9 @@
 <div v-if="modal.open" class="win-back" @click.self="close">
   <div ref="root" v-dialog="close" class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
     <div class="win-head">
-      <div>
+      <div class="sm-id">
+        <div v-if="modal.sciName" class="sm-ph" data-testid="spectro-photo"><bird-img :key="modal.sciName" :src="photoUrl(modal.sciName, 160)" alt="" blur-fill></bird-img></div>
+        <div class="sm-names">
         <div class="sm-title"><span class="sm-name">{{modal.speciesName}}</span> <span class="sm-sci">{{modal.sciName}}</span></div>
         <div class="sm-metas">
         <div class="sm-meta">
@@ -820,6 +822,7 @@
           <span v-if="bboxMeta.stability === 'stable'" class="sm-ok" :title="t('bbox_info_stable_tip')"><bird-icon name="check-circle" :size="11"></bird-icon> {{t('bbox_info_stable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
           <span v-else-if="bboxMeta.stability === 'unstable'" class="sm-bad" :title="t('bbox_info_unstable_tip')"><bird-icon name="alert-triangle" :size="11"></bird-icon> {{t('bbox_info_unstable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
           <span v-else-if="bboxMeta.stability === 'inconclusive'" class="sm-dim" :title="t('bbox_info_inconclusive_tip')"><bird-icon name="help-circle" :size="11"></bird-icon> {{t('bbox_info_inconclusive')}}</span>
+        </div>
         </div>
         </div>
       </div>

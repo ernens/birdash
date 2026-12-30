@@ -83,3 +83,9 @@ test('the enlarged view: the zoom in force is said, and a loop has two edges to 
   assert.equal(ref.split('<i data-edge="start"></i><i data-edge="end"></i>').length - 1, 2);
   assert.match(js, /<reference-sound [^>]*:rate="speed"/);
 });
+
+test('the enlarged view: the photo of the species before its name, whole', () => {
+  const js = pub('js/bird-spectro-modal.js'), css = pub('css/bird-styles.css');
+  assert.match(js, /<div v-if="modal\.sciName" class="sm-ph"[^>]*><bird-img [^>]*photoUrl\(modal\.sciName, 160\)" alt="" blur-fill><\/bird-img><\/div>\s*<div class="sm-names">\s*<div class="sm-title">/);
+  assert.match(css, /\.sm-ph img:not\(\.img-fill\) \{ object-fit: contain; \}/);
+});
