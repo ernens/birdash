@@ -74,3 +74,4 @@ config/db-stats.json
 
 # Species the person no longer wants to be asked about at odd hours
 config/review-quiet.json
+config/set-aside.json

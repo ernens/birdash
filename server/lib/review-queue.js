@@ -19,6 +19,7 @@
 const { moments, wholeSong } = require('./today');
 const { family } = require('./detectors');
 const { RANDOM } = require('./listens');
+const { NOT_ASIDE } = require('./set-aside');
 
 const AGREE = 0.7;
 const HOUR_RULES = ['nocturnal_day', 'diurnal_night'];
@@ -109,7 +110,7 @@ async function songs(db, flagged, { conf = 0, quiet = {} } = {}) {
 const SPECIES = `SELECT Sci_Name AS s, MAX(Com_Name) AS c FROM detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Sci_Name`;
 // By the index on the species: a period of any length costs one read of it.
 const LIFE = `SELECT Date AS d, Time AS t, Model AS m, Confidence AS k, File_Name AS f, Audio_Purged_At AS gone
-  FROM detections WHERE Sci_Name = ? AND Date BETWEEN ? AND ? ORDER BY Date, Time`;
+  FROM detections d WHERE Sci_Name = ? AND Date BETWEEN ? AND ? AND ${NOT_ASIDE} ORDER BY Date, Time`;
 async function unjudged(db, { dateFrom, dateTo, conf = 0, sci = null, status = 'open' }) {
   const read = db.prepare(LIFE), judged = db.prepare(`SELECT date, time, ${ANSWER} FROM vdb.validations WHERE sci_name = ?`), out = [];
   const names = sci ? [{ s: sci, c: (db.prepare('SELECT Com_Name AS c FROM detections WHERE Sci_Name = ? ORDER BY Date DESC LIMIT 1').get(sci) || {}).c || sci }]

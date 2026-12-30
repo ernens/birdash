@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.149.0] — 2026-12-30
+
+### Added
+- **Page Curiosities** (menu Species): the surprising things a station hears, found in its own detections. Mimics: the nights when a Marsh Warbler sang near the microphone and the species named at the same minutes; by day, a mimic and the bird it imitates named together much more often than by chance. Travellers of the night, with their months and the most varied nights. Day birds that sing in the dark. A case the station never heard is not shown.
+- **Songs set aside.** A day bird that Perch alone names at night is listened to again by the other detectors of the station. If none hears it, the song is no longer counted nor shown, except on the page Curiosities, where « It was the bird » brings it back and a switch turns the rule off. For now: the Raven. Today and To check say when songs were set aside.
+- To check: **« Possible imitation »**, for what is heard at night within five minutes of a mimic.
+
+### Changed
+- « Day bird at night » knows fifteen more species: Raven, jay, nuthatch, treecreepers, sparrows, greenfinch, tits, woodpeckers.
+
+### Good to know
+- Nothing is deleted. A song whose sound is gone cannot be listened to again and stays counted.
+- The past is gone through forty clips at a time, every ten minutes, at the lowest priority, when nothing else runs: the totals of the Raven go down over a few hours.
+- Why the Raven: on the station this was measured on, seven of its detections out of ten came at night, nearly all from Perch, and the two other detectors heard no raven in 137 of 140 of these clips. A few real calls were among them.
+
 ## [1.148.0] — 2026-12-30
 
 ### Added

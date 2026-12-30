@@ -17,6 +17,7 @@ const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
 const { flagDetections } = require('../lib/flagging');
 const reviewQueue = require('../lib/review-queue');
+const setAside = require('../lib/set-aside');
 const { confParam } = require('../lib/config');
 const safeConfig = require('../lib/safe-config');
 const { mayRead } = require('../lib/auth');
@@ -417,6 +418,7 @@ function handle(req, res, pathname, ctx) {
           total: list.length, returned: page.length, offset,
           unreviewed: open.filter(d => d.validation === 'unreviewed').length,
           below: queue.below.length, quiet: quietList(db, readJsonFile(QUIET_PATH)),
+          aside: setAside.summary(db).filter(a => a.on && a.n).map(({ sci, com, n }) => ({ sci, com, n })),
           summary,
         }));
       } catch (e) {

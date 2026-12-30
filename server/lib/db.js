@@ -313,6 +313,7 @@ try {
     fetched_at    INTEGER NOT NULL,
     PRIMARY KEY(date, hour)
   )`);
+  birdashDb.exec(require('./set-aside').SCHEMA);
   console.log(`[BIRDASH] birdash.db ouvert : ${BIRDASH_DB_PATH}`);
 } catch(e) {
   console.error('[BIRDASH] birdash.db error:', e.message);
@@ -336,6 +337,7 @@ try {
   try {
     db.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
     dbWrite.exec('CREATE TEMP VIEW IF NOT EXISTS active_detections AS SELECT * FROM detections');
+    for (const conn of [db, dbWrite]) require('./set-aside').table(conn);
   } catch {}
   console.warn('[BIRDASH] active_detections fallback (no rejection filter):', e.message);
 }

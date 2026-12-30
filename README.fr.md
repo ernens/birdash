@@ -45,7 +45,7 @@ La station met de côté ce qui semble étrange : un oiseau de jour en pleine nu
 
 ### Espèces
 
-Chaque espèce a sa page : photos, taille, statut, meilleurs enregistrements, heures, mois, années, et vos notes. Autour d'elle : la **liste de vie**, les **raretés**, les meilleurs **enregistrements** et vos **favoris**.
+Chaque espèce a sa page : photos, taille, statut, meilleurs enregistrements, heures, mois, années, et vos notes. Autour d'elle : la **liste de vie**, les **raretés**, les meilleurs **enregistrements** et vos **favoris**. **Curiosités** rassemble ce que la station a entendu de surprenant : des nuits où un imitateur a copié trente espèces, des oiseaux qui voyagent dans le noir, des erreurs du détecteur.
 
 <img src="screenshots/fr/species.webp" width="100%" alt="Page d'une espèce : photos, chiffres, liens et enregistrements">
 
@@ -83,7 +83,7 @@ Vingt thèmes, sombres et clairs, plus un qui suit votre appareil. [Comment ils 
 | **Écran mural**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Écran mural"> | **Écran mural, mosaïque**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Écran mural, mosaïque"> |
 | **Calendrier**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendrier"> | **Chronologie**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Chronologie"> |
 | **Détections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Détections"> | **À vérifier, en liste**<br><img src="screenshots/en/review.webp" width="100%" alt="À vérifier, en liste"> |
-| **Partager**<br><img src="screenshots/en/share.webp" width="100%" alt="Partager"> | |
+| **Partager**<br><img src="screenshots/en/share.webp" width="100%" alt="Partager"> | **Curiosités**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Curiosités"> |
 | **Liste de vie**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Liste de vie"> | **Raretés**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Raretés"> |
 | **Enregistrements**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Enregistrements"> | **Favoris**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoris"> |
 | **Biodiversité**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversité"> | **Saisons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Saisons"> |

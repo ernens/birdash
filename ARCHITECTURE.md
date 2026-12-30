@@ -90,6 +90,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `trial.py` | model on trial |
 | `locate.py`, `stability.py` | where the call is, weak detections heard again |
 | `others.py` | what else each model hears in a song |
+| `second_ear.py` | whether another model hears the same bird in a clip |
 | `get_birdnet_v3.py`, `download_birdnet.sh` | downloads |
 | `range_filter_cli.py`, `range_year.py` | species of the week, species of the year |
 | `filter_preview.py`, `denoise_clip.py` | before and after in the settings, cleaned clip |
@@ -146,6 +147,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `listening.js` | hours really listened to, covered by rain or wind, or missed | `/api/listening`, `/api/listening/period` |
 | `quality.js` | Quality page, how far each species can be believed | `/api/quality`, `/api/quality/species`, `/api/quality/marks`, `/api/quality/random-sample` |
 | `share.js` | Share page: what is ready to hand over, the folder to download, what was sent | `/api/share`, `/api/share/file`, `/api/share/sent` |
+| `curiosities.js` | Curiosities page: mimics, night travellers and singers; the songs set aside | `/api/curiosities`, `/api/set-aside` |
 | `range-filter.js` | Species expected here this week | `/api/range-filter/preview` |
 | `refinement.js` | Where the call is, what else the song could be, the songs recognised by ear | `/api/detections/clip`, `/api/detections/locate`, `/api/detections/others`, `/api/detections/heard`, `/api/bird-search` |
 | `security.js` | HTTPS | `/api/security/https` |
@@ -175,7 +177,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `zip` (an archive in memory), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
-| **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `purge` (trash), `clip-files` (clips shared by several detections) |
+| **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `set-aside` (night songs of a day bird that one detector alone names), `curiosities` (mimics, night travellers and singers), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `clip-size` (room a month of clips takes, short or long), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
@@ -376,6 +378,8 @@ CREATE TABLE validations (
 
 `heard` comes with a rejection only, and any later answer clears it. It makes an observation, never a detection: the page of the species, the life list and Share count it, no view nor table of figures does (`server/lib/other-birds.js`).
 
+`set_aside`: the night songs given to the other detectors (`date`, `time`, `sci_name`, `model`), the best score they gave (`heard`) and which of them (`by`). Kept whatever the answer, so that a clip is listened to once.
+
 `weather_hourly`: one row per hour (`date`, `hour`), with temperature, humidity, wind, rain, clouds, pressure and the WMO code.
 
 `shared`: one row per species and day handed over to a site of naturalists, as their owner says (Share page): `date`, `sci_name`, `time`, `at`. A song confirmed with others in one click (the same `updated_at` over more than ten minutes, or over several species or days) is never ready to share.
@@ -384,7 +388,7 @@ CREATE TABLE validations (
 
 ### `active_detections`
 
-Every detection except those rejected by hand. A temporary view on each connection (`server/lib/active-view.js`), which leaves rows out by their rowid. **Every figure shown reads this view**, not the table.
+Every detection except those rejected by hand and those set aside. A temporary view on each connection (`server/lib/active-view.js`), which leaves rows out by their rowid; those set aside are also in `temp.aside_rows`, for the queries that read the table to show the rejected songs too (`NOT_ASIDE` of `server/lib/set-aside.js`). **Every figure shown reads this view**, not the table.
 
 ---
 
@@ -397,7 +401,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | **Home** | Home (`overview.html`), Today (`today.html`) |
 | **Live** | Wall screen (`liveboard.html`), Wall screen, mosaic (`dashboard-kiosk.html`), Live spectrogram (`spectrogram.html`) |
 | **History** | Calendar (`calendar.html`), Timeline (`timeline.html`), Detections (`detections.html`), To check (`review.html`), Share (`share.html`) |
-| **Species** | Species page (`species.html`), Life list (`lifelist.html`), Rarities (`rarities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
+| **Species** | Species page (`species.html`), Life list (`lifelist.html`), Rarities (`rarities.html`), Curiosities (`curiosities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
 | **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`) |
 | **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Settings (`settings.html`), Purge (`purge.html`) |
 | **Apart** | Sign-in (`login.html`) |
@@ -539,6 +543,9 @@ Auto-flagging rules for the Review page:
 - Out-of-season migrants (species-month mapping)
 - Low-confidence isolated detections
 - Non-European species (geographic filtering)
+- `mimic`: what is heard at night within `minutes` of one of the `mimics` (night birds apart)
+
+`night_alone` flags nothing: it lists the day birds whose night songs, named by Perch alone, are given to the other detectors (`engine/second_ear.py`), forty clips every ten minutes when nothing else runs. No other hears the bird at 50 % or more in the whole clip: the song is set aside, out of `active_detections`, until somebody confirms it. A song whose sound is gone is not judged and stays. See `server/lib/set-aside.js`.
 
 What is then asked is decided by `server/lib/review-queue.js`, for `GET /api/flagged-detections` and `GET /api/today` alike: one question per song (`moments` of `server/lib/today.js`) at the display threshold (`conf=`; `all=1` adds the songs under it, counted in `below`), without the two rules on the hour when both detectors name the bird with at least 70 %.
 
@@ -553,6 +560,10 @@ The rule `out_of_season` reads the migration calendar (`oddWeek` of `server/lib/
 ### review-quiet.json
 
 Path: `config/review-quiet.json` (not versioned, in the settings backup). Species no longer asked about at an unusual hour: `{ "diurnal_night": ["Pica pica"], "nocturnal_day": [] }`. Written by `POST /api/review-quiet` `{ sci, rule, quiet }`.
+
+### set-aside.json
+
+Path: `config/set-aside.json` (not versioned, in the settings backup). Species of the rule `night_alone` a person turned off on the page Curiosities: `{ "off": ["Corvus corax"] }`. Written by `POST /api/set-aside` `{ sci, on }`.
 
 ### Environment variables
 

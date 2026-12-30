@@ -35,6 +35,7 @@ const _purgeRoutes   = require('./routes/purge');
 const _qualityRoutes = require('./routes/quality');
 const _listeningRoutes = require('./routes/listening');
 const _shareRoutes = require('./routes/share');
+const _curiositiesRoutes = require('./routes/curiosities');
 const _trialRoutes = require('./routes/trial');
 const _modelsCompareRoutes = require('./routes/models-compare');
 const _biodiversityRoutes = require('./routes/biodiversity');
@@ -301,6 +302,9 @@ const _routeCtx = {
 // At night, the place of the call in the clips that wait to be checked.
 require('./lib/locate-ahead').start(_routeCtx, async () => (await require('./routes/detections').toReview(_routeCtx, '2000-01-01', require('./lib/local-date').localDateStr())).open);
 
+// The night songs of a day bird that one detector alone names.
+require('./lib/set-aside').start(_routeCtx);
+
 // ── HTTP server ──────────────────────────────────────────────────────────────
 const MAX_BODY_SIZE = 1024 * 1024;
 
@@ -398,6 +402,7 @@ function answer(req, res) {
   if (_qualityRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_listeningRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_shareRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_curiositiesRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_trialRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_modelsCompareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_biodiversityRoutes.handle(req, res, pathname, _routeCtx)) return;

@@ -143,7 +143,8 @@
         <button type="button" class="btn btn-quiet rv-keys-btn" @click="showKeys=!showKeys" :aria-expanded="showKeys" data-testid="review-keys-btn"><bird-icon name="info" :size="15"></bird-icon> {{t('rv_keys')}}</button>
       </div>
       <div v-if="showKeys" class="rv-keys" data-testid="review-keys">{{t(view === 'sheet' ? 'sh_keys_help' : 'rv_keys_help')}}</div>
-      <div class="rv-row rv-aside" v-if="!calibrationMode && source !== 'unjudged' && (belowCount || showBelow || quiet.length)">
+      <div class="rv-row rv-aside" v-if="!calibrationMode && source !== 'unjudged' && (belowCount || showBelow || quiet.length || aside.length)">
+        <span v-if="aside.length" class="rv-quiet" data-testid="review-aside">{{t('cu_review_aside', {list: aside.map(a => spName(a.com, a.sci) + ' (' + fmtN(a.n) + ')').join(', ')})}} <a class="link" href="curiosities.html#aside">{{t('cu_see')}}</a></span>
         <label v-if="belowCount || showBelow" class="ck" :title="t('rv_low_tip')"><input type="checkbox" v-model="showBelow" data-testid="review-below"> {{t('rv_low', {n: fmtN(belowCount), p: fmtPct0(threshold)})}}</label>
         <span v-if="quiet.length" class="rv-quiet" data-testid="review-quiet">{{t('rv_quiet_list')}}
           <span v-for="q in quiet" :key="q.rule + q.sci_name" class="tag">{{t('rv_quiet_item_' + q.rule, {sp: spName(q.com_name, q.sci_name)})}} <button type="button" class="link" @click="setQuiet(q, q.rule, false)" data-testid="review-quiet-undo">{{t('rv_quiet_again')}}</button></span>
@@ -331,7 +332,7 @@ const { buildAudioUrl } = BIRDASH_UTILS;
 const API = BIRD_CONFIG.apiUrl;
 const PAGE = 50, SHEET = 24;
 const QUICK = ['1d', '7d', '30d', '90d', 'all'];
-const REASON_ICONS = { nocturnal_day: 'sun', diurnal_night: 'moon', out_of_season: 'calendar', isolated_low_confidence: 'alert-circle', non_european: 'globe', recentering_unstable: 'activity', calibration: 'target' };
+const REASON_ICONS = { nocturnal_day: 'sun', diurnal_night: 'moon', mimic: 'repeat', out_of_season: 'calendar', isolated_low_confidence: 'alert-circle', non_european: 'globe', recentering_unstable: 'activity', calibration: 'target' };
 
 const app = createApp({
   setup() {
@@ -362,7 +363,7 @@ const app = createApp({
     const summary = ref(null);
     // Songs under the display threshold, left aside unless asked for; and the
     // species no longer asked about at an unusual hour.
-    const showBelow = ref(false), belowCount = ref(0), quiet = ref([]), threshold = BIRD_CONFIG.defaultConfidence || 0.7;
+    const showBelow = ref(false), belowCount = ref(0), quiet = ref([]), aside = ref([]), threshold = BIRD_CONFIG.defaultConfidence || 0.7;
     const isHour = c => c === 'diurnal_night' || c === 'nocturnal_day';
     const groups = computed(() => (summary.value && summary.value.groups) || []);
     const below = computed(() => (summary.value && summary.value.below) || {});
@@ -445,7 +446,7 @@ const app = createApp({
           if (my !== epoch) return;
           items.value = d.flagged || [];
           total.value = d.total || 0;
-          summary.value = d.summary; belowCount.value = d.below || 0; quiet.value = d.quiet || [];
+          summary.value = d.summary; belowCount.value = d.below || 0; quiet.value = d.quiet || []; aside.value = d.aside || [];
         }
       } catch (e) {
         console.error('review load:', e);
@@ -809,7 +810,7 @@ const app = createApp({
       t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
       calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
-      loading, loadError, session, showBelow, belowCount, threshold, quiet, setQuiet, isHour, fmtPct0,
+      loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour, fmtPct0,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
       selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
       bulkBusy, validate, other, stateOther, ask, askBulk, groupAction, runAsk, undo, runUndo,

@@ -45,7 +45,7 @@ The station sets aside what looks odd: a day bird in the middle of the night, a 
 
 ### Species
 
-Each species has its page: photos, size, status, best recordings, hours, months, years, and your notes. Around it are the **life list**, the **rarities**, the best **recordings** and your **favourites**.
+Each species has its page: photos, size, status, best recordings, hours, months, years, and your notes. Around it are the **life list**, the **rarities**, the best **recordings** and your **favourites**. **Curiosities** gathers the surprising things the station heard: nights when a mimic copied thirty species, birds travelling in the dark, mistakes of the detector.
 
 <img src="screenshots/en/species.webp" width="100%" alt="Page of one species: photos, figures, links and recordings">
 
@@ -83,7 +83,7 @@ Twenty themes, dark and light, plus one that follows your device. [How they are 
 | **Wall screen**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Wall screen, list"> | **Wall screen, mosaic**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Wall screen, mosaic"> |
 | **Calendar**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendar"> | **Timeline**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Timeline"> |
 | **Detections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Detections"> | **To check, as a list**<br><img src="screenshots/en/review.webp" width="100%" alt="To check, as a list"> |
-| **Share**<br><img src="screenshots/en/share.webp" width="100%" alt="Share"> | |
+| **Share**<br><img src="screenshots/en/share.webp" width="100%" alt="Share"> | **Curiosities**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Curiosities"> |
 | **Life list**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Life list"> | **Rarities**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Rarities"> |
 | **Recordings**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Recordings"> | **Favourites**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favourites"> |
 | **Biodiversity**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversity"> | **Seasons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Seasons"> |

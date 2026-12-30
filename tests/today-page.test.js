@@ -53,7 +53,7 @@ function station() {
   db.exec(`ATTACH ':memory:' AS vdb;
     CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, heard TEXT, PRIMARY KEY(date, time, sci_name));
     CREATE TABLE detections (Date, Time, Sci_Name, Com_Name, Confidence REAL, Model, File_Name, Audio_Purged_At);
-    CREATE TEMP VIEW active_detections AS SELECT d.* FROM detections d WHERE NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name AND v.status = 'rejected');`);
+    CREATE TEMP TABLE aside_rows (id INTEGER PRIMARY KEY); CREATE TEMP VIEW active_detections AS SELECT d.* FROM detections d WHERE NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name AND v.status = 'rejected');`);
   const ins = db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,?,?,NULL)');
   // Off for 40 days: the blackbird is not "back", the owl is.
   for (let i = 45; i < 90; i++) ins.run(localDateOffset(-i), '07:00:00', 'Turdus merula', 'Merle noir', 0.9, BN, 'm.mp3');

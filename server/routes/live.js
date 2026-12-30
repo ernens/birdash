@@ -14,10 +14,11 @@ const live = require('../lib/live-engine');
 const { openStream } = require('../lib/event-stream');
 const { moments } = require('../lib/today');
 const { confParam } = require('../lib/config');
+const { NOT_ASIDE } = require('../lib/set-aside');
 
 const LAST = `SELECT d.Date as d, d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st
   FROM detections d LEFT JOIN vdb.validations v ON v.date = CAST(d.Date AS TEXT) AND v.time = CAST(d.Time AS TEXT) AND v.sci_name = d.Sci_Name
-  WHERE d.Confidence >= ? ORDER BY d.Date DESC, d.Time DESC LIMIT ?`;
+  WHERE d.Confidence >= ? AND ${NOT_ASIDE} ORDER BY d.Date DESC, d.Time DESC LIMIT ?`;
 
 function last(db, conf, n) {
   const by = new Map();

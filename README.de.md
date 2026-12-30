@@ -45,7 +45,7 @@ Die Station legt beiseite, was seltsam wirkt: einen Tagvogel mitten in der Nacht
 
 ### Arten
 
-Jede Art hat ihre Seite: Fotos, Größe, Status, beste Aufnahmen, Stunden, Monate, Jahre und Ihre Notizen. Dazu kommen die **Lebensliste**, die **Seltenheiten**, die besten **Aufnahmen** und Ihre **Favoriten**.
+Jede Art hat ihre Seite: Fotos, Größe, Status, beste Aufnahmen, Stunden, Monate, Jahre und Ihre Notizen. Dazu kommen die **Lebensliste**, die **Seltenheiten**, die besten **Aufnahmen** und Ihre **Favoriten**. **Kuriositäten** versammelt, was die Station Überraschendes gehört hat: Nächte, in denen ein Nachahmer dreißig Arten kopierte, Vögel, die im Dunkeln reisen, Irrtümer des Detektors.
 
 <img src="screenshots/de/species.webp" width="100%" alt="Seite einer Art: Fotos, Zahlen, Links und Aufnahmen">
 
@@ -83,7 +83,7 @@ Zwanzig Designs, dunkel und hell, und eines, das Ihrem Gerät folgt. [Wie sie ge
 | **Wandbildschirm**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Wandbildschirm"> | **Wandbildschirm, Mosaik**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Wandbildschirm, Mosaik"> |
 | **Kalender**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Kalender"> | **Zeitverlauf**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Zeitverlauf"> |
 | **Erkennungen**<br><img src="screenshots/en/detections.webp" width="100%" alt="Erkennungen"> | **Zu prüfen, als Liste**<br><img src="screenshots/en/review.webp" width="100%" alt="Zu prüfen, als Liste"> |
-| **Teilen**<br><img src="screenshots/en/share.webp" width="100%" alt="Teilen"> | |
+| **Teilen**<br><img src="screenshots/en/share.webp" width="100%" alt="Teilen"> | **Kuriositäten**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Kuriositäten"> |
 | **Lebensliste**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Lebensliste"> | **Seltenheiten**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Seltenheiten"> |
 | **Aufnahmen**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Aufnahmen"> | **Favoriten**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoriten"> |
 | **Biodiversität**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversität"> | **Jahreszeiten**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Jahreszeiten"> |

@@ -7,7 +7,7 @@
  * Rien de vide n'est jamais mis en cache : voir isUsable() plus bas.
  */
 
-const CACHE_NAME = 'birdash-v324';
+const CACHE_NAME = 'birdash-v325';
 
 // Assets statiques à pré-cacher à l'installation
 const PRECACHE = [

@@ -583,6 +583,7 @@
     'recordings':       'page_title_recordings',
     'review':           'page_title_review',
     'share':            'nav_share',
+    'curiosities':      'nav_curiosities',
     'settings':         'page_title_settings',
     'species':          'page_title_species',
     'spectrogram':      'page_title_spectrogram',
@@ -624,6 +625,7 @@
     models:       'nav_models',
     review:       'nav_review',
     share:        'nav_share',
+    curiosities:  'nav_curiosities',
     gallery:      'nav_gallery',
     spectrogram:  'nav_spectrogram',
     recordings:   'nav_recordings',
@@ -818,8 +820,8 @@
    * tab. The end is announced to whoever saw the task run, on any page.
    * A request that starts one (TASK_STARTS) is followed by a look at once.
    */
-  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', display: 'settings.html#external-display', migrations: 'migrations.html' };
-  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', display: 'monitor', totals: 'bar-chart-3', migrations: 'flock' };
+  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', second_ear: 'curiosities.html#aside', display: 'settings.html#external-display', migrations: 'migrations.html' };
+  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', second_ear: 'headphones', display: 'monitor', totals: 'bar-chart-3', migrations: 'flock' };
   const TASKS_SEEN = 'shell:tasks';
 
   function useTasks(t, showToast) {

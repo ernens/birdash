@@ -45,7 +45,7 @@ Het station legt opzij wat vreemd lijkt: een dagvogel midden in de nacht, een tr
 
 ### Soorten
 
-Elke soort heeft haar pagina: foto's, grootte, status, beste opnames, uren, maanden, jaren en uw notities. Daarrond: de **levenslijst**, de **zeldzaamheden**, de beste **opnames** en uw **favorieten**.
+Elke soort heeft haar pagina: foto's, grootte, status, beste opnames, uren, maanden, jaren en uw notities. Daarrond: de **levenslijst**, de **zeldzaamheden**, de beste **opnames** en uw **favorieten**. **Bijzonderheden** verzamelt het verrassende dat het station hoorde: nachten waarin een nabootser dertig soorten imiteerde, vogels die in het donker reizen, vergissingen van de detector.
 
 <img src="screenshots/nl/species.webp" width="100%" alt="Pagina van een soort: foto's, cijfers, links en opnames">
 
@@ -83,7 +83,7 @@ Twintig thema's, donker en licht, plus een dat uw toestel volgt. [Hoe ze gemaakt
 | **Wandscherm**<br><img src="screenshots/en/liveboard.webp" width="100%" alt="Wandscherm"> | **Wandscherm, mozaïek**<br><img src="screenshots/en/dashboard-kiosk.webp" width="100%" alt="Wandscherm, mozaïek"> |
 | **Kalender**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Kalender"> | **Tijdlijn**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Tijdlijn"> |
 | **Detecties**<br><img src="screenshots/en/detections.webp" width="100%" alt="Detecties"> | **Te controleren, als lijst**<br><img src="screenshots/en/review.webp" width="100%" alt="Te controleren, als lijst"> |
-| **Delen**<br><img src="screenshots/en/share.webp" width="100%" alt="Delen"> | |
+| **Delen**<br><img src="screenshots/en/share.webp" width="100%" alt="Delen"> | **Bijzonderheden**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Bijzonderheden"> |
 | **Levenslijst**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Levenslijst"> | **Zeldzaamheden**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Zeldzaamheden"> |
 | **Opnames**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Opnames"> | **Favorieten**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favorieten"> |
 | **Biodiversiteit**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversiteit"> | **Seizoenen**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Seizoenen"> |

@@ -37,7 +37,37 @@
         "Alauda arvensis",
         "Delichon urbicum",
         "Hirundo rustica",
-        "Apus apus"
+        "Apus apus",
+        "Corvus corax",
+        "Garrulus glandarius",
+        "Sitta europaea",
+        "Certhia brachydactyla",
+        "Certhia familiaris",
+        "Passer domesticus",
+        "Passer montanus",
+        "Chloris chloris",
+        "Poecile palustris",
+        "Poecile montanus",
+        "Lophophanes cristatus",
+        "Periparus ater",
+        "Aegithalos caudatus",
+        "Picus viridis",
+        "Dendrocopos major"
+      ]
+    },
+    "mimic": {
+      "enabled": true,
+      "description": "Imitation possible : un oiseau imitateur chantait au même moment, la nuit",
+      "minutes": 5,
+      "mimics": [
+        "Acrocephalus palustris"
+      ]
+    },
+    "night_alone": {
+      "enabled": true,
+      "description": "Mis de côté : entendu la nuit par Perch seul, aucun autre détecteur ne l'entend dans le même extrait",
+      "species": [
+        "Corvus corax"
       ]
     },
     "out_of_season": {

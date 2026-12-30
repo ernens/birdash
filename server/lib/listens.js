@@ -17,6 +17,7 @@
  * is gone), only recordings from that day are drawn and counted. The answers
  * from before are kept: without the date they count again.
  */
+const { NOT_ASIDE } = require('./set-aside');
 const { wilson } = require('./quality');
 
 const RANDOM = "notes LIKE 'calibration%'", SPECIES_TAG = 'calibration-species';
@@ -93,7 +94,7 @@ function references(db, conf, since) {
 const NOTHING = { ok: 0, n: 0, unsure: 0, level: 'none' };
 
 /** The clips that can still be drawn, from a day on. Params: day, conf. */
-const FREE = `FROM detections d WHERE d.Date >= ? AND d.Confidence >= ? AND COALESCE(d.File_Name, '') != '' AND d.Audio_Purged_At IS NULL
+const FREE = `FROM detections d WHERE d.Date >= ? AND d.Confidence >= ? AND COALESCE(d.File_Name, '') != '' AND d.Audio_Purged_At IS NULL AND ${NOT_ASIDE}
   AND NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name)`;
 
 const shuffle = (list, rnd = Math.random) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

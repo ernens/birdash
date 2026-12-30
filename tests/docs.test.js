@@ -79,7 +79,7 @@ test('ARCHITECTURE.md tells every page, route and library', () => {
   assert.deepEqual(tell(list('engine', /\.py$/).filter(f => !f.startsWith('test_')), f => f), [], 'engine');
   // And nothing that is gone.
   for (const m of s.matchAll(/`((?:server|public|engine|scripts|config|docs|tests)\/[\w./-]+\.(?:js|mjs|py|sh|html|css|json|md|toml|db))`/g)) {
-    if (/^config\/(audio_config|backup|alert-state|digest|update-state|station-count|setup-completed|sound_level|review-quiet|apprise)\.json|config\.toml$|birdash-local\.js$/.test(m[1])) continue; // made on the station
+    if (/^config\/(audio_config|backup|alert-state|digest|update-state|station-count|setup-completed|sound_level|review-quiet|set-aside|apprise)\.json|config\.toml$|birdash-local\.js$/.test(m[1])) continue; // made on the station
     assert.ok(fs.existsSync(path.join(ROOT, m[1])), `${m[1]} named in ARCHITECTURE.md`);
   }
   for (const m of s.matchAll(/\/api\/[a-z-]+(?:\/[a-z-]+)?/g)) {

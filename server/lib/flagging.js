@@ -12,6 +12,9 @@
  * day bird from one hour after sunset to one hour before sunrise
  * (`margin_minutes`). `"mode": "hours"` keeps the fixed hours of the file.
  *
+ * Mimic: a mimic (the Marsh Warbler) sang at night within a few minutes, and what is
+ * heard then may be its imitations. Whatever the species, night birds apart.
+ *
  * Out of season: the calendar of the region (migration-data.js), for every
  * species that migrates there; the months written in the file for the others,
  * and for all of them as long as there is no calendar, or one made
@@ -26,8 +29,9 @@ const SunCalc = require('suncalc');
 const { STABILITY } = require('./call-location');
 const { oddWeek, weekOf } = require('./migration');
 
-const CODES = ['nocturnal_day', 'diurnal_night', 'out_of_season', 'isolated_low_confidence', 'non_european', 'recentering_unstable'];
+const CODES = ['nocturnal_day', 'diurnal_night', 'mimic', 'out_of_season', 'isolated_low_confidence', 'non_european', 'recentering_unstable'];
 const DEFAULT_MARGIN = 60;
+const MIMIC_CONF = 0.7;      // a mimic this sure to have sung
 
 const toMin = t => (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) + (+t.slice(6, 8) || 0) / 60;
 // Rounded down or up to the second, so that the SQL bounds never cut a
@@ -122,6 +126,20 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon, calendar = 
           AND (CASE WHEN w.ns > w.ne THEN a.Time >= w.ns OR a.Time < w.ne ELSE a.Time >= w.ns AND a.Time < w.ne END)`).all(dateFrom, dateTo, ...dn));
     }
   }
+  // What was heard at night around a mimic: its songs, then the minutes around them.
+  const mimicked = new Set(), rm = on('mimic') ? r.mimic : { mimics: [] }, mimics = rm.mimics || [];
+  if (mimics.length) {
+    const nightBirds = (r.nocturnal_day || {}).species || [], span = rm.minutes ?? 5;
+    const sang = db.prepare(`SELECT DISTINCT a.Date AS d, a.Time AS t FROM active_detections a WHERE a.Sci_Name IN (${list(mimics)}) AND a.Date BETWEEN ? AND ? AND a.Confidence >= ?`).all(...mimics, dateFrom, dateTo, MIMIC_CONF);
+    const around = db.prepare(`SELECT ${COLS} FROM active_detections a WHERE a.Date = ? AND a.Time BETWEEN ? AND ?`);
+    for (const x of sang) {
+      const at = toMin(x.t), w = forDate(x.d);
+      if (!w.isNight(at)) continue;
+      const near = around.all(x.d, hhmmss(at - span), hhmmss(at + span)).filter(y => !mimics.includes(y.Sci_Name) && !nightBirds.includes(y.Sci_Name) && w.isNight(toMin(y.Time)));
+      for (const y of near) mimicked.add(`${y.Date}|${y.Time}|${y.Sci_Name}`);
+      add(near);
+    }
+  }
   // Season rule: its species, months checked below.
   const known = on('out_of_season') && calendar && calendar.model ? calendar.species : {}, odd = (sci, date) => !!known[sci] && oddWeek(known[sci], weekOf(date));
   if (Object.keys(known).length) {
@@ -195,6 +213,7 @@ function flagDetections(db, rulesFile, { dateFrom, dateTo, lat, lon, calendar = 
     const m = toMin(d.Time), w = forDate(d.Date);
     if (on('nocturnal_day') && r.nocturnal_day.species.includes(d.Sci_Name) && w.isDay(m)) codes.push('nocturnal_day');
     if (on('diurnal_night') && r.diurnal_night.species.includes(d.Sci_Name) && w.isNight(m)) codes.push('diurnal_night');
+    if (mimicked.has(`${d.Date}|${d.Time}|${d.Sci_Name}`)) codes.push('mimic');
     if (odd(d.Sci_Name, d.Date)) codes.push('out_of_season');
     else if (seasonal.length && !known[d.Sci_Name]) {
       const months = r.out_of_season.species_months[d.Sci_Name];

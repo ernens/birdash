@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation — Curiosities</title>
+  <meta property="og:title" content="BirdStation — Curiosities">
+  <meta property="og:description" content="Bird detection dashboard">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/birds/img/robin-logo.svg">
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
+  <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-setup-wizard.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <birdash-shell page="curiosities" :title="t('nav_curiosities')">
+    <h2 class="page-title">{{t('nav_curiosities')}}</h2>
+    <p class="lead">{{t('cu_intro')}} <span class="conf-note">{{t('td_threshold', {p: pct(data ? data.conf : 0.7)})}}</span></p>
+
+    <div v-if="failed" class="note note-bad" role="alert" data-testid="cu-failed">{{t('cu_failed')}} <button type="button" class="btn btn-sm" @click="load">{{t('home_retry')}}</button></div>
+    <div v-else-if="!data" class="spinner"><div></div><div></div><div></div></div>
+    <template v-else>
+      <div v-if="error" class="note note-bad" role="alert" data-testid="cu-error">{{error}}</div>
+      <div v-if="!data.night.length && !data.pairs.length && !data.flight.length && !data.singers.length && !data.aside.length" class="card hint-empty" data-testid="cu-none">{{t('cu_none')}}</div>
+
+      <!-- ── Mimics ─────────────────────────────────────────────── -->
+      <section v-if="data.night.length || data.pairs.length" class="card" id="mimics" data-testid="cu-mimics">
+        <div class="card-head"><div class="card-title"><bird-icon name="repeat" :size="17"></bird-icon> {{t('cu_mimics')}}</div></div>
+        <p class="card-hint">{{t('cu_mimics_sub')}}</p>
+        <div v-for="m in data.night" :key="m.sci" class="cu-case" data-testid="cu-mimic" :data-sci="m.sci">
+          <div class="cu-who"><bird-img :src="photoUrl(m.sci)" class="cu-photo" :alt="spName(m.com, m.sci)"></bird-img>
+            <div class="cu-grow"><a class="cu-name" :href="speciesHref(m)">{{spName(m.com, m.sci)}}</a><p>{{t('cu_mimic_night')}}</p></div></div>
+          <div v-for="n in m.nights" :key="n.date" class="cu-night" data-testid="cu-night" :data-date="n.date">
+            <div class="cu-night-head">
+              <button v-if="n.clip" type="button" class="btn btn-icon btn-sm" @click="play(n.clip)" :aria-label="t(on(n.clip) ? 'rc_stop' : 'play')" :title="t(on(n.clip) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(n.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
+              <button v-if="n.clip" type="button" class="btn btn-icon btn-sm" @click="look(n.clip)" :title="t('sh_look')" :aria-label="t('sh_look')" data-testid="cu-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+              <span class="cu-grow"><b>{{nightName(n.date)}}</b> <small>{{t('cu_night_line', {n: fmtN(n.songs), a: fmtTime(n.first), b: fmtTime(n.last), k: fmtN(n.species)})}}</small></span>
+              <a class="link" :href="'today.html?date=' + n.day">{{t('cu_see_day')}}</a>
+            </div>
+            <div class="cu-chips">
+              <button v-for="o in n.others" :key="o.sci" type="button" class="cu-chip" :disabled="!o.clip" :class="{on: on(o.clip)}" :aria-pressed="on(o.clip)" @click="play(o.clip)" data-testid="cu-imitated" :data-sci="o.sci">
+                <bird-img :src="photoUrl(o.sci)" alt=""></bird-img><span>{{spName(o.com, o.sci)}}</span><b>{{fmtN(o.n)}}</b><bird-icon v-if="o.clip" :name="on(o.clip) ? 'square' : 'play'" :size="12"></bird-icon>
+              </button>
+              <span v-if="n.species > n.others.length" class="tag">{{t('cu_more_species', {n: fmtN(n.species - n.others.length)})}}</span>
+            </div>
+          </div>
+          <p class="cu-doubt"><bird-icon name="info" :size="14"></bird-icon> <span>{{t('cu_mimic_doubt')}}</span></p>
+        </div>
+        <div v-if="data.pairs.length" class="cu-case" data-testid="cu-pairs">
+          <div class="sub-title">{{t('cu_pairs')}}</div>
+          <p class="card-hint">{{t('cu_pairs_sub')}}</p>
+          <div v-for="p in data.pairs" :key="p.sci + p.of" class="cu-row" data-testid="cu-pair" :data-sci="p.sci" :data-of="p.of">
+            <span class="cu-two"><bird-img :src="photoUrl(p.sci)" alt=""></bird-img><bird-img :src="photoUrl(p.of)" alt=""></bird-img></span>
+            <div class="cu-grow"><b>{{t('cu_pair', {a: spName(p.com, p.sci), b: spName(p.ofCom, p.of)})}}</b> <small>{{t('cu_pair_line', {n: fmtN(p.together), k: num1(p.chance)})}}</small></div>
+            <span class="cu-clips"><button v-for="c in p.clips" :key="c.date + c.time" type="button" class="btn btn-sm" :aria-pressed="on(c)" @click="play(c)" data-testid="cu-play"><bird-icon :name="on(c) ? 'square' : 'play'" :size="12"></bird-icon> {{fmtDate(c.date)}}</button></span>
+          </div>
+          <p class="cu-doubt"><bird-icon name="info" :size="14"></bird-icon> <span>{{t('cu_pairs_doubt')}}</span></p>
+        </div>
+      </section>
+
+      <!-- ── Travellers of the night ────────────────────────────── -->
+      <section v-if="data.flight.length" class="card" id="flight" data-testid="cu-flight">
+        <div class="card-head"><div class="card-title"><bird-icon name="flock" :size="17"></bird-icon> {{t('cu_flight')}}</div></div>
+        <p class="card-hint">{{t('cu_flight_sub')}}</p>
+        <div v-for="s in few('flight')" :key="s.sci" class="cu-row" data-testid="cu-traveller" :data-sci="s.sci">
+          <bird-img :src="photoUrl(s.sci)" class="cu-mini" alt=""></bird-img>
+          <div class="cu-grow"><a class="cu-name" :href="speciesHref(s)">{{spName(s.com, s.sci)}}</a> <small>{{t('cu_flight_line', {n: fmtN(s.nights), k: fmtN(s.songs), date: fmtDate(s.last)})}}</small></div>
+          <span class="cu-year" role="img" :aria-label="yearOf(s)" :title="yearOf(s)"><i v-for="(n, i) in s.months" :key="i" :style="{height: bar(s.months, n)}" :class="{none: !n}"></i></span>
+          <span class="cu-clips"><button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="play(s.clip)" :aria-label="t(on(s.clip) ? 'rc_stop' : 'play')" :title="t(on(s.clip) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(s.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
+            <button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="look(s.clip)" :title="t('sh_look')" :aria-label="t('sh_look')"><bird-icon name="audio-lines" :size="14"></bird-icon></button></span>
+        </div>
+        <button v-if="data.flight.length > FEW" type="button" class="btn btn-sm cu-all" @click="open.flight = !open.flight" :aria-expanded="open.flight" data-testid="cu-flight-all">{{open.flight ? t('sh_less') : t('sh_more', {n: fmtN(data.flight.length - FEW)})}}</button>
+        <div v-if="data.best.length" data-testid="cu-best">
+          <div class="sub-title">{{t('cu_best')}}</div>
+          <a v-for="b in data.best" :key="b.date" class="cu-row cu-link" :href="'today.html?date=' + b.date" data-testid="cu-best-night" :data-date="b.date">
+            <div class="cu-grow"><b>{{nightName(b.date)}}</b> <small>{{b.species.map(s => spName(s.com, s.sci) + ' ' + fmtN(s.n)).join(', ')}}</small></div>
+            <span class="tag">{{t(b.species.length === 1 ? 'home_species_one' : 'bd_n_species', {n: fmtN(b.species.length)})}}</span><bird-icon name="chevron-right" :size="15"></bird-icon>
+          </a>
+        </div>
+        <p class="cu-doubt"><bird-icon name="info" :size="14"></bird-icon> <span>{{t('cu_flight_doubt')}}</span></p>
+      </section>
+
+      <!-- ── Singing in the dark ────────────────────────────────── -->
+      <section v-if="data.singers.length" class="card" id="singers" data-testid="cu-singers">
+        <div class="card-head"><div class="card-title"><bird-icon name="moon" :size="17"></bird-icon> {{t('cu_singers')}}</div></div>
+        <p class="card-hint">{{t('cu_singers_sub')}}</p>
+        <div v-for="s in data.singers" :key="s.sci" class="cu-row" data-testid="cu-singer" :data-sci="s.sci">
+          <bird-img :src="photoUrl(s.sci)" class="cu-mini" alt=""></bird-img>
+          <div class="cu-grow"><a class="cu-name" :href="speciesHref(s)">{{spName(s.com, s.sci)}}</a> <small>{{t('cu_singer_line', {n: fmtN(s.nights), k: fmtN(s.songs)})}}{{s.before && s.evening * 2 < s.songs ? ' ' + t('cu_singer_before', {h: span(s.before)}) : ''}}</small></div>
+          <span class="cu-year" role="img" :aria-label="yearOf(s)" :title="yearOf(s)"><i v-for="(n, i) in s.months" :key="i" :style="{height: bar(s.months, n)}" :class="{none: !n}"></i></span>
+          <span class="cu-clips"><button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="play(s.clip)" :aria-label="t(on(s.clip) ? 'rc_stop' : 'play')" :title="t(on(s.clip) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(s.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
+            <button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="look(s.clip)" :title="t('sh_look')" :aria-label="t('sh_look')"><bird-icon name="audio-lines" :size="14"></bird-icon></button></span>
+        </div>
+      </section>
+
+      <!-- ── Set aside ──────────────────────────────────────────── -->
+      <section v-if="data.aside.length" class="card" id="aside" data-testid="cu-aside">
+        <div class="card-head"><div class="card-title"><bird-icon name="ban" :size="17"></bird-icon> {{t('cu_aside')}}</div></div>
+        <p class="card-hint">{{t('cu_aside_sub')}}</p>
+        <div v-for="a in data.aside" :key="a.sci" class="cu-case" data-testid="cu-aside-species" :data-sci="a.sci" :data-n="a.n" :data-on="a.on">
+          <div class="cu-who"><bird-img :src="photoUrl(a.sci)" class="cu-photo" :alt="spName(a.com, a.sci)"></bird-img>
+            <div class="cu-grow"><a class="cu-name" :href="speciesHref(a)">{{spName(a.com, a.sci)}}</a>
+              <p>{{t(a.on ? 'cu_aside_line' : 'cu_aside_off', {n: fmtN(a.checked), k: fmtN(a.n), m: fmtN(a.kept)})}}{{data.waiting && a.on ? ' ' + t('cu_aside_waiting', {n: fmtN(data.waiting)}) : ''}}</p></div>
+            <label class="sw"><input type="checkbox" role="switch" :checked="a.on" :disabled="busy" @change="turn(a, $event.target.checked)" data-testid="cu-aside-switch"> <span>{{t('cu_aside_switch')}}</span></label></div>
+          <template v-if="a.on">
+            <span class="seg seg-sm" role="group" :aria-label="t('cu_aside')"><button type="button" :aria-pressed="!list(a).kept" @click="see(a, false)" data-testid="cu-aside-out">{{t('cu_tab_aside')}} <small>{{fmtN(a.n)}}</small></button><button type="button" :aria-pressed="list(a).kept" :disabled="!a.kept" @click="see(a, true)" data-testid="cu-aside-kept">{{t('cu_tab_kept')}} <small>{{fmtN(a.kept)}}</small></button></span>
+            <div v-for="o in list(a).songs" :key="o.date + o.time" class="cu-row" data-testid="cu-aside-song" :data-date="o.date" :data-time="o.time">
+              <button type="button" class="btn btn-icon btn-sm" :disabled="!o.file" @click="play(o)" :aria-label="t(on(o) ? 'rc_stop' : 'play')" :title="t(on(o) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(o) ? 'square' : 'play'" :size="14"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="!o.file" @click="look(o)" :title="t('sh_look')" :aria-label="t('sh_look')" data-testid="cu-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+              <div class="cu-grow"><b>{{fmtDate(o.date)}} {{fmtTime(o.time)}}</b> <small>{{t('cu_song_line', {a: shortModel(o.model), p: pct(o.conf), b: shortModel(o.by) || t('cu_others'), q: pct(o.heard)})}}</small></div>
+              <button v-if="!list(a).kept" type="button" class="btn btn-sm btn-yes" :disabled="busy || !heard.has(keyOf(o))" :title="heard.has(keyOf(o)) ? '' : t('sh_hear_first')" @click="back(a, o)" data-testid="cu-aside-back"><bird-icon name="check" :size="13"></bird-icon> {{t('cu_it_was')}}</button>
+            </div>
+            <button v-if="list(a).more" type="button" class="btn btn-sm cu-all" :disabled="busy" @click="fetchSongs(a, true)" data-testid="cu-aside-more">{{t('cu_next')}}</button>
+          </template>
+        </div>
+        <p class="cu-doubt"><bird-icon name="info" :size="14"></bird-icon> <span>{{t('cu_aside_doubt')}}</span></p>
+      </section>
+    </template>
+  </birdash-shell>
+</div>
+
+<style>
+  .card-head .card-title { display: flex; align-items: center; gap: var(--s2); }
+  .cu-case { padding-top: var(--s4); } .cu-case + .cu-case { margin-top: var(--s4); border-top: 1px solid var(--border); }
+  .cu-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-bottom: var(--s3); } .cu-who > .cu-grow { flex: 1 1 14rem; } .cu-who p { margin: .2rem 0 0; font-size: var(--t2); line-height: 1.5; max-width: 80ch; }
+  .cu-photo { flex: none; width: 96px; height: 96px; border-radius: var(--radius-lg); } .cu-name { color: var(--text-main); font-size: var(--t3); font-weight: 600; text-decoration: none; } .cu-name:hover { text-decoration: underline; }
+  .cu-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: .6rem 0; border-bottom: 1px solid var(--border); } .cu-grow { flex: 1 1 11rem; min-width: 0; } .cu-row:last-of-type { border-bottom: 0; } .cu-row b { font-size: var(--t2); } .cu-row .cu-name { font-size: var(--t2); }
+  .cu-row small, .cu-night small { display: block; color: var(--text-muted); font-size: var(--t1); line-height: 1.45; } .cu-link { color: inherit; text-decoration: none; } .cu-link:hover b { text-decoration: underline; }
+  .cu-mini { flex: none; width: 40px; height: 40px; border-radius: 50%; } .cu-two { display: flex; flex: none; } .cu-two .img-wrap { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--bg-card); } .cu-two .img-wrap + .img-wrap { margin-left: -10px; }
+  .cu-clips { display: flex; flex-wrap: wrap; gap: var(--s2); } .cu-all { margin: var(--s3) 0; }
+  .cu-night { padding: var(--s3) 0; border-top: 1px solid var(--border); } .cu-night-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+  .cu-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s3); }
+  .cu-chip { display: inline-flex; align-items: center; gap: .45rem; min-height: var(--h); padding: 0 .7rem 0 .25rem; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-card2); color: var(--text-main); font: inherit; font-size: var(--t1); cursor: pointer; }
+  .cu-chip .img-wrap { flex: none; width: 28px; height: 28px; border-radius: 50%; } .cu-chip span { white-space: nowrap; } .cu-chip b { color: var(--text-muted); font-weight: 600; } .cu-chip:hover:not(:disabled), .cu-chip.on { border-color: var(--accent); } .cu-chip:disabled { cursor: default; } .cu-chip:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  .cu-year { display: flex; flex: none; align-items: flex-end; gap: 2px; width: 82px; height: 28px; } .cu-year i { flex: 1; border-radius: 2px 2px 0 0; background: var(--accent); } .cu-year i.none { background: var(--border); }
+  .cu-doubt { display: flex; gap: var(--s2); margin: var(--s4) 0 0; color: var(--text-muted); font-size: var(--t1); line-height: 1.5; max-width: 90ch; } .cu-doubt .bird-icon, .cu-doubt svg { flex: none; margin-top: .15rem; }
+  .card > .card-hint { max-width: 90ch; } #aside, #mimics, #flight, #singers { scroll-margin-top: 5rem; }
+  @media (max-width: 640px) { .cu-photo { width: 72px; height: 72px; } .cu-year { order: 5; width: 100%; } }
+</style>
+
+<script>
+const { createApp, ref, reactive, onMounted, onUnmounted, nextTick } = Vue;
+const { fmtDate, fmtTime, buildAudioUrl, photoUrl, shortModel, authHeaders } = BIRDASH;
+
+const app = createApp({
+  setup() {
+    const { t, lang } = BIRDASH.useI18n();
+    BIRDASH.useTheme();
+    BIRDASH.useNav('curiosities');
+    const { spName } = BIRDASH.useSpeciesNames();
+    const fmtN = v => Number(v || 0).toLocaleString(lang.value), num1 = v => Number(v || 0).toLocaleString(lang.value, { maximumFractionDigits: 1 }), pct = v => fmtN(Math.round(v * 100)) + BIRDASH_UTILS.percentSign(lang.value);
+    const FEW = 6;
+    const data = ref(null), failed = ref(false), busy = ref(false), error = ref(''), open = reactive({ flight: false });
+    let turnNo = 0;
+
+    async function load() {
+      const my = ++turnNo; failed.value = false;
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/curiosities`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        if (my !== turnNo) return;
+        const first = !data.value;
+        data.value = d;
+        const songs = Promise.all(d.aside.filter(a => a.on).map(a => fetchSongs(a)));
+        // The place asked for, once the page has its full height.
+        if (first && location.hash) songs.then(() => nextTick(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }));
+      } catch (e) { if (my === turnNo) { console.error('[curiosities]', e); if (data.value) error.value = t('cu_failed'); else failed.value = true; } }
+    }
+    const few = k => (open[k] ? data.value[k] : data.value[k].slice(0, FEW));
+    const speciesHref = s => `species.html?species=${encodeURIComponent(s.com || s.sci)}&sci=${encodeURIComponent(s.sci)}`;
+
+    // ── Dates, durations, the year in twelve bars ─────────────────────────
+    const plus1 = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return BIRDASH.localDateStr(x); };
+    const nightName = d => t('cu_night', { a: fmtDate(d), b: fmtDate(plus1(d)) });
+    const span = m => (m >= 60 ? t('cu_h_min', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }) : t('cu_min', { m }));
+    const bar = (l, n) => (n ? Math.max(12, Math.round(n / Math.max(...l) * 100)) + '%' : '2px');
+    const month = i => new Date(Date.UTC(2026, i, 15)).toLocaleDateString(lang.value, { month: 'long', timeZone: 'UTC' });
+    const yearOf = s => t('cu_year', { list: s.months.map((n, i) => (n ? `${month(i)} ${fmtN(n)}` : '')).filter(Boolean).join(', ') });
+
+    // ── Listening ─────────────────────────────────────────────────────────
+    const keyOf = o => `${o.date}|${o.time}|${o.sci}`, playing = ref(''), heard = reactive(new Set());
+    const on = o => !!o && playing.value === keyOf(o);
+    let audio = null;
+    function stop() { if (audio) { audio.pause(); audio.src = ''; audio = null; } playing.value = ''; }
+    function play(o) {
+      const k = keyOf(o), again = playing.value === k;
+      stop(); error.value = '';
+      const src = !again && buildAudioUrl(o.file);
+      if (!src) return;
+      const a = audio = new Audio(src);
+      playing.value = k;
+      a.addEventListener('playing', () => heard.add(k));
+      a.addEventListener('ended', () => { if (audio === a) stop(); });
+      a.play().catch(() => { if (audio === a) { stop(); error.value = t('sh_no_play'); } });
+    }
+    function look(o) {
+      stop(); heard.add(keyOf(o));
+      BIRDASH.openSpectroModal({ fileName: o.file, speciesName: spName(o.com, o.sci), sciName: o.sci, confidence: o.conf, date: o.date, time: o.time });
+    }
+
+    // ── Songs set aside ───────────────────────────────────────────────────
+    const lists = reactive({}), PAGE = 20, SHOWN = 6;
+    const list = a => { if (!lists[a.sci]) lists[a.sci] = { kept: false, all: [], songs: [], more: false, turn: 0 }; return lists[a.sci]; };
+    async function fetchSongs(a, next = false) {
+      const l = list(a), my = ++l.turn;
+      // The first six, then twenty by twenty.
+      if (next && l.songs.length < l.all.length) { l.songs = l.all; l.more = l.all.length % PAGE === 0; return; }
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/set-aside?sci=${encodeURIComponent(a.sci)}&offset=${next ? l.all.length : 0}${l.kept ? '&kept=1' : ''}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const got = (await r.json()).songs;
+        if (my !== l.turn) return;
+        l.all = next ? [...l.all, ...got] : got;
+        l.songs = next ? l.all : l.all.slice(0, SHOWN);
+        l.more = l.songs.length < l.all.length || (next && got.length === PAGE);
+      } catch (e) { console.error('[curiosities]', e); if (my === l.turn) error.value = t('cu_failed'); }
+    }
+    function see(a, kept) { const l = list(a); if (l.kept === kept) return; stop(); Object.assign(l, { kept, all: [], songs: [], more: false }); fetchSongs(a); }
+    const wait = async run => { busy.value = true; error.value = ''; try { return await run(); } catch (e) { console.error('[curiosities]', e); error.value = t('sh_not_done'); } finally { busy.value = false; } };
+    const back = (a, o) => wait(async () => {
+      stop();
+      const said = st => BIRDASH.judge([{ date: o.date, time: o.time, sci_name: o.sci }], st, { onward: st !== 'unreviewed' });
+      await said('confirmed'); await load();
+      BIRDASH.offerUndo(t('cu_is_back', { sp: spName(o.com, o.sci) }), () => wait(async () => { await said('unreviewed'); await load(); }));
+    });
+    const turn = (a, want) => wait(async () => {
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/set-aside`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ sci: a.sci, on: want }) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+      } finally { await load(); }
+    });
+
+    const again = () => { if (data.value && !busy.value) load(); };
+    onMounted(() => { load(); window.addEventListener('birdash:review-changed', again); });
+    onUnmounted(() => { window.removeEventListener('birdash:review-changed', again); stop(); });
+
+    return { t, spName, fmtN, num1, pct, fmtDate, fmtTime, photoUrl, shortModel, FEW, data, failed, busy, error, open, load, few, speciesHref, nightName, span, bar, yearOf, keyOf, on, heard, play, look, list, fetchSongs, see, back, turn };
+  },
+});
+BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });
+</script>
+</body>
+</html>

@@ -16,7 +16,8 @@ function station() {
   db.exec(`ATTACH ':memory:' AS vdb;
     CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, PRIMARY KEY(date, time, sci_name));
     CREATE TABLE detections (Date, Time, Sci_Name, Com_Name, Confidence REAL, Model, File_Name, Audio_Purged_At);
-    CREATE TEMP VIEW active_detections AS SELECT * FROM detections;`);
+    CREATE TEMP VIEW active_detections AS SELECT * FROM detections;
+    CREATE TEMP TABLE aside_rows (id INTEGER PRIMARY KEY);`);
   const d = db.prepare('INSERT INTO detections VALUES (?,?,?,?,?,?,?,NULL)'), v = db.prepare('INSERT INTO vdb.validations VALUES (?,?,?,?,?,?)');
   const hour = i => String(4 + Math.floor(i / 6) % 16).padStart(2, '0') + ':' + String(i % 6 * 10).padStart(2, '0') + ':00';
   return { db, hour,

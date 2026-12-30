@@ -68,6 +68,7 @@ const BIRD_CONFIG = {
       { id: 'species',      icon: 'search', file: 'species.html'      },
       { id: 'lifelist',     icon: 'list', file: 'lifelist.html'     },
       { id: 'rarities',     icon: 'gem', file: 'rarities.html'     },
+      { id: 'curiosities',  icon: 'sparkles', file: 'curiosities.html'  },
       { id: 'recordings',   icon: 'music', file: 'recordings.html'   },
       { id: 'favorites',    icon: 'star', file: 'favorites.html'    },
     ]},

@@ -17,12 +17,13 @@ const auth = require('../lib/auth');
 const stationCount = require('../lib/station-count');
 const { localDateStr, localDateOffset, localTimeStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
+const { NOT_ASIDE } = require('../lib/set-aside');
 const path = require('path');
 
 const RULES = path.join(__dirname, '..', '..', 'config', 'detection_rules.json');
 const ROWS = `SELECT d.Date as d, d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st
   FROM detections d LEFT JOIN vdb.validations v ON v.date = CAST(d.Date AS TEXT) AND v.time = CAST(d.Time AS TEXT) AND v.sci_name = d.Sci_Name
-  WHERE d.Date BETWEEN ? AND ? AND d.Confidence >= ? ORDER BY d.Date, d.Time`;
+  WHERE d.Date BETWEEN ? AND ? AND d.Confidence >= ? AND ${NOT_ASIDE} ORDER BY d.Date, d.Time`;
 const MOONS = ['new_moon', 'waxing_crescent', 'first_quarter', 'waxing_gibbous', 'full_moon', 'waning_gibbous', 'last_quarter', 'waning_crescent'];
 
 function daysOf(rows) {

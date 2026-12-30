@@ -125,6 +125,8 @@
       </div>
       <div v-if="data.listening" class="td-line td-key" data-testid="today-listening" :data-off="data.listening.off">{{heardLine}} <a class="bf-conf-link" href="quality.html">{{t('lj_title')}}</a></div>
 
+      <div v-if="data.aside && data.aside.length" class="td-line td-key" data-testid="today-aside">{{t('cu_today_aside', {list: data.aside.map(s => spName(s.com, s.sci) + ' (' + fmtN(s.n) + ')').join(', ')})}} <a class="bf-conf-link" href="curiosities.html#aside">{{t('cu_see')}}</a></div>
+
       <section class="card" data-testid="today-hours">
         <div class="card-head"><div class="card-title">{{t('home_hours')}}</div>
           <span v-if="data.sunrise && data.sunset" class="tag"><bird-icon name="sunrise" :size="14"></bird-icon>{{fmtTime(data.sunrise)}} – {{fmtTime(data.sunset)}}</span>

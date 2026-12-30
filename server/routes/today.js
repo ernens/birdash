@@ -9,6 +9,7 @@
  *                        when that day was not counted (routes/listening.js)
  *       species          moments, hours, detectors, listens, first time or
  *                        back, rare, and how many songs wait on the review page
+ *       aside            songs set aside that day (lib/set-aside.js), by species
  *   GET /api/today/moments?sci=&date=&conf=
  *       every moment of one species, newest first, with why it is flagged
  *   GET /api/today/usual?date=&conf=
@@ -24,10 +25,11 @@ const { against, sunOf } = require('./home');
 const { localDateStr, localTimeStr } = require('../lib/local-date');
 const { confParam } = require('../lib/config');
 const { dayOf } = require('./listening');
+const { NOT_ASIDE } = require('../lib/set-aside');
 
 const ROWS = `SELECT d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st, v.heard as h
   FROM detections d LEFT JOIN vdb.validations v ON v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name
-  WHERE d.Date = ? AND d.Confidence >= ?`;
+  WHERE d.Date = ? AND d.Confidence >= ? AND ${NOT_ASIDE}`;
 
 /** Last day a species was heard before this one, and the recorded days since. */
 function earlier(db, date, conf) {
@@ -45,6 +47,7 @@ function earlier(db, date, conf) {
 async function day(ctx, date, conf, today) {
   const { db } = ctx;
   const rows = db.prepare(ROWS + ' ORDER BY d.Time').all(date, conf);
+  const aside = db.prepare('SELECT d.Sci_Name AS sci, MAX(d.Com_Name) AS com, COUNT(*) AS n FROM temp.aside_rows a CROSS JOIN detections d ON d.rowid = a.id WHERE d.Date = ? AND d.Confidence >= ? GROUP BY d.Sci_Name ORDER BY n DESC').all(date, conf);
   const recorded = rows.length > 0 || !!db.prepare('SELECT 1 FROM detections WHERE Date = ? LIMIT 1').get(date);
   const near = recorded ? null : {
     before: db.prepare('SELECT MAX(Date) FROM detections WHERE Date < ?').pluck().get(date) || null,
@@ -54,7 +57,7 @@ async function day(ctx, date, conf, today) {
   for (const d of (await toReview(ctx, date, date, conf)).open) flagged.set(d.sci_name, (flagged.get(d.sci_name) || 0) + 1);
   const rare = new Set(rows.length ? raresOf(ctx, date, conf).map(r => r.Sci_Name) : []);
   const species = lib.build(rows, { checks: checksOf(db), rare, flagged, before: earlier(db, date, conf) });
-  return { date, today, now: localTimeStr().slice(0, 5), conf, recorded, near, listening: await dayOf(ctx, date), ...(await sunOf(ctx.parseBirdnetConf, new Date(date + 'T12:00:00'))), first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species };
+  return { date, today, now: localTimeStr().slice(0, 5), conf, recorded, near, listening: await dayOf(ctx, date), ...(await sunOf(ctx.parseBirdnetConf, new Date(date + 'T12:00:00'))), first: db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || null, moments: species.reduce((n, s) => n + s.n, 0), species, aside };
 }
 
 async function ofSpecies(ctx, date, conf, sci) {
