@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.152.0] — 2026-12-30
+
+### Added
+- **« Reset » on every page with filters**, the same button everywhere: every filter goes back to the usual choice. It is there only when one has been changed. To check, Recordings, Life list, Favourites and Today had none; elsewhere it had five different names.
+- The dates of a period show under the mouse: « 30 d » is 01/12 → 30/12.
+
+### Changed
+- **One control for the period on ten pages**: 1 d, 7 d, 30 d, 90 d, 6 months, 1 year, All, each page with the buttons it needs. Biodiversity, Compare, Group analysis, Quality and Models had their own, with « 12 months » for one year.
+- **The choices of a page stay in its address**: they are found again with Back or a reload, and can be sent. New: everything in Statistics, the species chosen in Recordings, the order in Today, the group and search in Favourites, and the tables of Biodiversity, Quality and Models.
+- The address always says `p=` for a period. Older links with `range=` still work.
+
 ## [1.151.0] — 2026-12-30
 
 ### Changed

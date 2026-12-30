@@ -35,7 +35,7 @@
     <button type="button" class="btn rr-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" data-testid="rr-filters-toggle">
       <bird-icon name="sliders-horizontal" :size="14"></bird-icon>
       <span>{{t('rr_filters')}}</span>
-      <span class="rr-filters-sum">{{periodLabel}} · ≤ {{fMaxDet}}</span>
+      <span class="rr-filters-sum">{{fp.label.value}} · ≤ {{fMaxDet}}</span>
       <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="14"></bird-icon>
     </button>
 
@@ -45,11 +45,7 @@
       <div class="filter-panel">
         <div>
           <span class="fp-label">{{t('period')}}</span>
-          <filter-period
-            :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-            :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-            @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
-          </filter-period>
+          <filter-period :f="fp"></filter-period>
           <div class="rr-hint">{{t('rr_period_hint')}}</div>
         </div>
         <div>
@@ -68,7 +64,7 @@
           </select>
         </div>
         <button type="button" class="btn" @click="load"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
-        <button type="button" class="btn" @click="resetFilters">{{t('reset_filter')}}</button>
+        <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
       </div>
 
       <!-- ── Contenu ─────────────────────────────────────────────── -->
@@ -131,8 +127,8 @@
         <div class="card" style="padding:0;overflow:hidden;">
           <div class="rr-toolbar">
             <span class="card-title">{{t('rr_table_title', { n: fMaxDet })}} <span v-if="shown.length" class="tag">{{shown.length}}</span></span>
-            <button v-if="tableFilter" type="button" class="btn btn-quiet btn-sm" @click="setTableFilter(tableFilter)">
-              <bird-icon name="x" :size="11"></bird-icon> {{t('reset_filter')}}
+            <button v-if="tableFilter" type="button" class="btn btn-sm" @click="setTableFilter(tableFilter)" :title="t('det_chip_aria_remove')" :aria-label="KPIS.find(k => k.f === tableFilter).label() + ' : ' + t('det_chip_aria_remove')">
+              {{KPIS.find(k => k.f === tableFilter).label()}} <bird-icon name="x" :size="11"></bird-icon>
             </button>
             <select v-model="sortKey" class="in rr-sort" :title="t('td_sort_by')" :aria-label="t('td_sort_by')" data-testid="rr-sort">
               <option value="last_desc">{{t('rr_sort_last')}}</option>
@@ -270,26 +266,19 @@ const app = createApp({
 
     // Filters, sort and table filter are kept in the address.
     const url = new URLSearchParams(location.search);
-    const PERIODS = ['1d', '7d', '30d', '90d', '1y', 'all'];
-    const DATE = /^\d{4}-\d{2}-\d{2}$/;
     const fMaxDet = ref(THRESHOLDS.includes(+url.get('max')) ? +url.get('max') : DEFAULT_MAX);
-    const fp = useFilterPeriod({ default: PERIODS.includes(url.get('p')) ? url.get('p') : 'all', buttons: PERIODS, onChange: () => load() });
-    if (DATE.test(url.get('from') || '') && DATE.test(url.get('to') || '')) {
-      fp.period.value = 'custom'; fp.dateFrom.value = url.get('from'); fp.dateTo.value = url.get('to');
-    }
+    const fp = useFilterPeriod({ default: 'all', onChange: () => load() });
     const fc = useFilterConfidence({ onChange: () => load() });
     const FILTERS = ['once', 'new', 'check'];
     const tableFilter = ref(FILTERS.includes(url.get('f')) ? url.get('f') : null);
     const SORTS = ['last_desc', 'first_desc', 'n_asc', 'conf_desc', 'name'];
     const sortKey = ref(SORTS.includes(url.get('sort')) ? url.get('sort') : 'last_desc');
     watch([fMaxDet, tableFilter, sortKey, () => fp.period.value, () => fp.dateFrom.value, () => fp.dateTo.value], () => {
-      const p = new URLSearchParams();
-      if (fp.period.value === 'custom') { p.set('from', fp.dateFrom.value); p.set('to', fp.dateTo.value); }
-      else if (fp.period.value !== 'all') p.set('p', fp.period.value);
+      const p = fp.writeQuery(new URLSearchParams());
       if (fMaxDet.value !== DEFAULT_MAX) p.set('max', fMaxDet.value);
       if (tableFilter.value) p.set('f', tableFilter.value);
       if (sortKey.value !== 'last_desc') p.set('sort', sortKey.value);
-      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+      BIRDASH.keepInAddress(p);
     });
     watch(fMaxDet, () => load());
 
@@ -300,9 +289,6 @@ const app = createApp({
     const { fmtPct, confClass } = BIRDASH;
     const confNote = computed(() => '≥ ' + fmtPct(conf()));
     const allTime = computed(() => fp.period.value === 'all' || (fp.dateFrom.value || '') <= '1901-01-01');
-    const periodLabel = computed(() => fp.period.value === 'custom'
-      ? `${fmtDate(fp.dateFrom.value)} – ${fmtDate(fp.dateTo.value)}`
-      : (fp.quickButtons.value.find(b => b.key === fp.period.value) || {}).label || '');
     watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_rarities')}`; }, { immediate: true });
 
     const fmtN = BIRDASH.fmtN;
@@ -311,8 +297,10 @@ const app = createApp({
     function resetFilters() {
       fMaxDet.value = DEFAULT_MAX;
       tableFilter.value = null;
-      fp.setPeriod('all');
+      sortKey.value = 'last_desc';
+      if (!fp.isDefault.value) fp.setPeriod('all');
     }
+    const changed = computed(() => !fp.isDefault.value || fMaxDet.value !== DEFAULT_MAX || !!tableFilter.value || sortKey.value !== 'last_desc');
 
     const loading = ref(true), failed = ref(false);
     const rows = ref([]);      // rare species (heard in the period, if any)
@@ -430,7 +418,7 @@ const app = createApp({
     const dlName = d => `${d.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${d.Date}.mp3`;
 
     return { t, spName, fmtDate, fmtN, fmtPct, confClass, photoUrl, buildAudioUrl, thisYear, failed, FEW, THRESHOLDS, KPIS,
-             fp, fc, fMaxDet, filtersOpen, confNote, allTime, periodLabel, resetFilters, load, loading, rows, live, recent, heard,
+             fp, fc, fMaxDet, filtersOpen, confNote, allTime, changed, resetFilters, load, loading, rows, live, recent, heard,
              regional, regionalSet, counts, tableFilter, setTableFilter, sortKey, shown, statusOf, isNew,
              openSci, toggleCheck, onCheck, listen, speciesHref, dlName };
   }

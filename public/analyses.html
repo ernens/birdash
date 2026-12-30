@@ -138,8 +138,8 @@
         <span class="seg seg-wrap" role="group" :aria-label="t('nav_analyses')"><button v-for="k in KINDS" :key="k" type="button" :aria-pressed="by===k" @click="setKind(k)" data-testid="groups-kind" :data-kind="k">{{t('gp_by_' + k)}}</button></span>
       </div>
       <div class="gp-row">
-        <span>{{t('cmp_period')}}</span>
-        <span class="seg" role="group" :aria-label="t('cmp_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="groups-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
+        <span>{{t('period')}}</span>
+        <filter-period :f="fp" data-testid="groups-period"></filter-period>
       </div>
       <template v-if="by==='list'">
         <div class="gp-row">
@@ -319,12 +319,10 @@
 
 <script>
 const { createApp, ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, detectorName, DETECTORS } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, shortModel, detectorName, DETECTORS } = BIRDASH;
 
 const { fold, finder, saveAs } = BIRDASH_UTILS;
 const KINDS = ['guild', 'family', 'order', 'favorites', 'list'];
-const PERIODS = ['30d', '90d', '1y', 'all'];
-const BACK = { '30d': 29, '90d': 89, '1y': 364 };
 const CHECKS = 9;   // species to check shown at first
 const FEW = 5;      // fewer days than this: hours say little
 
@@ -335,7 +333,7 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
 
-    const by = ref('guild'), key = ref(''), period = ref('1y'), chosen = ref([]), highlight = ref('');
+    const by = ref('guild'), key = ref(''), chosen = ref([]), highlight = ref('');
     const over = ref(null), data = ref(null), loading = ref(true), failed = ref(false), saveError = ref('');
     const year = ref('typ'), allChecks = ref(false), exporting = ref(false);
     const speciesList = ref([]), families = ref({});
@@ -366,17 +364,19 @@ const app = createApp({
     const title = computed(() => (isKind.value ? labelOf(key.value) : t('gp_by_' + by.value)));
 
     // ── Address ──────────────────────────────────────────────
-    function urlOf(b, k, p) {
+    const fp = BIRDASH.useFilterPeriod({ default: '1y', buttons: ['30d', '90d', '1y', 'all'], quickOnly: true, onChange: () => load(true) });
+    function urlOf(b, k) {
       const u = new URL(window.location.href);
       u.search = '';
-      u.searchParams.set('by', b); if (k) u.searchParams.set('key', k); u.searchParams.set('range', p);
+      u.searchParams.set('by', b); if (k) u.searchParams.set('key', k);
+      fp.writeQuery(u.searchParams);
       return u;
     }
-    const hrefOf = k => urlOf(by.value, k, period.value).toString();
+    const hrefOf = k => urlOf(by.value, k).toString();
     function readUrl() {
       const q = new URL(window.location.href).searchParams;
       by.value = KINDS.includes(q.get('by')) ? q.get('by') : 'guild';
-      period.value = PERIODS.includes(q.get('range')) ? q.get('range') : '1y';
+      if (!fp.readQuery(q)) fp.reset();
       key.value = by.value === 'guild' ? BirdGuilds.known(q.get('key') || '') : by.value === 'list' ? '' : q.get('key') || '';
       chosen.value = by.value === 'list' ? (q.get('key') || '').split(',').filter(Boolean) : [];
       return q;
@@ -387,7 +387,7 @@ const app = createApp({
     let epoch = 0;
     async function get(path, params) {
       const qs = new URLSearchParams({ ...params, conf });
-      if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+      if (fp.since()) qs.set('from', fp.since());
       const r = await fetch(`${BIRD_CONFIG.apiUrl}${path}?${qs}`);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -395,7 +395,7 @@ const app = createApp({
     async function load(push) {
       const my = ++epoch;
       failed.value = false; saveError.value = ''; allChecks.value = false;
-      const u = urlOf(by.value, keyNow(), period.value);
+      const u = urlOf(by.value, keyNow());
       if (push) window.history.pushState({}, '', u); else window.history.replaceState({}, '', u);
       const wantOver = isKind.value, wantData = inGroup.value && !(by.value === 'list' && !chosen.value.length);
       if (by.value === 'list' && !chosen.value.length) data.value = { species: [], years: [], rec: [] };
@@ -412,7 +412,6 @@ const app = createApp({
       } finally { if (my === epoch) loading.value = false; }
     }
     function setKind(k) { by.value = k; key.value = ''; highlight.value = ''; over.value = null; data.value = null; load(true); }
-    function setPeriod(p) { period.value = p; load(true); }
     function open(k) { key.value = k; highlight.value = ''; data.value = null; load(true); window.scrollTo(0, 0); }
 
     // ── Free choice ──────────────────────────────────────────
@@ -576,9 +575,9 @@ const app = createApp({
     onUnmounted(() => window.removeEventListener('popstate', back));
 
     return {
-      t, KINDS, PERIODS, CHECKS, FEW, by, key, period, chosen, highlight, over, data, loading, failed, load, saveError, year, allChecks, exporting,
+      t, KINDS, CHECKS, FEW, by, key, fp, chosen, highlight, over, data, loading, failed, load, saveError, year, allChecks, exporting,
       fmtN, fmtD, fmtP, fmtDate, one, pct, shade, sunShade, photoUrl, shortModel, spName, isKind, inGroup, nameOf, famName, labelOf, title, hrefOf,
-      setKind, setPeriod, open, pickText, pickOpen, pickAt, pickRoot, found, pickMove, toggle, remove,
+      setKind, open, pickText, pickOpen, pickAt, pickRoot, found, pickMove, toggle, remove,
       trendOf, checkedGroup, heard, unheard, summary, link, heardText, checkedText, modelText,
       yearChoices, blocks, cellsOf, monthCols, weekTip, datesOf, hourLabel, sunText, hourTip, richMax, detectorOf, vsText,
       toCheck, shownChecks, listen, validate, undo, exportCsv,

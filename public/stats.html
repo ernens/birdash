@@ -81,11 +81,7 @@
         <div class="filter-panel">
           <div>
             <span class="fp-label">{{t('period')}}</span>
-            <filter-period
-              :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-              :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-              @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
-            </filter-period>
+            <filter-period :f="fp"></filter-period>
           </div>
           <div>
             <span class="fp-label">{{t('conf_min')}}</span>
@@ -96,8 +92,8 @@
               @update:conf-edit-val="v => fc.confEditVal.value = v">
             </filter-confidence>
           </div>
-          <button type="button" class="btn" @click="resetDefaults" data-testid="stats-reset">{{t('default_btn')}}</button>
           <button type="button" class="btn" @click="loadAll" data-testid="stats-refresh"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
+          <reset-filters :on="changed" @reset="resetFilters" data-testid="stats-reset"></reset-filters>
         </div>
 
         <div :class="{'st-busy': busy}">
@@ -353,15 +349,26 @@ const app = createApp({
     const { mountChart: mountMonths } = useChart();
     const { mountChart: mountYearList } = useChart();
 
+    const mainMetric = ref('perDay'), yoyMetric = ref('rich'), monthYear = ref(null), trendMode = ref('year');
     const fp = useFilterPeriod({ default:'1y', buttons:['1d','7d','30d','90d','6m','1y','all'], onChange:()=>loadAll() });
     const fc = useFilterConfidence({ onChange:()=>loadAll() });
-    function resetDefaults() { fc.confidence.value = BIRD_CONFIG.defaultConfidence; fp.setPeriod('1y'); }
+    // Period, measures and year on show are kept in the address.
+    const choices = BIRDASH.useChoices({ activity: [mainMetric, ['perDay', 'totals']], years: [yoyMetric, ['rich', 'perDay']], trend: [trendMode, ['year', 'season']] });
+    const askedYear = new URLSearchParams(location.search).get('year');
+    if (/^\d{4}$/.test(askedYear || '')) monthYear.value = askedYear;
+    const otherYear = computed(() => !!monthYear.value && !!monthYears.value.length && monthYear.value !== monthYears.value[0]);
+    const changed = computed(() => !fp.isDefault.value || !choices.isDefault.value || otherYear.value);
+    function resetFilters() { choices.reset(); monthYear.value = monthYears.value[0] || null; if (!fp.isDefault.value) fp.setPeriod('1y'); }
+    watch([...choices.refs, monthYear, fp.period, fp.dateFrom, fp.dateTo], () => {
+      const q = choices.writeQuery(fp.writeQuery(new URLSearchParams()));
+      if (otherYear.value) q.set('year', monthYear.value);
+      BIRDASH.keepInAddress(q);
+    });
 
     const data = ref(null), busy = ref(false), failed = ref(false);
     const P = computed(() => data.value && data.value.period);
     const H = computed(() => data.value && data.value.history);
     const L = computed(() => data.value && data.value.long);
-    const mainMetric = ref('perDay'), yoyMetric = ref('rich'), monthYear = ref(null), trendMode = ref('year');
     // The species list shown: 12 months (when there is enough history), or the same season (when comparable).
     const trendSet = computed(() => {
       const l = L.value; if (!l) return null;
@@ -668,7 +675,7 @@ const app = createApp({
     return {
       lang, t, spName, ear, earText,
       // Stats
-      fp, fc, resetDefaults, loadAll, busy, failed, P, H, L,
+      fp, fc, changed, resetFilters, loadAll, busy, failed, P, H, L,
       mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,
       canvasMain, canvasYoy, canvasMonths, canvasYearList,
       topCount, topConf, newSpeciesRecent, multiModel, dashed, bandKinds, withName, markColor, monthSigs,

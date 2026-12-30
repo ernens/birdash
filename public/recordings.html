@@ -35,7 +35,7 @@
     <button type="button" class="btn rc-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen" data-testid="rc-filters-toggle">
       <bird-icon name="sliders-horizontal" :size="14"></bird-icon>
       <span>{{t('rr_filters')}}</span>
-      <span class="rc-filters-sum">{{periodLabel}}<template v-if="fs.selectedSpecies.value.length"> · {{fs.selectedSpecies.value.length}}</template></span>
+      <span class="rc-filters-sum">{{fp.label.value}}<template v-if="fs.selectedSpecies.value.length"> · {{fs.selectedSpecies.value.length}}</template></span>
       <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="14"></bird-icon>
     </button>
 
@@ -45,11 +45,7 @@
       <div class="filter-panel">
         <div>
           <span class="fp-label">{{t('period')}}</span>
-          <filter-period
-            :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-            :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-            @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
-          </filter-period>
+          <filter-period :f="fp"></filter-period>
         </div>
         <div>
           <span class="fp-label">{{t('filter_confidence')}}</span>
@@ -74,6 +70,7 @@
             @update:species-search="v => fs.speciesSearch.value = v">
           </filter-species>
         </div>
+        <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
       </div>
 
       <!-- ── Cartes ──────────────────────────────────────────────── -->
@@ -252,33 +249,31 @@ const app = createApp({
 
     // Period and sort are kept in the address.
     const url = new URLSearchParams(location.search);
-    const PERIODS = ['1d', '7d', '30d', '90d', '1y', 'all'];
-    const DATE = /^\d{4}-\d{2}-\d{2}$/;
     const SORTS = ['quality', 'date', 'conf', 'n', 'species'];
     const sortBy = ref(SORTS.includes(url.get('sort')) ? url.get('sort') : 'quality');
-    const fp = useFilterPeriod({ default: PERIODS.includes(url.get('p')) ? url.get('p') : '30d', buttons: PERIODS, onChange: () => load() });
-    if (DATE.test(url.get('from') || '') && DATE.test(url.get('to') || '')) {
-      fp.period.value = 'custom'; fp.dateFrom.value = url.get('from'); fp.dateTo.value = url.get('to');
-    }
+    const fp = useFilterPeriod({ default: '30d', onChange: () => load() });
     const fc = useFilterConfidence({ onChange: () => load() });
     const availableSpecies = ref([]);
     const page = ref(1);
     const fs = useFilterSpecies({ source: availableSpecies, spName, onChange: () => { page.value = 1; } });
-    watch([sortBy, () => fp.period.value, () => fp.dateFrom.value, () => fp.dateTo.value], () => {
-      const p = new URLSearchParams();
-      if (fp.period.value === 'custom') { p.set('from', fp.dateFrom.value); p.set('to', fp.dateTo.value); }
-      else if (fp.period.value !== '30d') p.set('p', fp.period.value);
+    fs.selectedSpecies.value = url.getAll('sp');
+    watch([sortBy, () => fs.selectedSpecies.value.join('|'), fp.period, fp.dateFrom, fp.dateTo], () => {
+      const p = fp.writeQuery(new URLSearchParams());
+      // « All » ticked one by one is no choice, and would fill the address.
+      if (!fs.allSelected.value) for (const s of fs.selectedSpecies.value) p.append('sp', s);
       if (sortBy.value !== 'quality') p.set('sort', sortBy.value);
-      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+      BIRDASH.keepInAddress(p);
       page.value = 1;
     });
+    const changed = computed(() => !fp.isDefault.value || fs.selectedSpecies.value.length > 0 || sortBy.value !== 'quality');
+    function resetFilters() {
+      fs.selectedSpecies.value = []; fs.speciesSearch.value = ''; sortBy.value = 'quality';
+      if (!fp.isDefault.value) fp.setPeriod('30d');
+    }
 
     const filtersOpen = ref(false);
     const { fmtPct, confClass } = BIRDASH;
     const confNote = computed(() => '≥ ' + fmtPct(fc.confidence.value));
-    const periodLabel = computed(() => fp.period.value === 'custom'
-      ? `${fmtDate(fp.dateFrom.value)} – ${fmtDate(fp.dateTo.value)}`
-      : (fp.quickButtons.value.find(b => b.key === fp.period.value) || {}).label || '');
     watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_recordings')}`; }, { immediate: true });
     const fmtN = BIRDASH.fmtN;
 
@@ -366,7 +361,7 @@ const app = createApp({
 
     return { t, spName, fmtDate, fmtN, fmtPct, confClass, modelClass, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
              season,
-             filtersOpen, confNote, periodLabel, sortBy, loading, failed, load, filtered, paged, hasMore, page,
+             filtersOpen, confNote, changed, resetFilters, sortBy, loading, failed, load, filtered, paged, hasMore, page,
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };
   }
 });

@@ -39,7 +39,7 @@ export const pages = [
   { name: 'favorites', path: 'favorites.html', wait: 5000 },
   // Indicators
   { name: 'stats', path: 'stats.html', wait: 7000, story: true },
-  { name: 'biodiversity', path: 'biodiversity.html?range=all', wait: 7000 },
+  { name: 'biodiversity', path: 'biodiversity.html?p=all', wait: 7000 },
   { name: 'comparison', path: 'comparison.html', wait: 5000 },
   { name: 'phenology', path: 'phenology.html?species={com2}&sci={sci2}', wait: 5000 },
   { name: 'migrations', path: 'migrations.html', wait: 5000, story: true },

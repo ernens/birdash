@@ -414,7 +414,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 |---|---|
 | `bird-config.js` | menu, thresholds by default, addresses |
 | `bird-shared.js` | requests, dates, names of models, spectrograms, hints; `finder` (every search of a species), `saveCsv`; no Vue |
-| `bird-vue-core.js` | texts, themes, the frame of every page (`birdash-shell`), filters, components; `fmtN`, `fmtPct`, `confClass`, `speciesHref`, `useClip` (figures, colours, links and listening, the same on every page: `tests/common-tools.test.js` refuses a page that writes its own); `<load-failed>`, the one note of a page that could not read its data |
+| `bird-vue-core.js` | texts, themes, the frame of every page (`birdash-shell`), filters, components; `fmtN`, `fmtPct`, `confClass`, `speciesHref`, `useClip`, `useFilterPeriod`, `useChoices`, `keepInAddress` (figures, colours, links, listening, period and choices kept in the address, the same on every page: `tests/common-tools.test.js` refuses a page that writes its own); `<filter-period>`, `<reset-filters>`; `<load-failed>`, the one note of a page that could not read its data |
 | `bird-queries.js` | SQL shared by the pages |
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones. `<sound-trace>` (`bird-vue-core.js`, computed by `soundTrace` in `bird-shared.js`) draws the strength of the sound under a picture |

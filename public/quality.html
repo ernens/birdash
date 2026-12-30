@@ -217,7 +217,7 @@
       <!-- Period -->
       <div class="ql-row" data-testid="quality-choice">
         <span>{{t('ql_period')}}</span>
-        <span class="seg" role="group" :aria-label="t('ql_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="quality-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
+        <filter-period :f="fp" data-testid="quality-period"></filter-period>
       </div>
 
       <div :style="busy ? 'opacity:.5' : ''">
@@ -274,11 +274,9 @@
 </div>
 
 <script>
-const { createApp, ref, reactive, computed, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, fmtDate, daysAgo, detectors, DETECTORS, detectorName, detectorTexts } = BIRDASH;
+const { createApp, ref, reactive, computed, watch, onMounted, nextTick, h } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, fmtDate, detectors, DETECTORS, detectorName, detectorTexts } = BIRDASH;
 
-const PERIODS = ['30d', '90d', '1y', 'all'];
-const BACK = { '30d': 29, '90d': 89, '1y': 364 };
 const ALL_STEPS = ['files', 'voice', 'dog', 'unconfirmed', 'paused'];
 const FEW = 20;     // fewer listens than this: a share says little
 const OLD = 90;     // days after which a round is worth doing again
@@ -298,7 +296,8 @@ const app = createApp({
     const data = ref(null), failed = ref(false), busy = ref(false), since = reactive({ open: false, day: '', busy: false, error: '' });
     // One model or two, and what only makes sense with both.
     const DETS = DETECTORS.filter(d => detectors[d]), NAMES = Object.fromEntries(DETS.map(d => [d, detectorName(d)])), STEPS = ALL_STEPS.filter(k => k !== 'unconfirmed' || DETS.length > 1);
-    const period = ref('30d'), roundAt = ref(0), who = ref('both'), level = ref(''), allSpecies = ref(false), allAg = ref(false);
+    const fp = BIRDASH.useFilterPeriod({ default: '30d', buttons: ['30d', '90d', '1y', 'all'], quickOnly: true, onChange: () => load() });
+    const roundAt = ref(0), who = ref('both'), level = ref(''), allSpecies = ref(false), allAg = ref(false);
 
     const NB = '\u00a0';
     const fmtN = BIRDASH.fmtN;
@@ -307,27 +306,28 @@ const app = createApp({
     const pct = (a, b) => (b ? a / b * 100 : 0).toFixed(1) + '%';
 
     // ── Loading ──────────────────────────────────────────────
+    const choices = BIRDASH.useChoices({ who: [who, ['both', ...DETECTORS]], level: [level, LEVELS] });
+    const address = () => BIRDASH.keepInAddress(choices.writeQuery(fp.writeQuery(new URLSearchParams())));
+    watch([who, level], address);
     let epoch = 0, first = true;
     async function load() {
       const my = ++epoch;
       busy.value = true; failed.value = false;
-      const u = new URL(window.location.href);
-      u.search = ''; u.searchParams.set('range', period.value);
-      window.history.replaceState({}, '', u);
+      address();
       try {
         const qs = new URLSearchParams();
-        if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+        if (fp.since()) qs.set('from', fp.since());
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/quality?${qs}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
         if (my !== epoch) return;
         data.value = j; allSpecies.value = false; allAg.value = false;
+        if (who.value !== 'both' && !(round.value && measured.value.includes(who.value))) who.value = 'both';      // a link from a station with other detectors
         if (first) { roundAt.value = topAt.value; first = false; }
       } catch (e) {
         if (my === epoch) { console.error('[quality]', e); failed.value = true; }
       } finally { if (my === epoch) busy.value = false; }
     }
-    function setPeriod(p) { period.value = p; load(); }
 
     // ── Reliability ──────────────────────────────────────────
     // The latest round with enough listens; one under way does not replace
@@ -400,14 +400,12 @@ const app = createApp({
     const { kindName: kind } = detectorTexts(t);
 
     onMounted(() => {
-      const r = new URL(window.location.href).searchParams.get('range');
-      if (PERIODS.includes(r)) period.value = r;
       load();
     });
 
     return {
-      t, speciesHref: BIRDASH.speciesHref, PERIODS, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, load, busy, since, saveSince, period, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
-      fmtN, fmtP, fmtDate, one, pct, spName, setPeriod,
+      t, speciesHref: BIRDASH.speciesHref, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, load, busy, since, saveSince, fp, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
+      fmtN, fmtP, fmtDate, one, pct, spName,
       top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings,
       ag, AB, agAll, agHint, agRows, STACK, measured, dayMax, cols, barH, recShade, dayTip, kind,
     };

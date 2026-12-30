@@ -128,8 +128,8 @@
       <model-trial></model-trial>
 
       <div class="mo-row" data-testid="models-choice">
-        <span>{{t('cmp_period')}}</span>
-        <span class="seg" role="group" :aria-label="t('cmp_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="models-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
+        <span>{{t('period')}}</span>
+        <filter-period :f="fp" data-testid="models-period"></filter-period>
       </div>
 
       <div :style="busy ? 'opacity:.5' : ''">
@@ -212,11 +212,9 @@
 </div>
 
 <script>
-const { createApp, ref, computed, onMounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, daysAgo, shortModel, detectors, DETECTORS: DETS, detectorName, detectorTexts } = BIRDASH;
+const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
+const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, shortModel, detectors, DETECTORS: DETS, detectorName, detectorTexts } = BIRDASH;
 
-const PERIODS = ['30d', '90d', '1y', 'all'];
-const BACK = { '30d': 29, '90d': 89, '1y': 364 };
 const REJECTED = 3;  // rejected at least that often, never confirmed: as on the Quality page
 const SHORT = 14;    // days counted alike under which the figures still move a lot
 const ROWS = window.matchMedia('(max-width: 760px)').matches ? 8 : 15;
@@ -231,7 +229,8 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const speciesEl = ref(null);
     const data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
-    const period = ref('30d'), kind = ref('all'), all = ref(false);
+    const kind = ref('all'), all = ref(false);
+    const fp = BIRDASH.useFilterPeriod({ default: '30d', buttons: ['30d', '90d', '1y', 'all'], quickOnly: true, onChange: () => load() });
 
     const NB = '\u00a0';
     const fmtN = BIRDASH.fmtN;
@@ -246,22 +245,20 @@ const app = createApp({
     async function load() {
       const my = ++epoch;
       busy.value = true; failed.value = false; saveError.value = '';
-      const u = new URL(window.location.href);
-      u.search = ''; u.searchParams.set('range', period.value);
-      window.history.replaceState({}, '', u);
+      address();
       try {
         const qs = new URLSearchParams();
-        if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+        if (fp.since()) qs.set('from', fp.since());
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/models/compare?${qs}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
         if (my !== epoch) return;
         data.value = j; all.value = false;
+        if (kind.value !== 'all' && !KINDS.value.includes(kind.value)) kind.value = 'all';      // a link from a station with other detectors
       } catch (e) {
         if (my === epoch) { console.error('[models]', e); failed.value = true; }
       } finally { if (my === epoch) busy.value = false; }
     }
-    function setPeriod(p) { period.value = p; load(); }
 
     // ── Species ──────────────────────────────────────────────
     const C = computed(() => data.value.compare);
@@ -269,6 +266,9 @@ const app = createApp({
     const A = computed(() => (data.value.pair || [])[0]), B = computed(() => (data.value.pair || [])[1]);
     const AB = computed(() => (B.value ? { a: detectorName(A.value), b: detectorName(B.value) } : { a: '', b: '' }));
     const KINDS = computed(() => ['both', B.value, A.value]);
+    const choices = BIRDASH.useChoices({ kind: [kind, ['all', 'both', ...DETS]] });
+    const address = () => BIRDASH.keepInAddress(choices.writeQuery(fp.writeQuery(new URLSearchParams())));
+    watch(kind, address);
     const PARTS = computed(() => [['both', s => s.daysBoth], [A.value, s => s.only[A.value]], [B.value, s => s.only[B.value]]]);
     const kindText = k => (DETS.includes(k) ? t('mo_only', { m: detectorName(k) }) : t('mo_kind_' + k));
     const legText = k => (k === 'both' ? t('mo_leg_both') : t('mo_leg_only', { m: detectorName(k) }));
@@ -365,14 +365,12 @@ const app = createApp({
     const bands = computed(() => { const h = Object.values(C.value.histogram); if (!h.length) return []; const lo = Math.min(...h.map(x => x.findIndex(n => n > 0)).filter(i => i >= 0)); return Array.from({ length: 10 - lo }, (_, i) => i + lo); });
 
     onMounted(() => {
-      const r = new URL(window.location.href).searchParams.get('range');
-      if (PERIODS.includes(r)) period.value = r;
       load();
     });
 
     return {
-      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesHref: BIRDASH.speciesHref, speciesEl, data, failed, load, busy, saveError, period, kind, all,
-      fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
+      detectors, t, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesHref: BIRDASH.speciesHref, speciesEl, data, failed, load, busy, saveError, fp, kind, all,
+      fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl,
       C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
       K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,
     };

@@ -40,7 +40,7 @@
     .td-key { font-size: var(--t1); color: var(--text-muted); }
     .td-ask { align-items: center; box-sizing: border-box; min-height: calc(var(--h) + 1.6rem); margin-bottom: 1rem; } .td-ask > span { flex: 1; }
     .td-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 1rem; align-items: start; }
-    .td-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; margin-bottom: .8rem; } .td-head .card-title { flex: 1 1 auto; margin: 0; } .td-tools { display: flex; gap: .4rem; flex: 0 1 380px; }
+    .td-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .8rem; margin-bottom: .8rem; } .td-head .card-title { flex: 1 1 auto; margin: 0; } .td-tools { display: flex; gap: .4rem; flex: 0 1 380px; } .td-tools .btn { flex: none; } .td-th { margin-left: .4rem; }
     .td-tools > .in { flex: 1 1 0; width: 0; }
     .td-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: .8rem; }
     /* A card: the photo, whole, then what is worth knowing. All of it opens the player. */
@@ -122,7 +122,7 @@
     <template v-else>
       <div class="td-line" data-testid="today-line" :data-level="usual ? usual.speciesLevel : ''">
         <b>{{t(one(data.species.length) ? 'home_species_one' : 'bd_n_species', {n: fmtN(data.species.length)})}}</b>{{level('species')}} <b>{{songs(data.moments)}}</b>{{level('moments')}} <bird-help term="songs"></bird-help>
-        <span class="td-key">{{t('td_threshold', {p: fmtP(data.conf)})}} <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a></span>
+        <span class="td-key td-th">{{t('td_threshold', {p: fmtP(data.conf)})}} <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a></span>
       </div>
       <div v-if="data.listening" class="td-line td-key" data-testid="today-listening" :data-off="data.listening.off">{{heardLine}} <a class="bf-conf-link" href="quality.html">{{t('lj_title')}}</a></div>
 
@@ -156,6 +156,7 @@
             <div class="td-tools">
               <select class="in" v-model="sort" :aria-label="t('td_sort_by')" data-testid="today-sort"><option v-for="k in SORTS" :key="k" :value="k">{{t('td_s_' + k)}}</option></select>
               <input class="in" type="search" v-model="search" :placeholder="t('search_filter_ph')" :aria-label="t('search_filter_ph')" data-testid="today-search">
+              <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
             </div>
           </div>
           <div class="td-rows">
@@ -364,15 +365,18 @@ const app = createApp({
       if (day) q.set('date', day);
       if (filter.value !== 'all') q.set('filter', filter.value);
       if (hour.value !== null) q.set('h', hour.value);
+      if (sort.value !== 'news') q.set('sort', sort.value);
       if (sel.value) q.set('sci', sel.value);
       u.search = q.toString();
       window.history[push ? 'pushState' : 'replaceState']({}, '', u);
     }
+    watch(sort, () => address(false));
     function readAddress() {
       const q = new URL(window.location.href).searchParams;
       day = q.get('date') || '';
       filter.value = TEST[q.get('filter')] ? q.get('filter') : 'all';
       hour.value = /^(1?\d|2[0-3])$/.test(q.get('h') || '') ? +q.get('h') : null;
+      sort.value = SORTS.includes(q.get('sort')) ? q.get('sort') : 'news';
       return q.get('sci') || q.get('species') || '';
     }
 
@@ -413,6 +417,9 @@ const app = createApp({
       if (!list.value.some(s => s.sci === sel.value)) { if (PHONE.matches || !list.value.length) close(); else { choose(list.value[0].sci); return; } }
       address(false);
     }
+
+    const changed = computed(() => filter.value !== 'all' || hour.value !== null || sort.value !== 'news' || !!search.value.trim());
+    function resetFilters() { filter.value = 'all'; hour.value = null; sort.value = 'news'; search.value = ''; address(false); }
 
     // ── A species ────────────────────────────────────────────────
     const player = ref(null);
@@ -627,7 +634,7 @@ const app = createApp({
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
     return { other, spName,
-      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, load, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
+      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, load, title, filter, sort, search, list, count, changed, resetFilters, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
       clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,

@@ -30,7 +30,6 @@
     .rv { padding-bottom: 5rem; }
     .rv-toolbar { position:sticky; top:0; z-index:10; background:var(--bg-page); border-bottom:1px solid var(--border); padding:.6rem 0; margin-bottom:.6rem; display:flex; flex-direction:column; gap:.55rem; }
     .rv-row { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
-    .rv-row .bf-period { margin:0; }
     .rv-counts { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; }
     .rv-muted { color:var(--text-muted); font-size:var(--t1); }
     .rv-spacer { flex:1; }
@@ -105,11 +104,7 @@
     <!-- ── Toolbar ─────────────────────────────────────────────── -->
     <div class="rv-toolbar" data-testid="review-toolbar">
       <div class="rv-row">
-        <filter-period v-if="!calibrationMode"
-          :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-          :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-          @set-period="fp.setPeriod" @set-custom="fp.setCustomRange"
-        ></filter-period>
+        <filter-period v-if="!calibrationMode" :f="fp"></filter-period>
         <div class="rv-counts" data-testid="review-counts">
           <span v-if="counts.unreviewed || !counts.doubtful" class="tag" data-testid="review-unreviewed">{{t('rv_open_n', {n: fmtN(counts.unreviewed)})}}</span>
           <span v-if="counts.doubtful" class="tag tag-warn">{{t('rv_doubtful_n', {n: fmtN(counts.doubtful)})}}</span>
@@ -140,6 +135,7 @@
           <option value="conf">{{t('rv_sort_conf')}}</option>
         </select>
         <label v-if="view==='list'" class="ck"><input type="checkbox" v-model="hideDone" data-testid="review-hide-done"> {{t('rv_hide_done')}}</label>
+        <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
         <button type="button" class="btn btn-quiet rv-keys-btn" @click="showKeys=!showKeys" :aria-expanded="showKeys" data-testid="review-keys-btn"><bird-icon name="info" :size="15"></bird-icon> {{t('rv_keys')}}</button>
       </div>
       <div v-if="showKeys" class="rv-keys" data-testid="review-keys">{{t(view === 'sheet' ? 'sh_keys_help' : 'rv_keys_help')}}</div>
@@ -165,7 +161,7 @@
     <div v-if="speciesFilter && view !== 'sheet'" class="note" data-testid="review-species-filter-banner" :data-species="speciesFilter">
       <bird-icon name="filter" :size="15"></bird-icon>
       <span>{{t('review_filter_species')}} : <strong>{{speciesLabel}}</strong></span>
-      <button type="button" class="btn btn-sm" @click="clearSpeciesFilter" data-testid="review-clear-species-filter">{{t('clear_filter')}}</button>
+      <button type="button" class="btn btn-icon btn-sm" @click="clearSpeciesFilter" :title="t('det_chip_aria_remove')" :aria-label="t('det_chip_aria_remove')" data-testid="review-clear-species-filter"><bird-icon name="x" :size="14"></bird-icon></button>
     </div>
 
     <load-failed v-if="loadError" data-testid="review-failed" @retry="reload()"></load-failed>
@@ -516,6 +512,14 @@ const app = createApp({
       resetAndReload();
     }
     function setReason(c) { reason.value = c; resetAndReload(); }
+    const usualStatus = () => (view.value === 'sheet' ? 'unreviewed' : 'open');
+    const changed = computed(() => !fp.isDefault.value || !!speciesFilter.value && view.value !== 'sheet' || !!reason.value || status.value !== usualStatus() || sort.value !== 'recent' || showBelow.value || source.value !== 'flagged');
+    // The view is no filter: it stays. One reading at the end, not one per choice.
+    function resetFilters() {
+      ready = false;
+      fp.reset(); speciesFilter.value = ''; reason.value = ''; status.value = usualStatus(); sort.value = 'recent'; showBelow.value = false; source.value = 'flagged';
+      nextTick(() => { ready = true; resetAndReload(); });
+    }
     function clearSpeciesFilter() { speciesFilter.value = ''; resetAndReload(); }
     function seeGroup(g) { speciesFilter.value = g.sci_name; reason.value = g.reason; view.value = 'list'; resetAndReload(); }
     function goPage(dir) {
@@ -527,27 +531,21 @@ const app = createApp({
 
     // ── Address: period, species, rule, view, status, sort, page ────
     function writeUrl() {
-      const q = new URLSearchParams();
+      const q = calibrationMode ? new URLSearchParams() : fp.writeQuery(new URLSearchParams());      // a draw has its own period
       if (calibrationMode) q.set('mode', 'calibration');
       if (bySpecies) { q.set('by', 'species'); if (calibSci) q.set('sci', calibSci); }
-      if (calibrationMode) { /* no period: the draw has its own */ }
-      else if (fp.period.value === 'custom') { q.set('from', fp.dateFrom.value); q.set('to', fp.dateTo.value); }
-      else if (fp.period.value !== '7d') q.set('p', fp.period.value);
       if (speciesFilter.value) q.set('species', speciesFilter.value);
       if (reason.value) q.set('reason', reason.value);
       if (view.value !== 'list') q.set('view', view.value);
-      if (status.value !== (view.value === 'sheet' ? 'unreviewed' : 'open')) q.set('status', status.value);
+      if (status.value !== usualStatus()) q.set('status', status.value);
       if (view.value === 'sheet' && source.value === 'unjudged') q.set('source', 'unjudged');
       if (sort.value !== 'recent') q.set('sort', sort.value);
       if (showBelow.value) q.set('all', '1');
       if (offset.value) q.set('page', String(pageNo.value));
-      const s = q.toString();
-      const url = location.pathname + (s ? '?' + s : '');
-      if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+      BIRDASH.keepInAddress(q);
     }
     function readUrl() {
       const q = new URLSearchParams(location.search);
-      const DATE = /^\d{4}-\d{2}-\d{2}$/;
       if (q.get('species')) speciesFilter.value = q.get('species');
       if (q.get('reason')) reason.value = q.get('reason');
       if (['groups', 'sheet'].includes(q.get('view')) && !calibrationMode) view.value = q.get('view');
@@ -557,11 +555,6 @@ const app = createApp({
       if (q.get('all') === '1') showBelow.value = true;
       const pg = parseInt(q.get('page'));
       if (pg > 1) offset.value = (pg - 1) * pageSize.value;
-      const dt = q.get('date'), from = q.get('from'), to = q.get('to'), p = q.get('p');
-      if (dt && DATE.test(dt)) { fp.setCustomRange(dt, dt); return true; }
-      if (from && to && DATE.test(from) && DATE.test(to)) { fp.setCustomRange(from, to); return true; }
-      if (p && QUICK.includes(p) && p !== '7d') { fp.setPeriod(p); return true; }
-      return false;
     }
 
     // ── Selection ───────────────────────────────────────────────
@@ -785,16 +778,16 @@ const app = createApp({
     }
 
     onMounted(() => {
-      const fromUrl = readUrl();   // a period change reloads by itself
+      readUrl();
       ready = true;
-      if (!fromUrl) reload();
+      reload();
       window.addEventListener('keydown', onKey);
     });
     onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); });
 
     return {
       t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
-      reload, calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
+      reload, changed, resetFilters, calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,

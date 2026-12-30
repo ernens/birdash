@@ -2998,7 +2998,7 @@ a.tk-row:hover b { color: var(--accent-ink); text-decoration: underline; }
 /* ── Shared filter components (bf-*) ─────────────────────────────────── */
 
 /* Period */
-.bf-period { margin-bottom:.5rem; }
+.filter-panel .bf-period { margin-bottom: .5rem; }
 .bf-period-custom { display:flex; flex-wrap:wrap; align-items:center; gap:var(--s2); margin-top:var(--s2); }
 .bf-period-custom .in { flex: 1 1 8.5rem; width: auto; }
 .bf-date-sep { color:var(--text-muted); }

@@ -84,7 +84,7 @@ test('page: new-species filter by stored name, Perch colour, groups from the ser
   assert.match(script, /const modelKey = BIRDASH\.modelClass;/);
   assert.match(script, /postJson\('\/detections\/groups'/);
   assert.doesNotMatch(script, /LIMIT 5000/);
-  assert.match(script, /history\.replaceState\(null, '', url\)/);
+  assert.match(script, /BIRDASH\.keepInAddress\(q\)/);
   assert.match(script, /postJson\('\/export\/detections', currentFilters\(\)\)/);
 });
 

@@ -240,7 +240,7 @@
       </div>
       <div class="chips ws-presets">
         <button v-for="p in presets" :key="p.key" type="button" class="chip" :aria-pressed="activePreset===p.key" @click="applyPreset(p)">{{t(p.label)}}</button>
-        <button type="button" class="btn btn-quiet btn-sm" @click="resetFilters">{{t('weather_search_reset')}}</button>
+        <reset-filters :on="changed" class="btn-sm" @reset="resetFilters"></reset-filters>
       </div>
 
       <div class="ws-filters">
@@ -525,6 +525,7 @@ const app = createApp({
       { key: 'dawn', label: 'weather_search_preset_dawn', apply: () => { Object.assign(filters.hour, { on: true, min: 5, max: 9 }); filters.codes.on = true; filters.codes.set = new Set(['clear', 'partly_cloudy']); } },
       { key: 'storm', label: 'weather_search_preset_storm', apply: () => { filters.codes.on = true; filters.codes.set = new Set(['storm', 'rain']); } },
     ];
+    const changed = computed(() => !!activePreset.value || filters.date.on || filters.codes.on || RANGE_ROWS.some(r => filters[r.key].on));
     function resetFilters() {
       Object.assign(filters, defaults());
       activePreset.value = null;
@@ -561,8 +562,7 @@ const app = createApp({
       return p;
     }
     function writeUrlParams() {
-      const qs = buildQuery().toString();
-      history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
+      BIRDASH.keepInAddress(buildQuery());
     }
     function readUrlParams() {
       const p = new URLSearchParams(window.location.search);
@@ -635,7 +635,7 @@ const app = createApp({
       loading, error, effFailed, loadAll, loadEffects, runSearch, now, forecast, forecastNotes, eff, canvasWeather,
       COND, condLabel, shownConditions, effText, effClass, effBar, ratioCell, ratioShort, binLabel, speciesHref,
       RANGE_ROWS, filters, search, presets, activePreset, copied, conditionOptions, searchSummary,
-      onFilterChange, toggleCondition, applyPreset, resetFilters, copyShareLink, exportCsv,
+      onFilterChange, toggleCondition, applyPreset, changed, resetFilters, copyShareLink, exportCsv,
     };
   }
 });

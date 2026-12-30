@@ -72,7 +72,7 @@ test('one view, the shared player, no emoji, the reader\'s formats', () => {
   assert.match(html, /const \{ fmtPct, confClass \} = BIRDASH;/);
   assert.match(html, /fmtDate\(r\.Date\)/);
   assert.match(html, /document\.title = /);
-  assert.match(html, /history\.replaceState/);
+  assert.match(html, /BIRDASH\.keepInAddress\(p\)/);
 });
 
 test('recordings strings exist in every language', () => {

@@ -1233,53 +1233,72 @@
    */
   function useFilterPeriod(opts = {}) {
     const { t } = useI18n();
-    const defaultPeriod = opts.default || '7d';
-    const btnKeys = opts.buttons || ['1d','7d','30d','90d','1y','all'];
+    const byDefault = opts.default || '7d', btnKeys = opts.buttons || ['1d', '7d', '30d', '90d', '1y', 'all'];
+    const DAYS = { '1d': 0, '7d': 6, '30d': 29, '90d': 89, '6m': 179, '1y': 364 };      // days before today
+    const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-    const period   = ref(defaultPeriod);
-    const dateFrom = ref('');
-    const dateTo   = ref('');
+    const period = ref(byDefault), dateFrom = ref(''), dateTo = ref('');
+    const changed = () => { if (opts.onChange) opts.onChange(); };
 
-    const PERIOD_LABELS = { '1d':'quick_1d','7d':'quick_7d','30d':'quick_30d','90d':'quick_90d',
-      '1m':'quick_1m','3m':'quick_3m','6m':'quick_6m','1y':'quick_1y','all':'quick_all' };
-    const PERIOD_DAYS = { '1d':0,'7d':6,'30d':29,'1m':29,'90d':89,'3m':89,'6m':179,'1y':364,'all':null };
-
-    function periodToDates(key) {
-      const today = U.localDateStr();
-      if (key === 'all') return { from: '1900-01-01', to: today };
-      const days = PERIOD_DAYS[key];
-      return { from: days != null ? U.daysAgo(days) : '', to: today };
-    }
-
-    function setPeriod(key) {
+    function choose(key) {
       period.value = key;
-      const d = periodToDates(key);
-      dateFrom.value = d.from;
-      dateTo.value   = d.to;
-      if (opts.onChange) opts.onChange();
+      dateFrom.value = key === 'all' ? '1900-01-01' : U.daysAgo(DAYS[key]);
+      dateTo.value = U.localDateStr();
+    }
+    function custom(from, to) { period.value = 'custom'; dateFrom.value = from; dateTo.value = to; }
+    function setPeriod(key) { choose(key); changed(); }
+    function setCustomRange(from, to) { custom(from, to); changed(); }
+
+    const quickButtons = computed(() => btnKeys.map(key => ({
+      key, label: t('quick_' + key), active: period.value === key,
+      tip: key === 'all' ? '' : key === '1d' ? fmtDate(U.localDateStr()) : fmtDate(U.daysAgo(DAYS[key])) + ' → ' + fmtDate(U.localDateStr()),
+    })));
+    const label = computed(() => (period.value === 'custom' ? (dateFrom.value === dateTo.value ? fmtDate(dateFrom.value) : fmtDate(dateFrom.value) + ' – ' + fmtDate(dateTo.value)) : t('quick_' + period.value)));
+    const isDefault = computed(() => period.value === byDefault);
+    /** First day, for a request; '' for the whole history. */
+    const since = () => (period.value === 'all' ? '' : dateFrom.value);
+
+    // In the address: p=30d, or from= and to= (or date=) for a page that takes dates.
+    // Nothing when it is the usual period. « range » was the word of some pages until 1.151.
+    function readQuery(q) {
+      const day = q.get('date'), from = q.get('from'), to = q.get('to');
+      if (!opts.quickOnly && DATE.test(day || '')) { custom(day, day); return true; }
+      if (!opts.quickOnly && DATE.test(from || '') && DATE.test(to || '')) { custom(from, to); return true; }
+      const p = q.get('p') || { year: '1y', season: '1y' }[q.get('range')] || q.get('range');
+      if (btnKeys.includes(p)) { choose(p); return true; }
+      return false;
+    }
+    function writeQuery(q) {
+      if (period.value === 'custom') { q.set('from', dateFrom.value); q.set('to', dateTo.value); }
+      else if (!isDefault.value) q.set('p', period.value);
+      return q;
     }
 
-    function setCustomRange(from, to) {
-      period.value   = 'custom';
-      dateFrom.value = from;
-      dateTo.value   = to;
-      if (opts.onChange) opts.onChange();
-    }
+    choose(byDefault);
+    if (opts.read !== false) readQuery(new URLSearchParams(location.search));
+    return { period, dateFrom, dateTo, quickButtons, label, isDefault, since, setPeriod, setCustomRange, choose, reset: () => choose(byDefault), readQuery, writeQuery };
+  }
 
-    const quickButtons = computed(() =>
-      btnKeys.map(key => ({
-        key,
-        label: t(PERIOD_LABELS[key] || key),
-        active: period.value === key
-      }))
-    );
+  /**
+   * useChoices — the other choices of a page kept in its address.
+   * defs: { name in the address: [ref, allowed values] }; the value the ref has at first is the usual one.
+   */
+  function useChoices(defs) {
+    const all = Object.entries(defs).map(([name, [r, of]]) => ({ name, r, of, usual: r.value })), asked = new URLSearchParams(location.search);
+    // « - » in the address is the choice of nothing.
+    for (const c of all) { const v = asked.get(c.name) === '-' ? '' : asked.get(c.name); if (c.of.includes(v)) c.r.value = v; }
+    return {
+      isDefault: computed(() => all.every(c => c.r.value === c.usual)),
+      reset: () => { for (const c of all) c.r.value = c.usual; },
+      writeQuery: q => { for (const c of all) if (c.r.value !== c.usual) q.set(c.name, c.r.value || '-'); return q; },
+      refs: all.map(c => c.r),
+    };
+  }
 
-    // Initialise dates from default period
-    const init = periodToDates(defaultPeriod);
-    dateFrom.value = init.from;
-    dateTo.value   = init.to;
-
-    return { period, dateFrom, dateTo, quickButtons, setPeriod, setCustomRange };
+  /** The choices of a page in its address: it can be reloaded, sent, and found again with « Back ». */
+  function keepInAddress(q, push = false) {
+    const s = q.toString(), url = location.pathname + (s ? '?' + s : '') + location.hash;
+    if (url !== location.pathname + location.search + location.hash) history[push ? 'pushState' : 'replaceState'](push ? {} : history.state, '', url);
   }
 
   /**
@@ -3112,36 +3131,29 @@
   // Loaded separately, registers as BIRDASH._SpectroModal
   // ── Filter UI components ──────────────────────────────────────────────────
 
+  // <filter-period :f="fp">: the one choice of a period; each page says which buttons (useFilterPeriod).
   const FilterPeriod = {
-    props: {
-      period:       { type: String, default: '' },
-      quickButtons: { type: Array,  default: () => [] },
-      dateFrom:     { type: String, default: '' },
-      dateTo:       { type: String, default: '' },
-    },
-    emits: ['set-period', 'set-custom'],
-    setup(props, { emit }) {
-      const { t } = useI18n();
-      return { t, props, emit };
-    },
+    props: { f: { type: Object, required: true } },
+    setup() { return { t: useI18n().t }; },
     template: `
 <div class="bf-period" data-testid="filter-period">
-  <div class="seg seg-wrap" role="group">
-    <button v-for="b in quickButtons" :key="b.key"
-            type="button" :aria-pressed="!!b.active"
-            :data-testid="'filter-period-' + b.key"
-            @click="$emit('set-period', b.key)">{{b.label}}</button>
+  <div class="seg seg-wrap" role="group" :aria-label="t('period')">
+    <button v-for="b in f.quickButtons.value" :key="b.key" type="button" :aria-pressed="b.active" :title="b.tip" :data-testid="'filter-period-' + b.key" @click="f.setPeriod(b.key)">{{b.label}}</button>
   </div>
-  <div v-if="period==='custom'" class="bf-period-custom">
-    <input type="date" class="in" :value="dateFrom"
-           @change="$emit('set-custom', $event.target.value, dateTo)"
-           data-testid="filter-period-date-from">
+  <div v-if="f.period.value==='custom'" class="bf-period-custom">
+    <input type="date" class="in" :aria-label="t('wx_from_d')" :value="f.dateFrom.value" :max="f.dateTo.value" @change="$event.target.value && f.setCustomRange($event.target.value, f.dateTo.value)" data-testid="filter-period-date-from">
     <span class="bf-date-sep">→</span>
-    <input type="date" class="in" :value="dateTo"
-           @change="$emit('set-custom', dateFrom, $event.target.value)"
-           data-testid="filter-period-date-to">
+    <input type="date" class="in" :aria-label="t('wx_to_d')" :value="f.dateTo.value" :min="f.dateFrom.value" @change="$event.target.value && f.setCustomRange(f.dateFrom.value, $event.target.value)" data-testid="filter-period-date-to">
   </div>
 </div>`
+  };
+
+  // <reset-filters :on="changed" @reset="…">: every filter back to the usual choice; there only when one is not.
+  const ResetFilters = {
+    props: { on: { type: Boolean, default: false } },
+    emits: ['reset'],
+    setup() { return { t: useI18n().t }; },
+    template: `<button v-if="on" type="button" class="btn" @click="$emit('reset')" data-testid="filter-reset">{{t('reset_filter')}}</button>`,
   };
 
   const FilterConfidence = {
@@ -3291,6 +3303,7 @@
 
   function registerComponents(app) {
     app.component('load-failed', LoadFailed);
+    app.component('reset-filters', ResetFilters);
     app.component('sound-trace', SoundTrace);
     app.directive('swipe', vSwipe);
     app.component('birdash-shell', PibirdShell);
@@ -3360,7 +3373,7 @@
     // Vue composables
     useI18n, useTheme, useNav, useChart, useClip, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables
-    useFilterPeriod, useFilterConfidence, useFilterSpecies, buildWhereClause,
+    useFilterPeriod, useChoices, keepInAddress, useFilterConfidence, useFilterSpecies, buildWhereClause,
     // Vue components
     PibirdShell, BirdIcon, registerComponents, MODEL_LABELS, vSwipe,
     // (_spectroModal is also exported below alongside open/closeSpectroModal —

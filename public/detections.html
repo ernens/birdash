@@ -128,11 +128,7 @@
           <h4 class="sub-title">{{t('det_section_time_conf')}}</h4>
           <div>
             <span class="fp-label">{{t('date_range')}}</span>
-            <filter-period
-              :period="fp.period.value" :quick-buttons="fp.quickButtons.value"
-              :date-from="fp.dateFrom.value" :date-to="fp.dateTo.value"
-              @set-period="fp.setPeriod" @set-custom="fp.setCustomRange">
-            </filter-period>
+            <filter-period :f="fp"></filter-period>
           </div>
           <div>
             <span class="fp-label">{{t('filter_confidence')}}</span>
@@ -152,7 +148,7 @@
         </div>
 
         <div class="fp-actions">
-          <button type="button" class="btn" @click="resetFilters" data-testid="filter-reset">{{t('reset_filter')}}</button>
+          <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
         </div>
       </div>
 
@@ -184,7 +180,7 @@
             <span class="det-chip-label">{{c.label}}</span>
             <button class="det-chip-x" :aria-label="t('det_chip_aria_remove')" @click="c.clear()" data-testid="filter-active-chip-remove">×</button>
           </span>
-          <button v-if="activeChips.length>1" type="button" class="btn btn-quiet btn-sm" @click="resetFilters" data-testid="filter-chip-clear-all">{{t('det_chip_clear_all')}}</button>
+          <reset-filters :on="activeChips.length > 1" class="btn-sm" @reset="resetFilters" data-testid="filter-chip-clear-all"></reset-filters>
         </div>
 
         <div class="card" style="padding:0;overflow:hidden;">
@@ -289,7 +285,6 @@ const vClickOutside = {
   unmounted(el) { document.removeEventListener('click', el._clickOutsideHandler); },
 };
 
-const QUICK_PERIODS = ['1d','7d','30d','90d','1y','all'];
 const SORTS = {
   new:  'Date DESC, Time DESC',
   old:  'Date ASC, Time ASC',
@@ -313,7 +308,7 @@ const app = createApp({
     const PS = BIRD_CONFIG.pageSize;
 
     // ── Filtres (composables partagés) ────────────────────────────
-    const fp = useFilterPeriod({ default: '7d', buttons: QUICK_PERIODS, onChange: () => applyFilters() });
+    const fp = useFilterPeriod({ onChange: () => applyFilters() });
     const fc = useFilterConfidence({ onChange: () => applyFilters() });
 
     const fSpecies    = ref([]);   // stored names (Com_Name), the values the database holds
@@ -439,16 +434,15 @@ const app = createApp({
       }
       if (favOnly.value) out.push({ key: 'fav', icon: 'star', label: t('fav_only'), clear: () => { favOnly.value = false; applyFilters(); } });
       if (newSpOnly.value) out.push({ key: 'new', icon: 'sparkles', label: t('new_species'), clear: () => { newSpOnly.value = false; applyFilters(); } });
-      if (fp.period.value !== '7d') {
-        const lbl = fp.period.value === 'custom' ? (fp.dateFrom.value + ' → ' + fp.dateTo.value) : t('quick_' + fp.period.value);
-        out.push({ key: 'period', label: lbl, clear: () => { fp.setPeriod('7d'); } });
-      }
+      if (!fp.isDefault.value) out.push({ key: 'period', label: fp.label.value, clear: () => { fp.setPeriod('7d'); } });
       const defaultConf = BIRD_CONFIG.defaultConfidence;
       if (Math.abs(fc.confidence.value - defaultConf) > 0.001) {
         out.push({ key: 'conf', label: '≥ ' + fmtPct(fc.confidence.value), clear: () => { fc.confidence.value = defaultConf; applyFilters(); } });
       }
       return out;
     });
+
+    const changed = computed(() => activeChips.value.length > 0 || uniqueMode.value || sort.value !== 'new');
 
     async function loadSpecies() {
       try {
@@ -528,9 +522,7 @@ const app = createApp({
 
     // ── Address: what is shown can be reloaded and shared ───────────
     function writeUrl() {
-      const q = new URLSearchParams();
-      if (fp.period.value === 'custom') { q.set('from', fp.dateFrom.value); q.set('to', fp.dateTo.value); }
-      else if (fp.period.value !== '7d') q.set('p', fp.period.value);
+      const q = fp.writeQuery(new URLSearchParams());
       if (Math.abs(fc.confidence.value - BIRD_CONFIG.defaultConfidence) > 0.001) q.set('conf', String(Math.round(fc.confidence.value * 100)));
       fSpecies.value.forEach(s => q.append('sp', s));
       if (fGuild.value) q.set('guild', fGuild.value);
@@ -541,19 +533,12 @@ const app = createApp({
       if (uniqueMode.value) q.set('unique', '1');
       if (sort.value !== 'new') q.set('sort', sort.value);
       if (page.value > 1) q.set('page', String(page.value));
-      const s = q.toString();
-      const url = location.pathname + (s ? '?' + s : '') + location.hash;
-      if (url !== location.pathname + location.search + location.hash) history.replaceState(null, '', url);
+      BIRDASH.keepInAddress(q);
     }
     function readUrl() {
       const q = new URLSearchParams(location.search);
       const sp = q.getAll('sp'); const legacySp = q.get('species');
       if (sp.length) fSpecies.value = sp; else if (legacySp) fSpecies.value = [legacySp];
-      const DATE = /^\d{4}-\d{2}-\d{2}$/;
-      const from = q.get('from'), to = q.get('to'), dt = q.get('date'), p = q.get('p');
-      if (dt && DATE.test(dt)) fp.setCustomRange(dt, dt);
-      else if (from && to && DATE.test(from) && DATE.test(to)) fp.setCustomRange(from, to);
-      else if (p && QUICK_PERIODS.includes(p)) fp.setPeriod(p);
       const conf = parseInt(q.get('conf'));
       if (conf >= 0 && conf <= 100) fc.confidence.value = conf / 100;
       if (q.get('guild')) fGuild.value = BirdGuilds.known(q.get('guild'));
@@ -673,7 +658,7 @@ const app = createApp({
       buildAudioUrl, downloadName,
       fmtDate, fmtTime, fmtPct, confClass, speciesHref, spName, shortModel, modelKey,
       isFavorite, isNewSpecies,
-      applyFilters, resetFilters, goPage, exportCsv, openSpectro,
+      applyFilters, changed, resetFilters, goPage, exportCsv, openSpectro,
     };
   }
 });

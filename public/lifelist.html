@@ -77,6 +77,7 @@
           <option value="n_desc">{{t('ll_sort_n_desc')}}</option>
           <option value="name">{{t('ll_sort_name')}}</option>
         </select>
+        <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
         <button type="button" class="btn" @click="exportCsv" :disabled="!shown.length">
           <bird-icon name="download" :size="13"></bird-icon> CSV
         </button>
@@ -192,12 +193,14 @@ const app = Vue.createApp({
     const filter = ref(FILTERS.includes(url.get('f')) ? url.get('f') : 'all');
     const sortKey = ref(['first_desc', 'first_asc', 'last_desc', 'n_desc', 'name'].includes(url.get('sort')) ? url.get('sort') : 'first_desc');
     const q = ref(url.get('q') || '');
+    const changed = computed(() => filter.value !== 'all' || sortKey.value !== 'first_desc' || !!q.value.trim());
+    const resetFilters = () => { filter.value = 'all'; sortKey.value = 'first_desc'; q.value = ''; };
     watch([filter, sortKey, q], () => {
       const p = new URLSearchParams();
       if (filter.value !== 'all') p.set('f', filter.value);
       if (sortKey.value !== 'first_desc') p.set('sort', sortKey.value);
       if (q.value.trim()) p.set('q', q.value.trim());
-      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+      BIRDASH.keepInAddress(p);
     });
 
     const fmtN = BIRDASH.fmtN;
@@ -359,7 +362,7 @@ const app = Vue.createApp({
         ...shown.value.filter(r => !r._gone).map(r => [spName(r.Com_Name, r.Sci_Name), r.Sci_Name, r.first_date, r.last_date, r.n, r.days, r.status === 'check' ? 'to_confirm' : r.status])]);
     }
 
-    return { t, spName, photoUrl, speciesHref: BIRDASH.speciesHref, fmtDate, fmtN, conf, confNote, thisYear, FEW, FILTERS, loading, failed, load, rows, live, q,
+    return { changed, resetFilters, t, spName, photoUrl, speciesHref: BIRDASH.speciesHref, fmtDate, fmtN, conf, confNote, thisYear, FEW, FILTERS, loading, failed, load, rows, live, q,
              sortKey, filter, shown, counts, firstDate, canvasCurve, isNew, setFilter, chipLabel, listenFirst, listen,
              openSci, toggleCheck, onCheck, exportCsv };
   }

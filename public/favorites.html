@@ -71,6 +71,7 @@
         <bird-icon name="search" :size="16"></bird-icon>
         <input class="in" type="search" v-model="q" :placeholder="t('search') + '…'" data-testid="fv-search">
       </label>
+      <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
       <button type="button" class="btn" @click="toggleAdd" :aria-expanded="addOpen" data-testid="fv-add-btn">
         <bird-icon name="plus" :size="14"></bird-icon> {{t('fv_add_btn')}}
       </button>
@@ -244,7 +245,11 @@ const app = createApp({
     ];
     const only = ref('');        // a key figure pressed: that group alone
     const pending = ref(null);   // a removal that can still be undone
-    const q = ref('');
+    const q = ref(new URLSearchParams(location.search).get('q') || '');
+    const choices = BIRDASH.useChoices({ only: [only, ['', 'active', 'dormant']] });
+    watch([only, q], () => { const a = choices.writeQuery(new URLSearchParams()); if (q.value.trim()) a.set('q', q.value.trim()); BIRDASH.keepInAddress(a); });
+    const changed = computed(() => !!only.value || !!q.value.trim());
+    const resetFilters = () => { only.value = ''; q.value = ''; };
     const groups = computed(() => {
       const g = { active: [], recent: [], dormant: [], never: [] };
       const found = finder(q.value);
@@ -369,7 +374,7 @@ const app = createApp({
     onUnmounted(() => { window.removeEventListener('pagehide', onLeave); stop(); });
     watch(favorites, () => load());
 
-    return { t, spName, fmtN, fmtDate, photoUrl, confNote, loading, failed, load, list, groups, GROUPS, only, shownCount, todayTotal, notifyOn, season,
+    return { changed, resetFilters, t, spName, fmtN, fmtDate, photoUrl, confNote, loading, failed, load, list, groups, GROUPS, only, shownCount, todayTotal, notifyOn, season,
              q, stateLabel, neverLabel, playing, togglePlay, openSpectro, addOpen, addQ, addLoading, adding, addInput, addMatches,
              toggleAdd, addFav, pending, removeFav, undoRemove, syncMissing, syncing, syncNow, speciesHref };
   }

@@ -86,7 +86,7 @@
           <label class="pg-f"><span>{{t('pg_listen')}}</span><select class="in" v-model="f.status" data-testid="purge-status"><option value="">{{t('pg_any_status')}}</option><option v-for="s in ['rejected', 'doubtful', 'none', 'confirmed']" :key="s" :value="s">{{t('pg_s_' + s)}}</option></select></label>
           <div class="pg-f"><span>{{t('pg_conf')}}</span><div class="pg-conf"><input class="in" type="number" min="0" max="100" step="5" v-model="f.min" placeholder="0" :aria-label="t('pg_conf_min')" data-testid="purge-min"><span>–</span><input class="in" type="number" min="0" max="100" step="5" v-model="f.max" placeholder="100" :aria-label="t('pg_conf_max')" data-testid="purge-max"></div></div>
         </div>
-        <div class="pg-bar pg-under"><label class="ck pg-all"><input type="checkbox" v-model="f.nosound" data-testid="purge-nosound"> {{t('pg_nosound')}}</label><span class="pg-gap"></span><button type="button" class="btn" :disabled="empty" @click="reset" data-testid="purge-reset">{{t('pg_reset')}}</button></div>
+        <div class="pg-bar pg-under"><label class="ck pg-all"><input type="checkbox" v-model="f.nosound" data-testid="purge-nosound"> {{t('pg_nosound')}}</label><span class="pg-gap"></span><reset-filters :on="!empty" @reset="reset" data-testid="purge-reset"></reset-filters></div>
       </div>
     </template>
 
@@ -233,7 +233,7 @@ const app = createApp({
     async function load() {
       const my = ++epoch;
       failed.value = '';
-      window.history.replaceState({}, '', 'purge.html' + (query().toString() ? '?' + query() : ''));
+      BIRDASH.keepInAddress(query());
       if (empty.value) { res.value = null; return; }
       busy.value = true;
       try {

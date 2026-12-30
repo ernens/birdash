@@ -80,8 +80,7 @@
 
     <h2 class="page-title">{{t('nav_biodiversity')}}</h2>
     <div class="bi-row bi-tools" data-testid="bio-choice">
-      <span class="seg" role="group" :aria-label="t('cmp_period')">
-      <button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="bio-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
+      <filter-period :f="fp" data-testid="bio-period"></filter-period>
       <span class="bi-gap"></span>
       <button v-if="data && data.species.length" type="button" class="btn btn-sm" @click="exportCsv" data-testid="bio-csv"><bird-icon name="download" :size="14"></bird-icon>CSV</button>
     </div>
@@ -188,10 +187,8 @@
 
 <script>
 const { createApp, ref, computed, watch, onMounted, nextTick, h } = Vue;
-const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, tone, photoUrl, fmtDate, daysAgo, detectors, detectorName, detectorTexts, DETECTOR_MARKS } = BIRDASH;
+const { useI18n, useTheme, useNav, useChart, useSpeciesNames, chartDefaults, tone, photoUrl, fmtDate, detectors, detectorName, detectorTexts, DETECTOR_MARKS } = BIRDASH;
 
-const PERIODS = ['30d', '90d', '1y', 'all'];
-const BACK = { '30d': 29, '90d': 89, '1y': 364 };
 const KINDS = ['regular', 'frequent', 'occasional', 'brief'];
 const TRUST = ['confirmed', 'doubted', 'few', 'unheard'];
 const SORTS = ['share', 'month', 'name'];
@@ -208,7 +205,8 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const { mountChart } = useChart();
     const canvas = ref(null), data = ref(null), failed = ref(false), busy = ref(false), saveError = ref('');
-    const period = ref('1y'), kind = ref('regular'), metric = ref('effective'), sort = ref('share'), trust = ref('unheard'), open = ref('');
+    const fp = BIRDASH.useFilterPeriod({ default: '1y', buttons: ['30d', '90d', '1y', 'all'], quickOnly: true, onChange: () => load() });
+    const kind = ref('regular'), metric = ref('effective'), sort = ref('share'), trust = ref('unheard'), open = ref('');
     const allNames = ref(false), allCal = ref(false), allCards = ref(false), allTurn = ref(false);
 
     const NB = '\u00a0';
@@ -219,16 +217,17 @@ const app = createApp({
     const href = s => BIRDASH.speciesHref(s.com, s.sci);
 
     // ── Loading ──────────────────────────────────────────────
+    const choices = BIRDASH.useChoices({ kind: [kind, [...KINDS, '']], metric: [metric, ['effective', 'perDay']], sort: [sort, SORTS], trust: [trust, TRUST] });
+    const address = () => BIRDASH.keepInAddress(choices.writeQuery(fp.writeQuery(new URLSearchParams())));
+    watch(choices.refs, address);
     let epoch = 0;
     async function load() {
       const my = ++epoch;
       busy.value = true; failed.value = false; saveError.value = '';
-      const u = new URL(window.location.href);
-      u.search = ''; u.searchParams.set('range', period.value);
-      window.history.replaceState({}, '', u);
+      address();
       try {
         const qs = new URLSearchParams({ lang: lang.value });
-        if (period.value !== 'all') qs.set('from', daysAgo(BACK[period.value]));
+        if (fp.since()) qs.set('from', fp.since());
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/biodiversity?${qs}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
@@ -241,7 +240,6 @@ const app = createApp({
         if (my === epoch) { console.error('[biodiversity]', e); failed.value = true; }
       } finally { if (my === epoch) busy.value = false; }
     }
-    function setPeriod(p) { period.value = p; load(); }
 
     // ── Classes ──────────────────────────────────────────────
     const index = computed(() => new Map(data.value.species.map(s => [s.sci, s])));
@@ -360,14 +358,12 @@ const app = createApp({
     }
 
     onMounted(() => {
-      const r = new URL(window.location.href).searchParams.get('range');
-      if (PERIODS.includes(r)) period.value = r;
       load();
     });
 
     return {
-      detectors, t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, load, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
-      fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, setPeriod, at, sorted, of, by, mixed, measured, kindName, withName, markColor, monthYear, bands, bandKinds,
+      detectors, t, PHONE, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, load, busy, saveError, fp, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
+      fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, at, sorted, of, by, mixed, measured, kindName, withName, markColor, monthYear, bands, bandKinds,
       monthNames, calendar, shade, cell, recTip, cellTip, cards, listen, validate, undo, families, orderName, exportCsv,
     };
   }

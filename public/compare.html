@@ -115,8 +115,8 @@
       </div>
       <div v-if="same" class="note note-warn cp-same" data-testid="compare-same">{{t('cmp_same')}}</div>
       <div class="cp-row">
-        <span>{{t('cmp_period')}}</span>
-        <span class="seg" role="group" :aria-label="t('cmp_period')"><button v-for="p in PERIODS" :key="p" type="button" :aria-pressed="period===p" @click="setPeriod(p)" data-testid="compare-period" :data-period="p">{{t('cmp_period_' + p)}}</button></span>
+        <span>{{t('period')}}</span>
+        <filter-period :f="fp" data-testid="compare-period"></filter-period>
       </div>
       <div class="cp-lists" v-if="pairs.length || classics.length">
         <div v-if="pairs.length" class="field"><b :title="t('cmp_pairs_tip')">{{t('cmp_pairs')}}</b>
@@ -139,7 +139,7 @@
           <span>{{t('cmp_heard_together')}}</span><span class="cp-bar"><i :style="{width: barW(tg.observed)}"></i></span><span class="cp-num">{{fmtN(tg.observed)}}</span>
           <span>{{t('cmp_by_chance')}}</span><span class="cp-bar"><i class="exp" :style="{width: barW(tg.expected)}"></i></span><span class="cp-num">{{fmtD(tg.expected)}}</span>
         </div>
-        <div class="cp-v-note" v-if="tg.verdict !== 'few' || period !== 'all'">{{t('cmp_vn_' + tg.verdict)}}</div>
+        <div class="cp-v-note" v-if="tg.verdict !== 'few' || fp.period.value !== 'all'">{{t('cmp_vn_' + tg.verdict)}}</div>
       </div>
 
       <!-- Species -->
@@ -237,13 +237,11 @@
 
 <script>
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, tone, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, DETECTORS, detectorName } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, tone, photoUrl, fmtDate, birdQuery, shortModel, DETECTORS, detectorName } = BIRDASH;
 
 const { fold, finder } = BIRDASH_UTILS;
 
 // Pairs known to be confused by ear, proposed when the station hears both.
-const PERIODS = ['30d', '90d', '1y', 'all'];
-const OLD_PERIODS = { year: '1y', season: '1y' };
 
 /** A species field: type without accents, arrows and Enter, Escape to leave. */
 const SpeciesPick = {
@@ -331,7 +329,8 @@ const app = createApp({
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
 
     const speciesList = ref([]), pairs = ref([]);
-    const sciA = ref(''), sciB = ref(''), period = ref('all');
+    const sciA = ref(''), sciB = ref('');
+    const fp = BIRDASH.useFilterPeriod({ default: 'all', buttons: ['30d', '90d', '1y', 'all'], quickOnly: true, onChange: () => load() });
     const data = ref(null), loading = ref(true), failed = ref(false), saveError = ref('');
     const hoursEl = ref(null);
     const VERDICT_ICON = { more: 'alert-triangle', chance: 'check-circle', rarely: 'check-circle', few: 'help-circle' };
@@ -359,7 +358,6 @@ const app = createApp({
     function pick(side, sci) { (side === 'a' ? sciA : sciB).value = sci; load(); }
     function pickPair(p) { sciA.value = p.a; sciB.value = p.b; load(); }
     function swap() { [sciA.value, sciB.value] = [sciB.value, sciA.value]; load(); }
-    function setPeriod(p) { period.value = p; load(); }
 
     let epoch = 0;
     async function load() {
@@ -367,12 +365,10 @@ const app = createApp({
       failed.value = false; saveError.value = '';
       if (!sciA.value || !sciB.value || same.value) { data.value = null; loading.value = false; return; }
       loading.value = !data.value;
-      const u = new URL(window.location.href);
-      u.search = ''; u.searchParams.set('a', sciA.value); u.searchParams.set('b', sciB.value); u.searchParams.set('range', period.value);
-      window.history.replaceState({}, '', u);
+      BIRDASH.keepInAddress(fp.writeQuery(new URLSearchParams({ a: sciA.value, b: sciB.value })));
       try {
         const qs = new URLSearchParams({ a: sciA.value, b: sciB.value, conf });
-        if (period.value !== 'all') qs.set('from', daysAgo({ '30d': 29, '90d': 89, '1y': 364 }[period.value]));
+        if (fp.since()) qs.set('from', fp.since());
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/compare?${qs}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = await r.json();
@@ -468,8 +464,6 @@ const app = createApp({
       failed.value = false;
       const u = new URL(window.location.href).searchParams;
       sciA.value = u.get('a') || ''; sciB.value = u.get('b') || '';
-      const r = u.get('range');
-      if (OLD_PERIODS[r]) period.value = OLD_PERIODS[r]; else if (PERIODS.includes(r)) period.value = r;
       const asked = sciA.value && sciB.value;
       if (asked) load();
       birdQuery(...BIRDASH_QUERIES.speciesWithCounts()).then(l => { speciesList.value = l; }).catch(e => { console.error('[compare] species', e); failed.value = true; });
@@ -485,8 +479,8 @@ const app = createApp({
     }
 
     return {
-      t, PERIODS, VERDICT_ICON, speciesList, pairs, classics, sciA, sciB, period, data, loading, failed, retry, saveError, same,
-      pick, pickPair, isPair, swap, setPeriod, nameOf,
+      t, VERDICT_ICON, speciesList, pairs, classics, sciA, sciB, fp, data, loading, failed, retry, saveError, same,
+      pick, pickPair, isPair, swap, nameOf,
       sides, tg, verdictText, barW, checkedText, link, confNote, fmtN, fmtD, fmtP, fmtDate, one, photoUrl, shortModel,
       listen, validate, years, weeksOf, shade, monthCols, weekTip, hasModel, hoursEl, confEls, DETECTORS, detectorName,
     };

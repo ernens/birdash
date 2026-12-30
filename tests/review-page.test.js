@@ -208,5 +208,5 @@ test('review page: every text key in every language, no raw symbols as buttons, 
   assert.doesNotMatch(html, /confirm\(/, 'no browser confirm(): a preview dialog instead');
   assert.doesNotMatch(html, /Mode calibration|Tes choix|suspectes'/, 'French written in the page');
   assert.match(html, /t\('review_selected', \{n:/, 'the selection count is filled in');
-  assert.match(html, /@set-custom="fp.setCustomRange"/, 'custom dates are read (the event is set-custom)');
+  assert.match(html, /<filter-period v-if="!calibrationMode" :f="fp">/);
 });

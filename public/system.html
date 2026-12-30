@@ -1068,8 +1068,8 @@ const app = createApp({
     const modPeriod  = ref('today');
     const modPeriods = computed(() => [
       { label: t('mod_today'), val:'today' },
-      { label: t('mod_7d'),    val:'7d'    },
-      { label: t('mod_30d'),   val:'30d'   },
+      { label: t('quick_7d'),    val:'7d'    },
+      { label: t('quick_30d'),   val:'30d'   },
     ]);
     const mod = ref({
       loading:true, error:null, modelLabel:'', totalDet:0,
