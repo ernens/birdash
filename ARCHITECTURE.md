@@ -415,6 +415,7 @@ Every detection except those rejected by hand. A temporary view on each connecti
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones. `<sound-trace>` (`bird-vue-core.js`, computed by `soundTrace` in `bird-shared.js`) draws the strength of the sound under a picture |
 | `bird-listening.js` | the listening journal, on the Quality page |
+| `bird-day-table.js` | Today: the weather of each hour (`<day-weather>`), and the species hour by hour in a window (`<day-table>`) |
 | `bird-other.js` | « Another bird »: the window that names what a song really is |
 | `bird-reference.js` | a reference recording under a clip, songs and calls on the page of a species |
 | `bird-review-sheet.js`, `bird-species-check.js` | sheet of To check, listening in place |

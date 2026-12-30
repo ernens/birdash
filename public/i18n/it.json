@@ -3235,5 +3235,21 @@
   "spectro_negative": "Nero su bianco",
   "spectro_negative_tip": "Mostra i suoni in nero su sfondo bianco, come su Xeno-canto. Vale anche per i riferimenti e per la finestra «Un altro uccello».",
   "ref_part_hint": "Trascina sull'immagine per ascoltare solo una parte, in loop. I bordi si possono spostare.",
-  "ref_part_clear": "Ascolta di nuovo tutta la registrazione"
+  "ref_part_clear": "Ascolta di nuovo tutta la registrazione",
+  "dt_title": "Le specie, ora per ora",
+  "dt_open": "Tabella delle specie",
+  "dt_open_tip": "Apri la tabella: ogni specie della giornata, ora per ora",
+  "dt_weather": "Meteo",
+  "dt_light": "Giorno e notte",
+  "dt_hour": "Ora",
+  "dt_total": "Totale",
+  "dt_songs": "Canti",
+  "dt_species": "Specie",
+  "dt_sort": "Ordina",
+  "dt_sort_n": "Le più sentite",
+  "dt_sort_first": "In ordine di arrivo",
+  "dt_sort_name": "Per nome",
+  "dt_forecast": "previsione",
+  "dt_hint": "Clicca su un numero per ascoltare i canti di quell'ora. Tratteggio: la stazione non ascoltava.",
+  "dt_legend": "Canti"
 }

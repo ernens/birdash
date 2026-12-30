@@ -23,6 +23,7 @@
   <script src="js/bird-reference.js"></script>
   <script src="js/bird-other.js"></script>
   <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-day-table.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
     /* One bird a line: name first, then what is worth knowing about it. */
@@ -126,7 +127,9 @@
 
       <section class="card" data-testid="today-hours">
         <div class="card-head"><div class="card-title">{{t('home_hours')}}</div>
-          <span v-if="data.sunrise && data.sunset" class="tag"><bird-icon name="sun" :size="14"></bird-icon>{{fmtTime(data.sunrise)}} – {{fmtTime(data.sunset)}}</span></div>
+          <span v-if="data.sunrise && data.sunset" class="tag"><bird-icon name="sunrise" :size="14"></bird-icon>{{fmtTime(data.sunrise)}} – {{fmtTime(data.sunset)}}</span>
+          <button type="button" class="btn btn-sm" :disabled="!data.species.length" @click="table = true" :title="t('dt_open_tip')" data-testid="today-table"><bird-icon name="maximize-2" :size="14"></bird-icon> {{t('dt_open')}}</button></div>
+        <day-weather :day="data"></day-weather>
         <div class="td-24" :class="{picked: hour !== null}" :style="night" role="group" :aria-label="t('home_hours')">
           <button v-for="h in hours" :key="h.h" type="button" class="td-h" :disabled="!h.n" :aria-pressed="hour === h.h" :aria-label="h.tip" :title="h.tip" @click="setHour(hour === h.h ? null : h.h)" data-testid="today-hour" :data-hour="h.h" :data-n="h.n"><u v-if="h.usual" :style="{height: h.usual + '%'}"></u><i v-if="h.n" :style="{height: h.now + '%'}"></i></button>
         </div>
@@ -248,7 +251,8 @@
         </div>
       </div>
     </template>
-  </birdash-shell>
+    <day-table v-if="table && data" :day="data" :title="title" @close="table = false" @pick="pickHour" @shift="n => goDay(shift(n))"></day-table>
+</birdash-shell>
 </div>
 
 <script>
@@ -390,6 +394,13 @@ const app = createApp({
         const s = (want && d.species.find(x => x.sci === want || x.com === want)) || (PHONE.matches ? null : list.value[0]);
         if (s) choose(s.sci); else address(false);
       } catch (e) { if (my === epoch && !keep) { if (e.status !== 400) console.error('[today]', e); failed.value = e.status === 400 ? 'td_bad_day' : 'ql_failed'; data.value = null; } }
+    }
+    const table = ref(false);
+    /** A species, or one of its hours, asked from the table. */
+    async function pickHour(sci, h) {
+      table.value = false; filter.value = 'all'; search.value = ''; hour.value = null;
+      if (sel.value !== sci) await choose(sci);
+      setHour(h);
     }
     function goDay(d) { day = d || ''; hour.value = null; address(true); load(); }
     const shift = n => { const d = new Date(data.value.date + 'T12:00:00'); d.setDate(d.getDate() + n); return BIRDASH.localDateStr(d); };
@@ -613,7 +624,7 @@ const app = createApp({
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
     return { other, spName,
-      t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
+      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
       clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,

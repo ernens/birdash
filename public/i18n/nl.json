@@ -3235,5 +3235,21 @@
   "spectro_negative": "Zwart op wit",
   "spectro_negative_tip": "Toont de geluiden in zwart op een witte achtergrond, zoals op Xeno-canto. Geldt ook voor de referenties en het venster ‘Een andere vogel’.",
   "ref_part_hint": "Sleep over het beeld om alleen een deel te horen, in een lus. De randen kunt u verschuiven.",
-  "ref_part_clear": "Weer de hele opname horen"
+  "ref_part_clear": "Weer de hele opname horen",
+  "dt_title": "De soorten, uur per uur",
+  "dt_open": "Tabel van de soorten",
+  "dt_open_tip": "Open de tabel: elke soort van de dag, uur per uur",
+  "dt_weather": "Weer",
+  "dt_light": "Dag en nacht",
+  "dt_hour": "Uur",
+  "dt_total": "Totaal",
+  "dt_songs": "Zang",
+  "dt_species": "Soorten",
+  "dt_sort": "Sorteren",
+  "dt_sort_n": "Meest gehoord",
+  "dt_sort_first": "In volgorde van aankomst",
+  "dt_sort_name": "Op naam",
+  "dt_forecast": "voorspelling",
+  "dt_hint": "Klik op een getal om de zang van dat uur te horen. Gearceerd: het station luisterde niet.",
+  "dt_legend": "Zang"
 }

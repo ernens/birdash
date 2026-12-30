@@ -3235,5 +3235,21 @@
   "spectro_negative": "Schwarz auf Weiß",
   "spectro_negative_tip": "Zeigt die Töne schwarz auf weißem Grund, wie auf Xeno-canto. Gilt auch für die Referenzen und das Fenster „Ein anderer Vogel“.",
   "ref_part_hint": "Ziehen Sie über das Bild, um nur einen Teil in Schleife zu hören. Die Ränder lassen sich verschieben.",
-  "ref_part_clear": "Wieder die ganze Aufnahme hören"
+  "ref_part_clear": "Wieder die ganze Aufnahme hören",
+  "dt_title": "Die Arten, Stunde für Stunde",
+  "dt_open": "Tabelle der Arten",
+  "dt_open_tip": "Tabelle öffnen: jede Art des Tages, Stunde für Stunde",
+  "dt_weather": "Wetter",
+  "dt_light": "Tag und Nacht",
+  "dt_hour": "Stunde",
+  "dt_total": "Gesamt",
+  "dt_songs": "Gesänge",
+  "dt_species": "Arten",
+  "dt_sort": "Sortieren",
+  "dt_sort_n": "Am häufigsten gehört",
+  "dt_sort_first": "Nach Ankunft",
+  "dt_sort_name": "Nach Name",
+  "dt_forecast": "Vorhersage",
+  "dt_hint": "Klicken Sie auf eine Zahl, um die Gesänge dieser Stunde zu hören. Schraffiert: Die Station hat nicht aufgenommen.",
+  "dt_legend": "Gesänge"
 }

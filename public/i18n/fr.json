@@ -3235,5 +3235,21 @@
   "spectro_negative": "Noir sur blanc",
   "spectro_negative_tip": "Affiche les sons en noir sur fond blanc, comme sur Xeno-canto. Le choix vaut aussi pour les références et la fenêtre « Un autre oiseau ».",
   "ref_part_hint": "Glissez sur l'image pour n'écouter qu'une partie, en boucle. Ses bords se déplacent.",
-  "ref_part_clear": "Écouter de nouveau tout l'enregistrement"
+  "ref_part_clear": "Écouter de nouveau tout l'enregistrement",
+  "dt_title": "Les espèces, heure par heure",
+  "dt_open": "Tableau des espèces",
+  "dt_open_tip": "Ouvrir le tableau : chaque espèce de la journée, heure par heure",
+  "dt_weather": "Météo",
+  "dt_light": "Jour et nuit",
+  "dt_hour": "Heure",
+  "dt_total": "Total",
+  "dt_songs": "Chants",
+  "dt_species": "Espèces",
+  "dt_sort": "Trier",
+  "dt_sort_n": "Les plus entendues",
+  "dt_sort_first": "Dans l'ordre d'arrivée",
+  "dt_sort_name": "Par nom",
+  "dt_forecast": "prévision",
+  "dt_hint": "Cliquez sur un nombre pour écouter les chants de cette heure. Hachures : la station n'écoutait pas.",
+  "dt_legend": "Chants"
 }

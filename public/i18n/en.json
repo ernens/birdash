@@ -3235,5 +3235,21 @@
   "spectro_negative": "Black on white",
   "spectro_negative_tip": "Shows the sounds in black on a white background, as on Xeno-canto. Applies to the references and to the window “Another bird” too.",
   "ref_part_hint": "Drag on the picture to hear only a part, in a loop. Its edges can be moved.",
-  "ref_part_clear": "Hear the whole recording again"
+  "ref_part_clear": "Hear the whole recording again",
+  "dt_title": "The species, hour by hour",
+  "dt_open": "Species table",
+  "dt_open_tip": "Open the table: every species of the day, hour by hour",
+  "dt_weather": "Weather",
+  "dt_light": "Day and night",
+  "dt_hour": "Hour",
+  "dt_total": "Total",
+  "dt_songs": "Songs",
+  "dt_species": "Species",
+  "dt_sort": "Sort",
+  "dt_sort_n": "Most heard",
+  "dt_sort_first": "In order of arrival",
+  "dt_sort_name": "By name",
+  "dt_forecast": "forecast",
+  "dt_hint": "Click a number to hear the songs of that hour. Hatched: the station was not listening.",
+  "dt_legend": "Songs"
 }

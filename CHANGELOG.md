@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.148.0] — 2026-12-30
+
+### Added
+- **Today: the weather of each hour above the day**, sun, clouds, rain or snow; temperature, rain and wind under the mouse. The hours to come are forecasts, and paler.
+- **Today: « Species table »**, a window with every species of the day and its songs hour by hour, under the weather and the light of day. Sorted by number, by order of arrival or by name; the arrows change the day. A click on a number opens the songs of that hour, ready to be heard.
+
+### Good to know
+- The table counts songs, as the page does: a bird heard by two detectors at once is one song. An empty box says that nothing was heard; hatched, that the station was not listening.
+- The colours have the same steps every day, so two days can be compared.
+- Nothing more is asked of the station: the table reads the day the page already has.
+
+### Fixed
+- The « cloud » icon was open at the bottom.
+
 ## [1.147.0] — 2026-12-30
 
 ### Added

@@ -74,6 +74,20 @@
     return 'cloud';
   }
 
+  function labelOf(t, code) {
+    if (code == null) return '';
+    if (code === 0) return t('weather_clear');
+    if (code <= 2) return t('weather_partly_cloudy');
+    if (code === 3) return t('weather_cloudy');
+    if (code <= 48) return t('weather_fog');
+    if (code <= 57) return t('weather_drizzle');
+    if (code <= 67) return t('weather_rain');
+    if (code <= 77) return t('weather_snow');
+    if (code <= 82) return t('weather_rain');
+    if (code <= 86) return t('weather_snow');
+    return t('weather_storm');
+  }
+
   // ── Component ──────────────────────────────────────────────────────────────
   const WeatherChip = {
     props: {
@@ -87,19 +101,7 @@
       // (cacheVersion), so a chip drawn before its weather was loaded
       // fills in by itself.
       const snap = computed(() => (cacheVersion.value, lookup(props.date, props.time)));
-      function wmoLabel(code) {
-        if (code == null) return '';
-        if (code === 0) return t('weather_clear');
-        if (code <= 2) return t('weather_partly_cloudy');
-        if (code === 3) return t('weather_cloudy');
-        if (code <= 48) return t('weather_fog');
-        if (code <= 57) return t('weather_drizzle');
-        if (code <= 67) return t('weather_rain');
-        if (code <= 77) return t('weather_snow');
-        if (code <= 82) return t('weather_rain');
-        if (code <= 86) return t('weather_snow');
-        return t('weather_storm');
-      }
+      const wmoLabel = code => labelOf(t, code);
       return { snap, wmoIcon, wmoLabel };
     },
     template: `
@@ -120,6 +122,10 @@
   // ── Register ──────────────────────────────────────────────────────────────
   BIRDASH.weatherCache = weatherCache;
   BIRDASH.loadWeatherRange = loadWeatherRange;
+  /** The weather of an hour, or null; follows what is still loading. */
+  BIRDASH.weatherAt = (date, hour) => (cacheVersion.value, weatherCache.get(`${date}|${hour}`) || null);
+  BIRDASH.wmoIcon = wmoIcon;
+  BIRDASH.wmoLabel = labelOf;
   BIRDASH.WeatherChip = WeatherChip;
 
   // Patch registerComponents so any app.use() picks up the chip too. Pages
