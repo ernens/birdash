@@ -18,7 +18,7 @@ test('the window: every theme has its words in every language, and stands on the
 
 test('the window: a dialog, one group of choices, a way back, the focus kept and given back', () => {
   const w = core.slice(core.indexOf('const ThemeWindow = {'), core.indexOf('// ── SpectroModal'));
-  for (const x of ['role="dialog"', 'aria-modal="true"', 'role="radiogroup"', 'type="radio"', 'data-testid="theme-back"', "e.key === 'Escape'", 'opener.focus()']) assert.ok(w.includes(x), x);
+  for (const x of ['role="dialog"', 'aria-modal="true"', 'role="radiogroup"', 'type="radio"', 'data-testid="theme-back"', `v-dialog="() => $emit('close')"`]) assert.ok(w.includes(x), x);
   assert.match(w, /class="th-pic" :data-theme="d"/, 'a picture takes the colours of its theme');
   assert.ok(!core.includes('header-theme-menu'));
 });

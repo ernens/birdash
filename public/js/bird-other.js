@@ -38,7 +38,7 @@
       const clip = ref(null), playing = ref(false), pos = ref(0);
       const fmtN = BIRDASH.fmtN, pct = v => BIRDASH.fmtPct(v);
       const nameOf = x => spName(x.com || '', x.sci);
-      let turn = 0, opener = null, ctx = null, node = null, raf = 0, over = null, later = 0;
+      let turn = 0, ctx = null, node = null, raf = 0, over = null, later = 0;
 
       // ── The clip ─────────────────────────────────────────────────────────
       function stop(ended) { cancelAnimationFrame(raf); const n = node, f = over; node = null; over = null; playing.value = false; if (n) try { n.stop(); } catch { /* already over */ } if (f) f(ended === true); }
@@ -110,31 +110,24 @@
       const close = () => answer(null);
 
       function onKey(e) {
-        // The keys of the page behind stay quiet.
-        e.stopPropagation();
-        if (e.key === 'Escape') { e.preventDefault(); return close(); }
         const tag = (e.target && e.target.tagName) || '';
-        if (e.key === ' ' && !/INPUT|BUTTON|A|SUMMARY/.test(tag)) { e.preventDefault(); return listen(); }
-        if (e.key !== 'Tab' || !root.value) return;
-        const f = [...root.value.querySelectorAll('button:not(:disabled), input, a[href]')].filter(x => x.offsetParent), edge = e.shiftKey ? f[0] : f[f.length - 1];
-        if (!root.value.contains(document.activeElement) || document.activeElement === edge || (e.shiftKey && document.activeElement === root.value)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+        if (e.key === ' ' && !/INPUT|BUTTON|A|SUMMARY/.test(tag) && U.windowOnTop(root.value)) { e.preventDefault(); listen(); }
       }
-      function leave() { turn++; stop(); clearTimeout(later); window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', draw); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); opener = null; }
+      function leave() { turn++; stop(); clearTimeout(later); window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', draw); }
       watch(song, async (s, was) => {
         if (was) leave();
         if (!s) return;
         const my = ++turn;
-        opener = document.activeElement; q.value = ''; found.value = []; searched.value = ''; open.value = '';
+        q.value = ''; found.value = []; searched.value = ''; open.value = '';
         window.addEventListener('keydown', onKey, true); window.addEventListener('resize', draw);
         loadClip(s, my); loadProposals(s, my);
-        await nextTick(); if (root.value) root.value.focus({ preventScroll: true });
       });
       onBeforeUnmount(() => { if (song.value) leave(); if (ctx) ctx.close().catch(() => {}); });
       return { t, song, root, canvas, state, proposals, q, found, searched, open, clip, traced, playing, pos, zone, fmtN, fmtDate, pct, nameOf, spName, shortModel, photoUrl, listen, seek, once, level, stop, reference, answer, close, UNKNOWN };
     },
     template: `
 <div v-if="song" class="win-back" @click.self="close" data-testid="other-bird">
-  <div class="win" ref="root" role="dialog" aria-modal="true" aria-labelledby="ob-title" tabindex="-1">
+  <div class="win" ref="root" v-dialog="close" role="dialog" aria-modal="true" aria-labelledby="ob-title">
     <div class="win-head">
       <div><div id="ob-title" class="card-title">{{t('ob_title')}}</div>
         <div class="card-hint">{{t(song.model ? 'ob_said' : 'ob_said_blind', {sp: spName(song.com, song.sci), m: shortModel(song.model || ''), date: fmtDate(song.date), time: (song.time || '').slice(0, 5)})}}</div></div>

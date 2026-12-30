@@ -26,7 +26,7 @@ test('sharp canvas, touch gestures, midnight roll-over, Escape closes the popup'
   assert.match(script, /ctx\.setTransform\(dpr, 0, 0, dpr, 0, 0\);/);
   assert.match(template, /@touchstart="onTouchStart" @touchmove="onTouchMove"/);
   assert.match(script, /if \(wasToday && !busy\(\)\) transitionToDay\(1, nowStr/);
-  assert.match(script, /e\.key === 'Escape' && popupEvent\.value/);
+  assert.match(template, /v-dialog="\(\) => \{ popupEvent = null \}"/);
 });
 
 test('no emoji in the page; sunrise and sunset translated', () => {

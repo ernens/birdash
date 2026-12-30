@@ -101,7 +101,7 @@
       function back() { if (at.value > 0) { at.value--; show(true); } }
       function shut() { turn++; stop(); open.value = false; }
       function onKey(e) {
-        if (!open.value || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
+        if (!open.value || U.windowOpen() || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
         const k = e.key.toLowerCase();
         if (k === 'escape') return shut();
         if (k === ' ') { if (e.target && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return; e.preventDefault(); listen(); }

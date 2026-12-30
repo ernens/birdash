@@ -338,7 +338,7 @@
       const letGo = e => { const x = e && e.detail === 0 ? null : document.activeElement; if (x && x.tagName === 'BUTTON') x.blur(); };
 
       function onKey(e) {
-        if (e.ctrlKey || e.metaKey || e.altKey || document.documentElement.classList.contains('spectro-modal-open')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || U.windowOpen()) return;
         const el = e.target, tag = (el && el.tagName) || '';
         if ((/INPUT|TEXTAREA/.test(tag) && el.type !== 'checkbox') || tag === 'SELECT') return;
         const k = e.key.toLowerCase(), step = { arrowright: 1, arrowleft: -1, arrowdown: cols.value, arrowup: -cols.value }[k];

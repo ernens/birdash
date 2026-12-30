@@ -376,9 +376,6 @@
       }
 
       // Escape asks the same question as the cross.
-      const onKey = e => { if (e.key === 'Escape' && state.open) tryClose(); };
-      onMounted(() => document.addEventListener('keydown', onKey));
-      onUnmounted(() => document.removeEventListener('keydown', onKey));
       function tryClose() {
         if (state.applying) return;
         if (state.results) { closeWizard(true); return; }
@@ -398,7 +395,7 @@
     },
     template: `
 <div v-if="state.open" class="win-back" @click.self="tryClose" data-testid="setup-wizard">
-  <div class="win wiz" role="dialog" aria-modal="true" :aria-label="t('setup_title')">
+  <div class="win wiz" v-dialog="tryClose" role="dialog" aria-modal="true" :aria-label="t('setup_title')">
     <div class="win-head">
       <div>
         <div class="card-title">{{t('setup_step_' + currentStep.key)}}</div>

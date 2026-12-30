@@ -524,7 +524,7 @@
 
     <!-- ── Service Detail Modal (Phase B 2026-04-27) ─────────────── -->
     <div v-if="svcModal" class="svc-modal-overlay" @click.self="closeSvcModal">
-      <div class="svc-modal">
+      <div class="svc-modal" v-dialog="closeSvcModal" role="dialog" aria-modal="true" :aria-label="svcLabel(svcModal)">
         <button type="button" class="btn btn-icon btn-quiet svc-modal-close" @click="closeSvcModal" :title="t('sup_close')" :aria-label="t('sup_close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="svc-modal-status">
           <span class="status-dot" :class="svcDotClass(svcModalState)"></span>
@@ -588,7 +588,7 @@
 
     <!-- ── Confirmation Modal (Stop) ─────────────────────────────── -->
     <div v-if="confirmAction" class="svc-modal-overlay is-ask" @click.self="confirmAction=null">
-      <div class="svc-modal" role="dialog" aria-modal="true" :aria-label="t('sys_confirm_stop')" data-testid="sup-ask-stop">
+      <div class="svc-modal" v-dialog="() => { confirmAction = null }" role="dialog" aria-modal="true" :aria-label="t('sys_confirm_stop')" data-testid="sup-ask-stop">
         <div class="card-title">{{t('sys_confirm_stop')}}</div>
         <p class="sup-muted">{{t('sys_confirm_stop_msg', {name: confirmAction.service})}}</p>
         <div class="svc-modal-actions is-end">

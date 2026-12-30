@@ -293,8 +293,8 @@
     </template>
 
     <!-- ── Confirmation with preview ──────────────────────────── -->
-    <div v-if="ask.open" class="rv-overlay" @click.self="ask.open=false" role="dialog" aria-modal="true" data-testid="review-ask">
-      <div class="rv-dialog">
+    <div v-if="ask.open" class="rv-overlay" @click.self="ask.open=false" data-testid="review-ask">
+      <div class="rv-dialog" v-dialog="() => { ask.open = false }" role="dialog" aria-modal="true" :aria-label="ask.title">
         <div class="card-title">{{ask.title}}</div>
         <ul class="rv-preview">
           <li v-for="d in ask.items.slice(0, 6)" :key="detKey(d)">
@@ -305,7 +305,7 @@
         <p class="rv-muted">{{t('rv_undo_hint')}}</p>
         <div class="rv-dialog-btns">
           <button type="button" class="btn" @click="ask.open=false" data-testid="review-ask-cancel">{{t('cancel')}}</button>
-          <button type="button" class="btn" :class="ask.status === 'rejected' ? 'btn-danger' : 'btn-primary'" @click="runAsk" data-testid="review-ask-go">{{ask.go}}</button>
+          <button type="button" class="btn" :class="ask.status === 'rejected' ? 'btn-danger' : 'btn-primary'" @click="runAsk" data-first data-testid="review-ask-go">{{ask.go}}</button>
         </div>
       </div>
     </div>
@@ -316,7 +316,7 @@
       <button type="button" class="btn btn-quiet" @click="runUndo" data-testid="review-undo-btn"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('rv_undo')}}</button>
     </div>
 
-    <div v-if="bulkBusy" class="rv-overlay"><div class="rv-dialog rv-busy"><div class="spinner"></div><span>{{bulkBusy}}</span></div></div>
+    <div v-if="bulkBusy" class="rv-overlay"><div class="rv-dialog rv-busy" v-dialog role="status"><div class="spinner"></div><span>{{bulkBusy}}</span></div></div>
   </div>
   </birdash-shell>
 </div>
@@ -761,8 +761,7 @@ const app = createApp({
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) || '';
       if (/INPUT|SELECT|TEXTAREA/.test(tag) && e.target.type !== 'checkbox') return;
-      if (document.documentElement.classList.contains('spectro-modal-open')) return;
-      if (ask.open) { if (e.key === 'Escape') ask.open = false; if (e.key === 'Enter') { e.preventDefault(); runAsk(); } return; }
+      if (BIRDASH_UTILS.windowOpen()) return;
       if (view.value !== 'list') return;
       const d = visible.value[focusIdx.value];
       const k = e.key.toLowerCase();

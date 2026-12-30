@@ -618,6 +618,7 @@ const app = createApp({
 
     const spSearchInput = ref(null);
     function onKeydown(e) {
+      if (BIRDASH_UTILS.windowOpen()) return;
       if (e.key === '/' && !e.ctrlKey && !e.metaKey && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
         e.preventDefault();
         filtersOpen.value = true;

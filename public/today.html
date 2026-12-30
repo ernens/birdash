@@ -606,7 +606,7 @@ const app = createApp({
 
     // ── Keyboard, refresh ────────────────────────────────────────
     function onKey(e) {
-      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.spectro-modal, [role=dialog]')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || BIRDASH_UTILS.windowOpen()) return;
       const el = document.activeElement, tag = el ? el.tagName : '';
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !now.value) return;
       // A focused button keeps its own Space.

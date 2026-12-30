@@ -165,7 +165,7 @@
         <div v-if="viewMode === 'all' && !isZoomed && totalDetectionsCount > remarkableCount" class="tl-list-zoom-hint">
           {{t('tl_zoom_hint')}}
         </div>
-        <div v-for="ev in filteredEvents" :key="ev.id" class="tl-event-row" role="button" tabindex="0" @click="openPopup(ev)" @keydown.enter="openPopup(ev)">
+        <div v-for="ev in filteredEvents" :key="ev.id" class="tl-event-row" role="button" tabindex="0" @click="openPopup(ev)" @keydown.enter="openPopup(ev)" @keydown.space.prevent="openPopup(ev)">
           <div class="tl-er-time">{{ev.time}}</div>
           <div class="tl-er-photo" :style="{'--tc': TYPE_COLORS[ev.type] || 'var(--text-muted)'}">
             <img v-if="ev.photoUrl" :src="ev.photoUrl" :alt="spName(ev.commonName, ev.sciName)" loading="lazy"
@@ -185,8 +185,8 @@
     </template>
 
     <!-- Popup -->
-    <div class="tl-popup-overlay" v-if="popupEvent" @click.self="popupEvent = null" role="dialog" aria-modal="true" data-testid="tl-popup">
-      <div class="tl-popup">
+    <div class="tl-popup-overlay" v-if="popupEvent" @click.self="popupEvent = null" data-testid="tl-popup">
+      <div class="tl-popup" v-dialog="() => { popupEvent = null }" role="dialog" aria-modal="true" :aria-label="spName(popupEvent.commonName, popupEvent.sciName)">
         <button type="button" class="btn btn-icon tl-popup-close" @click="popupEvent = null" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="tl-popup-header">
           <div class="tl-popup-photo">
@@ -1425,9 +1425,8 @@ const app = createApp({
     // adjacent day otherwise). Skipped while typing in a field (date input,
     // confidence slider) or when a popup is open.
     function onPanKeydown(e) {
-      if (e.key === 'Escape' && popupEvent.value) { popupEvent.value = null; return; }
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      if (popupEvent.value) return;
+      if (BIRDASH_UTILS.windowOpen()) return;
       const tag = (e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
       e.preventDefault();

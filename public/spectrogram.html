@@ -726,7 +726,7 @@ const app = createApp({
     function onKeydown(e) {
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || tag === 'button') return;
-      if (BIRDASH._spectroModal && BIRDASH._spectroModal.open) return;   // the detailed view has its own keys
+      if (BIRDASH_UTILS.windowOpen()) return;   // a window has its own keys
       if (e.code !== 'Space') return;
       e.preventDefault();
       if (status.value === 'live') stop(); else if (status.value !== 'connecting') start();

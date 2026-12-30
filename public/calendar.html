@@ -747,7 +747,7 @@ const app = createApp({
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       const tag = (e.target && e.target.tagName) || '';
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
-      if (document.querySelector('.modal-overlay, .spectro-modal-overlay')) return;
+      if (BIRDASH_UTILS.windowOpen()) return;
       if (e.key === 'Escape' && pickerOpen.value) { closePicker(); e.preventDefault(); }
       else if (e.key === 'ArrowLeft') { prevMonth(); e.preventDefault(); }
       else if (e.key === 'ArrowRight') { nextMonth(); e.preventDefault(); }

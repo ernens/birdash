@@ -230,53 +230,56 @@
    * @param {string} sciName - Scientific name
    * @param {string} lang - Language code for Wikipedia (e.g. 'fr', 'en', 'nl', 'de')
    */
-  // ── Confirm dialog (replaces native confirm()) ─────────────────────────
-  function confirmDialog(message, { okLabel = 'OK', cancelLabel, danger = false } = {}) {
-    return new Promise(resolve => {
-      const overlay = document.createElement('div');
-      overlay.className = 'tl-popup-overlay';
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);';
-      const box = document.createElement('div');
-      box.style.cssText = 'background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius,.6rem);padding:1.2rem 1.5rem;max-width:400px;width:90vw;box-shadow:0 4px 20px rgba(0,0,0,.3);';
-      box.setAttribute('role', 'alertdialog');
-      box.setAttribute('aria-modal', 'true');
-      const msg = document.createElement('div');
-      msg.style.cssText = 'font-size:.9rem;margin-bottom:1rem;line-height:1.4;white-space:pre-line;';
-      msg.textContent = message;
-      const btns = document.createElement('div');
-      btns.style.cssText = 'display:flex;gap:.5rem;justify-content:flex-end;';
-      const cancel = document.createElement('button');
-      cancel.textContent = cancelLabel || 'Annuler';
-      cancel.style.cssText = 'padding:.4rem 1rem;border-radius:.3rem;border:1px solid var(--border);background:var(--bg-card2);color:var(--text-muted);cursor:pointer;font-size:.82rem;';
-      const ok = document.createElement('button');
-      ok.textContent = okLabel;
-      ok.style.cssText = 'padding:.4rem 1rem;border-radius:.3rem;border:none;color:#fff;cursor:pointer;font-size:.82rem;font-weight:600;background:' + (danger ? '#e53e3e' : 'var(--accent)') + ';';
-      btns.append(cancel, ok);
-      box.append(msg, btns);
-      overlay.append(box);
-      document.body.append(overlay);
-      ok.focus();
-      function cleanup(result) { overlay.remove(); resolve(result); }
-      ok.addEventListener('click', () => cleanup(true));
-      cancel.addEventListener('click', () => cleanup(false));
-      overlay.addEventListener('click', e => { if (e.target === overlay) cleanup(false); });
-      overlay.addEventListener('keydown', e => { if (e.key === 'Escape') cleanup(false); });
-    });
-  }
+  // ── Windows: the same keys in all of them ──────────────────────────────
+  // Escape closes the one on top, Tab stays inside it, and the keyboard goes
+  // back where it came from. Used through v-dialog (bird-vue-core.js). The keys
+  // of the page behind keep quiet: they ask windowOpen() first.
+  const _windows = [];
+  const windowOpen = () => _windows.length > 0;
+  const windowOnTop = el => !!el && windowOpen() && _windows[_windows.length - 1].el === el;
 
-  // ── Focus trap for modals (A11Y) ──────────────────────────────────────
-  function trapFocus(el) {
-    const focusable = el.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-    if (!focusable.length) return;
-    const first = focusable[0], last = focusable[focusable.length - 1];
-    first.focus();
-    function handler(e) {
-      if (e.key !== 'Tab') return;
-      if (e.shiftKey) { if (document.activeElement === first) { e.preventDefault(); last.focus(); } }
-      else { if (document.activeElement === last) { e.preventDefault(); first.focus(); } }
+  function _stopsOf(el) {
+    const all = [...el.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), summary, iframe, video[controls], audio[controls], [tabindex]:not([tabindex="-1"])')]
+      .filter(x => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+    // A group of circles is one stop: the one chosen, else the first.
+    const group = x => all.filter(y => y.type === 'radio' && y.name === x.name);
+    return all.filter(x => x.type !== 'radio' || !x.name || x === (group(x).find(y => y.checked) || group(x)[0]));
+  }
+  function _windowKey(e) {
+    const w = _windows[_windows.length - 1];
+    if (!w || e.isComposing) return;
+    if (e.key === 'Escape') {
+      if (w.el.querySelector('.bird-help-pop')) return;      // the bubble first: it closes itself
+      e.preventDefault(); e.stopPropagation();
+      if (typeof w.close === 'function') w.close();
+    } else if (e.key === 'Tab') {
+      const f = _stopsOf(w.el), a = document.activeElement, last = f[f.length - 1];
+      if (!f.length) { e.preventDefault(); w.el.focus({ preventScroll: true }); }
+      else if (!w.el.contains(a) || a === (e.shiftKey ? f[0] : last) || (e.shiftKey && a === w.el)) { e.preventDefault(); (e.shiftKey ? last : f[0]).focus(); }
     }
-    el.addEventListener('keydown', handler);
-    return () => el.removeEventListener('keydown', handler);
+  }
+  /** close: what Escape does; nothing while the window may not be closed. Gives back setClose and leave. */
+  function openWindow(el, close) {
+    const w = { el, close, opener: document.activeElement, below: _windows[_windows.length - 1] };
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    if (!_windows.length) window.addEventListener('keydown', _windowKey, true);
+    _windows.push(w);
+    if (!el.contains(document.activeElement)) (el.querySelector('[data-first]') || el).focus({ preventScroll: true });
+    return {
+      setClose(fn) { w.close = fn; },
+      leave() {
+        const i = _windows.indexOf(w);
+        if (i >= 0) _windows.splice(i, 1);
+        if (!_windows.length) window.removeEventListener('keydown', _windowKey, true);
+        const a = document.activeElement;
+        // Not when the page has already sent the keyboard elsewhere.
+        if (a && a !== document.body && !el.contains(a)) return;
+        // Opened from a window that is gone too: where that one came from.
+        const seen = x => x && x !== document.body && x.isConnected && x.getClientRects().length;
+        const to = seen(w.opener) ? w.opener : w.below && seen(w.below.opener) ? w.below.opener : null;
+        if (to) to.focus({ preventScroll: true });
+      },
+    };
   }
 
   function buildSpeciesLinks(comName, sciName, lang) {
@@ -1644,8 +1647,7 @@
     safeHtml: safeHtml,
     authHeaders: authHeaders,
     spinnerHTML: spinnerHTML,
-    trapFocus: trapFocus,
-    confirmDialog: confirmDialog,
+    openWindow, windowOpen, windowOnTop,
     shortModel: shortModel,
     family: family,
     familySql: familySql,

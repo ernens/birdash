@@ -150,7 +150,7 @@
 
     <!-- Before: what exactly would move. During: how far. -->
     <div v-if="dlg" class="pg-back" @click.self="dlg.state === 'ask' && (dlg = null)">
-      <div class="pg-dlg" role="dialog" aria-modal="true" :aria-label="dlgTitle" ref="box" tabindex="-1" @keydown.esc="dlg.state === 'ask' && (dlg = null)" data-testid="purge-dialog" :data-state="dlg.state">
+      <div class="pg-dlg" role="dialog" aria-modal="true" :aria-label="dlgTitle" v-dialog="dlg.state === 'ask' ? () => { dlg = null } : null" data-testid="purge-dialog" :data-state="dlg.state">
         <div class="card-title">{{dlgTitle}}</div>
         <div v-if="dlg.state === 'wait'" class="spinner"><div></div><div></div><div></div></div>
         <template v-else-if="dlg.state === 'ask'">
@@ -263,12 +263,12 @@ const app = createApp({
     const listen = r => BIRDASH.openSpectroModal({ fileName: r.file, speciesName: nameOf(r), sciName: r.sci, confidence: r.conf, date: r.date, time: r.time, audioUrl: urlOf(r) });
 
     // ── Moving ───────────────────────────────────────────────────
-    const dlg = ref(null), box = ref(null), done = ref(null);
+    const dlg = ref(null), done = ref(null);
     const held = computed(() => (dlg.value && dlg.value.what === 'trash' ? dlg.value.s.held.confirmed + dlg.value.s.held.random : 0));
     const count = computed(() => (dlg.value ? dlg.value.s.n + (dlg.value.force ? held.value : 0) : 0));
     const dlgTitle = computed(() => (dlg.value ? t({ trash: 'pg_dlg_trash', delete: 'pg_dlg_delete', restore: 'pg_dlg_restore' }[dlg.value.what]) : ''));
     const blank = { n: 0, species: [], speciesCount: 0, held: { confirmed: 0, random: 0 }, from: null, to: null, bytes: 0 };
-    const show = d => { dlg.value = { s: blank, force: false, word: '', error: '', n: 0, total: 0, ...d }; nextTick(() => box.value && box.value.focus()); };
+    const show = d => { dlg.value = { s: blank, force: false, word: '', error: '', n: 0, total: 0, ...d }; };
     /** The figures of chosen lines, as the server gives them for a filter. */
     function sum(rows, safe) {
       const go = safe ? rows.filter(r => !isSafe(r)) : rows, by = new Map();
@@ -347,7 +347,7 @@ const app = createApp({
     return {
       detectors, DETECTORS, detectorName, t, CHOICES, PAGE, f, page, stats, res, failed, busy, empty, choice, choose, setView, reset, search, menu, at, matches, pick, hideMenu, turn,
       nameOf, fmtN, fmtP, fmtDate, fmtAt, goneOn, one, size, shortModel, isSafe, sel, nSel, ids, toggle, pageOn, togglePage, urlOf, listen,
-      dlg, box, done, held, count, dlgTitle, askTrash, askDelete, go, restore, undo, stop, whyText,
+      dlg, done, held, count, dlgTitle, askTrash, askDelete, go, restore, undo, stop, whyText,
     };
   }
 });

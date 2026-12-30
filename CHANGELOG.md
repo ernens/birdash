@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.153.0] — 2026-12-30
+
+### Changed
+- **The same keys in every window**: Escape closes the one on top, Tab stays inside it, and the keyboard then goes back to the button it came from. Share and Videos did not close with Escape; the question of To check, a moment of the Timeline and a service of Monitoring let Tab run behind them.
+- **The page behind a window keeps quiet**: its shortcuts no longer answer. In To check, C, D and R could answer a song hidden by a window.
+- **The bell works with the keyboard**: its alerts are links and buttons, Escape closes it. The confidence to type in Detections too.
+- **Bigger buttons on phones and tablets**: 36 px at least in the header, 24 to 32 before; the small « i » answers a finger beside it.
+
+### Fixed
+- On phones, the panel of the bell was cut on the left. It takes the width of the screen, and its alerts are shown in full.
+
+### Good to know
+- While an action runs, or when a report is being written, Escape does nothing, as before.
+
 ## [1.152.0] — 2026-12-30
 
 ### Added

@@ -63,7 +63,6 @@
       const speed = ref(1);
 
       const plot = ref(null), root = ref(null);
-      let opener = null;                          // takes the keyboard back at the end
       const canvas = ref(null);
 
       // ── Signals ──────────────────────────────────────────────────────────
@@ -708,14 +707,8 @@
 
       // ── Keyboard ────────────────────────────────────────────────────────
       function onKeydown(e) {
-        if (!modal.open) return;
+        if (!modal.open || !U.windowOnTop(root.value)) return;
         const tag = (e.target && e.target.tagName || '').toUpperCase();
-        if (e.key === 'Escape') { close(); e.preventDefault(); return; }
-        if (e.key === 'Tab' && root.value) {      // the page behind stays out of reach
-          const f = [...root.value.querySelectorAll('button:not(:disabled), input, a[href]')].filter(x => x.offsetParent), a = document.activeElement, first = f[0], last = f[f.length - 1];
-          if (!root.value.contains(a) || a === (e.shiftKey ? first : last) || (e.shiftKey && a === root.value)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
-          return;
-        }
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
         const k = e.key;
         if (k === ' ') togglePlay();
@@ -760,16 +753,12 @@
       }
       watch(() => modal.open, (open) => {
         if (open) {
-          opener = document.activeElement;
-          nextTick(() => { if (root.value) root.value.focus({ preventScroll: true }); });
           openClip();
           document.addEventListener('keydown', onKeydown);
           document.documentElement.classList.add('spectro-modal-open');
         } else {
           cleanup();
           weather.value = null;
-          if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-          opener = null;
           document.removeEventListener('keydown', onKeydown);
           document.documentElement.classList.remove('spectro-modal-open');
         }
@@ -803,7 +792,7 @@
     },
     template: `
 <div v-if="modal.open" class="win-back" @click.self="close">
-  <div ref="root" tabindex="-1" class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
+  <div ref="root" v-dialog="close" class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
     <div class="win-head">
       <div>
         <div class="sm-title"><span class="sm-name">{{modal.speciesName}}</span> <span class="sm-sci">{{modal.sciName}}</span></div>

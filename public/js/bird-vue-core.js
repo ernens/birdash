@@ -1463,7 +1463,12 @@
           if (!e.target.closest('.nav-section-wrap')) openSection.value = -1;
         });
         document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape') openSection.value = -1;
+          if (e.key !== 'Escape') return;
+          openSection.value = -1;
+          // The keyboard goes back to the button of what closes.
+          const back = open => { const b = document.querySelector(open); if (b && b.parentElement.contains(document.activeElement)) b.focus(); };
+          if (bellOpen.value) { back('[data-testid=header-notifications]'); bellOpen.value = false; }
+          if (langOpen.value) { back('[data-testid=header-lang-toggle]'); langOpen.value = false; }
         });
         // A click in a frame (the terminal, a map) never reaches this page:
         // the menu would stay open above it. Its focus leaving the page does.
@@ -1493,7 +1498,6 @@
 
       // ── Release notes (window behind the version number) ──────────────
       const notes = reactive({ open: false, versions: [], current: '', selected: '', date: '', html: '', loading: false, error: false });
-      let _notesOpener = null;
       const _notesHtml = new Map();
       async function _notesGet(query) {
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/changelog${query}`);
@@ -1501,11 +1505,8 @@
         return r.json();
       }
       async function openNotes() {
-        _notesOpener = document.activeElement;
         drawerOpen.value = false;
         notes.open = true;
-        document.addEventListener('keydown', _notesKey);
-        nextTick(() => document.querySelector('.rn-modal .win-head button')?.focus());
         try {
           // Asked again each time: an update may have landed since.
           const d = await _notesGet('');
@@ -1517,16 +1518,6 @@
       }
       function closeNotes() {
         notes.open = false;
-        document.removeEventListener('keydown', _notesKey);
-        if (_notesOpener && _notesOpener.isConnected) _notesOpener.focus();
-      }
-      function _notesKey(e) {
-        if (e.key === 'Escape') { closeNotes(); return; }
-        if (e.key !== 'Tab') return;
-        // Keep the focus inside the window.
-        const f = [...document.querySelectorAll('.rn-modal button, .rn-modal a, .rn-modal select')].filter(x => x.offsetParent);
-        const edge = e.shiftKey ? f[0] : f[f.length - 1];
-        if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
       }
       async function selectNotes(version) {
         if (!version) return;
@@ -1812,8 +1803,7 @@
         }
       }
       function bellItemClick(item) {
-        if (item.click === 'openUpdateModal') { openUpdateModal(); bellOpen.value = false; }
-        else if (item.href) window.location.href = item.href;
+        if (item.click === 'openUpdateModal') { document.querySelector('[data-testid=header-notifications]').focus(); openUpdateModal(); bellOpen.value = false; }
       }
 
       const currentPage = props.page;
@@ -2348,18 +2338,11 @@
       // Expose openPower so child pages (e.g. the Settings → Station
       // 'Manage power' button) can trigger the shell-level modal.
       if (window.BIRDASH) window.BIRDASH.openPower = () => power.open();
-      // Escape steps back, like the cross and the Cancel button: never during an action.
-      function onWindowKey(e) {
-        if (e.key !== 'Escape') return;
-        if (power.modalOpen) { if (power.step === 'choose' || power.step === 'back') power.close(); else if (power.step.startsWith('confirm')) power.cancel(); }
-        else if (sudoModalOpen.value) { if (!sudoSubmitting.value) closeSudoModal(); }
-        else if (bugReportOpen.value) { if (bugReportForm.sent || !(bugReportForm.title + bugReportForm.description).trim()) closeBugReport(); }
-        else if (updateModalOpen.value) closeUpdateModal();
-      }
-      onMounted(() => document.addEventListener('keydown', onWindowKey));
-      onUnmounted(() => document.removeEventListener('keydown', onWindowKey));
+      // Escape steps back, like the cross and the Cancel button: never during an action, nor over a report being written.
+      const powerKey = () => { if (power.step === 'choose' || power.step === 'back') power.close(); else if (power.step.startsWith('confirm')) power.cancel(); };
+      const bugMayClose = computed(() => bugReportForm.sent || !(bugReportForm.title + bugReportForm.description).trim());
       const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
-      return { migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2464,12 +2447,12 @@
       <a v-if="migr.fresh.value.length && page !== 'migrations'" class="bell-btn hdr-migr" href="migrations.html" :title="migrTitle" :aria-label="migrTitle" data-testid="header-migrations"><bird-icon name="flock" :size="19"></bird-icon><span class="bell-badge">{{migr.fresh.value.length}}</span></a>
       <!-- Notification bell (unified, 3 severities) -->
       <div class="hdr-bell" v-click-outside="()=>bellOpen=false">
-        <button class="bell-btn" @click="toggleBell" :aria-label="bellTitle" :title="bellTitle" data-testid="header-notifications">
+        <button type="button" class="bell-btn" @click="toggleBell" :aria-expanded="bellOpen" aria-controls="bell-panel" :aria-label="bellTitle" :title="bellTitle" data-testid="header-notifications">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span v-if="reviewCount > 0" class="bell-badge" data-testid="bell-review-count">{{reviewCount > 99 ? '99+' : reviewCount}}</span>
           <span v-if="bellUnseen > 0" class="bell-dot" :class="'sev-' + bellSeverity" data-testid="bell-unseen"></span>
         </button>
-        <div class="bell-panel" v-show="bellOpen" data-testid="header-notifications-panel">
+        <div class="bell-panel" id="bell-panel" v-show="bellOpen" data-testid="header-notifications-panel">
           <a v-if="reviewCount > 0" href="review.html" class="bell-item bell-review" data-testid="bell-review">
             <span class="bell-icon"><bird-icon name="check-circle" :size="16"></bird-icon></span>
             <div class="bell-text"><div class="bell-name">{{reviewText(reviewCount)}}</div><div class="bell-sub">{{t('bell_review_sub')}}</div></div>
@@ -2480,24 +2463,24 @@
           <!-- Critical -->
           <div v-if="bellCritical.length > 0" class="bell-section bell-sec-critical">
             <div class="bell-section-hdr"><span class="bell-sec-dot"></span>{{t('bell_critical')}}</div>
-            <div v-for="(item, i) in bellCritical" :key="'c'+i" class="bell-item bell-item-critical" @click="bellItemClick(item)">
+            <component :is="item.click ? 'button' : item.href ? 'a' : 'div'" v-for="(item, i) in bellCritical" :key="'c'+i" :href="item.href" class="bell-item bell-item-critical" @click="bellItemClick(item)">
               <span class="bell-icon"><bird-icon :name="item.icon" :size="14"></bird-icon></span>
               <div class="bell-text">
                 <div class="bell-name">{{item.text}}</div>
                 <div class="bell-sub">{{item.sub}}</div>
               </div>
-            </div>
+            </component>
           </div>
           <!-- Warning -->
           <div v-if="bellWarning.length > 0" class="bell-section bell-sec-warning">
             <div class="bell-section-hdr"><span class="bell-sec-dot"></span>{{t('bell_warning')}}</div>
-            <div v-for="(item, i) in bellWarning" :key="'w'+i" class="bell-item bell-item-warning" @click="bellItemClick(item)">
+            <component :is="item.click ? 'button' : item.href ? 'a' : 'div'" v-for="(item, i) in bellWarning" :key="'w'+i" :href="item.href" class="bell-item bell-item-warning" @click="bellItemClick(item)">
               <span class="bell-icon"><bird-icon :name="item.icon" :size="14"></bird-icon></span>
               <div class="bell-text">
                 <div class="bell-name">{{item.text}}</div>
                 <div class="bell-sub">{{item.sub}}</div>
               </div>
-            </div>
+            </component>
           </div>
           <!-- Birds -->
           <div v-if="bellBirds.length > 0" class="bell-section bell-sec-birds">
@@ -2592,7 +2575,7 @@
   <setup-wizard></setup-wizard>
   <!-- Update modal -->
   <div v-if="updateModalOpen" class="win-back" @click.self="closeUpdateModal" data-testid="update-modal">
-    <div class="win" role="dialog" aria-modal="true" aria-labelledby="up-title">
+    <div class="win" v-dialog="closeUpdateModal" role="dialog" aria-modal="true" aria-labelledby="up-title">
       <div class="win-head">
         <div>
           <div id="up-title" class="card-title">{{t('update_title')}}</div>
@@ -2664,7 +2647,7 @@
   </div>
   <!-- Release notes. notes.html is built by server/lib/markdown.js, which escapes everything. -->
   <div v-if="notes.open" class="win-back" @click.self="closeNotes" data-testid="notes-modal">
-    <div class="win rn-modal" role="dialog" aria-modal="true" aria-labelledby="rn-title">
+    <div class="win rn-modal" v-dialog="closeNotes" role="dialog" aria-modal="true" aria-labelledby="rn-title">
       <div class="win-head">
         <div id="rn-title" class="card-title"><bird-icon name="file-text" :size="16"></bird-icon> {{t('rn_title')}}</div>
         <button type="button" class="btn btn-icon btn-quiet" @click="closeNotes" :aria-label="t('close')" data-testid="notes-close"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -2698,7 +2681,7 @@
   </div>
   <!-- Sudo bootstrap modal -->
   <div v-if="sudoModalOpen" class="win-back" @click.self="closeSudoModal" data-testid="sudo-modal">
-    <div class="win win-sm" role="dialog" aria-modal="true" aria-labelledby="su-title">
+    <div class="win win-sm" v-dialog="sudoSubmitting ? null : closeSudoModal" role="dialog" aria-modal="true" aria-labelledby="su-title">
       <div class="win-head">
         <div id="su-title" class="card-title"><bird-icon name="alert-triangle" :size="16"></bird-icon> {{t('sudo_modal_title')}}</div>
         <button type="button" class="btn btn-icon btn-quiet" @click="closeSudoModal" :title="t('close')" :aria-label="t('close')" data-testid="sudo-modal-close"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -2724,7 +2707,7 @@
   </div>
   <!-- Bug report modal -->
   <div v-if="bugReportOpen" class="win-back" @click.self="closeBugReport" data-testid="bug-report-modal">
-    <div class="win" role="dialog" aria-modal="true" aria-labelledby="bug-title">
+    <div class="win" v-dialog="bugMayClose ? closeBugReport : null" role="dialog" aria-modal="true" aria-labelledby="bug-title">
       <div class="win-head">
         <div id="bug-title" class="card-title"><bird-icon name="bug" :size="16"></bird-icon> {{t('bug_report_title')}}</div>
         <button type="button" class="btn btn-icon btn-quiet" @click="closeBugReport" :aria-label="t('bug_report_cancel')" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -2784,10 +2767,10 @@
   </nav>
   <transition name="drawer">
     <div v-if="drawerOpen" class="mob-drawer-overlay" @click.self="drawerOpen=false">
-      <nav class="mob-drawer" :aria-label="t('nav_label')">
+      <nav class="mob-drawer" v-dialog="() => { drawerOpen = false }" :aria-label="t('nav_label')">
         <div class="mob-drawer-header">
           <span class="mob-drawer-brand">{{brandName}}<button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="drawer-version">v{{appVersion}}</button></span>
-          <button class="mob-drawer-close" @click="drawerOpen=false" :aria-label="t('close')">✕</button>
+          <button type="button" class="btn btn-icon btn-quiet" @click="drawerOpen=false" :title="t('close')" :aria-label="t('close')"><bird-icon name="x" :size="18"></bird-icon></button>
         </div>
         <div v-for="(sec, si) in navSections" :key="si" class="mob-drawer-section">
           <button class="mob-drawer-sec-btn"
@@ -2814,7 +2797,7 @@
   <!-- Power modal — reachable from the header power icon on every page -->
   <transition name="pw-fade">
     <div v-if="power.modalOpen" class="win-back" @click.self="power.step === 'choose' && power.close()" data-testid="power-modal">
-      <div class="win" role="dialog" aria-modal="true" :aria-label="t('power_title')">
+      <div class="win" v-dialog="powerKey" role="dialog" aria-modal="true" :aria-label="t('power_title')">
         <div v-if="power.step === 'choose'" class="win-head">
           <div><div class="card-title">{{t('power_prompt')}}</div><div class="card-hint">{{power.stationName || brandName}}</div></div>
           <button type="button" class="btn btn-icon btn-quiet" @click="power.close()" :title="t('close')" :aria-label="t('close')" data-testid="power-close"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -3075,29 +3058,20 @@
     emits: ['close'],
     setup(props, { emit }) {
       const { t } = useI18n(), { theme, themes, setTheme } = useTheme();
-      const root = ref(null), before = theme.value, opener = document.activeElement;
+      const root = ref(null), before = theme.value;
       const groups = [{ key: 'auto', list: themes.filter(x => x.id === 'auto') }, { key: 'light', list: themes.filter(x => x.id !== 'auto' && !x.dark) }, { key: 'dark', list: themes.filter(x => x.dark) }];
       const about = id => t('th_d_' + id.replace(/-/g, '_')), was = themes.find(x => x.id === before) || themes[0];
-      function onKey(e) {
-        if (e.key === 'Escape') { emit('close'); return; }
-        if (e.key !== 'Tab') return;
-        // The focus stays in the window. A group of circles is one stop: the one chosen.
-        const f = [...root.value.querySelectorAll('button, input:checked')], edge = e.shiftKey ? f[0] : f[f.length - 1];
-        if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
-      }
       onMounted(() => {
-        document.addEventListener('keydown', onKey);
         const now = root.value.querySelector('input:checked');
         if (now) { now.focus({ preventScroll: true }); now.parentElement.scrollIntoView({ block: 'center' }); }
       });
-      onUnmounted(() => { document.removeEventListener('keydown', onKey); if (opener && opener.isConnected) opener.focus(); });
       // The button goes away once used: the focus goes to what it brought back.
       function back() { setTheme(before); nextTick(() => { const e = root.value && root.value.querySelector('input:checked'); if (e) e.focus(); }); }
       return { t, theme, setTheme, groups, about, before, was, back, root };
     },
     template: `
   <div class="win-back" @click.self="$emit('close')" data-testid="theme-window">
-    <div class="win th-win" ref="root" role="dialog" aria-modal="true" aria-labelledby="th-title">
+    <div class="win th-win" ref="root" v-dialog="() => $emit('close')" role="dialog" aria-modal="true" aria-labelledby="th-title">
       <div class="win-head">
         <div><div id="th-title" class="card-title">{{t('th_title')}}</div><div class="card-hint">{{t('th_hint')}}</div></div>
         <button type="button" class="btn btn-icon btn-quiet" @click="$emit('close')" :title="t('close')" :aria-label="t('close')" data-testid="theme-close"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -3183,9 +3157,9 @@
            :value="confidence" @input="onSlider($event)"
            :aria-label="t('avg_confidence')"
            data-testid="filter-confidence-slider">
-    <span v-if="!confEditing" class="bf-conf-pct" @click="$emit('start-edit')"
-          :title="t('click_to_edit')"
-          data-testid="filter-confidence-pct">{{fmtPct(confidence)}}</span>
+    <button v-if="!confEditing" type="button" class="bf-conf-pct" @click="$emit('start-edit')"
+          :title="t('click_to_edit')" :aria-label="fmtPct(confidence) + ' : ' + t('click_to_edit')"
+          data-testid="filter-confidence-pct">{{fmtPct(confidence)}}</button>
     <input v-else type="number" class="bf-conf-edit" min="0" max="100"
            :value="confEditVal"
            @input="$emit('update:confEditVal', parseInt($event.target.value)||0)"
@@ -3302,6 +3276,12 @@
   };
 
   function registerComponents(app) {
+    // On the element with role="dialog": v-dialog="close"; nothing as value while it may not be closed.
+    app.directive('dialog', {
+      mounted(el, b) { el._window = U.openWindow(el, b.value); },
+      updated(el, b) { el._window.setClose(b.value); },
+      unmounted(el) { el._window.leave(); },
+    });
     app.component('load-failed', LoadFailed);
     app.component('reset-filters', ResetFilters);
     app.component('sound-trace', SoundTrace);

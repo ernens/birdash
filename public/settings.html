@@ -314,8 +314,8 @@
   <birdash-shell page="settings" :title="t('nav_settings')">
 
     <!-- Info modal -->
-    <div class="info-overlay" role="dialog" aria-modal="true" :aria-label="helpTitle" @click.self="helpKey=null" :style="{display: helpKey ? 'flex' : 'none'}">
-      <div class="info-modal">
+    <div v-if="helpKey" class="info-overlay" style="display:flex" @click.self="helpKey=null">
+      <div class="info-modal" v-dialog="() => { helpKey = null }" role="dialog" aria-modal="true" :aria-label="helpTitle">
         <button type="button" class="btn btn-icon btn-quiet" @click="helpKey=null" :title="t('close')" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="card-title">{{helpTitle}}</div>
         <div class="info-modal-body" v-html="safeHtml(helpBody)"></div>
@@ -1953,7 +1953,6 @@ const app = createApp({
         const bar = document.querySelector('.set-tabs'), on = bar && bar.querySelector('.active');
         if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
       });
-      window.addEventListener('keydown', e => { if (e.key === 'Escape') helpKey.value = null; });
       watch([activeTab, loading, lang], showTab);
       showTab();
       let typing;

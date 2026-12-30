@@ -12,7 +12,7 @@
  */
 (function (Vue, BIRDASH) {
   'use strict';
-  const { ref, computed, nextTick, onBeforeUnmount } = Vue;
+  const { ref, computed } = Vue;
   const H = [...Array(24).keys()];
 
   /** Kind of weather, for the colour of the icon; at night the sun is a moon. */
@@ -59,7 +59,7 @@
     emits: ['close', 'pick', 'shift'],
     setup(p, { emit }) {
       const { t } = BIRDASH.useI18n(), { spName } = BIRDASH.useSpeciesNames(), { fmtNumber } = BIRDASH.useFormat();
-      const root = ref(null), sort = ref('n'), hours = useHours(() => p.day);
+      const sort = ref('n'), hours = useHours(() => p.day);
       const rows = computed(() => {
         const l = p.day.species.map(s => ({ ...s, name: spName(s.com, s.sci) }));
         return sort.value === 'first' ? l.sort((a, b) => a.first.localeCompare(b.first)) : sort.value === 'name' ? l.sort((a, b) => a.name.localeCompare(b.name)) : l;
@@ -69,22 +69,11 @@
       const songs = n => t(n === 1 ? 'td_moment' : 'td_moments', { n: fmtNumber(n) });
       const tip = (s, h) => `${s.name}, ${t('td_hour', { a: h, b: h + 1 })}${t('ph_season_sep')}${songs(s.hours[h])}`;
       const legend = STEPS.map((s, i) => ({ step: i + 1, label: i === STEPS.length - 1 ? s + '+' : STEPS[i + 1] - 1 === s ? String(s) : `${s}–${STEPS[i + 1] - 1}` }));
-      const opener = document.activeElement;
-      function onKey(e) {
-        e.stopPropagation();
-        if (e.key === 'Escape') { e.preventDefault(); return emit('close'); }
-        if (e.key !== 'Tab' || !root.value) return;
-        const f = [...root.value.querySelectorAll('button:not(:disabled), a[href]')].filter(x => x.offsetParent), a = document.activeElement, edge = e.shiftKey ? f[0] : f[f.length - 1];
-        if (!root.value.contains(a) || a === edge || (e.shiftKey && a === root.value)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
-      }
-      window.addEventListener('keydown', onKey, true);
-      nextTick(() => { if (root.value) root.value.focus({ preventScroll: true }); });
-      onBeforeUnmount(() => { window.removeEventListener('keydown', onKey, true); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); });
-      return { t, root, sort, hours, rows, totals, kinds, songs, tip, step, legend, H, photoUrl: BIRDASH.photoUrl, fmtNumber };
+      return { t, sort, hours, rows, totals, kinds, songs, tip, step, legend, H, photoUrl: BIRDASH.photoUrl, fmtNumber };
     },
     template: `
 <div class="win-back" @click.self="$emit('close')">
-  <div ref="root" tabindex="-1" class="win dt" role="dialog" aria-modal="true" :aria-label="t('dt_title')" data-testid="day-table">
+  <div v-dialog="() => $emit('close')" class="win dt" role="dialog" aria-modal="true" :aria-label="t('dt_title')" data-testid="day-table">
     <div class="win-head">
       <div class="dt-top">
         <div class="card-title">{{t('dt_title')}}</div>

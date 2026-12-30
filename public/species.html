@@ -341,7 +341,7 @@
 
     <!-- ── Videos (Wikimedia Commons) ──────────────────────────── -->
     <div v-if="videoModalOpen" class="sp-over" @click.self="videoModalOpen = false">
-      <div class="sp-win" role="dialog" aria-modal="true" :aria-label="t('sp_videos')">
+      <div class="sp-win" v-dialog="() => { videoModalOpen = false }" role="dialog" aria-modal="true" :aria-label="t('sp_videos')">
         <div class="sp-win-hd">
           <div class="card-title">{{t('sp_videos')}} <small>{{t('sp_videos_source')}} <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a></small></div>
           <button type="button" class="btn btn-icon" @click="videoModalOpen = false" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -371,7 +371,7 @@
 
     <!-- ── Share ──────────────────────────────────────────────── -->
     <div v-if="shareModalOpen" class="sp-over" @click.self="closeShareModal">
-      <div class="sp-win sp-win--share" role="dialog" aria-modal="true" :aria-label="t('share')">
+      <div class="sp-win sp-win--share" v-dialog="closeShareModal" role="dialog" aria-modal="true" :aria-label="t('share')">
         <div class="sp-win-hd">
           <div class="card-title">{{t('share')}}</div>
           <button type="button" class="btn btn-icon" @click="closeShareModal" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
@@ -1021,7 +1021,7 @@ const app = createApp({
     function _onKeydown(e) {
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if (document.documentElement.classList.contains('spectro-modal-open')) return;
+      if (BIRDASH_UTILS.windowOpen()) return;
       if (e.code === 'ArrowLeft' && hasPrevSpecies.value) { e.preventDefault(); prevSpecies(); }
       else if (e.code === 'ArrowRight' && hasNextSpecies.value) { e.preventDefault(); nextSpecies(); }
     }
