@@ -2,6 +2,11 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.155.0] — 2026-12-30
+
+### Changed
+- The pictures of the calendar, the life list and the seldom heard species in the README are up to date with the words and the icons of the last versions.
+
 ## [1.154.0] — 2026-12-30
 
 ### Changed
