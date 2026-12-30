@@ -98,8 +98,8 @@
     <span class="sc-when">{{ fmtDate(d.Date) }} {{ d.Time.slice(0, 5) }}</span>
     <span class="sc-conf">{{ fmtPct(d.Confidence) }}</span>
     <span v-if="d.Model" class="model-tag">{{ shortModel(d.Model) }}</span>
-    <button type="button" class="btn btn-sm" @click="listen(d)" :disabled="!d.File_Name" data-testid="species-check-play">
-      <bird-icon name="play" :size="12"></bird-icon> {{ t('play') }}
+    <button type="button" class="btn btn-sm" @click="listen(d)" :disabled="!d.File_Name" :title="t('spectro_open')" data-testid="species-check-play">
+      <bird-icon name="audio-lines" :size="12"></bird-icon> {{ t('rv_spectro') }}
     </button>
     <template v-if="!d.status">
       <button type="button" class="btn btn-sm ok" @click="validate(d, 'confirmed')" :disabled="d.busy" data-testid="ll-confirm">

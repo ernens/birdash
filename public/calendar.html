@@ -113,7 +113,7 @@
                 </div>
                 <span v-else></span>
                 <div v-if="cellBadges(cell).length" class="cal-badges">
-                  <span v-for="(b, k) in cellBadges(cell)" :key="k" class="cal-badge" :class="b.cls" :title="b.tip"><span :class="{'cal-pulse': b.strong}">{{b.sym}}</span> {{b.n}}</span>
+                  <span v-for="(b, k) in cellBadges(cell)" :key="k" class="cal-badge" :class="b.cls" :title="b.tip"><span :class="{'cal-pulse': b.strong}"><bird-icon v-if="b.icon" :name="b.icon" :size="10"></bird-icon><template v-else>{{b.sym}}</template></span> {{b.n}}</span>
                 </div>
                 <span v-if="cellBadges(cell).length" class="cal-mark" :class="[cellBadges(cell)[0].cls, {'cal-pulse': cellBadges(cell)[0].strong}]" :title="cellBadges(cell)[0].tip"></span>
               </div>
@@ -128,7 +128,7 @@
           <span><span class="cal-legend-swatch" style="--heat:1"></span> {{t('cal_many')}}</span>
           <span><span class="cal-badge cal-badge-veryrare">◆</span> {{t('cal_legend_very_rare')}}</span>
           <span><span class="cal-badge cal-badge-rare">◆</span> {{t('cal_legend_rare')}}</span>
-          <span v-if="stationMatured"><span class="cal-badge cal-badge-new">★</span> {{t('cal_legend_new')}}</span>
+          <span v-if="stationMatured"><span class="cal-badge cal-badge-new"><bird-icon name="sparkles" :size="11"></bird-icon></span> {{t('cal_legend_new')}}</span>
           <span><span class="cal-badge cal-badge-return">↺</span> {{t('cal_legend_return')}}</span>
           <span><span class="cal-legend-frame rare"></span><span class="cal-legend-frame new"></span> {{t('cal_legend_frame')}}</span>
           <span class="cal-hint">{{t('cal_intensity_note')}}</span>
@@ -147,7 +147,7 @@
                 <span>{{selectedDayData.sp}} {{t('species')}} · {{fmtN(selectedDayData.det)}} {{t('cal_det_short')}}</span> <bird-help term="songs"></bird-help>
                 <span v-if="selectedDayData.very_rare_count > 0" class="cal-badge cal-badge-veryrare">◆ {{selectedDayData.very_rare_count}}</span>
                 <span v-if="selectedDayData.rare_count > 0" class="cal-badge cal-badge-rare">◆ {{selectedDayData.rare_count}}</span>
-                <span v-if="stationMatured && selectedDayData.new_count > 0" class="cal-badge cal-badge-new">★ {{selectedDayData.new_count}}</span>
+                <span v-if="stationMatured && selectedDayData.new_count > 0" class="cal-badge cal-badge-new"><bird-icon name="sparkles" :size="11"></bird-icon> {{selectedDayData.new_count}}</span>
                 <span v-if="selectedDayData.return_90_count > 0" class="cal-badge cal-badge-return-big">↺ {{selectedDayData.return_30_count + selectedDayData.return_90_count}}</span>
                 <span v-else-if="selectedDayData.return_30_count > 0" class="cal-badge cal-badge-return">↺ {{selectedDayData.return_30_count}}</span>
               </div>
@@ -170,7 +170,7 @@
           <div v-if="hasRemarkableSignals" class="cal-panel-section cal-panel-signals">
             <div class="sub-title">{{t('cal_remarkable_signals')}}</div>
             <div v-for="g in signalGroups" :key="g.key" class="cal-signal-group">
-              <span class="cal-signal-label" :class="g.cls">{{g.sym}} {{t(g.label)}}</span>
+              <span class="cal-signal-label" :class="g.cls"><bird-icon v-if="g.icon" :name="g.icon" :size="11"></bird-icon><template v-else>{{g.sym}}</template> {{t(g.label)}}</span>
               <a v-for="s in g.names" :key="g.key + s.com" class="btn btn-sm" :href="speciesHref(s.com, s.sci)" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
                  :title="s.gap ? t('cal_tip_return_gap', {n:s.gap}) : ''">{{spName(s.com, s.sci)}}</a>
             </div>
@@ -498,7 +498,7 @@ const app = createApp({
     const dailyData = ref({});
     const weatherData = ref({});
     const monthMeta = ref({ totalSpecies: 0, newSpecies: 0, rareSpecies: 0 });
-    // Show ★ New only once the station has 30 days of detections.
+    // Show "new" only once the station has 30 days of detections.
     const stationMatured = ref(true);
     const maxDet = ref(1);
 
@@ -519,7 +519,7 @@ const app = createApp({
         { key: 'vr',  cls: 'cal-signal-label-veryrare',   sym: '◆', label: 'cal_label_very_rare',  names: d.very_rare_names },
         { key: 'r',   cls: 'cal-signal-label-rare',       sym: '◆', label: 'cal_label_rare',       names: d.rare_names },
         { key: 'uc',  cls: 'cal-signal-label-uncommon',   sym: '◇', label: 'cal_label_uncommon',   names: d.uncommon_names },
-        { key: 'n',   cls: 'cal-signal-label-new',        sym: '★', label: 'cal_label_new',        names: stationMatured.value ? d.new_names : [] },
+        { key: 'n',   cls: 'cal-signal-label-new',        icon: 'sparkles', label: 'cal_label_new',        names: stationMatured.value ? d.new_names : [] },
         { key: 'r90', cls: 'cal-signal-label-return-big', sym: '↺', label: 'cal_label_return_big', names: d.return_90_names },
         { key: 'r30', cls: 'cal-signal-label-return',     sym: '↺', label: 'cal_label_return',     names: d.return_30_names },
       ].filter(g => g.names.length);
@@ -603,12 +603,12 @@ const app = createApp({
     // of the month), with a floor so that a quiet day still shows some colour.
     const heat = det => (0.12 + 0.88 * Math.min(1, det / (maxDet.value || 1))).toFixed(3);
 
-    /** Cell badges, top 3 by priority: ◆ very rare, ◆ rare, ★ new (station ≥ 30 d), ↺ return (one slot). */
+    /** Cell badges, top 3 by priority: ◆ very rare, ◆ rare, sparkles = new (station ≥ 30 d), ↺ return (one slot). */
     function cellBadges(cell) {
       const out = [];
       if (cell.very_rare_count > 0) out.push({ cls: 'cal-badge-veryrare', strong: true, sym: '◆', n: cell.very_rare_count, tip: t('cal_tip_very_rare', { n: cell.very_rare_count }) });
       if (cell.rare_count > 0) out.push({ cls: 'cal-badge-rare', strong: true, sym: '◆', n: cell.rare_count, tip: t('cal_tip_rare', { n: cell.rare_count }) });
-      if (stationMatured.value && cell.new_count > 0) out.push({ cls: 'cal-badge-new', strong: true, sym: '★', n: cell.new_count, tip: t('cal_tip_new', { n: cell.new_count }) });
+      if (stationMatured.value && cell.new_count > 0) out.push({ cls: 'cal-badge-new', strong: true, icon: 'sparkles', n: cell.new_count, tip: t('cal_tip_new', { n: cell.new_count }) });
       const ret = cell.return_30_count + cell.return_90_count;
       if (ret > 0) {
         const big = cell.return_90_count > 0;

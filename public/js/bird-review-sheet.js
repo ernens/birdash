@@ -106,7 +106,7 @@
   <div class="sh-dhead">
     <b>{{fmtDate(d.date)}} {{d.time.slice(0,5)}}</b>
     <span v-for="m in d.models" :key="m.model" class="tag">{{shortModel(m.model)}} {{pct(m.confidence)}}</span>
-    <button type="button" class="btn btn-sm btn-quiet btn-icon sh-close" @click="$emit('close')" :aria-label="t('sh_close')" data-testid="sheet-detail-close"><bird-icon name="x" :size="15"></bird-icon></button>
+    <button type="button" class="btn btn-sm btn-quiet btn-icon sh-close" @click="$emit('close')" :aria-label="t('close')" data-testid="sheet-detail-close"><bird-icon name="x" :size="15"></bird-icon></button>
   </div>
   <div class="sh-plot">
     <div class="sh-hz" aria-hidden="true"><span v-for="x in hz" :key="x.text" :style="{'--at': x.at}">{{x.text}}</span></div>
@@ -120,7 +120,7 @@
   </div>
   <div class="sh-row">
     <button type="button" class="btn btn-icon" :disabled="first" @click="$emit('go', -1)" :aria-label="t('sh_before')" :title="t('sh_before')" data-testid="sheet-before"><bird-icon name="chevron-left" :size="17"></bird-icon></button>
-    <button type="button" class="btn btn-primary sh-play" @click="$emit('play')" data-testid="sheet-listen"><bird-icon :name="playing ? 'square' : 'play'" :size="15"></bird-icon> {{playing ? t('rv_stop') : t('rv_listen')}}</button>
+    <button type="button" class="btn btn-primary sh-play" @click="$emit('play')" data-testid="sheet-listen"><bird-icon :name="playing ? 'square' : 'play'" :size="15"></bird-icon> {{playing ? t('stop') : t('play')}}</button>
     <button type="button" class="btn btn-icon" :disabled="last" @click="$emit('go', 1)" :aria-label="t('sh_after')" :title="t('sh_after')" data-testid="sheet-after"><bird-icon name="chevron-right" :size="17"></bird-icon></button>
     <button type="button" class="btn btn-icon" @click="$emit('large')" :aria-label="t('sh_large')" :title="t('sh_large')" data-testid="sheet-large"><bird-icon name="maximize-2" :size="16"></bird-icon></button>
   </div>

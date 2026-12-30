@@ -99,7 +99,7 @@
             <template v-else-if="songs">
               <div v-for="x in songs.songs" :key="x.date + x.time" class="tr-song" data-testid="trial-song">
                 <span>{{fmtDate(x.date)}} {{x.time.slice(0, 5)}}</span><b>{{fmtP(x.conf * 100)}}</b>
-                <button type="button" class="btn btn-icon btn-sm" :disabled="!x.file" :title="t(x.file ? 'rr_listen_spectro' : 'tr_no_sound')" :aria-label="t('rr_listen_spectro')" @click="listen(x)" data-testid="trial-play"><bird-icon name="play" :size="13"></bird-icon></button>
+                <button type="button" class="btn btn-icon btn-sm" :disabled="!x.file" :title="t(x.file ? 'spectro_open' : 'tr_no_sound')" :aria-label="t('spectro_open')" @click="listen(x)" data-testid="trial-play"><bird-icon name="audio-lines" :size="13"></bird-icon></button>
                 <span class="seg" role="group" :aria-label="t('tr_verdict')"><button type="button" :aria-pressed="x.verdict === 'right'" :disabled="busy" @click="judge(s, x, 'right')" data-testid="trial-right">{{t('tr_right')}}</button><button type="button" :aria-pressed="x.verdict === 'wrong'" :disabled="busy" @click="judge(s, x, 'wrong')" data-testid="trial-wrong">{{t('tr_wrong')}}</button></span>
               </div>
               <div v-if="songs.total > songs.songs.length" class="card-hint">{{t('tr_surest', {n: fmtN(songs.songs.length), total: fmtN(songs.total)})}}</div>

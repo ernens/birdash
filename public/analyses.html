@@ -243,7 +243,7 @@
                   <span class="model-tag" v-if="s.best.model">{{shortModel(s.best.model)}}</span>
                 </div>
                 <div class="gp-act" v-if="s.best">
-                  <button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="groups-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+                  <button type="button" class="btn btn-icon btn-sm" :title="t('spectro_open')" :aria-label="t('spectro_open')" @click="listen(s)" data-testid="groups-listen"><bird-icon name="audio-lines" :size="13"></bird-icon></button>
                   <template v-if="!s.best.status">
                     <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="groups-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
                     <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="groups-reject"><bird-icon name="x" :size="13"></bird-icon></button>
@@ -301,7 +301,7 @@
                 <td class="gp-td-fl">{{s.first === s.last ? fmtDate(s.first) : fmtDate(s.first) + ' – ' + fmtDate(s.last)}}</td>
                 <td class="gp-td-ck" :title="s.validations.batch ? t('rl_batch_tip', {b: 5}) : null" :class="{'gp-warn': !s.validations.confirmed}">{{checkedText(s.validations)}}</td>
                 <td class="gp-td-mo">{{modelText(s)}}</td>
-                <td class="gp-td-cl"><span v-if="s.best" class="gp-act" style="margin:0;flex-wrap:nowrap;"><button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)"><bird-icon name="play" :size="13"></bird-icon></button>{{fmtP(s.best.conf * 100, 0)}}</span></td>
+                <td class="gp-td-cl"><span v-if="s.best" class="gp-act" style="margin:0;flex-wrap:nowrap;"><button type="button" class="btn btn-icon btn-sm" :title="t('spectro_open')" :aria-label="t('spectro_open')" @click="listen(s)"><bird-icon name="audio-lines" :size="13"></bird-icon></button>{{fmtP(s.best.conf * 100, 0)}}</span></td>
               </tr>
             </tbody>
           </table>

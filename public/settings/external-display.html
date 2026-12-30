@@ -75,10 +75,10 @@
               {{tftStatus.service.active ? t('tft_running', {date: fmtDateTimeFull(tftStatus.service.since)}) : t(tftStatus.service.failed ? 'tft_failed' : 'tft_stopped')}}
             </p>
             <div class="nt-actions">
-              <button v-if="!tftStatus.service.active" type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('start')" data-testid="settings-external-display-start">{{t('srv_start')}}</button>
+              <button v-if="!tftStatus.service.active" type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('start')" data-testid="settings-external-display-start">{{t('start')}}</button>
               <template v-else>
                 <button type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('restart')" data-testid="settings-external-display-restart">{{t('srv_restart')}}</button>
-                <button type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('stop')" data-testid="settings-external-display-stop">{{t('tft_stop')}}</button>
+                <button type="button" class="btn" :disabled="!!tftUi.busy" @click="tftServiceAction('stop')" data-testid="settings-external-display-stop">{{t('stop')}}</button>
               </template>
             </div>
             <p v-if="tftUi.msg" :class="tftUi.err ? 'bkp-err' : 'set-ok'" role="status">{{tftUi.msg}}</p>

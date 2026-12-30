@@ -3,6 +3,7 @@
  * Curiosities and the songs set aside (1.149.0): a night song one detector alone
  * names goes only once another has listened, comes back with a yes, and counts nowhere meanwhile.
  */
+process.env.TZ = 'Europe/Brussels'; // the sunrise is told in the time of the station
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');

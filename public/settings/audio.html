@@ -39,7 +39,7 @@
               <p class="bkp-hint">{{t('au_level_d')}}</p>
             </template>
             <div class="au-live">
-              <button type="button" class="btn" @click="toggleLiveLevel" :aria-pressed="liveLevel.on" data-testid="settings-audio-live">{{t(liveLevel.on ? 'au_live_stop' : 'au_live')}}</button>
+              <button type="button" class="btn" @click="toggleLiveLevel" :aria-pressed="liveLevel.on" data-testid="settings-audio-live">{{t(liveLevel.on ? 'stop' : 'au_live')}}</button>
               <template v-if="liveLevel.on">
                 <span class="au-meter" aria-hidden="true"><span :style="{width: Math.max(0, Math.min(100, (liveLevel.rms + 70) / 70 * 100)) + '%'}"></span><i :style="{left: Math.max(0, Math.min(99, (liveLevel.peak + 70) / 70 * 100)) + '%'}"></i></span>
                 <output>{{num(Math.round(liveLevel.rms))}} dB</output>

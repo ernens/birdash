@@ -137,7 +137,7 @@
           <div class="sn-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
           <div><a :href="link(s)">{{spName(s.com, s.sci)}}</a><small>{{t('sn_first_on', {date: fmtDate(s.date)})}}, {{t(one(s.days) ? 'bd_heard_one' : 'bd_heard', {n: fmtN(s.days)})}}<br><span v-if="s.done" class="sc-done" :class="s.done.status">{{t('validation_' + s.done.status)}}</span><template v-else>{{s.none ? t('gp_no_clip') : t('sn_t_' + s.trust)}}</template></small></div>
           <div class="sn-act">
-            <button v-if="!s.none" type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="season-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+            <button v-if="!s.none" type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('spectro_open')" :aria-label="t('spectro_open')" @click="listen(s)" data-testid="season-listen"><bird-icon name="audio-lines" :size="13"></bird-icon></button>
             <template v-if="s.clip && !s.clip.status">
               <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="season-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
               <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="season-reject"><bird-icon name="x" :size="13"></bird-icon></button>

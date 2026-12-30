@@ -106,7 +106,7 @@
     <load-failed v-if="failed" @retry="load()"></load-failed>
     <!-- Loading -->
     <div class="tp-loading" v-if="loading && !data">
-      <bird-icon name="loader" :size="16" class="tl-spin"></bird-icon> {{t('tl_loading')}}
+      <bird-icon name="loader" :size="16" class="tl-spin"></bird-icon> {{t('loading')}}
     </div>
 
     <template v-if="data">
@@ -121,7 +121,7 @@
         <canvas ref="skyRef" class="tl-sky"></canvas>
         <div class="tp-inner tl-world" ref="innerRef"></div>
         <div class="tp-ground"></div>
-        <div v-if="loading" class="tl-loading-chip" :title="t('tl_loading')"><bird-icon name="loader" :size="14"></bird-icon></div>
+        <div v-if="loading" class="tl-loading-chip" :title="t('loading')"><bird-icon name="loader" :size="14"></bird-icon></div>
         <div v-if="dragSelect" class="tl-drag-select"
              :style="{left: dragSelect.left+'%', width: dragSelect.width+'%', top:0, bottom:0}"></div>
         <!-- Edge pan — slides the zoomed window inside the day, and crosses
@@ -208,7 +208,7 @@
         </div>
         <div class="tl-popup-conf">{{t('tl_confidence')}} : <b>{{fmtPct(popupEvent.confidence, 1)}}</b></div>
         <div class="tl-popup-actions">
-          <button type="button" class="btn btn-primary" @click="listen(popupEvent)" data-testid="tl-listen"><bird-icon name="play" :size="14"></bird-icon> {{t('tl_listen')}}</button>
+          <button type="button" class="btn btn-primary" @click="listen(popupEvent)" :title="t('spectro_open')" data-testid="tl-listen"><bird-icon name="audio-lines" :size="14"></bird-icon> {{t('rv_spectro')}}</button>
           <button type="button" class="btn" @click="navigateTo('species.html',{species:popupEvent.commonName})"><bird-icon name="microscope" :size="14" ></bird-icon> {{t('tl_see_species')}}</button>
           <button type="button" class="btn" @click="navigateTo('today.html', {date:selectedDate})">
             <bird-icon name="calendar" :size="14"></bird-icon> {{t('tl_see_today')}}
@@ -223,7 +223,7 @@
 <style>
   .tl-day { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-bottom: var(--s3); } .tl-day .page-title { margin: 0; } .tl-day .in { width: auto; }
   .tl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); margin-bottom: var(--s3); font-size: var(--t2); }
-  .tl-density { display: flex; align-items: center; gap: var(--s3); flex: 1 1 280px; min-width: 0; max-width: 480px; } .tl-density-label { color: var(--text-muted); white-space: nowrap; } .tl-density .range { flex: 1; min-width: 80px; } .tl-density-value { min-width: 4.5rem; }
+  .tl-density { display: flex; align-items: center; gap: var(--s3); flex: 1 1 280px; min-width: 0; max-width: 480px; } .tl-density-label { color: var(--text-muted); white-space: nowrap; } .tl-density .range { flex: 1; min-width: 60px; } .tl-density-value { min-width: 4.5rem; }
   .tl-zoomed { display: inline-flex; align-items: center; gap: var(--s2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .tl-stats-row { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin-bottom: var(--s3); font-size: var(--t2); color: var(--text-muted); } .tl-sky-fact { display: inline-flex; align-items: center; gap: .3rem; } .tl-sun { flex-shrink: 0; }
   .tl-filters { align-items: center; margin-bottom: var(--s3); } .tl-filters-count { font-size: var(--t2); color: var(--text-muted); margin-right: var(--s1); } .tl-filters .bird-icon { color: var(--tc); }
@@ -498,7 +498,7 @@ const TYPE_COLORS = {
   best:'#60a5fa', species_return:'#a78bfa', activity_spike:'#fb923c', dawn_chorus:'#2dd4bf', top_species:'#8b949e',
 };
 const TYPE_ICONS = {
-  rare:'star', out_of_season:'alert-triangle', nocturnal:'moon', firstyear:'calendar', firstday:'sunrise',
+  rare:'gem', out_of_season:'alert-triangle', nocturnal:'moon', firstyear:'calendar', firstday:'sunrise',
   best:'award', species_return:'repeat', activity_spike:'trending-up', dawn_chorus:'music', top_species:'bird',
 };
 const BIRD_SVG = `<svg viewBox="0 0 24 24" width="55%" height="55%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${(window.BIRDASH_ICONS || {}).bird || ''}</svg>`;

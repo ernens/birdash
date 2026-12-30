@@ -137,10 +137,10 @@
                   <weather-chip v-if="f.last_time" :date="f.last_date" :time="f.last_time"></weather-chip>
                   <span class="fv-last-actions">
                     <button type="button" class="btn btn-primary btn-play btn-sm" @click="togglePlay(f)" :disabled="!f.last_file"
-                            :aria-label="playing === f.sci_name ? t('rc_stop') : t('play')" data-testid="fv-play">
+                            :aria-label="playing === f.sci_name ? t('stop') : t('play')" data-testid="fv-play">
                       <bird-icon :name="playing === f.sci_name ? 'square' : 'play'" :size="13"></bird-icon>
                     </button>
-                    <button type="button" class="btn btn-icon btn-sm" @click="openSpectro(f)" :disabled="!f.last_file" :title="t('rr_listen_spectro')" data-testid="fv-spectro">
+                    <button type="button" class="btn btn-icon btn-sm" @click="openSpectro(f)" :disabled="!f.last_file" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="fv-spectro">
                       <bird-icon name="audio-lines" :size="13"></bird-icon>
                     </button>
                   </span>

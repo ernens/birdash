@@ -97,7 +97,7 @@
         <div><div class="pg-name">{{fmtAt(b.at)}}{{t('ph_season_sep')}}{{t(one(b.n) ? 'pg_det_one' : 'pg_det', {n: fmtN(b.n)})}}</div>
           <div class="pg-note">{{b.species === 1 ? nameOf(b) : t('pg_n_species', {n: fmtN(b.species)})}}, {{b.from === b.to ? fmtDate(b.from) : fmtDate(b.from) + ' – ' + fmtDate(b.to)}}, {{t('pg_gone_on', {date: goneOn(b.at)})}}</div></div>
         <span class="pg-gap"></span>
-        <button type="button" class="btn" @click="f.batch = f.batch === b.at ? 0 : b.at" :aria-pressed="f.batch === b.at">{{t(f.batch === b.at ? 'pg_see_all' : 'pg_see')}}</button>
+        <button type="button" class="btn" @click="f.batch = f.batch === b.at ? 0 : b.at" :aria-pressed="f.batch === b.at">{{t(f.batch === b.at ? 'pg_see_all' : 'cu_see')}}</button>
         <button type="button" class="btn" @click="restore({batch: b.at}, b.n)" data-testid="purge-restore-batch"><bird-icon name="rotate-ccw" :size="14"></bird-icon>{{t('pg_restore_all')}}</button>
         <button type="button" class="btn btn-icon btn-danger" @click="askDelete({batch: b.at})" :aria-label="t('pg_delete')" :title="t('pg_delete')" data-testid="purge-delete-batch"><bird-icon name="trash-2" :size="14"></bird-icon></button>
       </div>
@@ -128,7 +128,7 @@
       <div v-if="res.rows.length" class="pg-list" :style="busy ? 'opacity:.55' : ''">
         <div v-for="r in res.rows" :key="r.id" class="pg-row" :class="{on: sel[r.id]}" data-testid="purge-row" :data-key="r.key" :data-status="r.status">
           <label><input type="checkbox" :checked="!!sel[r.id]" @change="toggle(r)" :aria-label="nameOf(r) + ', ' + fmtDate(r.date) + ' ' + r.time"></label>
-          <button v-if="r.file" type="button" class="pg-sp" @click="listen(r)" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" data-testid="purge-row-spectro"><canvas v-mini-spectro="{file: r.file, url: urlOf(r)}" width="480" height="124"></canvas></button>
+          <button v-if="r.file" type="button" class="pg-sp" @click="listen(r)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="purge-row-spectro"><canvas v-mini-spectro="{file: r.file, url: urlOf(r)}" width="480" height="124"></canvas></button>
           <div v-else class="pg-sp none">{{t('gp_no_clip')}}</div>
           <div>
             <div class="pg-name">{{nameOf(r)}}<i>{{r.sci}}</i></div>
@@ -170,7 +170,7 @@
           <div class="prog" role="progressbar" aria-valuemin="0" :aria-valuemax="dlg.total" :aria-valuenow="dlg.n" :style="{'--p': dlg.total ? dlg.n / dlg.total : 0, margin: '.8rem 0 .4rem'}"><i></i></div>
           <div class="pg-note">{{fmtN(dlg.n)}} / {{fmtN(dlg.total)}}</div>
           <p class="pg-note">{{t('pg_goes_on')}}</p>
-          <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="btn" @click="stop" :disabled="dlg.stopping" data-testid="purge-stop">{{t('pg_stop')}}</button></div>
+          <div class="pg-bar"><span class="pg-gap"></span><button type="button" class="btn" @click="stop" :disabled="dlg.stopping" data-testid="purge-stop">{{t('stop')}}</button></div>
         </template>
       </div>
     </div>

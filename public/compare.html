@@ -174,7 +174,7 @@
             <span class="cp-side-n" :class="'cp-' + s.k" :title="s.name">{{s.name}}</span>
             <span class="cp-side-c">{{fmtP(m[s.k].conf * 100, 0)}}</span>
             <span class="model-tag" v-if="m[s.k].model">{{shortModel(m[s.k].model)}}</span>
-            <button type="button" class="btn btn-icon btn-sm" :disabled="!m[s.k].file" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(m[s.k], s)" data-testid="compare-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" :disabled="!m[s.k].file" :title="t('spectro_open')" :aria-label="t('spectro_open')" @click="listen(m[s.k], s)" data-testid="compare-listen"><bird-icon name="audio-lines" :size="13"></bird-icon></button>
             <template v-if="!m[s.k].status">
               <button type="button" class="btn btn-icon btn-sm" :disabled="m[s.k].busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(m[s.k], s, 'confirmed')" data-testid="compare-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
               <button type="button" class="btn btn-icon btn-sm" :disabled="m[s.k].busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(m[s.k], s, 'rejected')" data-testid="compare-reject"><bird-icon name="x" :size="13"></bird-icon></button>

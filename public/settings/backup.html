@@ -19,7 +19,7 @@
               <div class="bkp-muted">{{bkpNext ? t('bkp_next') + ' : ' + fmtDateTimeFull(bkpNext) : t('bkp_no_schedule')}}</div>
             </div>
           </div>
-          <button v-if="bkpRunning && bkpProgress.pid" type="button" class="btn" @click="stopBackup" data-testid="backup-stop">{{t('bkp_stop')}}</button>
+          <button v-if="bkpRunning && bkpProgress.pid" type="button" class="btn" @click="stopBackup" data-testid="backup-stop">{{t('stop')}}</button>
           <!-- One button: it saves while something has changed, then backs up. -->
           <span v-if="bkpSaved && !bkpDirty" class="tag tag-good" role="status" data-testid="backup-saved">{{t('set_saved')}}</span>
           <button v-if="bkpDirty" type="button" class="btn btn-primary" @click="saveBackupClick" :disabled="bkpSaving" data-testid="backup-save">{{t('set_save')}}</button>

@@ -77,7 +77,7 @@ test('one view, the shared player, no emoji, the reader\'s formats', () => {
 
 test('recordings strings exist in every language', () => {
   const keys = ['rc_intro', 'rc_count', 'rc_why', 'rc_sort_quality', 'rc_sort_date', 'rc_sort_conf', 'rc_sort_n', 'rc_two_models',
-    'rc_two_models_tip', 'rc_confirmed_tip', 'rc_n_detections', 'rc_one_detection', 'rc_more_on_species', 'rc_stop', 'rc_all_year', 'rc_season_one', 'rc_season_range', 'rc_peak', 'rc_season_tip'];
+    'rc_two_models_tip', 'rc_confirmed_tip', 'rc_n_detections', 'rc_one_detection', 'rc_more_on_species', 'stop', 'rc_all_year', 'rc_season_one', 'rc_season_range', 'rc_peak', 'rc_season_tip'];
   for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));
     for (const k of keys) assert.ok(d[k], `${l}: ${k}`);

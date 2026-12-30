@@ -142,7 +142,7 @@
         <div class="bl-ask">{{t('bl_ask', {sp: spName(song.com, song.sci)})}}</div>
         <div class="bl-acts">
           <button type="button" class="btn btn-icon" :disabled="!at" :title="t('bl_back')" :aria-label="t('bl_back')" @click="back" data-testid="blind-back"><bird-icon name="chevron-left" :size="16"></bird-icon></button>
-          <button type="button" class="btn" :disabled="!clip || !clip.pcm" @click="listen" data-testid="blind-play"><bird-icon :name="playing ? 'square' : 'play'" :size="14"></bird-icon> {{t(playing ? 'bl_stop' : 'bl_play')}}</button>
+          <button type="button" class="btn" :disabled="!clip || !clip.pcm" @click="listen" data-testid="blind-play"><bird-icon :name="playing ? 'square' : 'play'" :size="14"></bird-icon> {{t(playing ? 'stop' : 'play')}}</button>
           <span class="bl-say" role="group" :aria-label="t('tr_verdict')">
             <button type="button" class="btn" :aria-pressed="song.verdict === 'right'" :disabled="busy || !clip" @click="answer('right')" data-testid="blind-right"><bird-icon name="check" :size="14"></bird-icon> {{t('tr_right')}}</button>
             <button type="button" class="btn" :aria-pressed="song.verdict === 'unsure'" :disabled="busy || !clip" @click="answer('unsure')" data-testid="blind-unsure"><bird-icon name="help-circle" :size="14"></bird-icon> {{t('bl_unsure')}}</button>

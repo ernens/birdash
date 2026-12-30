@@ -58,7 +58,7 @@
              data-testid="species-detail-header" :data-species="sp.name" :data-sci="sp.sci">
           <div class="sp-title-row">
             <h1 class="page-title"><span data-testid="species-detail-title">{{spName(sp.name, sp.sci)}}</span> <small>{{sp.sci}}</small></h1>
-            <button type="button" class="btn btn-icon sp-fav" @click="onToggleFav"
+            <button v-if="sp.name" type="button" class="btn btn-icon sp-fav" @click="onToggleFav"
                     :title="isFav ? t('fav_remove') : t('fav_add')" :aria-label="isFav ? t('fav_remove') : t('fav_add')" :aria-pressed="isFav"
                     data-testid="species-favorite">
               <bird-icon name="star" :size="18"></bird-icon>
@@ -115,6 +115,8 @@
             </div>
           </div>
           <p v-if="sp.total && sp.below" class="sp-note" data-testid="species-below">{{t('sp_below_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
+          <p v-if="unknown" class="note" role="status" data-testid="species-unknown">{{t('sp_unknown', {name: unknown})}}</p>
+          <p v-else-if="mode==='picker'" class="note" data-testid="species-none">{{t('sp_unknown_none')}}</p>
           <p v-if="!sp.total && sp.below" class="note note-warn" data-testid="species-none-at-threshold">{{t('sp_none_at_threshold', {n: fmtN(sp.below), th: thPct})}}</p>
 
           <div v-if="wikiSummary" class="sp-summary">{{wikiSummary}}</div>
@@ -123,7 +125,7 @@
             <a v-for="l in extLinks" :key="l.label" class="btn btn-sm" :href="l.url" target="_blank" rel="noopener noreferrer">
               <bird-icon :name="l.icon" :size="14"></bird-icon> {{l.label}}
             </a>
-            <button type="button" class="btn btn-sm" @click="shareSpecies"><bird-icon name="link" :size="14"></bird-icon> {{t('share')}}</button>
+            <button v-if="sp.name" type="button" class="btn btn-sm" @click="shareSpecies"><bird-icon name="link" :size="14"></bird-icon> {{t('share')}}</button>
           </div>
 
           <div v-if="sp.name" class="sp-actions">
@@ -139,7 +141,7 @@
         </div>
 
         <!-- Photos -->
-        <div class="sp-carousel" ref="carEl" v-swipe="{ left: nextPhoto, right: prevPhoto }">
+        <div v-if="sp.name" class="sp-carousel" ref="carEl" v-swipe="{ left: nextPhoto, right: prevPhoto }">
           <div class="sp-carousel-main">
             <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img" blur-fill></bird-img>
             <div v-else-if="photosLoading" class="sp-carousel-placeholder"><div class="spinner"></div></div>
@@ -152,7 +154,7 @@
           <!-- Photo management lives here, and only here: "use" makes this
                photo the species' photo on every page, "hide" removes it for good. -->
           <div v-if="photos[photoIdx]?.orig" class="sp-photo-tools">
-            <button type="button" class="btn btn-sm" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="star" :size="13"></bird-icon> {{t('photo_set_preferred')}}</button>
+            <button type="button" class="btn btn-sm" @click.stop="useCurrentPhoto" :disabled="photoBusy" :title="t('photo_set_preferred_tip')"><bird-icon name="image" :size="13"></bird-icon> {{t('photo_set_preferred')}}</button>
             <button type="button" class="btn btn-sm btn-danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="13"></bird-icon> {{t('photo_ban')}}</button>
             <span v-if="photoMsg">{{photoMsg}}</span>
           </div>
@@ -181,14 +183,14 @@
           <p class="sp-card-sub">{{t('sp_best_sub')}}</p>
           <div v-if="!best.length" class="hint-empty">{{t('no_data')}}</div>
           <div v-for="d in best" :key="'b' + detKey(d)" class="sp-det" data-testid="species-best-row">
-            <button type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-best-play">
+            <button type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('stop') : t('play')" :title="playingKey===detKey(d) ? t('stop') : t('play')" data-testid="species-best-play">
               <bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon>
             </button>
             <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
             <span class="sp-spacer"></span>
             <span :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
             <span class="conf-badge" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
-            <button type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :aria-label="t('spectro_open')" :title="t('spectro_open')"><bird-icon name="audio-lines" :size="15"></bird-icon></button>
           </div>
         </div>
 
@@ -202,7 +204,7 @@
           <div v-if="!feed.length" class="hint-empty">{{t('no_data')}}</div>
           <div v-for="d in feed" :key="detKey(d)" class="sp-det-wrap" data-testid="species-detection-row" :data-date="d.Date" :data-time="d.Time">
             <div class="sp-det">
-              <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="species-detection-play">
+              <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('stop') : t('play')" :title="playingKey===detKey(d) ? t('stop') : t('play')" data-testid="species-detection-play">
                 <bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon>
               </button>
               <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
@@ -210,7 +212,7 @@
               <span class="sp-spacer"></span>
               <span :class="'model-tag model-tag-' + modelKey(d.Model)">{{shortModel(d.Model)}}</span>
               <span class="conf-badge" :class="confClass(d.Confidence)">{{fmtPct(d.Confidence)}}</span>
-              <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')"><bird-icon name="maximize-2" :size="15"></bird-icon></button>
+              <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :aria-label="t('spectro_open')" :title="t('spectro_open')"><bird-icon name="audio-lines" :size="15"></bird-icon></button>
               <button type="button" class="btn btn-icon btn-sm" :class="{'sp-noted': detNoteMap[d.Date+'T'+d.Time]}" @click="toggleDetNote(d)" :title="t('personal_notes')" :aria-label="t('personal_notes')"><bird-icon name="file-text" :size="15"></bird-icon></button>
             </div>
             <div v-if="editingDetNote === d.Date+'T'+d.Time" class="sp-det-note">
@@ -228,7 +230,7 @@
         <template v-if="ear.songs.length">
           <p class="sp-card-sub">{{t(ear.songs.length === 1 ? 'ob_card_one' : 'ob_card_n', {n: fmtN(ear.songs.length)})}}</p>
           <div v-for="d in ear.songs.slice(0, 5)" :key="'e' + detKey(d) + d.said" class="sp-det" data-testid="species-ear-row">
-            <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')" :title="playingKey===detKey(d) ? t('rv_stop') : t('rv_listen')"><bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="playAudio(d)" :aria-label="playingKey===detKey(d) ? t('stop') : t('play')" :title="playingKey===detKey(d) ? t('stop') : t('play')"><bird-icon :name="playingKey===detKey(d) ? 'square' : 'play'" :size="15"></bird-icon></button>
             <span class="sp-det-when">{{fmtDate(d.Date)}} {{fmtTime(d.Time)}}</span>
             <span>{{t('ob_card_said', {m: shortModel(d.Model), sp: spName(d.saidCom, d.said)})}}</span>
           </div>
@@ -349,7 +351,7 @@
         <div class="sp-win-bd">
           <div class="sp-videos-grid">
             <div v-for="v in videos.slice(0, 4)" :key="v.pageTitle" class="sp-video-card">
-              <button v-if="!v._playing" type="button" class="sp-video-poster" @click="v._playing = true" :aria-label="t('play') + ' : ' + cleanVideoTitle(v.title)">
+              <button v-if="!v._playing" type="button" class="sp-video-poster" @click="v._playing = true" :aria-label="t('sp_video_play') + ' : ' + cleanVideoTitle(v.title)">
                 <img v-if="v.posterUrl" :src="v.posterUrl" :alt="v.title" loading="lazy">
                 <span class="sp-video-play"></span>
                 <span v-if="v.duration" class="tag tag-photo sp-video-dur">{{fmtVideoDur(v.duration)}}</span>
@@ -514,6 +516,7 @@ const app = createApp({
     const thPct = computed(() => Math.round(C() * 100));
 
     const mode = ref('loading');
+    const unknown = ref(''); // a species asked for that the station never detected
     const speciesList = ref([]);
     const pickerVal = ref('');
     // In the reader's language, sorted in that language.
@@ -725,7 +728,7 @@ const app = createApp({
     async function loadDetail(speciesName) {
       if (!speciesName) return;
       const epoch = ++_loadEpoch;
-      mode.value = 'loading';
+      mode.value = 'loading'; unknown.value = '';
       stopAudio();
       photos.value = []; photoIdx.value = 0; photosLoading.value = true;
       videos.value = []; videoModalOpen.value = false;
@@ -745,7 +748,7 @@ const app = createApp({
            FROM active_detections WHERE Com_Name = ?`,
           [c, c, c, c, c, c, speciesName]);
         if (epoch !== _loadEpoch) return;
-        if (!s || !s.everything) { sp.value = { name: '', sci: '', total: 0, below: 0 }; mode.value = 'picker'; return; }
+        if (!s || !s.everything) { sp.value = { name: '', sci: '', total: 0, below: 0 }; unknown.value = speciesName; mode.value = 'picker'; return; }
         sp.value = {
           name: speciesName, sci: s.sci || '',
           total: s.total || 0, below: s.everything - (s.total || 0),
@@ -1211,7 +1214,7 @@ const app = createApp({
 
     return {
       bestClip,
-      lang, t, spName, mode, begin, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
+      lang, t, spName, mode, unknown, begin, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
       fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
       photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,

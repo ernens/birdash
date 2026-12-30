@@ -98,7 +98,7 @@
             <span v-if="services.refreshAt" class="sup-faint">{{services.refreshAt}}</span>
           </div>
           <div v-if="services.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="services.error" class="note note-bad" role="alert">{{services.error}}</div>
+          <div v-else-if="services.error" class="note note-bad" role="alert" :title="services.error">{{t('lf_short')}}</div>
           <div v-else-if="!services.list.length" class="sup-muted">{{t('sys_no_data')}}</div>
           <div v-else>
             <button v-for="svc in services.list" :key="svc.name" type="button" class="row-btn svc-row"
@@ -117,7 +117,7 @@
         <div class="card">
           <div class="card-title">{{t('sys_analysis_title')}}</div>
           <div v-if="analysis.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="analysis.error" class="note note-bad" role="alert">{{analysis.error}}</div>
+          <div v-else-if="analysis.error" class="note note-bad" role="alert" :title="analysis.error">{{t('lf_short')}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_model_active')}}</span>
@@ -157,7 +157,7 @@
         <div class="card">
           <div class="card-title">{{t('sup_dets_title')}}</div>
           <div v-if="fresh.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="fresh.error" class="note note-bad" role="alert">{{fresh.error}}</div>
+          <div v-else-if="fresh.error" class="note note-bad" role="alert" :title="fresh.error">{{t('lf_short')}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_det')}}</span>
@@ -182,7 +182,7 @@
       <h2 class="page-section">{{t('sup_sec_machine')}}</h2>
       <div class="card sys-layer">
         <div v-if="health.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="health.error" class="note note-bad" role="alert">{{health.error}}</div>
+        <div v-else-if="health.error" class="note note-bad" role="alert" :title="health.error">{{t('lf_short')}}</div>
         <div v-else class="sup-tiles" data-testid="sup-machine">
           <div class="kpi-card">
             <div class="kpi-label">{{t('sys_cpu')}}</div>
@@ -225,7 +225,7 @@
         <div class="card">
           <div class="card-title">{{t('sys_network_title')}}</div>
           <div v-if="network.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="network.error" class="note note-bad" role="alert">{{network.error}}</div>
+          <div v-else-if="network.error" class="note note-bad" role="alert" :title="network.error">{{t('lf_short')}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_internet')}}</span>
@@ -253,7 +253,7 @@
         <div class="card">
           <div class="card-title">{{t('sys_backup_title')}}</div>
           <div v-if="backup.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="backup.error" class="note note-bad" role="alert">{{backup.error}}</div>
+          <div v-else-if="backup.error" class="note note-bad" role="alert" :title="backup.error">{{t('lf_short')}}</div>
           <template v-else>
             <div class="sys-row">
               <span class="sys-label">{{t('sys_last_backup')}}</span>
@@ -282,7 +282,7 @@
       <h2 class="page-section">{{t('sys_hardware_title')}}</h2>
       <div class="card">
         <div v-if="hw.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="hw.error" class="note note-bad" role="alert">{{hw.error}}</div>
+        <div v-else-if="hw.error" class="note note-bad" role="alert" :title="hw.error">{{t('lf_short')}}</div>
         <template v-else>
           <div class="hw-item">
             <span class="hw-icon"><bird-icon name="cpu" :size="16"></bird-icon></span>
@@ -326,7 +326,7 @@
           <span class="seg" role="group" :aria-label="t('sup_det_title')"><button v-for="p in modPeriods" :key="p.val" type="button" :aria-pressed="modPeriod===p.val" @click="modPeriod=p.val;loadModelMonitor()" data-testid="sup-period">{{p.label}}</button></span>
         </div>
         <div v-if="mod.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="mod.error" class="note note-bad" role="alert">{{mod.error}}</div>
+        <div v-else-if="mod.error" class="note note-bad" role="alert" :title="mod.error">{{t('lf_short')}}</div>
         <template v-else>
           <p class="sup-muted">{{t('mod_current')}} : <strong class="sup-accent">{{mod.modelLabel}}</strong></p>
           <div class="kpi-grid sup-kpis">
@@ -381,7 +381,7 @@
         <summary class="card-title">{{t('cmp_title')}} <span class="sup-faint">{{t('sup_cmp_why')}}</span></summary>
         <label class="sup-date sup-muted">{{t('cmp_split_date')}} <input type="date" v-model="cmpDate" @change="loadModelCompare()" class="in"></label>
         <div v-if="cmp.loading" class="spinner"><div></div><div></div><div></div></div>
-        <div v-else-if="cmp.error" class="note note-bad" role="alert">{{cmp.error}}</div>
+        <div v-else-if="cmp.error" class="note note-bad" role="alert" :title="cmp.error">{{t('lf_short')}}</div>
         <template v-else>
           <div class="cmp-grid">
             <div v-for="side in ['before','after']" :key="side" class="cmp-col">
@@ -438,7 +438,7 @@
         <div class="card">
           <div class="card-title">{{t('db_status')}}</div>
           <div v-if="db.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="db.error" class="note note-bad" role="alert">{{db.error}}</div>
+          <div v-else-if="db.error" class="note note-bad" role="alert" :title="db.error">{{t('lf_short')}}</div>
           <template v-else>
             <div class="sys-row"><span class="sys-label">{{t('sys_dets_kept')}}</span><span class="sys-value">{{db.total ? db.total.toLocaleString(lang) : '—'}}</span></div>
             <div v-if="db.rejected != null" class="sys-row"><span class="sys-label">{{t('sys_dets_rejected')}}</span><span class="sys-value">{{db.rejected.toLocaleString(lang)}}</span></div>
@@ -453,7 +453,7 @@
         <div class="card" data-testid="sup-gaps">
           <div class="card-title">{{t('sup_gaps_title')}}</div>
           <div v-if="gaps.loading" class="spinner"><div></div><div></div><div></div></div>
-          <div v-else-if="gaps.error" class="note note-bad" role="alert">{{gaps.error}}</div>
+          <div v-else-if="gaps.error" class="note note-bad" role="alert" :title="gaps.error">{{t('lf_short')}}</div>
           <p v-else-if="!gaps.list.length" class="note note-good">{{t('sup_no_gap')}}</p>
           <template v-else>
             <p class="card-hint">{{t('sup_gaps_found', {n: gaps.total})}}</p>
@@ -525,7 +525,7 @@
     <!-- ── Service Detail Modal (Phase B 2026-04-27) ─────────────── -->
     <div v-if="svcModal" class="svc-modal-overlay" @click.self="closeSvcModal">
       <div class="svc-modal" v-dialog="closeSvcModal" role="dialog" aria-modal="true" :aria-label="svcLabel(svcModal)">
-        <button type="button" class="btn btn-icon btn-quiet svc-modal-close" @click="closeSvcModal" :title="t('sup_close')" :aria-label="t('sup_close')"><bird-icon name="x" :size="16"></bird-icon></button>
+        <button type="button" class="btn btn-icon btn-quiet svc-modal-close" @click="closeSvcModal" :title="t('close')" :aria-label="t('close')"><bird-icon name="x" :size="16"></bird-icon></button>
         <div class="svc-modal-status">
           <span class="status-dot" :class="svcDotClass(svcModalState)"></span>
           <span class="tag" :class="svcTag(svcModalState)">{{svcStateLabel(svcModalState)}}</span>
@@ -552,7 +552,7 @@
           <button type="button" class="btn"
                   @click="svcAction(svcModal,'start')"
                   :disabled="!!svcActionInProgress || svcModalState==='active' || svcModalState==='activating'">
-            <bird-icon name="play" :size="14"></bird-icon> {{t('sup_start')}}
+            <bird-icon name="play" :size="14"></bird-icon> {{t('start')}}
           </button>
           <button type="button" class="btn"
                   @click="svcAction(svcModal,'restart')"
@@ -562,7 +562,7 @@
           <button type="button" class="btn btn-danger"
                   @click="confirmStop(svcModal)"
                   :disabled="!!svcActionInProgress || svcModalState!=='active'">
-            <bird-icon name="power" :size="14"></bird-icon> {{t('sys_stop')}}
+            <bird-icon name="power" :size="14"></bird-icon> {{t('stop')}}
           </button>
         </div>
 
@@ -592,8 +592,8 @@
         <div class="card-title">{{t('sys_confirm_stop')}}</div>
         <p class="sup-muted">{{t('sys_confirm_stop_msg', {name: confirmAction.service})}}</p>
         <div class="svc-modal-actions is-end">
-          <button type="button" class="btn" @click="confirmAction=null">{{t('sys_cancel')}}</button>
-          <button type="button" class="btn btn-danger" @click="svcAction(confirmAction.service,'stop');confirmAction=null">{{t('sys_stop')}}</button>
+          <button type="button" class="btn" @click="confirmAction=null">{{t('cancel')}}</button>
+          <button type="button" class="btn btn-danger" @click="svcAction(confirmAction.service,'stop');confirmAction=null">{{t('stop')}}</button>
         </div>
       </div>
     </div>
@@ -793,10 +793,18 @@ const app = createApp({
     // discrete error pill, but for now this is already a major UX win
     // over the previous "all 10 cards blank on every refresh" pattern.
 
+    /** The answer of the station, or a failure that the page announces: an error
+     *  answer read as data showed « no data » instead. */
+    async function readOk(res) {
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d) throw new Error(`HTTP ${res.status}`);
+      return d;
+    }
+
     async function loadHealth() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/system-health`);
-        const d = await res.json();
+        const d = await readOk(res);
         health.value = {
           loading: false, error: null,
           cpu: { usage: d.cpu && d.cpu.usage || 0, cores: d.cpu && d.cpu.cores || 0 },
@@ -819,7 +827,7 @@ const app = createApp({
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/services`);
         if (epoch !== _svcLoadEpoch) return;
-        const data = await res.json();
+        const data = await readOk(res);
         if (epoch !== _svcLoadEpoch) return;
         services.value = {
           loading: false, error: null,
@@ -913,7 +921,7 @@ const app = createApp({
     async function loadAnalysis() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/analysis-status`);
-        const d = await res.json();
+        const d = await readOk(res);
         const rawModel = d.model || '';
         const secModel = d.secondaryModel || '';
         analysis.value = {
@@ -934,7 +942,7 @@ const app = createApp({
     async function loadAudio() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/audio-device`);
-        const d = await res.json();
+        const d = await readOk(res);
         audio.value = {
           loading: false, error: null,
           recCard: d.recCard || '',
@@ -954,7 +962,7 @@ const app = createApp({
     async function loadBackup() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/backup-status`);
-        const d = await res.json();
+        const d = await readOk(res);
         backup.value = {
           loading: false, error: null,
           destination: d.destination || 'local',
@@ -970,7 +978,7 @@ const app = createApp({
     async function loadNetwork() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/network-info`);
-        const d = await res.json();
+        const d = await readOk(res);
         network.value = {
           loading: false, error: null,
           hostname: d.hostname || '—',
@@ -987,7 +995,7 @@ const app = createApp({
     async function loadHardware() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/hardware`);
-        const d = await res.json();
+        const d = await readOk(res);
         hw.value = { loading:false, error:null, ...d };
       } catch(e) { hw.value = { ...hw.value, loading:false, error:e.message }; }
     }

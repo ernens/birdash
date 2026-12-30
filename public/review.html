@@ -186,10 +186,10 @@
           <span class="rv-samples-label">{{t('rv_group_samples')}}</span>
           <template v-if="g.samples">
             <span v-for="d in g.samples" :key="detKey(d)" class="rv-sample">
-              <button type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingDet===detKey(d) ? t('rv_stop') : t('rv_listen')" data-testid="review-sample-play">
+              <button type="button" class="btn btn-icon btn-sm" @click="playAudio(d)" :aria-label="playingDet===detKey(d) ? t('stop') : t('play')" data-testid="review-sample-play">
                 <bird-icon :name="playingDet===detKey(d) ? 'square' : 'play'" :size="14"></bird-icon>
               </button>
-              <button type="button" class="link" @click="openSpectro(d)" :title="t('rv_spectro')">{{fmtDate(d.date)}} {{d.time.slice(0,5)}} · {{fmtPct(d.confidence)}}</button>
+              <button type="button" class="link" @click="openSpectro(d)" :title="t('spectro_open')">{{fmtDate(d.date)}} {{d.time.slice(0,5)}} · {{fmtPct(d.confidence)}}</button>
             </span>
           </template>
         </div>
@@ -269,11 +269,11 @@
             </div>
           </div>
           <div class="rv-tools">
-            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="playAudio(det)" :aria-label="playingDet===detKey(det) ? t('rv_stop') : t('rv_listen')" :title="playingDet===detKey(det) ? t('rv_stop') : t('rv_listen')" data-testid="review-row-play">
+            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="playAudio(det)" :aria-label="playingDet===detKey(det) ? t('stop') : t('play')" :title="playingDet===detKey(det) ? t('stop') : t('play')" data-testid="review-row-play">
               <bird-icon :name="playingDet===detKey(det) ? 'square' : 'play'" :size="16"></bird-icon>
             </button>
-            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="openSpectro(det)" :aria-label="t('rv_spectro')" :title="t('rv_spectro')" data-testid="review-row-spectro">
-              <bird-icon name="maximize-2" :size="16"></bird-icon>
+            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="openSpectro(det)" :aria-label="t('spectro_open')" :title="t('spectro_open')" data-testid="review-row-spectro">
+              <bird-icon name="audio-lines" :size="16"></bird-icon>
             </button>
           </div>
           <div class="rv-actions">
@@ -313,7 +313,7 @@
     <!-- ── Undo ───────────────────────────────────────────────── -->
     <div v-if="undo.show" class="rv-undo" role="status" data-testid="review-undo">
       <span>{{undo.text}}</span>
-      <button type="button" class="btn btn-quiet" @click="runUndo" data-testid="review-undo-btn"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('rv_undo')}}</button>
+      <button type="button" class="btn btn-quiet" @click="runUndo" data-testid="review-undo-btn"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('ll_undo')}}</button>
     </div>
 
     <div v-if="bulkBusy" class="rv-overlay"><div class="rv-dialog rv-busy" v-dialog role="status"><div class="spinner"></div><span>{{bulkBusy}}</span></div></div>
@@ -578,7 +578,7 @@ const app = createApp({
 
     // ── Validation ──────────────────────────────────────────────
     const bulkBusy = ref('');
-    const statusLabel = s => ({ confirmed: t('review_confirmed_msg'), rejected: t('review_rejected_msg'), doubtful: t('review_doubtful_msg') }[s] || s);
+    const statusLabel = s => ({ confirmed: t('review_confirmed_msg'), rejected: t('review_rejected_msg'), doubtful: t('review_doubtful_btn') }[s] || s);
 
     async function post(dets, st, other) {
       // A song: every stored row of it gets the answer.

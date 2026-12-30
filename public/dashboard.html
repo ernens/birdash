@@ -171,7 +171,7 @@
             <div><a :href="link(last)">{{nameOf(last)}}</a><p>{{when(last)}}</p>
               <div class="lv-m"><span class="tag" v-for="r in last.rows" :key="r.model">{{shortModel(r.model)}} <b>{{fmtP(r.conf)}}</b></span></div></div>
           </div>
-          <button v-if="clip(last)" type="button" class="lv-sp" @click="listen(last)" :aria-label="t('rr_listen_spectro')" data-testid="live-listen"><canvas ref="mini" :key="clip(last) + retry" v-mini-spectro="clip(last)" width="680" height="192"></canvas><span><bird-icon name="play" :size="13"></bird-icon>{{t('lv_listen')}}</span></button>
+          <button v-if="clip(last)" type="button" class="lv-sp" @click="listen(last)" :aria-label="t('spectro_open')" data-testid="live-listen"><canvas ref="mini" :key="clip(last) + retry" v-mini-spectro="clip(last)" width="680" height="192"></canvas><span><bird-icon name="audio-lines" :size="13"></bird-icon>{{t('rv_spectro')}}</span></button>
           <div v-else class="lv-note">{{t('gp_no_clip')}}</div>
           <div class="lv-acts">
             <span><span v-if="last.status" class="sc-done" :class="last.status">{{t('validation_' + last.status)}}</span></span>

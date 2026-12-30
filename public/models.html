@@ -151,7 +151,7 @@
             <template v-if="s.kind !== 'both'">
               <span v-for="g in tagsOf(s)" :key="g" class="tag" :class="{'tag-warn': g === 'refuted'}" :data-tag="g" data-testid="models-tag" :title="t('mo_tag_' + g + '_tip')">{{t('mo_tag_' + g, {n: fmtN(s.checks.rejected)})}}</span>
               <template v-if="s.best">
-                <button type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="listen(s)" data-testid="models-listen"><bird-icon name="play" :size="13"></bird-icon></button>
+                <button type="button" class="btn btn-icon btn-sm" :title="t('spectro_open')" :aria-label="t('spectro_open')" @click="listen(s)" data-testid="models-listen"><bird-icon name="audio-lines" :size="13"></bird-icon></button>
                 <template v-if="!s.best.status">
                   <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_confirm')" :aria-label="t('review_confirm')" @click="validate(s, 'confirmed')" data-testid="models-confirm"><bird-icon name="check" :size="13"></bird-icon></button>
                   <button type="button" class="btn btn-icon btn-sm" :disabled="s.busy" :title="t('review_reject')" :aria-label="t('review_reject')" @click="validate(s, 'rejected')" data-testid="models-reject"><bird-icon name="x" :size="13"></bird-icon></button>

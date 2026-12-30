@@ -319,7 +319,7 @@
   <template v-for="g in groups" :key="g[0]">
     <div v-if="g[0]" class="sub-title">{{t(g[0])}}</div>
     <div v-for="r in g[1]" :key="r.id" class="rf-row" data-testid="reference-row" :data-group="r.group">
-      <button type="button" class="btn btn-icon btn-sm" :disabled="r.busy" @click="toggle(r)" :aria-label="t(on && playing === r.id ? 'rv_stop' : 'rv_listen') + ' : ' + titleOf(r)" data-testid="reference-row-play"><bird-icon :name="r.busy ? 'loader-circle' : on && playing === r.id ? 'square' : 'play'" :size="15"></bird-icon></button>
+      <button type="button" class="btn btn-icon btn-sm" :disabled="r.busy" @click="toggle(r)" :aria-label="t(on && playing === r.id ? 'stop' : 'play') + ' : ' + titleOf(r)" data-testid="reference-row-play"><bird-icon :name="r.busy ? 'loader-circle' : on && playing === r.id ? 'square' : 'play'" :size="15"></bird-icon></button>
       <div class="rf-mini" :class="{empty: !r.sound}"><bird-icon v-if="!r.sound" name="audio-lines" :size="20"></bird-icon><canvas v-show="r.sound" :ref="el => { r.canvas = el; }" aria-hidden="true"></canvas><i v-if="on && playing === r.id && xOf(r) <= 100" class="sm-cursor" :style="{left: xOf(r) + '%'}"></i></div>
       <div class="rf-text"><b>{{titleOf(r)}}</b><small v-if="r.failed">{{t(r.failed)}}</small><small v-else-if="r.busy">{{t('ref_fetch')}}</small><small v-else-if="r.s"><rf-credit :s="r.s"></rf-credit></small><small v-else-if="r.group === 'here'">{{t('ref_best')}}</small></div>
     </div>

@@ -2,6 +2,19 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.154.0] — 2026-12-30
+
+### Changed
+- One drawing, one meaning. The star is kept for favourites: a new species in the calendar and in the hour by hour table has the sparkle already used in Detections, a rare one in the timeline and in that table the gem. A triangle plays the song where it stands; waves open the spectrogram, on every page (a dozen had a triangle or two arrows for it).
+- The same words for the same thing: "Listen", "Stop", "Cancel", "Close", "See" and a few others were each written up to nine times; they now have one text in the six languages.
+- German, Dutch and French address the reader formally everywhere: fourteen texts did not.
+- "None" instead of "Off" in the filters of the live spectrogram.
+
+### Fixed
+- Supervision showed "HTTP 500", or "No data", when the station could not answer. It now says that the data cannot be read; the technical detail is shown on hover.
+- A test of the curiosities page failed on a computer set to universal time, as GitHub's are.
+- A link to a species the station never detected opened an empty page without a word. The page now says so.
+
 ## [1.153.0] — 2026-12-30
 
 ### Changed

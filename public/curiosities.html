@@ -45,8 +45,8 @@
             <div class="cu-grow"><a class="cu-name" :href="speciesHref(m)">{{spName(m.com, m.sci)}}</a><p>{{t('cu_mimic_night')}}</p></div></div>
           <div v-for="n in m.nights" :key="n.date" class="cu-night" data-testid="cu-night" :data-date="n.date">
             <div class="cu-night-head">
-              <button v-if="n.clip" type="button" class="btn btn-icon btn-sm" @click="play(n.clip)" :aria-label="t(on(n.clip) ? 'rc_stop' : 'play')" :title="t(on(n.clip) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(n.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
-              <button v-if="n.clip" type="button" class="btn btn-icon btn-sm" @click="look(n.clip)" :title="t('sh_look')" :aria-label="t('sh_look')" data-testid="cu-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+              <button v-if="n.clip" type="button" class="btn btn-icon btn-sm" @click="play(n.clip)" :aria-label="t(on(n.clip) ? 'stop' : 'play')" :title="t(on(n.clip) ? 'stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(n.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
+              <button v-if="n.clip" type="button" class="btn btn-icon btn-sm" @click="look(n.clip)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="cu-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
               <span class="cu-grow"><b>{{nightName(n.date)}}</b> <small>{{t('cu_night_line', {n: fmtN(n.songs), a: fmtTime(n.first), b: fmtTime(n.last), k: fmtN(n.species)})}}</small></span>
               <a class="link" :href="'today.html?date=' + n.day">{{t('cu_see_day')}}</a>
             </div>
@@ -79,8 +79,8 @@
           <bird-img :src="photoUrl(s.sci)" class="cu-mini" alt=""></bird-img>
           <div class="cu-grow"><a class="cu-name" :href="speciesHref(s)">{{spName(s.com, s.sci)}}</a> <small>{{t('cu_flight_line', {n: fmtN(s.nights), k: fmtN(s.songs), date: fmtDate(s.last)})}}</small></div>
           <span class="cu-year" role="img" :aria-label="yearOf(s)" :title="yearOf(s)"><i v-for="(n, i) in s.months" :key="i" :style="{height: bar(s.months, n)}" :class="{none: !n}"></i></span>
-          <span class="cu-clips"><button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="play(s.clip)" :aria-label="t(on(s.clip) ? 'rc_stop' : 'play')" :title="t(on(s.clip) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(s.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
-            <button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="look(s.clip)" :title="t('sh_look')" :aria-label="t('sh_look')"><bird-icon name="audio-lines" :size="14"></bird-icon></button></span>
+          <span class="cu-clips"><button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="play(s.clip)" :aria-label="t(on(s.clip) ? 'stop' : 'play')" :title="t(on(s.clip) ? 'stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(s.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
+            <button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="look(s.clip)" :title="t('spectro_open')" :aria-label="t('spectro_open')"><bird-icon name="audio-lines" :size="14"></bird-icon></button></span>
         </div>
         <button v-if="data.flight.length > FEW" type="button" class="btn btn-sm cu-all" @click="open.flight = !open.flight" :aria-expanded="open.flight" data-testid="cu-flight-all">{{open.flight ? t('sh_less') : t('sh_more', {n: fmtN(data.flight.length - FEW)})}}</button>
         <div v-if="data.best.length" data-testid="cu-best">
@@ -101,8 +101,8 @@
           <bird-img :src="photoUrl(s.sci)" class="cu-mini" alt=""></bird-img>
           <div class="cu-grow"><a class="cu-name" :href="speciesHref(s)">{{spName(s.com, s.sci)}}</a> <small>{{t('cu_singer_line', {n: fmtN(s.nights), k: fmtN(s.songs)})}}{{s.before && s.evening * 2 < s.songs ? ' ' + t('cu_singer_before', {h: span(s.before)}) : ''}}</small></div>
           <span class="cu-year" role="img" :aria-label="yearOf(s)" :title="yearOf(s)"><i v-for="(n, i) in s.months" :key="i" :style="{height: bar(s.months, n)}" :class="{none: !n}"></i></span>
-          <span class="cu-clips"><button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="play(s.clip)" :aria-label="t(on(s.clip) ? 'rc_stop' : 'play')" :title="t(on(s.clip) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(s.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
-            <button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="look(s.clip)" :title="t('sh_look')" :aria-label="t('sh_look')"><bird-icon name="audio-lines" :size="14"></bird-icon></button></span>
+          <span class="cu-clips"><button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="play(s.clip)" :aria-label="t(on(s.clip) ? 'stop' : 'play')" :title="t(on(s.clip) ? 'stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(s.clip) ? 'square' : 'play'" :size="14"></bird-icon></button>
+            <button v-if="s.clip" type="button" class="btn btn-icon btn-sm" @click="look(s.clip)" :title="t('spectro_open')" :aria-label="t('spectro_open')"><bird-icon name="audio-lines" :size="14"></bird-icon></button></span>
         </div>
       </section>
 
@@ -118,8 +118,8 @@
           <template v-if="a.on">
             <span class="seg seg-sm" role="group" :aria-label="t('cu_aside')"><button type="button" :aria-pressed="!list(a).kept" @click="see(a, false)" data-testid="cu-aside-out">{{t('cu_tab_aside')}} <small>{{fmtN(a.n)}}</small></button><button type="button" :aria-pressed="list(a).kept" :disabled="!a.kept" @click="see(a, true)" data-testid="cu-aside-kept">{{t('cu_tab_kept')}} <small>{{fmtN(a.kept)}}</small></button></span>
             <div v-for="o in list(a).songs" :key="o.date + o.time" class="cu-row" data-testid="cu-aside-song" :data-date="o.date" :data-time="o.time">
-              <button type="button" class="btn btn-icon btn-sm" :disabled="!o.file" @click="play(o)" :aria-label="t(on(o) ? 'rc_stop' : 'play')" :title="t(on(o) ? 'rc_stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(o) ? 'square' : 'play'" :size="14"></bird-icon></button>
-              <button type="button" class="btn btn-icon btn-sm" :disabled="!o.file" @click="look(o)" :title="t('sh_look')" :aria-label="t('sh_look')" data-testid="cu-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="!o.file" @click="play(o)" :aria-label="t(on(o) ? 'stop' : 'play')" :title="t(on(o) ? 'stop' : 'play')" data-testid="cu-play"><bird-icon :name="on(o) ? 'square' : 'play'" :size="14"></bird-icon></button>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="!o.file" @click="look(o)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="cu-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
               <div class="cu-grow"><b>{{fmtDate(o.date)}} {{fmtTime(o.time)}}</b> <small>{{t('cu_song_line', {a: shortModel(o.model), p: pct(o.conf), b: shortModel(o.by) || t('cu_others'), q: pct(o.heard)})}}</small></div>
               <button v-if="!list(a).kept" type="button" class="btn btn-sm btn-yes" :disabled="busy || !heard.has(keyOf(o))" :title="heard.has(keyOf(o)) ? '' : t('sh_hear_first')" @click="back(a, o)" data-testid="cu-aside-back"><bird-icon name="check" :size="13"></bird-icon> {{t('cu_it_was')}}</button>
             </div>

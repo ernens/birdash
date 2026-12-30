@@ -69,7 +69,7 @@ test('eBird regional list: served read-only', () => {
 
 test('rarities strings exist in every language', () => {
   const keys = ['rr_intro', 'rr_filters', 'rr_period_hint', 'rr_threshold_once', 'rr_heard_all', 'rr_heard_period', 'rr_kpi_rare',
-    'rr_kpi_once', 'rr_latest', 'rr_listen_spectro', 'rr_table_title', 'rr_col_total', 'rr_col_period', 'rr_sort_last',
+    'rr_kpi_once', 'rr_latest', 'spectro_open', 'rr_table_title', 'rr_col_total', 'rr_col_period', 'rr_sort_last',
     'rr_sort_first', 'rr_sort_fewest', 'rr_sort_conf', 'rr_ebird_tip', 'rr_ebird_hint', 'rr_check', 'rr_mobile_line', 'sc_more'];
   for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));

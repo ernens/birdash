@@ -102,8 +102,8 @@
           <div v-else class="rr-recent">
             <div v-for="d in recent" :key="d.Date + d.Time + d.Sci_Name" class="rr-recent-row" data-testid="rr-recent-row">
               <bird-img :src="photoUrl(d.Sci_Name)" class="det-thumb" :alt="spName(d.Com_Name, d.Sci_Name)"></bird-img>
-              <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="listen(d)" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" data-testid="rr-recent-play">
-                <bird-icon name="play" :size="13"></bird-icon>
+              <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="listen(d)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="rr-recent-play">
+                <bird-icon name="audio-lines" :size="13"></bird-icon>
               </button>
               <a class="rr-recent-name" :href="speciesHref(d.Com_Name, d.Sci_Name)">
                 <span class="rr-name">{{spName(d.Com_Name, d.Sci_Name)}}</span>

@@ -2565,7 +2565,7 @@
           {{t('update_banner_new_version')}} v{{updateInfo.latestVersion || updateInfo.latestShort}}
         </template>
       </span>
-      <button type="button" class="btn btn-sm" @click="openUpdateModal" data-testid="update-banner-view">{{t('update_banner_view')}}</button>
+      <button type="button" class="btn btn-sm" @click="openUpdateModal" data-testid="update-banner-view">{{t('cu_see')}}</button>
     </div>
     <h1 v-if="title" class="sr-only">{{title}}</h1>
     <slot></slot>
@@ -2698,7 +2698,7 @@
             <small v-if="sudoError" class="bad" role="alert" data-testid="sudo-modal-error">{{ sudoError === 'wrong_password' ? t('sudo_modal_wrong_password') : t('sudo_modal_error') }}</small>
           </label>
           <div class="up-act">
-            <button type="button" class="btn win-end" @click="closeSudoModal" :disabled="sudoSubmitting" data-testid="sudo-modal-cancel">{{t('sudo_modal_cancel')}}</button>
+            <button type="button" class="btn win-end" @click="closeSudoModal" :disabled="sudoSubmitting" data-testid="sudo-modal-cancel">{{t('cancel')}}</button>
             <button type="submit" class="btn btn-primary" :disabled="!sudoPassword || sudoSubmitting" :aria-busy="sudoSubmitting" data-testid="sudo-modal-submit">{{t('sudo_modal_submit')}}</button>
           </div>
         </form>
@@ -2710,7 +2710,7 @@
     <div class="win" v-dialog="bugMayClose ? closeBugReport : null" role="dialog" aria-modal="true" aria-labelledby="bug-title">
       <div class="win-head">
         <div id="bug-title" class="card-title"><bird-icon name="bug" :size="16"></bird-icon> {{t('bug_report_title')}}</div>
-        <button type="button" class="btn btn-icon btn-quiet" @click="closeBugReport" :aria-label="t('bug_report_cancel')" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
+        <button type="button" class="btn btn-icon btn-quiet" @click="closeBugReport" :aria-label="t('cancel')" data-testid="bug-report-close"><bird-icon name="x" :size="16"></bird-icon></button>
       </div>
       <div class="win-body">
         <div v-if="bugReportForm.sent" class="win-done" data-testid="bug-report-done">
@@ -2723,7 +2723,7 @@
             <p><strong>{{t('bug_report_file_done')}}</strong></p>
             <p class="card-hint">{{bugReportForm.githubFailed ? t('bug_report_github_failed') + ' ' : ''}}{{t('bug_report_file_send', {file: bugReportForm.filename})}}</p>
           </template>
-          <button type="button" class="btn" @click="closeBugReport">{{t('bug_report_close')}}</button>
+          <button type="button" class="btn" @click="closeBugReport">{{t('close')}}</button>
         </div>
         <form v-else @submit.prevent="submitBugReport" class="bug-form">
           <div v-if="bugReportForm.error" class="note note-bad" role="alert">{{bugReportForm.error}}</div>
@@ -2745,7 +2745,7 @@
           </details>
           <p class="card-hint">{{bugReportForm.github ? t('bug_report_where_github') : t('bug_report_where_file')}}</p>
           <div class="up-act">
-            <button type="button" class="btn win-end" @click="closeBugReport" :disabled="bugReportForm.sending" data-testid="bug-report-cancel">{{t('bug_report_cancel')}}</button>
+            <button type="button" class="btn win-end" @click="closeBugReport" :disabled="bugReportForm.sending" data-testid="bug-report-cancel">{{t('cancel')}}</button>
             <button type="submit" class="btn btn-primary" :disabled="bugReportForm.sending || !bugReportForm.title.trim() || !bugReportForm.description.trim()" data-testid="bug-report-submit">
               <span v-if="bugReportForm.sending">{{t('bug_report_sending')}}</span>
               <span v-else>{{bugReportForm.github ? t('bug_report_submit') : t('bug_report_download')}}</span>
@@ -2756,7 +2756,7 @@
     </div>
   </div>
   <div v-if="toasts.length" class="toasts">
-    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('task_see')}}</a><button v-if="x.undo" type="button" class="link toast-link" @click="undoToast(x)" data-testid="toast-undo">{{t('ll_undo')}}</button></div>
+    <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('cu_see')}}</a><button v-if="x.undo" type="button" class="link toast-link" @click="undoToast(x)" data-testid="toast-undo">{{t('ll_undo')}}</button></div>
   </div>
   <nav class="mobile-bottom-nav" :aria-label="t('nav_label_phone')" data-testid="mobile-nav">
     <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>
@@ -2822,7 +2822,7 @@
             <div class="card-title">{{t('power_action_' + power.selected)}}</div>
             <p role="status">{{t('power_executing_in').replace('{s}', power.countdown)}}</p>
             <div class="prog" :style="{'--p': (power.countdownMax - power.countdown) / power.countdownMax}"><i></i></div>
-            <button type="button" class="btn" @click="power.cancel()" data-testid="power-confirm-cancel">{{t('power_cancel')}}</button>
+            <button type="button" class="btn" @click="power.cancel()" data-testid="power-confirm-cancel">{{t('cancel')}}</button>
           </div>
 
           <div v-else-if="power.step === 'confirm-slide'" class="pw-step pw-shutdown">
@@ -2834,7 +2834,7 @@
               <div class="pw-slide-thumb" :style="{left: 'calc(4px + (100% - 56px) * ' + (power.sliderValue / 100) + ')'}"><bird-icon name="power" :size="18"></bird-icon></div>
               <div class="pw-slide-label" :class="{dim: power.sliderValue > 40}">{{t('power_slide_label')}}</div>
             </div>
-            <button type="button" class="btn" @click="power.cancel()" data-testid="power-slide-cancel">{{t('power_cancel')}}</button>
+            <button type="button" class="btn" @click="power.cancel()" data-testid="power-slide-cancel">{{t('cancel')}}</button>
           </div>
 
           <div v-else-if="power.step === 'applying' || power.step === 'offline'" class="pw-step" role="status">

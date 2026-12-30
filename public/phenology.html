@@ -293,7 +293,7 @@
           <div class="ph-zoom-acts">
             <button type="button" class="btn btn-icon btn-sm" :disabled="!stepWeek(-1)" @click="goWeek(-1)" :title="t('ph_week_prev')" :aria-label="t('ph_week_prev')" data-testid="ph-week-prev"><bird-icon name="chevron-left" :size="15"></bird-icon></button>
             <button type="button" class="btn btn-icon btn-sm" :disabled="!stepWeek(1)" @click="goWeek(1)" :title="t('ph_week_next')" :aria-label="t('ph_week_next')" data-testid="ph-week-next"><bird-icon name="chevron-right" :size="15"></bird-icon></button>
-            <button type="button" class="btn btn-sm" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('pheno_week_close')}}</button>
+            <button type="button" class="btn btn-sm" @click="closeWeek"><bird-icon name="x" :size="13"></bird-icon> {{t('close')}}</button>
           </div>
         </div>
         <div class="ph-zoom-stats">
@@ -322,7 +322,7 @@
                 <span class="ph-top-date">{{fmtDate(d.Date)}} · {{d.Time.substring(0,5)}}</span>
                 <span>
                   <span class="ph-top-conf">{{fmtDec(d.conf)}}&nbsp;%</span>
-                  <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" @click="openSpectro(d)"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+                  <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" :title="t('spectro_open')" :aria-label="t('spectro_open')" @click="openSpectro(d)"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
                 </span>
               </div>
             </div>
@@ -333,7 +333,7 @@
       <!-- ── What the weeks say ──────────────────────────────────── -->
       <div class="ph-phases" data-testid="ph-phases">
         <div class="kpi-card">
-          <div class="kpi-label"><bird-icon :name="data.status==='resident' ? 'home' : data.status==='seasonal' ? 'globe' : 'sparkles'" :size="14"></bird-icon>{{t('ph_card_status')}}</div>
+          <div class="kpi-label"><bird-icon :name="data.status==='resident' ? 'home' : data.status==='seasonal' ? 'globe' : 'help-circle'" :size="14"></bird-icon>{{t('ph_card_status')}}</div>
           <div class="ph-phase-value">{{t('ph_status_'+data.status)}}</div>
           <div class="ph-phase-sub">{{statusSub}}</div>
         </div>
@@ -369,7 +369,7 @@
     </template>
 
     <load-failed v-else-if="failed" @retry="selectSpecies({ Sci_Name: currentSci, Com_Name: currentCom })"></load-failed>
-    <div v-else class="hint-empty">{{t('loading')}}…</div>
+    <div v-else class="hint-empty">{{t('loading')}}</div>
 
   </birdash-shell>
 </div>

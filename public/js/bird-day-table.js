@@ -93,7 +93,7 @@
         </thead>
         <tbody>
           <tr v-for="s in rows" :key="s.sci" data-testid="day-table-row" :data-sci="s.sci">
-            <th scope="row"><button type="button" class="dt-sp" @click="$emit('pick', s.sci, null)"><span class="dt-ph"><bird-img :src="photoUrl(s.sci, 160)" alt="" blur-fill></bird-img></span><span class="dt-name">{{s.name}}</span><bird-icon v-if="s.rare || s.fresh" class="dt-star" name="star" :size="13" role="img" :aria-label="t(s.fresh ? 'td_t_new' : 'td_t_rare')" :title="t(s.fresh ? 'td_t_new' : 'td_t_rare')"></bird-icon></button></th>
+            <th scope="row"><button type="button" class="dt-sp" @click="$emit('pick', s.sci, null)"><span class="dt-ph"><bird-img :src="photoUrl(s.sci, 160)" alt="" blur-fill></bird-img></span><span class="dt-name">{{s.name}}</span><bird-icon v-if="s.rare || s.fresh" class="dt-mark" :name="s.fresh ? 'sparkles' : 'gem'" :size="13" role="img" :aria-label="t(s.fresh ? 'td_t_new' : 'td_t_rare')" :title="t(s.fresh ? 'td_t_new' : 'td_t_rare')"></bird-icon></button></th>
             <td v-for="x in hours" :key="x.h" :class="{deaf: x.deaf}"><button v-if="s.hours[x.h]" type="button" class="dt-c" :class="'s' + step(s.hours[x.h])" @click="$emit('pick', s.sci, x.h)" :aria-label="tip(s, x.h)" :title="tip(s, x.h)" data-testid="day-table-cell">{{s.hours[x.h]}}</button><span v-else class="dt-c" :class="{ahead: x.ahead}"></span></td>
             <td class="dt-n">{{fmtNumber(s.n)}}</td>
           </tr>

@@ -138,9 +138,9 @@
 
       <!-- Contrôles audio et filtres : repliés sur téléphone -->
       <div class="sp-set" :class="{open: showSet}">
-      <div class="sp-f"><span>{{t('af_gain')}}</span><span class="seg seg-sm" role="group"><button v-for="g in gainOptions" :key="g" type="button" :aria-pressed="gainDb===g" @click="setGainDb(g)">{{g===0 ? t('af_off') : '+'+g}}</button></span></div>
-      <div class="sp-f"><span>{{t('af_highpass')}}</span><span class="seg seg-sm" role="group"><button v-for="h in hpOptions" :key="h" type="button" :aria-pressed="highpassHz===h" @click="setHighpass(h)">{{h===0 ? t('af_off') : (h>=1000 ? (h/1000)+'k' : h)}}</button></span></div>
-      <div class="sp-f"><span>{{t('af_lowpass')}}</span><span class="seg seg-sm" role="group"><button v-for="l in lpOptions" :key="l" type="button" :aria-pressed="lowpassHz===l" @click="setLowpass(l)">{{l===0 ? t('af_off') : (l>=1000 ? (l/1000)+'k' : l)}}</button></span></div>
+      <div class="sp-f"><span>{{t('af_gain')}}</span><span class="seg seg-sm" role="group"><button v-for="g in gainOptions" :key="g" type="button" :aria-pressed="gainDb===g" @click="setGainDb(g)">{{g===0 ? t('td_none') : '+'+g}}</button></span></div>
+      <div class="sp-f"><span>{{t('af_highpass')}}</span><span class="seg seg-sm" role="group"><button v-for="h in hpOptions" :key="h" type="button" :aria-pressed="highpassHz===h" @click="setHighpass(h)">{{h===0 ? t('td_none') : (h>=1000 ? (h/1000)+'k' : h)}}</button></span></div>
+      <div class="sp-f"><span>{{t('af_lowpass')}}</span><span class="seg seg-sm" role="group"><button v-for="l in lpOptions" :key="l" type="button" :aria-pressed="lowpassHz===l" @click="setLowpass(l)">{{l===0 ? t('td_none') : (l>=1000 ? (l/1000)+'k' : l)}}</button></span></div>
       <label class="sp-f"><span>{{t('freq_max')}}</span><select class="in" v-model.number="maxHz" data-testid="sp-maxhz"><option v-for="f in maxHzOptions" :key="f" :value="f">{{f/1000}} kHz</option></select></label>
       <div class="sp-f" data-testid="sp-window" :title="t('spectro_window_tip')"><span>{{t('spectro_window')}}</span><span class="seg seg-sm" role="group"><button v-for="w in windowOptions" :key="w" type="button" :aria-pressed="windowS===w" @click="setWindow(w)">{{w/60}} min</button></span></div>
       <label class="sp-f"><bird-icon name="volume-2" :size="16"></bird-icon><input type="range" class="range" min="0" max="1" step="0.05" v-model.number="volume" :aria-label="t('volume')" @input="applyGain"></label>

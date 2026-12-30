@@ -135,7 +135,7 @@
     </div>
     <div class="win-body">
       <div class="ob-clip">
-        <button type="button" class="btn btn-primary btn-play" :disabled="!clip || !clip.pcm" @click="listen" :aria-label="t(playing ? 'rv_stop' : 'rv_listen')" :title="t(playing ? 'rv_stop' : 'rv_listen')" data-testid="other-play"><bird-icon :name="playing ? 'square' : 'play'" :size="17"></bird-icon></button>
+        <button type="button" class="btn btn-primary btn-play" :disabled="!clip || !clip.pcm" @click="listen" :aria-label="t(playing ? 'stop' : 'play')" :title="t(playing ? 'stop' : 'play')" data-testid="other-play"><bird-icon :name="playing ? 'square' : 'play'" :size="17"></bird-icon></button>
         <div class="ob-view"><div class="ob-plot" @click="seek">
           <canvas v-show="clip && clip.pcm" ref="canvas" role="img" :aria-label="t('rv_spectro')"></canvas>
           <i v-if="zone" class="ob-zone" :style="zone" :title="t('spectro_model_window_tip')"></i><i v-if="playing" class="ob-pos" :style="{left: pos * 100 + '%'}"></i>

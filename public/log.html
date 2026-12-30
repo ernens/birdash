@@ -43,7 +43,7 @@
       <div class="log-name"><h2 class="page-title">{{t('nav_log')}}</h2>
         <span class="tag" :class="!connected ? 'tag-bad' : paused ? 'tag-warn' : 'tag-good'" role="status" data-testid="log-state">{{connected ? (paused ? t('log_paused') : t('log_live')) : t('log_disconnected')}}</span></div>
       <div class="log-acts">
-        <button type="button" class="btn" @click="paused = !paused" :aria-pressed="paused" data-testid="log-pause"><bird-icon :name="paused ? 'play' : 'pause'" :size="14"></bird-icon>{{paused ? t('log_resume') : t('log_pause')}}</button>
+        <button type="button" class="btn" @click="paused = !paused" :aria-pressed="paused" data-testid="log-pause"><bird-icon :name="paused ? 'play' : 'pause'" :size="14"></bird-icon>{{paused ? t('log_resume') : t('td_pause')}}</button>
         <button type="button" class="btn" @click="clear" data-testid="log-clear"><bird-icon name="x" :size="14"></bird-icon>{{t('log_clear')}}</button>
       </div>
     </div>

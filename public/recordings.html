@@ -114,13 +114,13 @@
               <season-bars v-if="season[r.Sci_Name]" :season="season[r.Sci_Name]" data-testid="rc-season"
                            :extra="r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })"></season-bars>
               <div v-else class="ss-line">{{r.n === 1 ? t('rc_one_detection') : t('rc_n_detections', { n: fmtN(r.n) })}}</div>
-              <button type="button" class="rc-spectro" @click="openSpectro(r)" :title="t('rr_listen_spectro')" data-testid="rc-spectro">
-                <canvas v-mini-spectro="r.File_Name" width="600" height="90" role="img" :aria-label="t('rr_listen_spectro')"></canvas>
+              <button type="button" class="rc-spectro" @click="openSpectro(r)" :title="t('spectro_open')" data-testid="rc-spectro">
+                <canvas v-mini-spectro="r.File_Name" width="600" height="90" role="img" :aria-label="t('spectro_open')"></canvas>
                 <span class="rc-spectro-freq">12 kHz</span>
               </button>
               <div class="rc-controls">
                 <button type="button" class="btn btn-primary btn-play btn-sm" @click="togglePlay(r)"
-                        :aria-label="playingSci === r.Sci_Name ? t('rc_stop') : t('play')" data-testid="rc-play">
+                        :aria-label="playingSci === r.Sci_Name ? t('stop') : t('play')" data-testid="rc-play">
                   <bird-icon :name="playingSci === r.Sci_Name ? 'square' : 'play'" :size="14"></bird-icon>
                 </button>
                 <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress * 100 : 0) + '%' }"></div></div>

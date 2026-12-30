@@ -659,7 +659,7 @@
       <template v-else>
         <button v-if="state.engineStatus === 'failed' || state.engineStatus === 'partial'"
                 type="button" class="btn win-end" @click="onStartEngine">
-          {{t('setup_engine_retry')}}
+          {{t('home_retry')}}
         </button>
         <button type="button" class="btn btn-primary" :class="{'win-end': state.engineStatus === 'started'}" @click="tryClose">
           {{t('close')}}

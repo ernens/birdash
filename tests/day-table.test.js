@@ -54,7 +54,7 @@ test('the page: one table, over every state of the day; its texts and icons exis
   assert.match(page, /<\/template>\n\s*<day-table v-if="table && data"[^>]*@pick="pickHour"/, 'outside the recorded day: the arrows can cross a day without data');
   assert.ok(page.indexOf('bird-weather-chip.js') < page.indexOf('bird-day-table.js'));
   const icons = pub('js/bird-icons.js');
-  for (const i of ['sunrise', 'sunset', 'moon', 'cloud', 'cloud-rain', 'snowflake', 'maximize-2', 'star', 'chevron-left']) assert.ok(icons.includes(`'${i}':`), i);
+  for (const i of ['sunrise', 'sunset', 'moon', 'cloud', 'cloud-rain', 'snowflake', 'maximize-2', 'sparkles', 'gem', 'chevron-left']) assert.ok(icons.includes(`'${i}':`), i);
   const fr = JSON.parse(pub('i18n/fr.json'));
   for (const [, k] of (JS + page).matchAll(/'(dt_[a-z_]+)'/g)) assert.ok(fr[k] || k === 'dt_sort_', k);
 });

@@ -17,7 +17,7 @@
                 <button type="button" class="link" :aria-expanded="!!s.logs" @click="toggleServiceLog(s)" :data-testid="'settings-services-log-' + s.name">{{t(s.logs ? 'srv_log_hide' : 'srv_log')}}</button>
                 <pre v-if="s.logs" class="srv-log" tabindex="0">{{s.logs}}</pre>
               </div>
-              <button v-if="s.name !== 'ttyd'" type="button" class="btn" :disabled="s.busy" @click="restartService(s)" :aria-label="t(s.state === 'active' ? 'srv_restart' : 'srv_start') + ' : ' + t('srv_' + s.key)" :data-testid="'settings-services-restart-' + s.name">{{t(s.state === 'active' ? 'srv_restart' : 'srv_start')}}</button>
+              <button v-if="s.name !== 'ttyd'" type="button" class="btn" :disabled="s.busy" @click="restartService(s)" :aria-label="t(s.state === 'active' ? 'srv_restart' : 'start') + ' : ' + t('srv_' + s.key)" :data-testid="'settings-services-restart-' + s.name">{{t(s.state === 'active' ? 'srv_restart' : 'start')}}</button>
               <button v-else type="button" class="link" @click="switchTab('terminal')">{{t('srv_terminal_open')}}</button>
             </div>
 
@@ -92,7 +92,7 @@
             <div v-if="storage.images && storage.images.running" data-testid="settings-storage-images-running">
               <p class="note note-warn" role="status">{{t('sto_img_run', {n: num(storage.images.now.removed), day: storage.images.now.day ? fmtDay(storage.images.now.day) : ''})}}</p>
               <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(storage.images.now.share * 100)" :style="{'--p': storage.images.now.share}"><i></i></div>
-              <div class="nt-actions"><button type="button" class="btn" @click="stopImages" data-testid="settings-storage-images-stop">{{t('pg_stop')}}</button></div>
+              <div class="nt-actions"><button type="button" class="btn" @click="stopImages" data-testid="settings-storage-images-stop">{{t('stop')}}</button></div>
             </div>
             <template v-else>
               <div v-if="imagesLeft && conf.SPECTRO_IMAGES !== '1'" class="nt-actions"><button type="button" class="btn" @click="deleteImages" data-testid="settings-storage-images-delete">{{t('sto_img_delete', {size: fmtSize(storage.media.images.bytes)})}}</button></div>

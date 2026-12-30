@@ -224,7 +224,7 @@
                     <div v-else class="det-thumb-ph"><bird-icon name="bird" :size="16" ></bird-icon></div>
                   </td>
                   <td class="det-c-actions">
-                    <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :title="t('play')" :aria-label="t('play')" data-testid="detections-play"><bird-icon name="play" :size="13"></bird-icon></button>
+                    <button v-if="d.File_Name" type="button" class="btn btn-icon btn-sm" @click="openSpectro(d)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="detections-play"><bird-icon name="audio-lines" :size="13"></bird-icon></button>
                     <a v-if="d.File_Name" :href="buildAudioUrl(d.File_Name)" :download="downloadName(d)"
                        class="btn btn-icon btn-sm" :title="t('download')" :aria-label="t('download')" @click.stop><bird-icon name="download" :size="13"></bird-icon></a>
                   </td>
