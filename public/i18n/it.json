@@ -3231,5 +3231,7 @@
   "sh_note_other": "Registratore automatico fisso, uccello riconosciuto a orecchio. Il rilevatore proponeva {s}.",
   "trace_name": "Tracciato del suono",
   "trace_tip": "Forza del suono nel tempo, nelle frequenze dell'uccello. L'altezza è relativa al suono più forte di questa registrazione. Un clic sposta la riproduzione.",
-  "trace_band": "da {a} a {b} kHz"
+  "trace_band": "da {a} a {b} kHz",
+  "spectro_negative": "Nero su bianco",
+  "spectro_negative_tip": "Mostra i suoni in nero su sfondo bianco, come su Xeno-canto. Vale anche per i riferimenti e per la finestra «Un altro uccello»."
 }

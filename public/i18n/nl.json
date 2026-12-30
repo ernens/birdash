@@ -3231,5 +3231,7 @@
   "sh_note_other": "Vaste automatische recorder, vogel op gehoor herkend. De detector stelde {s} voor.",
   "trace_name": "Geluidsverloop",
   "trace_tip": "Sterkte van het geluid in de tijd, binnen de frequenties van de vogel. De hoogte is relatief ten opzichte van het luidste geluid van deze opname. Een klik verplaatst het afspelen.",
-  "trace_band": "{a} tot {b} kHz"
+  "trace_band": "{a} tot {b} kHz",
+  "spectro_negative": "Zwart op wit",
+  "spectro_negative_tip": "Toont de geluiden in zwart op een witte achtergrond, zoals op Xeno-canto. Geldt ook voor de referenties en het venster ‘Een andere vogel’."
 }

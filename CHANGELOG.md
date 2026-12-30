@@ -2,6 +2,18 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.146.0] — 2026-12-30
+
+### Added
+- **« Black on white »** in the enlarged spectrogram: the sounds in black on a white background, as on Xeno-canto, with the trace and the scale. The choice is remembered on this device and also applies to the recordings of reference, to the window « Another bird » and to the blind listening. The small pictures of the lists keep their colours.
+
+### Changed
+- **The enlarged spectrogram fits on one screen**, from about 780 px of height: the Latin name beside the name, the call beside the weather, « Compare with a reference » in the row of the player. When there is still not enough room, the picture gives up some height before a scrollbar appears.
+- The scrollbar stays inside the window, under its title: the rounded corners are whole again, and the title and the close button always in sight. On a phone the whole window scrolls, as before.
+- The progress bar of the player is gone: the line that moves over the picture says the same. A click in the picture or the trace moves the playback, and so do the arrow keys. The recordings of reference keep theirs: they are longer than the part shown.
+- Listening filters in columns: volume and cleaning, then high-pass and low-pass side by side.
+- Reference: its species on the row of its title, on wide screens.
+
 ## [1.145.0] — 2026-12-29
 
 ### Added

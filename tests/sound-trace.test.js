@@ -50,6 +50,20 @@ test('drawn for the part shown, never outside', () => {
   U.drawSoundTrace(U.soundTrace(new Float32Array(100), SR, null), canvas, 0, 1);
 });
 
+test('black on white: one choice, by CSS, for every large picture', () => {
+  const css = pub('css/bird-styles.css'), line = css.split('\n').find(l => l.startsWith('[data-spectro-negative]') && l.includes('invert(1)'));
+  for (const c of ['.sm-canvas', '.rf-plot canvas', '.ob-plot canvas', '.bl-view canvas', '.tr canvas']) assert.ok(line.includes(c), c);
+  assert.match(pub('js/bird-vue-core.js'), /toggleAttribute\('data-spectro-negative', on\)/);
+  assert.match(pub('js/bird-spectro-modal.js'), /setNegative\(!negative\)/);
+});
+
+test('the enlarged view: its body scrolls, not the window with its rounded corners', () => {
+  const css = pub('css/bird-styles.css'), js = pub('js/bird-spectro-modal.js');
+  assert.match(css, /\.sm-body \{[^}]*overflow-y: auto/); assert.doesNotMatch(css, /\n\.sm \{[^}]*overflow-y/);
+  assert.match(js, /<div class="sm-body">/); assert.doesNotMatch(js, /sm-seek/);
+  assert.match(js, /<reference-sound [^>]*:opener="false"/);
+});
+
 test('the same trace in the three places, hidden by one choice', () => {
   for (const f of ['js/bird-spectro-modal.js', 'js/bird-other.js', 'js/bird-reference.js']) assert.match(pub(f), /<sound-trace [^>]*:sound="traced"/, f);
   assert.match(pub('js/bird-vue-core.js'), /app\.component\('sound-trace', SoundTrace\)/);

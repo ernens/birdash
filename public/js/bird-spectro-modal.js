@@ -307,7 +307,6 @@
         return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
       }
       const timeLabel = computed(() => fmtSec(position.value) + ' / ' + fmtSec(duration.value));
-      const progressPct = computed(() => duration.value ? position.value / duration.value * 100 : 0);
 
       // ── Loading ─────────────────────────────────────────────────────────
       let _loadToken = 0;
@@ -457,7 +456,11 @@
         if (!s) return [];
         return [0, 10, 20, 30, 40, 50].filter(v => v >= s.lo && v <= s.hi).map(v => ({ v, p: (v - s.lo) / (s.hi - s.lo) * 100, label: v ? '+' + v : '0' }));
       });
-      const dbColors = 'linear-gradient(var(--dir), ' + Array.from({ length: 17 }, (_, i) => { const c = Math.round(i / 16 * 255) * 3; return `rgb(${U.COLOR_LUT[c]},${U.COLOR_LUT[c + 1]},${U.COLOR_LUT[c + 2]})`; }).join(',') + ')';
+      /** Colours of the scale; black on white: the same luminance, inverted, as the picture (CSS filter). */
+      const dbColors = computed(() => 'linear-gradient(var(--dir), ' + Array.from({ length: 17 }, (_, i) => {
+        const c = Math.round(i / 16 * 255) * 3, [r, g, b] = [0, 1, 2].map(k => U.COLOR_LUT[c + k]), l = Math.round(255 - 0.2126 * r - 0.7152 * g - 0.0722 * b);
+        return BIRDASH.spectroNegative.value ? `rgb(${l},${l},${l})` : `rgb(${r},${g},${b})`;
+      }).join(',') + ')');
       const probe = ref(null);
       function onHover(e) {
         if (e.pointerType !== 'mouse' || !spec || !plot.value) return;
@@ -534,7 +537,12 @@
         onceOver(false);
       }
       // The clip once, then the reference: the part selected, or all of it.
-      const reference = ref(null);
+      const reference = ref(null), comparing = computed(() => !!(reference.value && reference.value.open));
+      function compare() {
+        const r = reference.value; if (!r) return;
+        if (r.open) return r.shut();
+        r.start(); Vue.nextTick(() => { if (r.$el && r.$el.scrollIntoView) r.$el.scrollIntoView({ block: 'nearest' }); });
+      }
       let _over = null, _until = 0;
       function onceOver(ended) { const f = _over; _over = null; if (f) f(ended); }
       function playOnce() {
@@ -566,10 +574,6 @@
         if (loopActive.value && hasLoop.value && (s < loopStart.value || s > loopEnd.value)) loopActive.value = false;
         pausedAt = s; position.value = s;
         if (wasPlaying) startPlay();
-      }
-      function seekBar(e) {
-        const r = e.currentTarget.getBoundingClientRect();
-        seekTo((e.clientX - r.left) / r.width * duration.value);
       }
       function seekTrace(e) {
         const r = e.currentTarget.getBoundingClientRect();
@@ -764,7 +768,7 @@
       });
 
       return {
-        modal, t, loading, audioMissing, loadError, isPlaying, position, duration, timeLabel, progressPct,
+        modal, t, loading, audioMissing, loadError, isPlaying, position, duration, timeLabel,
         filters, gainOpts, hpOpts, lpOpts, setFilter, speeds, speed, setSpeed,
         plot, canvas, audioUrl, downloadName, downloadListened, preparingDl,
         weather, wmoIcon, wmoLabel,
@@ -775,7 +779,7 @@
         zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, topKHz,
         timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
         loopStart, loopEnd, loopActive, hasLoop, clearLoop,
-        togglePlay, stopPlay, seekBar, seekTrace, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, playOnce, ownLevel, heardReference, view,
+        togglePlay, stopPlay, seekTrace, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
@@ -784,8 +788,8 @@
   <div class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
     <div class="win-head">
       <div>
-        <div class="sm-name">{{modal.speciesName}}</div>
-        <div class="sm-sci">{{modal.sciName}}</div>
+        <div class="sm-title"><span class="sm-name">{{modal.speciesName}}</span> <span class="sm-sci">{{modal.sciName}}</span></div>
+        <div class="sm-metas">
         <div class="sm-meta">
           <span v-if="modal.confidence" class="conf-badge" :class="modal.confidence>=0.8?'conf-high':'conf-mid'">{{Math.round(modal.confidence*100)}}%</span>
           <span v-if="modal.date">{{modal.date}}</span>
@@ -810,10 +814,12 @@
           <span v-else-if="bboxMeta.stability === 'unstable'" class="sm-bad" :title="t('bbox_info_unstable_tip')"><bird-icon name="alert-triangle" :size="11"></bird-icon> {{t('bbox_info_unstable')}}<span v-if="bboxMeta.recConf" class="sm-dim"> · {{bboxMeta.recConf}} {{bboxMeta.ratio}}</span></span>
           <span v-else-if="bboxMeta.stability === 'inconclusive'" class="sm-dim" :title="t('bbox_info_inconclusive_tip')"><bird-icon name="help-circle" :size="11"></bird-icon> {{t('bbox_info_inconclusive')}}</span>
         </div>
+        </div>
       </div>
       <button type="button" class="btn btn-icon btn-quiet" @click="close" :title="t('close')" :aria-label="t('close')" data-testid="spectro-close"><bird-icon name="x" :size="18"></bird-icon></button>
     </div>
 
+    <div class="sm-body">
     <div class="sm-stage">
       <div ref="plot" class="sm-plot" data-testid="spectro-plot"
            @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp"
@@ -864,9 +870,9 @@
     <div class="sm-bar">
       <div class="sm-play">
         <button type="button" class="btn btn-primary btn-play" @click="togglePlay" :disabled="!duration" :title="isPlaying ? t('td_pause') : t('play')" :aria-label="isPlaying ? t('td_pause') : t('play')" data-testid="spectro-play"><bird-icon :name="isPlaying ? 'pause' : 'play'" :size="18"></bird-icon></button>
-        <div class="sm-seek" @click="seekBar"><div class="prog" :style="{'--p': progressPct / 100}"><i></i></div></div>
         <span class="sm-time">{{timeLabel}}<span v-if="speed !== 1" class="sm-dim"> · {{speed===0.5 ? '×½' : '×¼'}}</span></span>
         <button v-if="hasLoop" type="button" class="btn btn-sm" @click="clearLoop" :title="t('spectro_loop_clear')" :aria-label="t('spectro_loop_clear')" data-testid="spectro-loop-clear"><bird-icon name="repeat" :size="13"></bird-icon><bird-icon name="x" :size="13"></bird-icon></button>
+        <button v-if="modal.sciName && duration" type="button" class="btn btn-sm" @click="compare" :aria-expanded="comparing" data-testid="reference-open"><bird-icon name="git-compare" :size="14"></bird-icon> {{t('ref_open')}}</button>
       </div>
       <div class="sm-group">
         <span class="sm-label" :title="t('spectro_speed_tip')">{{t('spectro_speed')}}</span>
@@ -878,7 +884,7 @@
       </div>
     </div>
 
-    <reference-sound v-if="modal.sciName && duration" ref="reference" :key="modal.fileName" :sci="modal.sciName" :com="modal.speciesName" :date="modal.date || ''" :span="view.t1 - view.t0" :f0="view.f0" :f1="view.f1"
+    <reference-sound v-if="modal.sciName && duration" ref="reference" :opener="false" :key="modal.fileName" :sci="modal.sciName" :com="modal.speciesName" :date="modal.date || ''" :span="view.t1 - view.t0" :f0="view.f0" :f1="view.f1"
                      :own="playOnce" :level="ownLevel" :marks="modal.marks" @play="isPlaying && stopPlay()" @heard="heardReference"></reference-sound>
 
     <div class="sm-bar">
@@ -893,6 +899,7 @@
       </div>
       <div class="sm-group">
         <button type="button" class="chip" :aria-pressed="background" @click="toggleBackground" :title="t('spectro_background_tip')" data-testid="spectro-background">{{t('spectro_background')}}</button>
+        <button type="button" class="chip" :aria-pressed="negative" @click="setNegative(!negative)" :title="t('spectro_negative_tip')" data-testid="spectro-negative">{{t('spectro_negative')}}</button>
         <button type="button" class="chip" :aria-pressed="traceOn" @click="setTrace(!traceOn)" :title="t('trace_tip')" data-testid="spectro-trace">{{t('trace_name')}}</button>
         <button v-if="win" type="button" class="chip" :aria-pressed="showWindow" @click="toggleWindow" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</button>
         <button type="button" class="chip" :aria-pressed="bboxEnabled" @click="toggleBbox" :title="t('bbox_toggle_title')">{{t('bbox_on')}}</button>
@@ -902,26 +909,31 @@
 
     <div class="sm-bar">
       <p class="sm-hint">{{t('spectro_filters_hint')}}</p>
-      <div class="sm-group">
+      <div class="sm-filters">
+      <div class="sm-filter">
         <span class="sm-label"><bird-icon name="volume-2" :size="13"></bird-icon> {{t('spectro_gain')}}</span>
         <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_gain')"><button v-for="g in gainOpts" :key="g" type="button" :aria-pressed="filters.gain===g" @click="setFilter('gain',g)">{{g===0?t('td_none'):'+'+g+' dB'}}</button></span>
       </div>
-      <div class="sm-group">
-        <span class="sm-label"><bird-icon name="arrow-up" :size="13"></bird-icon> {{t('spectro_highpass')}}</span>
-        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_highpass')"><button v-for="h in hpOpts" :key="h" type="button" :aria-pressed="filters.highpass===h" @click="setFilter('highpass',h)">{{h===0?t('td_none'):h>=1000?(h/1000)+' kHz':h+' Hz'}}</button></span>
-      </div>
-      <div class="sm-group">
-        <span class="sm-label"><bird-icon name="arrow-down" :size="13"></bird-icon> {{t('spectro_lowpass')}}</span>
-        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_lowpass')"><button v-for="l in lpOpts" :key="l" type="button" :aria-pressed="filters.lowpass===l" @click="setFilter('lowpass',l)">{{l===0?t('td_none'):l>=1000?(l/1000)+' kHz':l+' Hz'}}</button></span>
-      </div>
-      <div class="sm-group">
+      <div class="sm-filter">
         <span class="sm-label"><bird-icon name="sparkles" :size="13"></bird-icon> {{t('audio_clean_btn')}}</span>
+        <div class="sm-group">
         <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('audio_clean_btn')"><button type="button" :aria-pressed="cleanMode==='off'" @click="setCleanMode('off')" :disabled="processing">{{t('td_none')}}</button><button type="button" :aria-pressed="cleanMode==='quick'" @click="setCleanMode('quick')" :disabled="processing || !duration" :title="t('spectro_clean_quick_tip')" data-testid="spectro-clean-quick">{{t('spectro_clean_quick')}}</button><button v-if="advancedAvailable" type="button" :aria-pressed="cleanMode==='advanced'" @click="setCleanMode('advanced')" :disabled="processing || !duration" :title="t('spectro_clean_advanced_tip')" data-testid="spectro-clean-advanced">{{t('spectro_clean_advanced')}}</button></span>
         <label v-if="cleanMode !== 'off'" class="sm-force"><span class="sm-label">{{t('spectro_clean_strength')}}</span>
           <input type="range" min="0.2" max="1.0" step="0.05" v-model.number="cleanStrength" @change="onStrengthChange" :aria-label="t('spectro_clean_strength')" class="range"><b>{{Math.round(cleanStrength*100)}} %</b></label>
         <span v-if="cleanError" class="sm-warn" role="alert">{{cleanError}}</span>
+        </div>
+      </div>
+      <div class="sm-filter">
+        <span class="sm-label"><bird-icon name="arrow-up" :size="13"></bird-icon> {{t('spectro_highpass')}}</span>
+        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_highpass')"><button v-for="h in hpOpts" :key="h" type="button" :aria-pressed="filters.highpass===h" @click="setFilter('highpass',h)">{{h===0?t('td_none'):h>=1000?(h/1000)+' kHz':h+' Hz'}}</button></span>
+      </div>
+      <div class="sm-filter">
+        <span class="sm-label"><bird-icon name="arrow-down" :size="13"></bird-icon> {{t('spectro_lowpass')}}</span>
+        <span class="seg seg-sm seg-wrap" role="group" :aria-label="t('spectro_lowpass')"><button v-for="l in lpOpts" :key="l" type="button" :aria-pressed="filters.lowpass===l" @click="setFilter('lowpass',l)">{{l===0?t('td_none'):l>=1000?(l/1000)+' kHz':l+' Hz'}}</button></span>
+      </div>
       </div>
       <p class="sm-hint sm-keys">{{t('spectro_freq_wheel')}} · {{t('spectro_keys_hint')}}</p>
+    </div>
     </div>
   </div>
 </div>`

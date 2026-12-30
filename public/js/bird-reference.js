@@ -94,6 +94,7 @@
       span: { type: Number, default: 6 }, f0: { type: Number, default: 0 }, f1: { type: Number, default: TOP },
       own: { type: Function, default: null },                                // plays the clip; resolves true at its end
       level: { type: Function, default: null },                              // how loud the clip is (voiceLevel)
+      opener: { type: Boolean, default: true },                              // false: the button is elsewhere, and calls start()
       marks: { type: Boolean, default: false },                              // the answer will say that a reference was heard
     },
     emits: ['heard', 'play'],
@@ -180,17 +181,17 @@
       return { t, spName, open, home, data, who, kind, kinds, items, item, people, name, sound, busy, failed, canvas, traced, view, on, pos, xOf, ticks, time, turns, start, see, setKind, another, shut, show, toggle, both, seek, stop, kindLabel: s => inside(lang.value, labelOf(t, s)) };
     },
     template: `
-<div class="rf" :class="{open}" data-testid="reference">
+<div v-show="open || opener" class="rf" :class="{open}" data-testid="reference">
   <div v-if="!open" class="rf-head"><button type="button" class="btn btn-sm" @click="start" data-testid="reference-open"><bird-icon name="git-compare" :size="14"></bird-icon> {{t('ref_open')}}</button></div>
   <template v-else-if="home && !home.on"><div class="rf-head"><span class="rf-title">{{t('ref_off')}}</span></div></template>
   <template v-else>
     <div class="rf-head">
       <span class="rf-title">{{t('ref_title')}}</span>
+      <div v-if="people.length > 1" class="rf-who">
+        <template v-for="(x, i) in people" :key="x.sci"><span v-if="i === 1" class="sm-label">{{t('ref_like')}}</span><button type="button" class="chip" :aria-pressed="x.sci === who" @click="see(x.sci, x.how)" data-testid="reference-species" :data-sci="x.sci">{{spName(x.com, x.sci)}}</button></template>
+      </div>
       <span v-if="kinds.length" class="seg seg-sm" role="group" :aria-label="t('ref_title')"><button v-for="k in kinds" :key="k" type="button" :aria-pressed="k === kind" @click="setKind(k)" data-testid="reference-kind" :data-kind="k">{{t('ref_' + k)}}</button></span>
       <button type="button" class="btn btn-icon btn-sm btn-quiet" @click="shut" :title="t('close')" :aria-label="t('close')" data-testid="reference-close"><bird-icon name="x" :size="15"></bird-icon></button>
-    </div>
-    <div v-if="people.length > 1" class="rf-who">
-      <template v-for="(x, i) in people" :key="x.sci"><span v-if="i === 1" class="sm-label">{{t('ref_like')}}</span><button type="button" class="chip" :aria-pressed="x.sci === who" @click="see(x.sci, x.how)" data-testid="reference-species" :data-sci="x.sci">{{spName(x.com, x.sci)}}</button></template>
     </div>
     <div v-if="failed" class="rf-note" role="status" data-testid="reference-note">{{t(failed)}} <button v-if="failed === 'ref_failed'" type="button" class="link" @click="item ? show() : see(who)">{{t('home_retry')}}</button> <button v-if="failed === 'ref_failed' && items.length > 1" type="button" class="link" @click="another">{{t('ref_other')}}</button></div>
     <template v-else>

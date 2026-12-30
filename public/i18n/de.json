@@ -3231,5 +3231,7 @@
   "sh_note_other": "Fest installiertes automatisches Aufnahmegerät, Vogel nach Gehör erkannt. Der Detektor schlug {s} vor.",
   "trace_name": "Lautstärkeverlauf",
   "trace_tip": "Stärke des Tons im Lauf der Zeit, im Frequenzbereich des Vogels. Die Höhe bezieht sich auf den lautesten Ton dieser Aufnahme. Ein Klick verschiebt die Wiedergabe.",
-  "trace_band": "{a} bis {b} kHz"
+  "trace_band": "{a} bis {b} kHz",
+  "spectro_negative": "Schwarz auf Weiß",
+  "spectro_negative_tip": "Zeigt die Töne schwarz auf weißem Grund, wie auf Xeno-canto. Gilt auch für die Referenzen und das Fenster „Ein anderer Vogel“."
 }

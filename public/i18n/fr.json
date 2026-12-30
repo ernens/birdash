@@ -3231,5 +3231,7 @@
   "sh_note_other": "Enregistreur automatique fixe, oiseau reconnu à l'écoute. Le détecteur proposait {s}.",
   "trace_name": "Tracé du son",
   "trace_tip": "Force du son au fil du temps, dans les fréquences de l'oiseau. La hauteur est relative au son le plus fort de cet enregistrement. Un clic déplace la lecture.",
-  "trace_band": "{a} à {b} kHz"
+  "trace_band": "{a} à {b} kHz",
+  "spectro_negative": "Noir sur blanc",
+  "spectro_negative_tip": "Affiche les sons en noir sur fond blanc, comme sur Xeno-canto. Le choix vaut aussi pour les références et la fenêtre « Un autre oiseau »."
 }

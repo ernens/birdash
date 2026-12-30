@@ -3231,5 +3231,7 @@
   "sh_note_other": "Grabadora automática fija, ave reconocida de oído. El detector proponía {s}.",
   "trace_name": "Trazado del sonido",
   "trace_tip": "Fuerza del sonido a lo largo del tiempo, en las frecuencias del ave. La altura es relativa al sonido más fuerte de esta grabación. Un clic desplaza la reproducción.",
-  "trace_band": "{a} a {b} kHz"
+  "trace_band": "{a} a {b} kHz",
+  "spectro_negative": "Negro sobre blanco",
+  "spectro_negative_tip": "Muestra los sonidos en negro sobre fondo blanco, como en Xeno-canto. También se aplica a las referencias y a la ventana «Otra ave»."
 }

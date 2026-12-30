@@ -3231,5 +3231,7 @@
   "sh_note_other": "Fixed automatic recorder, bird recognised by ear. The detector suggested {s}.",
   "trace_name": "Sound trace",
   "trace_tip": "Strength of the sound over time, within the frequencies of the bird. The height is relative to the loudest sound of this recording. A click moves the playback.",
-  "trace_band": "{a} to {b} kHz"
+  "trace_band": "{a} to {b} kHz",
+  "spectro_negative": "Black on white",
+  "spectro_negative_tip": "Shows the sounds in black on a white background, as on Xeno-canto. Applies to the references and to the window “Another bird” too."
 }

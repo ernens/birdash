@@ -3229,6 +3229,11 @@
   function setSoundTrace(on) { TRACE_ON.value = on; try { localStorage.setItem(TRACE_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
   /** « 1.5 to 8 kHz »: what the trace keeps. */
   function traceBand(t, lang, s) { const kHz = v => (v / 1000).toLocaleString(lang, { maximumFractionDigits: 1 }); return s ? t('trace_band', { a: kHz(s.lo), b: kHz(s.hi) }) : ''; }
+  // ── Spectrograms in black on white, everywhere at once: CSS, « data-spectro-negative » ──
+  const NEG_KEY = 'birdash_spectro_negative', NEGATIVE = ref(false);
+  const showNegative = on => { NEGATIVE.value = on; document.documentElement.toggleAttribute('data-spectro-negative', on); };
+  try { if (localStorage.getItem(NEG_KEY) === '1') showNegative(true); } catch { /* private mode */ }
+  function setSpectroNegative(on) { showNegative(on); try { localStorage.setItem(NEG_KEY, on ? '1' : '0'); } catch { /* private mode */ } }
   const SoundTrace = {
     props: { sound: { type: Object, default: null }, t0: { type: Number, default: 0 }, t1: { type: Number, required: true } },
     setup(p) {
@@ -3373,6 +3378,8 @@
     showCall:              U.showCall,
     soundTraceOn: TRACE_ON,
     setSoundTrace,
+    spectroNegative: NEGATIVE,
+    setSpectroNegative,
     traceBand,
     // Spectrogram modal
     openSpectroModal: openSpectroModal,
