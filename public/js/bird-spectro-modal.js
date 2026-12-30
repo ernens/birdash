@@ -795,7 +795,7 @@
   <div ref="root" v-dialog="close" class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
     <div class="win-head">
       <div class="sm-id">
-        <div v-if="modal.sciName" class="sm-ph" data-testid="spectro-photo"><bird-img :key="modal.sciName" :src="photoUrl(modal.sciName, 160)" alt="" blur-fill></bird-img></div>
+        <div v-if="modal.sciName" class="bird-ph" data-testid="spectro-photo"><bird-img :key="modal.sciName" :src="photoUrl(modal.sciName, 160)" alt="" blur-fill></bird-img></div>
         <div class="sm-names">
         <div class="sm-title"><span class="sm-name">{{modal.speciesName}}</span> <span class="sm-sci">{{modal.sciName}}</span></div>
         <div class="sm-metas">

@@ -36,8 +36,8 @@
     .rv-selbar { margin-bottom:.5rem; }
     .rv-bulk { position:sticky; top:.5rem; z-index:9; padding:.5rem .7rem; margin-bottom:.5rem; border-radius:var(--radius); background:var(--bg-card2); border:1px solid var(--accent); }
     .rv-list.loading { opacity:.6; }
-    .rv-card { display:grid; grid-template-columns:auto 44px minmax(0,1fr) auto auto; align-items:center; gap:.4rem .75rem; background:var(--bg-card); border:1px solid var(--border); border-left:3px solid transparent; border-radius:var(--radius-lg); padding:.6rem .8rem; margin-bottom:.4rem; transition:opacity .3s, border-color .2s, background-color .2s; }
-    .rv-card--draw { grid-template-columns:44px minmax(0,1fr) auto auto; }
+    .rv-card { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto auto; align-items:center; gap:.4rem .75rem; background:var(--bg-card); border:1px solid var(--border); border-left:3px solid transparent; border-radius:var(--radius-lg); padding:.6rem .8rem; margin-bottom:.4rem; transition:opacity .3s, border-color .2s, background-color .2s; }
+    .rv-card--draw { grid-template-columns:auto minmax(0,1fr) auto auto; }
     .rv-card.focused { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
     .rv-card.selected { background:color-mix(in srgb, var(--accent) 7%, var(--bg-card)); }
     .rv-card.confirmed { border-left-color:var(--success); }
@@ -63,7 +63,7 @@
     .rv-samples-label { font-size:var(--t1); color:var(--text-muted); }
     .rv-sample { display:inline-flex; align-items:center; gap:.25rem; }
     .rv-group-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
-    .rv-group-actions .rv-spacer { display:none; } .rv-group-actions .btn:not(.rv-see) { flex:1 1 auto; padding:0 .5rem; } .rv-group-head .rv-photo { flex:none; }
+    .rv-group-actions .rv-spacer { display:none; } .rv-group-actions .btn:not(.rv-see) { flex:1 1 auto; padding:0 .5rem; }
     .rv-overlay { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; background:rgba(0,0,0,.55); }
     .rv-dialog { width:min(460px, 100%); background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:1.1rem 1.2rem; box-shadow:0 8px 32px rgba(0,0,0,.4); }
     .rv-preview { margin:0 0 .6rem; padding-left:1.1rem; font-size:var(--t2); display:flex; flex-direction:column; gap:.25rem; }
@@ -72,13 +72,12 @@
     .rv-undo { position:fixed; left:50%; bottom:1.2rem; transform:translateX(-50%); z-index:1001; display:flex; align-items:center; gap:.9rem; padding:.6rem .7rem .6rem 1rem; border-radius:var(--radius-lg); background:var(--bg-card2); border:1px solid var(--border); box-shadow:0 6px 24px rgba(0,0,0,.35); font-size:var(--t2); }
     /* Four answers: under the song as soon as they would crush its name. */
     @media (max-width:1000px) {
-      .rv-card { grid-template-columns:auto 44px minmax(0,1fr) auto; } .rv-card--draw { grid-template-columns:44px minmax(0,1fr) auto; }
+      .rv-card { grid-template-columns:auto auto minmax(0,1fr) auto; } .rv-card--draw { grid-template-columns:auto minmax(0,1fr) auto; }
       .rv-actions { grid-column:1 / -1; justify-content:flex-end; flex-wrap:wrap; }
     }
     @media (max-width:640px) {
-      .rv-card { grid-template-columns:auto 40px minmax(0,1fr) auto; padding:.55rem .6rem; gap:.35rem .55rem; }
-      .rv-card--draw { grid-template-columns:40px minmax(0,1fr) auto; } .rv-card--draw .rv-actions { flex-wrap:wrap; }
-      .rv-photo { width:40px; height:40px; }
+      .rv-card { padding:.55rem .6rem; gap:.35rem .55rem; }
+      .rv-card--draw .rv-actions { flex-wrap:wrap; }
       .rv-actions .btn { flex:1 1 40%; padding:0 .4rem; }
       .rv-tools { flex-direction:column; }
       .rv-groups { grid-template-columns:1fr; }
@@ -172,7 +171,7 @@
       <div v-if="!groups.length" class="hint-empty">{{t('review_none')}}</div>
       <div v-for="g in groups" :key="g.sci_name + g.reason" class="rv-group" data-testid="review-group" :data-sci="g.sci_name" :data-reason="g.reason">
         <div class="rv-group-head">
-          <bird-img :src="API+'/photo?sci='+encodeURIComponent(g.sci_name)" class="rv-photo" alt=""></bird-img>
+          <div class="bird-ph"><bird-img :src="photoUrl(g.sci_name, 160)" alt="" blur-fill></bird-img></div>
           <div class="rv-main">
             <div class="rv-name">{{spName(g.com_name, g.sci_name)}} <span class="tag">{{fmtN(g.count)}}</span></div>
             <div class="rv-meta">
@@ -246,9 +245,9 @@
         <div v-for="(det, i) in visible" :key="detKey(det)"
              class="rv-card" :class="[det.validation, {'rv-card--draw': calibrationMode, focused: i===focusIdx, done: det._done, pending: det._pending, selected: selected.has(detKey(det))}]"
              data-testid="review-row" :data-sci="det.sci_name" :data-date="det.date" :data-time="det.time" :data-validation="det.validation"
-             @click="focusRow(i, false)">
+             @click.capture="focusRow(i, false)" @keyup.tab="focusRow(i, false)">
           <input v-if="!calibrationMode" type="checkbox" class="rv-sel" data-testid="review-select-row" :checked="selected.has(detKey(det))" @change="toggleSelect(det)" @click.stop :aria-label="spName(det.com_name, det.sci_name)">
-          <bird-img :src="API+'/photo?sci='+encodeURIComponent(det.sci_name)" class="rv-photo" alt=""></bird-img>
+          <div class="bird-ph"><bird-img :src="photoUrl(det.sci_name, 160)" alt="" blur-fill></bird-img></div>
           <div class="rv-main">
             <div class="rv-name">
               {{spName(det.com_name, det.sci_name)}}
@@ -324,7 +323,7 @@
 <script>
 const { createApp, ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useFilterPeriod, useSpeciesNames, registerComponents, fmtDate, shortModel } = BIRDASH;
-const { buildAudioUrl } = BIRDASH_UTILS;
+const { photoUrl } = BIRDASH_UTILS;
 const API = BIRD_CONFIG.apiUrl;
 const PAGE = 50, SHEET = 24;
 const QUICK = ['1d', '7d', '30d', '90d', 'all'];
@@ -498,7 +497,7 @@ const app = createApp({
       } catch (e) { window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('review_action_error') + ' : ' + e.message })); return false; }
     }
 
-    function resetAndReload() { offset.value = 0; clearSelection(); reload(); }
+    function resetAndReload() { offset.value = 0; clearSelection(); frameFirst(); reload(); }
     watch([status, sort, showBelow, source], () => { if (ready) resetAndReload(); });
     watch(hideDone, v => { try { localStorage.setItem('rv_hide_done', v ? '1' : '0'); } catch {} });
 
@@ -525,7 +524,7 @@ const app = createApp({
     function goPage(dir) {
       if (dir > 0) offset.value = calibrationMode ? offset.value + PAGE : view.value === 'sheet' ? offset.value + visible.value.length : offset.value + items.value.length - leftList.value;
       else offset.value = Math.max(0, offset.value - pageSize.value);
-      clearSelection(); focusKey.value = ''; reload();
+      clearSelection(); frameFirst(); reload();
       window.scrollTo({ top: 0 });
     }
 
@@ -730,6 +729,9 @@ const app = createApp({
         if (view.value === 'sheet') { queueFor = ''; speciesFilter.value = undo.dets[0].sci_name; offset.value = 0; await reload(); return; }
         // The page has moved on since: what came back is read again.
         if (!calibrationMode && undo.dets.some(d => !pool.some(x => detKey(x) === detKey(d)))) await reload(); else await refreshSummary();
+        // Back to the song whose answer was taken back.
+        const i = view.value === 'list' && undo.dets.length === 1 ? visible.value.findIndex(d => detKey(d) === detKey(undo.dets[0])) : -1;
+        if (i >= 0) focusRow(i);
       } catch (e) {
         window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('review_action_error') + ' : ' + e.message }));
       }
@@ -744,8 +746,10 @@ const app = createApp({
     }
 
     // ── Keyboard ────────────────────────────────────────────────
-    // The focused row is kept by its key: rows above it can leave the list
-    // (treated rows hidden) without moving the focus.
+    // The framed row is the one the keys act on: it is always the last row used,
+    // by the mouse (any button of the row, before the button does its work: an
+    // answer then moves on to the next one), by Tab or by the arrows. Kept by its
+    // key: rows above it can leave the list (treated rows hidden).
     const focusKey = ref(''), lastIdx = ref(0);
     const focusIdx = computed(() => {
       const i = visible.value.findIndex(d => detKey(d) === focusKey.value);
@@ -755,8 +759,12 @@ const app = createApp({
       lastIdx.value = Math.max(0, Math.min(i, visible.value.length - 1));
       const d = visible.value[lastIdx.value];
       focusKey.value = d ? detKey(d) : '';
+      // Moved on: Enter must not press a button left behind on another row.
+      const on = document.activeElement, row = on && on.closest('[data-testid=review-row]');
+      if (scroll && row && d && (row.dataset.time !== d.time || row.dataset.sci !== d.sci_name || row.dataset.date !== d.date)) on.blur();
       if (scroll) Vue.nextTick(() => { const el = document.querySelectorAll('[data-testid=review-row]')[focusIdx.value]; if (el) el.scrollIntoView({ block: 'nearest' }); });
     }
+    function frameFirst() { focusKey.value = ''; lastIdx.value = 0; }
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) || '';
@@ -785,7 +793,7 @@ const app = createApp({
     onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); });
 
     return {
-      t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
+      t, spName, fp, photoUrl, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
       reload, changed, resetFilters, calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour,

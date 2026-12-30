@@ -210,3 +210,14 @@ test('review page: every text key in every language, no raw symbols as buttons, 
   assert.match(html, /t\('review_selected', \{n:/, 'the selection count is filled in');
   assert.match(html, /<filter-period v-if="!calibrationMode" :f="fp">/);
 });
+
+test('the frame is on the row last used, since the keys answer for it; the photo before each song', () => {
+  const pub = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8'), html = pub('review.html');
+  const row = html.slice(html.indexOf('data-testid="review-row"'), html.indexOf('review-action-reject'));
+  // Before the buttons, which stop the click; an answer then moves the frame on.
+  assert.match(row, /@click\.capture="focusRow\(i, false\)" @keyup\.tab="focusRow\(i, false\)"/);
+  assert.match(html, /const go = heard === detKey\(det\);\s*stopAudio\(\);\s*if \(next\) \{ focusRow\(/);
+  assert.equal((html.match(/clearSelection\(\); frameFirst\(\); reload\(\);/g) || []).length, 2, 'another page, another filter');
+  assert.match(row, /<div class="bird-ph"><bird-img :src="photoUrl\(det\.sci_name, 160\)" alt="" blur-fill>/);
+  assert.equal((pub('share.html').match(/class="shr-what"/g) || []).length, (pub('share.html').match(/class="bird-ph"/g) || []).length);
+});

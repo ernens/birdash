@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.157.0] — 2026-12-30
+
+### Added
+- The photo of the species, whole, before each song of « To review » (it was a small round crop) and of « Share » (there was none).
+
+### Fixed
+- **To review: the frame stayed on the former song** when a button of another one was used (listen, spectrogram, check box, another bird). The keys C, D, R, A and Space then answered for the framed song, not for the one just heard. The frame now goes to the row you use, by mouse, finger, arrows or Tab, before the button does its work. It goes back to a song whose answer is undone, and to the first song of a new page.
+
 ## [1.156.1] — 2026-12-30
 
 ### Security
