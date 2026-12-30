@@ -69,3 +69,17 @@ test('the same trace in the three places, hidden by one choice', () => {
   assert.match(pub('js/bird-vue-core.js'), /app\.component\('sound-trace', SoundTrace\)/);
   assert.match(pub('js/bird-spectro-modal.js'), /setTrace\(!traceOn\)/);
 });
+
+test('the cleaning stays under the voice of the species', () => {
+  assert.deepEqual(['Strix aluco', 'Columba palumbus', 'Grus grus', 'Turdus merula', 'Parus major', ''].map(U.lowCut), [250, 150, 250, 750, 850, 750]);
+  const hoot = Float32Array.from({ length: SR }, (_, i) => (i > SR / 2 && i < SR * 0.8 ? 0.1 * Math.sin(2 * Math.PI * 600 * i / SR) : 0)), kept = cut => peak(U.cleanAudioPipeline(hoot, SR, 0.75, cut), 0.55, 0.75);
+  assert.ok(kept(U.lowCut('Strix aluco')) > 1.4 * kept(850), 'an owl at 600 Hz comes out louder');
+});
+
+test('the enlarged view: the zoom in force is said, and a loop has two edges to drag', () => {
+  const js = pub('js/bird-spectro-modal.js'), ref = pub('js/bird-reference.js');
+  for (const x of ['onLoop', 'freqIsBand', 'freqIsAll', '!!duration && !zoomed']) assert.ok(js.includes(`:aria-pressed="${x}"`), x);
+  assert.equal(js.split('<i data-edge="start"></i><i data-edge="end"></i>').length - 1, 2, 'on the picture and on the trace');
+  assert.equal(ref.split('<i data-edge="start"></i><i data-edge="end"></i>').length - 1, 2);
+  assert.match(js, /<reference-sound [^>]*:rate="speed"/);
+});

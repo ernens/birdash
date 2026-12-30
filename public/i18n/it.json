@@ -1731,7 +1731,7 @@
   "spectro_speed": "Velocità",
   "spectro_speed_tip": "Rallentatore come un registratore a nastro: ×½ suona un'ottava più in basso, ×¼ due ottave. I trilli rapidi e le note acute diventano udibili (tasto S).",
   "spectro_background": "Attenua lo sfondo",
-  "spectro_background_tip": "Solo visualizzazione: toglie a ogni frequenza il suo livello abituale nell'estratto. Un ronzio o una banda di traffico scompare, i versi brevi risaltano. Il suono non viene modificato.",
+  "spectro_background_tip": "Solo visualizzazione: toglie a ogni frequenza il suo livello abituale nell'estratto. Un ronzio o una banda di traffico scompare, i versi brevi risaltano. Il suono non viene modificato. Per attenuarlo anche all'ascolto: «Pulisci il suono».",
   "spectro_scale": "dB sopra il rumore",
   "spectro_scale_tip": "Forza di ogni suono, in decibel sopra il rumore di fondo abituale di questo estratto. La scala è la stessa per tutti gli estratti. Non è un livello sonoro reale: il microfono non è calibrato.",
   "spectro_loop_clear": "Ferma il loop (tasto L)",
@@ -1739,7 +1739,7 @@
   "spectro_dl_listened": "Ciò che ascolto",
   "spectro_dl_listened_tip": "Scarica in WAV la versione ascoltata: pulizia, filtri e guadagno compresi, a velocità normale",
   "spectro_clean_quick": "Rapido",
-  "spectro_clean_quick_tip": "Pulizia nel browser: taglia i bassi sotto 850 Hz e toglie un profilo di rumore preso nei momenti più calmi",
+  "spectro_clean_quick_tip": "Pulizia nel browser: attenua i bassi, senza toccare la voce della specie, e toglie un profilo di rumore preso nei momenti più calmi",
   "spectro_clean_advanced": "Avanzato",
   "spectro_clean_advanced_tip": "Pulizia da parte della stazione (noisereduce): il profilo di rumore segue l'estratto nel tempo (raffiche di vento, auto che passa). Uno o due secondi.",
   "spectro_clean_strength": "Forza",
@@ -3233,5 +3233,7 @@
   "trace_tip": "Forza del suono nel tempo, nelle frequenze dell'uccello. L'altezza è relativa al suono più forte di questa registrazione. Un clic sposta la riproduzione.",
   "trace_band": "da {a} a {b} kHz",
   "spectro_negative": "Nero su bianco",
-  "spectro_negative_tip": "Mostra i suoni in nero su sfondo bianco, come su Xeno-canto. Vale anche per i riferimenti e per la finestra «Un altro uccello»."
+  "spectro_negative_tip": "Mostra i suoni in nero su sfondo bianco, come su Xeno-canto. Vale anche per i riferimenti e per la finestra «Un altro uccello».",
+  "ref_part_hint": "Trascina sull'immagine per ascoltare solo una parte, in loop. I bordi si possono spostare.",
+  "ref_part_clear": "Ascolta di nuovo tutta la registrazione"
 }

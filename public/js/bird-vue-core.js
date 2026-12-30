@@ -3369,6 +3369,7 @@
     highpassIIR:         U.highpassIIR,
     spectralSubtract:    U.spectralSubtract,
     cleanAudioPipeline:  U.cleanAudioPipeline,
+    lowCut:              U.lowCut,
     encodeWav:           U.encodeWav,
     SPECTRO_FILTER_STEPS: U.SPECTRO_FILTER_STEPS,
     // Bbox overlay (Detection Refinement Phase 1B)

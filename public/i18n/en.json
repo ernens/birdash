@@ -1731,7 +1731,7 @@
   "spectro_speed": "Speed",
   "spectro_speed_tip": "Tape-style slow motion: ×½ plays an octave lower, ×¼ two octaves. Fast trills and high notes become audible (S key).",
   "spectro_background": "Fade background",
-  "spectro_background_tip": "Display only: removes from each frequency its usual level in the clip. A hum or a band of traffic fades, short calls stand out. The sound is not changed.",
+  "spectro_background_tip": "Display only: removes from each frequency its usual level in the clip. A hum or a band of traffic fades, short calls stand out. The sound is not changed. To soften it for the ear too: “Clean audio”.",
   "spectro_scale": "dB above the noise",
   "spectro_scale_tip": "Strength of each sound, in decibels above the usual background noise of this clip. The scale is the same for every clip. It is not a real sound level: the microphone is not calibrated.",
   "spectro_loop_clear": "Stop the loop (L key)",
@@ -1739,7 +1739,7 @@
   "spectro_dl_listened": "What I hear",
   "spectro_dl_listened_tip": "Download the version being heard as WAV: cleaning, filters and gain included, at normal speed",
   "spectro_clean_quick": "Quick",
-  "spectro_clean_quick_tip": "Cleaning in the browser: cuts lows below 850 Hz and removes a noise profile taken from the quietest moments",
+  "spectro_clean_quick_tip": "Cleaning in the browser: softens the lows, without touching the voice of the species, and removes a noise profile taken from the quietest moments",
   "spectro_clean_advanced": "Advanced",
   "spectro_clean_advanced_tip": "Cleaning by the station (noisereduce): the noise profile follows the clip over time (wind gusts, a passing car). One or two seconds.",
   "spectro_clean_strength": "Strength",
@@ -3233,5 +3233,7 @@
   "trace_tip": "Strength of the sound over time, within the frequencies of the bird. The height is relative to the loudest sound of this recording. A click moves the playback.",
   "trace_band": "{a} to {b} kHz",
   "spectro_negative": "Black on white",
-  "spectro_negative_tip": "Shows the sounds in black on a white background, as on Xeno-canto. Applies to the references and to the window “Another bird” too."
+  "spectro_negative_tip": "Shows the sounds in black on a white background, as on Xeno-canto. Applies to the references and to the window “Another bird” too.",
+  "ref_part_hint": "Drag on the picture to hear only a part, in a loop. Its edges can be moved.",
+  "ref_part_clear": "Hear the whole recording again"
 }

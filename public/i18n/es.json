@@ -1731,7 +1731,7 @@
   "spectro_speed": "Velocidad",
   "spectro_speed_tip": "Ralentí como en un magnetófono: ×½ suena una octava más grave, ×¼ dos octavas. Los trinos rápidos y las notas agudas se vuelven audibles (tecla S).",
   "spectro_background": "Atenuar el fondo",
-  "spectro_background_tip": "Solo visualización: quita a cada frecuencia su nivel habitual en el fragmento. Un zumbido o una banda de tráfico se borra, los cantos breves resaltan. El sonido no se modifica.",
+  "spectro_background_tip": "Solo visualización: quita a cada frecuencia su nivel habitual en el fragmento. Un zumbido o una banda de tráfico se borra, los cantos breves resaltan. El sonido no se modifica. Para atenuarlo también al oído: «Limpiar el sonido».",
   "spectro_scale": "dB por encima del ruido",
   "spectro_scale_tip": "Fuerza de cada sonido, en decibelios por encima del ruido de fondo habitual de este fragmento. La escala es la misma para todos los fragmentos. No es un nivel sonoro real: el micrófono no está calibrado.",
   "spectro_loop_clear": "Detener el bucle (tecla L)",
@@ -1739,7 +1739,7 @@
   "spectro_dl_listened": "Lo que escucho",
   "spectro_dl_listened_tip": "Descargar en WAV la versión escuchada: limpieza, filtros y ganancia incluidos, a velocidad normal",
   "spectro_clean_quick": "Rápido",
-  "spectro_clean_quick_tip": "Limpieza en el navegador: corta los graves por debajo de 850 Hz y resta un perfil de ruido tomado en los momentos más tranquilos",
+  "spectro_clean_quick_tip": "Limpieza en el navegador: atenúa los graves, sin tocar la voz de la especie, y resta un perfil de ruido tomado en los momentos más tranquilos",
   "spectro_clean_advanced": "Avanzado",
   "spectro_clean_advanced_tip": "Limpieza en la estación (noisereduce): el perfil de ruido sigue el fragmento en el tiempo (ráfagas de viento, coche que pasa). Uno o dos segundos.",
   "spectro_clean_strength": "Fuerza",
@@ -3233,5 +3233,7 @@
   "trace_tip": "Fuerza del sonido a lo largo del tiempo, en las frecuencias del ave. La altura es relativa al sonido más fuerte de esta grabación. Un clic desplaza la reproducción.",
   "trace_band": "{a} a {b} kHz",
   "spectro_negative": "Negro sobre blanco",
-  "spectro_negative_tip": "Muestra los sonidos en negro sobre fondo blanco, como en Xeno-canto. También se aplica a las referencias y a la ventana «Otra ave»."
+  "spectro_negative_tip": "Muestra los sonidos en negro sobre fondo blanco, como en Xeno-canto. También se aplica a las referencias y a la ventana «Otra ave».",
+  "ref_part_hint": "Arrastre sobre la imagen para escuchar solo una parte, en bucle. Sus bordes se pueden mover.",
+  "ref_part_clear": "Escuchar de nuevo toda la grabación"
 }

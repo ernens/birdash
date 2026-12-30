@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.147.0] — 2026-12-30
+
+### Added
+- **Recording of reference: hear only a part.** Drag on its picture or its trace, as on the clip: the part plays in a loop, and « One then the other » plays the two parts chosen.
+- The edges of a loop can be dragged, on the clip and on the reference; a loop can also be drawn on the trace. Its length is written beside the player.
+
+### Changed
+- Enlarged spectrogram: the zoom in force is coloured (« To loop », « Species band », « 0–16 kHz », « Whole clip »), like the display choices. Asked again, it goes back to the usual view.
+- The loop covers the trace too, with both its edges.
+- The slow speeds apply to the recording of reference as well: the two are compared at the same speed.
+- Numbers, date, temperature and wind follow the language and the units chosen in the settings.
+- The keyboard goes to the window when it opens, stays in it, and comes back where it was.
+
+### Fixed
+- « Clean audio », quick: it cut below 850 Hz for every bird, in the voice of owls, pigeons or cranes. The cut now stays well under the voice of the species.
+- After « One then the other », the loop chosen on the clip was still drawn but no longer played.
+
 ## [1.146.0] — 2026-12-30
 
 ### Added

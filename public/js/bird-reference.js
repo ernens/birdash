@@ -47,16 +47,17 @@
     const on = ref(false), at = ref(0);
     let ctx = null, node = null, raf = 0, over = null;
     function stop() { cancelAnimationFrame(raf); const n = node, f = over; node = null; over = null; on.value = false; if (n) try { n.stop(); } catch { /* already over */ } if (f) f(false); }
-    /** Resolves true at the end, false when it was stopped. */
-    function play(c, from, to, like) {
+    /** Resolves true at the end, false when it was stopped. rate: slowed down; loop: [start, end], again and again. */
+    function play(c, from, to, like, { rate = 1, loop = null } = {}) {
       stop();
       if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const buf = ctx.createBuffer(1, c.pcm.length, c.sr), n = ctx.createBufferSource(), g = ctx.createGain();
-      buf.copyToChannel(c.pcm, 0); n.buffer = buf; g.gain.value = like && c.voice && c.peak ? Math.min(like / c.voice, 0.95 / c.peak) : c.gain; n.connect(g); g.connect(ctx.destination);
+      buf.copyToChannel(c.pcm, 0); n.buffer = buf; n.playbackRate.value = rate; g.gain.value = like && c.voice && c.peak ? Math.min(like / c.voice, 0.95 / c.peak) : c.gain; n.connect(g); g.connect(ctx.destination);
       const t0 = ctx.currentTime, end = Math.min(c.duration, to || c.duration);
-      n.start(0, from, Math.max(0.05, end - from)); node = n; on.value = true;
-      const tick = () => { if (!on.value) return; at.value = Math.min(end, from + ctx.currentTime - t0); raf = requestAnimationFrame(tick); };
+      if (loop) { n.loop = true; n.loopStart = loop[0]; n.loopEnd = loop[1]; n.start(0, from); } else n.start(0, from, Math.max(0.05, end - from));
+      node = n; on.value = true;
+      const tick = () => { if (!on.value) return; let s = from + (ctx.currentTime - t0) * rate; if (loop && s > loop[1]) s = loop[0] + (s - loop[0]) % (loop[1] - loop[0]); at.value = loop ? s : Math.min(end, s); raf = requestAnimationFrame(tick); };
       tick();
       return new Promise(resolve => { over = resolve; n.onended = () => { if (n !== node) return; cancelAnimationFrame(raf); node = null; over = null; on.value = false; resolve(true); }; });
     }
@@ -94,12 +95,13 @@
       span: { type: Number, default: 6 }, f0: { type: Number, default: 0 }, f1: { type: Number, default: TOP },
       own: { type: Function, default: null },                                // plays the clip; resolves true at its end
       level: { type: Function, default: null },                              // how loud the clip is (voiceLevel)
+      rate: { type: Number, default: 1 },                                    // the speed of the clip
       opener: { type: Boolean, default: true },                              // false: the button is elsewhere, and calls start()
       marks: { type: Boolean, default: false },                              // the answer will say that a reference was heard
     },
     emits: ['heard', 'play'],
     setup(p, { emit }) {
-      const { lang, t } = BIRDASH.useI18n(), { spName } = BIRDASH.useSpeciesNames();
+      const { lang, t } = BIRDASH.useI18n(), { spName } = BIRDASH.useSpeciesNames(), { fmtNumber } = BIRDASH.useFormat();
       const open = ref(false), home = ref(null), data = ref(null), who = ref(''), kind = ref(''), at = ref(0), sound = ref(null), busy = ref(false), failed = ref(''), canvas = ref(null), view0 = ref(0);
       const { on, at: pos, play, stop, close } = player();
       let turn = 0;
@@ -111,10 +113,34 @@
       const traced = computed(() => { const c = sound.value; return c ? Vue.markRaw({ pcm: c.pcm, sr: c.sr, ...U.soundBand(who.value) }) : null; });
       const xOf = s => (s - view.value.t0) / p.span * 100;
       const name = computed(() => { const x = people.value.find(y => y.sci === who.value); return x ? spName(x.com, x.sci) : ''; });
-      const ticks = computed(() => U.axisTicks(p.f0, p.f1, 6, [100, 200, 250, 500, 1000, 2000, 4000]).map(v => ({ v, y: (p.f1 - v) / (p.f1 - p.f0) * 100, label: String(+(v / 1000).toFixed(p.f1 - p.f0 < 2000 ? 2 : 1)) })).filter(k => k.y >= 5 && k.y <= 88));
+      const ticks = computed(() => U.axisTicks(p.f0, p.f1, 6, [100, 200, 250, 500, 1000, 2000, 4000]).map(v => ({ v, y: (p.f1 - v) / (p.f1 - p.f0) * 100, label: (v / 1000).toLocaleString(lang.value, { maximumFractionDigits: p.f1 - p.f0 < 2000 ? 2 : 1 }) })).filter(k => k.y >= 5 && k.y <= 88));
 
       const paint = () => { if (sound.value) draw(canvas.value, specOf(sound.value), view.value); };
-      function reset() { turn++; stop(); sound.value = null; failed.value = ''; }
+      // ── The part to hear: dragged on the picture or the trace, as on the clip ──
+      const part = ref(null);                                                // [start, end] in seconds
+      const partBox = computed(() => (part.value ? { left: xOf(part.value[0]) + '%', width: (part.value[1] - part.value[0]) / p.span * 100 + '%' } : null));
+      let drag = null;
+      const tOf = e => { const r = e.currentTarget.getBoundingClientRect(); return Math.min(sound.value.duration, view0.value + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * p.span); };
+      function down(e) {
+        if (!sound.value || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+        const edge = part.value && e.target.dataset ? e.target.dataset.edge : '';
+        drag = { x: e.clientX, edge, from: edge === 'start' ? part.value[1] : edge === 'end' ? part.value[0] : tOf(e), moved: false };
+      }
+      function move(e) {
+        if (!drag) return;
+        if (Math.abs(e.clientX - drag.x) > 4) drag.moved = true;
+        if (drag.moved) { const x = tOf(e); part.value = [Math.min(drag.from, x), Math.max(drag.from, x)]; }
+      }
+      function up(e) {
+        const d = drag; drag = null;
+        if (!d || !sound.value) return;
+        if (!d.moved) { if (!d.edge && e.type === 'pointerup') seek(e); return; }
+        if (part.value[1] - part.value[0] < 0.05) { part.value = null; return; }
+        const was = on.value; stop(); pos.value = part.value[0]; if (was) listen();
+      }
+      function whole() { const was = on.value; stop(); part.value = null; if (was) listen(); }
+      function reset() { turn++; stop(); part.value = null; drag = null; sound.value = null; failed.value = ''; }
       async function show() {
         reset();
         const s = item.value, my = turn;
@@ -150,8 +176,10 @@
       function listen(to) {
         const c = sound.value;
         if (!c) return Promise.resolve(false);
+        const how = { rate: p.rate }, a = part.value;
+        if (a && !to) return play(c, pos.value >= a[0] && pos.value < a[1] - 0.02 ? pos.value : a[0], 0, p.level && p.level(), { ...how, loop: a });
         const from = pos.value >= c.duration - 0.05 ? c.start : pos.value;
-        return play(c, from, to, p.level && p.level());
+        return play(c, from, to, p.level && p.level(), how);
       }
       function toggle() { if (on.value) return stop(); emit('play'); listen(); }
       const turns = ref(false);
@@ -159,26 +187,29 @@
         if (turns.value) { turns.value = false; stop(); emit('play'); return; }
         turns.value = true; stop();
         const ended = await p.own();
-        if (ended && turns.value && sound.value) { pos.value = sound.value.start; await listen(sound.value.start + Math.max(3, p.span)); }
+        if (ended && turns.value && sound.value) { const a = part.value; pos.value = a ? a[0] : sound.value.start; await listen(a ? a[1] : sound.value.start + Math.max(3, p.span)); }
         turns.value = false;
       }
       function seek(e) {
         const c = sound.value; if (!c) return;
-        const r = e.currentTarget.getBoundingClientRect(), was = on.value, whole = e.currentTarget.classList.contains('sm-seek');
+        const r = e.currentTarget.getBoundingClientRect(), was = on.value, all = e.currentTarget.classList.contains('sm-seek');
         const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        stop(); pos.value = Math.min(c.duration, whole ? x * c.duration : view0.value + x * p.span); follow();
+        stop(); pos.value = Math.min(c.duration, all ? x * c.duration : view0.value + x * p.span); follow();
+        if (part.value && (pos.value < part.value[0] || pos.value > part.value[1])) part.value = null;   // elsewhere: the whole again
         if (was) listen();
       }
       function follow() { const c = sound.value; if (c && (pos.value > view.value.t1 || pos.value < view.value.t0)) view0.value = Math.max(0, Math.min(pos.value - p.span * 0.05, c.duration - p.span)); }
-      const time = computed(() => (sound.value ? `${pos.value.toFixed(1)} / ${sound.value.duration.toFixed(1)} s` : ''));
+      const time = computed(() => (sound.value ? `${fmtNumber(pos.value, 1)} / ${fmtNumber(sound.value.duration, 1)} s` : ''));
 
       watch(pos, follow);
+      watch(() => p.rate, () => { if (on.value && !turns.value) { stop(); listen(); } });
+      const partLabel = computed(() => (part.value ? fmtNumber(part.value[1] - part.value[0], 1) + ' s' : ''));
       watch(view, () => requestAnimationFrame(paint));
       watch(() => p.sci + p.date, shut);
       let ro = null;
       watch(canvas, c => { if (ro) ro.disconnect(); ro = null; if (c && window.ResizeObserver) { ro = new window.ResizeObserver(() => requestAnimationFrame(paint)); ro.observe(c); } });
       onBeforeUnmount(() => { turn++; if (ro) ro.disconnect(); close(); });
-      return { t, spName, open, home, data, who, kind, kinds, items, item, people, name, sound, busy, failed, canvas, traced, view, on, pos, xOf, ticks, time, turns, start, see, setKind, another, shut, show, toggle, both, seek, stop, kindLabel: s => inside(lang.value, labelOf(t, s)) };
+      return { t, spName, open, home, data, who, kind, kinds, items, item, people, name, sound, busy, failed, canvas, traced, view, on, pos, xOf, ticks, time, turns, part, partBox, partLabel, down, move, up, whole, start, see, setKind, another, shut, show, toggle, both, seek, stop, kindLabel: s => inside(lang.value, labelOf(t, s)) };
     },
     template: `
 <div v-show="open || opener" class="rf" :class="{open}" data-testid="reference">
@@ -195,24 +226,27 @@
     </div>
     <div v-if="failed" class="rf-note" role="status" data-testid="reference-note">{{t(failed)}} <button v-if="failed === 'ref_failed'" type="button" class="link" @click="item ? show() : see(who)">{{t('home_retry')}}</button> <button v-if="failed === 'ref_failed' && items.length > 1" type="button" class="link" @click="another">{{t('ref_other')}}</button></div>
     <template v-else>
-      <div class="rf-plot" @click="seek">
+      <div class="rf-plot sm-pick" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" data-testid="reference-plot">
         <canvas v-show="sound" ref="canvas" role="img" :aria-label="t('ref_label', {sp: name, kind: item ? kindLabel(item) : ''})"></canvas>
         <div v-if="busy" class="sm-msg" role="status">{{t('ref_fetch')}}</div>
         <template v-else-if="sound"><div class="sm-faxis" aria-hidden="true"><span v-for="k in ticks" :key="k.v" :style="{top: k.y + '%'}">{{k.label}}</span></div>
         <span v-if="item" class="sm-badge">{{t('ref_label', {sp: name, kind: kindLabel(item)})}}</span>
+        <div v-if="part" class="sm-loop active" :style="partBox"><i data-edge="start"></i><i data-edge="end"></i></div>
         <div v-if="xOf(pos) >= 0 && xOf(pos) <= 100" class="sm-cursor" :style="{left: xOf(pos) + '%'}"></div></template>
       </div>
-      <sound-trace v-if="!busy" :sound="traced" :t0="view.t0" :t1="view.t1" @click="seek"><div v-if="xOf(pos) >= 0 && xOf(pos) <= 100" class="sm-cursor" :style="{left: xOf(pos) + '%'}"></div></sound-trace>
+      <sound-trace v-if="!busy" :sound="traced" :t0="view.t0" :t1="view.t1" class="sm-pick" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"><div v-if="part" class="sm-loop active" :style="partBox"><i data-edge="start"></i><i data-edge="end"></i></div><div v-if="xOf(pos) >= 0 && xOf(pos) <= 100" class="sm-cursor" :style="{left: xOf(pos) + '%'}"></div></sound-trace>
       <div class="sm-bar">
         <div class="sm-play">
           <button type="button" class="btn btn-play" :disabled="!sound" @click="toggle" :title="t(on ? 'td_pause' : 'play')" :aria-label="t(on ? 'td_pause' : 'play')" data-testid="reference-play"><bird-icon :name="on ? 'pause' : 'play'" :size="16"></bird-icon></button>
           <div class="sm-seek" @click="seek"><div class="prog" :style="{'--p': sound ? pos / sound.duration : 0}"><i></i></div></div>
-          <span class="sm-time">{{time}}</span>
+          <span class="sm-time">{{time}}<span v-if="rate !== 1" class="sm-dim"> · {{rate === 0.5 ? '×½' : '×¼'}}</span></span>
+          <button v-if="part" type="button" class="btn btn-sm" @click="whole" :title="t('ref_part_clear')" :aria-label="t('ref_part_clear')" data-testid="reference-part-clear"><bird-icon name="repeat" :size="13"></bird-icon> {{partLabel}} <bird-icon name="x" :size="13"></bird-icon></button>
         </div>
         <div class="sm-group">
           <button v-if="own" type="button" class="btn btn-sm" :aria-pressed="turns" :disabled="!sound" @click="both" data-testid="reference-both"><bird-icon name="repeat" :size="14"></bird-icon> {{t('ref_both')}}</button>
           <button v-if="items.length > 1" type="button" class="btn btn-sm" :disabled="busy" @click="another" data-testid="reference-other"><bird-icon name="refresh-cw" :size="14"></bird-icon> {{t('ref_other')}}</button>
         </div>
+        <p class="sm-hint">{{t('ref_part_hint')}}</p>
         <p v-if="item" class="sm-hint"><rf-credit :s="item"></rf-credit></p>
         <p v-if="marks" class="sm-hint" data-testid="reference-marks">{{t('ref_marked')}}</p>
       </div>

@@ -1731,7 +1731,7 @@
   "spectro_speed": "Tempo",
   "spectro_speed_tip": "Zeitlupe wie beim Tonband: ×½ spielt eine Oktave tiefer, ×¼ zwei Oktaven. Schnelle Triller und hohe Töne werden hörbar (Taste S).",
   "spectro_background": "Hintergrund dämpfen",
-  "spectro_background_tip": "Nur Anzeige: entfernt bei jeder Frequenz ihren üblichen Pegel im Ausschnitt. Brummen oder Verkehrsrauschen verblasst, kurze Rufe treten hervor. Der Ton wird nicht verändert.",
+  "spectro_background_tip": "Nur Anzeige: entfernt bei jeder Frequenz ihren üblichen Pegel im Ausschnitt. Brummen oder Verkehrsrauschen verblasst, kurze Rufe treten hervor. Der Ton wird nicht verändert. Um ihn auch hörbar zu dämpfen: „Audio bereinigen“.",
   "spectro_scale": "dB über dem Rauschen",
   "spectro_scale_tip": "Stärke jedes Klangs in Dezibel über dem üblichen Hintergrundrauschen dieser Aufnahme. Die Skala ist für alle Aufnahmen gleich. Es ist kein echter Schallpegel: Das Mikrofon ist nicht kalibriert.",
   "spectro_loop_clear": "Schleife beenden (Taste L)",
@@ -1739,7 +1739,7 @@
   "spectro_dl_listened": "Was ich höre",
   "spectro_dl_listened_tip": "Die gehörte Fassung als WAV herunterladen: Bereinigung, Filter und Verstärkung inbegriffen, in normaler Geschwindigkeit",
   "spectro_clean_quick": "Schnell",
-  "spectro_clean_quick_tip": "Bereinigung im Browser: schneidet Tiefen unter 850 Hz ab und entfernt ein Rauschprofil aus den ruhigsten Momenten",
+  "spectro_clean_quick_tip": "Bereinigung im Browser: dämpft die Tiefen, ohne die Stimme der Art anzutasten, und entfernt ein Rauschprofil aus den ruhigsten Momenten",
   "spectro_clean_advanced": "Erweitert",
   "spectro_clean_advanced_tip": "Bereinigung durch die Station (noisereduce): das Rauschprofil folgt dem Ausschnitt über die Zeit (Windböen, vorbeifahrendes Auto). Ein bis zwei Sekunden.",
   "spectro_clean_strength": "Stärke",
@@ -3233,5 +3233,7 @@
   "trace_tip": "Stärke des Tons im Lauf der Zeit, im Frequenzbereich des Vogels. Die Höhe bezieht sich auf den lautesten Ton dieser Aufnahme. Ein Klick verschiebt die Wiedergabe.",
   "trace_band": "{a} bis {b} kHz",
   "spectro_negative": "Schwarz auf Weiß",
-  "spectro_negative_tip": "Zeigt die Töne schwarz auf weißem Grund, wie auf Xeno-canto. Gilt auch für die Referenzen und das Fenster „Ein anderer Vogel“."
+  "spectro_negative_tip": "Zeigt die Töne schwarz auf weißem Grund, wie auf Xeno-canto. Gilt auch für die Referenzen und das Fenster „Ein anderer Vogel“.",
+  "ref_part_hint": "Ziehen Sie über das Bild, um nur einen Teil in Schleife zu hören. Die Ränder lassen sich verschieben.",
+  "ref_part_clear": "Wieder die ganze Aufnahme hören"
 }

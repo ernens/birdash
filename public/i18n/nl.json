@@ -1731,7 +1731,7 @@
   "spectro_speed": "Snelheid",
   "spectro_speed_tip": "Vertraagd zoals een bandrecorder: ×½ speelt een octaaf lager, ×¼ twee octaven. Snelle trillers en hoge tonen worden hoorbaar (toets S).",
   "spectro_background": "Achtergrond dempen",
-  "spectro_background_tip": "Alleen weergave: haalt bij elke frequentie het gewone niveau in de clip weg. Gebrom of verkeer vervaagt, korte roepen springen eruit. Het geluid verandert niet.",
+  "spectro_background_tip": "Alleen weergave: haalt bij elke frequentie het gewone niveau in de clip weg. Gebrom of verkeer vervaagt, korte roepen springen eruit. Het geluid verandert niet. Om die ook voor het oor te dempen: ‘Audio opschonen’.",
   "spectro_scale": "dB boven de ruis",
   "spectro_scale_tip": "Sterkte van elk geluid, in decibel boven de gewone achtergrondruis van dit fragment. De schaal is gelijk voor alle fragmenten. Het is geen echt geluidsniveau: de microfoon is niet gekalibreerd.",
   "spectro_loop_clear": "Lus stoppen (toets L)",
@@ -1739,7 +1739,7 @@
   "spectro_dl_listened": "Wat ik hoor",
   "spectro_dl_listened_tip": "De beluisterde versie als WAV downloaden: opschoning, filters en versterking inbegrepen, op normale snelheid",
   "spectro_clean_quick": "Snel",
-  "spectro_clean_quick_tip": "Opschonen in de browser: snijdt lage tonen onder 850 Hz weg en verwijdert een ruisprofiel uit de stilste momenten",
+  "spectro_clean_quick_tip": "Opschonen in de browser: dempt de lage tonen, zonder aan de stem van de soort te raken, en verwijdert een ruisprofiel uit de stilste momenten",
   "spectro_clean_advanced": "Geavanceerd",
   "spectro_clean_advanced_tip": "Opschonen door het station (noisereduce): het ruisprofiel volgt de clip in de tijd (windvlagen, passerende auto). Een à twee seconden.",
   "spectro_clean_strength": "Sterkte",
@@ -3233,5 +3233,7 @@
   "trace_tip": "Sterkte van het geluid in de tijd, binnen de frequenties van de vogel. De hoogte is relatief ten opzichte van het luidste geluid van deze opname. Een klik verplaatst het afspelen.",
   "trace_band": "{a} tot {b} kHz",
   "spectro_negative": "Zwart op wit",
-  "spectro_negative_tip": "Toont de geluiden in zwart op een witte achtergrond, zoals op Xeno-canto. Geldt ook voor de referenties en het venster ‘Een andere vogel’."
+  "spectro_negative_tip": "Toont de geluiden in zwart op een witte achtergrond, zoals op Xeno-canto. Geldt ook voor de referenties en het venster ‘Een andere vogel’.",
+  "ref_part_hint": "Sleep over het beeld om alleen een deel te horen, in een lus. De randen kunt u verschuiven.",
+  "ref_part_clear": "Weer de hele opname horen"
 }

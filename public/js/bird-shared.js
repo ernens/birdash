@@ -1450,10 +1450,12 @@
     return out;
   }
 
-  /** Full cleanup pipeline: highpass → spectral subtraction. */
-  function cleanAudioPipeline(pcm, sr, strength) {
-    return spectralSubtract(highpassIIR(pcm, sr, 850), strength);
+  /** Full cleanup pipeline: highpass (850 Hz, or cutHz) → spectral subtraction. */
+  function cleanAudioPipeline(pcm, sr, strength, cutHz) {
+    return spectralSubtract(highpassIIR(pcm, sr, cutHz || 850), strength);
   }
+  /** Where the cleaning may cut the lows: well under the voice of the species (owls, pigeons, cranes). */
+  const lowCut = sci => Math.min(850, Math.max(100, soundBand(sci).lo / 2));
 
   // ── Bbox overlay (Detection Refinement Phase 1B) ────────────────────────
   // The overlay is painted DIRECTLY on the spectrogram canvas (rather than on
@@ -1653,6 +1655,7 @@
     voiceLevel: voiceLevel,
     spectralSubtract: spectralSubtract,
     cleanAudioPipeline: cleanAudioPipeline,
+    lowCut: lowCut,
     encodeWav: encodeWav,
     getBboxOverlayEnabled: getBboxOverlayEnabled,
     setBboxOverlayEnabled: setBboxOverlayEnabled,

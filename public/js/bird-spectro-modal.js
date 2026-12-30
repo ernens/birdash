@@ -46,7 +46,7 @@
 
   const SpectroModal = {
     setup() {
-      const { t, lang } = useI18n();
+      const { t, lang } = useI18n(), { fmtTemp, fmtWind, fmtDate, fmtNumber } = BIRDASH.useFormat();
       const modal = _spectroModal;
       const loading = ref(false);
       const audioMissing = ref(false);
@@ -62,7 +62,8 @@
       const speeds = SPEEDS;
       const speed = ref(1);
 
-      const plot = ref(null);
+      const plot = ref(null), root = ref(null);
+      let opener = null;                          // takes the keyboard back at the end
       const canvas = ref(null);
 
       // ── Signals ──────────────────────────────────────────────────────────
@@ -149,16 +150,23 @@
       function zoomOut() { zoomTime(2, isPlaying.value ? position.value : null); }
       function zoomToLoop() {
         if (!hasLoop.value) return;
+        if (onLoop.value) return setTimeView(0, duration.value);
         const pad = (loopEnd.value - loopStart.value) * 0.08;
         setTimeView(loopStart.value - pad, loopEnd.value + pad);
       }
-      function freqAll() { setFreqView(0, topHz.value); }
-      function freqBand() {
-        const r = speciesFreqRange.value;
-        if (!r) return;
-        setFreqView(Math.max(0, r.min * 1000 - 1000), Math.min(topHz.value, r.max * 1000 + 1000));
-      }
-      const freqIsAll = computed(() => view.f0 === 0 && Math.abs(view.f1 - topHz.value) < 1);
+      // The choice in force is coloured; asked again, it goes back to the usual view.
+      const near = (a, b) => Math.abs(a - b) < 1;
+      const usualFreq = () => setFreqView(0, Math.min(DEFAULT_TOP_HZ, topHz.value));
+      const bandView = computed(() => { const r = speciesFreqRange.value; return r && [Math.max(0, r.min * 1000 - 1000), Math.min(topHz.value, r.max * 1000 + 1000)]; });
+      const freqIsAll = computed(() => view.f0 === 0 && near(view.f1, topHz.value));
+      const freqIsBand = computed(() => !!bandView.value && near(view.f0, bandView.value[0]) && near(view.f1, bandView.value[1]));
+      const onLoop = computed(() => {
+        if (!hasLoop.value) return false;
+        const pad = (loopEnd.value - loopStart.value) * 0.08, D = duration.value;
+        return view.t1 - view.t0 < D - 0.01 && Math.abs(view.t0 - Math.max(0, loopStart.value - pad)) < 0.02 && Math.abs(view.t1 - Math.min(D, loopEnd.value + pad)) < 0.02;
+      });
+      function freqAll() { freqIsAll.value ? usualFreq() : setFreqView(0, topHz.value); }
+      function freqBand() { if (bandView.value) freqIsBand.value ? usualFreq() : setFreqView(...bandView.value); }
       const topKHz = computed(() => Math.round(topHz.value / 1000));
 
       // Screen position of a time or a frequency, in % of the plot.
@@ -170,13 +178,13 @@
         const ticks = U.axisTicks(view.t0, view.t1, 8, [0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10]);
         const span = view.t1 - view.t0;
         const dec = span < 0.2 ? 2 : (span < 2 || ticks.some(v => Math.abs(v - Math.round(v)) > 1e-6)) ? 1 : 0;
-        return ticks.map(v => ({ v, x: xPct(v), label: v.toFixed(dec) + ' s' })).filter(k => k.x >= 1 && k.x <= 97);
+        return ticks.map(v => ({ v, x: xPct(v), label: fmtNumber(v, dec) + ' s' })).filter(k => k.x >= 1 && k.x <= 97);
       });
       const freqTicks = computed(() => {
         const ticks = U.axisTicks(view.f0, view.f1, 6, [100, 200, 250, 500, 1000, 2000, 4000]);
         const fine = view.f1 - view.f0 < 2000;
         return ticks.map(v => ({ v, y: yPct(v),
-          label: fine ? String(+(v / 1000).toFixed(2)) : String(+(v / 1000).toFixed(1)) })).filter(k => k.y >= 3 && k.y <= 90);
+          label: (v / 1000).toLocaleString(lang.value, { maximumFractionDigits: fine ? 2 : 1 }) })).filter(k => k.y >= 3 && k.y <= 90);
       });
 
       // ── Overlays ────────────────────────────────────────────────────────
@@ -201,25 +209,26 @@
         if (bottom < 0 || top > 100) return null;
         return { top: clamp(top, 0, 100) + '%', height: (clamp(bottom, 0, 100) - clamp(top, 0, 100)) + '%' };
       });
+      const bandLabel = computed(() => { const r = speciesFreqRange.value, n = v => v.toLocaleString(lang.value, { maximumFractionDigits: 1 }); return r ? `${n(r.min)}–${n(r.max)} kHz` : ''; });
       const cursorX = computed(() => xPct(position.value));
 
       const bboxMeta = computed(() => {
         const b = callData.value, c = clipInfo.value;
         if (!rawReady.value) return null;
-        const kHz = hz => (hz / 1000).toFixed(hz >= 10000 ? 0 : 1);
+        const kHz = hz => fmtNumber(hz / 1000, hz >= 10000 ? 0 : 1);
         const st = (c && c.stability) || {};
         return {
           box: b && {
             durMs: Math.round((b.t_max_s - b.t_min_s) * 1000),
             band: kHz(b.f_min_hz) + '–' + kHz(b.f_max_hz) + ' kHz',
-            peak: b.peak_t_s.toFixed(2) + ' s',
+            peak: fmtNumber(b.peak_t_s, 2) + ' s',
             level: '+' + Math.round(b.db) + ' dB',
           },
           // Who says so: the model, or the sound alone.
           by: searching.value ? 'search' : b && b.byModel ? 'model' : c && c.call && !c.call.found ? 'spread' : b ? 'sound' : 'none',
           stability: st.status || null,
           recConf: st.confidence != null ? Math.round(st.confidence * 100) + '%' : null,
-          ratio: st.ratio != null ? '×' + st.ratio.toFixed(2) : null,
+          ratio: st.ratio != null ? '×' + fmtNumber(st.ratio, 2) : null,
         };
       });
 
@@ -250,6 +259,8 @@
       const loopEnd = ref(null);
       const loopActive = ref(false);
       const hasLoop = computed(() => loopStart.value != null && loopEnd.value != null && loopEnd.value - loopStart.value > 0.02);
+      const loopBox = computed(() => (hasLoop.value ? { left: xPct(loopStart.value) + '%', width: xPct(loopEnd.value) - xPct(loopStart.value) + '%' } : null));
+      const loopLabel = computed(() => (hasLoop.value ? fmtNumber(loopEnd.value - loopStart.value, 1) + ' s' : ''));
       function clearLoop() {
         const wasPlaying = isPlaying.value;
         if (wasPlaying) stopPlay();
@@ -304,7 +315,7 @@
       function fmtSec(s) {
         if (!s || !isFinite(s)) s = 0;
         const m = Math.floor(s / 60), sec = s - m * 60;
-        return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
+        return m + ':' + (sec < 9.95 ? '0' : '') + fmtNumber(sec, 1);
       }
       const timeLabel = computed(() => fmtSec(position.value) + ' / ' + fmtSec(duration.value));
 
@@ -375,7 +386,7 @@
             if (quickFor !== s) {
               processing.value = true;
               await new Promise(r => setTimeout(r, 30));   // let the spinner paint
-              quickPcm = U.cleanAudioPipeline(rawPcm, sr, s); quickFor = s;
+              quickPcm = U.cleanAudioPipeline(rawPcm, sr, s, U.lowCut(modal.sciName)); quickFor = s;
             }
             basePcm = quickPcm;
           } else if (cleanMode.value === 'advanced') {
@@ -463,11 +474,11 @@
       }).join(',') + ')');
       const probe = ref(null);
       function onHover(e) {
-        if (e.pointerType !== 'mouse' || !spec || !plot.value) return;
+        if (e.pointerType !== 'mouse' || !spec || !plot.value || e.currentTarget !== plot.value) return;
         const r = plot.value.getBoundingClientRect();
         const s = view.t0 + (e.clientX - r.left) / r.width * (view.t1 - view.t0), hz = view.f1 - (e.clientY - r.top) / r.height * (view.f1 - view.f0);
         const db = U.spectroDbAt(spec, s, hz);
-        probe.value = db == null ? null : { s: s.toFixed(2) + ' s', f: (hz / 1000).toFixed(1) + ' kHz', db: db <= spec.lo - spec.ref ? null : (db > 0 ? '+' : '') + Math.round(db) + ' dB', p: clamp((db - (spec.lo - spec.ref)) / (spec.hi - spec.lo) * 100, 0, 100) };
+        probe.value = db == null ? null : { s: fmtNumber(s, 2) + ' s', f: fmtNumber(hz / 1000, 1) + ' kHz', db: db <= spec.lo - spec.ref ? null : (db > 0 ? '+' : '') + Math.round(db) + ' dB', p: clamp((db - (spec.lo - spec.ref)) / (spec.hi - spec.lo) * 100, 0, 100) };
       }
       let _drawQueued = false;
       function queueDraw() {
@@ -543,11 +554,11 @@
         if (r.open) return r.shut();
         r.start(); Vue.nextTick(() => { if (r.$el && r.$el.scrollIntoView) r.$el.scrollIntoView({ block: 'nearest' }); });
       }
-      let _over = null, _until = 0;
-      function onceOver(ended) { const f = _over; _over = null; if (f) f(ended); }
+      let _over = null, _until = 0, _looped = false;
+      function onceOver(ended) { const f = _over; _over = null; if (!f) return; loopActive.value = _looped && hasLoop.value; f(ended); }
       function playOnce() {
         if (isPlaying.value) stopPlay();
-        loopActive.value = false; pausedAt = hasLoop.value ? loopStart.value : 0; _until = hasLoop.value ? loopEnd.value : Infinity;
+        _looped = loopActive.value; loopActive.value = false; pausedAt = hasLoop.value ? loopStart.value : 0; _until = hasLoop.value ? loopEnd.value : Infinity;
         if (!audioBuf) return Promise.resolve(false);
         startPlay();
         return new Promise(resolve => { _over = resolve; });
@@ -559,7 +570,7 @@
         if (!isPlaying.value) return;
         const p = currentPos();
         position.value = p;
-        if (_over && p >= _until) { const f = _over; _over = null; stopPlay(); f(true); return; }
+        if (_over && p >= _until) { const f = _over; _over = null; stopPlay(); loopActive.value = _looped && hasLoop.value; f(true); return; }
         // Keep the playhead in view: turn the page when it leaves.
         if (zoomed.value && (p > view.t1 || p < view.t0)) {
           const span = view.t1 - view.t0;
@@ -574,10 +585,6 @@
         if (loopActive.value && hasLoop.value && (s < loopStart.value || s > loopEnd.value)) loopActive.value = false;
         pausedAt = s; position.value = s;
         if (wasPlaying) startPlay();
-      }
-      function seekTrace(e) {
-        const r = e.currentTarget.getBoundingClientRect();
-        seekTo(view.t0 + (e.clientX - r.left) / r.width * (view.t1 - view.t0));
       }
       function setSpeed(v) {
         if (speed.value === v) return;
@@ -608,10 +615,12 @@
       }
       function onPointerDown(e) {
         if (!duration.value || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        try { plot.value.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not capturable */ }
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1) {
-          gesture = { kind: 'select', x0: e.clientX, t0: tAtClientX(e.clientX), moved: false };
+          // An edge of the loop is dragged from the other one.
+          const edge = hasLoop.value && e.target.dataset ? e.target.dataset.edge : '';
+          gesture = { kind: 'select', x0: e.clientX, t0: edge === 'start' ? loopEnd.value : edge === 'end' ? loopStart.value : tAtClientX(e.clientX), edge, moved: false };
         } else if (pointers.size === 2) {
           const [a, b] = [...pointers.values()];
           gesture = { kind: 'pinch', d0: Math.abs(a.x - b.x) || 1,
@@ -646,7 +655,7 @@
         if (!gesture) return;
         if (gesture.kind === 'select' && pointers.size === 0) {
           if (!gesture.moved) {
-            seekTo(gesture.t0);
+            if (!gesture.edge) seekTo(gesture.t0);
           } else if (hasLoop.value) {
             const wasPlaying = isPlaying.value;
             if (wasPlaying) stopPlay();
@@ -702,6 +711,11 @@
         if (!modal.open) return;
         const tag = (e.target && e.target.tagName || '').toUpperCase();
         if (e.key === 'Escape') { close(); e.preventDefault(); return; }
+        if (e.key === 'Tab' && root.value) {      // the page behind stays out of reach
+          const f = [...root.value.querySelectorAll('button:not(:disabled), input, a[href]')].filter(x => x.offsetParent), a = document.activeElement, first = f[0], last = f[f.length - 1];
+          if (!root.value.contains(a) || a === (e.shiftKey ? first : last) || (e.shiftKey && a === root.value)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+          return;
+        }
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
         const k = e.key;
         if (k === ' ') togglePlay();
@@ -746,12 +760,16 @@
       }
       watch(() => modal.open, (open) => {
         if (open) {
+          opener = document.activeElement;
+          nextTick(() => { if (root.value) root.value.focus({ preventScroll: true }); });
           openClip();
           document.addEventListener('keydown', onKeydown);
           document.documentElement.classList.add('spectro-modal-open');
         } else {
           cleanup();
           weather.value = null;
+          if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+          opener = null;
           document.removeEventListener('keydown', onKeydown);
           document.documentElement.classList.remove('spectro-modal-open');
         }
@@ -770,35 +788,35 @@
       return {
         modal, t, loading, audioMissing, loadError, isPlaying, position, duration, timeLabel,
         filters, gainOpts, hpOpts, lpOpts, setFilter, speeds, speed, setSpeed,
-        plot, canvas, audioUrl, downloadName, downloadListened, preparingDl,
+        root, plot, canvas, audioUrl, downloadName, downloadListened, preparingDl,
         weather, wmoIcon, wmoLabel,
         cleanMode, cleanStrength, processing, cleanError, advancedAvailable, setCleanMode, onStrengthChange,
         background, toggleBackground, showWindow, toggleWindow, win, windowShade,
         bboxEnabled, toggleBbox, bboxMeta, bboxBox,
         speciesFreqRange, freqOverlayOn, toggleFreqOverlay, bandBox,
-        zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, topKHz,
+        zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, freqIsBand, onLoop, topKHz, bandLabel, fmtTemp, fmtWind, fmtDate, fmtNumber,
         timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
-        loopStart, loopEnd, loopActive, hasLoop, clearLoop,
-        togglePlay, stopPlay, seekTrace, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
+        loopStart, loopEnd, loopActive, hasLoop, loopBox, loopLabel, clearLoop,
+        togglePlay, stopPlay, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
     template: `
 <div v-if="modal.open" class="win-back" @click.self="close">
-  <div class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
+  <div ref="root" tabindex="-1" class="win sm" role="dialog" aria-modal="true" :aria-label="modal.speciesName" data-testid="spectro-modal">
     <div class="win-head">
       <div>
         <div class="sm-title"><span class="sm-name">{{modal.speciesName}}</span> <span class="sm-sci">{{modal.sciName}}</span></div>
         <div class="sm-metas">
         <div class="sm-meta">
           <span v-if="modal.confidence" class="conf-badge" :class="modal.confidence>=0.8?'conf-high':'conf-mid'">{{Math.round(modal.confidence*100)}}%</span>
-          <span v-if="modal.date">{{modal.date}}</span>
+          <span v-if="modal.date">{{fmtDate(modal.date)}}</span>
           <span v-if="modal.time">{{modal.time}}</span>
           <span v-if="weather" class="weather-chip" :title="wmoLabel(weather.weather_code)">
             <bird-icon :name="wmoIcon(weather.weather_code)" :size="14"></bird-icon>
-            <span v-if="weather.temp_c != null">{{Math.round(weather.temp_c)}}°C</span>
-            <span v-if="weather.precip_mm > 0" class="weather-precip"><bird-icon name="cloud-rain" :size="12"></bird-icon>{{weather.precip_mm.toFixed(1)}}mm</span>
-            <span v-if="weather.wind_kmh != null && weather.wind_kmh >= 5" class="weather-wind"><bird-icon name="wind" :size="12"></bird-icon>{{Math.round(weather.wind_kmh)}}km/h</span>
+            <span v-if="weather.temp_c != null">{{fmtTemp(weather.temp_c)}}</span>
+            <span v-if="weather.precip_mm > 0" class="weather-precip"><bird-icon name="cloud-rain" :size="12"></bird-icon>{{fmtNumber(weather.precip_mm, 1)}} mm</span>
+            <span v-if="weather.wind_kmh != null && weather.wind_kmh >= 5" class="weather-wind"><bird-icon name="wind" :size="12"></bird-icon>{{fmtWind(weather.wind_kmh)}}</span>
           </span>
         </div>
         <div v-if="bboxMeta" class="sm-meta" data-testid="spectro-bbox-info">
@@ -831,11 +849,11 @@
         <div v-if="windowShade && windowShade.rightX > windowShade.leftW + 8" class="sm-window-label" data-testid="spectro-model-window"
              :style="{'--l': windowShade.leftW+'%'}" :title="t('spectro_model_window_tip')">{{t('spectro_model_window')}}</div>
         <div v-if="bandBox" class="sm-band" :style="bandBox">
-          <span>{{t('freq_expected')}} {{speciesFreqRange.min}}–{{speciesFreqRange.max}} kHz</span>
+          <span>{{t('freq_expected')}} {{bandLabel}}</span>
         </div>
         <div v-if="bboxBox" class="sm-bbox" :style="bboxBox"></div>
         <div v-if="hasLoop" class="sm-loop" :class="{active: loopActive}"
-             :style="{left: xPct(loopStart)+'%', width: (xPct(loopEnd)-xPct(loopStart))+'%'}"></div>
+             :style="loopBox"><i data-edge="start"></i><i data-edge="end"></i></div>
         <div v-if="duration && cursorX >= 0 && cursorX <= 100" class="sm-cursor" :style="{left: cursorX+'%'}"></div>
         <div class="sm-faxis" aria-hidden="true">
           <span v-for="tk in freqTicks" :key="'f'+tk.v" :style="{top: tk.y+'%'}">{{tk.label}}</span>
@@ -848,7 +866,9 @@
         <div v-if="audioMissing" class="sm-msg sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_not_found')}}</div>
         <div v-else-if="loadError" class="sm-msg sm-missing"><bird-icon name="alert-triangle" :size="20"></bird-icon> {{t('audio_unavailable')}}</div>
       </div>
-      <sound-trace :sound="traced" :t0="view.t0" :t1="view.t1" @click="seekTrace">
+      <sound-trace :sound="traced" :t0="view.t0" :t1="view.t1" class="sm-pick"
+                   @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp" @wheel="onWheel" @dblclick="resetZoom">
+        <div v-if="hasLoop" class="sm-loop" :class="{active: loopActive}" :style="loopBox"><i data-edge="start"></i><i data-edge="end"></i></div>
         <div v-if="windowShade" class="sm-shade" :style="{left:0, width: windowShade.leftW+'%'}"></div>
         <div v-if="windowShade" class="sm-shade" :style="{left: windowShade.rightX+'%', right:0}"></div>
         <div v-if="duration && cursorX >= 0 && cursorX <= 100" class="sm-cursor" :style="{left: cursorX+'%'}"></div>
@@ -871,7 +891,7 @@
       <div class="sm-play">
         <button type="button" class="btn btn-primary btn-play" @click="togglePlay" :disabled="!duration" :title="isPlaying ? t('td_pause') : t('play')" :aria-label="isPlaying ? t('td_pause') : t('play')" data-testid="spectro-play"><bird-icon :name="isPlaying ? 'pause' : 'play'" :size="18"></bird-icon></button>
         <span class="sm-time">{{timeLabel}}<span v-if="speed !== 1" class="sm-dim"> · {{speed===0.5 ? '×½' : '×¼'}}</span></span>
-        <button v-if="hasLoop" type="button" class="btn btn-sm" @click="clearLoop" :title="t('spectro_loop_clear')" :aria-label="t('spectro_loop_clear')" data-testid="spectro-loop-clear"><bird-icon name="repeat" :size="13"></bird-icon><bird-icon name="x" :size="13"></bird-icon></button>
+        <button v-if="hasLoop" type="button" class="btn btn-sm" @click="clearLoop" :title="t('spectro_loop_clear')" :aria-label="t('spectro_loop_clear')" data-testid="spectro-loop-clear"><bird-icon name="repeat" :size="13"></bird-icon> {{loopLabel}} <bird-icon name="x" :size="13"></bird-icon></button>
         <button v-if="modal.sciName && duration" type="button" class="btn btn-sm" @click="compare" :aria-expanded="comparing" data-testid="reference-open"><bird-icon name="git-compare" :size="14"></bird-icon> {{t('ref_open')}}</button>
       </div>
       <div class="sm-group">
@@ -884,7 +904,7 @@
       </div>
     </div>
 
-    <reference-sound v-if="modal.sciName && duration" ref="reference" :opener="false" :key="modal.fileName" :sci="modal.sciName" :com="modal.speciesName" :date="modal.date || ''" :span="view.t1 - view.t0" :f0="view.f0" :f1="view.f1"
+    <reference-sound v-if="modal.sciName && duration" ref="reference" :opener="false" :rate="speed" :key="modal.fileName" :sci="modal.sciName" :com="modal.speciesName" :date="modal.date || ''" :span="view.t1 - view.t0" :f0="view.f0" :f1="view.f1"
                      :own="playOnce" :level="ownLevel" :marks="modal.marks" @play="isPlaying && stopPlay()" @heard="heardReference"></reference-sound>
 
     <div class="sm-bar">
@@ -892,10 +912,10 @@
         <span class="sm-label">{{t('spectro_zoom')}}</span>
         <button type="button" class="btn btn-sm btn-icon" @click="zoomOut" :disabled="!duration" :title="t('spectro_zoom_out')" :aria-label="t('spectro_zoom_out')"><bird-icon name="zoom-out" :size="14"></bird-icon></button>
         <button type="button" class="btn btn-sm btn-icon" @click="zoomIn" :disabled="!duration" :title="t('spectro_zoom_in')" :aria-label="t('spectro_zoom_in')" data-testid="spectro-zoom-in"><bird-icon name="zoom-in" :size="14"></bird-icon></button>
-        <button type="button" class="btn btn-sm" @click="zoomToLoop" :disabled="!hasLoop" :title="t('spectro_zoom_loop_tip')">{{t('spectro_zoom_loop')}}</button>
-        <button v-if="speciesFreqRange" type="button" class="btn btn-sm" @click="freqBand" :title="t('spectro_freq_band_tip')">{{t('spectro_freq_band')}}</button>
-        <button v-if="topKHz > 12" type="button" class="btn btn-sm" :aria-pressed="freqIsAll" @click="freqAll">0–{{topKHz}} kHz</button>
-        <button type="button" class="btn btn-sm" @click="resetZoom" :disabled="!zoomed" :title="t('spectro_zoom_reset_tip')" data-testid="spectro-zoom-reset">{{t('spectro_zoom_reset')}}</button>
+        <button type="button" class="btn btn-sm" @click="zoomToLoop" :disabled="!hasLoop" :aria-pressed="onLoop" data-testid="spectro-zoom-loop" :title="t('spectro_zoom_loop_tip')">{{t('spectro_zoom_loop')}}</button>
+        <button v-if="speciesFreqRange" type="button" class="btn btn-sm" @click="freqBand" :aria-pressed="freqIsBand" data-testid="spectro-freq-band" :title="t('spectro_freq_band_tip')">{{t('spectro_freq_band')}}</button>
+        <button v-if="topKHz > 12" type="button" class="btn btn-sm" :aria-pressed="freqIsAll" @click="freqAll" data-testid="spectro-freq-all">0–{{topKHz}} kHz</button>
+        <button type="button" class="btn btn-sm" @click="resetZoom" :disabled="!duration" :aria-pressed="!!duration && !zoomed" :title="t('spectro_zoom_reset_tip')" data-testid="spectro-zoom-reset">{{t('spectro_zoom_reset')}}</button>
       </div>
       <div class="sm-group">
         <button type="button" class="chip" :aria-pressed="background" @click="toggleBackground" :title="t('spectro_background_tip')" data-testid="spectro-background">{{t('spectro_background')}}</button>

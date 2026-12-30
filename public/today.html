@@ -483,7 +483,7 @@ const app = createApp({
       await new Promise(r => setTimeout(r, 30));   // lets the spinner show
       const p = pcm;
       try {
-        const out = cleanAudioPipeline(p, rate, strength.value);
+        const out = cleanAudioPipeline(p, rate, strength.value, BIRDASH.lowCut(sel.value));
         audioDuration.value = p.length / rate;
         draw(out); dropBlob(); blob = URL.createObjectURL(encodeWav(out, rate));
         clean.value = true; spectro.value = { ...spectro.value, state: 'ready', url: blob };

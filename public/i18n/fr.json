@@ -1731,7 +1731,7 @@
   "spectro_speed": "Vitesse",
   "spectro_speed_tip": "Ralenti façon magnétophone : ×½ joue une octave plus bas, ×¼ deux octaves. Les trilles rapides et les notes aiguës deviennent audibles (touche S).",
   "spectro_background": "Atténuer le fond",
-  "spectro_background_tip": "Affichage seulement : retire à chaque fréquence son niveau habituel dans l'extrait. Un bourdonnement ou une bande de trafic s'efface, les cris brefs ressortent. Le son n'est pas modifié.",
+  "spectro_background_tip": "Affichage seulement : retire à chaque fréquence son niveau habituel dans l'extrait. Un bourdonnement ou une bande de trafic s'efface, les cris brefs ressortent. Le son n'est pas modifié. Pour l'atténuer aussi à l'oreille : « Nettoyer le son ».",
   "spectro_scale": "dB au‑dessus du bruit",
   "spectro_scale_tip": "Force de chaque son, en décibels au-dessus du bruit de fond habituel de cet extrait. L'échelle est la même pour tous les extraits. Ce n'est pas un niveau sonore réel : le micro n'est pas étalonné.",
   "spectro_loop_clear": "Arrêter la boucle (touche L)",
@@ -1739,7 +1739,7 @@
   "spectro_dl_listened": "Ce que j'écoute",
   "spectro_dl_listened_tip": "Télécharger en WAV la version écoutée : nettoyage, filtres et gain compris, à vitesse normale",
   "spectro_clean_quick": "Rapide",
-  "spectro_clean_quick_tip": "Nettoyage dans le navigateur : coupe les graves sous 850 Hz et retire un profil de bruit pris dans les moments les plus calmes",
+  "spectro_clean_quick_tip": "Nettoyage dans le navigateur : atténue les graves, sans toucher à la voix de l'espèce, et retire un profil de bruit pris dans les moments les plus calmes",
   "spectro_clean_advanced": "Avancé",
   "spectro_clean_advanced_tip": "Nettoyage par la station (noisereduce) : le profil de bruit suit l'extrait dans le temps (rafales de vent, voiture qui passe). Une à deux secondes.",
   "spectro_clean_strength": "Force",
@@ -3233,5 +3233,7 @@
   "trace_tip": "Force du son au fil du temps, dans les fréquences de l'oiseau. La hauteur est relative au son le plus fort de cet enregistrement. Un clic déplace la lecture.",
   "trace_band": "{a} à {b} kHz",
   "spectro_negative": "Noir sur blanc",
-  "spectro_negative_tip": "Affiche les sons en noir sur fond blanc, comme sur Xeno-canto. Le choix vaut aussi pour les références et la fenêtre « Un autre oiseau »."
+  "spectro_negative_tip": "Affiche les sons en noir sur fond blanc, comme sur Xeno-canto. Le choix vaut aussi pour les références et la fenêtre « Un autre oiseau ».",
+  "ref_part_hint": "Glissez sur l'image pour n'écouter qu'une partie, en boucle. Ses bords se déplacent.",
+  "ref_part_clear": "Écouter de nouveau tout l'enregistrement"
 }
