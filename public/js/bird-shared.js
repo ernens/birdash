@@ -64,9 +64,23 @@
   function _showApiBanner() {
     if (_apiBannerShown) return;
     _apiBannerShown = true;
+    // A page that says it itself needs no banner: leave it the time to do so.
+    setTimeout(() => {
+      if (!_apiBannerShown) return;
+      if (document.querySelector('.load-failed')) { _apiBannerShown = false; return; }
+      _drawApiBanner();
+    }, 600);
+  }
+
+  function _drawApiBanner() {
+    if (document.querySelector('.api-error-banner')) return;
     const el = document.createElement('div');
     el.className = 'api-error-banner';
-    el.innerHTML = '<span>API unavailable</span><button onclick="this.parentElement.remove()">✕</button>';
+    el.setAttribute('role', 'alert');
+    const text = document.createElement('span'), close = document.createElement('button');
+    text.textContent = window.BIRDASH_UTILS.apiDownText();
+    close.type = 'button'; close.textContent = '×'; close.addEventListener('click', () => el.remove());
+    el.append(text, close);
     document.body.prepend(el);
   }
 
@@ -98,7 +112,7 @@
       if (e.name === 'AbortError') throw e;
       throw e;
     }
-    if (!res.ok) { _apiFailCount++; if (_apiFailCount >= 3) _showApiBanner(); const err = new Error(`HTTP ${res.status}`); if (res.status !== 429) window.dispatchEvent(new CustomEvent('birdash:error', { detail: 'API error: ' + res.status })); throw err; }
+    if (!res.ok) { _apiFailCount++; if (_apiFailCount >= 3) _showApiBanner(); const err = new Error(`HTTP ${res.status}`); if (res.status !== 429) window.dispatchEvent(new CustomEvent('birdash:error', { detail: '' })); throw err; }
     _clearApiBanner();
     let data;
     try { data = await res.json(); }
@@ -1593,6 +1607,8 @@
   // ── Export ─────────────────────────────────────────────────────────────
 
   window.BIRDASH_UTILS = {
+    showApiBanner: _showApiBanner,
+    clearApiBanner: _clearApiBanner,
     birdQuery: birdQuery,
     fmtConf: fmtConf,
     localDateStr: localDateStr,

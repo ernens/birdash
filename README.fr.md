@@ -19,7 +19,7 @@ BirdStation enregistre le son, reconnaît les oiseaux avec BirdNET et Perch, gar
 - **Deux détecteurs qui se contrôlent.** Ce qu'un seul des deux croit entendre est écarté, sauf s'il en est très sûr. BirdNET V2.4, BirdNET V3 et Perch V2 se combinent de six façons.
 - **Chaque chant peut être réécouté**, avec son spectrogramme et un cadre autour du cri. Vous confirmez ou rejetez d'une touche, un par un ou en série. Si c'est un autre oiseau, vous le nommez : les modèles disent ce qu'ils entendent d'autre.
 - **Des chiffres honnêtes.** Les jours sans enregistrement et les changements de détecteur sont marqués, une espèce que personne n'a confirmée le dit, et la station peut mesurer combien de fois elle a raison.
-- **Des années d'histoire** : arrivées et départs, saisons, raretés, liste de vie, effet de la météo, calendrier des migrations de votre région.
+- **Des années d'histoire** : arrivées et départs, saisons, espèces peu entendues, liste de vie, effet de la météo, calendrier des migrations de votre région.
 - **Des messages quand cela compte** : une nouvelle espèce, une rare, un migrateur de retour, ou une station qui n'écoute plus.
 - **Un site pour toute la maison**, sur téléphone, ordinateur ou écran mural, en français, anglais, allemand, néerlandais, espagnol et italien, avec les noms d'espèces en 36 langues et 22 thèmes.
 
@@ -45,7 +45,7 @@ La station met de côté ce qui semble étrange : un oiseau de jour en pleine nu
 
 ### Espèces
 
-Chaque espèce a sa page : photos, taille, statut, meilleurs enregistrements, heures, mois, années, et vos notes. Autour d'elle : la **liste de vie**, les **raretés**, les meilleurs **enregistrements** et vos **favoris**. **Curiosités** rassemble ce que la station a entendu de surprenant : des nuits où un imitateur a copié trente espèces, des oiseaux qui voyagent dans le noir, des erreurs du détecteur.
+Chaque espèce a sa page : photos, taille, statut, meilleurs enregistrements, heures, mois, années, et vos notes. Autour d'elle : la **liste de vie**, les **espèces peu entendues**, les meilleurs **enregistrements** et vos **favoris**. **Curiosités** rassemble ce que la station a entendu de surprenant : des nuits où un imitateur a copié trente espèces, des oiseaux qui voyagent dans le noir, des erreurs du détecteur.
 
 <img src="screenshots/fr/species.webp" width="100%" alt="Page d'une espèce : photos, chiffres, liens et enregistrements">
 
@@ -84,7 +84,7 @@ Vingt thèmes, sombres et clairs, plus un qui suit votre appareil. [Comment ils 
 | **Calendrier**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendrier"> | **Chronologie**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Chronologie"> |
 | **Détections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Détections"> | **À vérifier, en liste**<br><img src="screenshots/en/review.webp" width="100%" alt="À vérifier, en liste"> |
 | **Partager**<br><img src="screenshots/en/share.webp" width="100%" alt="Partager"> | **Curiosités**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Curiosités"> |
-| **Liste de vie**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Liste de vie"> | **Raretés**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Raretés"> |
+| **Liste de vie**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Liste de vie"> | **Peu entendues**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Peu entendues"> |
 | **Enregistrements**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Enregistrements"> | **Favoris**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoris"> |
 | **Biodiversité**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversité"> | **Saisons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Saisons"> |
 | **Phénologie**<br><img src="screenshots/en/phenology.webp" width="100%" alt="Phénologie"> | **Météo et oiseaux**<br><img src="screenshots/en/weather.webp" width="100%" alt="Météo et oiseaux"> |

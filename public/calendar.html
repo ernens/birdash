@@ -65,7 +65,8 @@
     </div>
 
     <!-- Month figures: one compact band -->
-    <div class="cal-strip" data-testid="cal-strip">
+    <load-failed v-if="failed" @retry="loadMonth"></load-failed>
+    <div v-if="!failed" class="cal-strip" data-testid="cal-strip">
       <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.species}}</span><span class="cal-stat-l">{{t('species')}}</span></span>
       <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.detections}}</span><span class="cal-stat-l">{{t('detections')}}</span></span>
       <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.avgPerDay}}</span><span class="cal-stat-l">{{t('cal_avg_per_day')}}</span></span>
@@ -74,7 +75,7 @@
       <span class="cal-stat"><span class="cal-stat-v">{{monthKpis.rareSpecies}}</span><span class="cal-stat-l">{{t('cal_rare_species')}}</span></span>
     </div>
 
-    <div class="cal-body">
+    <div v-if="!failed" class="cal-body">
       <div class="cal-main">
         <div class="cal-grid">
           <div v-for="d in dowLabels" :key="d" class="cal-dow">{{d}}</div>
@@ -143,7 +144,7 @@
               <div class="card-title cal-panel-date">{{formattedSelectedDate}}</div>
               <div class="cal-panel-stats">
                 <bird-icon name="bird" :size="14"></bird-icon>
-                <span>{{selectedDayData.sp}} {{t('species')}} · {{fmtN(selectedDayData.det)}} {{t('cal_det_short')}}</span>
+                <span>{{selectedDayData.sp}} {{t('species')}} · {{fmtN(selectedDayData.det)}} {{t('cal_det_short')}}</span> <bird-help term="songs"></bird-help>
                 <span v-if="selectedDayData.very_rare_count > 0" class="cal-badge cal-badge-veryrare">◆ {{selectedDayData.very_rare_count}}</span>
                 <span v-if="selectedDayData.rare_count > 0" class="cal-badge cal-badge-rare">◆ {{selectedDayData.rare_count}}</span>
                 <span v-if="stationMatured && selectedDayData.new_count > 0" class="cal-badge cal-badge-new">★ {{selectedDayData.new_count}}</span>
@@ -346,7 +347,7 @@
   .cal-legend > .cal-hint { width:100%; justify-content:center; font-size:var(--t1); color:var(--text-muted); }
 
   /* Day panel */
-  .cal-day-panel { margin-top:1rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+  .cal-day-panel { margin-top:1rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); }
   .cal-panel-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:.9rem 1.1rem; border-bottom:1px solid var(--border); }
   .cal-panel-txt { min-width:0; } .cal-panel-date { margin:0; } .cal-panel-date::first-letter { text-transform:uppercase; }
   .cal-wait { text-align:center; padding:3rem; }
@@ -443,7 +444,7 @@ const app = createApp({
 
     const todayStr = localDateStr();
     const now = new Date();
-    const loading = ref(false);
+    const loading = ref(false), failed = ref(false);
     // First load shows a spinner; later months dim the existing grid instead.
     const firstLoad = ref(true);
 
@@ -800,7 +801,7 @@ const app = createApp({
               maxDet.value = data.maxDet || 1;
               if (data.firstEverDate) firstEverDate.value = data.firstEverDate;
               stationMatured.value = ageDays(data.firstEverDate) >= 30;
-              loading.value = false; firstLoad.value = false;
+              loading.value = false; firstLoad.value = false; failed.value = false;
               afterLoad();
               return;
             }
@@ -809,7 +810,8 @@ const app = createApp({
         }
         await loadMonthLegacy(from, to, conf, epoch);
         if (epoch === _loadEpoch) afterLoad();
-      } catch (e) { console.error('[calendar]', e); }
+        if (epoch === _loadEpoch) failed.value = false;
+      } catch (e) { console.error('[calendar]', e); if (epoch === _loadEpoch) failed.value = true; }
       if (epoch === _loadEpoch) { loading.value = false; firstLoad.value = false; }
     }
     function ageDays(first) {
@@ -913,7 +915,7 @@ const app = createApp({
     });
 
     return {
-      t, lang, loading, firstLoad, todayStr,
+      t, lang, loading, failed, loadMonth, firstLoad, todayStr,
       viewYear, viewMonth, isCurrentMonth, canPrev, monthLabel, dowLabels,
       cells, monthKpis, monthMeta, dailyData, heat, fmtN,
       prevMonth, nextMonth, goToday, goMonth,

@@ -211,7 +211,8 @@
       </span>
     </div>
 
-    <div v-if="!currentSci && listLoaded" class="ph-empty">
+    <load-failed v-if="listFailed" @retry="loadSpeciesList"></load-failed>
+    <div v-else-if="!currentSci && listLoaded" class="ph-empty">
       <div class="ph-empty-title">{{t('pheno_pick_species_title')}}</div>
       <div>{{t('pheno_pick_species_sub')}}</div>
     </div>
@@ -367,7 +368,7 @@
       <div class="note"><bird-icon name="info" :size="16"></bird-icon><span>{{t('ph_disclaimer')}}</span></div>
     </template>
 
-    <div v-else-if="failed" class="ph-empty">{{t('ph_failed')}}</div>
+    <load-failed v-else-if="failed" @retry="selectSpecies({ Sci_Name: currentSci, Com_Name: currentCom })"></load-failed>
     <div v-else class="hint-empty">{{t('loading')}}…</div>
 
   </birdash-shell>
@@ -456,9 +457,11 @@ BIRDASH.ready.then(() => {
           const match = (wantSci && rows.find(r => r.Sci_Name === wantSci))
             || (wantCom && rows.find(r => r.Com_Name === wantCom || spName(r.Com_Name, r.Sci_Name) === wantCom)) || rows[0];
           if (match) await selectSpecies(match);
-        } catch (e) { console.error('loadSpeciesList:', e); }
+        } catch (e) { console.error('loadSpeciesList:', e); listFailed.value = true; return; }
+        listFailed.value = false;
         listLoaded.value = true;
       }
+      const listFailed = ref(false);
       const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const filteredSpeciesList = computed(() => {
         const q = fold(speciesFilter.value.trim());
@@ -631,7 +634,7 @@ BIRDASH.ready.then(() => {
 
       return {
         t, spName, fmtDate, fmtN, fmtDec, photoUrl, SLOTS, SLOT_HOURS,
-        allSpecies, listLoaded, currentSci, currentCom, viewMode, data, failed,
+        allSpecies, listLoaded, currentSci, currentCom, viewMode, data, failed, listFailed, loadSpeciesList, selectSpecies,
         speciesDropdownOpen, speciesFilter, speciesSearchInput, filteredSpeciesList,
         toggleSpeciesDropdown, closeSpeciesDropdown, pickSpecies, pickFirstFiltered,
         rows, marks, detectors, sigs, withName, markColor, monthCols, thisYear, thisWeek, nearWeek, stepWeek, goWeek,

@@ -81,8 +81,8 @@
             <div class="w-side">{{t('species')}}</div>
           </a>
           <a href="today.html" class="w-card kpi-card--link">
-            <div class="w-fig" data-testid="lb-kpi-detections">{{kpis.detections}}</div>
-            <div class="w-side">{{t('detections')}} <span class="conf-note">{{confNote}}</span></div>
+            <div class="w-fig" data-testid="lb-kpi-songs">{{kpis.songs}}</div>
+            <div class="w-side">{{t('lb_songs')}} <span class="conf-note">{{confNote}}</span></div>
           </a>
           <a href="today.html" class="w-card kpi-card--link">
             <div class="w-fig" data-testid="lb-kpi-hour">{{kpis.lastHour}}</div>
@@ -165,18 +165,14 @@ const app = createApp({
     const clockTimer = setInterval(updateClock, 10000);
 
     // KPIs — the day is read at each refresh, never kept from the opening.
-    const kpis = reactive({ species: '—', detections: '—', lastHour: '—' });
+    const kpis = reactive({ species: '—', songs: '—', lastHour: '—' });
     async function loadKpis() {
-      const day = localDateStr();
       try {
-        const [td] = await birdQuery(
-          `SELECT COUNT(*) as det, COUNT(DISTINCT Com_Name) as sp FROM active_detections WHERE Date=? AND Confidence>=?`,
-          [day, CONF]
-        );
-        kpis.species = td ? td.sp : 0;
-        kpis.detections = td ? td.det.toLocaleString(lang.value) : '0';
-        const [lh] = await birdQuery(...Q.lastHourCount(CONF));
-        kpis.lastHour = lh ? lh.n : 0;
+        const d = await BIRDASH.wallDay(CONF);
+        kpis.species = d.species.length;
+        kpis.songs = d.songs.toLocaleString(lang.value);
+        kpis.lastHour = d.lastHour;
+        showSpecies(d.species);
       } catch (e) { console.error(e); }
     }
 
@@ -213,24 +209,12 @@ const app = createApp({
     const recentSpecies = ref([]);
     const rowsBox = ref(null);
     const shown = ref(99);
-    async function loadRecentSpecies() {
-      try {
-        const rows = await birdQuery(
-          `SELECT Com_Name, MAX(Sci_Name) as Sci_Name, COUNT(*) as n, MAX(Time) as last_time
-           FROM active_detections WHERE Date=? AND Confidence>=?
-           GROUP BY Com_Name ORDER BY last_time DESC LIMIT 30`,
-          [localDateStr(), CONF]
-        );
-        recentSpecies.value = rows.map(r => ({
-          comName: r.Com_Name,
-          sciName: r.Sci_Name,
-          count: r.n,
-          lastTime: r.last_time ? r.last_time.substring(0, 5) : '',
-          photoUrl: r.Sci_Name ? photoUrl(r.Sci_Name, 160) : '',
-        }));
-        await nextTick();
-        measure();
-      } catch (e) { console.error(e); }
+    async function showSpecies(list) {
+      recentSpecies.value = list.slice(0, 30).map(s => ({
+        comName: s.com, sciName: s.sci, count: s.n, lastTime: s.last.slice(0, 5), photoUrl: photoUrl(s.sci, 160),
+      }));
+      await nextTick();
+      measure();
     }
     function measure() {
       const box = rowsBox.value;
@@ -255,7 +239,7 @@ const app = createApp({
       try { weather.value = await weatherToday(API); } catch { /* keep the last one */ }
     }
 
-    function refreshAll() { loadKpis(); loadLastDet(); loadRecentSpecies(); }
+    function refreshAll() { loadKpis(); loadLastDet(); }
     let refreshTimer = null, slowTimer = null;
     onMounted(() => {
       refreshAll();

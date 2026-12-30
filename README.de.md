@@ -19,7 +19,7 @@ BirdStation nimmt den Ton auf, erkennt die Vögel mit BirdNET und Perch, bewahrt
 - **Zwei Detektoren, die sich gegenseitig prüfen.** Was nur einer von beiden zu hören glaubt, wird verworfen, außer er ist sich sehr sicher. BirdNET V2.4, BirdNET V3 und Perch V2 lassen sich auf sechs Arten kombinieren.
 - **Jeder Gesang lässt sich nachhören**, mit Spektrogramm und einem Rahmen um den Ruf. Sie bestätigen oder lehnen ab, mit einer Taste, einzeln oder in Serie. Ist es ein anderer Vogel, nennen Sie ihn: Die Modelle sagen, was sie sonst noch hören.
 - **Ehrliche Zahlen.** Tage ohne Aufnahme und Wechsel des Detektors sind gekennzeichnet, eine nie bestätigte Art wird als solche gezeigt, und die Station kann messen, wie oft sie recht hat.
-- **Jahre an Geschichte**: Ankunft und Abzug, Jahreszeiten, Seltenheiten, Lebensliste, Einfluss des Wetters, Zugkalender für Ihre Region.
+- **Jahre an Geschichte**: Ankunft und Abzug, Jahreszeiten, selten gehörte Arten, Lebensliste, Einfluss des Wetters, Zugkalender für Ihre Region.
 - **Nachrichten, wenn es zählt**: eine neue Art, eine seltene, ein zurückgekehrter Zugvogel oder eine Station, die nicht mehr zuhört.
 - **Eine Website für das ganze Haus**, auf Telefon, Computer oder Wandbildschirm, auf Deutsch, Englisch, Französisch, Niederländisch, Spanisch und Italienisch, mit Artnamen in 36 Sprachen und 22 Designs.
 
@@ -45,7 +45,7 @@ Die Station legt beiseite, was seltsam wirkt: einen Tagvogel mitten in der Nacht
 
 ### Arten
 
-Jede Art hat ihre Seite: Fotos, Größe, Status, beste Aufnahmen, Stunden, Monate, Jahre und Ihre Notizen. Dazu kommen die **Lebensliste**, die **Seltenheiten**, die besten **Aufnahmen** und Ihre **Favoriten**. **Kuriositäten** versammelt, was die Station Überraschendes gehört hat: Nächte, in denen ein Nachahmer dreißig Arten kopierte, Vögel, die im Dunkeln reisen, Irrtümer des Detektors.
+Jede Art hat ihre Seite: Fotos, Größe, Status, beste Aufnahmen, Stunden, Monate, Jahre und Ihre Notizen. Dazu kommen die **Lebensliste**, die **selten gehörten Arten**, die besten **Aufnahmen** und Ihre **Favoriten**. **Kuriositäten** versammelt, was die Station Überraschendes gehört hat: Nächte, in denen ein Nachahmer dreißig Arten kopierte, Vögel, die im Dunkeln reisen, Irrtümer des Detektors.
 
 <img src="screenshots/de/species.webp" width="100%" alt="Seite einer Art: Fotos, Zahlen, Links und Aufnahmen">
 
@@ -84,7 +84,7 @@ Zwanzig Designs, dunkel und hell, und eines, das Ihrem Gerät folgt. [Wie sie ge
 | **Kalender**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Kalender"> | **Zeitverlauf**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Zeitverlauf"> |
 | **Erkennungen**<br><img src="screenshots/en/detections.webp" width="100%" alt="Erkennungen"> | **Zu prüfen, als Liste**<br><img src="screenshots/en/review.webp" width="100%" alt="Zu prüfen, als Liste"> |
 | **Teilen**<br><img src="screenshots/en/share.webp" width="100%" alt="Teilen"> | **Kuriositäten**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Kuriositäten"> |
-| **Lebensliste**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Lebensliste"> | **Seltenheiten**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Seltenheiten"> |
+| **Lebensliste**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Lebensliste"> | **Selten gehört**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Selten gehört"> |
 | **Aufnahmen**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Aufnahmen"> | **Favoriten**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favoriten"> |
 | **Biodiversität**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversität"> | **Jahreszeiten**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Jahreszeiten"> |
 | **Phänologie**<br><img src="screenshots/en/phenology.webp" width="100%" alt="Phänologie"> | **Wetter und Vögel**<br><img src="screenshots/en/weather.webp" width="100%" alt="Wetter und Vögel"> |

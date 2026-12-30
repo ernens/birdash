@@ -80,7 +80,7 @@
 <body>
 <div id="app" v-cloak>
   <birdash-shell page="overview" :title="t('nav_overview')">
-    <div v-if="failed && !d" class="card" data-testid="overview-failed">{{t('home_failed')}} <button type="button" class="link" @click="load">{{t('home_retry')}}</button></div>
+    <load-failed v-if="failed && !d" data-testid="overview-failed" @retry="load"></load-failed>
     <div v-else-if="!d" style="padding:3rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <div v-else class="hm">

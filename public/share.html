@@ -38,7 +38,7 @@
     </div>
     <p class="lead">{{t('sh_intro', {site: t('sh_site')})}}</p>
 
-    <div v-if="failed" class="note note-bad" role="alert" data-testid="share-failed">{{t('sh_failed')}}</div>
+    <load-failed v-if="failed" data-testid="share-failed" @retry="load('')"></load-failed>
     <div v-else-if="!data" class="spinner"><div></div><div></div><div></div></div>
     <template v-else>
       <div class="kpi-grid">

@@ -3300,6 +3300,7 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 
 /* Messages */
 .note { --tone: var(--info); --ink: var(--info-ink); display: flex; align-items: flex-start; gap: .7rem; padding: .8rem 1rem; border-radius: var(--radius); background: color-mix(in srgb, var(--tone) 12%, var(--bg-card)); color: var(--text-main); font-size: var(--t2); line-height: 1.5; } .note > :is(svg, .bird-icon-wrap) { flex: none; margin-top: .15em; color: var(--ink); }
+.load-failed { align-items: center; flex-wrap: wrap; margin-bottom: var(--s4); } .load-failed > svg, .load-failed > .bird-icon-wrap { margin-top: 0; } .load-failed > span:not(.bird-icon-wrap) { flex: 1 1 16rem; } .load-failed .btn { flex: none; } .chart-state-overlay .load-failed { pointer-events: auto; }
 .note-good { --tone: var(--success); --ink: var(--success-ink); } .note-warn { --tone: var(--warning); --ink: var(--warning-ink); } .note-bad { --tone: var(--danger); --ink: var(--danger-ink); }
 
 @media (prefers-reduced-motion: reduce) { .btn, .sw input, .sw input::before { transition: none; } }

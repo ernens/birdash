@@ -6,6 +6,9 @@
  * station heard it on fewer than RARE_LOCAL_DAYS days of the past year. A
  * rural area in winter has few eBird lists, so common residents can look
  * rare to eBird alone; the station's own history corrects that.
+ *
+ * The word « rare » is kept for this rule. Counts of a few detections in all
+ * (page rarities.html, calendar, weekly digest) say « seldom heard » instead.
  */
 const RARE_LOCAL_DAYS = 10;
 

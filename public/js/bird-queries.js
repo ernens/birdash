@@ -116,14 +116,6 @@
       ];
     },
 
-    /** Detections of the last sixty minutes, which may start the day before */
-    lastHourCount(c) {
-      return [
-        "SELECT COUNT(*) as n FROM active_detections WHERE Confidence>=? AND Date>=date('now','-1 day','localtime') AND (Date || ' ' || Time) >= datetime('now','-1 hour','localtime')",
-        [(c != null ? c : C())]
-      ];
-    },
-
     /**
      * Latest N detections — dashboard, overview, species.
      * Deduplicates same-clip same-species across models (BirdNET + Perch),

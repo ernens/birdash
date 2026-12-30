@@ -86,7 +86,7 @@
       <button v-if="data && data.species.length" type="button" class="btn btn-sm" @click="exportCsv" data-testid="bio-csv"><bird-icon name="download" :size="14"></bird-icon>CSV</button>
     </div>
 
-    <div v-if="failed" class="card" data-testid="bio-failed">{{t('ql_failed')}}</div>
+    <load-failed v-if="failed" data-testid="bio-failed" @retry="load()"></load-failed>
     <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
     <div v-else-if="!data.species.length" class="card hint-empty">{{t('no_data')}}</div>
 
@@ -368,7 +368,7 @@ const app = createApp({
     });
 
     return {
-      detectors, t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
+      detectors, t, PHONE, PERIODS, KINDS, TRUST, SORTS, ROWS, CARDS, NAMES, TURNS, TURN_NAMES, canvas, data, failed, load, busy, saveError, period, kind, metric, sort, trust, open, allNames, allCal, allCards, allTurn,
       fmtN, fmtP, dec, fmtDate, one, href, spName, photoUrl, setPeriod, at, sorted, of, by, mixed, measured, kindName, withName, markColor, monthYear, bands, bandKinds,
       monthNames, calendar, shade, cell, recTip, cellTip, cards, listen, validate, undo, families, orderName, exportCsv,
     };

@@ -30,7 +30,7 @@
     <h2 class="page-title">{{t('nav_curiosities')}}</h2>
     <p class="lead">{{t('cu_intro')}} <span class="conf-note">{{t('td_threshold', {p: pct(data ? data.conf : 0.7)})}}</span></p>
 
-    <div v-if="failed" class="note note-bad" role="alert" data-testid="cu-failed">{{t('cu_failed')}} <button type="button" class="btn btn-sm" @click="load">{{t('home_retry')}}</button></div>
+    <load-failed v-if="failed" data-testid="cu-failed" @retry="load"></load-failed>
     <div v-else-if="!data" class="spinner"><div></div><div></div><div></div></div>
     <template v-else>
       <div v-if="error" class="note note-bad" role="alert" data-testid="cu-error">{{error}}</div>

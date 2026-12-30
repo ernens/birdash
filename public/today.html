@@ -108,7 +108,8 @@
       <input v-if="data" type="date" class="in" :value="data.date" :min="data.first" :max="data.today" @change="goDay($event.target.value)" :aria-label="t('td_pick_day')" data-testid="today-pick">
     </div>
 
-    <div v-if="failed" class="card" data-testid="today-failed">{{t(failed)}} <a href="today.html">{{t('today_label')}}</a></div>
+    <load-failed v-if="failed === 'ql_failed'" data-testid="today-failed" @retry="load()"></load-failed>
+    <div v-else-if="failed" class="card" data-testid="today-failed">{{t(failed)}} <a href="today.html">{{t('today_label')}}</a></div>
     <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
     <div v-else-if="!data.recorded" class="card td-off" data-testid="today-off">
       {{t(data.date === data.today ? 'td_nothing_yet' : 'td_off')}}
@@ -120,7 +121,7 @@
 
     <template v-else>
       <div class="td-line" data-testid="today-line" :data-level="usual ? usual.speciesLevel : ''">
-        <b>{{t(one(data.species.length) ? 'home_species_one' : 'bd_n_species', {n: fmtN(data.species.length)})}}</b>{{level('species')}} <b>{{songs(data.moments)}}</b>{{level('moments')}}
+        <b>{{t(one(data.species.length) ? 'home_species_one' : 'bd_n_species', {n: fmtN(data.species.length)})}}</b>{{level('species')}} <b>{{songs(data.moments)}}</b>{{level('moments')}} <bird-help term="songs"></bird-help>
         <span class="td-key">{{t('td_threshold', {p: fmtP(data.conf)})}} <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a></span>
       </div>
       <div v-if="data.listening" class="td-line td-key" data-testid="today-listening" :data-off="data.listening.off">{{heardLine}} <a class="bf-conf-link" href="quality.html">{{t('lj_title')}}</a></div>
@@ -626,7 +627,7 @@ const app = createApp({
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
     return { other, spName,
-      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
+      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, load, title, filter, sort, search, list, count, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
       clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,

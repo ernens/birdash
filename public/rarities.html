@@ -73,6 +73,8 @@
 
       <!-- ── Contenu ─────────────────────────────────────────────── -->
       <div class="rr-main">
+        <load-failed v-if="failed" @retry="load"></load-failed>
+        <template v-else>
         <div class="rar-kpi-grid rr-kpis">
           <template v-if="loading">
             <div v-for="i in 5" :key="i" class="skeleton skeleton-kpi"></div>
@@ -183,6 +185,7 @@
             </template>
           </div>
         </div>
+        </template>
       </div>
     </div>
   </birdash-shell>
@@ -313,7 +316,7 @@ const app = createApp({
       fp.setPeriod('all');
     }
 
-    const loading = ref(true);
+    const loading = ref(true), failed = ref(false);
     const rows = ref([]);      // rare species (heard in the period, if any)
     const recent = ref([]);    // their latest detections
     const heard = ref(0);      // every species heard (in the period)
@@ -370,7 +373,7 @@ const app = createApp({
         if (epoch !== _epoch) return;
         confirmed.value = conf_;
         rows.value = list;
-        heard.value = (h[0] || {}).n || 0;
+        heard.value = (h[0] || {}).n || 0; failed.value = false;
         recent.value = rec;
         if (BIRDASH.loadWeatherRange && rec.length) {
           const dates = rec.map(r => r.Date).sort();
@@ -378,7 +381,7 @@ const app = createApp({
         }
       } catch (e) {
         console.error('[rarities]', e);
-        if (epoch === _epoch) { rows.value = []; recent.value = []; }
+        if (epoch === _epoch) failed.value = true;
       }
       if (epoch === _epoch) loading.value = false;
     }
@@ -396,7 +399,7 @@ const app = createApp({
     const KPIS = [
       { f: null, tone: 'amber', label: () => t('rr_kpi_rare', { n: fMaxDet.value }) },
       { f: 'once', tone: 'blue', label: () => t('rr_kpi_once') },
-      { f: 'new', tone: 'accent', label: () => t('ll_new_year', { year: thisYear }) },
+      { f: 'new', tone: 'accent', label: () => t('rr_new_among', { year: thisYear }) },
       { f: 'check', tone: 'review', label: () => t('ll_to_check') },
     ];
     function setTableFilter(f) { tableFilter.value = (f && tableFilter.value === f) ? null : f; }
@@ -428,7 +431,7 @@ const app = createApp({
     const speciesHref = name => 'species.html?species=' + encodeURIComponent(name);
     const dlName = d => `${d.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${d.Date}.mp3`;
 
-    return { t, spName, fmtDate, fmtN, fmtPct, confClass, photoUrl, buildAudioUrl, thisYear, FEW, THRESHOLDS, KPIS,
+    return { t, spName, fmtDate, fmtN, fmtPct, confClass, photoUrl, buildAudioUrl, thisYear, failed, FEW, THRESHOLDS, KPIS,
              fp, fc, fMaxDet, filtersOpen, confNote, allTime, periodLabel, resetFilters, load, loading, rows, live, recent, heard,
              regional, regionalSet, counts, tableFilter, setTableFilter, sortKey, shown, statusOf, isNew,
              openSci, toggleCheck, onCheck, listen, speciesHref, dlName };

@@ -160,8 +160,8 @@
       <div class="det-main">
         <div class="det-toolbar">
           <span class="det-count">
-            <span data-testid="detections-result-count" :data-count="displayTotal">{{displayTotal.toLocaleString(lang)}}</span>
-            {{uniqueMode ? t('det_groups') : t('results')}}
+            <span data-testid="detections-result-count" :data-count="failed ? '' : displayTotal">{{failed ? '—' : displayTotal.toLocaleString(lang)}}</span>
+            {{uniqueMode ? t('det_groups') : t('results')}} <bird-help v-if="!uniqueMode" term="songs"></bird-help>
             <span v-if="uniqueMode" class="tag tag-good"><bird-icon name="layers" :size="12"></bird-icon> {{t('unique_mode')}}</span>
           </span>
           <span class="det-toolbar-right">
@@ -196,6 +196,7 @@
               <div class="skeleton" style="width:55px;height:1.1rem;border-radius:10px;"></div>
             </div>
           </div>
+          <load-failed v-else-if="failed" @retry="retry"></load-failed>
           <div v-else-if="!displayRows.length" class="hint-empty" style="padding:2rem;" data-testid="detections-empty">
             <div class="hint-icon"><bird-icon name="search" :size="24"></bird-icon></div>
             <div>{{t('no_data')}}</div>
@@ -396,7 +397,7 @@ const app = createApp({
     const page    = ref(1);
     const total   = ref(0);
     const rows    = ref([]);
-    const loading = ref(true);
+    const loading = ref(true), failed = ref(false);
 
     const totalPages = computed(() => Math.ceil(total.value / PS));
     const paginationPages = computed(() => {
@@ -489,6 +490,8 @@ const app = createApp({
 
     // Several triggers may start a load; only the latest one lands.
     let _loadEpoch = 0;
+    // A list of species missing since the failure is read again too.
+    const retry = () => { if (!speciesList.value.length) loadSpecies(); return loadDetections(); };
     async function loadDetections() {
       const epoch = ++_loadEpoch;
       loading.value = true;
@@ -501,13 +504,13 @@ const app = createApp({
           // Groups are made by the server over the whole period, one page at a time.
           const data = await (await postJson('/detections/groups', { ...f, page: page.value, pageSize: PS })).json();
           if (epoch !== _loadEpoch) return;
-          total.value = data.total || 0;
+          total.value = data.total || 0; failed.value = false;
           rows.value = (data.groups || []).map((g, i) => ({ ...g, photoUrl: photoUrl(g.Sci_Name), _key: 'g' + g.Date + g.lastTime + g.Com_Name + '_' + i }));
         } else {
           const { where, params } = buildWhere(f);
           const [cnt] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE ${where}`, params);
           if (epoch !== _loadEpoch) return;
-          total.value = cnt ? cnt.n : 0;
+          total.value = cnt ? cnt.n : 0; failed.value = false;
           const data = await birdQuery(
             `SELECT Date,Time,Com_Name,Sci_Name,Confidence,File_Name,Model
              FROM active_detections WHERE ${where} ORDER BY ${SORTS[sort.value] || SORTS.new} LIMIT ? OFFSET ?`,
@@ -518,7 +521,7 @@ const app = createApp({
         }
       } catch (e) {
         console.error('[loadDetections]', e);
-        rows.value = []; total.value = 0;
+        if (epoch === _loadEpoch) { rows.value = []; total.value = 0; failed.value = true; }
       }
       if (epoch === _loadEpoch) { loading.value = false; writeUrl(); }
     }
@@ -665,7 +668,7 @@ const app = createApp({
     onUnmounted(() => { document.removeEventListener('keydown', onKeydown); });
 
     return {
-      lang, t, fp, fc,
+      lang, t, fp, fc, failed, retry,
       fSpecies, uniqueMode, favOnly, newSpOnly, filtersOpen, sort, exporting,
       fOrder, fFamily, fGuild, guildOptions, onGuildChange, taxonomyOrders, taxonomyAllFamilies, onOrderChange, onFamilyChange, spSearchInput,
       speciesList, label,

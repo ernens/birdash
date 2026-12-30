@@ -79,8 +79,8 @@
       <!-- ── Cartes ──────────────────────────────────────────────── -->
       <div class="rc-main">
         <div class="rc-toolbar">
-          <span class="rc-count" data-testid="rc-count">{{loading ? '' : t('rc_count', { n: fmtN(filtered.length) })}}</span>
-          <span v-if="!loading && filtered.length" class="rc-why">{{t('rc_why')}}</span>
+          <span class="rc-count" data-testid="rc-count">{{loading || failed ? '' : t('rc_count', { n: fmtN(filtered.length) })}}</span>
+          <span v-if="!loading && !failed && filtered.length" class="rc-why">{{t('rc_why')}}</span>
           <select v-model="sortBy" class="in rc-sort" :title="t('td_sort_by')" :aria-label="t('td_sort_by')" data-testid="rc-sort">
             <option value="quality">{{t('rc_sort_quality')}}</option>
             <option value="date">{{t('rc_sort_date')}}</option>
@@ -91,6 +91,7 @@
         </div>
 
         <div v-if="loading" style="text-align:center;padding:2rem;"><div class="spinner"><div></div><div></div><div></div></div></div>
+        <load-failed v-else-if="failed" @retry="load"></load-failed>
         <div v-else-if="!paged.length" class="hint-empty"><bird-icon name="music" :size="24"></bird-icon><div>{{t('no_recordings')}}</div></div>
         <div v-else class="rc-grid">
           <div v-for="r in paged" :key="r.Sci_Name" class="card rc-card" :class="{ active: activeSci === r.Sci_Name }"
@@ -282,7 +283,7 @@ const app = createApp({
     const fmtN = v => (nfCache[lang.value] = nfCache[lang.value] || new Intl.NumberFormat(lang.value)).format(Number(v) || 0);
     const fmtPct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }).format(Number(v) || 0);
 
-    const loading = ref(true);
+    const loading = ref(true), failed = ref(false);
     const rows = ref([]);
     let _epoch = 0;
     async function load() {
@@ -295,7 +296,7 @@ const app = createApp({
       try {
         const res = await birdQuery(BEST_SQL(f, fd), [c, from, to, c, from, to, c, from, to, c]);
         if (epoch !== _epoch) return;
-        rows.value = res;
+        rows.value = res; failed.value = false;
         availableSpecies.value = res.map(r => ({ name: r.Com_Name, sci: r.Sci_Name, count: r.n }))
           .sort((a, b) => spName(a.name, a.sci).localeCompare(spName(b.name, b.sci), lang.value));
         page.value = 1;
@@ -306,7 +307,7 @@ const app = createApp({
         }
       } catch (e) {
         console.error('[recordings]', e);
-        if (epoch === _epoch) rows.value = [];
+        if (epoch === _epoch) failed.value = true;
       }
       if (epoch === _epoch) loading.value = false;
     }
@@ -391,7 +392,7 @@ const app = createApp({
 
     return { t, spName, fmtDate, fmtN, fmtPct, modelClass, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
              season,
-             filtersOpen, confNote, periodLabel, sortBy, loading, filtered, paged, hasMore, page,
+             filtersOpen, confNote, periodLabel, sortBy, loading, failed, load, filtered, paged, hasMore, page,
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };
   }
 });

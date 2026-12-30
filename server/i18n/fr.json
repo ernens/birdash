@@ -77,7 +77,7 @@
     "delta_up": "+{n}",
     "delta_down": "{n}",
     "delta_zero": "=",
-    "hl_rare": "🌟 Marquant : {name}, espèce rare ({n} détection(s) au total)",
+    "hl_rare": "🌟 Marquant : {name}, peu entendue ici ({n} détection(s) en tout)",
     "hl_first": "🌟 Marquant : {name}, pour la première fois de l’année",
     "hl_notable": "🌟 Marquant : {name}, {n} détections cette semaine ({conf}% max)",
     "best": "🎯 Meilleur moment : {name}, {time} le {date}, confiance {conf}%",

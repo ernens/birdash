@@ -31,6 +31,8 @@
     <h2 class="page-title">{{t('nav_favorites')}}</h2>
     <p class="lead">{{t('fv_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
+    <load-failed v-if="failed" @retry="load"></load-failed>
+    <template v-else>
     <div class="kpi-grid">
       <div class="kpi-card" data-testid="fv-kpi-total">
         <div class="kpi-value">{{loading ? '—' : fmtN(list.length)}}</div>
@@ -151,6 +153,7 @@
       </template>
       <p v-if="q && !shownCount" class="hint-empty">{{t('no_data')}}</p>
     </template>
+    </template>
   </birdash-shell>
 </div>
 
@@ -201,7 +204,7 @@ const app = createApp({
     const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
     // ── The favourites, their figures at the station's threshold ──────────
-    const loading = ref(true);
+    const loading = ref(true), failed = ref(false);
     const list = ref([]);
     const notifyOn = ref(false);
     const season = ref({});
@@ -211,8 +214,11 @@ const app = createApp({
       const epoch = ++_epoch;
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/favorites/stats?conf=${encodeURIComponent(conf)}`);
-        const data = res.ok ? await res.json() : null;
-        if (epoch !== _epoch || !data) return;
+        if (epoch !== _epoch) return;
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (epoch !== _epoch) return;
+        failed.value = false;
         list.value = data.favorites || [];
         notifyOn.value = !!data.notify_favorites;
         // Favourites an older version kept only in this browser.
@@ -224,7 +230,7 @@ const app = createApp({
           const dates = list.value.map(f => f.last_date).filter(Boolean).sort();
           if (dates.length) BIRDASH.loadWeatherRange(dates[0], dates[dates.length - 1]);
         }
-      } catch (e) { console.warn('[favorites]', e); }
+      } catch (e) { console.warn('[favorites]', e); if (epoch === _epoch) failed.value = true; }
       if (epoch === _epoch) loading.value = false;
     }
     BIRDASH.loadSeasons(conf).then(v => { season.value = v; }).catch(() => {});
@@ -375,7 +381,7 @@ const app = createApp({
     onUnmounted(() => { window.removeEventListener('pagehide', onLeave); stop(); });
     watch(favorites, () => load());
 
-    return { t, spName, fmtN, fmtDate, photoUrl, confNote, loading, list, groups, GROUPS, only, shownCount, todayTotal, notifyOn, season,
+    return { t, spName, fmtN, fmtDate, photoUrl, confNote, loading, failed, load, list, groups, GROUPS, only, shownCount, todayTotal, notifyOn, season,
              q, stateLabel, neverLabel, playing, togglePlay, openSpectro, addOpen, addQ, addLoading, adding, addInput, addMatches,
              toggleAdd, addFav, pending, removeFav, undoRemove, syncMissing, syncing, syncNow, speciesHref };
   }

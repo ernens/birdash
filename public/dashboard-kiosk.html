@@ -123,8 +123,8 @@
         <div class="w-side">{{t('species')}}</div>
       </a>
       <a href="today.html" class="w-card kpi-card--link">
-        <div class="w-fig" data-testid="lb-kpi-detections">{{kpis.detections}}</div>
-        <div class="w-side">{{t('detections')}} <span class="conf-note">{{confNote}}</span></div>
+        <div class="w-fig" data-testid="lb-kpi-songs">{{kpis.songs}}</div>
+        <div class="w-side">{{t('lb_songs')}} <span class="conf-note">{{confNote}}</span></div>
       </a>
       <a href="today.html" class="w-card kpi-card--link">
         <div class="w-fig" data-testid="lb-kpi-hour">{{kpis.lastHour}}</div>
@@ -259,15 +259,13 @@ const app = createApp({
     }
 
     // ── KPIs ────────────────────────────────────────────────
-    const kpis = reactive({ species: '—', detections: '—', lastHour: '—' });
+    const kpis = reactive({ species: '—', songs: '—', lastHour: '—' });
     async function loadKpis() {
-      const today = localDateStr();
       try {
-        const [td] = await birdQuery(...Q.todayStats(today));
-        kpis.species = td ? td.species : 0;
-        kpis.detections = td ? (td.total || 0).toLocaleString(lang.value) : '0';
-        const [lh] = await birdQuery(...Q.lastHourCount());
-        kpis.lastHour = lh ? lh.n : 0;
+        const d = await BIRDASH.wallDay(CONF);
+        kpis.species = d.species.length;
+        kpis.songs = d.songs.toLocaleString(lang.value);
+        kpis.lastHour = d.lastHour;
       } catch (e) { console.warn('[kiosk] kpis load failed:', e); }
     }
 

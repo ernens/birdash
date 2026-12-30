@@ -77,7 +77,7 @@
     "delta_up": "+{n}",
     "delta_down": "{n}",
     "delta_zero": "=",
-    "hl_rare": "🌟 Opvallend: {name} — zeldzame soort ({n} detectie(s) totaal)",
+    "hl_rare": "🌟 Opvallend: {name}, hier weinig gehoord ({n} detectie(s) in totaal)",
     "hl_first": "🌟 Opvallend: {name} — eerste van het jaar",
     "hl_notable": "🌟 Opvallend: {name} — {n} detecties deze week ({conf}% max)",
     "best": "🎯 Beste moment: {name}, {time} op {date}, betrouwbaarheid {conf}%",

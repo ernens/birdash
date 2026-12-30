@@ -126,7 +126,7 @@
       </div>
     </div>
 
-    <div v-if="failed" class="note note-bad" role="alert">{{t('cmp_failed')}}</div>
+    <load-failed v-if="failed" data-testid="compare-failed" @retry="retry"></load-failed>
     <div v-else-if="loading"><div class="spinner"><div></div><div></div><div></div></div></div>
     <div v-else-if="!data" class="card hint-empty">{{t('cmp_pick_two')}}</div>
 
@@ -463,26 +463,30 @@ const app = createApp({
       }
     });
 
-    onMounted(async () => {
+    const retry = () => (speciesList.value.length && sciA.value && sciB.value ? load() : start());
+    onMounted(() => start());
+    async function start() {
+      failed.value = false;
       const u = new URL(window.location.href).searchParams;
       sciA.value = u.get('a') || ''; sciB.value = u.get('b') || '';
       const r = u.get('range');
       if (OLD_PERIODS[r]) period.value = OLD_PERIODS[r]; else if (PERIODS.includes(r)) period.value = r;
       const asked = sciA.value && sciB.value;
       if (asked) load();
-      birdQuery(...BIRDASH_QUERIES.speciesWithCounts()).then(l => { speciesList.value = l; }).catch(e => console.error('[compare] species', e));
+      birdQuery(...BIRDASH_QUERIES.speciesWithCounts()).then(l => { speciesList.value = l; }).catch(e => { console.error('[compare] species', e); failed.value = true; });
       try {
         const x = await fetch(`${BIRD_CONFIG.apiUrl}/compare/pairs`);
-        if (x.ok) pairs.value = (await x.json()).pairs;
-      } catch (e) { console.error('[compare] pairs', e); }
+        if (!x.ok) throw new Error('HTTP ' + x.status);
+        pairs.value = (await x.json()).pairs;
+      } catch (e) { console.error('[compare] pairs', e); if (!asked) { failed.value = true; loading.value = false; } }
       // Nothing asked: open on the pair the station hears together most.
       if (!asked && !sciA.value && !sciB.value) {
         if (pairs.value.length) pickPair(pairs.value[0]); else loading.value = false;
       } else if (!asked) loading.value = false;
-    });
+    }
 
     return {
-      t, PERIODS, VERDICT_ICON, speciesList, pairs, classics, sciA, sciB, period, data, loading, failed, saveError, same,
+      t, PERIODS, VERDICT_ICON, speciesList, pairs, classics, sciA, sciB, period, data, loading, failed, retry, saveError, same,
       pick, pickPair, isPair, swap, setPeriod, nameOf,
       sides, tg, verdictText, barW, checkedText, link, confNote, fmtN, fmtD, fmtP, fmtDate, one, photoUrl, shortModel,
       listen, validate, years, weeksOf, shade, monthCols, weekTip, hasModel, hoursEl, confEls, DETECTORS, detectorName,

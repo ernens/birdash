@@ -154,7 +154,7 @@
       <div class="chart-wrap chart-wrap-tall wx-rel">
         <canvas ref="canvasWeather" v-show="!loading && !error"></canvas>
         <div v-show="loading" class="spinner chart-state-overlay"><div></div><div></div><div></div></div>
-        <div v-show="error" class="error-msg chart-state-overlay">{{error}}</div>
+        <div v-if="error" class="chart-state-overlay"><load-failed :text="error" @retry="loadAll"></load-failed></div>
       </div>
     </div>
 
@@ -162,7 +162,8 @@
     <div class="card" data-testid="wx-effects">
       <div class="card-title">{{t('wx_effect_title')}}</div>
       <div class="card-hint">{{t('wx_effect_hint', {n: fmtNum(eff ? eff.hours : 0), from: eff && eff.from ? fmtDate(eff.from) : '…'})}}</div>
-      <div v-if="!eff" class="hint-empty"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
+      <load-failed v-if="effFailed && !eff" @retry="loadEffects"></load-failed>
+      <div v-else-if="!eff" class="hint-empty"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
       <div v-else class="wx-eff">
         <div v-for="c in shownConditions" :key="c.key" class="wx-eff-row">
           <span class="wx-eff-name"><bird-icon :name="COND[c.key].icon" :size="14"></bird-icon>{{t('wx_cond_'+c.key)}} <small>{{condLabel(c.key)}}</small></span>
@@ -203,7 +204,7 @@
     <div class="card" data-testid="wx-temp">
       <div class="card-title">{{t('wx_temp_title')}}</div>
       <div class="card-hint">{{t('wx_temp_hint')}}</div>
-      <div v-if="!eff" class="hint-empty"><span class="spinner-inline"><i></i><i></i><i></i></span></div>
+      <div v-if="!eff" class="hint-empty"><span v-if="!effFailed" class="spinner-inline"><i></i><i></i><i></i></span><span v-else>—</span></div>
       <div v-else-if="!eff.temperature.species.length" class="hint-empty">{{t('no_data')}}</div>
       <div v-else class="weather-heatmap-wrap">
         <table class="weather-heatmap" role="table" :style="{'--n': eff.temperature.bins.length}">
@@ -312,6 +313,7 @@
           <span class="ws-conf">{{fmtNum(sp.avg_conf, 1)}}&nbsp;%</span>
         </a>
       </div>
+      <load-failed v-else-if="search.failed" @retry="runSearch"></load-failed>
       <div v-else-if="!search.loading" class="hint-empty">{{t('weather_no_match')}}</div>
     </div>
 
@@ -333,7 +335,7 @@ const app = createApp({
     let drawWeather = null;   // again when the theme changes
     watch(theme, () => drawWeather && drawWeather());
 
-    const loading = ref(true), error = ref(null);
+    const loading = ref(true), error = ref(''), effFailed = ref(false);
     const now = ref(null), forecast = ref(null), eff = ref(null);
     const canvasWeather = ref(null);
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
@@ -401,10 +403,10 @@ const app = createApp({
     });
 
     async function loadAll() {
-      loading.value = true; error.value = null;
+      loading.value = true; error.value = '';
       try {
         const res = await fetch(BIRD_CONFIG.apiUrl + '/weather?days=30');
-        if (!res.ok) throw new Error('weather API ' + res.status);
+        if (!res.ok) throw Object.assign(new Error('weather API ' + res.status), { outside: res.status === 502 });
         const w = await res.json();
         if (w.error) throw new Error(w.error);
         const daily = w.daily || {}, dates = daily.time || [];
@@ -477,15 +479,16 @@ const app = createApp({
         drawWeather();
       } catch (e) {
         console.error('[weather]', e);
-        error.value = e.message; loading.value = false;
+        error.value = e.outside ? 'wx_service_down' : 'lf_text'; loading.value = false;
       }
     }
 
     async function loadEffects() {
       try {
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/weather/effects?conf=${conf}`);
-        if (r.ok) eff.value = await r.json();
-      } catch (e) { console.error('[weather effects]', e); }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        eff.value = await r.json(); effFailed.value = false;
+      } catch (e) { console.error('[weather effects]', e); effFailed.value = true; }
     }
 
     // ── Search ────────────────────────────────────────────────
@@ -585,12 +588,12 @@ const app = createApp({
       try {
         const qs = buildQuery(); qs.set('conf', conf); qs.set('limit', 20);
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/weather/search?${qs}`);
-        const j = r.ok ? await r.json() : null;
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
         if (seq !== _seq) return;
-        search.value = j ? { loading: false, hours: j.hours, detections: j.detections, species: j.species, rows: j.rows, from: j.from }
-          : { loading: false, hours: 0, detections: 0, species: 0, rows: [] };
+        search.value = { loading: false, hours: j.hours, detections: j.detections, species: j.species, rows: j.rows, from: j.from };
       } catch {
-        if (seq === _seq) search.value = { loading: false, hours: 0, detections: 0, species: 0, rows: [] };
+        if (seq === _seq) search.value = { loading: false, failed: true, hours: 0, detections: 0, species: 0, rows: [] };
       }
     }
     const searchSummary = computed(() => {
@@ -634,7 +637,7 @@ const app = createApp({
     return {
       confNote: '≥ ' + Math.round(conf * 100) + '\u00a0%',
       lang, t, spName, fmtDate, fmtTemp, fmtWind, fmtNum, unitOf,
-      loading, error, now, forecast, forecastNotes, eff, canvasWeather,
+      loading, error, effFailed, loadAll, loadEffects, runSearch, now, forecast, forecastNotes, eff, canvasWeather,
       COND, condLabel, shownConditions, effText, effClass, effBar, ratioCell, ratioShort, binLabel, speciesHref,
       RANGE_ROWS, filters, search, presets, activePreset, copied, conditionOptions, searchSummary,
       onFilterChange, toggleCondition, applyPreset, resetFilters, copyShareLink, exportCsv,

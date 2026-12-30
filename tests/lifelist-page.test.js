@@ -75,7 +75,7 @@ test('life list page: statuses, accents, checks, curve, first recording', () => 
   assert.match(html, /js\/bird-species-check\.js/);
   // Local date for the last 30 days, not UTC.
   assert.doesNotMatch(html, /toISOString\(\)\.slice\(0, 10\)\s*;\s*\n\s*return rows/);
-  assert.match(html, /daysAgo\(30\)/);
+  assert.match(html, /daysAgo\(29\)/);
   // Curve and first recording.
   assert.match(html, /canvasCurve/);
   assert.match(html, /openSpectroModal/);

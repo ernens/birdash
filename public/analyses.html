@@ -160,7 +160,7 @@
       </template>
     </div>
 
-    <div v-if="failed" class="note note-bad" role="alert" data-testid="groups-failed">{{t('gp_failed')}}</div>
+    <load-failed v-if="failed" data-testid="groups-failed" @retry="load()"></load-failed>
     <div v-else-if="loading"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <!-- Overview -->
@@ -580,7 +580,7 @@ const app = createApp({
     onUnmounted(() => window.removeEventListener('popstate', back));
 
     return {
-      t, KINDS, PERIODS, CHECKS, FEW, by, key, period, chosen, highlight, over, data, loading, failed, saveError, year, allChecks, exporting,
+      t, KINDS, PERIODS, CHECKS, FEW, by, key, period, chosen, highlight, over, data, loading, failed, load, saveError, year, allChecks, exporting,
       fmtN, fmtD, fmtP, fmtDate, one, pct, shade, sunShade, photoUrl, shortModel, spName, isKind, inGroup, nameOf, famName, labelOf, title, hrefOf,
       setKind, setPeriod, open, pickText, pickOpen, pickAt, pickRoot, found, pickMove, toggle, remove,
       trendOf, checkedGroup, heard, unheard, summary, link, heardText, checkedText, modelText,

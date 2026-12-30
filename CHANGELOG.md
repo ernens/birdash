@@ -2,6 +2,23 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.150.0] — 2026-12-30
+
+### Added
+- **A page that cannot read its data says so**, everywhere in the same words, with « Try again »; it also tries by itself every half minute. Eleven pages showed zeros, « no data » or an endless wait instead: Life list, Seldom heard, Detections, Recordings, Favourites, Calendar, Timeline, Phenology, Weather, Compare and the page of a species.
+- **Songs and detections explained** by an « i » beside the totals of Today, Calendar, Timeline and Detections: one song heard by two detectors is two detections, so these pages do not show the same number.
+
+### Changed
+- **« Rare » now has one meaning**: missing from the recent eBird reports of the region and hardly present here, as on the home page, Today and Timeline. The page Rarities is called **Seldom heard**; the calendar and the weekly digest say « seldom heard » or « heard only once ». What they count has not changed.
+- **Wall screens count songs**, like the home page and Today. They counted detections, so a bird heard by two detectors counted twice.
+- A species to confirm is no longer called « To check », which is the name of the page where songs are answered.
+
+### Fixed
+- Life list: « last 30 days » covered 31.
+- Seldom heard: « New in 2026 » counted only the seldom heard species under the same words as the Life list. It now says « Of which new in 2026 ».
+- Migrations: the days a species was heard follow the confidence threshold of the station. They were always read at 70 %.
+- « API unavailable » was shown in English in every language.
+
 ## [1.149.0] — 2026-12-30
 
 ### Added

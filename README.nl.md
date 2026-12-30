@@ -19,7 +19,7 @@ BirdStation neemt het geluid op, herkent de vogels met BirdNET en Perch, bewaart
 - **Twee detectoren die elkaar controleren.** Wat maar één van beide denkt te horen, valt weg, tenzij die heel zeker is. BirdNET V2.4, BirdNET V3 en Perch V2 kunnen op zes manieren worden gecombineerd.
 - **Elk lied kan opnieuw worden beluisterd**, met zijn spectrogram en een kader rond de roep. U bevestigt of wijst af met één toets, een voor een of in reeks. Is het een andere vogel, dan noemt u hem: de modellen zeggen wat ze nog horen.
 - **Eerlijke cijfers.** Dagen zonder opname en wissels van detector zijn aangeduid, een soort die niemand heeft bevestigd wordt zo getoond, en het station kan meten hoe vaak het gelijk heeft.
-- **Jaren geschiedenis**: aankomst en vertrek, seizoenen, zeldzaamheden, levenslijst, invloed van het weer, trekkalender voor uw streek.
+- **Jaren geschiedenis**: aankomst en vertrek, seizoenen, weinig gehoorde soorten, levenslijst, invloed van het weer, trekkalender voor uw streek.
 - **Berichten wanneer het telt**: een nieuwe soort, een zeldzame, een trekvogel die terug is, of een station dat niet meer luistert.
 - **Een site voor het hele gezin**, op telefoon, computer of wandscherm, in het Nederlands, Engels, Frans, Duits, Spaans en Italiaans, met soortnamen in 36 talen en 22 thema's.
 
@@ -45,7 +45,7 @@ Het station legt opzij wat vreemd lijkt: een dagvogel midden in de nacht, een tr
 
 ### Soorten
 
-Elke soort heeft haar pagina: foto's, grootte, status, beste opnames, uren, maanden, jaren en uw notities. Daarrond: de **levenslijst**, de **zeldzaamheden**, de beste **opnames** en uw **favorieten**. **Bijzonderheden** verzamelt het verrassende dat het station hoorde: nachten waarin een nabootser dertig soorten imiteerde, vogels die in het donker reizen, vergissingen van de detector.
+Elke soort heeft haar pagina: foto's, grootte, status, beste opnames, uren, maanden, jaren en uw notities. Daarrond: de **levenslijst**, de **weinig gehoorde soorten**, de beste **opnames** en uw **favorieten**. **Bijzonderheden** verzamelt het verrassende dat het station hoorde: nachten waarin een nabootser dertig soorten imiteerde, vogels die in het donker reizen, vergissingen van de detector.
 
 <img src="screenshots/nl/species.webp" width="100%" alt="Pagina van een soort: foto's, cijfers, links en opnames">
 
@@ -84,7 +84,7 @@ Twintig thema's, donker en licht, plus een dat uw toestel volgt. [Hoe ze gemaakt
 | **Kalender**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Kalender"> | **Tijdlijn**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Tijdlijn"> |
 | **Detecties**<br><img src="screenshots/en/detections.webp" width="100%" alt="Detecties"> | **Te controleren, als lijst**<br><img src="screenshots/en/review.webp" width="100%" alt="Te controleren, als lijst"> |
 | **Delen**<br><img src="screenshots/en/share.webp" width="100%" alt="Delen"> | **Bijzonderheden**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Bijzonderheden"> |
-| **Levenslijst**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Levenslijst"> | **Zeldzaamheden**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Zeldzaamheden"> |
+| **Levenslijst**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Levenslijst"> | **Weinig gehoord**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Weinig gehoord"> |
 | **Opnames**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Opnames"> | **Favorieten**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favorieten"> |
 | **Biodiversiteit**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversiteit"> | **Seizoenen**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Seizoenen"> |
 | **Fenologie**<br><img src="screenshots/en/phenology.webp" width="100%" alt="Fenologie"> | **Weer en vogels**<br><img src="screenshots/en/weather.webp" width="100%" alt="Weer en vogels"> |

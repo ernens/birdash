@@ -43,6 +43,7 @@
       <div class="skeleton sp-skel-photo"></div>
     </div>
 
+    <load-failed v-if="mode==='failed'" @retry="begin"></load-failed>
     <div v-if="mode==='detail' || mode==='picker'">
 
       <div class="sp-topbar">
@@ -716,6 +717,7 @@ const app = createApp({
     // Several entry points load a species (address, picker, ← →, language,
     // history): a late answer for the previous one must not paint over it.
     let _loadEpoch = 0;
+    let asked = '';          // what could not be read, to be asked again
     async function loadDetail(speciesName) {
       if (!speciesName) return;
       const epoch = ++_loadEpoch;
@@ -768,7 +770,7 @@ const app = createApp({
         ]);
       } catch (e) {
         console.error('[species]', e);
-        if (epoch === _loadEpoch) mode.value = 'picker';
+        if (epoch === _loadEpoch) { asked = speciesName; mode.value = 'failed'; }
       }
     }
 
@@ -1035,12 +1037,15 @@ const app = createApp({
       document.addEventListener('keydown', _onKeydown);
       window.addEventListener('popstate', onPopState);
       BIRDASH_UTILS.loadTaxonomy(lang.value);
+      begin();
+    });
+    async function begin() {
       // Species with at least one detection at the threshold.
       try {
         const rows = await birdQuery(...Q.speciesWithCounts(C()));
         speciesList.value = rows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name, n: r.n }));
       } catch { /* picker stays empty */ }
-      const spParam = getUrlParam('species') || getUrlParam('name');
+      const spParam = asked || getUrlParam('species') || getUrlParam('name');
       if (spParam) {
         pickerVal.value = spParam;
         await loadDetail(spParam);
@@ -1050,9 +1055,9 @@ const app = createApp({
           const [last] = await birdQuery('SELECT Com_Name FROM active_detections WHERE Confidence >= ? ORDER BY Date DESC, Time DESC LIMIT 1', [C()]);
           if (last?.Com_Name) { pickerVal.value = last.Com_Name; await loadDetail(last.Com_Name); }
           else mode.value = 'picker';
-        } catch { mode.value = 'picker'; }
+        } catch { mode.value = 'failed'; }
       }
-    });
+    }
     onUnmounted(() => {
       document.removeEventListener('keydown', _onKeydown);
       window.removeEventListener('popstate', onPopState);
@@ -1214,7 +1219,7 @@ const app = createApp({
 
     return {
       bestClip,
-      lang, t, spName, mode, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
+      lang, t, spName, mode, begin, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
       fmtN, fmtDec, fmtPct, pct0, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
       photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,

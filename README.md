@@ -19,7 +19,7 @@ BirdStation records the sound, names the birds with BirdNET and Perch, keeps eve
 - **Two detectors that check each other.** What only one of them believes it hears is dropped unless it is very sure. BirdNET V2.4, BirdNET V3 and Perch V2 can be combined in six ways.
 - **Every song can be heard again**, with its spectrogram and a box around the call. You confirm or reject with one key, alone or in series. If it is another bird, you name it: the models say what else they hear.
 - **Figures that stay honest.** Days without recording and changes of detector are marked, a species that nobody has confirmed says so, and the station can measure how often it is right.
-- **Years of history**: arrivals and departures, seasons, rarities, life list, effect of the weather, migration calendar for your region.
+- **Years of history**: arrivals and departures, seasons, seldom heard species, life list, effect of the weather, migration calendar for your region.
 - **Messages when it matters**: a new species, a rare one, a migrant that is back, or a station that stopped listening.
 - **A site for everyone at home**, on a phone, a computer or a wall screen, in English, French, German, Dutch, Spanish and Italian, with species names in 36 languages and 22 themes.
 
@@ -45,7 +45,7 @@ The station sets aside what looks odd: a day bird in the middle of the night, a 
 
 ### Species
 
-Each species has its page: photos, size, status, best recordings, hours, months, years, and your notes. Around it are the **life list**, the **rarities**, the best **recordings** and your **favourites**. **Curiosities** gathers the surprising things the station heard: nights when a mimic copied thirty species, birds travelling in the dark, mistakes of the detector.
+Each species has its page: photos, size, status, best recordings, hours, months, years, and your notes. Around it are the **life list**, the **seldom heard species**, the best **recordings** and your **favourites**. **Curiosities** gathers the surprising things the station heard: nights when a mimic copied thirty species, birds travelling in the dark, mistakes of the detector.
 
 <img src="screenshots/en/species.webp" width="100%" alt="Page of one species: photos, figures, links and recordings">
 
@@ -84,7 +84,7 @@ Twenty themes, dark and light, plus one that follows your device. [How they are 
 | **Calendar**<br><img src="screenshots/en/calendar.webp" width="100%" alt="Calendar"> | **Timeline**<br><img src="screenshots/en/timeline.webp" width="100%" alt="Timeline"> |
 | **Detections**<br><img src="screenshots/en/detections.webp" width="100%" alt="Detections"> | **To check, as a list**<br><img src="screenshots/en/review.webp" width="100%" alt="To check, as a list"> |
 | **Share**<br><img src="screenshots/en/share.webp" width="100%" alt="Share"> | **Curiosities**<br><img src="screenshots/en/curiosities.webp" width="100%" alt="Curiosities"> |
-| **Life list**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Life list"> | **Rarities**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Rarities"> |
+| **Life list**<br><img src="screenshots/en/lifelist.webp" width="100%" alt="Life list"> | **Seldom heard**<br><img src="screenshots/en/rarities.webp" width="100%" alt="Seldom heard species"> |
 | **Recordings**<br><img src="screenshots/en/recordings.webp" width="100%" alt="Recordings"> | **Favourites**<br><img src="screenshots/en/favorites.webp" width="100%" alt="Favourites"> |
 | **Biodiversity**<br><img src="screenshots/en/biodiversity.webp" width="100%" alt="Biodiversity"> | **Seasons**<br><img src="screenshots/en/comparison.webp" width="100%" alt="Seasons"> |
 | **Phenology**<br><img src="screenshots/en/phenology.webp" width="100%" alt="Phenology"> | **Weather and birds**<br><img src="screenshots/en/weather.webp" width="100%" alt="Weather and birds"> |

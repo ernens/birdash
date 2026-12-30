@@ -33,6 +33,8 @@
     <h2 class="page-title">{{t('nav_lifelist')}}</h2>
     <p class="lead">{{t('ll_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
+    <load-failed v-if="failed" @retry="load"></load-failed>
+    <template v-else>
     <div class="kpi-grid">
       <div class="kpi-card" data-testid="ll-kpi-all">
         <div class="kpi-value">{{loading ? '—' : fmtN(live.length)}}</div>
@@ -130,7 +132,7 @@
         </template>
       </div>
     </div>
-
+    </template>
   </birdash-shell>
 </div>
 
@@ -181,7 +183,7 @@ const app = Vue.createApp({
     const FEW = BIRDASH.SPECIES_FEW;
     const FILTERS = ['all', 'new', 'recent', 'confirmed', 'check'];
 
-    const loading = ref(true);
+    const loading = ref(true), failed = ref(false);
     const rows = ref([]);
     const canvasCurve = ref(null);
 
@@ -208,6 +210,7 @@ const app = Vue.createApp({
     // active_detections view), with the number of detections confirmed by
     // hand.
     async function load() {
+      loading.value = true;
       try {
         // One row per species (scientific name: a species once stored under
         // two spellings counts once). At the usual 0.7 threshold the figures
@@ -228,7 +231,8 @@ const app = Vue.createApp({
         ]);
         rows.value = list.map(r => ({ ...r, confirmed: confirmed.get(r.Sci_Name) || 0, _gone: false, _checked: false,
           status: BIRDASH.speciesStatus(r.n, confirmed.get(r.Sci_Name) || 0) })).concat(onlyByEar(ear.songs, new Set(list.map(r => r.Sci_Name))));
-      } catch (e) { console.error('[lifelist]', e); rows.value = []; }
+      } catch (e) { console.error('[lifelist]', e); failed.value = true; loading.value = false; return; }
+      failed.value = false;
       loading.value = false;
     }
     load();
@@ -236,7 +240,7 @@ const app = Vue.createApp({
     // Rows still standing (a species rejected here stays on screen, struck
     // through, until the page is left: it can be undone).
     const live = computed(() => rows.value.filter(r => !r._gone));
-    const recentFrom = U.daysAgo(30);
+    const recentFrom = U.daysAgo(29);          // thirty days, today among them
     const isNew = r => (r.first_date || '').startsWith(String(thisYear));
     const TEST = {
       all: () => true,
@@ -367,7 +371,7 @@ const app = Vue.createApp({
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
-    return { t, spName, photoUrl, fmtDate, fmtN, conf, confNote, thisYear, FEW, FILTERS, loading, rows, live, q,
+    return { t, spName, photoUrl, fmtDate, fmtN, conf, confNote, thisYear, FEW, FILTERS, loading, failed, load, rows, live, q,
              sortKey, filter, shown, counts, firstDate, canvasCurve, isNew, setFilter, chipLabel, listenFirst, listen,
              openSci, toggleCheck, onCheck, exportCsv };
   }

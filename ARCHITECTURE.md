@@ -136,7 +136,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `external.js` | BirdWeather, eBird, weather | `/api/birdweather`, `/api/ebird-notable`, `/api/weather*` |
 | `groups.js` | Group analysis | `/api/groups` |
 | `home.js` | Home page | `/api/home`, `/api/home/news` |
-| `live.js` | Live processing | `/api/live/*` |
+| `live.js` | Live processing; the day in songs for the wall screens | `/api/live/*` |
 | `metrics.js` | Prometheus | `/api/metrics`, `/metrics` |
 | `migrations.js` | Migrations page | `/api/migrations`, `/api/migrations/news` |
 | `models-compare.js` | Models page | `/api/models/compare` |
@@ -178,7 +178,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `zip` (an archive in memory), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `set-aside` (night songs of a day bird that one detector alone names), `curiosities` (mimics, night travellers and singers), `purge` (trash), `clip-files` (clips shared by several detections) |
-| **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
+| **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here: the only rule behind the word « rare »), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `clip-size` (room a month of clips takes, short or long), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
 | **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from), `reference-sounds` (songs and calls of Xeno-canto, looked up through GBIF) |
@@ -401,7 +401,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | **Home** | Home (`overview.html`), Today (`today.html`) |
 | **Live** | Wall screen (`liveboard.html`), Wall screen, mosaic (`dashboard-kiosk.html`), Live spectrogram (`spectrogram.html`) |
 | **History** | Calendar (`calendar.html`), Timeline (`timeline.html`), Detections (`detections.html`), To check (`review.html`), Share (`share.html`) |
-| **Species** | Species page (`species.html`), Life list (`lifelist.html`), Rarities (`rarities.html`), Curiosities (`curiosities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
+| **Species** | Species page (`species.html`), Life list (`lifelist.html`), Seldom heard (`rarities.html`), Curiosities (`curiosities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
 | **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`) |
 | **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Settings (`settings.html`), Purge (`purge.html`) |
 | **Apart** | Sign-in (`login.html`) |
@@ -414,7 +414,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 |---|---|
 | `bird-config.js` | menu, thresholds by default, addresses |
 | `bird-shared.js` | requests, dates, names of models, spectrograms, hints; no Vue |
-| `bird-vue-core.js` | texts, themes, the frame of every page (`birdash-shell`), filters, components |
+| `bird-vue-core.js` | texts, themes, the frame of every page (`birdash-shell`), filters, components; `<load-failed>`, the one note of a page that could not read its data |
 | `bird-queries.js` | SQL shared by the pages |
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones. `<sound-trace>` (`bird-vue-core.js`, computed by `soundTrace` in `bird-shared.js`) draws the strength of the sound under a picture |

@@ -56,7 +56,8 @@
       <a href="comparison.html" class="gallery-tab active" aria-current="page"><bird-icon name="calendar" :size="14"></bird-icon> {{t('nav_seasons')}}</a>
     </div>
 
-    <div v-if="failed" class="card" data-testid="season-failed">{{t('ql_failed')}} <a href="comparison.html">{{t('sn_to_current')}}</a></div>
+    <load-failed v-if="failed" data-testid="season-failed" @retry="again"></load-failed>
+    <p v-if="failed"><a class="link" href="comparison.html">{{t('sn_to_current')}}</a></p>
     <div v-else-if="!data" style="padding:2rem;text-align:center;"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <template v-else>
@@ -195,7 +196,10 @@ const app = createApp({
 
     // ── Loading ──────────────────────────────────────────────
     let epoch = 0;
+    let last = '';
+    const again = () => load(last, false);
     async function load(qs, push) {
+      last = qs;
       const my = ++epoch;
       busy.value = true; failed.value = false; saveError.value = '';
       try {
@@ -277,7 +281,7 @@ const app = createApp({
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + nameOf(data.value.key); }, { flush: 'post' });
 
     return {
-      t, ICONS, SIDES, ROWS, LIST, CARDS, data, failed, busy, saveError, open, fmtN, dec, fmtP, fmtDate, one, link, md, nameOf, yearOf, kindName, spName, photoUrl,
+      t, ICONS, SIDES, ROWS, LIST, CARDS, data, failed, again, busy, saveError, open, fmtN, dec, fmtP, fmtDate, one, link, md, nameOf, yearOf, kindName, spName, photoUrl,
       go, whyText, topPerDay, beforeText, when, place, near, listNote, listen, validate, undo,
     };
   }

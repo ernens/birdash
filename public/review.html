@@ -168,7 +168,7 @@
       <button type="button" class="btn btn-sm" @click="clearSpeciesFilter" data-testid="review-clear-species-filter">{{t('clear_filter')}}</button>
     </div>
 
-    <div v-if="loadError" class="note note-bad" role="alert">{{t('rv_error_load')}}</div>
+    <load-failed v-if="loadError" data-testid="review-failed" @retry="reload()"></load-failed>
     <div v-else-if="loading && !items.length && !groups.length && !queue.length" class="hint-empty"><div class="spinner"></div></div>
 
     <!-- ── Groups ──────────────────────────────────────────────── -->
@@ -808,7 +808,7 @@ const app = createApp({
 
     return {
       t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
-      calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
+      reload, calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour, fmtPct0,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,

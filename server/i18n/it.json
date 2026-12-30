@@ -77,7 +77,7 @@
     "delta_up": "+{n}",
     "delta_down": "{n}",
     "delta_zero": "=",
-    "hl_rare": "🌟 Da notare: {name}, specie rara ({n} rilevamento/i in totale)",
+    "hl_rare": "🌟 Da notare: {name}, poco sentita qui ({n} rilevamento/i in totale)",
     "hl_first": "🌟 Da notare: {name}, per la prima volta quest'anno",
     "hl_notable": "🌟 Da notare: {name}, {n} rilevamenti questa settimana ({conf}% max)",
     "best": "🎯 Momento migliore: {name}, {time} il {date}, confidenza {conf}%",

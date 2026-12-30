@@ -795,10 +795,14 @@
         _toasts.value = _toasts.value.filter(t => t.id !== id);
       }, duration);
     }
+    let _unread;
     // Listen for global error events
     if (typeof window !== 'undefined') {
       window.addEventListener('birdash:error', (e) => {
-        show(e.detail || 'Unknown error', 'error');
+        // An unread request: once is enough, the page says it itself when it can.
+        if (e.detail) return show(e.detail, 'error');
+        clearTimeout(_unread);
+        _unread = setTimeout(() => { if (!document.querySelector('.load-failed')) show(useI18n().t('lf_text'), 'error'); }, 600);
       });
       window.addEventListener('birdash:success', (e) => {
         show(e.detail || 'OK', 'success', 2500);
@@ -3259,7 +3263,27 @@
     template: `<div v-if="on && sound" class="tr" :title="t('trace_tip') + ' (' + band + ')'" data-testid="sound-trace"><canvas ref="canvas" role="img" :aria-label="t('trace_name') + ', ' + band"></canvas><slot></slot></div>`,
   };
 
+  // For the banner of the pages without a header (wall screens).
+  window.BIRDASH_UTILS.apiDownText = () => useI18n().t('lf_text');
+
+  // ── <load-failed @retry="load">: what a page could not read ─────────────
+  // The one way to say it, on every page: a failure is never shown as « nothing
+  // heard ». Tries again by itself every half minute while the page is looked at:
+  // a station that restarts comes back without a click.
+  const LoadFailed = {
+    props: { text: { type: String, default: 'lf_text' } },      // another reason than the station itself
+    emits: ['retry'],
+    setup(props, { emit }) {
+      const { t } = useI18n();
+      const timer = setInterval(() => { if (!document.hidden) emit('retry'); }, 30000);
+      onUnmounted(() => clearInterval(timer));
+      return { t };
+    },
+    template: `<div class="note note-bad load-failed" role="alert" data-testid="load-failed"><bird-icon name="alert-triangle" :size="16"></bird-icon><span>{{t(text)}}</span><button type="button" class="btn btn-sm" @click="$emit('retry')" data-testid="load-retry"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('home_retry')}}</button></div>`,
+  };
+
   function registerComponents(app) {
+    app.component('load-failed', LoadFailed);
     app.component('sound-trace', SoundTrace);
     app.directive('swipe', vSwipe);
     app.component('birdash-shell', PibirdShell);
@@ -3293,6 +3317,16 @@
    * reload when it changes, within a minute or as soon as they are looked at
    * again. Not while a clip is open: the reload waits for it to be closed.
    */
+  /** The figures of the day for the wall screens, counted in songs like Today. */
+  async function wallDay(conf) {
+    try {
+      const r = await fetch(`${BIRD_CONFIG.apiUrl}/live/day?conf=${conf}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      U.clearApiBanner();
+      return d;
+    } catch (e) { U.showApiBanner(); throw e; }      // the figures on the wall are old: say so
+  }
   function useStationVersion() {
     const version = Vue.ref('');
     let old = false;
@@ -3315,7 +3349,7 @@
 
   // ── Export global ─────────────────────────────────────────────────────────
   window.BIRDASH = {
-    sharedJson, detectors, DETECTORS, DETECTOR_MARKS, detectorName, detectorsText, detectorTexts, useStationVersion, judge, offerUndo, useMigrations,
+    sharedJson, detectors, DETECTORS, DETECTOR_MARKS, detectorName, detectorsText, detectorTexts, useStationVersion, wallDay, judge, offerUndo, useMigrations,
     // Vue composables
     useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables

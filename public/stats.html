@@ -101,7 +101,8 @@
         </div>
 
         <div :class="{'st-busy': busy}">
-          <div v-if="failed" class="note note-bad" role="alert"><bird-icon name="alert-circle" :size="16"></bird-icon><span>{{t('st_failed')}}</span></div>
+          <load-failed v-if="failed" data-testid="stats-failed" @retry="loadAll()"></load-failed>
+          <template v-if="!failed || P">
 
           <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
             <bird-icon name="info" :size="15"></bird-icon>
@@ -323,6 +324,7 @@
               </div>
             </div>
           </div>
+          </template>
         </div>
       </div>
     </div>

@@ -77,7 +77,7 @@
     "delta_up": "+{n}",
     "delta_down": "{n}",
     "delta_zero": "=",
-    "hl_rare": "🌟 Höhepunkt: {name} — seltene Art ({n} Erkennung(en) gesamt)",
+    "hl_rare": "🌟 Höhepunkt: {name}, hier selten gehört ({n} Erkennung(en) insgesamt)",
     "hl_first": "🌟 Höhepunkt: {name} — erste des Jahres",
     "hl_notable": "🌟 Höhepunkt: {name} — {n} Erkennungen diese Woche ({conf}% max)",
     "best": "🎯 Bester Moment: {name}, {time} am {date}, Konfidenz {conf}%",

@@ -106,7 +106,7 @@
     </div>
 
     <h2 class="page-title">{{t('quality_tab_quality')}}</h2>
-    <div v-if="failed" class="note note-bad" role="alert" data-testid="quality-failed">{{t('ql_failed')}}</div>
+    <load-failed v-if="failed" data-testid="quality-failed" @retry="load()"></load-failed>
     <div v-else-if="!data"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <template v-else>
@@ -406,7 +406,7 @@ const app = createApp({
     });
 
     return {
-      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, busy, since, saveSince, period, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
+      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, load, busy, since, saveSince, period, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
       fmtN, fmtP, fmtDate, one, pct, spName, setPeriod,
       top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings,
       ag, AB, agAll, agHint, agRows, STACK, measured, dayMax, cols, barH, recShade, dayTip, kind,

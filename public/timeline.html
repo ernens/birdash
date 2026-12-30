@@ -103,6 +103,7 @@
       </button>
     </div>
 
+    <load-failed v-if="failed" @retry="load()"></load-failed>
     <!-- Loading -->
     <div class="tp-loading" v-if="loading && !data">
       <bird-icon name="loader" :size="16" class="tl-spin"></bird-icon> {{t('tl_loading')}}
@@ -158,7 +159,7 @@
             {{t('tl_chronology')}}
             <span v-if="totalDetectionsCount > 0" class="tl-list-counter" data-testid="tl-counter">
               — {{t('tl_moments_n', {n: remarkableCount})}} · {{totalDetectionsCount.toLocaleString(lang)}} {{t('tl_detections')}}
-            </span>
+            </span> <bird-help v-if="totalDetectionsCount > 0" term="songs"></bird-help>
           </template>
         </h3>
         <div v-if="viewMode === 'all' && !isZoomed && totalDetectionsCount > remarkableCount" class="tl-list-zoom-hint">
@@ -527,7 +528,7 @@ const app = createApp({
     const params = new URLSearchParams(window.location.search);
     const selectedDate = ref(/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : todayStr.value);
     const data = ref(null);
-    const loading = ref(false);
+    const loading = ref(false), failed = ref(false);
     const viewStart = ref(0);
     const viewEnd = ref(24);
 
@@ -1238,11 +1239,11 @@ const app = createApp({
         const ml = sliderToMax(confSlider.value);
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/timeline?date=${selectedDate.value}&minConf=${mc}&maxEvents=${ml}`);
         if (epoch !== _loadEpoch) return false;
-        if (!r.ok) return false;
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         const json = await r.json();
         if (epoch !== _loadEpoch) return false;
-        if (!json || json.error) return false;
-        data.value = json;
+        if (!json || json.error) throw new Error((json && json.error) || 'empty');
+        data.value = json; failed.value = false;
         _lastDate = selectedDate.value;
         ok = true;
         if (viewMode.value === 'all' && selectedDate.value) {
@@ -1251,6 +1252,7 @@ const app = createApp({
         window.history.replaceState(null, '', `?date=${selectedDate.value}`);
       } catch(e) {
         console.error('[timeline]', e);
+        if (epoch === _loadEpoch) failed.value = true;
       } finally {
         if (epoch === _loadEpoch) {
           loading.value = false;
@@ -1443,7 +1445,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, spName, data, loading, selectedDate, todayStr,
+      lang, t, spName, data, loading, failed, load, selectedDate, todayStr,
       popupEvent, openPopup, activeFilters, eventTypes, toggleFilter, typeCounts, filteredEvents,
       remarkableCount, totalDetectionsCount,
       viewMode, setViewMode, loadingRaw, displayedEvents, isZoomed,

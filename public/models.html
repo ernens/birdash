@@ -93,7 +93,7 @@
     </div>
 
     <h2 class="page-title">{{t('nav_models')}}</h2>
-    <div v-if="failed" class="note note-bad" role="alert" data-testid="models-failed">{{t('ql_failed')}}</div>
+    <load-failed v-if="failed" data-testid="models-failed" @retry="load()"></load-failed>
     <div v-else-if="!data"><div class="spinner"><div></div><div></div><div></div></div></div>
 
     <template v-else>
@@ -371,7 +371,7 @@ const app = createApp({
     });
 
     return {
-      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesEl, data, failed, busy, saveError, period, kind, all,
+      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesEl, data, failed, load, busy, saveError, period, kind, all,
       fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
       C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
       K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,

@@ -12,6 +12,7 @@ const M = require('../lib/migration');
 const store = require('../lib/migration-data');
 const resultCache = require('../lib/result-cache');
 const { localDateStr } = require('../lib/local-date');
+const { displayConfidence } = require('../lib/config');
 
 const KNOWN = 3;            // days heard here, ever, for a species to be announced
 const BEFORE = 10, AFTER = 7;   // days around the start of a passage in which it is news
@@ -30,10 +31,14 @@ async function windAhead(lat, lon) {
   return _wind.days;
 }
 
-/** sci → sorted days heard at 70 % or more, rejected detections left out. */
-function heardDays(db) {
+/** sci → sorted days heard at the station's threshold or above, rejected detections left out. */
+function heardDays(db, conf = displayConfidence()) {
   const by = new Map();
-  for (const r of db.prepare('SELECT date AS d, sci_name AS s, com_name AS c FROM daily_stats WHERE count_07 > 0 ORDER BY date').all()) {
+  // The daily figures are kept at 70 % only; another threshold reads the detections themselves.
+  const rows = Math.abs(conf - 0.7) < 1e-9
+    ? db.prepare('SELECT date AS d, sci_name AS s, com_name AS c FROM daily_stats WHERE count_07 > 0 ORDER BY date').all()
+    : db.prepare('SELECT Date AS d, Sci_Name AS s, MAX(Com_Name) AS c FROM active_detections WHERE Confidence >= ? GROUP BY Date, Sci_Name ORDER BY Date').all(conf);
+  for (const r of rows) {
     if (!by.has(r.s)) by.set(r.s, { com: r.c, days: [] });
     const x = by.get(r.s); x.com = r.c; x.days.push(r.d);
   }
@@ -94,7 +99,7 @@ function handle(req, res, pathname, ctx) {
         const place = store.placeOf(await ctx.parseBirdnetConf());
         return send(200, { state: !place ? 'no_place' : store.making() ? 'making' : 'waiting' });
       }
-      const today = localDateStr(), key = `migrations:${today}:${data.at}`;
+      const today = localDateStr(), key = `migrations:${today}:${data.at}:${displayConfidence()}`;
       let v = resultCache.get(key);
       if (!v) { v = view(data, heardDays(ctx.db), today, await windAhead(data.lat, data.lon)); resultCache.set(key, v, 10 * 60 * 1000); }
       if (news) return send(200, { events: newsOf(v).map(({ sci, com, id, kind, season, towards, from, to, inDays, good, first }) => ({ sci, com, id, kind, season, towards, from, to, inDays, good, first })) });
@@ -104,4 +109,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, view, newsOf, start: store.start, stop: store.stop };
+module.exports = { handle, view, newsOf, heardDays, start: store.start, stop: store.stop };

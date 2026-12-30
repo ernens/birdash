@@ -50,7 +50,7 @@
       <label class="sw"><input type="checkbox" v-model="migr.announce.value" data-testid="migr-announce"> {{t('mg_announce')}}</label>
     </div>
 
-    <div v-if="failed" class="note note-bad" role="alert">{{t('mg_failed')}}</div>
+    <load-failed v-if="failed" data-testid="migr-failed" @retry="load"></load-failed>
     <div v-else-if="!d" class="hint-empty"><div class="spinner"></div></div>
     <div v-else-if="d.state !== 'ready'" class="note" data-testid="migr-state" :data-state="d.state"><bird-icon name="flock" :size="17"></bird-icon><span>{{t('mg_' + d.state)}}</span></div>
 
@@ -159,7 +159,7 @@ const app = createApp({
     const heardBg = s => steps(s.heard, v => ['transparent', 'var(--warning)', 'var(--danger)'][v]);
     const yearText = s => s.events.map(e => migr.what(e) + ' ' + migr.range(e.from, e.to)).join('. ');
 
-    return { t, lang, migr, d, failed, all, open, q, nameOf, fmtN, speciesUrl, dayMonth, heardOf, photoUrl, top, now, soon, here, never, lines, shown, anyOdd, months, curveBg, heardBg, yearText };
+    return { t, lang, migr, d, failed, load, all, open, q, nameOf, fmtN, speciesUrl, dayMonth, heardOf, photoUrl, top, now, soon, here, never, lines, shown, anyOdd, months, curveBg, heardBg, yearText };
   }
 });
 BIRDASH.ready.then(() => registerComponents(app).mount('#app'));
