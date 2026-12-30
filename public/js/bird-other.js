@@ -36,7 +36,7 @@
       const song = computed(() => asked.value && asked.value.song), root = ref(null), canvas = ref(null);
       const state = ref(''), proposals = ref([]), q = ref(''), found = ref([]), searched = ref(''), open = ref('');
       const clip = ref(null), playing = ref(false), pos = ref(0);
-      const fmtN = n => Number(n || 0).toLocaleString(lang.value), pct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+      const fmtN = BIRDASH.fmtN, pct = v => BIRDASH.fmtPct(v);
       const nameOf = x => spName(x.com || '', x.sci);
       let turn = 0, opener = null, ctx = null, node = null, raf = 0, over = null, later = 0;
 

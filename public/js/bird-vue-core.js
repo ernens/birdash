@@ -8,7 +8,7 @@
  * inline translations, and Service Worker registration.
  *
  * Expose via window.BIRDASH :
- *   useI18n(), useTheme(), useNav(), useChart(), useAudio(), useSpeciesNames()
+ *   useI18n(), useTheme(), useNav(), useChart(), useClip(), useSpeciesNames()
  *   PibirdShell, BirdImg, registerComponents()
  *   + re-exports of BIRDASH_UTILS for backward compatibility
  */
@@ -218,6 +218,18 @@
   /** Italian: « dal 8 marzo » is « dall'8 marzo », « il 80% » is « l'80% » (otto…, undici). */
   const ELISION = { il: "l'", dal: "dall'", al: "all'", del: "dell'", nel: "nell'", sul: "sull'" };
   const elideIt = s => s.replace(/(^|[^\p{L}])(il|dal|al|del|nel|sul) (?=8|11(?!\d))/giu, (m, before, w) => { const e = ELISION[w.toLowerCase()]; return before + (w[0] === w[0].toUpperCase() ? e[0].toUpperCase() + e.slice(1) : e); });
+
+  // ── Figures and links, written one way on every page ──────────────────────
+  // They follow the language by themselves: _lang is read at each call.
+  const fmtN = n => Number(n || 0).toLocaleString(_lang.value);
+  /** 0.713 → « 71 % ». No decimal in a list, one (d = 1) where the figure is the subject. */
+  const fmtPct = (v, d = 0) => (v == null || v === '' || isNaN(v) ? '—'
+    : (Number(v) * 100).toLocaleString(_lang.value, { maximumFractionDigits: d }) + U.percentSign(_lang.value));
+  /** The colour of a confidence follows the figure shown: green from 80 %, amber from 60 %. */
+  const confClass = v => { const p = Math.round(v * 100); return p >= 80 ? 'conf-high' : p >= 60 ? 'conf-mid' : 'conf-low'; };
+  /** A page about one species. The scientific name decides; the other one is for older links. */
+  const speciesLink = (page, com, sci) => `${page}?species=${encodeURIComponent(com || sci || '')}${sci ? '&sci=' + encodeURIComponent(sci) : ''}`;
+  const speciesHref = (com, sci) => speciesLink('species.html', com, sci);
 
   // ── useI18n ───────────────────────────────────────────────────────────────
   function useI18n() {
@@ -1015,35 +1027,35 @@
     return { favorites, toggleFavorite: toggle, isFavorite: isFav };
   }
 
-  // ── useAudio ──────────────────────────────────────────────────────────────
-  function useAudio() {
-    let _current = null;
-    const playingFile = ref(null);
-
-    function toggleAudio(fileName) {
-      const url = U.buildAudioUrl(fileName);
-      if (!url) return;
-
-      if (_current && playingFile.value === fileName) {
-        _current.pause();
-        _current = null;
-        playingFile.value = null;
-        return;
-      }
-
-      if (_current) { _current.pause(); _current = null; }
-
-      const audio = new Audio(url);
-      _current = audio;
-      playingFile.value = fileName;
-
-      audio.play().catch(() => { playingFile.value = null; _current = null; });
-      audio.addEventListener('ended', () => { playingFile.value = null; _current = null; });
+  // ── useClip ───────────────────────────────────────────────────────────────
+  // Listening in a list: one sound at a time, the same button stops it. key is
+  // what the page calls the row. A sound that cannot be read says so.
+  // (The pages with a spectrogram and filters use useAudioPlayer.)
+  function useClip({ onHeard = null, onLength = null } = {}) {
+    const { t } = useI18n(), playing = ref(''), progress = ref(0);
+    let audio = null, frame = 0;
+    function stop() {
+      if (audio) { audio.pause(); audio = null; }
+      cancelAnimationFrame(frame);
+      playing.value = ''; progress.value = 0;
     }
-
-    onUnmounted(() => { if (_current) { _current.pause(); _current = null; } });
-
-    return { playingFile, toggleAudio };
+    /** True when a sound starts, false when it was the one playing or there is none. */
+    function play(key, file) {
+      const src = playing.value === key ? null : U.buildAudioUrl(file);
+      stop();
+      if (!src) return false;
+      const a = audio = new Audio(src);
+      playing.value = key;
+      if (onHeard) a.addEventListener('playing', () => onHeard(key));
+      if (onLength) a.addEventListener('loadedmetadata', () => onLength(key, a.duration || 0));
+      a.addEventListener('ended', () => { if (audio === a) stop(); });
+      a.play().catch(() => { if (audio === a) { stop(); window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('sh_no_play') })); } });
+      const move = () => { if (audio !== a) return; progress.value = a.duration ? a.currentTime / a.duration : 0; frame = requestAnimationFrame(move); };
+      move();
+      return true;
+    }
+    onUnmounted(stop);
+    return { playing, progress, play, stop };
   }
 
 
@@ -1312,13 +1324,9 @@
 
     const filteredList = computed(() => {
       const src = opts.source ? opts.source.value : [];
-      const q = speciesSearch.value.toLowerCase();
-      if (!q) return src;
-      const spN = opts.spName || ((n) => n);
-      return src.filter(s =>
-        spN(s.name, s.sci).toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q)
-      );
+      if (!speciesSearch.value.trim()) return src;
+      const spN = opts.spName || ((n) => n), found = U.finder(speciesSearch.value);
+      return src.filter(s => found(spN(s.name, s.sci), s.name, s.sci));
     });
 
     const allSelected = computed(() =>
@@ -1587,13 +1595,12 @@
 
         // Species search (filter out date tokens)
         const speciesQ = parsedDate ? q.replace(/\d{4}-\d{2}-\d{2}|\d{1,2}[\/.\s]\d{1,2}([\/.\s]\d{2,4})?|\d{1,2}\s+[a-zéûô]+|[a-zéûô]+\s+\d{1,2}/gi, '').trim() : q;
-        const seen = new Set();
+        const seen = new Set(), found = U.finder(speciesQ || q);
         for (const row of dbSpecies.value) {
           const com = row.Com_Name || '';
           const sci = row.Sci_Name || '';
           const translated = spName(com, sci);
-          const sq = speciesQ || q;
-          if (translated.toLowerCase().includes(sq) || com.toLowerCase().includes(sq) || sci.toLowerCase().includes(sq)) {
+          if (found(translated, com, sci)) {
             const key = sci || com;
             if (!seen.has(key)) {
               seen.add(key);
@@ -1618,7 +1625,7 @@
         } else if (result.type === 'species+date') {
           window.location.href = 'calendar.html?date=' + result.date + '&species=' + encodeURIComponent(result.comName);
         } else {
-          window.location.href = 'species.html?species=' + encodeURIComponent(result.comName);
+          window.location.href = speciesHref(result.comName, result.sciName);
         }
       }
 
@@ -1708,7 +1715,7 @@
           bellBirds.value = ((d && d.news) || []).filter(x => x.latest === d.date).slice(0, 12).map(x => ({
             icon: NEWS_ICON[x.kind] || 'bell', text: spName(x.com, x.sci) || x.com,
             sub: t('home_k_' + x.kind, { n: x.kind === 'record' ? x.times.length : x.away, d: 30 }),
-            href: 'species.html?species=' + encodeURIComponent(x.com),
+            href: speciesHref(x.com, x.sci),
           }));
         }).catch(() => {});
       }
@@ -3150,11 +3157,11 @@
     setup(props, { emit }) {
       const { t } = useI18n();
       function onSlider(e) { emit('update:confidence', parseFloat(e.target.value)); }
-      return { t, onSlider };
+      return { fmtPct, t, onSlider };
     },
     template: `
 <div v-if="locked" class="bf-confidence bf-confidence--locked" data-testid="filter-confidence">
-  <span class="bf-conf-pct">≥ {{Math.round(confidence*100)}} %</span>
+  <span class="bf-conf-pct">≥ {{fmtPct(confidence)}}</span>
   <bird-help term="display_threshold"></bird-help>
   <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a>
 </div>
@@ -3166,7 +3173,7 @@
            data-testid="filter-confidence-slider">
     <span v-if="!confEditing" class="bf-conf-pct" @click="$emit('start-edit')"
           :title="t('click_to_edit')"
-          data-testid="filter-confidence-pct">{{Math.round(confidence*100)}}%</span>
+          data-testid="filter-confidence-pct">{{fmtPct(confidence)}}</span>
     <input v-else type="number" class="bf-conf-edit" min="0" max="100"
            :value="confEditVal"
            @input="$emit('update:confEditVal', parseInt($event.target.value)||0)"
@@ -3351,7 +3358,7 @@
   window.BIRDASH = {
     sharedJson, detectors, DETECTORS, DETECTOR_MARKS, detectorName, detectorsText, detectorTexts, useStationVersion, wallDay, judge, offerUndo, useMigrations,
     // Vue composables
-    useI18n, useTheme, useNav, useChart, useAudio, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
+    useI18n, useTheme, useNav, useChart, useClip, useAudioPlayer, useFavorites, useSpeciesNames, useToast, useDelayedLoading, useAbortableLoader, useFormat, updateSiteIdentity, exportChart,
     // Filter composables
     useFilterPeriod, useFilterConfidence, useFilterSpecies, buildWhereClause,
     // Vue components
@@ -3371,7 +3378,7 @@
     // and "HH:MM[:SS]" strings just like the originals in bird-shared.js.
     fmtDate,
     fmtTime,
-    fmtConf:          U.fmtConf,
+    fmtN, fmtPct, confClass, speciesLink, speciesHref,
     localDateStr:     U.localDateStr,
     daysAgo:          U.daysAgo,
     freshnessLabel:   U.freshnessLabel,

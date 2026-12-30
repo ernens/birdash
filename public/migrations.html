@@ -133,8 +133,8 @@ const app = createApp({
     onMounted(load); onBeforeUnmount(() => clearTimeout(again));
 
     const nameOf = s => spName(s.com, s.sci);
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const speciesUrl = s => `species.html?species=${encodeURIComponent(s.com)}&sci=${encodeURIComponent(s.sci)}`;
+    const fmtN = BIRDASH.fmtN;
+    const speciesUrl = s => BIRDASH.speciesHref(s.com, s.sci);
     const dayMonth = (x, year) => new Date(x + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
     const heardOf = e => (e.last === d.value.date ? t('mg_heard_today') : t('mg_heard_last', { d: dayMonth(e.last, e.last.slice(0, 4) !== d.value.date.slice(0, 4)) }));
 
@@ -147,8 +147,8 @@ const app = createApp({
 
     // ── The year ────────────────────────────────────────────────
     const lines = computed(() => {
-      const f = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), k = f(q.value);
-      return d.value.calendar.filter(s => (k ? f(nameOf(s)).includes(k) || f(s.sci).includes(k) : all.value || s.days >= KNOWN));
+      const found = BIRDASH_UTILS.finder(q.value), k = q.value.trim();
+      return d.value.calendar.filter(s => (k ? found(nameOf(s), s.com, s.sci) : all.value || s.days >= KNOWN));
     });
     const shown = computed(() => (open.value || q.value ? lines.value : lines.value.slice(0, FIRST)));
     watch(all, () => { open.value = false; });

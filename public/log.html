@@ -83,7 +83,7 @@ const app = createApp({
     const activeFilter = ref('all');
     const logWrap = ref(null);
     const counts = ref({ all: 0 });   // per kind, since the page is open
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     function clear() { logs.value = []; counts.value = { all: 0 }; }
     let autoScroll = true;
     let evtSource = null;

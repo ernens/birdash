@@ -145,7 +145,7 @@
       <div v-if="showKeys" class="rv-keys" data-testid="review-keys">{{t(view === 'sheet' ? 'sh_keys_help' : 'rv_keys_help')}}</div>
       <div class="rv-row rv-aside" v-if="!calibrationMode && source !== 'unjudged' && (belowCount || showBelow || quiet.length || aside.length)">
         <span v-if="aside.length" class="rv-quiet" data-testid="review-aside">{{t('cu_review_aside', {list: aside.map(a => spName(a.com, a.sci) + ' (' + fmtN(a.n) + ')').join(', ')})}} <a class="link" href="curiosities.html#aside">{{t('cu_see')}}</a></span>
-        <label v-if="belowCount || showBelow" class="ck" :title="t('rv_low_tip')"><input type="checkbox" v-model="showBelow" data-testid="review-below"> {{t('rv_low', {n: fmtN(belowCount), p: fmtPct0(threshold)})}}</label>
+        <label v-if="belowCount || showBelow" class="ck" :title="t('rv_low_tip')"><input type="checkbox" v-model="showBelow" data-testid="review-below"> {{t('rv_low', {n: fmtN(belowCount), p: fmtPct(threshold)})}}</label>
         <span v-if="quiet.length" class="rv-quiet" data-testid="review-quiet">{{t('rv_quiet_list')}}
           <span v-for="q in quiet" :key="q.rule + q.sci_name" class="tag">{{t('rv_quiet_item_' + q.rule, {sp: spName(q.com_name, q.sci_name)})}} <button type="button" class="link" @click="setQuiet(q, q.rule, false)" data-testid="review-quiet-undo">{{t('rv_quiet_again')}}</button></span>
         </span>
@@ -256,13 +256,13 @@
           <div class="rv-main">
             <div class="rv-name">
               {{spName(det.com_name, det.sci_name)}}
-              <span v-if="!calibrationMode" class="conf-badge rv-conf" :class="confClass(det.confidence)">{{fmtPct(det.confidence)}}</span>
+              <span v-if="!calibrationMode" class="conf-badge rv-conf" :class="confClass(det.confidence)" :title="fmtPct(det.confidence, 1)">{{fmtPct(det.confidence)}}</span>
               <span v-if="det._done" class="sc-done" :class="det.validation">{{det.heard ? stateOther(det) : t('rv_state_' + det.validation)}}</span>
             </div>
             <div class="rv-meta">
               <span>{{fmtDate(det.date)}} {{det.time.slice(0,5)}}</span>
               <!-- A draw is judged by ear: neither the confidence nor the detector is shown. -->
-              <span v-for="m in (calibrationMode ? [] : det.models || [{model: det.model}])" :key="m.model" :class="'model-tag model-tag-' + modelKey(m.model)" :title="m.confidence != null ? fmtPct(m.confidence) : ''">{{shortModel(m.model)}}</span>
+              <span v-for="m in (calibrationMode ? [] : det.models || [{model: det.model}])" :key="m.model" :class="'model-tag model-tag-' + modelKey(m.model)" :title="m.confidence != null ? fmtPct(m.confidence, 1) : ''">{{shortModel(m.model)}}</span>
               <weather-chip :date="det.date" :time="det.time"></weather-chip>
             </div>
             <div class="rv-reasons">
@@ -383,11 +383,8 @@ const app = createApp({
     const detKey = d => `${d.date}|${d.time}|${d.sci_name}`;
     const codesOf = d => d.reason_codes || d.reasons || [];
     const reasonIcon = c => REASON_ICONS[c] || 'alert-circle';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-    const fmtPct = c => c == null ? '—' : pctFmt.value.format(c);
-    const fmtPct0 = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
-    const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
+    const fmtN = BIRDASH.fmtN;
+    const { fmtPct, confClass } = BIRDASH;
     const modelKey = BIRDASH.modelClass;
     const speciesLabel = computed(() => {
       const sp = summary.value && summary.value.species.find(s => s.sci_name === speciesFilter.value || s.com_name === speciesFilter.value);
@@ -746,20 +743,9 @@ const app = createApp({
     }
 
     // ── Listening ───────────────────────────────────────────────
-    let _audio = null, heard = '';
-    const playingDet = ref(null);
-    function stopAudio() { if (_audio) { _audio.pause(); _audio = null; } playingDet.value = null; }
-    function playAudio(det) {
-      const key = detKey(det);
-      if (playingDet.value === key) { stopAudio(); return; }
-      stopAudio();
-      const url = buildAudioUrl(det.file_name); if (!url) return;
-      heard = key;
-      _audio = new Audio(url);
-      _audio.onended = () => { playingDet.value = null; _audio = null; };
-      _audio.play().catch(() => { playingDet.value = null; });
-      playingDet.value = key;
-    }
+    let heard = '';
+    const { playing: playingDet, play, stop: stopAudio } = BIRDASH.useClip();
+    const playAudio = det => { const key = detKey(det); if (play(key, det.file_name)) heard = key; };
     function openSpectro(det) {
       BIRDASH.openSpectroModal({ fileName: det.file_name, speciesName: det.com_name, sciName: det.sci_name, confidence: calibrationMode ? null : det.confidence, date: det.date, time: det.clip_time || det.time, marks: calibrationMode });
     }
@@ -804,13 +790,13 @@ const app = createApp({
       if (!fromUrl) reload();
       window.addEventListener('keydown', onKey);
     });
-    onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); stopAudio(); });
+    onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); });
 
     return {
       t, spName, fp, API, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
       reload, calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
       items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
-      loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour, fmtPct0,
+      loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
       selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
       bulkBusy, validate, other, stateOther, ask, askBulk, groupAction, runAsk, undo, runUndo,

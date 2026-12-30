@@ -238,16 +238,16 @@
                     <template v-else>{{fmtTime(d.Time)}}</template>
                   </td>
                   <td class="det-c-name">
-                    <a class="species-link" :href="'species.html?species='+encodeURIComponent(d.Com_Name)">{{spName(d.Com_Name, d.Sci_Name)}}</a>
+                    <a class="species-link" :href="speciesHref(d.Com_Name, d.Sci_Name)">{{spName(d.Com_Name, d.Sci_Name)}}</a>
                     <span v-if="isFavorite(d.Com_Name)" class="row-mark row-mark-fav" :title="t('det_row_fav')"><bird-icon name="star" :size="12"></bird-icon></span>
                     <span v-if="isNewSpecies(d.Sci_Name)" class="row-mark row-mark-new" :title="t('det_row_new')"><bird-icon name="sparkles" :size="12"></bird-icon></span>
                     <span v-if="uniqueMode && d.count>1" class="tag" :title="t('det_group_tip', {n: d.count})">×{{d.count}}</span>
                   </td>
                   <td class="det-c-sci">{{d.Sci_Name}}</td>
                   <td class="det-c-conf">
-                    <span :class="'conf-badge '+(parseFloat(d.Confidence)>=0.8?'conf-high':parseFloat(d.Confidence)>=0.6?'conf-mid':'conf-low')"
-                          :title="uniqueMode && d.count > 1 ? t('det_group_best', {time: fmtTime(d.Time)}) : null">
-                      {{fmtConf(d.Confidence)}}
+                    <span :class="'conf-badge ' + confClass(d.Confidence)"
+                          :title="fmtPct(d.Confidence, 1) + (uniqueMode && d.count > 1 ? ' · ' + t('det_group_best', {time: fmtTime(d.Time)}) : '')">
+                      {{fmtPct(d.Confidence)}}
                     </span>
                   </td>
                   <td class="det-c-model">
@@ -275,7 +275,7 @@
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useFavorites, useSpeciesNames,
         useFilterPeriod, useFilterConfidence,
-        birdQuery, fmtDate, fmtTime, fmtConf,
+        birdQuery, fmtDate, fmtTime, fmtPct, confClass, speciesHref,
         localDateStr, getUrlParam,
         photoUrl, buildAudioUrl, shortModel } = BIRDASH;
 const Q = BIRDASH_QUERIES;
@@ -388,8 +388,8 @@ const app = createApp({
       let list = speciesList.value.map(s => ({ ...s, label: spName(s.com, s.sci) }));
       const allowed = taxonomyAllowed.value;
       if (allowed) list = list.filter(s => allowed.has(s.com));
-      const q = spSearch.value.trim().toLowerCase();
-      if (q) list = list.filter(s => s.label.toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || (s.sci || '').toLowerCase().includes(q));
+      const found = BIRDASH_UTILS.finder(spSearch.value);
+      list = list.filter(s => found(s.label, s.com, s.sci));
       return list.sort((a, b) => a.label.localeCompare(b.label, lang.value));
     });
     const allSpeciesSelected = computed(() => filteredSpeciesList.value.length > 0 && fSpecies.value.length === filteredSpeciesList.value.length);
@@ -445,7 +445,7 @@ const app = createApp({
       }
       const defaultConf = BIRD_CONFIG.defaultConfidence;
       if (Math.abs(fc.confidence.value - defaultConf) > 0.001) {
-        out.push({ key: 'conf', label: '≥ ' + Math.round(fc.confidence.value * 100) + '%', clear: () => { fc.confidence.value = defaultConf; applyFilters(); } });
+        out.push({ key: 'conf', label: '≥ ' + fmtPct(fc.confidence.value), clear: () => { fc.confidence.value = defaultConf; applyFilters(); } });
       }
       return out;
     });
@@ -568,18 +568,12 @@ const app = createApp({
     }
 
     // ── Exports: everything the filters select, not only the page ─────
-    function downloadBlob(blob, name) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
     async function exportCsv() {
       exporting.value = true;
       try {
         await ensureNewSpeciesSet();
         const r = await postJson('/export/detections', currentFilters());
-        downloadBlob(await r.blob(), 'birdash-detections-' + localDateStr() + '.csv');
+        BIRDASH_UTILS.saveAs(await r.blob(), 'birdash-detections-' + localDateStr() + '.csv');
       } catch (e) { console.error('[export csv]', e); }
       exporting.value = false;
     }
@@ -677,7 +671,7 @@ const app = createApp({
       page, total, rows, loading, totalPages, paginationPages,
       displayRows, displayTotal, activeChips, daySeparators, fmtDay,
       buildAudioUrl, downloadName,
-      fmtDate, fmtTime, fmtConf, spName, shortModel, modelKey,
+      fmtDate, fmtTime, fmtPct, confClass, speciesHref, spName, shortModel, modelKey,
       isFavorite, isNewSpecies,
       applyFilters, resetFilters, goPage, exportCsv, openSpectro,
     };

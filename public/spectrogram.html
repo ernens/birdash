@@ -279,7 +279,7 @@ function placeLabels(list, kept, g) {
 }
 
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, fmtConf, localDateStr, buildAudioUrl,
+const { useI18n, useTheme, useNav, useSpeciesNames, birdQuery, fmtPct, localDateStr, buildAudioUrl,
         cleanAudioPipeline, detectionMoment, axisTicks } = BIRDASH;
 const pad2 = n => String(n).padStart(2, '0');
 const hms = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
@@ -380,7 +380,7 @@ const app = createApp({
     const visibleLabels = computed(() => labels.value
       .map(l => ({ ...l, x: xAt(l.at) - LEFT_AXIS }))
       .filter(l => l.x >= 0 && l.x <= nowX.value - LEFT_AXIS)
-      .map(l => { const p = placed.value.get(l.id) || { row: -1 }; return { ...l, band: bandOf(l.sci), top: p.row >= 0 ? p.row * ROW + 1 : null, n: p.n || 1, conf: fmtConf(p.best || l.score) }; }));
+      .map(l => { const p = placed.value.get(l.id) || { row: -1 }; return { ...l, band: bandOf(l.sci), top: p.row >= 0 ? p.row * ROW + 1 : null, n: p.n || 1, conf: fmtPct(p.best || l.score) }; }));
     watch([windowS, W, H, maxHz, nyquist], () => placeAll(true));
 
     // ── Clock ─────────────────────────────────────────────────────
@@ -550,7 +550,7 @@ const app = createApp({
       if (labels.value.some(l => l.id === id)) return;
       labels.value = [{ id, at, name, sci: det.Sci_Name, score: Number(det.Confidence), color }, ...labels.value].slice(0, 40);
       placeAll();
-      feedDets.value = [{ ...det, id, color, confStr: fmtConf(det.Confidence), displayName: name },
+      feedDets.value = [{ ...det, id, color, confStr: fmtPct(det.Confidence), displayName: name },
                         ...feedDets.value.filter(f => f.id !== id)].slice(0, 6);
     }
 
@@ -707,7 +707,7 @@ const app = createApp({
         _source = src;
         const pending = queue.length + (nextDet ? 1 : 0);
         clipProgress.value = pending ? `+${pending}` : '';
-        nowPlaying.value = { name: spName(det.Com_Name, det.Sci_Name), conf: fmtConf(det.Confidence), time: det.Time.substring(0, 5), color: colorFor(det.Com_Name) };
+        nowPlaying.value = { name: spName(det.Com_Name, det.Sci_Name), conf: fmtPct(det.Confidence), time: det.Time.substring(0, 5), color: colorFor(det.Com_Name) };
         addDet(det, Date.now());          // the label marks the moment this clip starts
         await new Promise(resolve => { src.onended = resolve; src.start(); });
         if (_source === src) _source = null;

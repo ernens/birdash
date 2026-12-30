@@ -600,7 +600,7 @@
   "weather_best": "Mejores condiciones: ~{temp}, ~{precip} mm de lluvia/día",
   "weather_best_full": "Mejores condiciones: ~{temp}, ~{precip} mm de lluvia, viento ~{wind}",
   "weather_forecast": "Previsión para mañana",
-  "weather_trend": "actividad prevista {pct}%",
+  "weather_trend": "actividad prevista {pct} %",
   "weather_top_species": "Especies según la meteorología",
   "weather_clear": "Cielo despejado",
   "weather_partly_cloudy": "Parcialmente nublado",

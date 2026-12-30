@@ -97,7 +97,7 @@ test('page: cards with photo, state, season and listening; add; remove with undo
   assert.match(html, /method: 'POST', headers: authHeaders\(\),\s*body: JSON\.stringify\(\{ action: 'add'/);
   assert.doesNotMatch(html, /favori\(s\) synchronisé/);
   assert.match(html, /settings\.html#notif/);
-  assert.match(html, /normalize\('NFD'\)/);
+  assert.match(html, /finder\(q\.value\)/);
   assert.doesNotMatch(html, /[★⚠]|\p{Extended_Pictographic}/u);
 });
 

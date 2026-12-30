@@ -192,8 +192,8 @@ const app = createApp({
     useTheme(); useNav('purge');
     const { spName } = useSpeciesNames();
     const nameOf = s => spName(s.com, s.sci);
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+    const fmtN = BIRDASH.fmtN;
+    const fmtP = v => BIRDASH.fmtPct(v);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const size = b => { const g = b >= 1e9; return new Intl.NumberFormat(lang.value, { maximumFractionDigits: g ? 1 : 0 }).format(Math.max(b / (g ? 1e9 : 1e6), g ? 0 : 1)) + '\u00a0' + t(g ? 'pg_gb' : 'pg_mb'); };
     const fmtAt = s => new Date(s * 1000).toLocaleString(lang.value, { dateStyle: 'short', timeStyle: 'short' });
@@ -222,8 +222,7 @@ const app = createApp({
 
     // ── Species: any part of the name, in the language of the page ──
     const species = ref([]), search = ref(''), menu = ref(false), at = ref(0);
-    const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const matches = computed(() => { const q = plain(search.value.trim()); return !q || (f.sci && search.value === nameFor(f.sci)) ? [] : species.value.filter(s => plain(nameOf(s)).includes(q) || plain(s.com).includes(q) || plain(s.sci).includes(q)).slice(0, 12); });
+    const matches = computed(() => { const found = BIRDASH_UTILS.finder(search.value); return !search.value.trim() || (f.sci && search.value === nameFor(f.sci)) ? [] : species.value.filter(s => found(nameOf(s), s.com, s.sci)).slice(0, 12); });
     const nameFor = sci => { const s = species.value.find(x => x.sci === sci); return s ? nameOf(s) : sci; };
     const pick = s => { f.sci = s.sci; search.value = nameOf(s); menu.value = false; at.value = 0; };
     const hideMenu = () => { menu.value = false; search.value = f.sci ? nameFor(f.sci) : ''; };

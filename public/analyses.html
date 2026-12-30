@@ -321,7 +321,7 @@
 const { createApp, ref, computed, onMounted, onUnmounted, watch, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, detectorName, DETECTORS } = BIRDASH;
 
-const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const { fold, finder, saveAs } = BIRDASH_UTILS;
 const KINDS = ['guild', 'family', 'order', 'favorites', 'list'];
 const PERIODS = ['30d', '90d', '1y', 'all'];
 const BACK = { '30d': 29, '90d': 89, '1y': 364 };
@@ -341,7 +341,7 @@ const app = createApp({
     const speciesList = ref([]), families = ref({});
 
     const NB = '\u00a0';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     const fmtD = n => Number(n || 0).toLocaleString(lang.value, { minimumFractionDigits: n < 10 ? 1 : 0, maximumFractionDigits: n < 10 ? 1 : 0 });
     const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
@@ -418,8 +418,7 @@ const app = createApp({
     // ── Free choice ──────────────────────────────────────────
     const pickText = ref(''), pickOpen = ref(false), pickAt = ref(0), pickRoot = ref(null);
     const found = computed(() => {
-      const q = fold(pickText.value.trim());
-      const l = q ? speciesList.value.filter(s => fold(spName(s.Com_Name, s.Sci_Name)).includes(q) || fold(s.Sci_Name).includes(q)) : speciesList.value;
+      const hit = finder(pickText.value), l = speciesList.value.filter(s => hit(spName(s.Com_Name, s.Sci_Name), s.Com_Name, s.Sci_Name));
       return l.slice(0, 200);
     });
     function pickMove(d) {
@@ -456,7 +455,7 @@ const app = createApp({
         t(one(d.days) ? 'gp_days_one' : 'gp_days', { n: fmtN(d.days), r: fmtN(d.recorded) }),
         fmtN(heard.value.reduce((s, x) => s + x.n, 0)) + ' ' + t('cmp_det')].join(' · ');
     });
-    const link = (page, s) => `${page}?species=${encodeURIComponent(s.com || s.sci)}&sci=${encodeURIComponent(s.sci)}`;
+    const link = (page, s) => BIRDASH.speciesLink(page, s.com, s.sci);
     const heardText = s => t(one(s.days) ? 'cmp_days_one' : 'cmp_days', { n: fmtN(s.days), r: fmtN(data.value.recorded) });
     function checkedText(v) {
       const batch = v.batch ? t('rl_batch', { n: fmtN(v.batch) }).toLocaleLowerCase(lang.value === 'de' ? 'en' : lang.value) : '';
@@ -549,10 +548,7 @@ const app = createApp({
         const r = await fetch(`${BIRD_CONFIG.apiUrl}/export/detections`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: data.value.from, to: data.value.to, conf, sci: data.value.species.map(s => s.sci) }) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(await r.blob());
-        a.download = `birdash-${fold(title.value).replace(/[^a-z0-9]+/g, '-')}-${data.value.from}-${data.value.to}.csv`;
-        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        saveAs(await r.blob(), `birdash-${fold(title.value).replace(/[^a-z0-9]+/g, '-')}-${data.value.from}-${data.value.to}.csv`);
       } catch (e) { saveError.value = t('error') + t('ph_season_sep') + (e.message || e); }
       exporting.value = false;
     }

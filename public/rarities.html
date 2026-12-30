@@ -109,7 +109,7 @@
               <button type="button" class="btn btn-icon btn-sm" :disabled="!d.File_Name" @click="listen(d)" :title="t('rr_listen_spectro')" :aria-label="t('rr_listen_spectro')" data-testid="rr-recent-play">
                 <bird-icon name="play" :size="13"></bird-icon>
               </button>
-              <a class="rr-recent-name" :href="speciesHref(d.Com_Name)">
+              <a class="rr-recent-name" :href="speciesHref(d.Com_Name, d.Sci_Name)">
                 <span class="rr-name">{{spName(d.Com_Name, d.Sci_Name)}}</span>
                 <span class="rr-sci">{{d.Sci_Name}}</span>
                 <span class="rr-when">{{fmtDate(d.Date)}} {{d.Time.slice(0, 5)}}</span>
@@ -118,7 +118,7 @@
                 <span v-if="statusOf(d.Sci_Name) === 'confirmed'" class="tag tag-good" :title="t('ll_status_confirmed')"><bird-icon name="check" :size="11"></bird-icon></span>
                 <span v-else-if="statusOf(d.Sci_Name) === 'check'" class="tag tag-warn">{{t('ll_status_check')}}</span>
               </span>
-              <span :class="'conf-badge ' + confClass(d.Confidence)">{{fmtPct(d.Confidence, 1)}}</span>
+              <span :class="'conf-badge ' + confClass(d.Confidence)" :title="fmtPct(d.Confidence, 1)">{{fmtPct(d.Confidence)}}</span>
               <span class="rr-wx"><weather-chip :date="d.Date" :time="d.Time"></weather-chip></span>
               <a v-if="d.File_Name" :href="buildAudioUrl(d.File_Name)" class="btn btn-icon btn-sm rr-dl" :download="dlName(d)" :title="t('download')" :aria-label="t('download')">
                 <bird-icon name="download" :size="13"></bird-icon>
@@ -162,7 +162,7 @@
                 <span class="ll-sp">
                   <bird-img class="ll-photo" :src="photoUrl(r.sci)" :alt="spName(r.Com_Name, r.Sci_Name || r.sci)"></bird-img>
                   <span class="ll-sp-txt">
-                    <a class="ll-name" :href="speciesHref(r.Com_Name)">{{spName(r.Com_Name, r.sci)}}</a>
+                    <a class="ll-name" :href="speciesHref(r.Com_Name, r.sci)">{{spName(r.Com_Name, r.sci)}}</a>
                     <span v-if="isNew(r)" class="tag tag-good">{{thisYear}}</span>
                     <span v-if="regionalSet.has(r.sci)" class="tag tag-info" :title="t('rr_ebird_tip')" data-testid="rr-ebird">eBird</span>
                     <button type="button" class="btn btn-sm ll-ask" :class="{ good: r.status === 'confirmed', warn: r.status === 'check' }" :aria-expanded="openSci === r.sci" @click="toggleCheck(r)" :title="t('ll_to_check_tip', { n: FEW })" data-testid="rr-check-btn">
@@ -177,7 +177,7 @@
                 <span v-if="!allTime" class="rr-num">{{fmtN(r.nPeriod)}}</span>
                 <span>{{fmtDate(r.first_date)}}</span>
                 <span>{{fmtDate(r.last_date)}}</span>
-                <span class="rr-num"><span :class="'conf-badge ' + confClass(r.max_conf)">{{fmtPct(r.max_conf, 1)}}</span></span>
+                <span class="rr-num"><span :class="'conf-badge ' + confClass(r.max_conf)" :title="fmtPct(r.max_conf, 1)">{{fmtPct(r.max_conf)}}</span></span>
               </div>
               <div v-if="openSci === r.sci" class="ll-check rr-check" data-testid="rr-check-panel">
                 <species-check :sci="r.sci" :name="r.Com_Name" :n="r.n" :conf="fc.confidence.value" @change="e => onCheck(r, e)"></species-check>
@@ -297,18 +297,16 @@ const app = createApp({
     const filtersOpen = ref(false);
 
     const conf = () => fc.confidence.value;
-    const confNote = computed(() => '≥ ' + Math.round(conf() * 100) + ' %');
+    const { fmtPct, confClass } = BIRDASH;
+    const confNote = computed(() => '≥ ' + fmtPct(conf()));
     const allTime = computed(() => fp.period.value === 'all' || (fp.dateFrom.value || '') <= '1901-01-01');
     const periodLabel = computed(() => fp.period.value === 'custom'
       ? `${fmtDate(fp.dateFrom.value)} – ${fmtDate(fp.dateTo.value)}`
       : (fp.quickButtons.value.find(b => b.key === fp.period.value) || {}).label || '');
     watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_rarities')}`; }, { immediate: true });
 
-    const nfCache = {};
-    const fmtN = v => (nfCache[lang.value] = nfCache[lang.value] || new Intl.NumberFormat(lang.value)).format(Number(v) || 0);
-    const fmtPct = (v, d = 0) => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: d }).format(Number(v) || 0);
+    const fmtN = BIRDASH.fmtN;
     // Everything shown is above the threshold: amber below 90 %, never red.
-    const confClass = v => v >= 0.9 ? 'conf-high' : 'conf-mid';
 
     function resetFilters() {
       fMaxDet.value = DEFAULT_MAX;
@@ -428,7 +426,7 @@ const app = createApp({
       BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: spName(d.Com_Name, d.Sci_Name), sciName: d.Sci_Name,
         confidence: d.Confidence, date: d.Date, time: d.Time });
     }
-    const speciesHref = name => 'species.html?species=' + encodeURIComponent(name);
+    const { speciesHref } = BIRDASH;
     const dlName = d => `${d.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${d.Date}.mp3`;
 
     return { t, spName, fmtDate, fmtN, fmtPct, confClass, photoUrl, buildAudioUrl, thisYear, failed, FEW, THRESHOLDS, KPIS,

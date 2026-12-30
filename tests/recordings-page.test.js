@@ -69,7 +69,7 @@ test('one view, the shared player, no emoji, the reader\'s formats', () => {
   const html = read('public/recordings.html');
   assert.doesNotMatch(html, /gallery-tab|viewTab|toggleClean|drawCleanSpectro|rec-spectro-toolbar/);
   assert.doesNotMatch(html, /\p{Extended_Pictographic}|[▶⏹⬇⏳]/u);
-  assert.match(html, /style: 'percent'/);
+  assert.match(html, /const \{ fmtPct, confClass \} = BIRDASH;/);
   assert.match(html, /fmtDate\(r\.Date\)/);
   assert.match(html, /document\.title = /);
   assert.match(html, /history\.replaceState/);

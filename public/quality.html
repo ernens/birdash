@@ -160,7 +160,7 @@
         <table v-else class="ql-t ql-sp">
           <thead><tr><th>{{t('rl_col_species')}}</th><th>{{t('rl_col_level')}}</th><th>{{t('rl_col_right')}}</th><th class="ql-num">{{t('rl_col_n')}}</th><th></th></tr></thead>
           <tbody><tr v-for="s in allSpecies ? atLevel(level) : atLevel(level).slice(0, SPECIES)" :key="s.sci" data-testid="quality-species-row" :data-sci="s.sci" :data-level="s.level">
-            <td><a :href="'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci)">{{spName(s.com, s.sci)}}</a></td>
+            <td><a :href="speciesHref(s.com, s.sci)">{{spName(s.com, s.sci)}}</a></td>
             <td><trust-level :level="s.level" :wanted="data.wanted"></trust-level></td>
             <td class="ql-sp-r"><trust-bar :m="s" :n="s.heard"></trust-bar><span>{{s.heard ? t('rl_heard', {ok: fmtN(s.ok), n: fmtN(s.heard)}) : '–'}}<small v-if="s.unsure">{{t('rl_unsure', {n: fmtN(s.unsure)})}}</small></span></td>
             <td class="ql-num" :data-l="t('rl_col_n')">{{fmtN(s.n)}}</td>
@@ -301,7 +301,7 @@ const app = createApp({
     const period = ref('30d'), roundAt = ref(0), who = ref('both'), level = ref(''), allSpecies = ref(false), allAg = ref(false);
 
     const NB = '\u00a0';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const pct = (a, b) => (b ? a / b * 100 : 0).toFixed(1) + '%';
@@ -406,7 +406,7 @@ const app = createApp({
     });
 
     return {
-      t, PERIODS, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, load, busy, since, saveSince, period, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
+      t, speciesHref: BIRDASH.speciesHref, PERIODS, DETS, NAMES, STEPS, FEW, OLD, SPECIES, AG, PHONE, data, failed, load, busy, since, saveSince, period, roundAt, who, level, LEVELS, atLevel, allSpecies, allAg,
       fmtN, fmtP, fmtDate, one, pct, spName, setPeriod,
       top, round, whenOf, cellsOf, sliceName, heldShare, detLine, warnings,
       ag, AB, agAll, agHint, agRows, STACK, measured, dayMax, cols, barH, recShade, dayTip, kind,

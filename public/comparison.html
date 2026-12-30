@@ -183,11 +183,11 @@ const app = createApp({
     const open = reactive({ arrivals: false, departures: false, species: false, fresh: false });
 
     const NB = '\u00a0';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     const dec = n => (n === null ? '–' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 }));
     const fmtP = n => Math.round(n).toLocaleString(lang.value) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
-    const link = s => 'phenology.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci);
+    const link = s => BIRDASH.speciesLink('phenology.html', s.com, s.sci);
     // « 31 mai », « May 31 »: a day of the year in the language of the page.
     const md = d => new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long' }).replace(/^1 /, lang.value === 'fr' ? '1er ' : '1 ');
     const nameOf = k => { const [s, y] = k.split('-'); return t('ssn_' + s) + ' ' + (s === 'winter' ? `${y}\u2013${+y + 1}` : y); };

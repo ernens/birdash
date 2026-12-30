@@ -239,7 +239,7 @@
 const { createApp, ref, computed, onMounted, watch, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useSpeciesNames, useChart, chartDefaults, tone, photoUrl, fmtDate, birdQuery, daysAgo, shortModel, DETECTORS, detectorName } = BIRDASH;
 
-const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const { fold, finder } = BIRDASH_UTILS;
 
 // Pairs known to be confused by ear, proposed when the station hears both.
 const PERIODS = ['30d', '90d', '1y', 'all'];
@@ -258,8 +258,7 @@ const SpeciesPick = {
       return s ? spName(s.Com_Name, s.Sci_Name) : props.sci;
     });
     const found = computed(() => {
-      const q = fold(text.value.trim());
-      const l = q ? props.list.filter(s => fold(spName(s.Com_Name, s.Sci_Name)).includes(q) || fold(s.Sci_Name).includes(q)) : props.list;
+      const hit = finder(text.value), l = props.list.filter(s => hit(spName(s.Com_Name, s.Sci_Name), s.Com_Name, s.Sci_Name));
       return l.slice(0, 200);
     });
     function show() { open.value = true; text.value = ''; at.value = 0; }
@@ -298,7 +297,7 @@ const PairPick = {
     const label = p => props.name(p.a) + ' / ' + props.name(p.b);
     const shown = computed(() => { const p = props.list.find(props.current); return p ? label(p) : ''; });
     const found = computed(() => { const q = fold(text.value.trim()).split(/\s+/).filter(Boolean); return props.list.filter(p => { const s = fold(label(p) + ' ' + p.a + ' ' + p.b); return q.every(w => s.includes(w)); }); });
-    const side = p => (p.how ? t('cmp_like_' + p.how) : new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: p.share >= 10 ? 0 : 1 }).format(p.share / 100));
+    const side = p => (p.how ? t('cmp_like_' + p.how) : BIRDASH.fmtPct(p.share / 100, p.share >= 10 ? 0 : 1));
     const tip = p => (p.how ? '' : t('cmp_pair_tip', { o: Number(p.observed).toLocaleString(lang.value), n: Number(p.n).toLocaleString(lang.value), e: Number(p.expected).toLocaleString(lang.value, { maximumFractionDigits: 1 }) }));
     function show() { open.value = true; text.value = ''; at.value = Math.max(0, props.list.findIndex(props.current)); nextTick(look); }
     function close() { open.value = false; text.value = ''; }
@@ -338,7 +337,7 @@ const app = createApp({
     const VERDICT_ICON = { more: 'alert-triangle', chance: 'check-circle', rarely: 'check-circle', few: 'help-circle' };
 
     const NB = '\u00a0';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     const fmtD = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n < 10 ? 1 : 0 });
     const fmtP = (n, d = 1) => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n >= 10 ? 0 : d }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
@@ -404,7 +403,7 @@ const app = createApp({
       if (!v.confirmed && !v.rejected) return t('cmp_checked_none') + batchText(v);
       return t('cmp_checked', { c: fmtN(v.confirmed), r: fmtN(v.rejected) }) + (v.confirmed ? '' : t('cmp_checked_never')) + batchText(v);
     }
-    const link = (page, d) => `${page}?species=${encodeURIComponent(d.com || d.sci)}&sci=${encodeURIComponent(d.sci)}`;
+    const link = (page, d) => BIRDASH.speciesLink(page, d.com, d.sci);
 
     // ── Moments ──────────────────────────────────────────────
     function listen(x, s) {

@@ -67,7 +67,7 @@ test('life list page: statuses, accents, checks, curve, first recording', () => 
   // No emoji left in the page.
   assert.doesNotMatch(html, /\p{Extended_Pictographic}/u);
   // Search without accents.
-  assert.match(html, /normalize\('NFD'\)/);
+  assert.match(html, /U\.finder\(q\.value\)/);
   // A species is "to check" with few detections and nothing confirmed.
   assert.match(html, /BIRDASH\.speciesStatus\(/);
   // Checks go through the shared panel.

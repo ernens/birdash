@@ -212,11 +212,11 @@ const app = createApp({
     const allNames = ref(false), allCal = ref(false), allCards = ref(false), allTurn = ref(false);
 
     const NB = '\u00a0';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + BIRDASH_UTILS.percentSign(lang.value);
     const dec = n => (n === null ? '–' : Number(n).toLocaleString(lang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
-    const href = s => 'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci);
+    const href = s => BIRDASH.speciesHref(s.com, s.sci);
 
     // ── Loading ──────────────────────────────────────────────
     let epoch = 0;
@@ -352,13 +352,11 @@ const app = createApp({
     const orderName = o => { if (!o) return t('gp_unclassified'); const k = 'order_' + o, s = t(k); return s === k ? o : s; };
 
     function exportCsv() {
-      const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"', where = new Map();
+      const where = new Map();
       for (const o of data.value.tree) for (const f of o.families) for (const s of f.species) where.set(s, [o.key, f.key]);
-      const rows = [['Species', 'Scientific_Name', 'Order', 'Family', 'Days_Heard', 'Days_Recorded', 'Share', 'Hours_Heard', 'Class', 'First_Date', 'Last_Date', 'Confirmed', 'Rejected'].join(',')];
-      for (const s of data.value.species) rows.push([q(spName(s.com, s.sci)), q(s.sci), ...where.get(s.sci), s.days, data.value.days, s.share, s.hours, s.kind || '', s.first, s.last, s.checks.confirmed, s.checks.rejected].join(','));
-      const url = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })), a = document.createElement('a');
-      a.href = url; a.download = `birdash-biodiversity-${data.value.from}-${data.value.to}.csv`; a.click();
-      URL.revokeObjectURL(url);
+      BIRDASH_UTILS.saveCsv(`birdash-biodiversity-${data.value.from}-${data.value.to}.csv`, [
+        ['Species', 'Scientific_Name', 'Order', 'Family', 'Days_Heard', 'Days_Recorded', 'Share', 'Hours_Heard', 'Class', 'First_Date', 'Last_Date', 'Confirmed', 'Rejected'],
+        ...data.value.species.map(s => [spName(s.com, s.sci), s.sci, ...where.get(s.sci), s.days, data.value.days, s.share, s.hours, s.kind || '', s.first, s.last, s.checks.confirmed, s.checks.rejected])]);
     }
 
     onMounted(() => {

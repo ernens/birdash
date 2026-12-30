@@ -144,7 +144,7 @@
         <div v-else class="mo-s mo-s--h"><span></span><span>{{t('species')}}</span><span>{{t('mo_col_days')}}</span><span>{{t('mo_col_n')}}</span><span></span></div>
         <div v-for="s in list" :key="s.sci" class="mo-s" data-testid="models-row" :data-sci="s.sci" :data-kind="s.kind">
           <div class="mo-ph"><bird-img :src="photoUrl(s.sci, 160)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div>
-          <div class="mo-n"><a :href="'species.html?species=' + encodeURIComponent(s.com) + '&sci=' + encodeURIComponent(s.sci)">{{spName(s.com, s.sci)}}</a></div>
+          <div class="mo-n"><a :href="speciesHref(s.com, s.sci)">{{spName(s.com, s.sci)}}</a></div>
           <span class="mo-split" :title="dayTip(s)"><i v-for="p in PARTS" :key="p[0]" :class="p[0]" :style="{width: p[1](s) / C.days * 100 + '%'}"></i></span>
           <span class="mo-d">{{AB.a}} <b>{{fmtN(s[A].n)}}</b> · {{AB.b}} <b>{{fmtN(s[B].n)}}</b></span>
           <div class="mo-act">
@@ -234,7 +234,7 @@ const app = createApp({
     const period = ref('30d'), kind = ref('all'), all = ref(false);
 
     const NB = '\u00a0';
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
     const fmtS = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: 1 });
     const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: n > 0 && n < 1 ? 1 : 0 }) + BIRDASH_UTILS.percentSign(lang.value);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
@@ -371,7 +371,7 @@ const app = createApp({
     });
 
     return {
-      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesEl, data, failed, load, busy, saveError, period, kind, all,
+      detectors, t, PERIODS, DETS, KINDS, PARTS, A, B, AB, STACK, detectorName, kindText, legText, SHORT, ROWS, speciesHref: BIRDASH.speciesHref, speciesEl, data, failed, load, busy, saveError, period, kind, all,
       fmtN, fmtS, fmtP, fmtDate, share, when, spName, photoUrl, setPeriod,
       C, tot, picked, list, tagsOf, headSub, tileSub, show, dayTip, listen, validate, undo, rightText,
       K, checkRows, dayMax, cols, barH, colTip, events, cutsIn, bands,

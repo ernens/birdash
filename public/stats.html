@@ -369,9 +369,9 @@ const app = createApp({
       return l.trends.enough ? l.trends : null;
     });
 
-    const fmtN = n => (n == null ? '–' : Number(n).toLocaleString(lang.value));
+    const fmtN = n => (n == null ? '–' : BIRDASH.fmtN(n));
     const fmtDec = n => (n == null ? '–' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 }));
-    const fmtPct = n => fmtDec(n) + '\u00a0%';
+    const fmtPct = n => BIRDASH.fmtPct(n == null ? n : n / 100, 1);
     // Singular labels: French takes the singular for 0 and 1.
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const sep = () => (lang.value === 'fr' ? '\u00a0: ' : ': ');
@@ -380,7 +380,7 @@ const app = createApp({
     const kindsText = ks => ks.map(kindLabel).join(t('st_then'));
     const changesText = cs => cs.map(c => t('st_note_change', { date: fmtDate(c.date), from: kindLabel(c.from), to: kindLabel(c.to) })).join(' · ');
     const chartColor = i => { const l = BIRD_CONFIG.chartColors, k = i % l.length; return tone((k + 1) % 10, l[k]); };
-    const speciesHref = s => 'species.html?species=' + encodeURIComponent(s.com);
+    const speciesHref = s => BIRDASH.speciesHref(s.com, s.sci);
     const goSpecies = s => navigateTo('species.html', { species: s.com });
     const monthLabel = ym => { if (!ym) return ''; const [y, m] = ym.split('-'); return t('months_short')[+m - 1] + ' ' + y; };
 
@@ -656,13 +656,8 @@ const app = createApp({
 
     function exportCsv() {
       const p = P.value; if (!p || !p.species.length) return;
-      const q = s => '"' + String(s || '').replace(/"/g, '""') + '"';
-      const csv = [['Species', 'Scientific_Name', 'Detections', 'Avg_Confidence', 'First_Date', 'Last_Date', 'Days_Detected'].join(',')];
-      for (const r of p.species) csv.push([q(r.com), q(r.sci), r.n, r.avg + '%', r.first, r.last, r.days].join(','));
-      const url = URL.createObjectURL(new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-      const a = document.createElement('a');
-      a.href = url; a.download = `birdash-stats-${p.from}-${p.to}.csv`; a.click();
-      URL.revokeObjectURL(url);
+      BIRDASH_UTILS.saveCsv(`birdash-stats-${p.from}-${p.to}.csv`, [['Species', 'Scientific_Name', 'Detections', 'Avg_Confidence', 'First_Date', 'Last_Date', 'Days_Detected'],
+        ...p.species.map(r => [r.com, r.sci, r.n, r.avg, r.first, r.last, r.days])]);
     }
 
     // ── Init ─────────────────────────────────────────────────────

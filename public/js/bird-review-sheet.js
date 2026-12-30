@@ -91,7 +91,7 @@
       const view = computed(() => ({ t0: 0, t1: p.clip && p.clip.duration || 1 }));
       const draw = () => { if (canvas.value && p.clip && p.clip.state === 'ok') paint(canvas.value, p.clip, view.value, p.band, p.set, { zone: p.zone }); };
       const num = (v, d) => new Intl.NumberFormat(lang.value, { maximumFractionDigits: d }).format(v);
-      const pct = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
+      const pct = v => BIRDASH.fmtPct(v);
       const secs = computed(() => U.axisTicks(0, view.value.t1, 7, [0.5, 1, 2, 5, 10]).filter(x => x > 0 && x < view.value.t1 * .97).map(x => ({ at: x / view.value.t1 * 100 + '%', text: num(x, 1) + ' s' })));
       const hz = computed(() => U.axisTicks(p.band[0], p.band[1], 6, [0.5, 1, 2, 3, 5]).filter(x => x > p.band[0] && x < p.band[1]).map(x => ({ at: (p.band[1] - x) / (p.band[1] - p.band[0]) * 100 + '%', text: num(x, 1) })));
       let ro = null;
@@ -376,7 +376,7 @@
       onMounted(() => { measure(); letGo(); if (window.ResizeObserver) { ro = new window.ResizeObserver(() => requestAnimationFrame(measure)); ro.observe(root.value); } window.addEventListener('keydown', onKey); });
       onBeforeUnmount(() => { turn++; stopSound(); clearTimeout(askLater); if (ro) ro.disconnect(); if (ctx) ctx.close().catch(() => {}); window.removeEventListener('keydown', onKey); });
 
-      const pct = c => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(c);
+      const pct = v => BIRDASH.fmtPct(v);
       const dm = computed(() => new Intl.DateTimeFormat(lang.value, { day: 'numeric', month: 'short' })), short = d => dm.value.format(new Date(d + 'T12:00:00'));
       return { other,  t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, shown, rest, allSpecies, songs, clips, ready, stateOf, frames,
         letGo, cur, at, one, rowEnd, touch, look, close, playing, pos, startSound, listen, large, marks, mark, marked, others, unseen, allSeen, busy, judge,

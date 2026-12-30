@@ -110,7 +110,7 @@
                   <div class="rc-sci">{{r.Sci_Name}} <trust-mark :sci="r.Sci_Name"></trust-mark></div>
                 </div>
                 <div class="rc-side">
-                  <span :class="'conf-badge ' + (r.Confidence >= 0.9 ? 'conf-high' : 'conf-mid')">{{fmtPct(r.Confidence)}}</span>
+                  <span :class="'conf-badge ' + confClass(r.Confidence)">{{fmtPct(r.Confidence, 1)}}</span>
                   <span v-if="r.Model" :class="'model-tag model-tag-' + modelClass(r.Model)">{{shortModel(r.Model)}}</span>
                 </div>
               </div>
@@ -126,7 +126,7 @@
                         :aria-label="playingSci === r.Sci_Name ? t('rc_stop') : t('play')" data-testid="rc-play">
                   <bird-icon :name="playingSci === r.Sci_Name ? 'square' : 'play'" :size="14"></bird-icon>
                 </button>
-                <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress : 0) + '%' }"></div></div>
+                <div class="rc-progress"><div class="rc-progress-bar" :style="{ width: (playingSci === r.Sci_Name ? progress * 100 : 0) + '%' }"></div></div>
                 <span class="rc-duration">{{durations[r.Sci_Name] || ''}}</span>
                 <a :href="buildAudioUrl(r.File_Name)" :download="dlName(r)" class="btn btn-icon btn-sm" :title="t('download')" :aria-label="t('download')" data-testid="rc-download">
                   <bird-icon name="download" :size="14"></bird-icon>
@@ -274,14 +274,13 @@ const app = createApp({
     });
 
     const filtersOpen = ref(false);
-    const confNote = computed(() => '≥ ' + Math.round(fc.confidence.value * 100) + ' %');
+    const { fmtPct, confClass } = BIRDASH;
+    const confNote = computed(() => '≥ ' + fmtPct(fc.confidence.value));
     const periodLabel = computed(() => fp.period.value === 'custom'
       ? `${fmtDate(fp.dateFrom.value)} – ${fmtDate(fp.dateTo.value)}`
       : (fp.quickButtons.value.find(b => b.key === fp.period.value) || {}).label || '');
     watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_recordings')}`; }, { immediate: true });
-    const nfCache = {};
-    const fmtN = v => (nfCache[lang.value] = nfCache[lang.value] || new Intl.NumberFormat(lang.value)).format(Number(v) || 0);
-    const fmtPct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }).format(Number(v) || 0);
+    const fmtN = BIRDASH.fmtN;
 
     const loading = ref(true), failed = ref(false);
     const rows = ref([]);
@@ -336,37 +335,12 @@ const app = createApp({
 
     // ── Quick listening in the card; the detailed view is the site's
     // shared spectrogram player.
-    const playingSci = ref('');
     const activeSci = ref('');
-    const progress = ref(0);
     const durations = ref({});
-    let _audio = null, _raf = null;
-    function stop() {
-      if (_audio) { _audio.pause(); _audio.src = ''; _audio = null; }
-      if (_raf) cancelAnimationFrame(_raf);
-      _raf = null; playingSci.value = ''; progress.value = 0;
-    }
-    function togglePlay(r) {
-      if (playingSci.value === r.Sci_Name) { stop(); return; }
-      stop();
-      const src = buildAudioUrl(r.File_Name);
-      if (!src) return;
-      const audio = new Audio(src);
-      _audio = audio;
-      playingSci.value = activeSci.value = r.Sci_Name;
-      audio.addEventListener('loadedmetadata', () => {
-        const s = Math.round(audio.duration || 0);
-        durations.value = { ...durations.value, [r.Sci_Name]: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
-      });
-      audio.addEventListener('ended', () => { if (_audio === audio) stop(); });
-      audio.play().catch(e => { console.warn('[recordings] play', e); if (_audio === audio) stop(); });
-      const tick = () => {
-        if (_audio !== audio) return;
-        progress.value = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
-        _raf = requestAnimationFrame(tick);
-      };
-      _raf = requestAnimationFrame(tick);
-    }
+    const { playing: playingSci, progress, play, stop } = BIRDASH.useClip({ onLength: (sci, s) => {
+      s = Math.round(s); durations.value = { ...durations.value, [sci]: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
+    } });
+    const togglePlay = r => { if (play(r.Sci_Name, r.File_Name)) activeSci.value = r.Sci_Name; };
     function openSpectro(r) {
       stop();
       activeSci.value = r.Sci_Name;
@@ -385,12 +359,12 @@ const app = createApp({
     }
     onMounted(() => { document.addEventListener('keydown', onKey); load(); loadSeason(); });
     watch(() => fc.confidence.value, loadSeason);
-    onUnmounted(() => { document.removeEventListener('keydown', onKey); stop(); });
+    onUnmounted(() => { document.removeEventListener('keydown', onKey); });
 
-    const speciesHref = r => 'species.html?species=' + encodeURIComponent(r.Com_Name);
+    const speciesHref = r => BIRDASH.speciesHref(r.Com_Name, r.Sci_Name);
     const dlName = r => `${r.Com_Name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${r.Date}_${r.Time.replace(/:/g, '')}.mp3`;
 
-    return { t, spName, fmtDate, fmtN, fmtPct, modelClass, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
+    return { t, spName, fmtDate, fmtN, fmtPct, confClass, modelClass, shortModel, photoUrl, buildAudioUrl, fp, fc, fs, availableSpecies,
              season,
              filtersOpen, confNote, periodLabel, sortBy, loading, failed, load, filtered, paged, hasMore, page,
              playingSci, activeSci, progress, durations, togglePlay, openSpectro, speciesHref, dlName };

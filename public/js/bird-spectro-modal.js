@@ -227,7 +227,7 @@
           // Who says so: the model, or the sound alone.
           by: searching.value ? 'search' : b && b.byModel ? 'model' : c && c.call && !c.call.found ? 'spread' : b ? 'sound' : 'none',
           stability: st.status || null,
-          recConf: st.confidence != null ? Math.round(st.confidence * 100) + '%' : null,
+          recConf: st.confidence != null ? BIRDASH.fmtPct(st.confidence) : null,
           ratio: st.ratio != null ? '×' + fmtNumber(st.ratio, 2) : null,
         };
       });
@@ -797,7 +797,7 @@
         zoomed, zoomIn, zoomOut, resetZoom, zoomToLoop, freqAll, freqBand, freqIsAll, freqIsBand, onLoop, topKHz, bandLabel, fmtTemp, fmtWind, fmtDate, fmtNumber,
         timeTicks, freqTicks, cursorX, xPct, scale, dbTicks, dbColors, probe,
         loopStart, loopEnd, loopActive, hasLoop, loopBox, loopLabel, clearLoop,
-        togglePlay, stopPlay, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
+        togglePlay, stopPlay, confClass: BIRDASH.confClass, fmtPct: BIRDASH.fmtPct, traced, traceOn: BIRDASH.soundTraceOn, setTrace: BIRDASH.setSoundTrace, traceBand: computed(() => BIRDASH.traceBand(t, lang.value, traced.value)), close, reference, compare, comparing, negative: BIRDASH.spectroNegative, setNegative: BIRDASH.setSpectroNegative, playOnce, ownLevel, heardReference, view,
         onPointerDown, onPointerMove, onPointerUp, onWheel,
       };
     },
@@ -809,7 +809,7 @@
         <div class="sm-title"><span class="sm-name">{{modal.speciesName}}</span> <span class="sm-sci">{{modal.sciName}}</span></div>
         <div class="sm-metas">
         <div class="sm-meta">
-          <span v-if="modal.confidence" class="conf-badge" :class="modal.confidence>=0.8?'conf-high':'conf-mid'">{{Math.round(modal.confidence*100)}}%</span>
+          <span v-if="modal.confidence" class="conf-badge" :class="confClass(modal.confidence)">{{fmtPct(modal.confidence, 1)}}</span>
           <span v-if="modal.date">{{fmtDate(modal.date)}}</span>
           <span v-if="modal.time">{{modal.time}}</span>
           <span v-if="weather" class="weather-chip" :title="wmoLabel(weather.weather_code)">

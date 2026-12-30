@@ -145,9 +145,25 @@
   // The legacy DD/MM/YYYY + HH:MM helpers used to live here; removed
   // after grep confirmed zero callers (vue-core's exports win on BIRDASH).
 
-  function fmtConf(val) {
-    if (val == null) return '\u2014';
-    return (parseFloat(val) * 100).toFixed(1) + '%';
+  /** Text to compare: no accents, no capitals; « œ » is « oe », hyphens and apostrophes are spaces. */
+  const fold = x => String(x == null ? '' : x).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/[’'‘-]/g, ' ').replace(/\s+/g, ' ');
+  /** What was typed → a test on any number of names: finder('mesange')('Mésange bleue') is true. Nothing typed finds all. */
+  function finder(typed) {
+    const q = fold(typed).trim();
+    return (...names) => !q || names.some(n => fold(n).includes(q));
+  }
+
+  /** Hands a file to the browser. */
+  function saveAs(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  /** rows: lists of cells, the headings first. The mark at the start makes Excel read the accents. */
+  function saveCsv(name, rows) {
+    const cell = v => { const x = v == null ? '' : String(v); return /[",;\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    saveAs(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }), name);
   }
 
   function localDateStr(d) {
@@ -204,7 +220,7 @@
   // ── Species links ────────────────────────────────────────────────────────
 
   /** « 12 % » or « 12% », as each language writes it. */
-  const percentSign = lang => (lang === 'en' || lang === 'it' ? '%' : '\u00a0%');
+  const percentSign = lang => (lang === 'en' || lang === 'it' || lang === 'nl' ? '%' : '\u00a0%');
   /** The name of a month inside a sentence: a capital in English and German only. */
   const monthInText = (name, lang) => (lang === 'en' || lang === 'de' ? name : name.toLowerCase());
 
@@ -1610,7 +1626,7 @@
     showApiBanner: _showApiBanner,
     clearApiBanner: _clearApiBanner,
     birdQuery: birdQuery,
-    fmtConf: fmtConf,
+    fold, finder, saveAs, saveCsv,
     localDateStr: localDateStr,
     daysAgo: daysAgo,
     freshnessLabel: freshnessLabel,

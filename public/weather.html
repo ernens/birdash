@@ -190,7 +190,7 @@
             <div v-if="!c[side].length" class="wx-none">{{t('wx_none_'+side)}}</div>
             <ol v-else class="weather-lb-list">
               <li v-for="sp in c[side].slice(0,5)" :key="sp.sci" :title="t('wx_heard_vs', {h: sp.heard, e: fmtNum(sp.expected, 1)})">
-                <a class="weather-lb-name" :href="speciesHref(sp.com)">{{spName(sp.com, sp.sci)}}</a>
+                <a class="weather-lb-name" :href="speciesHref(sp.com, sp.sci)">{{spName(sp.com, sp.sci)}}</a>
                 <span class="wx-hrs">{{t('wx_heard_short', {h: sp.heard, e: fmtNum(sp.expected, 0)})}}</span>
                 <span class="wx-ratio" :class="side==='more' ? 'wx-more' : 'wx-less'">×{{fmtNum(sp.ratio, 2)}}</span>
               </li>
@@ -220,7 +220,7 @@
               <td v-for="b in eff.temperature.bins" :key="'s'+b.lo" class="hm-cell" role="cell" :style="ratioCell(b.station)">{{ratioShort(b.station)}}</td>
             </tr>
             <tr v-for="sp in eff.temperature.species" :key="sp.sci" role="row">
-              <td class="hm-sp" role="rowheader"><a :href="speciesHref(sp.com)">{{spName(sp.com, sp.sci)}}</a></td>
+              <td class="hm-sp" role="rowheader"><a :href="speciesHref(sp.com, sp.sci)">{{spName(sp.com, sp.sci)}}</a></td>
               <td v-for="(c, i) in sp.cells" :key="i" class="hm-cell" role="cell" :style="c ? ratioCell(c.ratio) : null"
                   :title="c ? spName(sp.com, sp.sci) + ' · ' + binLabel(eff.temperature.bins[i]) + ' · ' + t('wx_heard_vs', {h: c.heard, e: fmtNum(c.expected, 1)}) : t('wx_too_few')">{{c ? ratioShort(c.ratio) : ''}}</td>
             </tr>
@@ -304,7 +304,7 @@
 
       <div v-if="search.rows.length" class="ws-results">
         <div class="ws-head"><span></span><span>{{t('species')}}</span><span></span><span>{{t('detections')}}</span><span :title="t('wx_ratio_tip')">{{t('wx_vs_usual')}}</span><span>{{t('wx_conf')}}</span></div>
-        <a v-for="(sp, i) in search.rows" :key="sp.sci_name" class="ws-result-row" :href="speciesHref(sp.com_name)">
+        <a v-for="(sp, i) in search.rows" :key="sp.sci_name" class="ws-result-row" :href="speciesHref(sp.com_name, sp.sci_name)">
           <span class="ws-rank">{{i + 1}}</span>
           <span class="ws-name">{{spName(sp.com_name, sp.sci_name)}}</span>
           <span class="ws-sci">{{sp.sci_name}}</span>
@@ -383,7 +383,7 @@ const app = createApp({
     // Only the cells that differ get a number; the colour carries the rest.
     const ratioShort = r => (r == null || Math.abs(r - 1) < 0.15 ? '' : '×' + fmtNum(r, 1));
     const binLabel = b => `${Math.round(fromApi.temp(b.lo))}…\u200b${Math.round(fromApi.temp(b.hi))}${BirdFmt.unitLabel('temp')}`;
-    const speciesHref = com => 'species.html?species=' + encodeURIComponent(com);
+    const { speciesHref } = BIRDASH;
 
     // ── Today, tomorrow and the 30-day chart ─────────────────
     const forecastNotes = computed(() => {
@@ -619,13 +619,8 @@ const app = createApp({
       if (navigator.clipboard) navigator.clipboard.writeText(window.location.href).then(done, () => {});
     }
     function exportCsv() {
-      const lines = ['rank,common_name,scientific_name,detections,hours_heard,hours_expected,ratio,avg_confidence_pct'];
-      search.value.rows.forEach((r, i) => lines.push([i + 1, JSON.stringify(r.com_name), JSON.stringify(r.sci_name), r.detections, r.heard, r.expected, r.ratio == null ? '' : r.ratio, r.avg_conf].join(',')));
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-      a.download = `birdash-weather-search-${localDateStr()}.csv`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      BIRDASH_UTILS.saveCsv(`birdash-weather-search-${localDateStr()}.csv`, [['Rank', 'Species', 'Scientific_Name', 'Detections', 'Hours_Heard', 'Hours_Expected', 'Ratio', 'Avg_Confidence'],
+        ...search.value.rows.map((r, i) => [i + 1, r.com_name, r.sci_name, r.detections, r.heard, r.expected, r.ratio, r.avg_conf])]);
     }
 
     onMounted(() => {
@@ -635,7 +630,7 @@ const app = createApp({
     });
 
     return {
-      confNote: '≥ ' + Math.round(conf * 100) + '\u00a0%',
+      confNote: '≥ ' + BIRDASH.fmtPct(conf),
       lang, t, spName, fmtDate, fmtTemp, fmtWind, fmtNum, unitOf,
       loading, error, effFailed, loadAll, loadEffects, runSearch, now, forecast, forecastNotes, eff, canvasWeather,
       COND, condLabel, shownConditions, effText, effClass, effBar, ratioCell, ratioShort, binLabel, speciesHref,

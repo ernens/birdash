@@ -462,11 +462,9 @@ BIRDASH.ready.then(() => {
         listLoaded.value = true;
       }
       const listFailed = ref(false);
-      const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
       const filteredSpeciesList = computed(() => {
-        const q = fold(speciesFilter.value.trim());
-        if (!q) return allSpecies.value;
-        return allSpecies.value.filter(s => fold(spName(s.Com_Name, s.Sci_Name)).includes(q) || fold(s.Com_Name).includes(q) || fold(s.Sci_Name).includes(q));
+        const found = BIRDASH_UTILS.finder(speciesFilter.value);
+        return allSpecies.value.filter(s => found(spName(s.Com_Name, s.Sci_Name), s.Com_Name, s.Sci_Name));
       });
       function toggleSpeciesDropdown() {
         speciesDropdownOpen.value = !speciesDropdownOpen.value;

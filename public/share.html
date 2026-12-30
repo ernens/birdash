@@ -147,7 +147,7 @@ const app = createApp({
     BIRDASH.useTheme();
     BIRDASH.useNav('share');
     const { spName } = BIRDASH.useSpeciesNames();
-    const fmtN = v => Number(v || 0).toLocaleString(lang.value), pct = v => fmtN(Math.round(v * 100)) + BIRDASH_UTILS.percentSign(lang.value);
+    const fmtN = BIRDASH.fmtN, pct = v => BIRDASH.fmtPct(v);
     const FEW = 6, OLD = 60;         // rows shown first; days after which an answer is worth a second listen
     const WHY = { night: 'moon', day: 'sun', season: 'calendar-days', batch: 'layers' };
     const ANSWERS = [{ st: 'confirmed', cls: 'btn-yes', icon: 'check', label: 'review_confirm' }, { st: 'doubtful', cls: '', icon: '', label: 'bl_unsure' }, { st: 'rejected', cls: 'btn-no', icon: 'x', label: 'review_reject' }];
@@ -175,21 +175,9 @@ const app = createApp({
     const wait = async run => { busy.value = true; error.value = ''; try { return await run(); } catch (e) { console.error('[share]', e); error.value = t('sh_not_done'); } finally { busy.value = false; } };
 
     // ── Listening, then answering ─────────────────────────────────────────
-    const playing = ref(''), heard = reactive(new Set());
-    let audio = null;
-    function stop() { if (audio) { audio.pause(); audio.src = ''; audio = null; } playing.value = ''; }
-    function play(o) {
-      const k = keyOf(o);
-      if (playing.value === k) return stop();
-      stop();
-      const src = buildAudioUrl(o.file);
-      if (!src) return;
-      const a = audio = new Audio(src);
-      playing.value = k;
-      a.addEventListener('playing', () => heard.add(k));
-      a.addEventListener('ended', () => { if (audio === a) stop(); });
-      a.play().catch(() => { if (audio === a) { stop(); error.value = t('sh_no_play'); } });
-    }
+    const heard = reactive(new Set());
+    const { playing, play: start, stop } = BIRDASH.useClip({ onHeard: k => heard.add(k) });
+    const play = o => start(keyOf(o), o.file);
     function look(o) {
       stop(); heard.add(keyOf(o));
       BIRDASH.openSpectroModal({ fileName: o.file, speciesName: spName(o.com, o.sci), sciName: o.sci, confidence: o.conf, date: o.date, time: o.time });

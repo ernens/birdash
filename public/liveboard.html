@@ -65,7 +65,7 @@
         <span class="w-bird">{{lastDet.comName ? spName(lastDet.comName, lastDet.sciName) : '—'}}</span>
         <span class="w-sci">{{lastDet.sciName}}</span>
         <span class="w-meta">
-          <span v-if="lastDet.comName" class="conf-badge" :class="lastDet.conf >= 80 ? 'conf-high' : lastDet.conf >= 60 ? 'conf-mid' : 'conf-low'">{{lastDet.conf}} %</span>
+          <span v-if="lastDet.comName" class="conf-badge" :class="confClass(lastDet.conf)">{{fmtPct(lastDet.conf)}}</span>
           <span data-testid="lb-last-when">{{lastWhen}}</span>
           <span v-if="lastDet.model">{{lastDet.model}}</span>
           <span v-if="lastFresh" class="tag tag-good">{{t('display_just_now')}}</span>
@@ -186,7 +186,7 @@ const app = createApp({
         const isNew = lastDet.comName && (row.Com_Name !== lastDet.comName || row.Time !== lastDet.time || row.Date !== lastDet.date);
         lastDet.comName = row.Com_Name;
         lastDet.sciName = row.Sci_Name;
-        lastDet.conf = Math.round(row.Confidence * 100);
+        lastDet.conf = row.Confidence;
         lastDet.date = row.Date || '';
         lastDet.time = row.Time || '';
         lastDet.model = shortModel(row.Model || '');
@@ -200,7 +200,7 @@ const app = createApp({
       if (!lastDet.fileName) return;
       BIRDASH.openSpectroModal({
         fileName: lastDet.fileName, speciesName: spName(lastDet.comName, lastDet.sciName), sciName: lastDet.sciName,
-        confidence: lastDet.conf / 100, date: lastDet.date, time: lastDet.time,
+        confidence: lastDet.conf, date: lastDet.date, time: lastDet.time,
       });
     }
 
@@ -259,7 +259,7 @@ const app = createApp({
     }
 
     return {
-      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
+      confNote: '≥ ' + BIRDASH.fmtPct(BIRD_CONFIG.defaultConfidence || 0.7), fmtPct: BIRDASH.fmtPct, confClass: BIRDASH.confClass,
       t, spName, lang, brandName, siteName, appVersion,
       clock, dateStr, kpis, lastDet, lastWhen, lastFresh, flash, openLast,
       recentSpecies, rowsBox, shown, moreCount, weather, wmoIcon, wmoKey,

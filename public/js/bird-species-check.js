@@ -48,7 +48,7 @@
       const loading = ref(true);
       const items = ref([]);
       const error = ref('');
-      const fmtPct = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+      const fmtPct = v => BIRDASH.fmtPct(v);
       const label = () => spName(props.name, props.sci);
 
       async function load() {

@@ -197,11 +197,10 @@ const app = createApp({
     const { spName } = BIRDASH.useSpeciesNames();
     const { favorites, toggleFavorite } = BIRDASH.useFavorites();
     const conf = BIRD_CONFIG.defaultConfidence || 0.7;
-    const confNote = '≥ ' + Math.round(conf * 100) + ' %';
+    const confNote = '≥ ' + BIRDASH.fmtPct(conf);
     watch([siteName, lang], () => { document.title = `${siteName.value || 'BirdStation'} — ${t('nav_favorites')}`; }, { immediate: true });
-    const nfCache = {};
-    const fmtN = v => (nfCache[lang.value] = nfCache[lang.value] || new Intl.NumberFormat(lang.value)).format(Number(v) || 0);
-    const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    const fmtN = BIRDASH.fmtN;
+    const { finder } = BIRDASH_UTILS;
 
     // ── The favourites, their figures at the station's threshold ──────────
     const loading = ref(true), failed = ref(false);
@@ -248,10 +247,10 @@ const app = createApp({
     const q = ref('');
     const groups = computed(() => {
       const g = { active: [], recent: [], dormant: [], never: [] };
-      const needle = fold(q.value.trim());
+      const found = finder(q.value);
       for (const f of list.value) {
         if (pending.value && pending.value.f.com_name === f.com_name) continue;
-        if (needle && ![f.com_name, f.sci_name, spName(f.com_name, f.sci_name)].some(x => fold(x).includes(needle))) continue;
+        if (!found(f.com_name, f.sci_name, spName(f.com_name, f.sci_name))) continue;
         if (f.today_detections > 0) g.active.push(f);
         else if (!f.last_date) g.never.push(f);
         else if (daysSince(f.last_date) <= 30) g.recent.push(f);
@@ -279,19 +278,8 @@ const app = createApp({
     }
 
     // ── Listening to the last detection ───────────────────────────────────
-    const playing = ref('');
-    let _audio = null;
-    function stop() { if (_audio) { _audio.pause(); _audio.src = ''; _audio = null; } playing.value = ''; }
-    function togglePlay(f) {
-      if (playing.value === f.sci_name) { stop(); return; }
-      stop();
-      const src = buildAudioUrl(f.last_file);
-      if (!src) return;
-      const a = new Audio(src);
-      _audio = a; playing.value = f.sci_name;
-      a.addEventListener('ended', () => { if (_audio === a) stop(); });
-      a.play().catch(() => { if (_audio === a) stop(); });
-    }
+    const { playing, play, stop } = BIRDASH.useClip();
+    const togglePlay = f => play(f.sci_name, f.last_file);
     function openSpectro(f) {
       stop();
       BIRDASH.openSpectroModal({ fileName: f.last_file, speciesName: spName(f.com_name, f.sci_name), sciName: f.sci_name,
@@ -316,9 +304,9 @@ const app = createApp({
     }
     const addMatches = computed(() => {
       const mine = new Set(list.value.map(f => f.sci_name));
-      const needle = fold(addQ.value.trim());
+      const found = finder(addQ.value);
       return heard.value
-        .filter(s => !mine.has(s.sci) && (!needle || [s.com, s.sci, spName(s.com, s.sci)].some(x => fold(x).includes(needle))))
+        .filter(s => !mine.has(s.sci) && found(s.com, s.sci, spName(s.com, s.sci)))
         .sort((a, b) => b.n - a.n)
         .slice(0, 8);
     });
@@ -376,7 +364,7 @@ const app = createApp({
       await load();
     }
 
-    const speciesHref = f => 'species.html?species=' + encodeURIComponent(f.com_name);
+    const speciesHref = f => BIRDASH.speciesHref(f.com_name, f.sci_name);
     onMounted(() => { load(); window.addEventListener('pagehide', onLeave); });
     onUnmounted(() => { window.removeEventListener('pagehide', onLeave); stop(); });
     watch(favorites, () => load());

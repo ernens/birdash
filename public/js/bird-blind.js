@@ -27,7 +27,7 @@
     setup(p, { emit }) {
       const { lang, t } = BIRDASH.useI18n(), { spName } = BIRDASH.useSpeciesNames(), { fmtDate, photoUrl } = BIRDASH, API = BIRD_CONFIG.apiUrl + '/trial/blind';
       const data = ref(null), open = ref(false), at = ref(0), busy = ref(false), error = ref(''), playing = ref(false), pos = ref(0), clip = ref(null), canvas = ref(null), root = ref(null);
-      const fmtN = n => Number(n || 0).toLocaleString(lang.value), pct = x => Math.round(x);
+      const fmtN = BIRDASH.fmtN, pct = x => Math.round(x);
       const get = async (path, body) => {
         const r = await fetch(API + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() }, body: JSON.stringify(body) });
         if (!r.ok) throw new Error('HTTP ' + r.status);

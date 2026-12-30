@@ -52,7 +52,7 @@ test('a language that no page of the taxonomy has names every family that the ot
 test('what each language writes its own way', () => {
   const src = fs.readFileSync(path.join(ROOT, 'public/js/bird-shared.js'), 'utf8');
   const { percentSign, monthInText } = new Function(src.match(/const percentSign = [^\n]+\n/)[0] + src.match(/const monthInText = [^\n]+\n/)[0] + 'return { percentSign, monthInText };')();
-  assert.deepEqual(['en', 'it', 'es', 'fr', 'de', 'nl'].map(percentSign), ['%', '%', '\u00a0%', '\u00a0%', '\u00a0%', '\u00a0%']);
+  assert.deepEqual(['en', 'it', 'es', 'fr', 'de', 'nl'].map(percentSign), ['%', '%', '\u00a0%', '\u00a0%', '\u00a0%', '%']);
   assert.deepEqual(['en', 'de', 'fr', 'nl', 'es', 'it'].map(l => monthInText('May', l)), ['May', 'May', 'may', 'may', 'may', 'may']);
   assert.match(src, /buildSpeciesLinks: buildSpeciesLinks,/);
 });

@@ -92,7 +92,7 @@
         <div class="w-bird">{{lastDet.comName ? spName(lastDet.comName, lastDet.sciName) : '—'}}</div>
         <div class="w-sci">{{lastDet.sciName}}</div>
         <span class="w-meta">
-          <span v-if="lastDet.comName" class="conf-badge" :class="lastDet.conf >= 80 ? 'conf-high' : lastDet.conf >= 60 ? 'conf-mid' : 'conf-low'">{{lastDet.conf}} %</span>
+          <span v-if="lastDet.comName" class="conf-badge" :class="confClass(lastDet.conf)">{{fmtPct(lastDet.conf)}}</span>
           <span data-testid="lb-last-when">{{lastWhen}}</span>
           <span v-if="lastDet.model">{{lastDet.model}}</span>
           <span v-if="lastFresh" class="tag tag-good">{{t('display_just_now')}}</span>
@@ -220,8 +220,8 @@ const app = createApp({
           // Confidence 0.5 to 1: from the foot to the top.
           const c = Math.max(0.5, Math.min(1, r.Confidence || 0));
           const y = .93 - (c - .5) / .5 * .86;
-          const tier = c >= 0.85 ? 'high' : c >= 0.70 ? 'mid' : 'low';
-          dots.push({ x, y, r: c >= 0.85 ? 3.2 : 2.6, tier });
+          const tier = BIRDASH.confClass(r.Confidence).slice(5);      // high, mid, low: the colours of every page
+          dots.push({ x, y, r: tier === 'high' ? 3.2 : 2.6, tier });
           buckets[Math.min(BUCKETS - 1, Math.floor(mins / (1440 / BUCKETS)))]++;
         }
         river.dots = dots;
@@ -282,7 +282,7 @@ const app = createApp({
         const isNew = row.Com_Name !== lastDet.comName || row.Time !== lastDet.time || row.Date !== lastDet.date;
         lastDet.comName = row.Com_Name;
         lastDet.sciName = row.Sci_Name;
-        lastDet.conf = Math.round(row.Confidence * 100);
+        lastDet.conf = row.Confidence;
         lastDet.date = row.Date || '';
         lastDet.time = row.Time || '';
         lastDet.model = shortModel(row.Model || '');
@@ -363,7 +363,7 @@ const app = createApp({
     }
 
     return {
-      confNote: '≥ ' + Math.round((BIRD_CONFIG.defaultConfidence || 0.7) * 100) + ' %',
+      confNote: '≥ ' + BIRDASH.fmtPct(BIRD_CONFIG.defaultConfidence || 0.7), fmtPct: BIRDASH.fmtPct, confClass: BIRDASH.confClass,
       t, spName, lang, brandName, siteName, appVersion,
       clock, dateStr,
       riverBox, riverW, riverH, river, densityPath, nowX, ripple, rippleKey,

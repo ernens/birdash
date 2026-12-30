@@ -2,6 +2,18 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.151.0] — 2026-12-30
+
+### Changed
+- **Every search of a species works the same**: accents and capitals do not count, and the scientific name works too. « mesange » found nothing in the header, Detections, Today and Recordings.
+- **Percentages are written one way**, in the format of the language: no decimal in a list, one where the figure is the subject or under the mouse. Detections and the live spectrogram wrote « 71.3% » in every language. In Dutch, the sign follows the figure without a space.
+- **One colour for one confidence**: green from 80 %, amber from 60 %, as shown. Seldom heard and Recordings turned green at 90 % only, the wall mosaic at 85 %.
+- **Links to a species carry its scientific name**, and the page follows it first: a link keeps working when the names of the station change language.
+- **CSV files**: accents read correctly by Excel for all of them, and the same column names (Species, Scientific_Name…). The average confidence of the statistics is now a number, without « % ». The life list is named `birdash-life-list-…`.
+
+### Fixed
+- A sound that cannot be played says so on every page. Species, Favourites, Recordings and To check stayed silent.
+
 ## [1.150.0] — 2026-12-30
 
 ### Added

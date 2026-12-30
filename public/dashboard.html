@@ -243,13 +243,13 @@ const app = createApp({
     useTheme(); useNav('dashboard');
     const { spName } = useSpeciesNames();
     const nameOf = s => spName(s.com, s.sci);
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+    const fmtN = BIRDASH.fmtN;
+    const fmtP = v => BIRDASH.fmtPct(v);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const secs = s => (Math.max(0, s) < 90 ? new Intl.NumberFormat(lang.value, { maximumFractionDigits: 1 }).format(Math.max(0, s)) + '\u00a0s' : Math.round(s / 60) + '\u00a0min');
     const clock = (ms, short) => new Date(ms).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit', second: short ? undefined : '2-digit' });
     const startOf = id => (recs.value.find(r => r.id === id) || {}).start || 0;
-    const link = s => `species.html?species=${encodeURIComponent(s.com)}&sci=${encodeURIComponent(s.sci)}`;
+    const link = s => BIRDASH.speciesHref(s.com, s.sci);
 
     // ── What the station says ────────────────────────────────────
     const recs = shallowRef([]), day = shallowRef(null), health = shallowRef({}), linked = ref(true);

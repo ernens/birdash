@@ -161,7 +161,7 @@ const app = createApp({
     BIRDASH.useTheme();
     BIRDASH.useNav('curiosities');
     const { spName } = BIRDASH.useSpeciesNames();
-    const fmtN = v => Number(v || 0).toLocaleString(lang.value), num1 = v => Number(v || 0).toLocaleString(lang.value, { maximumFractionDigits: 1 }), pct = v => fmtN(Math.round(v * 100)) + BIRDASH_UTILS.percentSign(lang.value);
+    const fmtN = BIRDASH.fmtN, num1 = v => Number(v || 0).toLocaleString(lang.value, { maximumFractionDigits: 1 }), pct = v => BIRDASH.fmtPct(v);
     const FEW = 6;
     const data = ref(null), failed = ref(false), busy = ref(false), error = ref(''), open = reactive({ flight: false });
     let turnNo = 0;
@@ -181,7 +181,7 @@ const app = createApp({
       } catch (e) { if (my === turnNo) { console.error('[curiosities]', e); if (data.value) error.value = t('cu_failed'); else failed.value = true; } }
     }
     const few = k => (open[k] ? data.value[k] : data.value[k].slice(0, FEW));
-    const speciesHref = s => `species.html?species=${encodeURIComponent(s.com || s.sci)}&sci=${encodeURIComponent(s.sci)}`;
+    const speciesHref = s => BIRDASH.speciesHref(s.com, s.sci);
 
     // ── Dates, durations, the year in twelve bars ─────────────────────────
     const plus1 = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return BIRDASH.localDateStr(x); };
@@ -192,21 +192,10 @@ const app = createApp({
     const yearOf = s => t('cu_year', { list: s.months.map((n, i) => (n ? `${month(i)} ${fmtN(n)}` : '')).filter(Boolean).join(', ') });
 
     // ── Listening ─────────────────────────────────────────────────────────
-    const keyOf = o => `${o.date}|${o.time}|${o.sci}`, playing = ref(''), heard = reactive(new Set());
+    const keyOf = o => `${o.date}|${o.time}|${o.sci}`, heard = reactive(new Set());
+    const { playing, play: start, stop } = BIRDASH.useClip({ onHeard: k => heard.add(k) });
     const on = o => !!o && playing.value === keyOf(o);
-    let audio = null;
-    function stop() { if (audio) { audio.pause(); audio.src = ''; audio = null; } playing.value = ''; }
-    function play(o) {
-      const k = keyOf(o), again = playing.value === k;
-      stop(); error.value = '';
-      const src = !again && buildAudioUrl(o.file);
-      if (!src) return;
-      const a = audio = new Audio(src);
-      playing.value = k;
-      a.addEventListener('playing', () => heard.add(k));
-      a.addEventListener('ended', () => { if (audio === a) stop(); });
-      a.play().catch(() => { if (audio === a) { stop(); error.value = t('sh_no_play'); } });
-    }
+    const play = o => { error.value = ''; start(keyOf(o), o.file); };
     function look(o) {
       stop(); heard.add(keyOf(o));
       BIRDASH.openSpectroModal({ fileName: o.file, speciesName: spName(o.com, o.sci), sciName: o.sci, confidence: o.conf, date: o.date, time: o.time });

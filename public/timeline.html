@@ -87,7 +87,7 @@
       <!-- Moon -->
       <span v-if="data.meta.moonPhaseName" class="tl-sky-fact" :title="t('wn_moon_'+data.meta.moonPhaseName)">
         <svg viewBox="-12 -12 24 24" width="20" height="20" aria-hidden="true" class="tl-moon"><circle r="10" fill="rgba(255,255,255,.12)"/><path :d="moonPath(data.meta.moonPhase, 10)" fill="#f5edd0"/></svg>
-        <span>{{t('wn_moon_'+data.meta.moonPhaseName)}} {{Math.round(data.meta.moonIllumination*100)}}%</span>
+        <span>{{t('wn_moon_'+data.meta.moonPhaseName)}} {{fmtPct(data.meta.moonIllumination)}}</span>
       </span>
     </div>
 
@@ -179,7 +179,7 @@
           <div class="tl-er-tags">
             <span v-for="tag in ev.tags" :key="tag" class="tag tl-tag" :style="{'--tc': TYPE_COLORS[tag] || 'var(--text-muted)'}"><bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="11"></bird-icon>{{t('tl_tag_'+tag)}}</span>
           </div>
-          <div class="tl-er-conf">{{Math.round(ev.confidence * 100)}} %</div>
+          <div class="tl-er-conf">{{fmtPct(ev.confidence)}}</div>
         </div>
       </div>
     </template>
@@ -206,7 +206,7 @@
             <bird-icon :name="TYPE_ICONS[tag] || 'bird'" :size="12"></bird-icon> {{t('tl_tag_'+tag)}}
           </span>
         </div>
-        <div class="tl-popup-conf">{{t('tl_confidence')}} : <b>{{Math.round(popupEvent.confidence * 100)}} %</b></div>
+        <div class="tl-popup-conf">{{t('tl_confidence')}} : <b>{{fmtPct(popupEvent.confidence, 1)}}</b></div>
         <div class="tl-popup-actions">
           <button type="button" class="btn btn-primary" @click="listen(popupEvent)" data-testid="tl-listen"><bird-icon name="play" :size="14"></bird-icon> {{t('tl_listen')}}</button>
           <button type="button" class="btn" @click="navigateTo('species.html',{species:popupEvent.commonName})"><bird-icon name="microscope" :size="14" ></bird-icon> {{t('tl_see_species')}}</button>
@@ -515,7 +515,7 @@ function moonPath(phase, r) {
 }
 
 const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useSpeciesNames, navigateTo, photoUrl, quickPlaySpecies, localDateStr, birdQuery } = BIRDASH;
+const { useI18n, useTheme, useNav, useSpeciesNames, navigateTo, photoUrl, quickPlaySpecies, localDateStr, birdQuery, fmtPct } = BIRDASH;
 
 const app = createApp({
   setup() {
@@ -1178,7 +1178,7 @@ const app = createApp({
         el.style.color = color; el.style.left = x + 'px';
         el.style.bottom = (TOP - lane * laneH) + 'px';
         // Read in the shared bubble: never cut by the edge of the sky, nor under another bird.
-        el.title = [`${ev.timeFull || ev.time} · ${Math.round((ev.confidence || 0) * 100)} %`, spName(ev.commonName, ev.sciName), ev.sciName, (ev.tags || []).map(tag => t('tl_tag_' + tag)).join(', ')].filter(Boolean).join('\n');
+        el.title = [`${ev.timeFull || ev.time} · ${fmtPct(ev.confidence || 0)}`, spName(ev.commonName, ev.sciName), ev.sciName, (ev.tags || []).map(tag => t('tl_tag_' + tag)).join(', ')].filter(Boolean).join('\n');
         const photoContent = ev.photoUrl
           ? `<img src="${escHtml(ev.photoUrl)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="tl-marker-fallback" style="display:none">${BIRD_SVG}</span>`
           : `<span class="tl-marker-fallback">${BIRD_SVG}</span>`;
@@ -1215,7 +1215,7 @@ const app = createApp({
           const dot = document.createElement('div');
           dot.className = 'tl-raw-dot';
           dot.style.left = x + 'px';
-          dot.title = `${ev.time} — ${spName(ev.commonName, ev.sciName)} (${Math.round((ev.confidence || 0) * 100)}%)`;
+          dot.title = `${ev.time} — ${spName(ev.commonName, ev.sciName)} (${fmtPct(ev.confidence || 0)})`;
           dot.addEventListener('click', () => openPopup(ev));
           inner.appendChild(dot);
         }
@@ -1445,7 +1445,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, spName, data, loading, failed, load, selectedDate, todayStr,
+      lang, t, spName, fmtPct, data, loading, failed, load, selectedDate, todayStr,
       popupEvent, openPopup, activeFilters, eventTypes, toggleFilter, typeCounts, filteredEvents,
       remarkableCount, totalDetectionsCount,
       viewMode, setViewMode, loadingRaw, displayedEvents, isZoomed,

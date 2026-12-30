@@ -13,7 +13,7 @@
       const data = ref(null), conf = ref(null), kind = ref('all'), all = ref(false), open = ref(null), songs = ref(null), busy = ref(false), error = ref(''), root = ref(null), blind = ref(false);
       let timer = 0, asked = 0;
       const NB = '\u00a0';
-      const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+      const fmtN = BIRDASH.fmtN;
       const fmtP = n => Number(n || 0).toLocaleString(lang.value, { maximumFractionDigits: 0 }) + window.BIRDASH_UTILS.percentSign(lang.value);
       const get = async (path, o) => { const r = await fetch(BIRD_CONFIG.apiUrl + path, o); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 

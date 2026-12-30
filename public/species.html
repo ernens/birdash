@@ -94,11 +94,11 @@
               <div class="kpi-label">{{t('total_detections')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value">{{fmtPct(sp.maxConf)}}</div>
+              <div class="kpi-value">{{fmtPct(sp.maxConf, 1)}}</div>
               <div class="kpi-label">{{t('max_confidence')}}</div>
             </div>
             <div class="kpi-card sp-kpi">
-              <div class="kpi-value">{{fmtPct(sp.avgConf)}}</div>
+              <div class="kpi-value">{{fmtPct(sp.avgConf, 1)}}</div>
               <div class="kpi-label">{{t('avg_conf_short')}}</div>
             </div>
             <a class="kpi-card sp-kpi kpi-card--link" :title="t('first_detection')" :href="'calendar.html?date=' + sp.first">
@@ -245,7 +245,7 @@
           <div class="card-title">{{t('rl_card')}} <trust-level :level="trust.measure.level" :wanted="trust.wanted"></trust-level></div>
           <a v-if="!trust.waiting && trust.free" class="btn btn-sm" :href="'review.html?mode=calibration&by=species&sci=' + encodeURIComponent(sp.sci)" data-testid="species-measure"><bird-icon name="headphones" :size="14"></bird-icon> {{t('rl_measure', {w: Math.min(trust.wanted, trust.free)})}}</a>
         </div>
-        <p class="sp-card-sub">{{t('rl_card_hint', {th: pct0(trust.conf)})}} {{t('rl_' + trust.measure.level + '_tip', {w: trust.wanted})}}</p>
+        <p class="sp-card-sub">{{t('rl_card_hint', {th: fmtPct(trust.conf)})}} {{t('rl_' + trust.measure.level + '_tip', {w: trust.wanted})}}</p>
         <div v-if="trust.measure.n" class="sp-trust"><trust-bar :m="trust.measure" :n="trust.measure.n"></trust-bar><span>{{t('rl_heard', {ok: fmtN(trust.measure.ok), n: fmtN(trust.measure.n)})}} <small>({{t('ql_range', {lo: pct0(trust.measure.lo / 100), hi: pct0(trust.measure.hi / 100)})}})</small><small v-if="trust.measure.unsure">, {{t('rl_unsure', {n: fmtN(trust.measure.unsure)})}}</small></span></div>
         <p v-if="trust.since" class="sp-card-sub">{{t(trust.waiting ? 'rl_since_wait' : 'rl_since', {date: fmtDate(trust.since)})}}</p>
         <p v-if="!trust.waiting && !trust.free" class="sp-card-sub">{{t('rl_no_clip')}}</p>
@@ -532,11 +532,8 @@ const app = createApp({
     // ── Formats in the reader's language ───────────────────────────
     const fmtN = n => n == null ? '—' : Number(n).toLocaleString(lang.value);
     const fmtDec = n => n == null ? '—' : Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 });
-    const pctFmt = computed(() => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 1 }));
-    const pct0 = c => Math.round(c * 100).toLocaleString(lang.value) + BIRDASH_UTILS.percentSign(lang.value);
-    const fmtPct = c => c == null || c === '' ? '—' : pctFmt.value.format(c);
+    const { fmtPct, confClass } = BIRDASH;
     const fmtMeasure = s => String(s || '').replace(/\d+(\.\d+)?/g, x => Number(x).toLocaleString(lang.value));
-    const confClass = c => c >= 0.8 ? 'conf-high' : c >= 0.6 ? 'conf-mid' : 'conf-low';
     const detKey = d => `${d.Date}|${d.Time}|${d.Model || ''}`;
     const modelKey = BIRDASH.modelClass;
     const monthsShort = computed(() => t('months_short'));
@@ -688,6 +685,8 @@ const app = createApp({
       const url = new URL(location.href);
       url.searchParams.set('species', name);
       url.searchParams.delete('name');
+      const known = speciesList.value.find(s => s.com === name);
+      if (known && known.sci) url.searchParams.set('sci', known.sci); else url.searchParams.delete('sci');
       history.pushState({ species: name, depth: _depth + 1 }, '', url);
       _depth++;
       loadDetail(name);
@@ -695,9 +694,14 @@ const app = createApp({
     function prevSpecies() { if (hasPrevSpecies.value) go(sortedSpecies.value[currentSpeciesIdx.value - 1].com); }
     function nextSpecies() { if (hasNextSpecies.value) go(sortedSpecies.value[currentSpeciesIdx.value + 1].com); }
     function onPickerChange() { go(pickerVal.value); }
+    // The scientific name decides when the address has it: the other one changes with the language of the station.
+    const nameAsked = () => {
+      const sci = getUrlParam('sci'), known = sci && speciesList.value.find(s => s.sci === sci);
+      return known ? known.com : getUrlParam('species') || getUrlParam('name') || sci || '';
+    };
     function onPopState(e) {
       _depth = (e.state && e.state.depth) || 0;
-      const s = getUrlParam('species') || getUrlParam('name');
+      const s = nameAsked();
       if (s && s !== sp.value.name) { pickerVal.value = s; loadDetail(s); }
     }
     // "Back" returns to the page of this site the reader came from, past
@@ -797,7 +801,7 @@ const app = createApp({
       const x = trust.value, of = (a, b) => t('rl_heard', { ok: fmtN(a), n: fmtN(b) });
       return !x ? [] : [
         [t('rl_c_days'), of(x.seen.days, x.seen.recorded)],
-        ...(x.seen.n ? [[t('rl_c_high', { p: pct0(0.95) }), of(x.seen.high, x.seen.n)]] : []),
+        ...(x.seen.n ? [[t('rl_c_high', { p: fmtPct(0.95) }), of(x.seen.high, x.seen.n)]] : []),
         ...x.seen.by.map(m => [t('rl_c_by', { name: BIRDASH.detectorName(m.det) }), fmtN(m.n)]),
         ...(x.confirmed > 0 ? [[t('rl_c_confirmed'), fmtN(x.confirmed)]] : []),
         ...(x.batch ? [[t('rl_c_batch'), fmtN(x.batch), t('rl_batch_tip', { b: 5 })]] : []),
@@ -938,19 +942,8 @@ const app = createApp({
     }
 
     // ── Listening ──────────────────────────────────────────────────
-    let _audio = null;
-    const playingKey = ref(null);
-    function stopAudio() { if (_audio) { _audio.pause(); _audio = null; } playingKey.value = null; }
-    function playAudio(d) {
-      const key = detKey(d);
-      if (playingKey.value === key) { stopAudio(); return; }
-      stopAudio();
-      const url = buildAudioUrl(d.File_Name); if (!url) return;
-      _audio = new Audio(url);
-      _audio.onended = () => { playingKey.value = null; _audio = null; };
-      _audio.play().catch(() => { playingKey.value = null; });
-      playingKey.value = key;
-    }
+    const { playing: playingKey, play, stop: stopAudio } = BIRDASH.useClip();
+    const playAudio = d => play(detKey(d), d.File_Name);
     function openSpectro(d) {
       stopAudio();
       BIRDASH.openSpectroModal({ fileName: d.File_Name, speciesName: spName(sp.value.name, sp.value.sci), sciName: sp.value.sci, confidence: d.Confidence, date: d.Date, time: d.Time });
@@ -1045,7 +1038,7 @@ const app = createApp({
         const rows = await birdQuery(...Q.speciesWithCounts(C()));
         speciesList.value = rows.map(r => ({ com: r.Com_Name, sci: r.Sci_Name, n: r.n }));
       } catch { /* picker stays empty */ }
-      const spParam = asked || getUrlParam('species') || getUrlParam('name');
+      const spParam = asked || nameAsked();
       if (spParam) {
         pickerVal.value = spParam;
         await loadDetail(spParam);
@@ -1061,7 +1054,6 @@ const app = createApp({
     onUnmounted(() => {
       document.removeEventListener('keydown', _onKeydown);
       window.removeEventListener('popstate', onPopState);
-      stopAudio();
     });
 
     // ── Share ──────────────────────────────────────────────────────
@@ -1221,7 +1213,7 @@ const app = createApp({
       bestClip,
       lang, t, spName, mode, begin, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
-      fmtN, fmtDec, fmtPct, pct0, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
+      fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
       photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
       ear, trust, trustClues, personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,

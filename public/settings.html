@@ -483,7 +483,7 @@ const app = createApp({
       for (const [sci, name] of Object.entries(speciesNames.value)) if (!m.has(sci)) m.set(sci, { sci, name, count: 0 });
       return m;
     });
-    const _fold = x => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'-]/g, ' ').toLowerCase();
+    const _fold = BIRDASH_UTILS.fold;
     const _speciesIndex = computed(() => [..._speciesInfo.value.values()].map(s => ({ ...s, key: _fold(s.name) + ' ' + s.sci.toLowerCase() })));
     const speciesIds = id => [...new Set(_speciesText[id].value.split('\n').map(x => x.trim()).filter(Boolean))];
     const speciesRows = computed(() => {
@@ -1492,14 +1492,8 @@ const app = createApp({
       dbLoading.value = false;
     }
     function dbDownload() {
-      const cell = v => v === null ? '' : /[",\n\r]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-      const text = [dbColumns.value, ...dbRows.value].map(r => r.map(cell).join(',')).join('\r\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
       const n = new Date(), two = x => String(x).padStart(2, '0');
-      a.download = `birdash-${n.getFullYear()}${two(n.getMonth() + 1)}${two(n.getDate())}-${two(n.getHours())}${two(n.getMinutes())}.csv`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      BIRDASH_UTILS.saveCsv(`birdash-${n.getFullYear()}${two(n.getMonth() + 1)}${two(n.getDate())}-${two(n.getHours())}${two(n.getMinutes())}.csv`, [dbColumns.value, ...dbRows.value]);
     }
 
     // ── Audio: sound cleaning ─────────────────────────────────────
@@ -1678,7 +1672,7 @@ const app = createApp({
       const secsMax = Math.max(...secs);
       return { late: secsMax > rec * 0.8, secs: Math.max(1, Math.round(secsMax)), rec };
     });
-    const pct = (v, digits = 0) => v === '' || v == null || isNaN(v) ? '—' : (Number(v) * 100).toLocaleString(lang.value, { maximumFractionDigits: digits }) + ' %';
+    const pct = (v, digits = 0) => v === '' || v == null || isNaN(v) ? '—' : BIRDASH.fmtPct(v, digits);
     const num = v => Number(v).toLocaleString(lang.value, { maximumFractionDigits: 2 });
     const hiddenRange = computed(() => {
       const shown = Number(conf.DISPLAY_CONFIDENCE || BIRD_CONFIG.defaultConfidence);

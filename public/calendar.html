@@ -171,7 +171,7 @@
             <div class="sub-title">{{t('cal_remarkable_signals')}}</div>
             <div v-for="g in signalGroups" :key="g.key" class="cal-signal-group">
               <span class="cal-signal-label" :class="g.cls">{{g.sym}} {{t(g.label)}}</span>
-              <a v-for="s in g.names" :key="g.key + s.com" class="btn btn-sm" :href="'species.html?species=' + encodeURIComponent(s.com)" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
+              <a v-for="s in g.names" :key="g.key + s.com" class="btn btn-sm" :href="speciesHref(s.com, s.sci)" data-testid="cal-signal-chip" :data-species="s.com" :data-date="selectedDate"
                  :title="s.gap ? t('cal_tip_return_gap', {n:s.gap}) : ''">{{spName(s.com, s.sci)}}</a>
             </div>
           </div>
@@ -188,7 +188,7 @@
               <div class="cal-panel-no-data">{{t('cal_no_detections')}}</div>
             </template>
             <template v-else>
-              <a v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" :href="'species.html?species=' + encodeURIComponent(s.com)">
+              <a v-for="s in selectedDayTopSpecies" :key="s.com" class="cal-panel-species" :href="speciesHref(s.com, s.sci)">
                 <bird-img v-if="s.photo" :src="s.photo" class="cal-panel-thumb" :alt="spName(s.com, s.sci)"></bird-img>
                 <div v-else class="cal-panel-thumb-ph"><bird-icon name="bird" :size="14"></bird-icon></div>
                 <div class="cal-panel-sp-info">
@@ -451,7 +451,7 @@ const app = createApp({
     const viewYear = ref(now.getFullYear());
     const viewMonth = ref(now.getMonth());
     const isCurrentMonth = computed(() => viewYear.value === now.getFullYear() && viewMonth.value === now.getMonth());
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
+    const fmtN = BIRDASH.fmtN;
 
     // First month with detections: the ‹ arrow and the picker stop there.
     const firstEverDate = ref(null);
@@ -915,7 +915,7 @@ const app = createApp({
     });
 
     return {
-      t, lang, loading, failed, loadMonth, firstLoad, todayStr,
+      t, lang, speciesHref: BIRDASH.speciesHref, loading, failed, loadMonth, firstLoad, todayStr,
       viewYear, viewMonth, isCurrentMonth, canPrev, monthLabel, dowLabels,
       cells, monthKpis, monthMeta, dailyData, heat, fmtN,
       prevMonth, nextMonth, goToday, goMonth,

@@ -39,7 +39,7 @@ test('no emoji, numbers and percentages in the reader\'s format', () => {
     assert.doesNotMatch(read(f), /\p{Extended_Pictographic}|&#x(25B6|2B07|1F50A);/u, f);
   }
   const html = read('public/rarities.html');
-  assert.match(html, /style: 'percent'/);
+  assert.match(html, /const \{ fmtPct, confClass \} = BIRDASH;/);
   assert.doesNotMatch(html, /title="Spectrogramme"/);
 });
 

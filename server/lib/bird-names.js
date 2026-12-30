@@ -10,7 +10,7 @@ const { toEbird } = require('./taxonomy-synonyms');
 
 const MOST = 8;
 const dirs = () => ['birdash/engine', 'birdengine'].map(d => path.join(process.env.HOME || '', d, 'models', 'l18n'));
-const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’']/g, ' ').toLowerCase();
+const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[’'-]/g, ' ').toLowerCase().replace(/œ/g, 'oe').replace(/ß/g, 'ss');
 
 let _birds = null;
 /** Whether a scientific name is a bird's; true when the taxonomy is not there to say. */

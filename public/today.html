@@ -277,8 +277,8 @@ const app = createApp({
     const { spName } = useSpeciesNames();
     const { toggleFavorite, isFavorite } = useFavorites();
     const nameOf = s => spName(s.com, s.sci);
-    const fmtN = n => Number(n || 0).toLocaleString(lang.value);
-    const fmtP = v => new Intl.NumberFormat(lang.value, { style: 'percent', maximumFractionDigits: 0 }).format(v);
+    const fmtN = BIRDASH.fmtN;
+    const fmtP = v => BIRDASH.fmtPct(v);
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const hz = v => (v === 0 ? t('td_none') : v >= 1000 ? v / 1000 + ' kHz' : v + ' Hz');
     const api = async path => { const r = await fetch(`${BIRD_CONFIG.apiUrl}/${path}`); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status }); return r.json(); };
@@ -299,8 +299,8 @@ const app = createApp({
     const count = id => (id === 'review' ? left.value : data.value.species.filter(TEST[id]).length);
     const heardIn = s => (hour.value === null ? s.n : s.hours[hour.value]);
     const list = computed(() => {
-      const q = search.value.trim().toLowerCase();
-      const l = data.value.species.filter(s => TEST[filter.value](s) && (hour.value === null || s.hours[hour.value] > 0) && (!q || nameOf(s).toLowerCase().includes(q) || s.com.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q)));
+      const found = BIRDASH_UTILS.finder(search.value);
+      const l = data.value.species.filter(s => TEST[filter.value](s) && (hour.value === null || s.hours[hour.value] > 0) && found(nameOf(s), s.com, s.sci));
       // What stands out first: new, back, rare; then the most heard.
       const stands = s => (s.fresh ? 3 : s.back ? 2 : s.rare ? 1 : 0);
       const by = { news: (a, b) => stands(b) - stands(a) || heardIn(b) - heardIn(a), count: (a, b) => heardIn(b) - heardIn(a), last: (a, b) => (a.last < b.last ? 1 : -1), first: (a, b) => (a.first < b.first ? -1 : 1), conf: (a, b) => b.conf - a.conf, name: (a, b) => nameOf(a).localeCompare(nameOf(b), lang.value) };
@@ -357,7 +357,7 @@ const app = createApp({
       const who = byText(s);
       return t(one(s.n) ? 'td_moment' : 'td_moments', { n: fmtN(s.n) }) + ', ' + (from === to ? t('td_at', { t: from }) : t('td_between', { a: from, b: to })) + '. ' + who;
     });
-    const link = page => `${page}?species=${encodeURIComponent(cur.value.com)}&sci=${encodeURIComponent(cur.value.sci)}`;
+    const link = page => BIRDASH.speciesLink(page, cur.value.com, cur.value.sci);
 
     function address(push) {
       const u = new URL(window.location.href), q = new URLSearchParams();
