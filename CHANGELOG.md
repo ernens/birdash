@@ -2,6 +2,14 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.156.1] — 2026-12-30
+
+### Security
+- `mqtt`, which sends the detections to a home automation server (off unless you turned it on), goes from 5.15.1 to 5.18.1. Several of its faults let a hostile or faulty server stop the program.
+
+### Changed
+- `playwright`, used only by developers, goes from 1.59.1 to 1.66.1. It needs Node.js 20 or later; the stations do not use it.
+
 ## [1.156.0] — 2026-12-30
 
 ### Added

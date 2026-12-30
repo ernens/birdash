@@ -11,7 +11,7 @@ Thank you for coming this far. A bug well described is worth as much as code.
 
 ## With code
 
-You need Node.js 18 or later. A Raspberry Pi is only needed for the engine and the sound.
+You need Node.js 20 or later. A Raspberry Pi is only needed for the engine and the sound.
 
 ```bash
 git clone https://github.com/ernens/birdash.git
