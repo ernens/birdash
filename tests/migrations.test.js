@@ -72,7 +72,7 @@ const CADDY_MIGRATIONS = [
 
 for (const mig of CADDY_MIGRATIONS) {
   test(`migration ${mig}: substitutes detected home, no /home/bjorn/ leakage`, () => {
-    const tmpFile = path.join(os.tmpdir(), `Caddyfile.test.${process.pid}.${mig}`);
+    const tmpFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-')), 'Caddyfile');
     fs.writeFileSync(tmpFile, FIXTURE_CADDYFILE);
     try {
       const r = spawnSync('bash', [SANDBOX, path.join(MIGR_DIR, mig), tmpFile], {
@@ -89,15 +89,13 @@ for (const mig of CADDY_MIGRATIONS) {
       assert.doesNotMatch(result, /\/home\/bjorn\//,
         `${mig} leaked /home/bjorn/ into the result`);
     } finally {
-      try { fs.unlinkSync(tmpFile); } catch {}
-      // Migration writes a .before-NNN backup alongside the target file.
-      const backup = `${tmpFile}.before-${mig.replace(/\.sh$/, '')}`;
-      try { fs.unlinkSync(backup); } catch {}
+      // With the .before-NNN backup that the migration writes beside it.
+      fs.rmSync(path.dirname(tmpFile), { recursive: true, force: true });
     }
   });
 
   test(`migration ${mig}: idempotent on second run`, () => {
-    const tmpFile = path.join(os.tmpdir(), `Caddyfile.idem.${process.pid}.${mig}`);
+    const tmpFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-')), 'Caddyfile');
     fs.writeFileSync(tmpFile, FIXTURE_CADDYFILE);
     try {
       const r1 = spawnSync('bash', [SANDBOX, path.join(MIGR_DIR, mig), tmpFile], { encoding: 'utf8' });
@@ -107,9 +105,8 @@ for (const mig of CADDY_MIGRATIONS) {
       assert.match(r2.stdout, /already applied/,
         `${mig} should report "already applied" on second run, got: ${r2.stdout}`);
     } finally {
-      try { fs.unlinkSync(tmpFile); } catch {}
-      const backup = `${tmpFile}.before-${mig.replace(/\.sh$/, '')}`;
-      try { fs.unlinkSync(backup); } catch {}
+      // With the .before-NNN backup that the migration writes beside it.
+      fs.rmSync(path.dirname(tmpFile), { recursive: true, force: true });
     }
   });
 }

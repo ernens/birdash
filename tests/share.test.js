@@ -117,8 +117,8 @@ test('the routes: only what is confirmed one by one leaves in the folder', async
 });
 
 test('an archive with several files, accents in the names', () => {
-  const f = path.join(os.tmpdir(), `zip-${process.pid}.zip`); fs.writeFileSync(f, zip([{ name: 'é.txt', data: Buffer.from('1') }, { name: 'b', data: Buffer.alloc(0) }]));
-  assert.equal(execFileSync('python3', ['-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(ascii(z.namelist()))', f], { encoding: 'utf8' }).trim(), "['\\xe9.txt', 'b']"); fs.unlinkSync(f);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zip-')), f = path.join(dir, 'a.zip'); fs.writeFileSync(f, zip([{ name: 'é.txt', data: Buffer.from('1') }, { name: 'b', data: Buffer.alloc(0) }]));
+  assert.equal(execFileSync('python3', ['-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(ascii(z.namelist()))', f], { encoding: 'utf8' }).trim(), "['\\xe9.txt', 'b']"); fs.rmSync(dir, { recursive: true });
 });
 
 test('the page: an answer only after listening, nothing old ticked by itself', () => {

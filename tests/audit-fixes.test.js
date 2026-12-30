@@ -187,7 +187,7 @@ test('eBird list: BirdNET names are added', () => {
 const CADDY = `{\n\tlocal_certs\n}\n\n(site) {\n\thandle /birds/terminal/* {\n\t\treverse_proxy localhost:7681\n\t}\n}\n`;
 
 test('migration 015 puts the terminal behind the sign-in, once', () => {
-  const f = path.join(os.tmpdir(), `Caddyfile.015.${process.pid}`);
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-')), 'Caddyfile');
   fs.writeFileSync(f, CADDY);
   const run = () => spawnSync('bash', [path.join(__dirname, 'migrations-sandbox.sh'),
     path.join(ROOT, 'scripts/migrations/015-terminal-sign-in.sh'), f], { encoding: 'utf8' });
@@ -199,8 +199,7 @@ test('migration 015 puts the terminal behind the sign-in, once', () => {
     assert.match(run().stdout, /already applied/);
     assert.equal(fs.readFileSync(f, 'utf8'), once);
   } finally {
-    fs.rmSync(f, { force: true });
-    fs.rmSync(`${f}.before-015-terminal-sign-in`, { force: true });
+    fs.rmSync(path.dirname(f), { recursive: true, force: true });
   }
 });
 

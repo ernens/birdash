@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.155.1] — 2026-12-30
+
+### Security
+- `minimatch`, used only to check the code, goes from 11.0.20 to 11.0.31 (a pattern made on purpose could keep the processor busy). The stations do not use it.
+- Four tests wrote a temporary file under a name that could be guessed; each now has a folder of its own.
+
 ## [1.155.0] — 2026-12-30
 
 ### Changed
