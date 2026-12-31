@@ -104,5 +104,20 @@ test('the page: four languages, the sheet in the address, nothing ticked beforeh
   for (const lang of require('./helpers/langs')) { const d = JSON.parse(read('public', 'i18n', lang + '.json')); assert.deepEqual([...keys, 'task_calls'].filter(k => !(k in d)), [], lang); }
   assert.match(html, /\['groups', 'sheet'\]\.includes\(q\.get\('view'\)\)/);
   assert.match(js, /const marks = reactive\(new Set\(\)\)/, 'no mark to begin with');
-  assert.match(js, /others = computed\(\(\) => songs\.value\.filter\(d => !marks\.has\(keyOf\(d\)\) && stateOf\(d\) === 'ok'\)\)/, 'a song that could not be drawn is not answered with the others');
+  assert.match(js, /others = computed\(\(\) => songs\.value\.filter\(d => !marks\.has\(keyOf\(d\)\) && stateOf\(d\) === 'ok' && seen\.has\(keyOf\(d\)\)\)\)/, 'a song that could not be drawn is not answered with the others');
+});
+
+test('up to 200 songs on a sheet: few samples in memory, and an answer only for what was on the screen', () => {
+  const js = read('public', 'js', 'bird-review-sheet.js'), html = read('public', 'review.html');
+  assert.match(html, /SHEETS = \[24, 50, 100, 200\]/); assert.match(html, /limit: sheetSize\.value \}/); assert.match(html, /q\.set\('per', String\(sheetSize\.value\)\)/);
+  assert.match(js, /if \(held\.size <= KEEP\) break;\s*if \(x === cur\.value\) continue;/, 'the one listened to keeps its samples');
+  assert.match(js, /raw\.pcm = raw\.faded = raw\.plain = null/);
+  assert.match(js, /if \(el\._as === as && onscreen\.has\(k\)\) seen\.add\(k\)/, 'seen: drawn, and on the screen');
+});
+
+test('the sheet and the page Share do not take the words of each other', () => {
+  const words = f => new Set([...read('public', f).matchAll(/'(shr?_(?:mark|unmark|marked|failed))'/g)].map(m => m[1]));
+  assert.deepEqual([...words('share.html')].filter(k => !k.startsWith('shr_')), []);
+  assert.deepEqual([...words('js/bird-review-sheet.js')].filter(k => !k.startsWith('sh_')), []);
+  assert.equal(JSON.parse(read('public', 'i18n', 'en.json')).sh_marked, 'Marked: {n}');
 });

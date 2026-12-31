@@ -55,7 +55,7 @@
     .rv-reasons { align-items:center; } .rv-hush, .rv-quiet { font-size:var(--t1); } .rv-quiet { color:var(--text-muted); } .rv-quiet .tag { margin-left:.35rem; } .rv-aside { gap:.4rem 1.2rem; }
     .rv-tools { display:flex; gap:.3rem; }
     .rv-actions { display:flex; gap:.3rem; }
-    .rv-pager { display:flex; align-items:center; justify-content:center; gap:1rem; padding:1rem 0; font-size:var(--t2); }
+    .rv-pager { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem; padding:1rem 0; font-size:var(--t2); }
     .rv-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:.7rem; }
     .rv-group { display:flex; flex-direction:column; gap:.6rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:.75rem .85rem; }
     .rv-group-head { display:flex; align-items:center; gap:.7rem; }
@@ -133,6 +133,7 @@
           <option value="recent">{{t('rv_sort_recent')}}</option>
           <option value="conf">{{t('rv_sort_conf')}}</option>
         </select>
+        <select v-if="view==='sheet'" class="in" :value="sheetSize" @change="setSheetSize(+$event.target.value)" :aria-label="t('sh_size_label')" data-testid="sheet-size"><option v-for="n in SHEETS" :key="n" :value="n">{{t('sh_size', {n})}}</option></select>
         <label v-if="view==='list'" class="ck"><input type="checkbox" v-model="hideDone" data-testid="review-hide-done"> {{t('rv_hide_done')}}</label>
         <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
         <button type="button" class="btn btn-quiet rv-keys-btn" @click="showKeys=!showKeys" :aria-expanded="showKeys" data-testid="review-keys-btn"><bird-icon name="info" :size="15"></bird-icon> {{t('rv_keys')}}</button>
@@ -325,7 +326,7 @@ const { createApp, ref, reactive, computed, watch, onMounted, onBeforeUnmount, n
 const { useI18n, useTheme, useNav, useFilterPeriod, useSpeciesNames, registerComponents, fmtDate, shortModel } = BIRDASH;
 const { photoUrl } = BIRDASH_UTILS;
 const API = BIRD_CONFIG.apiUrl;
-const PAGE = 50, SHEET = 24;
+const PAGE = 50, SHEETS = [24, 50, 100, 200];      // songs in the list, on a sheet
 const QUICK = ['1d', '7d', '30d', '90d', 'all'];
 const REASON_ICONS = { nocturnal_day: 'sun', diurnal_night: 'moon', mimic: 'repeat', out_of_season: 'calendar', isolated_low_confidence: 'alert-circle', non_european: 'globe', recentering_unstable: 'activity', calibration: 'target' };
 
@@ -387,7 +388,14 @@ const app = createApp({
     });
 
     const visible = computed(() => view.value === 'sheet' ? items.value.filter(d => !d._done) : hideDone.value ? items.value.filter(d => !d._done || !calibrationMode && d.validation === 'doubtful' && status.value !== 'unreviewed') : items.value);
-    const pageSize = computed(() => view.value === 'sheet' ? SHEET : PAGE);
+    // Songs on a sheet: kept on this device, and in the address for a link.
+    const sheetSize = ref(SHEETS[0]);
+    try { const n = +localStorage.getItem('rv_sheet_size'); if (SHEETS.includes(n)) sheetSize.value = n; } catch { /* private window */ }
+    function setSheetSize(n) {
+      sheetSize.value = n; try { localStorage.setItem('rv_sheet_size', String(n)); } catch { /* private window */ }
+      offset.value = Math.floor(offset.value / n) * n; clearSelection(); reload();
+    }
+    const pageSize = computed(() => view.value === 'sheet' ? sheetSize.value : PAGE);
     const pageNo = computed(() => Math.floor(offset.value / pageSize.value) + 1);
     const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)));
     // Rows confirmed or rejected here leave the server list: the next page
@@ -471,7 +479,7 @@ const app = createApp({
         if (known) speciesFilter.value = known.sci_name;
         else { speciesFilter.value = queue.value.length ? queue.value[Math.min(lastAt, queue.value.length - 1)].sci_name : ''; offset.value = 0; }
         if (!speciesFilter.value) { items.value = []; total.value = 0; summary.value = null; break; }
-        const d = await ask({ offset: offset.value, limit: SHEET });
+        const d = await ask({ offset: offset.value, limit: sheetSize.value });
         if (my !== epoch) return;
         if (!d.flagged.length && offset.value) { offset.value = 0; continue; }
         if (!d.flagged.length) { lastAt = Math.max(0, queue.value.findIndex(q => q.sci_name === speciesFilter.value)); queue.value = queue.value.filter(q => q.sci_name !== speciesFilter.value); continue; }
@@ -538,6 +546,7 @@ const app = createApp({
       if (view.value !== 'list') q.set('view', view.value);
       if (status.value !== usualStatus()) q.set('status', status.value);
       if (view.value === 'sheet' && source.value === 'unjudged') q.set('source', 'unjudged');
+      if (view.value === 'sheet' && sheetSize.value !== SHEETS[0]) q.set('per', String(sheetSize.value));
       if (sort.value !== 'recent') q.set('sort', sort.value);
       if (showBelow.value) q.set('all', '1');
       if (offset.value) q.set('page', String(pageNo.value));
@@ -552,6 +561,7 @@ const app = createApp({
       if (['unreviewed', 'doubtful'].includes(q.get('status'))) status.value = q.get('status');
       if (q.get('sort') === 'conf') sort.value = 'conf';
       if (q.get('all') === '1') showBelow.value = true;
+      if (SHEETS.includes(+q.get('per'))) sheetSize.value = +q.get('per');
       const pg = parseInt(q.get('page'));
       if (pg > 1) offset.value = (pg - 1) * pageSize.value;
     }
@@ -795,7 +805,7 @@ const app = createApp({
     return {
       t, spName, fp, photoUrl, fmtDate, fmtPct, fmtN, shortModel, modelKey, confClass, reasonIcon, codesOf, detKey,
       reload, changed, resetFilters, calibrationMode, calibAll, calibLeft, calib, bySpecies, view, source, queue, sheetName, sheetAnswer, openSpecies, status, sort, reason, speciesFilter, speciesLabel, hideDone, showKeys,
-      items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
+      SHEETS, sheetSize, setSheetSize, items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
       selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,

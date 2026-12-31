@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.158.0] — 2026-12-31
+
+### Added
+- **To review, sheet: 24, 50, 100 or 200 songs at a time**, beside the order. The choice is kept on the device and in the address. The songs near the screen are read first, and only the last ones used stay in memory, so that 200 take little more of it than 24.
+
+### Changed
+- The answers for a whole sheet (« Shown: n ») only go to the songs whose picture has been on the screen. The number grows as you scroll, and the bar says how many are left to see.
+
+### Fixed
+- Since 1.142.0 the sheet showed four texts of the page Share (« Mark as sent », « Marked as sent: n »…) for its own marks. Each page has its own words again.
+
 ## [1.157.0] — 2026-12-30
 
 ### Added

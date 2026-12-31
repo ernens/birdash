@@ -17,7 +17,11 @@
  *
  * The page keeps the list, the answers and the undo; the sheet only says which
  * songs get which answer (`judge`). Nothing is ticked beforehand, and a song
- * whose picture could not be drawn is never answered with the others.
+ * whose picture was not on the screen is never answered with the others.
+ *
+ * Up to 200 songs: each is decoded once, to be measured and drawn, the ones near
+ * the screen first; then only the last ones used keep their samples (about 7 MB
+ * each). The others are read again when they are needed.
  */
 (function (Vue, BIRDASH, U) {
   'use strict';
@@ -68,7 +72,9 @@
     if (canvas.width !== W) canvas.width = W;
     if (canvas.height !== H) canvas.height = H;
     const c = canvas.getContext('2d'), key = set.fade ? 'faded' : 'plain';
-    const raw = Vue.toRaw(clip), s = raw[key] || (raw[key] = Vue.markRaw(U.computeSpectrogram(raw.pcm, raw.sr, { background: set.fade, fftSize: 512, hopSize: 96 }) || {}));
+    const raw = Vue.toRaw(clip);
+    if (!raw[key] && !raw.pcm) return;                                  // its samples are on their way
+    const s = raw[key] || (raw[key] = Vue.markRaw(U.computeSpectrogram(raw.pcm, raw.sr, { background: set.fade, fftSize: 512, hopSize: 96 }) || {}));
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
     if (!s.frames) return;
     const [lo, hi] = CONTRAST[set.contrast][set.fade ? 0 : 1], show = { ...s, lo: s.ref + lo, hi: s.ref + hi };
@@ -97,7 +103,7 @@
       let ro = null;
       onMounted(() => { draw(); if (window.ResizeObserver) { ro = new window.ResizeObserver(() => requestAnimationFrame(draw)); ro.observe(canvas.value); } });
       onBeforeUnmount(() => ro && ro.disconnect());
-      watch([() => p.clip && p.clip.state, () => p.clip && p.clip.box, () => p.at, () => p.band, () => p.set, () => p.zone], () => nextTick(draw), { deep: true });
+      watch([() => p.clip && p.clip.state, () => p.clip && p.clip.box, () => p.clip && p.clip.back, () => p.at, () => p.band, () => p.set, () => p.zone], () => nextTick(draw), { deep: true });
       const seek = e => { const r = e.currentTarget.getBoundingClientRect(); emit('seek', clamp((e.clientX - r.left) / r.width, 0, 1) * view.value.t1); };
       return { t, canvas, box, view, secs, hz, pct, seek, fmtDate, shortModel };
     },
@@ -190,7 +196,26 @@
       const clips = reactive(new Map());          // key → { state, box, duration, window } ; the samples stay outside of Vue
       const songs = computed(() => p.items);
       let turn = 0;
-      const fresh = () => ({ state: 'wait', box: null, duration: 0, window: null, asked: false });
+      const fresh = () => ({ state: 'wait', box: null, duration: 0, window: null, asked: false, back: 0 });
+      const KEEP = 24, held = new Map();         // key → clip that has its samples, the oldest first
+      function hold(k, c) {
+        held.delete(k); held.set(k, c);
+        for (const [x, o] of held) {
+          if (held.size <= KEEP) break;
+          if (x === cur.value) continue;
+          const raw = Vue.toRaw(o); raw.pcm = raw.faded = raw.plain = null; held.delete(x);
+        }
+      }
+      /** The samples of a clip, read again when they were let go. */
+      function samples(d, c) {
+        const raw = Vue.toRaw(c), k = keyOf(d);
+        if (raw.pcm) { hold(k, c); return Promise.resolve(raw.pcm); }
+        return raw.coming = raw.coming || U.fetchAndDecodeAudio(U.buildAudioUrl(d.file_name)).then(a => {
+          raw.pcm = Vue.markRaw(a.pcm); raw.sr = a.sr;
+          if (clips.get(k) === c) { hold(k, c); c.back++; }
+          return raw.pcm;
+        }).finally(() => { raw.coming = null; });
+      }
       async function load(d, my) {
         const k = keyOf(d), c = clips.get(k);
         if (!c || c.state !== 'wait') return;
@@ -201,15 +226,16 @@
           c.pcm = Vue.markRaw(a.pcm); c.sr = a.sr; c.duration = a.duration; c.ask = !!(info && info.ask);
           c.heard = a.heard; c.window = U.modelWindow(a.duration, U.windowHint(info, a.heard));
           c.box = U.callBox(a.pcm, a.sr, info, d.sci_name, a.heard);
-          c.state = 'ok';
+          c.state = 'ok'; hold(k, c);
         } catch (e) { if (my === turn) c.state = e.status === 404 ? 'gone' : 'failed'; }
         await new Promise(r => setTimeout(r));     // the page answers between two clips
       }
       async function loadAll() {
         const my = ++turn, list = songs.value.slice(), now = new Set(list.map(keyOf));
-        for (const k of [...clips.keys()]) if (!now.has(k)) clips.delete(k);
+        for (const k of [...clips.keys()]) if (!now.has(k)) { clips.delete(k); held.delete(k); near.delete(k); onscreen.delete(k); seen.delete(k); }
         for (const d of list) if (!clips.has(keyOf(d))) clips.set(keyOf(d), fresh());
-        const next = async () => { while (list.length && my === turn) await load(list.shift(), my); };
+        // What is near the screen first, then the rest in order.
+        const next = async () => { while (list.length && my === turn) await load(list.splice(Math.max(0, list.findIndex(d => near.has(keyOf(d)) && stateOf(d) === 'wait')), 1)[0], my); };
         await Promise.all([next(), next(), next()]);
       }
       const ready = computed(() => songs.value.filter(d => { const c = clips.get(keyOf(d)); return c && c.state !== 'wait'; }).length);
@@ -221,20 +247,40 @@
         return { band: f.band, by: new Map(ok.map((d, i) => [keyOf(d), f.views[i]])) };
       });
       let drawing = 0;
+      const near = new Set(), onscreen = reactive(new Set()), seen = reactive(new Set());   // keys: close to the screen, on it, drawn while on it
       function draw() {
         cancelAnimationFrame(drawing);
         drawing = requestAnimationFrame(async () => {
           const mine = drawing;
           let since = performance.now();
+          const songOf = new Map(songs.value.map(d => [keyOf(d), d]));
           for (const el of root.value ? root.value.querySelectorAll('canvas[data-key]') : []) {
-            const c = clips.get(el.dataset.key), v = frames.value.by.get(el.dataset.key);
-            if (c && c.state === 'ok' && v) paint(el, c, v, frames.value.band, set.value, { box: kept.crop !== 'box' });
+            const k = el.dataset.key, c = clips.get(k), v = frames.value.by.get(k);
+            if (!c || c.state !== 'ok' || !v) continue;
+            // Drawn once when it comes, then again only near the screen and if something changed.
+            const as = JSON.stringify([el.clientWidth, el.clientHeight, v, frames.value.band, set.value, c.box, kept.crop]);
+            if (el._as !== as && (near.has(k) || (!el._as && Vue.toRaw(c).pcm))) {
+              if (near.has(k)) { try { await samples(songOf.get(k), c); } catch { continue; } if (mine !== drawing) return; }
+              paint(el, c, v, frames.value.band, set.value, { box: kept.crop !== 'box' });
+              el._as = as;
+            }
+            if (el._as === as && onscreen.has(k)) seen.add(k);
             if (performance.now() - since > 25) { await new Promise(r => setTimeout(r)); since = performance.now(); }
             if (mine !== drawing) return;
           }
         });
       }
       watch([frames, set, cols, () => p.sci], () => nextTick(draw), { deep: true });
+      // Which pictures are close to the screen, and which are on it.
+      let eyes = [];
+      function watchCells() {
+        eyes.forEach(o => o.disconnect()); eyes = [];
+        const cells = root.value ? [...root.value.querySelectorAll('.sh-cell')] : [];
+        if (!window.IntersectionObserver) { for (const el of cells) { near.add(el.dataset.key); onscreen.add(el.dataset.key); } return draw(); }
+        const eye = (into, o) => { const io = new window.IntersectionObserver(l => { for (const e of l) e.isIntersecting ? into.add(e.target.dataset.key) : into.delete(e.target.dataset.key); draw(); }, o); cells.forEach(el => io.observe(el)); eyes.push(io); };
+        near.clear(); onscreen.clear();
+        eye(near, { rootMargin: '700px 0px' }); eye(onscreen, { threshold: .5, rootMargin: '0px 0px -100px 0px' });   // not under the bar of the answers
+      }
 
       // ── The one looked at ────────────────────────────────────────────────
       const cur = ref('');
@@ -252,6 +298,7 @@
         // On a song that stays under the eyes, the model is asked where the call is.
         clearTimeout(askLater);
         const c = clips.get(cur.value);
+        if (c && c.state === 'ok') samples(d, c).catch(() => {});
         if (c && c.ask && !(c.box && c.box.byModel)) askLater = setTimeout(() => locate(d), 1200);
       }
       async function locate(d) {
@@ -260,7 +307,8 @@
         c.asked = true;
         try {
           const r = await (await fetch(`${API}/detections/locate`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...U.authHeaders() }, body: JSON.stringify({ file: d.file_name }) })).json();
-          if (r && r.found && clips.get(keyOf(d)) === c) c.box = U.callBox(c.pcm, c.sr, { known: true, call: r }, d.sci_name, c.heard) || c.box;
+          const pcm = r && r.found ? await samples(d, c) : null;
+          if (pcm && clips.get(keyOf(d)) === c) c.box = U.callBox(pcm, c.sr, { known: true, call: r }, d.sci_name, c.heard) || c.box;
         } catch { /* the box from the sound stays */ }
         c.asked = false; c.ask = false;
       }
@@ -278,6 +326,7 @@
         stopSound();
         if (!ctx || ctx.state === 'closed') ctx = new (window.AudioContext || window.webkitAudioContext)();
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (!Vue.toRaw(c).pcm) { const k = cur.value; samples(one.value, c).then(() => { if (cur.value === k && !playing.value) startSound(offset); }).catch(() => {}); return; }
         const buf = ctx.createBuffer(1, c.pcm.length, c.sr), hp = ctx.createBiquadFilter(), g = ctx.createGain(), n = ctx.createBufferSource();
         buf.copyToChannel(c.pcm, 0); n.buffer = buf;
         hp.type = 'highpass'; hp.frequency.value = set.value.highpass; g.gain.value = Math.pow(10, set.value.gain / 20);
@@ -307,9 +356,10 @@
         lastMark = i;
       }
       const marked = computed(() => songs.value.filter(d => marks.has(keyOf(d))));
-      const others = computed(() => songs.value.filter(d => !marks.has(keyOf(d)) && stateOf(d) === 'ok'));
+      const others = computed(() => songs.value.filter(d => !marks.has(keyOf(d)) && stateOf(d) === 'ok' && seen.has(keyOf(d))));
       const unseen = computed(() => songs.value.filter(d => !marks.has(keyOf(d)) && !['ok', 'wait'].includes(stateOf(d))).length);
-      const allSeen = computed(() => songs.value.length > 0 && ready.value === songs.value.length);
+      const toSee = computed(() => songs.value.filter(d => !seen.has(keyOf(d)) && !['gone', 'failed'].includes(stateOf(d))).length);
+      const coming = computed(() => songs.value.some(d => onscreen.has(keyOf(d)) && stateOf(d) === 'wait'));
       const busy = ref(false);
       async function other() {
         const d = one.value; if (!d || busy.value) return;
@@ -368,18 +418,18 @@
         for (const k of [...marks]) if (!now.has(k)) marks.delete(k);
         if (cur.value && !now.has(cur.value)) close();
         loadAll();
-        nextTick(measure);
+        nextTick(() => { measure(); watchCells(); });
       }, { immediate: true });
       // With the room for it, one song is always open beside the sheet.
       watch([wide, () => songs.value.length && keyOf(songs.value[0]), cur], () => { if (wide.value && !cur.value && songs.value.length) nextTick(() => { if (!cur.value) look(0, { scroll: false }); }); }, { immediate: true });
       watch(() => p.sci, () => { marks.clear(); lastMark = -1; more.value = false; nextTick(() => { const el = root.value && root.value.querySelector('.sh-sp[aria-current=true]'); if (el && el.parentElement.scrollWidth > el.parentElement.clientWidth) el.scrollIntoView({ block: 'nearest', inline: 'center' }); }); });
-      onMounted(() => { measure(); letGo(); if (window.ResizeObserver) { ro = new window.ResizeObserver(() => requestAnimationFrame(measure)); ro.observe(root.value); } window.addEventListener('keydown', onKey); });
-      onBeforeUnmount(() => { turn++; stopSound(); clearTimeout(askLater); if (ro) ro.disconnect(); if (ctx) ctx.close().catch(() => {}); window.removeEventListener('keydown', onKey); });
+      onMounted(() => { measure(); watchCells(); letGo(); if (window.ResizeObserver) { ro = new window.ResizeObserver(() => requestAnimationFrame(measure)); ro.observe(root.value); } window.addEventListener('keydown', onKey); });
+      onBeforeUnmount(() => { turn++; stopSound(); clearTimeout(askLater); eyes.forEach(o => o.disconnect()); if (ro) ro.disconnect(); if (ctx) ctx.close().catch(() => {}); window.removeEventListener('keydown', onKey); });
 
       const pct = v => BIRDASH.fmtPct(v);
       const dm = computed(() => new Intl.DateTimeFormat(lang.value, { day: 'numeric', month: 'short' })), short = d => dm.value.format(new Date(d + 'T12:00:00'));
       return { other,  t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, shown, rest, allSpecies, songs, clips, ready, stateOf, frames,
-        letGo, cur, at, one, rowEnd, touch, look, close, playing, pos, startSound, listen, large, marks, mark, marked, others, unseen, allSeen, busy, judge,
+        letGo, cur, at, one, rowEnd, touch, look, close, playing, pos, startSound, listen, large, marks, mark, marked, others, unseen, toSee, coming, busy, judge,
         gains: U.SPECTRO_FILTER_STEPS.gain, highs: U.SPECTRO_FILTER_STEPS.highpass };
     },
     template: `
@@ -435,9 +485,10 @@
           <button type="button" class="link sh-less" @click="marks.clear()" data-testid="sheet-unmark">{{t('sh_unmark')}}</button></div>
       </template>
       <div v-if="others.length" class="sh-lot"><b>{{t(marked.length ? 'sh_others' : 'sh_shown', {n: num(others.length)})}}</b>
-        <button type="button" class="btn btn-yes" :disabled="busy || !allSeen" @click="judge(others, 'confirmed')" data-testid="sheet-others-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
-        <button type="button" class="btn btn-no" :disabled="busy || !allSeen" @click="judge(others, 'rejected')" data-testid="sheet-others-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button></div>
-      <span v-if="!allSeen" class="sh-muted" data-testid="sheet-progress">{{t('sh_drawing', {n: num(ready), total: num(songs.length)})}}</span>
+        <button type="button" class="btn btn-yes" :disabled="busy" @click="judge(others, 'confirmed')" data-testid="sheet-others-confirm"><bird-icon name="check" :size="15"></bird-icon> {{t('review_confirm')}}</button>
+        <button type="button" class="btn btn-no" :disabled="busy" @click="judge(others, 'rejected')" data-testid="sheet-others-reject"><bird-icon name="x" :size="15"></bird-icon> {{t('review_reject')}}</button></div>
+      <span v-if="coming" class="sh-muted" data-testid="sheet-progress">{{t('sh_drawing', {n: num(ready), total: num(songs.length)})}}</span>
+      <span v-else-if="toSee" class="sh-muted" data-testid="sheet-to-see">{{t('sh_to_see', {n: num(toSee)})}}</span>
       <span v-else-if="unseen" class="sh-muted">{{t('sh_left_out', {n: num(unseen)})}}</span>
       <span v-else-if="!marked.length" class="sh-muted sh-hint">{{t('sh_hint')}}</span>
     </div>

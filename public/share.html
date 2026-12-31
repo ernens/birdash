@@ -105,7 +105,7 @@
           </div>
           <div class="shr-foot">
             <button type="button" class="btn btn-primary" :disabled="busy || !chosen.length || !data.place" @click="download" data-testid="share-download"><bird-icon name="download" :size="15"></bird-icon> {{t(chosen.length === 1 ? 'sh_download_one' : 'sh_download', {n: fmtN(chosen.length)})}}</button>
-            <button type="button" class="btn" :disabled="busy || !chosen.length" @click="mark(chosen, true)" data-testid="share-mark"><bird-icon name="check-check" :size="15"></bird-icon> {{t('sh_mark')}}</button>
+            <button type="button" class="btn" :disabled="busy || !chosen.length" @click="mark(chosen, true)" data-testid="share-mark"><bird-icon name="check-check" :size="15"></bird-icon> {{t('shr_mark')}}</button>
           </div>
           <p class="card-hint">{{t('sh_file', {site: t('sh_site')})}} <a class="link" :href="t('sh_url')" target="_blank" rel="noopener">{{t('sh_site')}}</a></p>
         </template>
@@ -117,7 +117,7 @@
           <div class="bird-ph"><bird-img :src="photoUrl(o.sci, 160)" alt="" blur-fill></bird-img></div>
           <div class="shr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{t('sh_sent_on', {date: fmtDate(o.at.slice(0, 10))})}}</small></div>
           <span v-if="o.changed" class="tag tag-warn"><bird-icon name="alert-triangle" :size="12"></bird-icon> {{t('sh_changed')}}</span>
-          <button type="button" class="btn btn-sm" :disabled="busy" @click="mark([o], false)" data-testid="share-unmark"><bird-icon name="rotate-ccw" :size="13"></bird-icon> {{t('sh_unmark')}}</button>
+          <button type="button" class="btn btn-sm" :disabled="busy" @click="mark([o], false)" data-testid="share-unmark"><bird-icon name="rotate-ccw" :size="13"></bird-icon> {{t('shr_unmark')}}</button>
         </div>
       </details>
 
@@ -169,7 +169,7 @@ const app = createApp({
         if (data.value && data.value.month !== d.month) { all.value = false; error.value = ''; stop(); }
         data.value = d;
         const url = new URL(location.href); if (d.month === d.last) url.searchParams.delete('month'); else url.searchParams.set('month', d.month); history.replaceState(null, '', url);
-      } catch (e) { if (my === turn) { console.error('[share]', e); if (data.value) error.value = t('sh_failed'); else failed.value = true; } }
+      } catch (e) { if (my === turn) { console.error('[share]', e); if (data.value) error.value = t('shr_failed'); else failed.value = true; } }
     }
     const step = n => { const [y, m] = data.value.month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
     const monthName = computed(() => { const s = new Date(data.value.month + '-15T12:00:00Z').toLocaleDateString(lang.value, { month: 'long', year: 'numeric', timeZone: 'UTC' }); return s.charAt(0).toLocaleUpperCase(lang.value) + s.slice(1); });
@@ -221,7 +221,7 @@ const app = createApp({
     const mark = (l, sent) => wait(async () => {
       const kept = items(l);
       await post('sent', { items: kept, sent }); await load(data.value.month);
-      BIRDASH.offerUndo(t(sent ? 'sh_marked' : 'sh_unmarked', { n: fmtN(kept.length) }), () => wait(async () => { await post('sent', { items: kept, sent: !sent }); await load(data.value.month); }));
+      BIRDASH.offerUndo(t(sent ? 'shr_marked' : 'sh_unmarked', { n: fmtN(kept.length) }), () => wait(async () => { await post('sent', { items: kept, sent: !sent }); await load(data.value.month); }));
     });
 
     // The window of the spectrogram can answer too.
