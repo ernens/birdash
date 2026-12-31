@@ -13,7 +13,8 @@
  * says to have sent, so that no observation is handed over twice.
  *
  * The file has the nineteen columns of the example that the import page of
- * Observations.be gives (observations-import-example.xlsx, December 2026). That
+ * Observation.org gives (observations-import-example.xlsx, tried on Observations.be,
+ * its Belgian site, in December 2026). That
  * example gives its words in the language of the reader, but the import refused the
  * French ones (29 December 2026) and answered with its own list, in English: the
  * file is written in English for everybody (WORDS), only the notes are translated.
@@ -124,19 +125,24 @@ function toHear(db, { from, to, conf, odd, done, no, met }) {
 const cell = v => { const s = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const refOf = o => `birdash-${o.date.replace(/-/g, '')}-${o.time.slice(0, 5).replace(':', '')}-${o.sci.toLowerCase().replace(/[^a-z]+/g, '-')}`;
 
+/** The setting of the station: SHARE_EXACT=1 gives its real place, else it is rounded. */
+const isExact = conf => String((conf && conf.SHARE_EXACT) || '0') === '1';
+/** A place as it may leave, { lat, lon, accuracy }: to four decimals (about 10 m), or a hundredth of a degree. */
+const placeOut = (lat, lon, exact) => ({ lat: lat.toFixed(exact ? 4 : 2), lon: lon.toFixed(exact ? 4 : 2), accuracy: exact ? 100 : 1000 });
+
 /**
  * The file. exact: the position of the station, to four decimals (about 10 m); otherwise rounded to a hundredth
  * of a degree, which stays under the kilometre announced. note(o): plain words, in the language of the page.
  */
 function csv(list, { lat, lon, exact, note }) {
-  const pos = v => v.toFixed(exact ? 4 : 2);
+  const place = placeOut(lat, lon, exact);
   const rows = list.map(o => {
     const name = NAMES[o.sci] || o.sci;
-    const v = { date: o.date, time: o.time.slice(0, 5), 'scientific name': name, lat: pos(lat), lng: pos(lon), accuracy: exact ? 100 : 1000, number: 1,
+    const v = { date: o.date, time: o.time.slice(0, 5), 'scientific name': name, lat: place.lat, lng: place.lon, accuracy: place.accuracy, number: 1,
       notes: note(o) + (name === o.sci ? '' : ` (${o.sci})`), sex: 'U', 'is certain': 'True', 'is escape': 'False', ...WORDS, 'external reference': refOf(o), obscurity: 0 };
     return COLUMNS.map(c => cell(v[c])).join(',');
   });
   return [COLUMNS.join(','), ...rows].join('\r\n') + '\r\n';
 }
 
-module.exports = { CLEAR, TRIES, COLUMNS, NAMES, WORDS, batches, oddities, observations, refOf, csv };
+module.exports = { CLEAR, TRIES, COLUMNS, NAMES, WORDS, batches, oddities, observations, refOf, csv, isExact, placeOut };

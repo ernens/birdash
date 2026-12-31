@@ -9,11 +9,13 @@ cd engine && venv/bin/python -m unittest   # the engine
 
 - `*-page.test.js`: one page, with its route, on small databases made by the test. Most open nothing outside the process.
 - `charte.test.js`, `titles.test.js`, `i18n-keys.test.js`, `docs.test.js`, `load-failed.test.js`, `common-tools.test.js`, `filters-address.test.js`, `windows.test.js`, `words-icons.test.js`: rules that hold for all the pages, every language and the documents.
+- `template-names.test.js`: every page and shared part is handed every name its template uses. A missing one stays silent until its line is drawn, then empties the page.
 - `backup.test.js`, `restore.test.js`: settings and destinations of the backup; then a whole backup and the way back, on a station that runs, in `~/.birdash-restore-test-*` (a backup never goes under `/tmp`), about a minute.
 - `update.test.js`: an update and its failures, in a made-up repository; nothing of the machine is restarted.
 - `rescue.test.js`: a station whose database is damaged, gone or without room. `helpers/live-station.js` starts it, for this file and for `restore.test.js`.
 - `answers.test.js`: the history of the answers, a step back, what the routes refuse. A test that answers needs a detection: `addDetections` (`helpers/station.js`).
 - `traceability.test.js`: the name of a detection, the method, the deletions; and that no test opens the databases of the account it runs under.
+- `science-export.test.js`: the archives of the page Detections, read back; the one setting of the place.
 - `migrations.test.js`, `migrations-sandbox.sh`: migrations on made-up machines.
 - `server.test.js`, `security-codeql.test.js`, `safe-config.test.js`, `audit-fixes.test.js`: the server and its guards.
 - `helpers/`, `fixtures/`: what they share.

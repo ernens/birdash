@@ -252,6 +252,7 @@ const SETTINGS_VALIDATORS = {
   APPRISE_NOTIFY_NEW_SPECIES_EACH_DAY: v => v == 0 || v == 1,
   NOTIFY_DIGEST_ENABLED: v => v == 0 || v == 1,
   LISTEN_SINCE:    v => v === '' || (/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) && !isNaN(Date.parse(v))),
+  SHARE_EXACT:     v => v == 0 || v == 1,                      // place in what leaves the station (share.js, science-export.js); unset: to the kilometre
   REFERENCE_SOUNDS: v => v == 0 || v == 1,                      // unset: on, and only when somebody asks to hear one
   STATION_COUNT:   v => ['', '0', '1'].includes(String(v)),     // empty: never answered
   MQTT_ENABLED:        v => v == 0 || v == 1,

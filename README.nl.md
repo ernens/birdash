@@ -120,7 +120,8 @@ Perch bestaat in drie groottes, door het installatieprogramma gekozen voor uw Pi
 
 - **[BirdWeather](https://app.birdweather.com)**: uw detecties en hun geluiden, als u een stationsnummer geeft.
 - **[eBird](https://ebird.org)**: wat er rond u wordt gezien, met een gratis sleutel.
-- **[Waarnemingen.be](https://waarnemingen.be)**, Observations.be en Observation.org: de pagina Delen maakt klaar wat u op gehoor hebt bevestigd, één waarneming per soort en per dag, met het geluid. U geeft het zelf door; het importbestand is niet op elke site geprobeerd.
+- **[Observation.org](https://observation.org)**, met Waarnemingen.be en Observations.be: de pagina Delen maakt klaar wat u op gehoor hebt bevestigd, één waarneming per soort en per dag, met het geluid. U geeft het zelf door; de import is geprobeerd op Observations.be.
+- **[Raven](https://www.ravensoundsoftware.com)** en **[Audacity](https://www.audacityteam.org)**: de pagina Detecties exporteert tot 200 fragmenten met elke zang gemarkeerd, of de hele tabel met uw antwoorden, de beluisterde uren en de instellingen van het station.
 - **Telegram, ntfy, Discord, e-mail en honderd andere**, via [Apprise](https://github.com/caronc/apprise), met de foto van de vogel en elke maandag een samenvatting.
 - **Home Assistant** en elke MQTT-server: elke detectie, en het station meldt zichzelf aan.
 - **Prometheus en Grafana**: metingen op `/birds/api/metrics`.

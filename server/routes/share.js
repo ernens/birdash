@@ -3,7 +3,7 @@
  * Observations to hand over (server/lib/share.js, share.html).
  *
  *   GET  /api/share?month=YYYY-MM   { month, first, last, listen, ready, aside, sent, place, birdweather }
- *   POST /api/share/file  { items: [{ date, sci }], exact, sounds, note }   a zip: observations.csv and sons
+ *   POST /api/share/file  { items: [{ date, sci }], sounds, note }   a zip: observations.csv and sons
  *   POST /api/share/sent  { items: [{ date, sci, time }], sent }            remembers them, or forgets them
  *
  * note: a sentence in the language of the page; {m} the detector, {p} its confidence.
@@ -47,7 +47,7 @@ function handle(req, res, pathname, ctx) {
       const last = localDateStr().slice(0, 7), first = (ctx.db.prepare('SELECT MIN(Date) FROM detections').pluck().get() || last).slice(0, 7);
       const asked = new URL(req.url, 'http://x').searchParams.get('month') || '', month = MONTH.test(asked) && asked >= first && asked <= last ? asked : last;
       const { conf, place, out } = await read(ctx, month + '-01', month + '-31');
-      json(200, { month, first, last, ...out, place: !!place, birdweather: birdweather(conf) });
+      json(200, { month, first, last, ...out, place: !!place, exact: lib.isExact(conf), birdweather: birdweather(conf) });
     })().catch(fail);
     return true;
   }
@@ -72,13 +72,13 @@ function handle(req, res, pathname, ctx) {
 
   async function file(items, b) {
     const days = items.map(x => x.date).sort(), wanted = new Set(items.map(x => x.date + '|' + x.sci));
-    const { place, out } = await read(ctx, days[0], days[days.length - 1]);
+    const { conf, place, out } = await read(ctx, days[0], days[days.length - 1]);
     if (!place) return json(409, { error: 'no place' });
     // Read again here: what the page asks for has to be confirmed, one by one.
     const list = [...out.ready, ...out.aside.filter(o => o.why !== 'batch')].filter(o => wanted.has(o.date + '|' + o.sci)).sort((a, b2) => (a.date + a.time).localeCompare(b2.date + b2.time));
     if (!list.length) return json(409, { error: 'nothing confirmed' });
     const line = v => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').slice(0, NOTE) : ''), words = line(b.note), wordsOther = line(b.noteOther);
-    const files = [{ name: 'observations.csv', data: Buffer.from(lib.csv(list, { ...place, exact: b.exact === true, note: o => (o.said ? wordsOther.replace('{s}', o.said) : words).replace('{p}', Math.round(o.conf * 100)).replace('{m}', /perch/i.test(o.model) ? 'Perch' : 'BirdNET') })) }];
+    const files = [{ name: 'observations.csv', data: Buffer.from(lib.csv(list, { ...place, exact: lib.isExact(conf), note: o => (o.said ? wordsOther.replace('{s}', o.said) : words).replace('{p}', Math.round(o.conf * 100)).replace('{m}', /perch/i.test(o.model) ? 'Perch' : 'BirdNET') })) }];
     if (b.sounds !== false) for (const o of list) {
       const p = clipPath(ctx.SONGS_DIR, o.file);
       try { if (p) files.push({ name: `sounds/${lib.refOf(o)}.mp3`, data: await fs.promises.readFile(p) }); } catch { /* purged meanwhile */ }

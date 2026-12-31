@@ -129,4 +129,4 @@ function history(db, d) {
       page: r.page === BEFORE ? '' : r.page, songs: r.songs, played: r.played === null ? null : !!r.played, undo: !!r.undone || (!r.status && !!r.was) }));
 }
 
-module.exports = { SCHEMA, catchUp, give, undo, history, songOf };
+module.exports = { SCHEMA, catchUp, give, undo, history, standing, songOf };

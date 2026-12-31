@@ -123,6 +123,6 @@ test('an archive with several files, accents in the names', () => {
 
 test('the page: an answer only after listening, nothing old ticked by itself', () => {
   const html = read('public/share.html');
-  assert.match(html, /:disabled="busy \|\| !heard\.has\(keyOf\(o\)\)"/); assert.match(html, /!o\.why && !old\(o\)/); assert.match(html, /exact = ref\(false\)/);
+  assert.match(html, /:disabled="busy \|\| !heard\.has\(keyOf\(o\)\)"/); assert.match(html, /!o\.why && !old\(o\)/); assert.match(html, /data\.exact \? 'sh_place_exact' : 'sh_place_km'/);
   assert.match(read('server/lib/answers.js'), /function give[^]*?const at = now\(\)/, 'one click, one time');
 });

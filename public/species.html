@@ -248,7 +248,7 @@
           <a v-if="!trust.waiting && trust.free" class="btn btn-sm" :href="'review.html?mode=calibration&by=species&sci=' + encodeURIComponent(sp.sci)" data-testid="species-measure"><bird-icon name="headphones" :size="14"></bird-icon> {{t('rl_measure', {w: Math.min(trust.wanted, trust.free)})}}</a>
         </div>
         <p class="sp-card-sub">{{t('rl_card_hint', {th: fmtPct(trust.conf)})}} {{t('rl_' + trust.measure.level + '_tip', {w: trust.wanted})}}</p>
-        <div v-if="trust.measure.n" class="sp-trust"><trust-bar :m="trust.measure" :n="trust.measure.n"></trust-bar><span>{{t('rl_heard', {ok: fmtN(trust.measure.ok), n: fmtN(trust.measure.n)})}} <small>({{t('ql_range', {lo: pct0(trust.measure.lo / 100), hi: pct0(trust.measure.hi / 100)})}})</small><small v-if="trust.measure.unsure">, {{t('rl_unsure', {n: fmtN(trust.measure.unsure)})}}</small></span></div>
+        <div v-if="trust.measure.n" class="sp-trust"><trust-bar :m="trust.measure" :n="trust.measure.n"></trust-bar><span>{{t('rl_heard', {ok: fmtN(trust.measure.ok), n: fmtN(trust.measure.n)})}} <small>({{t('ql_range', {lo: fmtPct(trust.measure.lo / 100), hi: fmtPct(trust.measure.hi / 100)})}})</small><small v-if="trust.measure.unsure">, {{t('rl_unsure', {n: fmtN(trust.measure.unsure)})}}</small></span></div>
         <p v-if="trust.since" class="sp-card-sub">{{t(trust.waiting ? 'rl_since_wait' : 'rl_since', {date: fmtDate(trust.since)})}}</p>
         <p v-if="!trust.waiting && !trust.free" class="sp-card-sub">{{t('rl_no_clip')}}</p>
         <div class="sub-title">{{t('rl_clues')}}</div>

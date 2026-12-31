@@ -17,8 +17,12 @@
  * guild, favourites, new species), exactly as for its own list.
  */
 const resultCache = require('../lib/result-cache');
+const science = require('../lib/science-export');
+const { isExact } = require('../lib/share');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PAGE_MAX = 200;
+
+let _exporting = false;
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -135,6 +139,35 @@ function handle(req, res, pathname, ctx) {
       }
       res.end(buf);
     }).catch(e => json(e instanceof SyntaxError ? 400 : 500, { error: e instanceof SyntaxError ? 'invalid JSON' : 'Export failed' }));
+    return true;
+  }
+
+  // How precisely the archives write the place: said before the download.
+  if (req.method === 'GET' && pathname === '/api/export') {
+    ctx.parseBirdnetConf().then(c => json(200, { exact: isExact(c) })).catch(() => json(500, { error: 'settings not readable' }));
+    return true;
+  }
+
+  // The archives for other programs (lib/science-export.js): 'table' or 'sounds'.
+  // One at a time: they read the whole base, or 200 clips.
+  const kind = /^\/api\/export\/(table|sounds)$/.exec(pathname);
+  if (req.method === 'POST' && kind) {
+    (async () => {
+      const f = await readJsonBody(req);
+      if (_exporting) return json(409, { error: 'busy' });
+      if (!ctx.birdashDb) return json(503, { error: 'birdash.db not available' });
+      _exporting = true;
+      try {
+        const filter = buildWhere(f, defaultConf()), conf = await ctx.parseBirdnetConf();
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="birdstation-${kind[1]}.zip"` });
+        const t0 = Date.now(), n = await science[kind[1]](ctx, res, conf, { filter, all: f.all === true, lang: f.lang, pick: f.pick, most: parseInt(f.most, 10) || undefined });
+        console.log(`[export] ${kind[1]}: ${n.n} detections, ${Date.now() - t0} ms`);
+      } finally { _exporting = false; }
+    })().catch(e => {
+      if (e.code !== 'gone') console.error('[export]', e.message);
+      // Half an archive must not look like a whole one.
+      if (res.headersSent) res.destroy(e); else json(e instanceof SyntaxError ? 400 : 500, { error: e instanceof SyntaxError ? 'invalid JSON' : 'Export failed' });
+    });
     return true;
   }
 

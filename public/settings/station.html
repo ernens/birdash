@@ -44,6 +44,15 @@
               <bird-icon name="map-pin" :size="13"></bird-icon> {{t('set_my_location')}}
             </button>
             <p v-if="geoError" class="bkp-err" role="alert">{{geoError}}</p>
+
+            <h3 class="st-sub" id="st-out">{{t('set_out_title')}}</h3>
+            <p class="bkp-hint">{{t('set_out_sub')}}</p>
+            <div role="radiogroup" aria-labelledby="st-out" data-testid="settings-station-out">
+              <label v-for="o in [['0', 'km'], ['1', 'exact']]" :key="o[1]" class="st-mode" :class="{'is-active': conf.SHARE_EXACT === o[0]}">
+                <input type="radio" name="share-exact" :value="o[0]" v-model="conf.SHARE_EXACT" :data-testid="'settings-station-out-' + o[1]">
+                <span><strong>{{t('set_out_' + o[1])}}</strong><small>{{t('set_out_' + o[1] + '_sub')}}</small></span>
+              </label>
+            </div>
           </div>
 
           <!-- ═══ External services ═══ -->

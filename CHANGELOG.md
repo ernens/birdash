@@ -2,6 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.163.0] — 2026-12-31
+
+### Added
+- **Detections: « Export » replaces « CSV »**, with three choices that follow the filters of the page:
+  - *Table and method*: the detections with your answers and how they were given, the hours listened to, the settings of the station and their changes, and a notice that explains each column and the limits.
+  - *Sounds for Raven and Audacity*: up to 200 clips, the latest, the surest or drawn at random, with each song already marked.
+  - *Only the table (CSV)*: the file as before.
+- Rejected detections and songs set aside stay out unless you ask for them, and the notice says so.
+- **Settings, Station: the position in the exported files**, to the kilometre or exact, chosen once for all the exports and for the page Share.
+
+### Changed
+- The page Share no longer asks for the precision of the place each time: it follows the setting, to the kilometre as long as nothing is chosen there. A choice made before on the page itself is not carried over.
+- The page Share names **Observation.org** in every language. Observations.be and Waarnemingen.be are part of it.
+
+### Fixed
+- **The page of a species was empty** as soon as songs of that species, drawn at random, had been judged by ear (since 1.151.0). A test now checks that every page is handed every name it uses.
+- Settings, Backup: once a restore or a check is started there, its progress shows at once instead of at the next look.
+
 ## [1.162.0] — 2026-12-31
 
 ### Added

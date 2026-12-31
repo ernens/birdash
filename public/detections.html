@@ -169,7 +169,7 @@
                 <option value="conf">{{t('det_sort_conf')}}</option>
               </select>
             </label>
-            <button @click="exportCsv" type="button" class="btn btn-sm" :title="t('det_export_csv_tip')" :disabled="exporting" data-testid="detections-export-csv"><bird-icon name="download" :size="13"></bird-icon> CSV</button>
+            <button @click="openExport" type="button" class="btn btn-sm" :disabled="!total" aria-haspopup="dialog" data-testid="detections-export"><bird-icon name="download" :size="13"></bird-icon> {{t('ex_button')}}</button>
             <span data-testid="detections-pagination">{{t('page')}} {{page}} {{t('of')}} {{Math.max(1, totalPages)}}</span>
           </span>
         </div>
@@ -265,10 +265,39 @@
         </div>
       </div>
     </div>
+    <!-- What leaves for another program: everything the filters select -->
+    <div v-if="ex.open" class="win-back" @click.self="closeExport">
+      <div class="win" v-dialog="closeExport" role="dialog" aria-modal="true" aria-labelledby="ex-title" data-testid="export-window">
+        <div class="win-head">
+          <div><div id="ex-title" class="card-title">{{t('ex_title')}}</div><div v-if="ex.n !== null" class="card-hint">{{t('ex_n', {n: fmtN(ex.n)})}}</div></div>
+          <button type="button" class="btn btn-icon btn-quiet" @click="closeExport" :disabled="ex.busy" :title="t('close')" :aria-label="t('close')" data-testid="export-close"><bird-icon name="x" :size="16"></bird-icon></button>
+        </div>
+        <div class="win-body">
+          <div role="radiogroup" aria-labelledby="ex-title">
+            <label v-for="k in ['table', 'sounds', 'csv']" :key="k" class="st-mode" :class="{'is-active': ex.kind === k}">
+              <input type="radio" name="export-kind" :value="k" v-model="ex.kind" :disabled="ex.busy" :data-testid="'export-' + k">
+              <span><strong>{{t('ex_' + k)}}</strong><small>{{t('ex_' + k + '_sub')}}</small></span>
+            </label>
+          </div>
+          <div v-if="ex.kind === 'sounds'" class="det-ex">
+            <label><span>{{t('ex_most')}}</span><select class="in" v-model.number="ex.most" :disabled="ex.busy" data-testid="export-most"><option v-for="n in [20, 50, 100, 200]" :key="n" :value="n">{{n}}</option></select></label>
+            <label><span>{{t('ex_pick')}}</span><select class="in" v-model="ex.pick" :disabled="ex.busy" data-testid="export-pick"><option v-for="p in ['new', 'conf', 'random']" :key="p" :value="p">{{t('ex_pick_' + p)}}</option></select></label>
+          </div>
+          <label v-if="ex.kind !== 'csv'" class="ck"><input type="checkbox" v-model="ex.all" :disabled="ex.busy" data-testid="export-all"> {{t('ex_all')}}</label>
+          <p v-if="ex.kind !== 'csv' && ex.exact !== null" class="card-hint" data-testid="export-place">{{t(ex.exact ? 'sh_place_exact' : 'sh_place_km')}} <a class="link" href="settings.html#station">{{t('sh_place_change')}}</a></p>
+          <p v-if="ex.failed" class="note note-bad" role="alert" data-testid="export-failed">{{t('ex_failed')}}</p>
+        </div>
+        <div class="win-foot">
+          <span v-if="ex.busy" class="ob-wait" role="status"><span class="spinner"></span> {{t('ex_wait')}}</span>
+          <button type="button" class="btn win-end" @click="closeExport" :disabled="ex.busy">{{t('cancel')}}</button>
+          <button type="button" class="btn btn-primary" @click="runExport" :disabled="ex.busy" data-testid="export-go"><bird-icon name="download" :size="15"></bird-icon> {{t('ex_go')}}</button>
+        </div>
+      </div>
+    </div>
   </birdash-shell>
 </div>
 <script>
-const { createApp, ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
+const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
 const { useI18n, useTheme, useNav, useFavorites, useSpeciesNames,
         useFilterPeriod, useFilterConfidence,
         birdQuery, fmtDate, fmtTime, fmtPct, confClass, speciesHref,
@@ -303,7 +332,6 @@ const app = createApp({
     const newSpOnly = ref(false);
     const filtersOpen = ref(false);
     const sort = ref('new');
-    const exporting = ref(false);
 
     const PS = BIRD_CONFIG.pageSize;
 
@@ -553,14 +581,24 @@ const app = createApp({
     }
 
     // ── Exports: everything the filters select, not only the page ─────
-    async function exportCsv() {
-      exporting.value = true;
+    // Three forms: the table with the method, the sounds, or the table alone.
+    const ex = reactive({ open: false, kind: 'table', most: 50, pick: 'new', all: false, n: null, exact: null, busy: false, failed: false });
+    async function openExport() {
+      Object.assign(ex, { open: true, failed: false, n: null, exact: null });
+      fetch(BIRD_CONFIG.apiUrl + '/export').then(r => (r.ok ? r.json() : null)).then(d => { if (d) ex.exact = d.exact; }).catch(e => console.error('[export]', e));
+      try { await ensureNewSpeciesSet(); const { where, params } = buildWhere(currentFilters()); ex.n = (await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE ${where}`, params))[0].n; } catch (e) { console.error('[export]', e); }
+    }
+    const closeExport = () => { if (!ex.busy) ex.open = false; };
+    async function runExport() {
+      ex.busy = true; ex.failed = false;
       try {
         await ensureNewSpeciesSet();
-        const r = await postJson('/export/detections', currentFilters());
-        BIRDASH_UTILS.saveAs(await r.blob(), 'birdash-detections-' + localDateStr() + '.csv');
-      } catch (e) { console.error('[export csv]', e); }
-      exporting.value = false;
+        const plain = ex.kind === 'csv', f = currentFilters();
+        const r = await postJson(plain ? '/export/detections' : '/export/' + ex.kind, plain ? f : { ...f, all: ex.all, lang: lang.value, ...(ex.kind === 'sounds' ? { most: ex.most, pick: ex.pick } : {}) });
+        BIRDASH_UTILS.saveAs(await r.blob(), `birdstation-${ex.kind === 'sounds' ? 'sounds' : 'detections'}-${localDateStr()}.${plain ? 'csv' : 'zip'}`);
+        ex.open = false;
+      } catch (e) { console.error('[export]', e); ex.failed = true; }
+      ex.busy = false;
     }
     // Downloaded clip name keeps the accents (only characters no file system accepts are replaced).
     function downloadName(d) {
@@ -648,8 +686,8 @@ const app = createApp({
     onUnmounted(() => { document.removeEventListener('keydown', onKeydown); });
 
     return {
-      lang, t, fp, fc, failed, retry,
-      fSpecies, uniqueMode, favOnly, newSpOnly, filtersOpen, sort, exporting,
+      lang, t, fp, fc, failed, retry, fmtN: BIRDASH.fmtN,
+      fSpecies, uniqueMode, favOnly, newSpOnly, filtersOpen, sort,
       fOrder, fFamily, fGuild, guildOptions, onGuildChange, taxonomyOrders, taxonomyAllFamilies, onOrderChange, onFamilyChange, spSearchInput,
       speciesList, label,
       spSearch, spDropdownOpen, filteredSpeciesList, allSpeciesSelected,
@@ -659,7 +697,7 @@ const app = createApp({
       buildAudioUrl, downloadName,
       fmtDate, fmtTime, fmtPct, confClass, speciesHref, spName, shortModel, modelKey,
       isFavorite, isNewSpecies,
-      applyFilters, changed, resetFilters, goPage, exportCsv, openSpectro,
+      applyFilters, changed, resetFilters, goPage, ex, openExport, closeExport, runExport, openSpectro,
     };
   }
 });

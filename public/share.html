@@ -96,9 +96,6 @@
 
         <template v-if="data.ready.length || data.aside.length">
           <div class="shr-set">
-            <div><div class="shr-lab">{{t('sh_place')}}</div>
-              <span class="seg seg-sm" role="group" :aria-label="t('sh_place')"><button type="button" :aria-pressed="!exact" @click="exact = false" data-testid="share-blur">{{t('sh_blur')}}</button><button type="button" :aria-pressed="exact" @click="exact = true" data-testid="share-exact">{{t('sh_exact')}}</button></span>
-              <p class="card-hint">{{t(!data.place ? 'sh_no_place' : exact ? 'sh_exact_sub' : 'sh_blur_sub')}}</p></div>
             <div><div class="shr-lab">{{t('sh_sounds')}}</div>
               <label class="ck"><input type="checkbox" v-model="sounds" data-testid="share-sounds"> {{t('sh_sounds_on')}}</label>
               <p class="card-hint">{{t('sh_sounds_sub')}}</p></div>
@@ -107,7 +104,9 @@
             <button type="button" class="btn btn-primary" :disabled="busy || !chosen.length || !data.place" @click="download" data-testid="share-download"><bird-icon name="download" :size="15"></bird-icon> {{t(chosen.length === 1 ? 'sh_download_one' : 'sh_download', {n: fmtN(chosen.length)})}}</button>
             <button type="button" class="btn" :disabled="busy || !chosen.length" @click="mark(chosen, true)" data-testid="share-mark"><bird-icon name="check-check" :size="15"></bird-icon> {{t('shr_mark')}}</button>
           </div>
+          <p class="card-hint" data-testid="share-place" :data-exact="data.exact">{{t(!data.place ? 'sh_no_place' : data.exact ? 'sh_place_exact' : 'sh_place_km')}} <a class="link" href="settings.html#station">{{t('sh_place_change')}}</a></p>
           <p class="card-hint">{{t('sh_file', {site: t('sh_site')})}} <a class="link" :href="t('sh_url')" target="_blank" rel="noopener">{{t('sh_site')}}</a></p>
+          <p class="card-hint shr-last">{{t('sh_same')}}</p>
         </template>
       </div>
 
@@ -201,10 +200,7 @@ const app = createApp({
     }
 
     // ── Choosing, downloading, remembering ────────────────────────────────
-    const picks = reactive(new Map()), exact = ref(false), sounds = ref(true);
-    // To the kilometre until somebody asks for more, once, on this device.
-    try { exact.value = localStorage.getItem('birdash_share_exact') === '1'; } catch { /* private mode */ }
-    Vue.watch(exact, v => { try { localStorage.setItem('birdash_share_exact', v ? '1' : '0'); } catch { /* private mode */ } });
+    const picks = reactive(new Map()), sounds = ref(true);
     const before = (() => { const d = new Date(); d.setDate(d.getDate() - OLD); return localDateStr(d); })();
     const old = o => o.answered < before;
     const picked = o => (picks.has(keyOf(o)) ? picks.get(keyOf(o)) : !o.why && !old(o));
@@ -213,7 +209,7 @@ const app = createApp({
     const post = async (path, body) => { const r = await fetch(`${BIRD_CONFIG.apiUrl}/share/${path}`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r; };
     const items = l => l.map(o => ({ date: o.date, sci: o.sci, time: o.time }));
     const download = () => wait(async () => {
-      const r = await post('file', { items: items(chosen.value), exact: exact.value, sounds: sounds.value, note: t('sh_note'), noteOther: t('sh_note_other') });
+      const r = await post('file', { items: items(chosen.value), sounds: sounds.value, note: t('sh_note'), noteOther: t('sh_note_other') });
       const url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
       a.href = url; a.download = `observations-${data.value.month}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
     });
@@ -228,7 +224,7 @@ const app = createApp({
     onMounted(() => { load(new URL(location.href).searchParams.get('month') || ''); window.addEventListener('birdash:review-changed', again); });
     onUnmounted(() => { window.removeEventListener('birdash:review-changed', again); stop(); });
 
-    return { t, photoUrl: BIRDASH_UTILS.photoUrl, spName, fmtN, fmtDate, pct, FEW, WHY, ANSWERS, data, failed, busy, error, all, load, step, monthName, keyOf, when, shown, playing, heard, play, look, answer, other, exact, sounds, old, picked, pick, chosen, download, mark };
+    return { t, photoUrl: BIRDASH_UTILS.photoUrl, spName, fmtN, fmtDate, pct, FEW, WHY, ANSWERS, data, failed, busy, error, all, load, step, monthName, keyOf, when, shown, playing, heard, play, look, answer, other, sounds, old, picked, pick, chosen, download, mark };
   },
 });
 BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });

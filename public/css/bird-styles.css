@@ -3310,7 +3310,7 @@ select.in { appearance: none; padding-right: 2rem; background-image: linear-grad
 .win { display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: 90vh; box-sizing: border-box; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text-main); box-shadow: 0 20px 60px rgba(0,0,0,.4); } .win-sm { max-width: 480px; } [role="dialog"][tabindex="-1"]:focus, .mob-drawer:focus { outline: none; }
 .win-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s3) var(--s3) var(--s4); border-bottom: 1px solid var(--border); } .win-head > :first-child { min-width: 0; padding-top: .35rem; } .win-head .card-title, .win-head .card-hint { margin: 0; } .win-head > .btn { flex: none; }
 .win-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s4); font-size: var(--t2); line-height: 1.5; } .win-body p { margin: 0 0 var(--s3); }
-.win-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 1px solid var(--border); } .win-end { margin-left: auto; }
+.win-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); border-top: 1px solid var(--border); } .win-end { margin-left: auto; } @media (max-width: 420px) { .win-foot { justify-content: flex-end; } }
 .win-done { padding: var(--s4) 0; text-align: center; } .win-done > .bird-icon-wrap { color: var(--accent-ink); }
 @media (prefers-reduced-motion: reduce) { .win-back { animation: none; } }
 
