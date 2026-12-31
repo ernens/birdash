@@ -127,6 +127,13 @@
     .bkp-test p { margin:.5rem 0 0; }
     .bkp-test code { font-size:var(--t1); overflow-wrap:anywhere; }
     .bkp-test .btn { margin-top:.6rem; }
+    .bkp .bkp-ask { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+    .bkp-ask > .set-grow { flex:1 1 15rem; }
+    .bkp-ask .in { flex:1 1 14rem; min-width:0; }
+    .bkp-kept { padding:.6rem .8rem; margin-bottom:.8rem; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t2); }
+    .rst-table { width:100%; margin:.5rem 0; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    .rst-table th, .rst-table td { padding:.3rem .5rem .3rem 0; border-bottom:1px solid var(--border); text-align:left; font-weight:400; vertical-align:top; }
+    .rst-table thead th, .rst-table tbody td { font-weight:600; }
     .bkp-row { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; gap:.3rem .8rem; padding:.5rem 0; border-top:1px solid var(--border); font-size:var(--t1); }
     .bkp-row:first-of-type { border-top:none; }
     .bkp-row-what { color:var(--text-muted); overflow-wrap:anywhere; }
@@ -796,7 +803,8 @@ const app = createApp({
       try {
         const [p, h, s] = await Promise.all(['/backup-progress', '/backup-history', '/backup-schedule'].map(u => fetch(API + u).then(r => r.json())));
         bkpProgress.value = p; bkpHistory.value = [...(Array.isArray(h) ? h : [])].reverse(); bkpNext.value = s.nextRun || null;
-        _bkpPoll(p.state === 'running' ? 2000 : 30000);
+        await loadBackupHealth();
+        _bkpPoll(p.state === 'running' || rstBusy.value ? 2000 : 30000);
       } catch(e) { /* the server is restarting: the next poll will tell */ }
     }
     let _bkpPollMs = 0;
@@ -835,6 +843,56 @@ const app = createApp({
     const bkpTestFailure = computed(() => bkpTest.value && bkpTest.value.steps.find(s => !s.ok));
     // A result describes the values it was run with.
     watch(() => [bkp.destination, JSON.stringify(bkp[bkp.destination])], () => { bkpTest.value = null; bkpError.value = null; });
+
+    // ── Going back to a copy ──
+    const bkpHealth = ref({}), rst = computed(() => bkpHealth.value.restore || { state: 'idle' });
+    const rstBusy = computed(() => ['checking', 'restoring'].includes(rst.value.state));
+    const rstCopies = ref(null), rstListing = ref(false), rstName = ref(''), rstError = ref(null), rstSettings = ref(false), rstSure = ref('');
+    const fmtN = n => fmt.fmtNumber(n);
+    const rstStations = computed(() => new Set((rstCopies.value || []).map(c => c.station)).size);
+    /** Date and time in an archive's name: the station's own clock. */
+    function rstDate(name) {
+      const m = String(name || '').match(/-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.tar/);
+      return m ? fmtDateTimeFull(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`) : '';
+    }
+    async function loadBackupHealth() {
+      try {
+        const r = await fetch(API + '/backup-health');
+        if (r.ok) bkpHealth.value = await r.json();
+      } catch(e) { /* the site is stopped while a copy is put in place */ }
+    }
+    const bkpTestText = computed(() => {
+      const x = bkpHealth.value.test;
+      if (!x) return t('bkp_read_none');
+      return t(x.ok ? 'bkp_read_ok' : 'bkp_read_bad', { date: fmtDateTimeFull(x.at), n: fmtN(x.detections || 0) });
+    });
+    async function loadCopies() {
+      rstListing.value = true; rstError.value = null;
+      try {
+        const r = await fetch(API + '/backup-copies'), d = await r.json();
+        if (!r.ok) throw d;
+        rstCopies.value = d; rstName.value = rst.value.state === 'ready' ? rst.value.name : (d[0] || {}).name || '';
+      } catch(e) { rstError.value = e; }
+      rstListing.value = false;
+    }
+    async function restoreDo(action) {
+      rstError.value = null; rstSure.value = '';
+      try {
+        await _bkpPost('/backup-restore', { action, name: action === 'run' ? rst.value.name : rstName.value, settings: action === 'run' && rstSettings.value });
+        if (action !== 'forget') bkpHealth.value = { ...bkpHealth.value, restore: { ...rst.value, state: action === 'check' ? 'checking' : 'restoring', step: 'connect', percent: 0, action } };
+        setTimeout(loadBackupState, 1200);
+      } catch(e) { rstError.value = e; }
+    }
+    async function acceptCount() {
+      try { await _bkpPost('/backup-accept-count'); loadBackupHealth(); } catch(e) { bkpError.value = e; }
+    }
+    const rstLoss = computed(() => rst.value.now && rst.value.info ? rst.value.now.detections - rst.value.info.detections : 0);
+    const rstRows = computed(() => {
+      const { info: b = {}, now: a } = rst.value, day = d => d ? fmt.fmtDate(d) : '';
+      const one = (id, f) => ({ id, label: t('rst_r_' + id), now: a ? f(a) : '?', copy: f(b) });
+      return [one('detections', x => fmtN(x.detections)), one('period', x => x.first ? day(x.first) + ' – ' + day(x.last) : ''),
+        one('species', x => fmtN(x.species)), one('validations', x => x.validations === undefined ? '?' : fmtN(x.validations))];
+    });
 
     async function runBackup() {
       bkpStarting.value = true; bkpSaved.value = false; bkpError.value = null;
@@ -2072,7 +2130,8 @@ const app = createApp({
       helpKey, helpTitle, helpBody,
       bkp, bkpLoaded, bkpDirty, bkpError, bkpTest, bkpTesting, bkpTestFailure, bkpProgress, bkpRunning,
       bkpHistory, bkpLast, bkpNext, bkpHasMedia, bkpDayName, bkpDestName, bkpParts, bkpErrText,
-      backupGroups, backupFields, backupContent, toggleBackupContent, bkpSizeText, bkpSizeNote, bkpTotal, bkpCopies, bkpCopyBytes, bkpNextBytes, bkpNewFilesToo, bkpBackText, bkpFree, bkpMissing, testBackup, saveBackupClick, bkpSaving, bkpSaved, runBackup, stopBackup,
+      backupGroups, backupFields, backupContent, toggleBackupContent, bkpSizeText, bkpSizeNote, bkpTotal, bkpCopies, bkpCopyBytes, bkpNextBytes, bkpNewFilesToo, bkpBackText, bkpFree, bkpMissing, testBackup, saveBackupClick, bkpSaving,
+      bkpHealth, bkpTestText, acceptCount, fmtN, rst, rstBusy, rstCopies, rstListing, rstName, rstError, rstSettings, rstSure, rstStations, rstDate, loadCopies, restoreDo, rstLoss, rstRows, bkpSaved, runBackup, stopBackup,
       fmtDateTimeFull,
       tabComponents,
       openPower, openWizard,

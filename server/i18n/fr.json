@@ -53,7 +53,19 @@
     },
     "backup": {
       "title": "💾 La sauvegarde a échoué",
-      "body": "Vers {dest} : {why}. Voir Réglages → Sauvegarde."
+      "body": "Vers {dest} : {why}. Voir Réglages → Sauvegarde.",
+      "why": {
+        "lost": "coupée avant la fin (panne de courant ou redémarrage)",
+        "test_failed": "la copie envoyée n’a pas pu être relue"
+      }
+    },
+    "backup_fewer": {
+      "title": "⚠️ La sauvegarde contient bien moins de détections",
+      "body": "{v} détections, contre {max} dans la copie précédente. Les anciennes copies sont toutes gardées. Voir Réglages → Sauvegarde."
+    },
+    "sounds_missing": {
+      "title": "🔈 Beaucoup de sons sont introuvables",
+      "body": "{v} extraits ne sont plus à leur place. Le disque des sons est peut-être débranché. Rien n’est effacé : les détections les retrouveront dès leur retour."
     },
     "test": {
       "title": "Essai",

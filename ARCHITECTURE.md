@@ -66,6 +66,8 @@ Models, scores and settings in detail: [engine/ENGINE.md](engine/ENGINE.md).
 7. **Pause.** A species heard less than 300 s ago is skipped, unless the confidence reaches 0.995.
 8. **Writing.** Row in `birds.db`, MP3 clip in `~/BirdSongs/Extracted/By_Date/<day>/<species>/`, sending to BirdWeather.
 
+**Clips not found** (`sounds.py`): once a day, the name of a clip whose file is not there moves from `File_Name` to `Audio_Missing`, and comes back when the file does. A disk not mounted, or a database restored before its sounds, costs nothing. When 200 or more go at once, `config/sounds-missing.json` is written, an alert leaves and the search becomes hourly, for a month at most.
+
 **Clips** (`clips.py`): MP3, mono, 48 kHz, 128 kb/s. `CLIP_LENGTH=short` keeps the analysed window and 1.5 s on each side; `15` keeps 15 s that begin 3 s before the window, up to 6 s before it when the recording ends (9 to 15 s then). Each clip says where its window is, in an ID3 tag (`birdash_window`, in seconds of the clip), read by the pages (`clipWindow`), by `locate.py` and by `clip-clarity.js`. Clips made before 1.143.0 have no tag and are at 24 kHz: their length tells.
 
 ### Choice of models
@@ -86,6 +88,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `models.py` | BirdNET V1, V2.4 and V3, Perch, regional model |
 | `audio.py` | reading, sound level, cleaning, cutting into windows |
 | `clips.py`, `birdweather.py`, `db.py`, `watcher.py` | clips, sending, tables, new recordings |
+| `sounds.py` | clips the database names but the disk does not have |
 | `yamnet_filter.py` | voices and dogs |
 | `trial.py` | model on trial |
 | `locate.py`, `stability.py` | where the call is, weak detections heard again |
@@ -300,7 +303,12 @@ JOIN vdb.weather_hourly w ON w.date = d.Date AND w.hour = CAST(SUBSTR(d.Time, 1,
 
 ### Backup
 
-`server/lib/backup/`: `config.js` (settings, credentials encrypted with AES-256-GCM, key outside the project folder), `schedule.js` (checked every 30 s; a slot missed is caught up for 12 hours), `engine.js` (the run, in its own process: `scripts/backup-run.js`), `targets.js` (folder, USB disk or NFS; SMB, SFTP, WebDAV, S3 and Google Drive through rclone), `sizes.js`.
+`server/lib/backup/`: `config.js` (settings, credentials encrypted with AES-256-GCM, key outside the project folder), `schedule.js` (checked every 30 s; a slot missed is caught up for 12 hours), `engine.js` (the run, in its own process: `scripts/backup-run.js`), `targets.js` (folder, USB disk or NFS; SMB, SFTP, WebDAV, S3 and Google Drive through rclone), `sizes.js`, `archive.js` (reading a copy back), `health.js`, `restore.js`.
+
+- **Reading back**: once every 30 days the copy just sent is brought back, opened, checked and counted (`config/backup-test.json`). A copy that cannot be read back makes the backup a failure.
+- **Far fewer detections** than in the last normal copy (`config/backup-count.json`; under 90 %, and more than 100 fewer): the copy is sent, an alert leaves and no older copy is deleted until someone answers « This is normal ».
+- **Cut by a power failure**: written in the history as `lost`, told, and a scheduled backup starts again once.
+- **Going back** (`scripts/restore.js`, from the page or by hand when the site no longer opens): `check` brings the copy back and compares; `run` stops everything that opens the databases (the recording goes on), makes sure no process still holds them, moves them to `before-restore-<date>/` beside, puts the copy in place, starts again and waits for the site to answer with the right number of detections. If it does not, the former state returns. `undo` does the same with what was moved aside. Only the last one is kept. The settings are restored on demand, never those of the system (fstab, Caddy, systemd, cron).
 
 ### Photos
 
@@ -335,7 +343,9 @@ CREATE TABLE detections (
   Confidence FLOAT, Lat FLOAT, Lon FLOAT, Cutoff FLOAT, Week INT, Sens FLOAT, Overlap FLOAT,
   File_Name VARCHAR(100) NOT NULL,
   Model VARCHAR(50),       -- which detector
-  Source TEXT              -- which microphone, when there are several
+  Source TEXT,             -- which microphone, when there are several
+  Audio_Purged_At INTEGER, -- when the station deleted the clip to make room
+  Audio_Missing TEXT       -- name of a clip whose file is not found (sounds.py)
 );
 ```
 
@@ -531,6 +541,8 @@ Log in `config/update.log`.
 | `config/local/` | the station's own copies of shipped files, so that an update never meets them |
 | `config/apprise.txt` | addresses of the notifications |
 | `config/backup.json` | backup, with encrypted credentials |
+| `config/backup-test.json`, `config/backup-count.json`, `config/restore-status.json` | last copy read back, detections in the last normal copy, going back to a copy |
+| `config/sounds-missing.json` | many clips missing at once; absent otherwise |
 | `config/alert-state.json`, `config/digest.json`, `config/update-state.json`, `config/station-count.json` | where things stand |
 | `public/js/birdash-local.js` | optional, `config/birdash-local.example.js` as a model |
 

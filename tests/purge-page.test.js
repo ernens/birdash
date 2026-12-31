@@ -23,7 +23,7 @@ function station() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'purge-')), songs = path.join(dir, 'Extracted', 'By_Date');
   const db = new Database(':memory:');
   const cols = `Date DATE, Time TIME, Sci_Name TEXT, Com_Name TEXT, Confidence FLOAT, Lat FLOAT, Lon FLOAT, Cutoff FLOAT, Week INT, Sens FLOAT,
-    Overlap FLOAT, File_Name TEXT, Model TEXT, Source TEXT, Audio_Purged_At INTEGER`;
+    Overlap FLOAT, File_Name TEXT, Model TEXT, Source TEXT, Audio_Purged_At INTEGER, Audio_Missing TEXT`;
   db.exec(`ATTACH ':memory:' AS vdb; CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT, updated_at TEXT, heard TEXT, PRIMARY KEY(date, time, sci_name));
     CREATE TABLE detections (${cols}); CREATE INDEX dt ON detections(Date, Time); CREATE TABLE detections_trashed (id INTEGER PRIMARY KEY, ${cols}, trashed_at INTEGER, original_path TEXT);`);
   const ins = db.prepare('INSERT INTO detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model) VALUES (?,?,?,?,?,?,?)');
@@ -115,7 +115,7 @@ test('undo puts back the batch only; a rejected one stays rejected; never twice'
   const back = await call(s.ctx, 'POST', '/api/purge/restore', { batch: b.batch }); assert.deepEqual([back.body.done, back.body.failed], [3, 0]);
   assert.equal(s.db.prepare('SELECT COUNT(*) FROM detections_trashed').pluck().get(), 1);
   // The engine wrote the same detection again meanwhile.
-  s.db.prepare("INSERT INTO detections SELECT Date, Time, Sci_Name, Com_Name, Confidence, Lat, Lon, Cutoff, Week, Sens, Overlap, File_Name, Model, Source, Audio_Purged_At FROM detections_trashed").run();
+  s.db.prepare("INSERT INTO detections SELECT Date, Time, Sci_Name, Com_Name, Confidence, Lat, Lon, Cutoff, Week, Sens, Overlap, File_Name, Model, Source, Audio_Purged_At, Audio_Missing FROM detections_trashed").run();
   assert.deepEqual((await call(s.ctx, 'POST', '/api/purge/restore', { batch: a.batch })).body.why[0].why, 'exists');
   s.db.prepare("DELETE FROM detections WHERE Time = '08:00:00'").run();
   assert.equal((await call(s.ctx, 'POST', '/api/purge/restore', { batch: a.batch })).body.done, 1);

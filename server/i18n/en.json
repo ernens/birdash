@@ -53,7 +53,19 @@
     },
     "backup": {
       "title": "💾 The backup failed",
-      "body": "To {dest}: {why}. See Settings → Backup."
+      "body": "To {dest}: {why}. See Settings → Backup.",
+      "why": {
+        "lost": "cut before the end (power failure or restart)",
+        "test_failed": "the copy sent could not be read back"
+      }
+    },
+    "backup_fewer": {
+      "title": "⚠️ The backup holds far fewer detections",
+      "body": "{v} detections, against {max} in the previous copy. All the older copies are kept. See Settings → Backup."
+    },
+    "sounds_missing": {
+      "title": "🔈 Many sounds cannot be found",
+      "body": "{v} clips are no longer in their place. The disk with the sounds may be unplugged. Nothing is erased: the detections will find them as soon as they return."
     },
     "test": {
       "title": "Test",

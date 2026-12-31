@@ -9,12 +9,18 @@ const { spawn } = require('child_process');
 const safeConfig = require('../lib/safe-config');
 const cfgLib = require('../lib/backup/config');
 const { nextSlot, lastSlot, dueSlot } = require('../lib/backup/schedule');
-const { runningPid, readHistory } = require('../lib/backup/engine');
+const { runningPid, readHistory, addHistory } = require('../lib/backup/engine');
+const health = require('../lib/backup/health');
+const restore = require('../lib/backup/restore');
+const { parse } = require('../lib/backup/archive');
 const { run, makeTarget } = require('../lib/backup/targets');
 const sizes = require('../lib/backup/sizes');
 
 const { CONFIG_PATH, STATUS_PATH, STATE_DIR, PROJECT_ROOT, BackupError } = cfgLib;
 const RUNNER = path.join(PROJECT_ROOT, 'scripts', 'backup-run.js');
+const RESTORER = path.join(PROJECT_ROOT, 'scripts', 'restore.js');
+const MISSING_PATH = path.join(PROJECT_ROOT, 'config', 'sounds-missing.json');
+const RETRY_LOST_MS = 12 * 3600 * 1000;
 const SLOT_FILE = path.join(STATE_DIR, 'backup-last-slot');
 const TEST_TIMEOUT_MS = 90000;
 
@@ -42,17 +48,16 @@ function readBody(req) {
 
 // ── Running ─────────────────────────────────────────────────────────────────
 
-/** Detached: restarting or updating the server does not cut a backup. */
-function startBackup({ scheduled = false } = {}) {
+/** Detached: restarting, updating or stopping the server does not cut it. */
+function launch(script, args) {
   if (runningPid()) return false;
   const { DB_PATH } = require('../lib/db');
-  const p = spawn(process.execPath, [RUNNER, ...(scheduled ? ['--scheduled'] : [])], {
-    detached: true, stdio: 'ignore', env: { ...process.env, BIRDASH_DB: DB_PATH },
-  });
+  const p = spawn(process.execPath, [script, ...args], { detached: true, stdio: 'ignore', env: { ...process.env, BIRDASH_DB: DB_PATH } });
   p.on('error', e => console.error('[backup] could not start:', e.message));
   p.unref();
-  return true;
+  return p.pid;
 }
+const startBackup = ({ scheduled = false } = {}) => launch(RUNNER, scheduled ? ['--scheduled'] : []);
 
 function readStatus() {
   let s;
@@ -83,7 +88,32 @@ function tick() {
       if (due && !runningPid()) { writeSlot(due.getTime()); startBackup({ scheduled: true }); }
     }
   } catch (e) { console.error('[backup] schedule:', e.message); }
+  if (_notified === null) notifyFailure();   // what was known before this start
+  closeLost();
   notifyFailure();
+  notifyMissing();
+}
+
+/** A backup cut by a power failure: say so, and start a scheduled one again, once. */
+function closeLost() {
+  try {
+    const s = readStatus();
+    if (s.state !== 'failed' || s.code !== 'lost' || !s.pid) return;
+    const before = readHistory().pop();
+    const cfg = cfgLib.read(), now = new Date().toISOString();
+    addHistory({ startedAt: s.startedAt, endedAt: now, status: 'failed', code: 'lost', scheduled: !!s.scheduled, destination: cfg.destination, bytes: 0, steps: [] });
+    fs.writeFileSync(STATUS_PATH, JSON.stringify({ ...s, pid: undefined, endedAt: now }));
+    if (s.scheduled && !(before && before.code === 'lost') && Date.now() - new Date(s.startedAt) < RETRY_LOST_MS) startBackup({ scheduled: true });
+  } catch (e) { console.error('[backup] lost:', e.message); }
+}
+
+const readMissing = () => { try { return JSON.parse(fs.readFileSync(MISSING_PATH, 'utf8')); } catch { return null; } };
+let _missingAt;
+/** Many clips not found at once (engine/sounds.py): a disk that is not there? */
+function notifyMissing() {
+  const m = readMissing(), at = m ? m.at : 0;
+  if (_missingAt !== undefined && at > _missingAt) require('../lib/alerts').sendAlert('sounds_missing', { v: m.lost });
+  _missingAt = at;
 }
 
 /** A backup that fails at night in silence is worse than none: send the alert. */
@@ -93,7 +123,9 @@ function notifyFailure() {
   if (_notified === null) { _notified = at; return; }
   if (at === _notified) return;
   _notified = at;
+  const db = Array.isArray(last.steps) && last.steps.find(s => s.id === 'db');
   if (last.status === 'failed') require('../lib/alerts').sendBackupAlert(last);
+  else if (db && db.fewer) require('../lib/alerts').sendAlert('backup_fewer', { v: db.fewer.now, max: db.fewer.before });
 }
 
 /**
@@ -190,6 +222,42 @@ function handle(req, res, pathname, ctx) {
   }
 
   if (req.method === 'GET' && pathname === '/api/backup-progress') { json(res, 200, readStatus()); return true; }
+
+  // ── Going back to a copy ──
+  if (req.method === 'GET' && pathname === '/api/backup-health') {
+    json(res, 200, { test: health.lastTest(), testEvery: health.TEST_EVERY_DAYS, fewer: health.doubt(readHistory()), restore: restore.readStatus(), missing: readMissing() });
+    return true;
+  }
+  if (req.method === 'GET' && pathname === '/api/backup-copies') {
+    // In its own process: a sleeping NAS must not hold the server.
+    run(process.execPath, [RESTORER, 'list', '--json'], { timeout: TEST_TIMEOUT_MS }).then(r => {
+      if (r.killed) throw new BackupError('host_unreachable');
+      if (r.code !== 0) { const m = r.err.trim().split('\n').pop().match(/^([a-z_]+) ?(.*)$/); throw m ? new BackupError(m[1], m[2]) : new BackupError('unknown', r.err.trim().slice(0, 200)); }
+      json(res, 200, JSON.parse(r.out));
+    }).catch(e => fail(res, e));
+    return true;
+  }
+  if (req.method === 'POST' && pathname === '/api/backup-restore') {
+    if (!requireAuth(req, res)) return true;
+    readBody(req).then(({ action, name, settings }) => {
+      if (action === 'forget') { if (runningPid()) throw new BackupError('busy'); restore.forget(); return json(res, 200, { ok: true }); }
+      if (!['check', 'run', 'undo'].includes(action)) throw new BackupError('invalid_field', 'action');
+      if (action !== 'undo' && !parse(name)) throw new BackupError('invalid_field', 'name');
+      const s = restore.readStatus();
+      if (action === 'run' && !(s.state === 'ready' && s.name === name)) throw new BackupError('not_checked');
+      if (action === 'undo' && !s.undo) throw new BackupError('nothing_to_undo');
+      const pid = launch(RESTORER, [action, ...(action === 'undo' ? [] : [name]), ...(settings === true ? ['--settings'] : [])]);
+      if (!pid) throw new BackupError('busy');
+      restore.announce(action, name, pid);
+      json(res, 200, { ok: true });
+    }).catch(e => fail(res, e));
+    return true;
+  }
+  if (req.method === 'POST' && pathname === '/api/backup-accept-count') {
+    if (!requireAuth(req, res)) return true;
+    try { health.acceptCount(db.prepare('SELECT COUNT(*) FROM detections').pluck().get()); json(res, 200, { ok: true }); } catch (e) { fail(res, e); }
+    return true;
+  }
 
   if (req.method === 'GET' && pathname === '/api/backup-history') { json(res, 200, readHistory()); return true; }
 

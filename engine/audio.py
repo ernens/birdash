@@ -42,7 +42,7 @@ _SOUND_LEVEL_FLOOR = -120.0  # dB floor for silent frames (avoid -inf)
 _SOUND_LEVEL_RING = 120      # keep ~90 min at 45s/chunk
 
 
-def _sound_level_path():
+def sound_level_path():
     home = os.environ.get("HOME", os.path.expanduser("~"))
     primary_dir = os.path.join(home, "birdash", "config")
     if os.path.isdir(primary_dir):
@@ -96,7 +96,7 @@ def background_levels(samples, sr):
 
 def record_sound_level(leq_dbfs, peak_dbfs, duration_sec, file_basename=""):
     """Append a reading to config/sound_level.json (rolling buffer)."""
-    path = _sound_level_path()
+    path = sound_level_path()
     try:
         state = {}
         if os.path.exists(path):

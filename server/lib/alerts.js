@@ -232,10 +232,18 @@ function stopAlerts() { clearTimeout(_start); clearInterval(_timer); }
 async function sendBackupAlert(last) {
   const conf = await parseBirdnetConf().catch(() => ({}));
   const x = textsOf(notify.language(conf), 'alerts').backup;
-  return notify.send('backup', `${x.title} · ${notify.stationName(conf)}`, fill(x.body, { dest: last.label || last.destination || '', why: last.detail || last.code || '' })).catch(() => {});
+  return notify.send('backup', `${x.title} · ${notify.stationName(conf)}`, fill(x.body, { dest: last.label || last.destination || '', why: (x.why && x.why[last.code]) || last.detail || last.code || '' })).catch(() => {});
+}
+
+/** A message of its own, said once. `values`: v and max, written as in the station's language. */
+async function sendAlert(id, values = {}) {
+  const conf = await parseBirdnetConf().catch(() => ({})), lang = notify.language(conf);
+  const x = textsOf(lang, 'alerts')[id], shown = {};
+  for (const [k, v] of Object.entries(values)) shown[k] = Number(v).toLocaleString(lang);
+  return notify.send(id, `${x.title} · ${notify.stationName(conf)}`, fill(x.body, shown)).catch(() => {});
 }
 
 /** Problems already announced and not over yet. */
 const inProgress = () => Object.entries(tracker().state).filter(([, s]) => s.sent).map(([id, s]) => ({ id, title: s.title, since: s.since }));
 
-module.exports = { startAlerts, stopAlerts, sendBackupAlert, inProgress, createTracker, hoursWithoutBird, soundState, settings, DEFAULTS };
+module.exports = { startAlerts, stopAlerts, sendBackupAlert, sendAlert, inProgress, createTracker, hoursWithoutBird, soundState, settings, DEFAULTS };

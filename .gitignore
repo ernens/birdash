@@ -31,6 +31,10 @@ engine/__pycache__/
 config/audio_config.json
 config/backup.json
 config/backup-status.json
+config/backup-test.json
+config/backup-count.json
+config/restore-status.json
+config/sounds-missing.json
 config/stations.json
 config/station-snapshots.json
 config/station-count.json

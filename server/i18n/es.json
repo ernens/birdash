@@ -53,7 +53,19 @@
     },
     "backup": {
       "title": "💾 La copia de seguridad ha fallado",
-      "body": "A {dest}: {why}. Vea Ajustes → Copia de seguridad."
+      "body": "A {dest}: {why}. Vea Ajustes → Copia de seguridad.",
+      "why": {
+        "lost": "interrumpida antes del final (corte de corriente o reinicio)",
+        "test_failed": "no se pudo volver a leer la copia enviada"
+      }
+    },
+    "backup_fewer": {
+      "title": "⚠️ La copia de seguridad contiene muchas menos detecciones",
+      "body": "{v} detecciones, frente a {max} en la copia anterior. Se conservan todas las copias antiguas. Consulte Ajustes → Copia de seguridad."
+    },
+    "sounds_missing": {
+      "title": "🔈 No se encuentran muchos sonidos",
+      "body": "{v} fragmentos ya no están en su sitio. Quizá el disco de los sonidos esté desconectado. No se borra nada: las detecciones los encontrarán en cuanto vuelvan."
     },
     "test": {
       "title": "Prueba",

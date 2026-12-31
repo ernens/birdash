@@ -104,7 +104,7 @@ const _trashSql = [
     Date DATE, Time TIME, Sci_Name VARCHAR(100) NOT NULL, Com_Name VARCHAR(100) NOT NULL,
     Confidence FLOAT, Lat FLOAT, Lon FLOAT, Cutoff FLOAT,
     Week INT, Sens FLOAT, Overlap FLOAT, File_Name VARCHAR(100) NOT NULL,
-    Model VARCHAR(50), Source TEXT, Audio_Purged_At INTEGER,
+    Model VARCHAR(50), Source TEXT, Audio_Purged_At INTEGER, Audio_Missing TEXT,
     trashed_at INTEGER NOT NULL,
     original_path TEXT
   )`,
@@ -123,6 +123,7 @@ function _ensureTrashTable(attempt = 1) {
       if (!cols.has('Audio_Purged_At')) {
         dbWrite.exec('ALTER TABLE detections_trashed ADD COLUMN Audio_Purged_At INTEGER');
       }
+      if (!cols.has('Audio_Missing')) dbWrite.exec('ALTER TABLE detections_trashed ADD COLUMN Audio_Missing TEXT');
     } catch (e) { console.warn('[BIRDASH] detections_trashed Audio_Purged_At migration:', e.message); }
     if (attempt > 1) console.log('[BIRDASH] detections_trashed schema ready');
   } catch (e) {
@@ -207,6 +208,12 @@ setTimeout(() => _ensureLocateTables(), 7 * 1000).unref();
   if (!cols.has('Audio_Purged_At')) {
     console.log('[BIRDASH] Migrating detections: adding Audio_Purged_At column');
     dbWrite.exec('ALTER TABLE detections ADD COLUMN Audio_Purged_At INTEGER');
+  }
+  // Audio_Missing: the clip's name, moved here from File_Name while its file is
+  // not found, and put back when the file is (engine/sounds.py).
+  if (!cols.has('Audio_Missing')) {
+    console.log('[BIRDASH] Migrating detections: adding Audio_Missing column');
+    dbWrite.exec('ALTER TABLE detections ADD COLUMN Audio_Missing TEXT');
   }
 }
 

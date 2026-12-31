@@ -53,7 +53,19 @@
     },
     "backup": {
       "title": "💾 Die Sicherung ist fehlgeschlagen",
-      "body": "Nach {dest}: {why}. Siehe Einstellungen → Sicherung."
+      "body": "Nach {dest}: {why}. Siehe Einstellungen → Sicherung.",
+      "why": {
+        "lost": "vor dem Ende abgebrochen (Stromausfall oder Neustart)",
+        "test_failed": "die gesendete Kopie konnte nicht zurückgelesen werden"
+      }
+    },
+    "backup_fewer": {
+      "title": "⚠️ Die Sicherung enthält deutlich weniger Erkennungen",
+      "body": "{v} Erkennungen, gegenüber {max} in der vorigen Kopie. Alle älteren Kopien bleiben erhalten. Siehe Einstellungen → Sicherung."
+    },
+    "sounds_missing": {
+      "title": "🔈 Viele Aufnahmen sind nicht auffindbar",
+      "body": "{v} Ausschnitte sind nicht mehr an ihrem Platz. Vielleicht ist die Festplatte mit den Aufnahmen nicht angeschlossen. Nichts wird gelöscht: Die Erkennungen finden sie wieder, sobald sie zurück sind."
     },
     "test": {
       "title": "Test",

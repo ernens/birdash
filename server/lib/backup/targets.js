@@ -121,6 +121,16 @@ class PathTarget {
       await fsp.rename(part, dest);
     } catch (e) { await fsp.unlink(part).catch(() => {}); throw asBackupError(e); }
   }
+  /** Brings a file of the destination to the station. */
+  async fetch(rel, local, onBytes) {
+    try {
+      const src = fs.createReadStream(path.join(this.base, rel), { highWaterMark: 1 << 20 });
+      let n = 0;
+      if (onBytes) src.on('data', d => onBytes(n += d.length));
+      await pipeline(src, fs.createWriteStream(local, { mode: 0o600 }));
+    } catch (e) { throw asBackupError(e); }
+  }
+  async size(rel) { return fsp.stat(path.join(this.base, rel)).then(s => s.size, () => null); }
   async get(rel) { try { return await fsp.readFile(path.join(this.base, rel)); } catch (e) { throw asBackupError(e); } }
   async remove(rel) { try { await fsp.unlink(path.join(this.base, rel)); } catch (e) { throw asBackupError(e); } }
   async list(rel) {
@@ -261,6 +271,8 @@ class RcloneTarget {
     if (!info || info.Size !== size) throw new BackupError('size_mismatch', `${rel}: ${info && info.Size}/${size}`);
     if (staged) await this._rc(['moveto', to, this._at(rel)]);
   }
+  async fetch(rel, local) { await this._rc(['--ignore-times', 'copyto', this._at(rel), local], { timeout: 12 * 3600 * 1000 }); }
+  async size(rel) { return this._rc(['lsjson', '--stat', this._at(rel)]).then(j => JSON.parse(j).Size, () => null); }
   async get(rel) { return Buffer.from(await this._rc(['cat', this._at(rel)])); }
   async remove(rel) { await this._rc(['deletefile', this._at(rel)]); }
   async list(rel) {

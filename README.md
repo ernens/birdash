@@ -124,7 +124,7 @@ Perch comes in three sizes, chosen by the installer for your Pi: [the files and 
 - **Telegram, ntfy, Discord, e-mail and a hundred others**, through [Apprise](https://github.com/caronc/apprise), with the photo of the bird and a summary every Monday.
 - **Home Assistant** and any MQTT server: each detection, and the station declared on its own.
 - **Prometheus and Grafana**: figures at `/birds/api/metrics`.
-- **Your backup place**: a USB disk or folder, a NAS (NFS, SMB, SFTP, WebDAV), S3 or Google Drive.
+- **Your backup place**: a USB disk or folder, a NAS (NFS, SMB, SFTP, WebDAV), S3 or Google Drive. The station reads a copy back once a month, and goes back to any of them from **Settings → Backup**, or from a terminal when the site no longer opens (`node scripts/restore.js list`).
 
 ## Hardware
 

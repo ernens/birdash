@@ -53,7 +53,19 @@
     },
     "backup": {
       "title": "💾 De back-up is mislukt",
-      "body": "Naar {dest}: {why}. Zie Instellingen → Back-up."
+      "body": "Naar {dest}: {why}. Zie Instellingen → Back-up.",
+      "why": {
+        "lost": "afgebroken voor het einde (stroomuitval of herstart)",
+        "test_failed": "de verzonden kopie kon niet worden teruggelezen"
+      }
+    },
+    "backup_fewer": {
+      "title": "⚠️ De back-up bevat veel minder detecties",
+      "body": "{v} detecties, tegenover {max} in de vorige kopie. Alle oudere kopieën blijven bewaard. Zie Instellingen → Back-up."
+    },
+    "sounds_missing": {
+      "title": "🔈 Veel geluiden zijn niet te vinden",
+      "body": "{v} fragmenten staan niet meer op hun plaats. Misschien is de schijf met de geluiden losgekoppeld. Er wordt niets gewist: de detecties vinden ze terug zodra ze er weer zijn."
     },
     "test": {
       "title": "Test",

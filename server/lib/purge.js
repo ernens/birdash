@@ -24,7 +24,7 @@ const RETENTION_DAYS = () => { const n = parseInt(process.env.BIRDASH_TRASH_RETE
 const SCAN_CAP = 50000;     // files looked for on disk, one by one
 const SAMPLE = 400;         // files measured to estimate a size
 const EXTS = ['', '.png'];  // the sound and its picture
-const COLS = 'Date, Time, Sci_Name, Com_Name, Confidence, Lat, Lon, Cutoff, Week, Sens, Overlap, File_Name, Model, Source, Audio_Purged_At';
+const COLS = 'Date, Time, Sci_Name, Com_Name, Confidence, Lat, Lon, Cutoff, Week, Sens, Overlap, File_Name, Model, Source, Audio_Purged_At, Audio_Missing';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const breathe = () => new Promise(r => setImmediate(r));
 

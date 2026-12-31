@@ -122,6 +122,10 @@ def init_db(db_path):
     # detections table so the migration must happen here too.
     if "Audio_Purged_At" not in cols:
         conn.execute("ALTER TABLE detections ADD COLUMN Audio_Purged_At INTEGER")
+    # Audio_Missing: the clip's name, moved here while its file is not found.
+    # It goes back to File_Name when the file does (sounds.py, 1.159.0).
+    if "Audio_Missing" not in cols:
+        conn.execute("ALTER TABLE detections ADD COLUMN Audio_Missing TEXT")
 
     # Quality events — engine-emitted hourly counters consumed by the
     # Quality page. Definitions live in docs/QUALITY_METRICS.md; never
@@ -347,7 +351,7 @@ def free_clip_name(conn, det):
     if not name.endswith(".mp3"):
         return name
     taken = {r[0] for r in conn.execute(
-        "SELECT File_Name FROM detections"
+        "SELECT COALESCE(NULLIF(File_Name, ''), Audio_Missing) FROM detections"
         " WHERE Date BETWEEN date(?, '-1 day') AND ? AND +Sci_Name=?",
         (det["date"], det["date"], det["sci_name"])
     ).fetchall()}

@@ -235,8 +235,8 @@ function handle(req, res, pathname, ctx) {
 
   // ── Route : POST /api/recordings/clear-orphan ───────────────────────────
   // Self-healing endpoint: when the spectro modal hits 404 on the audio
-  // file, it pings here so the dangling File_Name reference gets cleared
-  // from `detections`. Without this, the same orphan row keeps surfacing
+  // file, it pings here so the dangling File_Name reference is set aside in
+  // Audio_Missing; the engine puts it back if the file returns. Without this, the same orphan row keeps surfacing
   // in the "best recordings" view (GROUP BY Com_Name + MAX(Confidence))
   // and frustrates the user every time.
   //
@@ -268,7 +268,7 @@ function handle(req, res, pathname, ctx) {
           // File is on disk — refuse to mutate.
           res.writeHead(409, JSON_CT); res.end('{"error":"file still on disk"}'); return;
         }
-        const r = dbWrite.prepare('UPDATE detections SET File_Name = \'\' WHERE File_Name = ?').run(fileName);
+        const r = dbWrite.prepare("UPDATE detections SET Audio_Missing = File_Name, File_Name = '' WHERE File_Name = ?").run(fileName);
         if (r.changes > 0) {
           // Clear cached "best" / recordings query results so the row
           // disappears from the UI on next refresh.

@@ -2,6 +2,19 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.159.0] — 2026-12-31
+
+### Added
+- **Settings, Backup: go back to a copy.** The station lists the copies, brings back the one you choose, checks it and shows it beside what it holds now. Once you agree, the site stops for about a minute while the recording goes on. What was there before is kept, and one button returns to it. If the site does not start with the copy, the former state comes back by itself. The settings of the copy can be put back too.
+- The same from a terminal when the site no longer opens: `node scripts/restore.js list`, then `run NAME`. It is written in the `README.txt` beside the copies.
+- **Once a month, the station reads back the copy it has just sent**: opened, checked and counted. An alert leaves if it cannot.
+- An alert, and no older copy deleted, when a backup holds far fewer detections than the one before.
+- A backup cut by a power failure is told, and a scheduled one starts again.
+
+### Fixed
+- **The links to the sounds are no longer erased when the sounds are away for a while.** Five minutes after a start, the engine erased the name of every clip it did not find. With a USB disk not mounted, or a database restored before its sounds, all of them went, for good. They are now set aside and come back with the files, and an alert tells when many are missing.
+- The instructions for restoring by hand forgot the service `birdengine-stability`, which kept the database blocked.
+
 ## [1.158.0] — 2026-12-31
 
 ### Added

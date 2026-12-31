@@ -16,6 +16,7 @@
               </div>
               <div v-if="bkpLast" class="bkp-muted">{{fmtDateTimeFull(bkpLast.endedAt)}} · {{bkpDestName(bkpLast)}}<template v-if="bkpLast.bytes"> · {{fmtSize(bkpLast.bytes)}}</template></div>
               <div v-if="bkpLast && bkpLast.status === 'failed'" class="bkp-err">{{bkpErrText(bkpLast)}}</div>
+              <div v-if="bkpLast" :class="bkpHealth.test && !bkpHealth.test.ok ? 'bkp-err' : 'bkp-muted'" data-testid="backup-read-back">{{bkpTestText}}</div>
               <div class="bkp-muted">{{bkpNext ? t('bkp_next') + ' : ' + fmtDateTimeFull(bkpNext) : t('bkp_no_schedule')}}</div>
             </div>
           </div>
@@ -26,6 +27,11 @@
           <button v-else-if="!bkpRunning" type="button" class="btn btn-primary" @click="runBackup" data-testid="backup-run">{{t('bkp_run_now')}}</button>
         </div>
 
+        <p v-if="bkpHealth.missing" class="note note-warn" role="status" data-testid="backup-missing">{{t('bkp_missing', {n: fmtN(bkpHealth.missing.away || bkpHealth.missing.lost), date: fmtDateTimeFull(bkpHealth.missing.at * 1000)})}}</p>
+        <div v-if="bkpHealth.fewer" class="note note-warn bkp-ask" role="alert" data-testid="backup-fewer">
+          <span class="set-grow">{{t('bkp_fewer', {now: fmtN(bkpHealth.fewer.now), before: fmtN(bkpHealth.fewer.before)})}}</span>
+          <button type="button" class="btn" @click="acceptCount" data-testid="backup-fewer-ok">{{t('bkp_fewer_ok')}}</button>
+        </div>
         <p v-if="bkpError" class="note note-bad" role="alert" data-testid="backup-error">{{bkpErrText(bkpError)}}</p>
 
         <div v-if="bkpLoaded" class="settings-grid">
@@ -122,6 +128,70 @@
               <p class="bkp-summary" data-testid="backup-back-summary">{{bkpBackText}}</p>
             </template>
           </div>
+        </div>
+
+        <!-- Going back -->
+        <div v-if="bkpLoaded" class="card" data-testid="restore-card">
+          <div class="card-title">{{t('rst_title')}}</div>
+
+          <template v-if="rstBusy">
+            <div class="bkp-state-title">{{t(rst.state === 'checking' ? 'rst_checking' : 'rst_running')}} <span class="bkp-muted" data-testid="restore-step">{{t('rst_step_' + (rst.step || 'connect'))}}</span></div>
+            <div class="prog" role="progressbar" :aria-valuenow="rst.percent || 0" aria-valuemin="0" aria-valuemax="100" :style="{'--p': (rst.percent || 0) / 100}"><i></i></div>
+            <p v-if="rst.state === 'restoring'" class="bkp-hint">{{t('rst_wait')}}</p>
+          </template>
+
+          <template v-else>
+            <p v-if="rst.state === 'done'" class="note note-good" role="status" data-testid="restore-done">{{rst.action === 'undo' ? t('rst_undone') : t('rst_done', {date: rstDate(rst.name)})}}</p>
+            <div v-if="rst.state === 'failed'" class="note note-bad" role="alert" data-testid="restore-failed">
+              <strong>{{t(rst.action === 'check' ? 'rst_check_failed' : rst.stuck ? 'rst_stuck' : rst.code === 'lost' ? 'rst_lost' : 'rst_failed', {path: rst.stuck})}}</strong> {{rst.code === 'lost' ? '' : bkpErrText(rst)}}
+            </div>
+            <div v-if="rst.undo" class="bkp-ask bkp-kept" data-testid="restore-undo">
+              <span class="set-grow">{{t('rst_kept', {date: fmtDateTimeFull(rst.undo.at), size: fmtSize(rst.undo.bytes)})}}</span>
+              <template v-if="!rstSure">
+                <button type="button" class="btn" @click="rstSure = 'undo'">{{t('rst_undo')}}</button>
+                <button type="button" class="btn" @click="rstSure = 'forget'">{{t('rst_forget')}}</button>
+              </template>
+              <template v-else>
+                <strong>{{t('rst_sure_' + rstSure)}}</strong>
+                <button type="button" class="btn btn-danger" @click="restoreDo(rstSure)" data-testid="restore-sure">{{t('rst_' + rstSure)}}</button>
+                <button type="button" class="btn" @click="rstSure = ''">{{t('cancel')}}</button>
+              </template>
+            </div>
+
+            <p class="bkp-hint">{{t('rst_intro')}}</p>
+            <button v-if="!rstCopies" type="button" class="btn" @click="loadCopies" :disabled="rstListing || bkpDirty || bkpRunning" data-testid="restore-list">{{rstListing ? t('rst_listing') : t('rst_list')}}</button>
+            <p v-else-if="!rstCopies.length" class="bkp-hint">{{t('rst_none')}}</p>
+            <div v-else class="bkp-field rst-pick">
+              <label for="rst-copy">{{t('rst_copy')}}</label>
+              <div class="bkp-ask">
+                <select id="rst-copy" v-model="rstName" class="in" data-testid="restore-copy">
+                  <option v-for="c in rstCopies" :key="c.name" :value="c.name">{{rstDate(c.name)}}{{rstStations > 1 ? ' · ' + c.station : ''}}</option>
+                </select>
+                <button type="button" class="btn" @click="restoreDo('check')" :disabled="!rstName || bkpRunning" data-testid="restore-check">{{t('rst_check')}}</button>
+              </div>
+            </div>
+            <p v-if="rstError" class="bkp-err" role="alert" data-testid="restore-error">{{bkpErrText(rstError)}}</p>
+
+            <div v-if="rst.state === 'ready'" class="bkp-test is-ok" data-testid="restore-ready">
+              <p><strong>{{t('rst_ready', {date: rstDate(rst.name)})}}</strong></p>
+              <table class="rst-table">
+                <thead><tr><td></td><th scope="col">{{t('rst_col_now')}}</th><th scope="col">{{t('rst_col_copy')}}</th></tr></thead>
+                <tbody>
+                  <tr v-for="r in rstRows" :key="r.id"><th scope="row">{{r.label}}</th><td>{{r.now}}</td><td>{{r.copy}}</td></tr>
+                </tbody>
+              </table>
+              <p v-if="!rst.now" class="bkp-warn">{{t('rst_now_bad')}}</p>
+              <p v-else-if="rstLoss > 0" class="bkp-warn" data-testid="restore-loss">{{t('rst_loss', {n: fmtN(rstLoss)})}}</p>
+              <p v-if="rst.other" class="bkp-warn">{{t('rst_other', {station: rst.other})}}</p>
+              <label v-if="rst.settings" class="bkp-check">
+                <input type="checkbox" v-model="rstSettings" data-testid="restore-settings">
+                <span class="bkp-check-text">{{t('rst_settings')}}<small>{{t('rst_settings_sub')}}</small></span>
+              </label>
+              <p class="bkp-hint">{{t('rst_aside')}} {{t('rst_sounds')}}</p>
+              <div class="bkp-ask"><button type="button" class="btn btn-danger" @click="restoreDo('run')" :disabled="bkpRunning" data-testid="restore-run">{{t('rst_run')}}</button>
+              <span class="bkp-muted">{{t('rst_wait')}}</span></div>
+            </div>
+          </template>
         </div>
 
         <!-- History -->

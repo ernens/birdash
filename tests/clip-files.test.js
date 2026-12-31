@@ -17,11 +17,11 @@ function station() {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE detections (Date DATE, Time TIME, Sci_Name TEXT, Com_Name TEXT, Confidence FLOAT,
              Lat FLOAT, Lon FLOAT, Cutoff FLOAT, Week INT, Sens FLOAT, Overlap FLOAT, File_Name TEXT, Model TEXT,
-             Source TEXT, Audio_Purged_At INTEGER);
+             Source TEXT, Audio_Purged_At INTEGER, Audio_Missing TEXT);
            CREATE VIEW active_detections AS SELECT * FROM detections;
            CREATE TABLE detections_trashed (id INTEGER PRIMARY KEY, Date DATE, Time TIME, Sci_Name TEXT, Com_Name TEXT,
              Confidence FLOAT, Lat FLOAT, Lon FLOAT, Cutoff FLOAT, Week INT, Sens FLOAT, Overlap FLOAT, File_Name TEXT,
-             Model TEXT, Source TEXT, Audio_Purged_At INTEGER, trashed_at INTEGER, original_path TEXT);
+             Model TEXT, Source TEXT, Audio_Purged_At INTEGER, Audio_Missing TEXT, trashed_at INTEGER, original_path TEXT);
            ATTACH ':memory:' AS vdb;
            CREATE TABLE vdb.validations (date TEXT, time TEXT, sci_name TEXT, status TEXT, notes TEXT);`);
   const ins = db.prepare(`INSERT INTO detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model)

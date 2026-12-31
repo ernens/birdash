@@ -53,7 +53,19 @@
     },
     "backup": {
       "title": "💾 Il backup non è riuscito",
-      "body": "Verso {dest}: {why}. Vedi Impostazioni → Backup."
+      "body": "Verso {dest}: {why}. Vedi Impostazioni → Backup.",
+      "why": {
+        "lost": "interrotto prima della fine (interruzione di corrente o riavvio)",
+        "test_failed": "la copia inviata non si è potuta rileggere"
+      }
+    },
+    "backup_fewer": {
+      "title": "⚠️ Il backup contiene molti meno rilevamenti",
+      "body": "{v} rilevamenti, contro {max} nella copia precedente. Tutte le copie più vecchie restano conservate. Vedi Impostazioni → Backup."
+    },
+    "sounds_missing": {
+      "title": "🔈 Molti suoni non si trovano",
+      "body": "{v} estratti non sono più al loro posto. Forse il disco dei suoni è scollegato. Nulla viene cancellato: i rilevamenti li ritroveranno appena tornano."
     },
     "test": {
       "title": "Prova",

@@ -8,7 +8,8 @@
  *   config/<station>-config-YYYYMMDD-HHMMSS.tar.gz  settings of the station and the engine
  *   data/BirdSongs/                                 recordings, added to, never deleted
  *
- * A run is "success" only if every part chosen was sent and checked.
+ * A run is "success" only if every part chosen was sent and checked. Once a
+ * month the copy just sent is also brought back, opened and counted.
  */
 const fs = require('fs');
 const fsp = fs.promises;
@@ -19,6 +20,8 @@ const { makeTarget, asBackupError, run, killChildren } = require('./targets');
 const { audioDeadline, toPrune } = require('./schedule');
 const { rememberFree } = require('./sizes');
 const { BackupError, PROJECT_ROOT, STATE_DIR, STATUS_PATH, HISTORY_PATH } = cfgLib;
+const health = require('./health');
+const { verifyDb } = require('./archive');
 
 const HOME = os.homedir();
 const LOG_PATH  = path.join(HOME, '.local', 'share', 'birdash-backup.log');
@@ -27,11 +30,11 @@ const HISTORY_MAX = 30;
 
 // ── Lock ────────────────────────────────────────────────────────────────────
 
-/** PID of the backup in progress, or null. A lock left by a power cut does not count. */
+/** PID of the backup or restore in progress, or null. A lock left by a power cut does not count. */
 function runningPid() {
   try {
     const pid = parseInt(fs.readFileSync(LOCK_PATH, 'utf8'), 10);
-    return pid && fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('backup-run.js') ? pid : null;
+    return pid && fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').match(/(backup-run|restore)\.js/) ? pid : null;
   } catch { return null; }
 }
 function lock() {
@@ -67,11 +70,18 @@ function readHistory() {
 
 // ── What is saved ───────────────────────────────────────────────────────────
 
+/** Where each database lives on this station: [name, path]. */
+const places = () => [
+  ['birds.db', process.env.BIRDASH_DB || path.join(HOME, 'birdash', 'data', 'birds.db')],
+  ['birdash.db', path.join(PROJECT_ROOT, 'birdash.db')],
+  ['engine-birds.db', path.join(HOME, 'birdengine', 'birds.db')],
+];
+
 function databases() {
-  const main = process.env.BIRDASH_DB || path.join(HOME, 'birdash', 'data', 'birds.db');
+  const main = places()[0][1];
   if (!fs.existsSync(main)) throw new BackupError('db_missing', main);
   const seen = new Set(), list = [];
-  for (const [name, f] of [['birds.db', main], ['birdash.db', path.join(PROJECT_ROOT, 'birdash.db')], ['engine-birds.db', path.join(HOME, 'birdengine', 'birds.db')]]) {
+  for (const [name, f] of places()) {
     try {
       const real = fs.realpathSync(f);
       if (seen.has(real) || !fs.statSync(real).size) continue;
@@ -106,7 +116,7 @@ async function saveDatabases(work, stamp) {
     } finally { c.close(); }
   }
   writeJson(path.join(dir, 'manifest.json'), { station: os.hostname(), date: new Date().toISOString(), version: require(path.join(PROJECT_ROOT, 'package.json')).version, databases: about });
-  return tar(work, 'db', stamp);
+  return { ...await tar(work, 'db', stamp), detections: about[0].detections };
 }
 
 // Rebuilt or downloaded again by the station, or describing a moment.
@@ -163,19 +173,47 @@ db/      one archive per backup: databases (birds.db holds the detections)
 config/  one archive per backup: settings. Contains access keys: keep it private.
 data/    recordings
 
-To restore the detections / Pour restaurer les détections :
+To restore / Pour restaurer : Settings > Backup, "Go back to a copy".
+Réglages > Sauvegarde, « Revenir à une copie ».
+If the site no longer opens / si le site ne s'ouvre plus :
+     cd ~/birdash && node scripts/restore.js list
+     node scripts/restore.js run <name>
+
+By hand / à la main :
   1. tar xzf <station>-db-<date>.tar.gz
-  2. sudo systemctl stop birdengine birdash
+  2. sudo systemctl stop birdash birdengine birdengine-stability
   3. copy db/birds.db to the path shown as "source" in db/manifest.json, and
      delete birds.db-wal and birds.db-shm next to it. Same for birdash.db.
      copier db/birds.db vers le chemin "source" de db/manifest.json, et
      supprimer birds.db-wal et birds.db-shm à côté. Idem pour birdash.db.
-  4. sudo systemctl start birdengine birdash
+  4. sudo systemctl start birdash birdengine birdengine-stability
+
+The recordings (data/BirdSongs) go back to ~/BirdSongs. The detections find them
+again by themselves within a day / Les détections les retrouvent dans la journée.
 
 Settings / Réglages : config/files/ holds each file under its original path.
 The password of the backup destination must be typed again on a new station.
 Le mot de passe de la destination est à saisir de nouveau sur une nouvelle station.
 `;
+
+/** Reads the copy back from its destination, opens it and counts it. */
+async function testCopy(target, a, work, log, steps) {
+  const dir = path.join(work, 'test'), s = await fsp.statfs(work);
+  const need = a.bytes * 1.1 + databases().reduce((n, d) => n + fs.statSync(d.file).size, 0);
+  if (s.bavail * s.bsize < need) { log('test: not enough room to open the copy, next time'); return; }
+  try {
+    fs.mkdirSync(dir);
+    const { info } = await verifyDb(target, a.name, dir);
+    health.noteTest({ ok: true, name: a.name, detections: info.detections });
+    steps.push({ id: 'test', ok: true });
+    log(`test: ${a.name} read back, ${info.detections} detections`);
+  } catch (e0) {
+    const e = asBackupError(e0);
+    health.noteTest({ ok: false, name: a.name, code: e.code });
+    steps.push({ id: 'test', ok: false, code: 'test_failed', detail: e.detail || e.code });
+    log(`test: FAILED ${e.code} ${e.detail}`);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 
 // ── The run ─────────────────────────────────────────────────────────────────
 
@@ -265,11 +303,22 @@ async function backup({ scheduled = false } = {}) {
           await target.put(a.file, `${part}/${a.name}`, b => { const x = pct(40 + b / a.bytes * 55); if (x !== status.percent) report({ percent: x }); });
           fs.rmSync(a.file);
           bytes += a.bytes;
-          steps.push({ id: part, ok: true, bytes: a.bytes });
+          const step = { id: part, ok: true, bytes: a.bytes };
+          steps.push(step);
           log(`${part}: ${a.name}, ${a.bytes} bytes`);
-          // Only now that a new copy is in place.
-          for (const old of toPrune(await target.list(part), `${station()}-${part}`, cfg.keep, cfg.monthly)) {
+          // Far fewer detections than before: a lost or replaced database must
+          // not push the good copies out. They stay until someone says so.
+          const fewer = part === 'db' && health.fewer(a.detections);
+          if (part === 'db') step.detections = a.detections;
+          if (fewer) {
+            step.fewer = fewer;
+            log(`db: ${fewer.now} detections against ${fewer.before} before. No old copy removed`);
+          } else for (const old of toPrune(await target.list(part), `${station()}-${part}`, cfg.keep, cfg.monthly)) {
             await target.remove(`${part}/${old}`); log(`Removed old copy ${old}`);
+          }
+          if (part === 'db' && health.testDue()) {
+            report({ step: 'test' });
+            await testCopy(target, a, work, log, steps);
           }
         } else {
           let src = path.join(HOME, 'BirdSongs');
@@ -313,4 +362,7 @@ async function backup({ scheduled = false } = {}) {
   return 'done';
 }
 
-module.exports = { backup, runningPid, readHistory, LOG_PATH };
+/** Adds an entry to the history from outside a run. */
+function addHistory(entry) { writeJson(HISTORY_PATH, [...readHistory(), entry].slice(-HISTORY_MAX)); }
+
+module.exports = { backup, runningPid, readHistory, addHistory, places, station, lock, unlock: () => fs.rmSync(LOCK_PATH, { force: true }), writeJson, log, LOG_PATH };
