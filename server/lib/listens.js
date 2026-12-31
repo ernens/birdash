@@ -62,14 +62,14 @@ function levelOf(ok, n) {
   return w.hi < 50 ? 'wrong' : n >= WANTED && w.lo >= 70 ? 'sure' : ok === n ? 'none' : 'uncertain';
 }
 
-/** Random listens of the detections shown (conf and more): sci -> { ok, n, unsure, from, to, p, lo, hi, level }. */
-function measures(db, conf, since) {
+/** Random listens of the songs of `since` to `until`, among the detections shown (conf and more): sci -> { ok, n, unsure, from, to, p, lo, hi, level }. */
+function measures(db, conf, since, until) {
   // A clip that both detectors kept is one listen.
   const rows = db.prepare(`SELECT s, st, date(MIN(at)) as a, date(MAX(at)) as b, COUNT(*) as n FROM (
       SELECT v.sci_name as s, v.status as st, v.updated_at as at, MAX(d.Confidence) as k
       FROM vdb.validations v CROSS JOIN detections d ON d.Date = v.date AND d.Time = v.time AND d.Sci_Name = v.sci_name
-      WHERE v.${RANDOM} AND v.date >= ? GROUP BY v.date, v.time, v.sci_name)
-    WHERE k >= ? GROUP BY s, st`).all(since || '0000', conf);
+      WHERE v.${RANDOM} AND v.date BETWEEN ? AND ? GROUP BY v.date, v.time, v.sci_name)
+    WHERE k >= ? GROUP BY s, st`).all(since || '0000', until || '9999', conf);
   const out = new Map();
   for (const r of rows) {
     const m = out.get(r.s) || { ok: 0, n: 0, unsure: 0, from: r.a, to: r.b };

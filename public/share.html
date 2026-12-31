@@ -21,6 +21,7 @@
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
   <script src="js/bird-other.js"></script>
+  <script src="js/bird-hear.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-season.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
@@ -50,15 +51,12 @@
       <div class="card" data-testid="share-listen">
         <div class="card-head"><div class="card-title">{{t('sh_listen')}}</div></div>
         <p class="card-hint">{{t(data.listen.length ? 'sh_listen_sub' : 'sh_listen_none')}}</p>
-        <div v-for="o in shown" :key="keyOf(o)" class="shr-row" data-testid="share-hear" :data-sci="o.sci">
+        <div v-for="o in shown" :key="keyOf(o)" class="hr-row" data-testid="share-hear" :data-sci="o.sci">
           <button type="button" class="btn btn-icon btn-sm" @click="play(o)" :aria-label="t(playing === keyOf(o) ? 'stop' : 'play')" :title="t(playing === keyOf(o) ? 'stop' : 'play')" data-testid="share-play"><bird-icon :name="playing === keyOf(o) ? 'square' : 'play'" :size="14"></bird-icon></button>
           <button type="button" class="btn btn-icon btn-sm" @click="look(o)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="share-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
           <div class="bird-ph"><bird-img :src="photoUrl(o.sci, 160)" alt="" blur-fill></bird-img></div>
-          <div class="shr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{t(o.days === 1 ? 'sh_day_one' : 'sh_days', {n: fmtN(o.days)})}}</small></div>
-          <div class="shr-ans">
-            <button type="button" class="btn btn-sm" :disabled="busy || !o.file" @click="other(o)" data-testid="share-other"><bird-icon name="repeat" :size="13"></bird-icon> {{t('ob_button')}}</button>
-            <button v-for="a in ANSWERS" :key="a.st" type="button" class="btn btn-sm" :class="a.cls" :disabled="busy || !heard.has(keyOf(o))" :title="heard.has(keyOf(o)) ? '' : t('sh_hear_first')" @click="answer(o, a.st)" :data-testid="'share-' + a.st"><bird-icon v-if="a.icon" :name="a.icon" :size="13"></bird-icon> {{t(a.label)}}</button>
-          </div>
+          <div class="hr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{t(o.days === 1 ? 'sh_day_one' : 'sh_days', {n: fmtN(o.days)})}}</small></div>
+          <hear-answers :o="o" :heard="heard.has(keyOf(o))" :disabled="busy" tid="share" @failed="error = t('sh_not_done')"></hear-answers>
         </div>
         <button v-if="data.listen.length > FEW" type="button" class="btn btn-sm shr-more" @click="all = !all" :aria-expanded="all" data-testid="share-more">{{all ? t('sh_less') : t('sh_more', {n: fmtN(data.listen.length - FEW)})}}</button>
       </div>
@@ -68,29 +66,26 @@
         <div class="card-head"><div class="card-title">{{t('sh_ready')}}</div></div>
         <p v-if="!data.ready.length" class="card-hint">{{t('sh_ready_none')}}</p>
         <p v-else-if="data.ready.some(old)" class="card-hint" data-testid="share-old">{{t('sh_old')}}</p>
-        <div v-for="o in data.ready" :key="keyOf(o)" class="shr-row" data-testid="share-obs" :data-sci="o.sci" :data-date="o.date">
+        <div v-for="o in data.ready" :key="keyOf(o)" class="hr-row" data-testid="share-obs" :data-sci="o.sci" :data-date="o.date">
           <label class="ck shr-tick"><input type="checkbox" :checked="picked(o)" @change="pick(o, $event.target.checked)" :aria-label="spName(o.com, o.sci) + ', ' + fmtDate(o.date)" data-testid="share-pick"></label>
           <button type="button" class="btn btn-icon btn-sm" @click="play(o)" :disabled="!o.file" :aria-label="t(playing === keyOf(o) ? 'stop' : 'play')" :title="t(playing === keyOf(o) ? 'stop' : 'play')" data-testid="share-play"><bird-icon :name="playing === keyOf(o) ? 'square' : 'play'" :size="14"></bird-icon></button>
           <button type="button" class="btn btn-icon btn-sm" @click="look(o)" :disabled="!o.file" :title="t('spectro_open')" :aria-label="t('spectro_open')"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
           <div class="bird-ph"><bird-img :src="photoUrl(o.sci, 160)" alt="" blur-fill></bird-img></div>
-          <div class="shr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{o.said ? t('ob_said_instead', {sp: spName(o.saidCom, o.said)}) : t('sh_answered', {date: fmtDate(o.answered)})}}</small></div>
+          <div class="hr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{o.said ? t('ob_said_instead', {sp: spName(o.saidCom, o.said)}) : t('sh_answered', {date: fmtDate(o.answered)})}}</small></div>
           <span v-if="!o.file" class="tag">{{t('sh_no_sound')}}</span>
         </div>
 
         <details v-if="data.aside.length" class="shr-aside" data-testid="share-aside">
           <summary>{{t('sh_aside', {n: fmtN(data.aside.length)})}}</summary>
           <p class="card-hint">{{t('sh_aside_sub')}}</p>
-          <div v-for="o in data.aside" :key="keyOf(o)" class="shr-row" data-testid="share-odd" :data-why="o.why" :data-date="o.date">
+          <div v-for="o in data.aside" :key="keyOf(o)" class="hr-row" data-testid="share-odd" :data-why="o.why" :data-date="o.date">
             <label v-if="o.why !== 'batch'" class="ck shr-tick"><input type="checkbox" :checked="picked(o)" @change="pick(o, $event.target.checked)" :aria-label="spName(o.com, o.sci) + ', ' + fmtDate(o.date)" data-testid="share-pick"></label>
             <button type="button" class="btn btn-icon btn-sm" @click="play(o)" :disabled="!o.file" :aria-label="t(playing === keyOf(o) ? 'stop' : 'play')" :title="t(playing === keyOf(o) ? 'stop' : 'play')" data-testid="share-play"><bird-icon :name="playing === keyOf(o) ? 'square' : 'play'" :size="14"></bird-icon></button>
             <button type="button" class="btn btn-icon btn-sm" @click="look(o)" :disabled="!o.file" :title="t('spectro_open')" :aria-label="t('spectro_open')"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
             <div class="bird-ph"><bird-img :src="photoUrl(o.sci, 160)" alt="" blur-fill></bird-img></div>
-          <div class="shr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}}</small></div>
+          <div class="hr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}}</small></div>
             <span class="tag tag-warn"><bird-icon :name="WHY[o.why]" :size="12"></bird-icon> {{t('sh_why_' + o.why)}}</span>
-            <div v-if="o.why === 'batch' && o.file" class="shr-ans">
-              <button type="button" class="btn btn-sm" :disabled="busy || !o.file" @click="other(o)" data-testid="share-other"><bird-icon name="repeat" :size="13"></bird-icon> {{t('ob_button')}}</button>
-              <button v-for="a in ANSWERS" :key="a.st" type="button" class="btn btn-sm" :class="a.cls" :disabled="busy || !heard.has(keyOf(o))" :title="heard.has(keyOf(o)) ? '' : t('sh_hear_first')" @click="answer(o, a.st)" :data-testid="'share-again-' + a.st"><bird-icon v-if="a.icon" :name="a.icon" :size="13"></bird-icon> {{t(a.label)}}</button>
-            </div>
+            <hear-answers v-if="o.why === 'batch' && o.file" :o="o" again :heard="heard.has(keyOf(o))" :disabled="busy" tid="share-again" @failed="error = t('sh_not_done')"></hear-answers>
           </div>
         </details>
 
@@ -112,9 +107,9 @@
 
       <details v-if="data.sent.length" class="card" data-testid="share-sent">
         <summary class="card-title">{{t('sh_sent')}} <span class="sub-title-n">{{fmtN(data.sent.length)}}</span></summary>
-        <div v-for="o in data.sent" :key="keyOf(o)" class="shr-row" data-testid="share-sent-row">
+        <div v-for="o in data.sent" :key="keyOf(o)" class="hr-row" data-testid="share-sent-row">
           <div class="bird-ph"><bird-img :src="photoUrl(o.sci, 160)" alt="" blur-fill></bird-img></div>
-          <div class="shr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{t('sh_sent_on', {date: fmtDate(o.at.slice(0, 10))})}}</small></div>
+          <div class="hr-what"><b>{{spName(o.com, o.sci)}}</b> <small>{{when(o)}} · {{t('sh_sent_on', {date: fmtDate(o.at.slice(0, 10))})}}</small></div>
           <span v-if="o.changed" class="tag tag-warn"><bird-icon name="alert-triangle" :size="12"></bird-icon> {{t('sh_changed')}}</span>
           <button type="button" class="btn btn-sm" :disabled="busy" @click="mark([o], false)" data-testid="share-unmark"><bird-icon name="rotate-ccw" :size="13"></bird-icon> {{t('shr_unmark')}}</button>
         </div>
@@ -130,14 +125,12 @@
 
 <style>
   .shr-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
-  .shr-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: .6rem 0; border-bottom: 1px solid var(--border); } .shr-row:last-of-type { border-bottom: 0; }
-  .shr-what { flex: 1 1 9rem; min-width: 0; } .shr-what b { display: block; font-size: var(--t2); } .shr-what small { color: var(--text-muted); font-size: var(--t1); }
-  .shr-ans { display: flex; gap: var(--s2); } .shr-tick { flex: none; } .shr-more { margin-top: var(--s3); } .shr-last { margin: 0; }
+  .shr-tick { flex: none; } .shr-more { margin-top: var(--s3); } .shr-last { margin: 0; }
   .shr-aside { margin-top: var(--s3); } .shr-aside > summary { cursor: pointer; font-size: var(--t2); font-weight: 600; } .shr-aside > .card-hint { margin: var(--s2) 0; }
   .shr-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--s3) var(--s5); margin-top: var(--s4); } .shr-set .card-hint { margin: .4rem 0 0; }
   .shr-lab { margin-bottom: .4rem; font-size: var(--t2); font-weight: 600; } .shr-foot { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s4) 0 var(--s3); }
   details.card > summary { cursor: pointer; } .card-hint .link { font-size: inherit; }
-  @media (max-width: 640px) { .shr-ans { width: 100%; flex-wrap: wrap; } .shr-ans .btn { flex: 1 1 auto; justify-content: center; } .shr-foot .btn { width: 100%; justify-content: center; } }
+  @media (max-width: 640px) { .shr-foot .btn { width: 100%; justify-content: center; } }
 </style>
 
 <script>
@@ -153,7 +146,6 @@ const app = createApp({
     const fmtN = BIRDASH.fmtN, pct = v => BIRDASH.fmtPct(v);
     const FEW = 6, OLD = 60;         // rows shown first; days after which an answer is worth a second listen
     const WHY = { night: 'moon', day: 'sun', season: 'calendar-days', batch: 'layers' };
-    const ANSWERS = [{ st: 'confirmed', cls: 'btn-yes', icon: 'check', label: 'review_confirm' }, { st: 'doubtful', cls: '', icon: '', label: 'bl_unsure' }, { st: 'rejected', cls: 'btn-no', icon: 'x', label: 'review_reject' }];
 
     // ── The month ─────────────────────────────────────────────────────────
     const data = ref(null), failed = ref(false), busy = ref(false), error = ref(''), all = ref(false);
@@ -172,32 +164,10 @@ const app = createApp({
     }
     const step = n => { const [y, m] = data.value.month.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
     const monthName = computed(() => { const s = new Date(data.value.month + '-15T12:00:00Z').toLocaleDateString(lang.value, { month: 'long', year: 'numeric', timeZone: 'UTC' }); return s.charAt(0).toLocaleUpperCase(lang.value) + s.slice(1); });
-    const keyOf = o => `${o.date}|${o.time}|${o.sci}`;
+    const { keyOf, heard, playing, play, look, stop } = BIRDASH.useHearing();
     const when = o => t('sh_when', { date: fmtDate(o.date), time: o.time.slice(0, 5) });
     const shown = computed(() => (all.value ? data.value.listen : data.value.listen.slice(0, FEW)));
     const wait = async run => { busy.value = true; error.value = ''; try { return await run(); } catch (e) { console.error('[share]', e); error.value = t('sh_not_done'); } finally { busy.value = false; } };
-
-    // ── Listening, then answering ─────────────────────────────────────────
-    const heard = reactive(new Set());
-    const { playing, play: start, stop } = BIRDASH.useClip({ onHeard: k => heard.add(k) });
-    const play = o => start(keyOf(o), o.file);
-    function look(o) {
-      stop(); heard.add(keyOf(o));
-      BIRDASH.openSpectroModal({ fileName: o.file, speciesName: spName(o.com, o.sci), sciName: o.sci, confidence: o.conf, date: o.date, time: o.time });
-    }
-    const send = (o, st, onward, bird) => BIRDASH.judge([{ date: o.date, time: o.time, sci_name: o.sci }], st, { onward, heard: bird });
-    const answer = (o, st, bird) => wait(async () => {
-      stop();
-      const again = o.why === 'batch';
-      await send(o, st, !again && !bird, bird); await load(data.value.month);
-      BIRDASH.offerUndo(bird ? BIRDASH.otherBirdSaid(t, spName, o, bird) : t(st === 'doubtful' ? 'sh_unsure_done' : 'jd_' + st, { sp: spName(o.com, o.sci) }), () => wait(async () => { await send(o, 'unreviewed'); await load(data.value.month); }));
-    });
-
-    async function other(o) {
-      stop();
-      const bird = await BIRDASH.askOtherBird(o);
-      if (bird) answer(o, 'rejected', bird);
-    }
 
     // ── Choosing, downloading, remembering ────────────────────────────────
     const picks = reactive(new Map()), sounds = ref(true);
@@ -224,7 +194,7 @@ const app = createApp({
     onMounted(() => { load(new URL(location.href).searchParams.get('month') || ''); window.addEventListener('birdash:review-changed', again); });
     onUnmounted(() => { window.removeEventListener('birdash:review-changed', again); stop(); });
 
-    return { t, photoUrl: BIRDASH_UTILS.photoUrl, spName, fmtN, fmtDate, pct, FEW, WHY, ANSWERS, data, failed, busy, error, all, load, step, monthName, keyOf, when, shown, playing, heard, play, look, answer, other, sounds, old, picked, pick, chosen, download, mark };
+    return { t, photoUrl: BIRDASH_UTILS.photoUrl, spName, fmtN, fmtDate, pct, FEW, WHY, data, failed, busy, error, all, load, step, monthName, keyOf, when, shown, playing, heard, play, look, sounds, old, picked, pick, chosen, download, mark };
   },
 });
 BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });

@@ -59,6 +59,8 @@ Each species has its page: photos, size, status, best recordings, hours, months,
 
 <img src="screenshots/en/migrations.webp" width="100%" alt="Migrations: the bird passing now, those expected soon and those here for the winter">
 
+**Report** says what the station can say of a year, a season or a month to somebody who was not there: the species confirmed by ear, apart from those only reported, the hours of listening, the method and the limits. It prints, or saves as a PDF.
+
 ### Quality and models
 
 How many of the detections are right? You listen to a random draw without seeing the answer, and the station gives a figure with its margin of error. **Models** shows what each detector brings that the others miss, and lets a new one listen on trial without writing anything.
@@ -95,6 +97,7 @@ Twenty themes, dark and light, plus one that follows your device. [How they are 
 | **Settings, notifications**<br><img src="screenshots/en/settings-notif.webp" width="100%" alt="Settings, notifications"> | **Settings, station**<br><img src="screenshots/en/settings-station.webp" width="100%" alt="Settings, station"> |
 | **Settings, services**<br><img src="screenshots/en/settings-services.webp" width="100%" alt="Settings, services"> | **Settings, species**<br><img src="screenshots/en/settings-species.webp" width="100%" alt="Settings, species"> |
 | **Settings, backup**<br><img src="screenshots/en/settings-backup.webp" width="100%" alt="Settings, backup"> | **Settings, database**<br><img src="screenshots/en/settings-database.webp" width="100%" alt="Settings, database"> |
+| **Report**<br><img src="screenshots/en/report.webp" width="100%" alt="Report"> | |
 
 </details>
 

@@ -150,8 +150,8 @@ function handle(req, res, pathname, ctx) {
 
   // The archives for other programs (lib/science-export.js): 'table' or 'sounds'.
   // One at a time: they read the whole base, or 200 clips.
-  const kind = /^\/api\/export\/(table|sounds)$/.exec(pathname);
-  if (req.method === 'POST' && kind) {
+  const sounds = pathname === '/api/export/sounds', name = sounds ? 'sounds' : 'table';
+  if (req.method === 'POST' && (sounds || pathname === '/api/export/table')) {
     (async () => {
       const f = await readJsonBody(req);
       if (_exporting) return json(409, { error: 'busy' });
@@ -159,9 +159,9 @@ function handle(req, res, pathname, ctx) {
       _exporting = true;
       try {
         const filter = buildWhere(f, defaultConf()), conf = await ctx.parseBirdnetConf();
-        res.writeHead(200, { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="birdstation-${kind[1]}.zip"` });
-        const t0 = Date.now(), n = await science[kind[1]](ctx, res, conf, { filter, all: f.all === true, lang: f.lang, pick: f.pick, most: parseInt(f.most, 10) || undefined });
-        console.log(`[export] ${kind[1]}: ${n.n} detections, ${Date.now() - t0} ms`);
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="birdstation-${name}.zip"` });
+        const t0 = Date.now(), n = await (sounds ? science.sounds : science.table)(ctx, res, conf, { filter, all: f.all === true, lang: f.lang, pick: f.pick, most: parseInt(f.most, 10) || undefined });
+        console.log(`[export] ${name}: ${n.n} detections, ${Date.now() - t0} ms`);
       } finally { _exporting = false; }
     })().catch(e => {
       if (e.code !== 'gone') console.error('[export]', e.message);

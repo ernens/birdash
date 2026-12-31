@@ -12,7 +12,7 @@ const PUB = path.join(__dirname, '..', 'public'), read = f => fs.readFileSync(pa
 const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js');
 
 const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity', 'comparison', 'phenology', 'migrations', 'weather',
-  'compare', 'analyses', 'quality', 'models', 'review', 'share', 'purge', 'dashboard', 'spectrogram', 'system', 'log', 'settings'];
+  'compare', 'analyses', 'quality', 'models', 'review', 'share', 'report', 'purge', 'dashboard', 'spectrogram', 'system', 'log', 'settings'];
 // The tabs of Settings are files of their own, and two pieces are written in its script.
 const SETTINGS = () => fs.readdirSync(path.join(PUB, 'settings')).map(f => read('settings/' + f)).join('\n') + [...read('settings.html').matchAll(/template: `([\s\S]*?)`/g)].map(m => m[1]).join('\n');
 

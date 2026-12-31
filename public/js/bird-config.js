@@ -82,6 +82,7 @@ const BIRD_CONFIG = {
       { id: 'compare',      icon: 'split', file: 'compare.html'      },
       { id: 'analyses',     icon: 'microscope', file: 'analyses.html'     },
       { id: 'quality',      icon: 'shield-check', file: 'quality.html'   },
+      { id: 'report',       icon: 'file-text', file: 'report.html'    },
     ]},
     // Live processing (ex-Bird Flow) sits with the other station tools.
     // Station: is it well (Supervision, Journal), what it does now, then

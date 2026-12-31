@@ -2,6 +2,18 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.164.0] — 2026-12-31
+
+### Added
+- **Report**, a new page of the menu Indicators: what the station can say of a year, a season, a month or two dates, to somebody who was not there. It is printed, or saved as a PDF, by the browser.
+  - The species come in three ranks and are never added up: confirmed by ear, reported and to be confirmed, not kept. A species is not kept when three of its songs were listened to and rejected, when it is only heard out of its season, or for a day or two only.
+  - When the station listened, and when it did not; the accuracy of the detectors where it was measured; the method and its changes; what the report cannot tell.
+  - *To listen to first*: the clearest sounds of the species nobody confirmed, those that two detectors agree on first. One song recognised moves a species up.
+  - A place, an author and a remark can be added. They stay in the browser. The position follows the setting of Settings, Station.
+
+### Changed
+- Share: the rows that are listened to and answered are now shared with the page Report. Nothing changes in their use.
+
 ## [1.163.0] — 2026-12-31
 
 ### Added

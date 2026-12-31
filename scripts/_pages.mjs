@@ -30,6 +30,7 @@ export const pages = [
   { name: 'review', path: 'review.html?view=list', wait: 5000 },
   { name: 'review-sheet', path: 'review.html?view=sheet', wait: 9000, story: true },
   { name: 'share', path: 'share.html', wait: 5000 },
+  { name: 'report', path: 'report.html', wait: 6000 },
   // Species
   { name: 'species', path: 'species.html?species={com}&sci={sci}', wait: 7000, story: true },
   { name: 'lifelist', path: 'lifelist.html', wait: 5000 },

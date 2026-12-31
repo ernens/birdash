@@ -59,6 +59,8 @@ Die **Statistiken** zählen pro wirklich aufgenommenem Tag, damit ein Ausfall ni
 
 <img src="screenshots/de/migrations.webp" width="100%" alt="Vogelzug: der Vogel, der gerade durchzieht, die bald erwarteten und die Wintergäste">
 
+**Bericht** sagt, was die Station über ein Jahr, eine Jahreszeit oder einen Monat jemandem sagen kann, der nicht dabei war: die nach Gehör bestätigten Arten, getrennt von den nur gemeldeten, die Hörstunden, die Methode und die Grenzen. Er lässt sich drucken oder als PDF speichern.
+
 ### Qualität und Modelle
 
 Wie viele Erkennungen stimmen? Sie hören eine zufällige Auswahl, ohne die Antwort zu sehen, und die Station nennt eine Zahl mit ihrer Fehlerspanne. **Modelle** zeigt, was jeder Detektor findet und die anderen verpassen, und lässt ein neues Modell testweise mithören, ohne etwas zu speichern.
@@ -95,6 +97,7 @@ Zwanzig Designs, dunkel und hell, und eines, das Ihrem Gerät folgt. [Wie sie ge
 | **Einstellungen, Benachrichtigungen**<br><img src="screenshots/en/settings-notif.webp" width="100%" alt="Einstellungen, Benachrichtigungen"> | **Einstellungen, Station**<br><img src="screenshots/en/settings-station.webp" width="100%" alt="Einstellungen, Station"> |
 | **Einstellungen, Dienste**<br><img src="screenshots/en/settings-services.webp" width="100%" alt="Einstellungen, Dienste"> | **Einstellungen, Arten**<br><img src="screenshots/en/settings-species.webp" width="100%" alt="Einstellungen, Arten"> |
 | **Einstellungen, Sicherung**<br><img src="screenshots/en/settings-backup.webp" width="100%" alt="Einstellungen, Sicherung"> | **Einstellungen, Datenbank**<br><img src="screenshots/en/settings-database.webp" width="100%" alt="Einstellungen, Datenbank"> |
+| **Bericht**<br><img src="screenshots/en/report.webp" width="100%" alt="Bericht"> | |
 
 </details>
 

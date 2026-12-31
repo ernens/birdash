@@ -3318,6 +3318,7 @@
     if (window.BIRDASH && window.BIRDASH._SpectroModal) app.component('spectro-modal', window.BIRDASH._SpectroModal);
     if (window.BIRDASH && window.BIRDASH._ReferenceSound) { app.component('reference-sound', window.BIRDASH._ReferenceSound); app.component('reference-list', window.BIRDASH._ReferenceList); }
     if (window.BIRDASH && window.BIRDASH._OtherBird) app.component('other-bird', window.BIRDASH._OtherBird);
+    if (window.BIRDASH && window.BIRDASH._HearAnswers) app.component('hear-answers', window.BIRDASH._HearAnswers);
     app.component('filter-period', FilterPeriod);
     app.component('filter-confidence', FilterConfidence);
     app.component('filter-species', FilterSpecies);

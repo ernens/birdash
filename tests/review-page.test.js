@@ -219,5 +219,5 @@ test('the frame is on the row last used, since the keys answer for it; the photo
   assert.match(html, /const go = heard === detKey\(det\);\s*stopAudio\(\);\s*if \(next\) \{ focusRow\(/);
   assert.equal((html.match(/clearSelection\(\); frameFirst\(\); reload\(\);/g) || []).length, 2, 'another page, another filter');
   assert.match(row, /<div class="bird-ph"><bird-img :src="photoUrl\(det\.sci_name, 160\)" alt="" blur-fill>/);
-  assert.equal((pub('share.html').match(/class="shr-what"/g) || []).length, (pub('share.html').match(/class="bird-ph"/g) || []).length);
+  assert.equal((pub('share.html').match(/class="hr-what"/g) || []).length, (pub('share.html').match(/class="bird-ph"/g) || []).length);
 });

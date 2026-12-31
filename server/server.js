@@ -39,6 +39,7 @@ const _purgeRoutes   = require('./routes/purge');
 const _qualityRoutes = require('./routes/quality');
 const _listeningRoutes = require('./routes/listening');
 const _shareRoutes = require('./routes/share');
+const _reportRoutes = require('./routes/report');
 const _curiositiesRoutes = require('./routes/curiosities');
 const _trialRoutes = require('./routes/trial');
 const _modelsCompareRoutes = require('./routes/models-compare');
@@ -408,6 +409,7 @@ function answer(req, res) {
   if (_qualityRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_listeningRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_shareRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_reportRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_curiositiesRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_trialRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_modelsCompareRoutes.handle(req, res, pathname, _routeCtx)) return;

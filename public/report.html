@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation — Report</title>
+  <meta property="og:title" content="BirdStation — Report">
+  <meta property="og:description" content="Bird detection dashboard">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/birds/img/robin-logo.svg">
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-spectro-modal.js"></script>
+  <script src="js/bird-reference.js"></script>
+  <script src="js/bird-other.js"></script>
+  <script src="js/bird-hear.js"></script>
+  <script src="js/bird-method.js"></script>
+  <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-season.js"></script>
+  <script src="js/bird-setup-wizard.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <birdash-shell page="report" :title="t('nav_report')">
+    <div class="rp-tools">
+      <h2 class="page-title">{{t('nav_report')}}</h2>
+      <p class="lead">{{t('rp_sub')}}</p>
+      <div class="rp-bar">
+        <span class="seg" role="group" :aria-label="t('period')"><button v-for="k in KINDS" :key="k" type="button" :aria-pressed="kind === k" @click="setKind(k)" :data-testid="'report-kind-' + k">{{t('rp_' + k)}}</button></span>
+        <div v-if="kind !== 'dates'" class="lj-nav">
+          <button type="button" class="btn btn-icon btn-sm" :disabled="!can(-1)" @click="go(-1)" :title="t('rp_prev')" :aria-label="t('rp_prev')" data-testid="report-prev"><bird-icon name="chevron-left" :size="15"></bird-icon></button>
+          <b data-testid="report-period">{{periodName}}</b>
+          <button type="button" class="btn btn-icon btn-sm" :disabled="!can(1)" @click="go(1)" :title="t('rp_next')" :aria-label="t('rp_next')" data-testid="report-next"><bird-icon name="chevron-right" :size="15"></bird-icon></button>
+        </div>
+        <div v-else class="rp-dates">
+          <label>{{t('wx_from_d')}} <input type="date" class="in" :value="from" :max="to" @change="setDates($event.target.value, to)" data-testid="report-from"></label>
+          <label>{{t('wx_to_d')}} <input type="date" class="in" :value="to" :min="from" :max="today" @change="setDates(from, $event.target.value)" data-testid="report-to"></label>
+        </div>
+        <button type="button" class="btn btn-primary rp-print" :disabled="!data || !data.effort || loading" @click="print" data-testid="report-print"><bird-icon name="file-text" :size="15"></bird-icon> {{t('rp_print')}}</button>
+      </div>
+      <details class="card rp-yours" data-testid="report-yours">
+        <summary class="card-title">{{t('rp_yours')}}</summary>
+        <p class="card-hint">{{t('rp_yours_sub')}}</p>
+        <div class="rp-fields">
+          <label><span>{{t('rp_place')}}</span><input type="text" class="in" maxlength="120" v-model="yours.place" data-testid="report-place"></label>
+          <label><span>{{t('rp_author')}}</span><input type="text" class="in" maxlength="120" v-model="yours.author" data-testid="report-author"></label>
+          <label class="rp-wide"><span>{{t('rp_remark')}}</span><textarea class="in" rows="3" maxlength="1500" v-model="yours.remark" data-testid="report-remark"></textarea></label>
+        </div>
+      </details>
+    </div>
+
+    <load-failed v-if="failed" data-testid="report-failed" @retry="load"></load-failed>
+    <div v-else-if="!data" class="spinner"><div></div><div></div><div></div></div>
+    <p v-else-if="!data.effort" class="note" data-testid="report-none">{{t('rp_none')}}</p>
+    <template v-else>
+      <details class="card rp-hear" data-testid="report-hear" @toggle="opened = $event.target.open">
+        <summary class="card-title">{{t('rp_hear')}} <span class="sub-title-n">{{t('rp_hear_n', {n: fmtN(toHear.length)})}}</span></summary>
+        <template v-if="opened">
+          <p class="card-hint">{{t(toHear.length ? 'rp_hear_sub' : 'rp_hear_none')}}</p>
+          <div v-if="error" class="note note-bad" role="alert" data-testid="report-error">{{error}}</div>
+          <div v-for="x in shown" :key="x.sci" class="hr-row" data-testid="report-hear-row" :data-sci="x.sci">
+            <button type="button" class="btn btn-icon btn-sm" @click="play(x.o)" :aria-label="t(playing === keyOf(x.o) ? 'stop' : 'play')" :title="t(playing === keyOf(x.o) ? 'stop' : 'play')" data-testid="report-play"><bird-icon :name="playing === keyOf(x.o) ? 'square' : 'play'" :size="14"></bird-icon></button>
+            <button type="button" class="btn btn-icon btn-sm" @click="look(x.o)" :title="t('spectro_open')" :aria-label="t('spectro_open')" data-testid="report-look"><bird-icon name="audio-lines" :size="14"></bird-icon></button>
+            <div class="bird-ph"><bird-img :src="photoUrl(x.sci, 160)" alt="" blur-fill></bird-img></div>
+            <div class="hr-what"><b>{{spName(x.com, x.sci)}}</b> <small>{{when(x.o)}} · {{t('rp_heard_days', {n: fmtN(x.days)})}}</small></div>
+            <button v-if="x.left > 1" type="button" class="btn btn-sm" @click="another(x)" data-testid="report-clip"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('rp_clip')}}</button>
+            <hear-answers :o="x.o" :heard="heard.has(keyOf(x.o))" tid="report" @answered="answered" @undone="undone" @failed="error = t('sh_not_done')"></hear-answers>
+          </div>
+          <button v-if="toHear.length > FEW" type="button" class="btn btn-sm rp-more" @click="all = !all" :aria-expanded="all" data-testid="report-more">{{all ? t('sh_less') : t('sh_more', {n: fmtN(toHear.length - FEW)})}}</button>
+        </template>
+      </details>
+
+      <!-- The report itself: always black on white, on the screen as on paper -->
+      <article class="rp-paper" data-theme="paper" :class="{'is-old': loading}" :aria-busy="loading" data-testid="report-paper" :data-from="data.from" :data-to="data.to">
+        <header>
+          <h1>{{t('rp_title')}} <span>{{periodName}}</span></h1>
+          <p v-if="yours.place || yours.author" class="rp-who" data-testid="report-who">{{[yours.place, yours.author].filter(Boolean).join(', ')}}</p>
+          <p class="rp-meta">{{t('rp_meta', {from: day(data.from), to: day(data.to)})}} <template v-if="data.place">{{t(data.place.accuracy > 100 ? 'rp_at_km' : 'rp_at', {lat: data.place.lat, lon: data.place.lon})}}</template> {{t('rp_made', {id: data.station || '-', date: day(today), v: data.version})}}</p>
+        </header>
+        <p class="rp-lead" data-testid="report-sum">{{t(['rp_sum_0', 'rp_sum_1'][data.confirmed.length] || 'rp_sum_n', {n: fmtN(data.confirmed.length)})}} {{t('rp_sum_rest', {r: fmtN(data.reported.length), l: fmtN(data.left.length)})}}</p>
+        <dl class="rp-kpis">
+          <div><dd data-testid="report-n-confirmed">{{fmtN(data.confirmed.length)}}</dd><dt>{{t('rp_k_yes')}}</dt></div>
+          <div><dd data-testid="report-n-reported">{{fmtN(data.reported.length)}}</dd><dt>{{t('rp_k_rep')}}</dt></div>
+          <div><dd>{{data.effort.sum.listened ? fmtN(Math.round(data.effort.sum.listened)) : '?'}}</dd><dt>{{t('rp_k_hours')}}</dt></div>
+          <div><dd>{{fmtN(data.recorded)}}</dd><dt>{{t('rp_k_days', {n: fmtN(data.days)})}}</dt></div>
+        </dl>
+        <p v-if="data.sums.n">{{t('rp_part', {p: share(data.sums.confirmed / data.sums.n), n: fmtN(data.sums.n)})}}</p>
+        <template v-if="yours.remark.trim()"><h2>{{t('rp_remark')}}</h2><p class="rp-remark" data-testid="report-said">{{yours.remark.trim()}}</p></template>
+
+        <h2>{{t('rp_h_when')}}</h2>
+        <div class="rp-hours" role="img" :aria-label="t('rp_h_when')" data-testid="report-effort">
+          <div v-for="(c, i) in effort" :key="i" class="rp-col" :title="c.tip"><div class="rp-stack" :style="{height: c.all + '%'}"><i class="is-unknown" :style="{height: c.unknown + '%'}"></i><i class="is-bad" :style="{height: c.bad + '%'}"></i><i class="is-on" :style="{height: c.on + '%'}"></i></div><span>{{c.label}}</span><b v-if="data.by === 'month'">{{c.n}}</b></div>
+        </div>
+        <p class="rp-legend"><span v-for="k in ['on', 'bad', 'unknown', 'total']" :key="k"><i :class="'is-' + k"></i>{{t('rp_l_' + k)}}</span></p>
+        <ul v-if="notes.length"><li v-for="n in notes" :key="n">{{n}}</li></ul>
+
+        <h2>{{t('rp_h_yes')}}</h2>
+        <template v-if="data.confirmed.length">
+          <p>{{t('rp_yes_sub')}} {{data.listens ? t('rp_right_sub', {when: listened}) : t('rp_right_none')}} {{t('rp_strip')}}</p>
+          <table class="rp-table" data-testid="report-confirmed">
+            <thead><tr><th>{{t('species_name')}}</th><th class="is-n">{{t('ll_days')}}</th><th class="is-n">{{t('rp_c_hours')}}</th><th>{{t('pheno_view_presence')}}<span class="rp-heads" aria-hidden="true"><i v-for="(h, i) in heads" :key="i">{{h}}</i></span></th><th class="is-n">{{t('rp_c_said')}}</th><th v-if="data.listens">{{t('rp_c_right')}}</th></tr></thead>
+            <tbody><tr v-for="x in data.confirmed" :key="x.sci">
+              <td><b>{{spName(x.com, x.sci)}}</b> <em>{{x.sci}}</em> <small v-if="x.odd">{{t('rp_odd', {n: fmtN(x.odd)})}}</small></td><td class="is-n" :data-l="t('ll_days')">{{fmtN(x.days)}}</td><td class="is-n" :data-l="t('rp_c_hours')">{{fmtN(x.hours)}}</td>
+              <td><span class="rp-strip" role="img" :aria-label="t('pheno_view_presence')"><i v-for="(p, i) in strip(x)" :key="i" :class="{'is-none': p < 0}" :style="p > 0 ? {'--p': p + '%'} : null"></i></span></td>
+              <td class="is-n" :data-l="t('rp_c_said')">{{fmtN(x.said)}}</td><td v-if="data.listens" :data-l="t('rp_c_right')">{{right(x.heard)}}</td>
+            </tr></tbody>
+          </table>
+        </template>
+        <p v-else>{{t('rp_sum_0')}}</p>
+
+        <template v-if="data.reported.length">
+          <h2>{{t('rp_h_rep')}}</h2>
+          <p>{{t('rp_rep_sub', {th: share(data.conf)})}} <template v-if="data.detectors.length > 1">{{t('rp_rep_both')}}</template></p>
+          <table class="rp-table" data-testid="report-reported">
+            <thead><tr><th>{{t('species_name')}}</th><th class="is-n">{{t('ll_days')}}</th><th class="is-n">{{t('rp_c_hours')}}</th><th>{{t('pheno_view_presence')}}<span class="rp-heads" aria-hidden="true"><i v-for="(h, i) in heads" :key="i">{{h}}</i></span></th><th class="is-n">{{t('max_confidence')}}</th><th v-if="data.detectors.length > 1" class="is-n">{{t('rp_c_both')}}</th></tr></thead>
+            <tbody><tr v-for="x in data.reported" :key="x.sci">
+              <td><b>{{spName(x.com, x.sci)}}</b> <em>{{x.sci}}</em> <small v-if="x.odd">{{t('rp_odd', {n: fmtN(x.odd)})}}</small></td><td class="is-n" :data-l="t('ll_days')">{{fmtN(x.days)}}</td><td class="is-n" :data-l="t('rp_c_hours')">{{fmtN(x.hours)}}</td>
+              <td><span class="rp-strip" role="img" :aria-label="t('pheno_view_presence')"><i v-for="(p, i) in strip(x)" :key="i" :class="{'is-none': p < 0}" :style="p > 0 ? {'--p': p + '%'} : null"></i></span></td>
+              <td class="is-n" :data-l="t('max_confidence')">{{share(x.best)}}</td><td v-if="data.detectors.length > 1" class="is-n" :data-l="t('rp_c_both')">{{fmtN(x.both)}}</td>
+            </tr></tbody>
+          </table>
+        </template>
+
+        <h2>{{t('rp_h_left')}}</h2>
+        <p v-if="!data.left.length">{{t('rp_left_none')}}</p>
+        <div v-for="g in left" :key="g.why" data-testid="report-left" :data-why="g.why"><h3>{{t(g.why === 'brief' && data.brief === 1 ? 'rp_left_brief_1' : 'rp_left_' + g.why)}} ({{fmtN(g.list.length)}})</h3><p>{{g.list.map(x => spName(x.com, x.sci)).join(', ')}}</p></div>
+        <p class="rp-small">{{t(data.season ? 'rp_season_from' : 'rp_season_none')}}</p>
+
+        <h2>{{t('rp_h_how')}}</h2>
+        <dl class="rp-how">
+          <dt>{{t('rp_m_det')}}</dt><dd><div v-for="d in data.detectors" :key="d.det">{{t('rp_m_span', {name: detectorName(d.det), from: day(d.from), to: day(d.to)})}}</div></dd>
+          <dt>{{t('rp_m_kept')}}</dt><dd>{{t('rp_m_from', {th: share(data.conf)})}}</dd>
+          <dt>{{t('rp_m_out')}}</dt><dd>{{t('rp_m_out_v', {r: fmtN(data.sums.rejected), a: fmtN(data.sums.aside)})}}</dd>
+          <template v-if="settings.length"><dt>{{t('rp_m_now')}}</dt><dd>{{settings.join(', ')}}</dd></template>
+          <dt>{{t('rp_m_changes')}}</dt><dd><div v-if="!data.method.list.length">{{t('rp_m_same')}}</div><div v-for="(x, i) in data.method.list" :key="i">{{day(x.at.slice(0, 10))}}{{t('ph_season_sep')}}{{x.begins ? t('me_begins') : x.changes.map(change).join(' ')}}</div></dd>
+        </dl>
+
+        <h2>{{t('rp_h_limits')}}</h2>
+        <ul data-testid="report-limits"><li>{{t('rp_x_birds')}}</li><li>{{t('rp_x_absent')}}</li><li>{{t('rp_x_trend')}}</li><li v-if="data.unheard">{{t('rp_x_old', {n: fmtN(data.unheard)})}}</li></ul>
+
+        <h2>{{t('rp_h_refs')}}</h2>
+        <ul class="rp-refs"><li v-for="r in refs" :key="r">{{r}}</li></ul>
+        <p>{{t('rp_data')}}</p>
+      </article>
+    </template>
+  </birdash-shell>
+</div>
+
+<style>
+  .rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin: var(--s4) 0 var(--s3); } .rp-print { margin-left: auto; }
+  .rp-dates { display: flex; flex-wrap: wrap; gap: var(--s3); } .rp-dates label { display: flex; align-items: center; gap: .4rem; font-size: var(--t2); }
+  details.card > summary { cursor: pointer; } .rp-hear { margin-top: var(--s3); } .rp-yours .card-hint { margin: var(--s2) 0 var(--s3); } .rp-more { margin-top: var(--s3); }
+  .rp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s3); } .rp-fields label { display: grid; gap: .3rem; font-size: var(--t2); } .rp-wide { grid-column: 1 / -1; }
+
+  .rp-paper { container-type: inline-size; max-width: 60rem; margin: var(--s5) auto 0; padding: var(--s5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text-main); font-size: var(--t2); line-height: 1.55; transition: opacity .2s; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .rp-paper.is-old { opacity: .5; }
+  .rp-paper h1, .rp-paper h2, .rp-paper h3 { margin: 0; color: var(--text-main); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; line-height: 1.25; break-after: avoid; }
+  .rp-paper h1 { font-size: var(--t7); } .rp-paper h1 span { color: var(--accent-ink); } .rp-paper h2 { margin: var(--s5) 0 var(--s2); font-size: var(--t5); } .rp-paper h3 { margin-top: var(--s3); font-size: var(--t2); }
+  .rp-paper p { max-width: 70ch; margin: 0 0 var(--s3); } .rp-paper ul { margin: 0 0 var(--s3); padding-left: 1.2rem; } .rp-paper li { max-width: 70ch; margin-bottom: .25rem; }
+  .rp-who { font-weight: 600; } .rp-meta, .rp-small, .rp-legend { color: var(--text-muted); font-size: var(--t1); } .rp-lead { font-size: var(--t4); } .rp-remark { white-space: pre-line; } .rp-refs { font-size: var(--t1); }
+  .rp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3) var(--s4); margin: var(--s4) 0; padding: var(--s3) 0; border-block: 1px solid var(--control); break-inside: avoid; } .rp-kpis > div { display: flex; flex-direction: column; }
+  .rp-kpis dd { margin: 0; font-size: var(--t6); font-weight: 700; line-height: 1.2; } .rp-kpis dt { color: var(--text-muted); font-size: var(--t1); line-height: 1.35; }
+
+  /* Hours: a column a month, a week or a day; its height is that of its hours */
+  .rp-hours { display: flex; align-items: flex-end; gap: 3px; margin: var(--s3) 0 var(--s2); break-inside: avoid; }
+  .rp-col { flex: 1; min-width: 0; height: 10rem; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: var(--t1); color: var(--text-muted); } .rp-col > span, .rp-col > b { height: 1.3rem; overflow: visible; white-space: nowrap; } .rp-col > b { color: var(--text-main); }
+  .rp-stack { display: flex; flex-direction: column; justify-content: flex-end; flex: none; max-height: calc(100% - 2.6rem); border: 1px dashed var(--control); border-bottom-style: solid; }
+  .rp-stack i, .rp-legend i { display: block; } .rp-legend { display: flex; flex-wrap: wrap; gap: .2rem var(--s4); } .rp-legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; vertical-align: -.1rem; }
+  .rp-paper .is-on { background: var(--accent-ink); } .rp-paper .is-bad { background: color-mix(in srgb, var(--accent-ink) 42%, var(--bg-card)); } .rp-paper .is-total { border: 1px dashed var(--control); }
+  .rp-paper .is-unknown { background: repeating-linear-gradient(45deg, var(--control) 0 1px, var(--bg-card2) 1px 5px); }
+
+  .rp-table { width: 100%; border-collapse: collapse; font-size: var(--t1); line-height: 1.35; } .rp-paper .rp-table th { background: none; } .rp-table thead { display: table-header-group; } .rp-table tr { break-inside: avoid; }
+  .rp-table th { padding: .3rem .7rem .3rem 0; border-bottom: 2px solid var(--text-main); text-align: left; vertical-align: bottom; font-weight: 600; } .rp-table td { padding: .32rem .7rem .32rem 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .rp-table .is-n { text-align: right; font-variant-numeric: tabular-nums; } .rp-table em, .rp-table small { color: var(--text-muted); font-size: inherit; } .rp-table small { white-space: nowrap; color: var(--warning-ink); }
+  .rp-strip, .rp-heads { display: flex; gap: 1px; width: 9rem; } .rp-strip i { flex: 1; height: .85rem; background: color-mix(in srgb, var(--accent-ink) var(--p, 0%), var(--bg-card2)); } .rp-strip .is-none { background: none; border: 1px dashed var(--control); } .rp-heads i { flex: 1; min-width: 0; font-style: normal; font-weight: 400; text-align: center; color: var(--text-muted); overflow: visible; white-space: nowrap; }
+  .rp-how { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: .4rem var(--s4); margin: 0; } .rp-how dt { font-weight: 600; } .rp-how dd { margin: 0; }
+
+  @container (max-width: 34rem) {
+    .rp-kpis { grid-template-columns: 1fr 1fr; } .rp-how { grid-template-columns: 1fr; } .rp-how dd { margin-bottom: .5rem; }
+    .rp-table thead { display: none; } .rp-table tr { display: flex; flex-wrap: wrap; gap: .1rem var(--s3); padding: .5rem 0; border-bottom: 1px solid var(--border); } .rp-table td { padding: 0; border: 0; text-align: left; } .rp-table td:first-child { flex: 1 0 100%; }
+    .rp-table td[data-l]::before { content: attr(data-l) ' '; color: var(--text-muted); } .rp-strip { width: 8rem; margin-top: .1rem; }
+    .rp-col > b { display: none; } .rp-col:nth-child(even) > span { visibility: hidden; }
+  }
+  @media (max-width: 640px) { .rp-paper { padding: var(--s4) var(--s3); } .rp-print { width: 100%; justify-content: center; } }
+
+  @page { margin: 16mm 14mm 18mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt system-ui, sans-serif; color: #57534e; } @bottom-left { content: "BirdStation"; font: 8pt system-ui, sans-serif; color: #57534e; } }
+  @media print {
+    html { font: 12px/1.5 system-ui; } html, body, #app, .app-shell, .app-main { display: block; min-height: 0; margin: 0; padding: 0; background: #fff; }
+    body *:not(:has(.rp-paper)):not(.rp-paper):not(.rp-paper *) { display: none !important; }
+    .rp-paper { container-type: normal; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; opacity: 1; }
+    .rp-paper p { orphans: 3; widows: 3; }
+  }
+</style>
+
+<script>
+const { createApp, ref, reactive, computed, watch, onMounted, onUnmounted } = Vue;
+const { fmtDate, localDateStr, detectorName } = BIRDASH;
+
+const app = createApp({
+  setup() {
+    const { t, lang } = BIRDASH.useI18n();
+    BIRDASH.useTheme();
+    BIRDASH.useNav('report');
+    const { spName } = BIRDASH.useSpeciesNames();
+    const fmtN = BIRDASH.fmtN, share = v => BIRDASH.fmtPct(v), FEW = 6;
+    const today = localDateStr(), KINDS = ['year', 'season', 'month', 'dates'];
+    const pad = n => String(n).padStart(2, '0'), civil = (y, m, d) => localDateStr(new Date(y, m, d, 12));   // m from 0
+    const loc = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang.value, { timeZone: 'UTC', ...o });
+    const day = d => loc(d, { day: 'numeric', month: 'long', year: 'numeric' }), capital = s => s.charAt(0).toLocaleUpperCase(lang.value) + s.slice(1);
+
+    // ── The period: a year, a season of three months, a month, or two dates ──
+    // Early in January, the year that has just ended is the one to report on.
+    const kind = ref('year'), start = ref(+today.slice(5, 7) < 2 ? +today.slice(0, 4) - 1 + '-01-01' : today.slice(0, 4) + '-01-01'), dates = reactive({ from: '', to: '' });
+    const SEASONS = { 3: 'spring', 6: 'summer', 9: 'autumn', 12: 'winter' }, SPAN = { year: 12, season: 3, month: 1 };
+    const ym = () => start.value.split('-').map(Number);
+    const from = computed(() => (kind.value === 'dates' ? dates.from : start.value));
+    const end = computed(() => { const [y, m] = ym(); return civil(y, m - 1 + (SPAN[kind.value] || 0), 0); });
+    const to = computed(() => { const e = kind.value === 'dates' ? dates.to : end.value; return e > today ? today : e; });
+    const move = n => { const [y, m] = ym(); return civil(y, m - 1 + n * SPAN[kind.value], 1); };
+    const can = n => { const s = move(n), first = data.value && data.value.first; return n > 0 ? s <= today : !first || start.value > first; };
+    const go = n => { start.value = move(n); load(); };
+    function setKind(k) {
+      const last = to.value;
+      if (k === 'dates') { dates.from = from.value; dates.to = last; } else {
+        const y = +last.slice(0, 4), m = +last.slice(5, 7);
+        start.value = k === 'year' ? `${y}-01-01` : k === 'month' ? `${y}-${pad(m)}-01` : civil(y, m - 1 - m % 3, 1);
+      }
+      kind.value = k; load();
+    }
+    function setDates(a, b) { if (a && b && a <= b) { dates.from = a; dates.to = b; load(); } }
+    const periodName = computed(() => {
+      if (kind.value === 'dates') return t('wx_from_d').toLocaleLowerCase(lang.value) + ' ' + day(from.value) + ' ' + t('wx_to_d') + ' ' + day(to.value);
+      const [y, m] = ym();
+      return kind.value === 'year' ? String(y) : kind.value === 'season' ? `${t('ssn_' + SEASONS[m]).toLocaleLowerCase(lang.value === 'de' ? 'x' : lang.value)} ${m === 12 ? y + '-' + (y + 1) : y}` : loc(start.value, { month: 'long', year: 'numeric' });
+    });
+    function readAddress() {
+      const q = new URL(location.href).searchParams, y = q.get('year'), s = /^(spring|summer|autumn|winter)-(\d{4})$/.exec(q.get('season') || ''), m = q.get('month'), a = q.get('from'), b = q.get('to'), D = /^\d{4}-\d{2}-\d{2}$/;
+      if (/^\d{4}$/.test(y || '')) start.value = y + '-01-01';
+      else if (s) { kind.value = 'season'; start.value = `${s[2]}-${pad(Object.keys(SEASONS).find(k => SEASONS[k] === s[1]))}-01`; } else if (/^\d{4}-(0[1-9]|1[0-2])$/.test(m || '')) { kind.value = 'month'; start.value = m + '-01'; } else if (D.test(a || '') && D.test(b || '') && a <= b) { kind.value = 'dates'; dates.from = a; dates.to = b; }
+    }
+    function writeAddress() {
+      const u = new URL(location.href), [y, m] = ym();
+      for (const k of ['year', 'season', 'month', 'from', 'to']) u.searchParams.delete(k);
+      if (kind.value === 'year') u.searchParams.set('year', y); else if (kind.value === 'season') u.searchParams.set('season', `${SEASONS[m]}-${y}`); else if (kind.value === 'month') u.searchParams.set('month', start.value.slice(0, 7)); else { u.searchParams.set('from', dates.from); u.searchParams.set('to', dates.to); }
+      history.replaceState(null, '', u);
+    }
+
+    // ── The data ──────────────────────────────────────────────────────────
+    const data = ref(null), failed = ref(false), loading = ref(false);
+    let turn = 0;
+    async function load(quiet) {
+      const my = ++turn; failed.value = false; if (quiet !== true) { loading.value = true; writeAddress(); error.value = ''; stop(); }
+      try {
+        const r = await fetch(`${BIRD_CONFIG.apiUrl}/report?from=${from.value}&to=${to.value}`);
+        if (!r.ok && r.status !== 400) throw new Error('HTTP ' + r.status);
+        const d = r.ok ? await r.json() : { ...(data.value ? { first: data.value.first } : {}) };
+        if (my !== turn) return;
+        data.value = d; done.clear();
+      } catch (e) { if (my === turn) { console.error('[report]', e); if (quiet !== true) failed.value = true; } } finally { if (my === turn) loading.value = false; }
+    }
+
+    // ── To listen to first ────────────────────────────────────────────────
+    const { keyOf, heard, playing, play, look, stop } = BIRDASH.useHearing();
+    const opened = ref(false), all = ref(false), error = ref(''), done = reactive(new Set()), turned = reactive(new Map());
+    // An answer moves the list on at once; the report is made again behind it.
+    const toHear = computed(() => (data.value.hear || []).filter(x => !done.has(x.sci)).map(x => {
+      const l = x.clips.map(c => ({ ...c, sci: x.sci, com: x.com })).filter(o => !done.has(keyOf(o)));
+      return { ...x, left: l.length, o: l.length ? l[(turned.get(x.sci) || 0) % l.length] : null };
+    }).filter(x => x.o));
+    const shown = computed(() => (all.value ? toHear.value : toHear.value.slice(0, FEW)));
+    const another = x => { stop(); turned.set(x.sci, (turned.get(x.sci) || 0) + 1); };
+    const when = o => t('sh_when', { date: fmtDate(o.date), time: o.time.slice(0, 5) });
+    const answered = ({ o, status }) => { stop(); error.value = ''; done.add(keyOf(o)); if (status === 'confirmed') done.add(o.sci); };
+    const undone = o => { done.delete(keyOf(o)); done.delete(o.sci); };
+    let later = 0;
+    const again = () => { clearTimeout(later); later = setTimeout(() => load(true), 1500); };
+
+    // ── The figures ───────────────────────────────────────────────────────
+    const effort = computed(() => {
+      const l = data.value.effort.list, by = data.value.by, tall = by === 'month' ? 744 : by === 'week' ? 168 : 24;
+      return l.map((c, i) => {
+        const of = v => (c.hours ? Math.min(100, v / c.hours * 100) : 0), bad = c.listened ? Math.min(c.disturbed, c.listened) : 0;
+        const label = by === 'month' ? loc(c.from, { month: 'short' }) : by === 'week' ? (i % 2 ? '' : loc(c.from, { day: 'numeric', month: 'numeric' })) : i % 5 ? '' : loc(c.from, { day: 'numeric' });
+        return { label, all: c.hours / tall * 100, on: of(c.listened - bad), bad: of(bad), unknown: of(c.unknown), n: c.listened ? fmtN(Math.round(c.listened)) : c.unknown ? '?' : '0', tip: `${fmtDate(c.from)}${c.to > c.from ? ' – ' + fmtDate(c.to) : ''} : ${t('rp_l_on')} ${fmtN(Math.round(c.listened))}` };
+      });
+    });
+    const heads = computed(() => { const l = data.value.effort.list, by = data.value.by; return l.map((c, i) => (by === 'month' ? loc(c.from, { month: 'narrow' }) : by === 'week' ? (i % 4 ? '' : loc(c.from, { day: 'numeric', month: 'numeric' })) : i % 10 ? '' : loc(c.from, { day: 'numeric' }))); });
+    /** Share of the days with detections of each column, made visible from the first one on; -1 when there was none. */
+    const strip = x => data.value.effort.list.map((c, i) => (!c.days ? -1 : x.cols[i] ? Math.round(18 + 82 * (x.cols[i] / c.days) ** 0.7) : 0));
+    const right = m => { if (!m) return t('rp_not_measured'); const r = t('rl_heard', { ok: fmtN(m.ok), n: fmtN(m.n) }); return m.n < 5 ? t('rp_few', { r }) : `${r} (${t('ql_range', { lo: share(m.lo / 100), hi: share(m.hi / 100) })})`; };
+    const notes = computed(() => {
+      const d = data.value, since = d.effort.since && d.effort.since.slice(0, 10), out = [];
+      if (since && since > d.from) out.push(t('rp_n_since', { d: day(since) }));
+      for (const g of d.gaps) out.push(t('rp_n_gap', { from: day(g.from), to: day(g.to) }));
+      for (const x of d.detectors.slice(1)) if (x.from > d.detectors[0].from) out.push(t('rp_n_det', { name: detectorName(x.det), d: day(x.from) }));
+      return out;
+    });
+    const left = computed(() => ['refused', 'season', 'brief'].map(why => ({ why, list: data.value.left.filter(x => x.why === why) })).filter(g => g.list.length));
+    const listened = computed(() => { const l = data.value.listens; return l.from === l.to ? t('rp_right_on', { d: day(l.from) }) : t('rp_right_between', { from: day(l.from), to: day(l.to) }); });
+    const { label, value, change } = BIRDASH.settingTexts(t, lang);
+    const settings = computed(() => { const n = data.value.method.now; return n ? ['channels', 'rate', 'recording', 'volume', 'highpass', 'lowpass', 'denoise', 'even', 'voices', 'dogs'].filter(k => n[k] !== undefined).map(k => label(k) + ' ' + value(k, n[k])) : []; });
+    const refs = computed(() => ['Kahl S., Wood C. M., Eibl M., Klinck H. (2021). BirdNET: A deep learning solution for avian diversity monitoring. Ecological Informatics 61, 101236.',
+      ...(data.value.detectors.some(d => d.det === 'perch') ? ['Google Research. Perch, bird vocalization classifier. kaggle.com/models/google/bird-vocalization-classifier'] : []),
+      'Wood C. M., Kahl S. (2024). Guidelines for appropriate use of BirdNET scores and other detector outputs. Journal of Ornithology 165, 777-782.', 'BirdStation. github.com/ernens/birdash']);
+
+    // ── What the reader adds; it stays in this browser ────────────────────
+    const KEPT = 'birdash_report', yours = reactive({ place: '', author: '', remark: '' });
+    try { const k = JSON.parse(localStorage.getItem(KEPT) || '{}'); for (const f of Object.keys(yours)) if (typeof k[f] === 'string') yours[f] = k[f]; } catch { /* nothing kept */ }
+    watch(yours, () => { try { localStorage.setItem(KEPT, JSON.stringify(yours)); } catch { /* not kept */ } });
+    // The title of the page is the name the browser gives to the file.
+    function print() { const was = document.title; document.title = `${t('rp_title')} ${periodName.value}`; window.addEventListener('afterprint', () => { document.title = was; }, { once: true }); window.print(); }
+
+    onMounted(() => { readAddress(); load(); window.addEventListener('birdash:review-changed', again); });
+    onUnmounted(() => { window.removeEventListener('birdash:review-changed', again); clearTimeout(later); });
+
+    return { t, photoUrl: BIRDASH_UTILS.photoUrl, spName, fmtN, share, detectorName, day, today, KINDS, kind, setKind, from, to, setDates, can, go, periodName, data, failed, loading, load, FEW, opened, all, error, toHear, shown, keyOf, heard, playing, play, look, another, when, answered, undone,
+      effort, heads, strip, right, listened, notes, left, settings, change, refs, yours, print };
+  },
+});
+BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });
+</script>
+</body>
+</html>
