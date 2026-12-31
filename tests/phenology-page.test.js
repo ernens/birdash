@@ -93,6 +93,17 @@ test('a summer visitor: status, settled arrivals, typical dates', () => {
   assert.ok(o.peak);
 });
 
+test('the typical year says when in the day, each year counting alike', () => {
+  const days = new Map(); for (const y of [2025, 2026]) for (let d = `${y}-01-01`; d <= `${y}-01-07`; d = add(d, 1)) days.set(d, { fam: new Set(['birdnet']) });
+  // 2025: ten detections at dusk. 2026: a hundred, by day.
+  const rows = [{ d: '2025-01-02', h: 19, m: BN, n: 10 }, { d: '2026-01-02', h: 12, m: BN, n: 60 }, { d: '2026-01-03', h: 5, m: BN, n: 40 }];
+  const o = ph.build({ days, first: '2025-01-01', lists: [] }, rows, '2026-12-20');
+  assert.deepEqual(o.typical[0].slots, [0, 0.2, 0.3, 0.5], 'the noisy year does not decide alone');
+  assert.equal(o.typical[1], null);
+  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'phenology.html'), 'utf8');
+  assert.match(html, /function typColor\(c\) \{[^]*?'hourly'\) return c\.slots \? timeColor\(c\.slots\)/, 'and not the colour of the presence');
+});
+
 test('a winter visitor: seasons over the new year', () => {
   const idx = station(), rec = recorded(idx);
   const rows = [];

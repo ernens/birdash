@@ -2,6 +2,19 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.161.0] — 2026-12-31
+
+### Added
+- **Every answer is kept.** Confirming, rejecting or doubting a song used to replace the answer before, without a trace. A history now keeps when, by which account, what stood before, how many songs were answered at once and whether the sound had been played. The enlarged spectrogram shows it. The answers given so far are in it, marked as older.
+
+### Fixed
+- **« Undo » gives back the answer that stood before**, on every page. On most of them it erased everything, including the mark of a random draw.
+- Phenology, time of day: the typical year showed the colour of the presence, close to the one of « Night ». It now shows when in the day the species is usually heard, and so do the hints of the weeks.
+- An answer about a detection that does not exist is refused.
+
+### Changed
+- Share: an answer that replaces a batch can be undone too.
+
 ## [1.160.0] — 2026-12-31
 
 ### Added

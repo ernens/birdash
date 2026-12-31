@@ -379,10 +379,10 @@ const app = createApp({
     async function judge(status, bird, of) {
       const m = latest.value.find(x => of && x.date + x.time + x.sci === of.date + of.time + of.sci) || of || last.value, key = m.date + m.time + m.sci; saving.value = true; failed.value = ''; pick.value = key;
       try {
-        await BIRDASH.judge([...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status, { heard: bird });
-        m.status = status === 'unreviewed' ? '' : status;
+        const said = await BIRDASH.judge([...new Set(m.rows.map(x => x.time))].map(time => ({ date: m.date, time, sci_name: m.sci })), status, { heard: bird });
+        m.status = said.now.status;
         // Answered: the next bird without an answer, if there is one.
-        const next = m.status && latest.value.find(x => x !== m && !x.status);
+        const next = status !== 'unreviewed' && latest.value.find(x => x !== m && !x.status);
         if (next) {
           pick.value = next.date + next.time + next.sci;
           BIRDASH.offerUndo(bird ? BIRDASH.otherBirdSaid(t, spName, m, bird) : t('jd_' + status, { sp: nameOf(m) }), () => { pick.value = key; judge('unreviewed', undefined, m); });

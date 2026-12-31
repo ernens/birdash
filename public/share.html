@@ -187,12 +187,11 @@ const app = createApp({
       BIRDASH.openSpectroModal({ fileName: o.file, speciesName: spName(o.com, o.sci), sciName: o.sci, confidence: o.conf, date: o.date, time: o.time });
     }
     const send = (o, st, onward, bird) => BIRDASH.judge([{ date: o.date, time: o.time, sci_name: o.sci }], st, { onward, heard: bird });
-    /** A batch answered again goes back to « confirmed », not to nothing, when it is undone: its answer was kept. */
     const answer = (o, st, bird) => wait(async () => {
       stop();
       const again = o.why === 'batch';
       await send(o, st, !again && !bird, bird); await load(data.value.month);
-      if (!again) BIRDASH.offerUndo(bird ? BIRDASH.otherBirdSaid(t, spName, o, bird) : t(st === 'doubtful' ? 'sh_unsure_done' : 'jd_' + st, { sp: spName(o.com, o.sci) }), () => wait(async () => { await send(o, 'unreviewed'); await load(data.value.month); }));
+      BIRDASH.offerUndo(bird ? BIRDASH.otherBirdSaid(t, spName, o, bird) : t(st === 'doubtful' ? 'sh_unsure_done' : 'jd_' + st, { sp: spName(o.com, o.sci) }), () => wait(async () => { await send(o, 'unreviewed'); await load(data.value.month); }));
     });
 
     async function other(o) {

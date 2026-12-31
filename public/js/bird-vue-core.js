@@ -72,6 +72,9 @@
   });
   /** Clips compared with a reference (bird-reference.js): File_Name. */
   const referenceHeard = new Set();
+  /** Clips played since the page was opened: File_Name. Said with each answer (judge). */
+  const clipsPlayed = new Set();
+  const clipPlayed = file => { if (file) clipsPlayed.add(file); };
 
   let _spectroFocusTrap = null;
   // Every field is reset first, so nothing from the previous clip (a date,
@@ -732,20 +735,23 @@
 
   /**
    * dets: [{ date, time, sci_name }]; status: confirmed, rejected, doubtful or
-   * unreviewed (undoes). onward: in a list, brings the next question under the
+   * unreviewed (takes the last answer back: the one before returns). onward: in a list, brings the next question under the
    * eyes once the page has drawn the answer. heard, with « rejected »: the bird
-   * it was instead (bird-other.js). Throws when it is not saved.
+   * it was instead (bird-other.js). Throws when it is not saved. Gives what
+   * stands then, `now`: { status, heard }, status '' when there is no answer.
    */
+  const pageName = () => ((location.pathname || '').match(/([a-z][a-z-]*)\.html$/) || ['', ''])[1];
   async function judge(dets, status, { notes, onward, heard } = {}) {
     const from = onward && _pressed, name = from && from.dataset.testid;
     const same = () => [...document.querySelectorAll(`button[data-testid="${name}"]`)].filter(b => b.offsetParent);
     const at = name ? same().indexOf(from) : -1;
     const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: U.authHeaders(),
-      body: JSON.stringify({ detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status, ...(notes ? { notes } : {}), ...(heard ? { heard } : {}) }) });
+      body: JSON.stringify({ detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status, page: pageName(), played: [...clipsPlayed].slice(-1000), ...(notes ? { notes } : {}), ...(heard ? { heard } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
     offerUndo();   // the one before can no longer be undone from here
     window.dispatchEvent(new Event('birdash:review-changed'));
+    if (!j.now) j.now = { status: status === 'unreviewed' ? '' : status, heard: heard || '' };
     if (at >= 0 && status !== 'unreviewed') setTimeout(() => { const l = same(); if (!l.includes(from) && l[at]) showNext(l[at]); }, 120);
     return j;
   }
@@ -1049,7 +1055,7 @@
       if (!src) return false;
       const a = audio = new Audio(src);
       playing.value = key;
-      if (onHeard) a.addEventListener('playing', () => onHeard(key));
+      a.addEventListener('playing', () => { clipPlayed(file); if (onHeard) onHeard(key); });
       if (onLength) a.addEventListener('loadedmetadata', () => onLength(key, a.duration || 0));
       a.addEventListener('ended', () => { if (audio === a) stop(); });
       a.play().catch(() => { if (audio === a) { stop(); window.dispatchEvent(new CustomEvent('birdash:error', { detail: t('sh_no_play') })); } });
@@ -3436,6 +3442,7 @@
     // Spectrogram modal
     openSpectroModal: openSpectroModal,
     referenceHeard,
+    clipPlayed,
     closeSpectroModal: closeSpectroModal,
     _spectroModal: _spectroModal,
     // Direct access to translations

@@ -551,8 +551,8 @@ const app = createApp({
       const order = list.value.map(s => s.sci);
       busy.value = true; saveError.value = '';
       try {
-        await BIRDASH.judge(songOf(m, sci, date), status, { heard: bird });
-        m.status = status === 'unreviewed' ? '' : status; m.heard = bird || '';
+        const said = await BIRDASH.judge(songOf(m, sci, date), status, { heard: bird });
+        m.status = said.now.status; m.heard = said.now.heard;
         const old = cur.value, d = await api('today' + (day ? '?date=' + encodeURIComponent(day) : ''));
         if (d.date === date && data.value.date === date && sel.value === sci) {
           // The next one. A song to check leads to the next to check, of this

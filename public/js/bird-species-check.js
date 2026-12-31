@@ -82,8 +82,8 @@
       async function validate(d, status, bird) {
         d.busy = true; error.value = '';
         try {
-          await BIRDASH.judge([{ date: d.Date, time: d.Time, sci_name: props.sci }], status, { onward: !bird, heard: bird });
-          d.status = status === 'unreviewed' ? '' : status; d.heard = bird || '';
+          const said = await BIRDASH.judge([{ date: d.Date, time: d.Time, sci_name: props.sci }], status, { onward: !bird, heard: bird });
+          d.status = said.now.status; d.heard = said.now.heard;
           emit('change', { confirmed: items.value.filter(x => x.status === 'confirmed').length, gone: gone() });
         } catch (e) { error.value = t('error') + ' : ' + (e.message || e); }
         d.busy = false;

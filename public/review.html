@@ -718,18 +718,13 @@ const app = createApp({
     async function runUndo() {
       if (!undo.show) return;
       undo.show = false; clearTimeout(undoTimer);
-      const byPrev = new Map();
-      for (const d of undo.dets) {
-        const p = undo.prev.get(detKey(d)) || 'unreviewed';
-        if (!byPrev.has(p)) byPrev.set(p, []);
-        byPrev.get(p).push(d);
-      }
       try {
-        for (const [p, dets] of byPrev) await post(dets, p);
+        // The station gives back what stood before each answer.
+        const { now } = await post(undo.dets, 'unreviewed');
         const pool = calibrationMode ? calibAll.value : items.value;
         const back = new Map(undo.dets.map(d => [detKey(d), undo.prev.get(detKey(d)) || 'unreviewed']));
         for (const d of pool) if (back.has(detKey(d))) {
-          d.validation = back.get(detKey(d)); d.heard = ''; d._done = false;
+          d.validation = back.get(detKey(d)); d.heard = now.heard; d._done = false;
         }
         session.done = Math.max(0, session.done - undo.dets.length);
         if (undo.st === 'rejected') session.rejected -= undo.dets.length;

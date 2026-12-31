@@ -332,7 +332,7 @@
         hp.type = 'highpass'; hp.frequency.value = set.value.highpass; g.gain.value = Math.pow(10, set.value.gain / 20);
         n.connect(hp); hp.connect(g); g.connect(ctx.destination);
         n.onended = () => { if (n === node) stopSound(); };
-        from = clamp(offset, 0, Math.max(0, c.duration - .02)); n.start(0, from); node = n; t0 = ctx.currentTime; playing.value = true;
+        from = clamp(offset, 0, Math.max(0, c.duration - .02)); n.start(0, from); node = n; t0 = ctx.currentTime; playing.value = true; if (one.value) BIRDASH.clipPlayed(one.value.file_name);
         const tick = () => { if (!playing.value) return; pos.value = Math.min(c.duration, from + ctx.currentTime - t0); raf = requestAnimationFrame(tick); };
         tick();
       }

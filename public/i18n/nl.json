@@ -3356,5 +3356,15 @@
   "resc_empty_answers": "Alleen als u geen kopie hebt. Uw validaties moeten opnieuw worden gedaan.",
   "resc_empty_aside": "Het beschadigde bestand blijft ernaast bewaard.",
   "resc_empty_sure": "Echt van nul beginnen?",
-  "resc_empty_yes": "Van nul beginnen"
+  "resc_empty_yes": "Van nul beginnen",
+  "ans_title": "Antwoorden",
+  "ans_who": "door {who}",
+  "ans_songs": "{n} zangen tegelijk",
+  "ans_random": "willekeurige trekking",
+  "ans_played": "geluid beluisterd",
+  "ans_unplayed": "geluid niet beluisterd",
+  "ans_before": "van vóór het antwoordenlogboek",
+  "ans_undone": "Antwoord ingetrokken",
+  "ans_undone_to": "Ingetrokken, opnieuw: {was}",
+  "ph_tip_slot": "vooral: {slot} ({p}%)"
 }

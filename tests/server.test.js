@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { startStation } = require('./helpers/station');
+const { startStation, addDetections } = require('./helpers/station');
 
 const PORT = 17474;
 let station = null;
@@ -27,7 +27,11 @@ const HAS_BIRDNET_LABELS = fs.existsSync(path.join(process.env.HOME, 'birdengine
 
 // ── Server start/stop ─────────────────────────────────────────────────────
 
-before(async () => { station = await startStation(PORT); });
+before(async () => {
+  station = await startStation(PORT);
+  addDetections(station, [['2026-01-01', '00:00:00', 'Test test'], ['2026-01-01', '00:00:00', 'Bulk test 1'], ['2026-01-01', '00:01:00', 'Bulk test 2'], ['2026-01-01', '08:00:00', 'Testus validus'], ['2026-01-02', '09:00:00', 'Testus dubitans']]
+    .map(([date, time, sci_name]) => ({ date, time, sci_name, file: `Test-80-${date}-birdnet-${time}.mp3` })));
+});
 after(() => station && station.stop());
 
 // ── Helpers ───────────────────────────────────────────────────────────────

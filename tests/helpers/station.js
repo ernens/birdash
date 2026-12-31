@@ -86,4 +86,12 @@ async function startStation(port, { before } = {}) {
   return station;
 }
 
-module.exports = { createStation, startStation };
+/** Detections for a started station: rows { date, time, sci_name, model?, conf?, file? }. An answer needs one. */
+function addDetections(station, rows) {
+  const db = new (require('better-sqlite3'))(station.env.BIRDASH_DB, { timeout: 5000 });
+  const put = db.prepare('INSERT INTO detections (Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  for (const r of rows) put.run(r.date, r.time, r.sci_name, r.com_name || r.sci_name, r.conf || 0.8, r.file || '', r.model || 'BirdNET');
+  db.close();
+}
+
+module.exports = { createStation, startStation, addDetections };

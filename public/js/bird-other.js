@@ -50,7 +50,7 @@
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         const buf = ctx.createBuffer(1, c.pcm.length, c.sr), n = ctx.createBufferSource(), at = Math.max(0, Math.min(c.duration - 0.05, Number.isFinite(from) ? from : c.heard ? c.heard.start - LEAD : 0)), t0 = ctx.currentTime;
         buf.copyToChannel(c.pcm, 0); n.buffer = buf; n.connect(ctx.destination); n.onended = () => { if (n === node) stop(true); };
-        n.start(0, at); node = n; playing.value = true;
+        n.start(0, at); node = n; playing.value = true; if (song.value) BIRDASH.clipPlayed(song.value.file);
         const tick = () => { if (!playing.value) return; pos.value = Math.min(1, (at + ctx.currentTime - t0) / c.duration); raf = requestAnimationFrame(tick); };
         tick();
       }

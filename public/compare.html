@@ -408,8 +408,7 @@ const app = createApp({
     async function validate(x, s, status) {
       x.busy = true; saveError.value = '';
       try {
-        await BIRDASH.judge([{ date: x.date, time: x.time, sci_name: s.d.sci }], status, { onward: true });
-        const v = s.d.validations, now = status === 'unreviewed' ? '' : status;
+        const now = (await BIRDASH.judge([{ date: x.date, time: x.time, sci_name: s.d.sci }], status, { onward: true })).now.status, v = s.d.validations;
         if (x.status in v) v[x.status]--;
         if (now in v) v[now]++;
         x.status = now;

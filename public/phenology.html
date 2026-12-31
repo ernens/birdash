@@ -533,12 +533,15 @@ BIRDASH.ready.then(() => {
         if (!c.heard) return 'var(--border)';
         if (viewMode.value === 'presence') return presenceColor(c.heard / c.rec);
         if (viewMode.value === 'abundance') return ABUND[abundanceLevel(c.n / c.rec)];
-        const tot = c.slots.reduce((s, n) => s + n, 0) || 1;
-        const i = c.slots.indexOf(Math.max(...c.slots));
-        return `color-mix(in srgb, ${slotColor(i)} ${Math.round(40 + 60 * c.slots[i] / tot)}%, transparent)`;
+        return timeColor(c.slots);
       }
+      /** The time of day most detections fall in, the stronger the clearer: { i, p }. */
+      const mainSlot = slots => { const tot = slots.reduce((s, n) => s + n, 0) || 1, i = slots.indexOf(Math.max(...slots)); return { i, p: slots[i] / tot }; };
+      const timeColor = slots => { const { i, p } = mainSlot(slots); return `color-mix(in srgb, ${slotColor(i)} ${Math.round(40 + 60 * p)}%, transparent)`; };
+      const slotTip = slots => { const { i, p } = mainSlot(slots); return t('ph_tip_slot', { slot: t('pheno_legend_' + SLOTS[i]), p: Math.round(p * 100) }); };
       function typColor(c) {
         if (viewMode.value === 'abundance') return c.perDay > 0 ? ABUND[abundanceLevel(c.perDay)] : 'var(--border)';
+        if (viewMode.value === 'hourly') return c.slots ? timeColor(c.slots) : 'var(--border)';
         return presenceColor(c.share);
       }
       const abundanceLegend = computed(() => ABUND.map(color => ({ color })));
@@ -554,13 +557,14 @@ BIRDASH.ready.then(() => {
         if (c.state === 'na') return r + ' · ' + t('ph_tip_na');
         const parts = [r, t('ph_tip_heard', { h: c.heard, r: c.rec })];
         if (c.heard) parts.push(t(c.n === 1 ? 'ph_tip_det_one' : 'ph_tip_det', { n: fmtN(c.n) }));
+        if (c.heard && viewMode.value === 'hourly') parts.push(slotTip(c.slots));
         if (sigs.value.length) parts.push(detectorLabel(c));
         return parts.join(' · ');
       }
       function typTip(c, w) {
         const g = weekGeneric(w), r = rangeLabel(g.from, g.to);
         if (!c) return r + ' · ' + t('ph_tip_na');
-        return r + ' · ' + t('ph_tip_typical', { p: Math.round(c.share * 100), y: c.years });
+        return r + ' · ' + t('ph_tip_typical', { p: Math.round(c.share * 100), y: c.years }) + (c.slots && viewMode.value === 'hourly' ? ' · ' + slotTip(c.slots) : '');
       }
 
       const statusText = computed(() => {

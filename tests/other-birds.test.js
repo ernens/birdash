@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 const O = require('../server/lib/other-birds'), S = require('../server/lib/share'), N = require('../server/lib/bird-names');
-const { startStation } = require('./helpers/station');
+const { startStation, addDetections } = require('./helpers/station');
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
 
 test('several detectors first, then the surest; four at most', () => {
@@ -75,6 +75,7 @@ test('the routes: saved with a rejection of one song only, gone with the next an
   t.after(() => station.stop());
   const B = `http://127.0.0.1:${port}/api`, post = async (p, b) => { const r = await fetch(B + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); return [r.status, await r.json()]; };
   const heard = async () => (await (await fetch(B + '/detections/heard?sci=Passer%20domesticus')).json()).songs, d = [{ date: '2026-01-02', time: '10:00:00', sci_name: 'Passer montanus' }, { date: '2026-01-02', time: '10:00:03', sci_name: 'Passer montanus' }];
+  addDetections(station, d);
   const say = (status, h, l = d) => post('/bulk-validate', { detections: l, status, heard: h });
   for (const [st, h, l] of [['confirmed', 'Passer domesticus'], ['rejected', 'Passer montanus'], ['rejected', 'passer'], ['rejected', "Passer domesticus'--"], ['rejected', 7], ['rejected', 'Passer domesticus', [d[0], { ...d[1], date: '2026-01-03' }]], ['rejected', 'Passer domesticus', []]])
     assert.equal((await say(st, h, l))[0], 400, `${st} ${h}`);

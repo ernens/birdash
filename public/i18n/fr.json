@@ -3356,5 +3356,15 @@
   "resc_empty_answers": "Seulement si vous n’avez aucune copie. Vos validations seront à refaire.",
   "resc_empty_aside": "Le fichier abîmé est gardé à côté.",
   "resc_empty_sure": "Vraiment repartir de zéro ?",
-  "resc_empty_yes": "Repartir de zéro"
+  "resc_empty_yes": "Repartir de zéro",
+  "ans_title": "Réponses",
+  "ans_who": "par {who}",
+  "ans_songs": "{n} chants d’un coup",
+  "ans_random": "tirage au hasard",
+  "ans_played": "son écouté",
+  "ans_unplayed": "son non écouté",
+  "ans_before": "avant le journal des réponses",
+  "ans_undone": "Réponse annulée",
+  "ans_undone_to": "Annulée, de nouveau : {was}",
+  "ph_tip_slot": "surtout : {slot} ({p} %)"
 }

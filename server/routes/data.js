@@ -8,6 +8,7 @@ const fs = require('fs');
 
 // Use centralized result cache (cleared on mutations via clearAll())
 const resultCache = require('../lib/result-cache');
+const { effectiveMode } = require('../lib/auth');
 const QUERY_CACHE_TTL = 2 * 60 * 1000;
 const MAX_QUERY_ROWS = 10000;
 
@@ -301,6 +302,8 @@ function handle(req, res, pathname, ctx) {
       try { q = JSON.parse(body); } catch { return answer(400, { error: 'Invalid JSON' }); }
       const { sql, params = [], fresh = false, truncate = false } = q || {};
       if (!validateQuery(sql)) return answer(400, { error: 'Query not allowed' });
+      // The history of the answers holds the name of the account.
+      if (/\banswers\b/i.test(sql) && effectiveMode() !== 'off' && !req.user) return answer(403, { error: 'Sign in to read the answers' });
 
       // Cache expensive read-only queries for 2 min
       const qKey = 'q:' + sql + '|' + JSON.stringify(params) + (truncate ? '|t' : '');

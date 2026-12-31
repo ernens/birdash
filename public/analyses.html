@@ -536,9 +536,9 @@ const app = createApp({
     });
     const undo = s => run(s, async () => {
       const x = s.done;
-      await save(s, x, 'unreviewed');
+      const { now } = await save(s, x, 'unreviewed');
       s.validations[x.status]--;
-      s.done = null; s.best = { ...x, status: '' };
+      s.done = null; s.best = { ...x, status: now.status };
     });
 
     async function exportCsv() {

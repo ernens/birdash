@@ -3356,5 +3356,15 @@
   "resc_empty_answers": "Solo si no tiene ninguna copia. Tendrá que rehacer sus validaciones.",
   "resc_empty_aside": "El archivo dañado se conserva al lado.",
   "resc_empty_sure": "¿Empezar de cero de verdad?",
-  "resc_empty_yes": "Empezar de cero"
+  "resc_empty_yes": "Empezar de cero",
+  "ans_title": "Respuestas",
+  "ans_who": "por {who}",
+  "ans_songs": "{n} cantos a la vez",
+  "ans_random": "sorteo al azar",
+  "ans_played": "sonido escuchado",
+  "ans_unplayed": "sonido no escuchado",
+  "ans_before": "anterior al registro de respuestas",
+  "ans_undone": "Respuesta anulada",
+  "ans_undone_to": "Anulada, de nuevo: {was}",
+  "ph_tip_slot": "sobre todo: {slot} ({p} %)"
 }

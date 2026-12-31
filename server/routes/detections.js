@@ -18,9 +18,10 @@ const resultCache = require('../lib/result-cache');
 const { flagDetections } = require('../lib/flagging');
 const reviewQueue = require('../lib/review-queue');
 const setAside = require('../lib/set-aside');
+const answers = require('../lib/answers');
 const { confParam } = require('../lib/config');
 const safeConfig = require('../lib/safe-config');
-const { mayRead } = require('../lib/auth');
+const { mayRead, effectiveMode } = require('../lib/auth');
 const { isBird } = require('../lib/bird-names');
 const { UNKNOWN } = require('../lib/other-birds');
 
@@ -51,6 +52,26 @@ function refreshDaysLater(days, dbWrite) {
   setImmediate(step);
 }
 const pendingDays = () => _pendingDays.size;
+
+const UNKNOWN_DET = JSON.stringify({ error: 'No such detection', code: 'unknown_detection' });
+/** Tells whether a row { date, time, sci_name } is a detection of this station, in the trash or not. */
+function known(db, dbWrite) {
+  const q = (c, t) => { try { return c.prepare(`SELECT 1 FROM ${t} WHERE Date = ? AND Time = ? AND Sci_Name = ? LIMIT 1`); } catch { return null; } };
+  const live = q(db, 'detections'), trash = q(dbWrite || db, 'detections_trashed');
+  return d => !!d && [live, trash].some(x => x && x.get(String(d.date), String(d.time), String(d.sci_name)));
+}
+/** Who answers: the name of the session, nothing when the station asks for none. */
+const whoIs = req => (req.user === '__bearer__' ? 'token' : req.user && req.user !== '__internal__' ? String(req.user).slice(0, 80) : '');
+/** From the clips a page played, a function of a row: was its song heard? null when the page does not say. */
+function playedOf(db, dets, files) {
+  if (!Array.isArray(files)) return null;
+  const set = new Set(files.filter(f => typeof f === 'string' && f).slice(0, 1000)), songs = new Set();
+  if (set.size) {
+    const q = db.prepare('SELECT File_Name FROM detections WHERE Date = ? AND Time = ? AND Sci_Name = ?').pluck();
+    for (const d of dets) if (q.all(d.date, d.time, d.sci_name).some(f => set.has(f))) songs.add(answers.songOf(d));
+  }
+  return d => songs.has(answers.songOf(d));
+}
 
 const DETECTION_RULES_PATH = path.join(PROJECT_ROOT, 'config', 'detection_rules.json');
 
@@ -180,6 +201,29 @@ function handle(req, res, pathname, ctx) {
     return true;
   }
 
+  // ── Route : GET /api/answers?date=&time=&sci=&file= ───────────────────────
+  // What was said about a detection, the newest first (lib/answers.js). file:
+  // its clip, when the time is that of another row of the song. The name goes
+  // only to who is signed in, or to a station that asks for no sign-in.
+  if (req.method === 'GET' && pathname === '/api/answers') {
+    try {
+      const q = new URL(req.url, 'http://x').searchParams, d = { date: q.get('date') || '', time: q.get('time') || '', sci_name: q.get('sci') || '' };
+      let list = birdashDb ? answers.history(birdashDb, d) : [];
+      if (!list.length && birdashDb && q.get('file')) {
+        const time = db.prepare('SELECT Time FROM detections WHERE Date = ? AND Sci_Name = ? AND File_Name = ? LIMIT 1').pluck().get(d.date, d.sci_name, q.get('file'));
+        if (time && time !== d.time) list = answers.history(birdashDb, { ...d, time });
+      }
+      const named = effectiveMode() === 'off' || !!req.user;
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ answers: named ? list : list.map(a => ({ ...a, who: '' })) }));
+    } catch (e) {
+      console.error('[answers]', e.message);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'answers failed' }));
+    }
+    return true;
+  }
+
   // ── Route : POST /api/validations ─────────────────────────────────────────
   if (req.method === 'POST' && pathname === '/api/validations') {
     if (!requireAuth(req, res)) return true;
@@ -204,21 +248,10 @@ function handle(req, res, pathname, ctx) {
           res.end(JSON.stringify({ error: 'Invalid status. Must be: ' + validStatuses.join(', ') }));
           return;
         }
-        const now = new Date().toISOString();
-        // If status is 'unreviewed', delete the row (reset)
-        if (status === 'unreviewed') {
-          birdashDb.prepare('DELETE FROM validations WHERE date = ? AND time = ? AND sci_name = ?')
-            .run(date, time, sciName);
-        } else {
-          birdashDb.prepare(`INSERT INTO validations (date, time, sci_name, status, notes, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON CONFLICT(date, time, sci_name) DO UPDATE SET
-              status = excluded.status,
-              notes = COALESCE(excluded.notes, notes),
-              updated_at = excluded.updated_at,
-              heard = NULL`)
-            .run(date, time, sciName, status || 'unreviewed', notes || '', now);
-        }
+        const row = [{ date, time, sci_name: sciName }];
+        if (!status || status === 'unreviewed') answers.undo(birdashDb, row, { who: whoIs(req) });
+        else if (!known(db, dbWrite)(row[0])) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(UNKNOWN_DET); return; }
+        else answers.give(birdashDb, row, { status, notes: typeof notes === 'string' ? notes : '', who: whoIs(req) });
         // Validation changes what active_detections returns, and cached
         // query results still hold the old data.
         refreshRejected();
@@ -455,15 +488,18 @@ function handle(req, res, pathname, ctx) {
   }
 
   // ── Route : POST /api/bulk-validate ─────────────────────────────────────
-  // Bulk confirm or reject detections. heard, with « rejected »: the species
-  // heard instead in that one song, or '?' (lib/other-birds.js).
+  // One answer for one or several detections (lib/answers.js). heard, with
+  // « rejected »: the species heard instead in that one song, or '?'
+  // (lib/other-birds.js). « unreviewed » takes the last answer back. page: where
+  // from; played: the clips played there since it was opened. → now: what
+  // stands, { status, heard }, or null when it differs from a song to the next.
   if (req.method === 'POST' && pathname === '/api/bulk-validate') {
     if (!requireAuth(req, res)) return true;
     let body = '';
     req.on('data', chunk => { body += chunk; });
     req.on('end', () => {
       try {
-        const { detections, status, notes, heard } = JSON.parse(body);
+        const { detections, status, notes, heard, page, played } = JSON.parse(body);
         if (!detections || !Array.isArray(detections) || !['confirmed', 'rejected', 'doubtful', 'unreviewed'].includes(status)) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'detections array and status required' }));
@@ -476,38 +512,22 @@ function handle(req, res, pathname, ctx) {
           res.end(JSON.stringify({ error: 'heard: another bird, for one rejected song' }));
           return;
         }
-        const noteVal = typeof notes === 'string' ? notes : '';
-        // UPSERT preserves any existing non-empty notes value when the caller
-        // omits notes — so a normal review action on a previously
-        // calibration-tagged row doesn't strip the tag.
-        const stmt = birdashDb.prepare(`
-          INSERT INTO validations (date, time, sci_name, status, notes, updated_at, heard)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(date, time, sci_name) DO UPDATE SET
-            status     = excluded.status,
-            heard      = excluded.heard,
-            updated_at = excluded.updated_at,
-            notes      = CASE WHEN excluded.notes != '' THEN excluded.notes ELSE validations.notes END
-        `);
-        // 'unreviewed' removes the validation (undo on the review page).
-        const del = birdashDb.prepare('DELETE FROM validations WHERE date = ? AND time = ? AND sci_name = ?');
-        // One click, one time: listens.js and share.js tell a batch by it.
-        const at = new Date().toISOString().slice(0, 19).replace('T', ' ');
-        const tx = birdashDb.transaction(() => {
-          for (const d of detections) {
-            if (status === 'unreviewed') del.run(d.date, d.time, d.sci_name);
-            else stmt.run(d.date, d.time, d.sci_name, status, noteVal, at, heard || null);
-          }
-        });
-        tx();
+        // An answer is about a detection of this station: one that was deleted
+        // meanwhile is left out, and none at all is an error.
+        const undo = status === 'unreviewed', isKnown = known(db, dbWrite), dets = undo ? detections : detections.filter(isKnown);
+        if (detections.length && !dets.length) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end(UNKNOWN_DET); return; }
+        const how = { who: whoIs(req), page: /^[a-z][a-z-]{0,30}$/.test(page || '') ? page : '' };
+        // « unreviewed » takes back the last answer: the one before returns.
+        const now = undo ? answers.undo(birdashDb, dets, how)
+          : answers.give(birdashDb, dets, { ...how, status, heard: heard || null, notes: typeof notes === 'string' ? notes : '', played: playedOf(db, dets, played) });
         refreshRejected();
         clearQueryCache();
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, count: detections.length }));
+        res.end(JSON.stringify({ ok: true, count: dets.length, now: now.length === 1 || now.every(x => x.status === now[0].status && x.heard === now[0].heard) ? now[0] : null }));
         // Daily totals of every day touched, after the answer and one day
         // at a time (about 0.6 s a day on a Pi 5: a group spread over a
         // season would otherwise hold the server for minutes).
-        refreshDaysLater(detections.map(d => d.date), dbWrite);
+        refreshDaysLater(dets.map(d => d.date), dbWrite);
       } catch (e) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: e.message }));

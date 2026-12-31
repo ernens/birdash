@@ -310,11 +310,11 @@ const app = createApp({
       const x = held.value = top.value, heard = playedSci.value === x.sci;
       busy.value = true; saveError.value = '';
       try {
-        await BIRDASH.judge(x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), s, { heard: bird });
-        status.value = s === 'unreviewed' ? '' : s;
+        const said = await BIRDASH.judge(x.moment.times.map(time => ({ date: x.moment.date, time, sci_name: x.sci })), s, { heard: bird });
+        status.value = said.now.status === 'doubtful' ? '' : said.now.status;
         await load();
         // Answered: the next news without an answer, if there is one.
-        const more = status.value && d.value.news.find(y => y.sci !== x.sci && !y.confirmed && y.clip && y.moment);
+        const more = s !== 'unreviewed' && d.value.news.find(y => y.sci !== x.sci && !y.confirmed && y.clip && y.moment);
         if (more) {
           stop(); held.value = more; status.value = '';
           if (heard) toggle(more.clip, true);

@@ -46,7 +46,7 @@
 
   const SpectroModal = {
     setup() {
-      const { t, lang } = useI18n(), { fmtTemp, fmtWind, fmtDate, fmtNumber } = BIRDASH.useFormat();
+      const { t, lang } = useI18n(), { fmtTemp, fmtWind, fmtDate, fmtNumber, fmtDateTime } = BIRDASH.useFormat();
       const modal = _spectroModal;
       const loading = ref(false);
       const audioMissing = ref(false);
@@ -311,6 +311,26 @@
         } catch { /* the chip just won't show */ }
       }
 
+      // ── What was answered about this song (GET /api/answers) ─────────────
+      const { spName } = BIRDASH.useSpeciesNames(), said = ref([]);
+      async function loadAnswers() {
+        const { date, time, sciName: sci, fileName: file, marks } = modal;
+        said.value = [];
+        if (!date || !time || !sci || marks) return;    // a draw is judged without knowing what was said before
+        try {
+          const r = await fetch('/birds/api/answers?' + new URLSearchParams({ date, time, sci, file }));
+          if (r.ok && modal.open && modal.fileName === file) said.value = (await r.json()).answers;
+        } catch { /* the line just won't show */ }
+      }
+      const saidLines = computed(() => said.value.map(a => {
+        const now = !a.status ? '' : a.heard ? t('ob_state', { heard: a.heard === '?' ? t('ob_unknown_short') : spName('', a.heard) }) : t('validation_' + a.status);
+        return { status: a.status, when: fmtDateTime(a.at), text: !a.undo ? now : now ? t('ans_undone_to', { was: now }) : t('ans_undone'),
+          more: [a.who && t('ans_who', { who: a.who }), a.songs > 1 && t('ans_songs', { n: fmtNumber(a.songs) }), a.random && !a.undo && t('ans_random'), a.played !== null && !a.undo && t(a.played ? 'ans_played' : 'ans_unplayed'), a.before && t('ans_before')].filter(Boolean).join(' · ') };
+      }));
+      const answered = () => { if (modal.open) loadAnswers(); };
+      window.addEventListener('birdash:review-changed', answered);
+      onUnmounted(() => window.removeEventListener('birdash:review-changed', answered));
+
       function fmtSec(s) {
         if (!s || !isFinite(s)) s = 0;
         const m = Math.floor(s / 60), sec = s - m * 60;
@@ -536,6 +556,7 @@
         node.start(0, offset);
         ctxT0 = audioCtx.currentTime; pos0 = offset;
         isPlaying.value = true;
+        BIRDASH.clipPlayed(modal.fileName);
         tick();
       }
       function stopPlay() {
@@ -749,7 +770,7 @@
       function openClip() {
         pausedAt = 0;
         nextTick(() => { observePlot(); loadAudio(); });
-        loadWeather();
+        loadWeather(); loadAnswers();
       }
       watch(() => modal.open, (open) => {
         if (open) {
@@ -778,7 +799,7 @@
         modal, t, loading, audioMissing, loadError, isPlaying, position, duration, timeLabel,
         filters, gainOpts, hpOpts, lpOpts, setFilter, speeds, speed, setSpeed,
         root, plot, canvas, audioUrl, downloadName, downloadListened, preparingDl,
-        weather, wmoIcon, wmoLabel,
+        weather, wmoIcon, wmoLabel, saidLines,
         cleanMode, cleanStrength, processing, cleanError, advancedAvailable, setCleanMode, onStrengthChange,
         background, toggleBackground, showWindow, toggleWindow, win, windowShade,
         bboxEnabled, toggleBbox, bboxMeta, bboxBox,
@@ -894,6 +915,13 @@
         <a :href="audioUrl" :download="downloadName" class="btn btn-sm" :title="t('spectro_dl_original_tip')"><bird-icon name="download" :size="13"></bird-icon> MP3</a>
         <button type="button" class="btn btn-sm" @click="downloadListened" :disabled="!duration || preparingDl" :title="t('spectro_dl_listened_tip')" data-testid="spectro-dl-listened"><bird-icon name="download" :size="13"></bird-icon> {{t('spectro_dl_listened')}}</button>
       </div>
+    </div>
+
+    <div v-if="saidLines.length" class="sm-bar sm-said" data-testid="spectro-answers">
+      <span class="sm-label">{{t('ans_title')}}</span>
+      <ol>
+        <li v-for="(a, i) in saidLines" :key="i"><span class="sc-done" :class="a.status">{{a.text}}</span> <time>{{a.when}}</time><span v-if="a.more" class="sm-dim">{{a.more}}</span></li>
+      </ol>
     </div>
 
     <reference-sound v-if="modal.sciName && duration" ref="reference" :opener="false" :rate="speed" :key="modal.fileName" :sci="modal.sciName" :com="modal.speciesName" :date="modal.date || ''" :span="view.t1 - view.t0" :f0="view.f0" :f1="view.f1"

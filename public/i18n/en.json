@@ -3356,5 +3356,15 @@
   "resc_empty_answers": "Only if you have no copy. Your validations will have to be done again.",
   "resc_empty_aside": "The damaged file is kept beside.",
   "resc_empty_sure": "Really start again from nothing?",
-  "resc_empty_yes": "Start from nothing"
+  "resc_empty_yes": "Start from nothing",
+  "ans_title": "Answers",
+  "ans_who": "by {who}",
+  "ans_songs": "{n} songs at once",
+  "ans_random": "random draw",
+  "ans_played": "sound played",
+  "ans_unplayed": "sound not played",
+  "ans_before": "before answers were logged",
+  "ans_undone": "Answer taken back",
+  "ans_undone_to": "Taken back, again: {was}",
+  "ph_tip_slot": "mostly: {slot} ({p}%)"
 }

@@ -267,8 +267,8 @@ const app = createApp({
     });
     const undo = s => run(s, async () => {
       const x = s.done;
-      await save(s, x, 'unreviewed');
-      s.done = null; s.none = false; s.clip = { ...x, status: '' };
+      const { now } = await save(s, x, 'unreviewed');
+      s.done = null; s.none = false; s.clip = { ...x, status: now.status };
     });
 
     const fromAddress = () => {

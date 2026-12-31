@@ -3356,5 +3356,15 @@
   "resc_empty_answers": "Nur, wenn Sie keine Kopie haben. Ihre Validierungen müssen neu gemacht werden.",
   "resc_empty_aside": "Die beschädigte Datei bleibt daneben erhalten.",
   "resc_empty_sure": "Wirklich bei null beginnen?",
-  "resc_empty_yes": "Bei null beginnen"
+  "resc_empty_yes": "Bei null beginnen",
+  "ans_title": "Antworten",
+  "ans_who": "von {who}",
+  "ans_songs": "{n} Gesänge auf einmal",
+  "ans_random": "Zufallsauswahl",
+  "ans_played": "Ton angehört",
+  "ans_unplayed": "Ton nicht angehört",
+  "ans_before": "vor dem Antwortprotokoll",
+  "ans_undone": "Antwort zurückgenommen",
+  "ans_undone_to": "Zurückgenommen, wieder: {was}",
+  "ph_tip_slot": "vor allem: {slot} ({p} %)"
 }

@@ -3428,6 +3428,7 @@ html.spectro-modal-open { overflow: hidden; }
 .sm-scale-at { position: absolute; left: -4px; right: -4px; bottom: var(--p); height: 3px; margin-bottom: -1px; border-radius: 2px; background: var(--text-main); box-shadow: 0 0 0 1px var(--bg-deep); }
 .sm-probe { position: absolute; right: 5.6rem; bottom: 2.1rem; z-index: 5; padding: .12rem .45rem; border-radius: 3px; background: rgba(0,0,0,.72); color: #fff; font: var(--t1)/1.5 monospace; white-space: nowrap; pointer-events: none; }
 .sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s5); padding: var(--s3) var(--s4); border-top: 1px solid var(--border); } .sm-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.sm-said { align-items: baseline; } .sm-said ol { flex: 1 1 16rem; display: grid; gap: .35rem; max-height: 9.5rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; font-size: var(--t1); color: var(--text-main); } .sm-said li { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; }
 /* Volume and cleaning, then the two cut-offs side by side: names and choices each in their column. */
 .sm-filters { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); align-items: center; gap: var(--s2) var(--s3); width: 100%; } .sm-filter { display: contents; } .sm-filter > :last-child { justify-self: start; } .sm-filter:nth-child(odd) > :last-child { margin-right: var(--s4); }
 @media (max-width: 1150px) { .sm-filters { grid-template-columns: auto minmax(0, 1fr); } }

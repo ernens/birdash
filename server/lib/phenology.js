@@ -98,12 +98,19 @@ function build(station, rows, today) {
 
   // The typical year: mean share of the recorded days, over the years
   // that recorded at least 3 days of that week.
+  // slots: when it is heard in that week, a share per time of day. Each year
+  // counts alike, or the one with the most detections would decide alone.
+  const usual = cells => {
+    const heard = cells.filter(c => c.n > 0);
+    return heard.length ? [0, 1, 2, 3].map(i => Math.round(heard.reduce((s, c) => s + c.slots[i] / c.n, 0) / heard.length * 1000) / 1000) : null;
+  };
   const typical = Array.from({ length: WEEKS }, (_, w) => {
     const ok = years.map(y => y.weeks[w]).filter(c => c.rec >= 3);
     if (!ok.length) return null;
     return {
       share: Math.round(ok.reduce((s, c) => s + c.heard / c.rec, 0) / ok.length * 1000) / 1000,
       perDay: Math.round(ok.reduce((s, c) => s + c.n / c.rec, 0) / ok.length * 10) / 10,
+      slots: usual(ok),
       years: ok.length,
     };
   });

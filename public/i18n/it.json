@@ -3356,5 +3356,15 @@
   "resc_empty_answers": "Solo se non hai nessuna copia. Le tue convalide saranno da rifare.",
   "resc_empty_aside": "Il file danneggiato resta accanto.",
   "resc_empty_sure": "Ripartire davvero da zero?",
-  "resc_empty_yes": "Riparti da zero"
+  "resc_empty_yes": "Riparti da zero",
+  "ans_title": "Risposte",
+  "ans_who": "da {who}",
+  "ans_songs": "{n} canti insieme",
+  "ans_random": "estrazione casuale",
+  "ans_played": "suono ascoltato",
+  "ans_unplayed": "suono non ascoltato",
+  "ans_before": "prima del registro delle risposte",
+  "ans_undone": "Risposta annullata",
+  "ans_undone_to": "Annullata, di nuovo: {was}",
+  "ph_tip_slot": "soprattutto: {slot} ({p}%)"
 }
