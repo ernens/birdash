@@ -6,10 +6,14 @@ const path = require('path');
 const { run } = require('./targets');
 const { BackupError } = require('./config');
 
+// A copy made by an update, on the station itself: update-20261231-120000-1.160.0
+const LOCAL = /^update-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-(\d+\.\d+\.\d+)$/;
 const NAME = /^([A-Za-z0-9-]+)-(db|config)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.tar\.gz$/;
 
 /** { station, part, at } from an archive's name (local time of the station), or null. */
 function parse(name) {
+  const l = LOCAL.exec(String(name));
+  if (l) return { local: true, version: l[7], at: `${l[1]}-${l[2]}-${l[3]}T${l[4]}:${l[5]}:${l[6]}` };
   const m = NAME.exec(String(name));
   return m && { station: m[1], part: m[2], at: `${m[3]}-${m[4]}-${m[5]}T${m[6]}:${m[7]}:${m[8]}` };
 }
@@ -57,8 +61,10 @@ function describe(files) {
 }
 
 /** Brings a copy of the databases back and checks it. Resolves { files, manifest, info }. */
-async function verifyDb(target, name, dir, onPercent) {
-  const at = await unpack(target, name, dir, onPercent);
+const verifyDb = async (target, name, dir, onPercent) => verifyDir(await unpack(target, name, dir, onPercent), name);
+
+/** Checks the databases of a folder and its manifest. */
+function verifyDir(at, name) {
   let manifest;
   try { manifest = JSON.parse(fs.readFileSync(path.join(at, 'manifest.json'), 'utf8')); } catch { throw new BackupError('copy_unreadable', name); }
   const Database = require('better-sqlite3'), files = {};
@@ -78,4 +84,4 @@ async function verifyDb(target, name, dir, onPercent) {
   return { files, manifest, info };
 }
 
-module.exports = { parse, copies, unpack, verifyDb, describe };
+module.exports = { parse, copies, unpack, verifyDb, verifyDir, describe };

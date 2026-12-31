@@ -23,6 +23,7 @@ const { BackupError, PROJECT_ROOT, STATE_DIR, STATUS_PATH, HISTORY_PATH } = cfgL
 const health = require('./health');
 const { verifyDb } = require('./archive');
 
+const { DB_PATH, BIRDASH_DB_PATH } = require('../db-path');
 const HOME = os.homedir();
 const LOG_PATH  = path.join(HOME, '.local', 'share', 'birdash-backup.log');
 const LOCK_PATH = path.join(STATE_DIR, 'backup.lock');
@@ -34,7 +35,7 @@ const HISTORY_MAX = 30;
 function runningPid() {
   try {
     const pid = parseInt(fs.readFileSync(LOCK_PATH, 'utf8'), 10);
-    return pid && fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').match(/(backup-run|restore)\.js/) ? pid : null;
+    return pid && fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').match(/(backup-run|restore|snapshot)\.js/) ? pid : null;
   } catch { return null; }
 }
 function lock() {
@@ -72,8 +73,8 @@ function readHistory() {
 
 /** Where each database lives on this station: [name, path]. */
 const places = () => [
-  ['birds.db', process.env.BIRDASH_DB || path.join(HOME, 'birdash', 'data', 'birds.db')],
-  ['birdash.db', path.join(PROJECT_ROOT, 'birdash.db')],
+  ['birds.db', DB_PATH],
+  ['birdash.db', BIRDASH_DB_PATH],
   ['engine-birds.db', path.join(HOME, 'birdengine', 'birds.db')],
 ];
 
@@ -92,12 +93,18 @@ function databases() {
 }
 
 async function saveDatabases(work, stamp) {
-  const Database = require('better-sqlite3');
   const list = databases(), dir = path.join(work, 'db');
   const total = list.reduce((n, d) => n + fs.statSync(d.file).size, 0);
   const s = await fsp.statfs(work);
   if (s.bavail * s.bsize < total * 2) throw new BackupError('no_space_local', work);
-  await fsp.mkdir(dir);
+  const about = await copyDatabases(list, dir);
+  return { ...await tar(work, 'db', stamp), detections: about[0].detections };
+}
+
+/** Sound copies of the databases and their manifest, in a new folder. Resolves the manifest's list. */
+async function copyDatabases(list, dir) {
+  const Database = require('better-sqlite3');
+  await fsp.mkdir(dir, { recursive: true });
   const about = [];
   for (const { name, file } of list) {
     const copy = path.join(dir, name);
@@ -116,7 +123,7 @@ async function saveDatabases(work, stamp) {
     } finally { c.close(); }
   }
   writeJson(path.join(dir, 'manifest.json'), { station: os.hostname(), date: new Date().toISOString(), version: require(path.join(PROJECT_ROOT, 'package.json')).version, databases: about });
-  return { ...await tar(work, 'db', stamp), detections: about[0].detections };
+  return about;
 }
 
 // Rebuilt or downloaded again by the station, or describing a moment.
@@ -155,6 +162,8 @@ async function saveConfig(work, stamp) {
   return tar(work, 'config', stamp);
 }
 
+/** 20261231-120000, in local time. */
+const stampOf = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 const station = () => os.hostname().replace(/[^A-Za-z0-9-]/g, '-') || 'birdash';
 
 async function tar(work, part, stamp) {
@@ -285,9 +294,7 @@ async function backup({ scheduled = false } = {}) {
       if (n.startsWith('birdash-backup-')) fs.rmSync(path.join(HOME, '.cache', n), { recursive: true, force: true });
     }
     work = fs.mkdtempSync(path.join(HOME, '.cache', 'birdash-backup-'));   // not /tmp: it is in memory on a Pi
-    const p2 = n => String(n).padStart(2, '0');
-    const s = startedAt;
-    const stamp = `${s.getFullYear()}${p2(s.getMonth() + 1)}${p2(s.getDate())}-${p2(s.getHours())}${p2(s.getMinutes())}${p2(s.getSeconds())}`;
+    const stamp = stampOf(startedAt);
 
     const n = cfg.content.length;
     // Each part stands on its own: a failure on one does not deprive you of the others.
@@ -365,4 +372,4 @@ async function backup({ scheduled = false } = {}) {
 /** Adds an entry to the history from outside a run. */
 function addHistory(entry) { writeJson(HISTORY_PATH, [...readHistory(), entry].slice(-HISTORY_MAX)); }
 
-module.exports = { backup, runningPid, readHistory, addHistory, places, station, lock, unlock: () => fs.rmSync(LOCK_PATH, { force: true }), writeJson, log, LOG_PATH };
+module.exports = { backup, runningPid, readHistory, addHistory, places, databases, copyDatabases, stampOf, station, lock, unlock: () => fs.rmSync(LOCK_PATH, { force: true }), writeJson, log, LOG_PATH };

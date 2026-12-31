@@ -15,6 +15,7 @@ const restore = require('../lib/backup/restore');
 const { parse } = require('../lib/backup/archive');
 const { run, makeTarget } = require('../lib/backup/targets');
 const sizes = require('../lib/backup/sizes');
+const { DB_PATH } = require('../lib/db-path');
 
 const { CONFIG_PATH, STATUS_PATH, STATE_DIR, PROJECT_ROOT, BackupError } = cfgLib;
 const RUNNER = path.join(PROJECT_ROOT, 'scripts', 'backup-run.js');
@@ -51,7 +52,6 @@ function readBody(req) {
 /** Detached: restarting, updating or stopping the server does not cut it. */
 function launch(script, args) {
   if (runningPid()) return false;
-  const { DB_PATH } = require('../lib/db');
   const p = spawn(process.execPath, [script, ...args], { detached: true, stdio: 'ignore', env: { ...process.env, BIRDASH_DB: DB_PATH } });
   p.on('error', e => console.error('[backup] could not start:', e.message));
   p.unref();
@@ -239,14 +239,14 @@ function handle(req, res, pathname, ctx) {
   }
   if (req.method === 'POST' && pathname === '/api/backup-restore') {
     if (!requireAuth(req, res)) return true;
-    readBody(req).then(({ action, name, settings }) => {
+    readBody(req).then(({ action, name, settings, only }) => {
       if (action === 'forget') { if (runningPid()) throw new BackupError('busy'); restore.forget(); return json(res, 200, { ok: true }); }
       if (!['check', 'run', 'undo'].includes(action)) throw new BackupError('invalid_field', 'action');
       if (action !== 'undo' && !parse(name)) throw new BackupError('invalid_field', 'name');
       const s = restore.readStatus();
       if (action === 'run' && !(s.state === 'ready' && s.name === name)) throw new BackupError('not_checked');
       if (action === 'undo' && !s.undo) throw new BackupError('nothing_to_undo');
-      const pid = launch(RESTORER, [action, ...(action === 'undo' ? [] : [name]), ...(settings === true ? ['--settings'] : [])]);
+      const pid = launch(RESTORER, [action, ...(action === 'undo' ? [] : [name]), ...(settings === true ? ['--settings'] : []), ...(only === 'birdash.db' ? ['--only-answers'] : [])]);
       if (!pid) throw new BackupError('busy');
       restore.announce(action, name, pid);
       json(res, 200, { ok: true });
@@ -264,7 +264,6 @@ function handle(req, res, pathname, ctx) {
   if (req.method === 'GET' && pathname === '/api/backup-sizes') {
     try {
       const cfg = cfgLib.read();
-      const { DB_PATH } = require('../lib/db');
       let dbBytes = 0; try { dbBytes = fs.statSync(DB_PATH).size; } catch { /* new station */ }
       json(res, 200, sizes.summary(readHistory(), makeTarget(cfg.destination, cfg[cfg.destination]).label, dbBytes));
     } catch (e) { fail(res, e); }
@@ -279,4 +278,8 @@ function handle(req, res, pathname, ctx) {
   return false; // not handled
 }
 
-module.exports = { handle, start, shutdown, readStatus };
+// A copy brought back, and nothing else: all that answers when the database does not open (rescue.js).
+const RESCUE = new Set(['/api/backup-health', '/api/backup-copies', '/api/backup-restore', '/api/backup-config']);
+const inRescue = (method, pathname) => RESCUE.has(pathname) && !(method === 'POST' && pathname === '/api/backup-config');
+
+module.exports = { handle, inRescue, start, shutdown, readStatus };

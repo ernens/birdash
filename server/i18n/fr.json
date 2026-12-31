@@ -67,6 +67,10 @@
       "title": "🔈 Beaucoup de sons sont introuvables",
       "body": "{v} extraits ne sont plus à leur place. Le disque des sons est peut-être débranché. Rien n’est effacé : les détections les retrouveront dès leur retour."
     },
+    "rescue": {
+      "title": "🛟 La base de données ne s’ouvre plus",
+      "body": "La station enregistre encore, mais ne compte plus rien. Ouvrez le site : une page explique le problème et permet de revenir à une sauvegarde."
+    },
     "test": {
       "title": "Essai",
       "body": "Si vous lisez ce message, les notifications fonctionnent."

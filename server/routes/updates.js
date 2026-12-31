@@ -351,6 +351,13 @@ function handle(req, res, pathname, ctx) {
         let force = false;
         try { force = JSON.parse(body).force === true; } catch {}
 
+        // It copies the databases first, and would restart what a restore has just stopped.
+        if (require('../lib/backup/engine').runningPid()) {
+          res.writeHead(409, JSON_CT);
+          res.end(JSON.stringify({ error: 'a backup is running', code: 'backup' }));
+          return;
+        }
+
         // Check if another update is already running (with stale timeout)
         if (!(await _isProgressStale())) {
           res.writeHead(409, JSON_CT);

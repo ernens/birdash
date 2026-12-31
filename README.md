@@ -125,6 +125,7 @@ Perch comes in three sizes, chosen by the installer for your Pi: [the files and 
 - **Home Assistant** and any MQTT server: each detection, and the station declared on its own.
 - **Prometheus and Grafana**: figures at `/birds/api/metrics`.
 - **Your backup place**: a USB disk or folder, a NAS (NFS, SMB, SFTP, WebDAV), S3 or Google Drive. The station reads a copy back once a month, and goes back to any of them from **Settings → Backup**, or from a terminal when the site no longer opens (`node scripts/restore.js list`).
+- **A damaged database does not leave you with a blank page**: the station says what happened, keeps recording, and offers to go back to a copy.
 
 ## Hardware
 
@@ -176,7 +177,7 @@ curl -sSL https://raw.githubusercontent.com/ernens/birdash/main/bootstrap.sh | B
 
 ## Update
 
-When a version comes out, a banner shows it at the top of the pages, with its notes: install now, later, or skip it. The station checks itself after the restart, and if something fails, one click brings the previous version back.
+When a version comes out, a banner shows it at the top of the pages, with its notes: install now, later, or skip it. The station copies its databases first, checks itself after the restart, and brings the previous version back by itself if the new one does not start.
 
 From a terminal:
 

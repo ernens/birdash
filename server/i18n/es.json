@@ -67,6 +67,10 @@
       "title": "🔈 No se encuentran muchos sonidos",
       "body": "{v} fragmentos ya no están en su sitio. Quizá el disco de los sonidos esté desconectado. No se borra nada: las detecciones los encontrarán en cuanto vuelvan."
     },
+    "rescue": {
+      "title": "🛟 La base de datos ya no se abre",
+      "body": "La estación sigue grabando, pero ya no cuenta nada. Abra el sitio: una página explica el problema y permite volver a una copia de seguridad."
+    },
     "test": {
       "title": "Prueba",
       "body": "Si puede leer este mensaje, las notificaciones funcionan."

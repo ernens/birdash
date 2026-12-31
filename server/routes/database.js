@@ -34,6 +34,9 @@ function files(db) {
 function handle(req, res, pathname, ctx) {
   const json = (code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
 
+  // Its other half is in lib/rescue.js, which answers when the database does not open.
+  if (req.method === 'GET' && pathname === '/api/rescue') { json(200, { kind: null }); return true; }
+
   if (req.method === 'GET' && pathname === '/api/database') {
     try {
       const { db } = ctx;

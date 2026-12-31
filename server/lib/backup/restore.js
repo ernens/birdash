@@ -18,7 +18,8 @@ const cfgLib = require('./config');
 const engine = require('./engine');
 const health = require('./health');
 const { makeTarget, asBackupError, run } = require('./targets');
-const { parse, copies, unpack, verifyDb, describe } = require('./archive');
+const { parse, copies, unpack, verifyDb, verifyDir, describe } = require('./archive');
+const snapshots = require('./snapshot');
 const { BackupError, PROJECT_ROOT, CONFIG_PATH, STATE_DIR } = cfgLib;
 
 const CONFIG_DIR = path.dirname(CONFIG_PATH);
@@ -69,7 +70,18 @@ async function withTarget(fn) {
   catch (e) { throw asBackupError(e); }
   finally { await target.close().catch(() => {}); }
 }
-const list = () => withTarget(copies);
+/**
+ * { copies, error }: those of the destination, and those an update left on the
+ * station. The second must show even when the first cannot be reached.
+ */
+async function list() {
+  const here = snapshots.list();
+  try { return { copies: [...await withTarget(copies), ...here].sort((a, b) => b.at.localeCompare(a.at)) }; }
+  catch (e) {
+    if (!here.length) throw e;
+    return { copies: here, error: { code: e.code, detail: e.detail } };
+  }
+}
 
 // ── Check ───────────────────────────────────────────────────────────────────
 
@@ -85,11 +97,18 @@ function present() {
   try { const d = describe(files); return d.detections === undefined ? null : d; } catch { return null; }
 }
 
+function fromSnapshot(name) {
+  const v = verifyDir(snapshots.folder(name), name);
+  return { name, at: new Date().toISOString(), made: v.manifest.date, version: v.manifest.version, station: engine.station(), files: v.files, config: null, info: v.info };
+}
+
 async function check(name) {
   if (!parse(name)) throw new BackupError('invalid_field', name);
   fs.rmSync(WORK, { recursive: true, force: true });
   fs.mkdirSync(WORK, { recursive: true, mode: 0o700 });
-  const res = await withTarget(async target => {
+  const local = parse(name).local;
+  if (local) report({ step: 'fetch', percent: 0 });
+  const res = local ? fromSnapshot(name) : await withTarget(async target => {
     const bytes = await target.size(`db/${name}`), s = await fsp.statfs(WORK);
     if (!bytes) throw new BackupError('path_not_found', name);
     // The archive, what comes out of it, and room for the station to go on.
@@ -194,7 +213,8 @@ async function siteAnswers(expected) {
       const r = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(5000) });
       const h = await r.json().catch(() => ({}));
       if (r.ok && (h.total_detections === undefined || expected === undefined || h.total_detections >= expected)) return;
-      why = `HTTP ${r.status}, ${h.total_detections}/${expected}`;
+      why = `HTTP ${r.status}, ${Number(h.total_detections)}/${expected}`;
+      if (h.status === 'rescue') break;      // it runs, and cannot open this database: no use waiting
     } catch (e) { why = (e.cause && e.cause.code) || e.message; }
     await new Promise(r => setTimeout(r, 1000));
   }
@@ -236,7 +256,6 @@ async function swap({ from, to, aside, move }) {
   fs.renameSync(ready, real);
 }
 
-const stampNow = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
 /** Next to the file, so that moving it aside is instant and needs no room. */
 const asidePath = (to, stamp) => {
   const real = fs.existsSync(to) ? fs.realpathSync(to) : to;
@@ -245,7 +264,7 @@ const asidePath = (to, stamp) => {
 
 /** items: [{ from, to, move }]. Stops, swaps, starts, checks; comes back on failure. */
 async function install(items, { expected, what }) {
-  const stamp = stampNow(), done = [];
+  const stamp = engine.stampOf(new Date()), done = [];
   for (const it of items) it.aside = asidePath(it.to, stamp);
   const previous = readJson(UNDO);
   report({ step: 'stop', percent: 10 });
@@ -291,17 +310,18 @@ function dropAside(files) {
   cleanAside(files);
 }
 
-async function restore(name, { settings = false } = {}) {
+async function restore(name, { settings = false, onlyAnswers = false } = {}) {
   const c = checked(name) || await check(name);
   _status = { ..._status, state: 'restoring', name, info: c.info };
   const here = Object.fromEntries(engine.places());
-  const items = Object.entries(c.files).filter(([n]) => here[n] && (n !== 'engine-birds.db' || fs.existsSync(here[n]))).map(([n, from]) => ({ from, to: here[n] }));
-  if (settings) {
+  const items = Object.entries(c.files).filter(([n]) => here[n] && (!onlyAnswers || n === 'birdash.db') && (n !== 'engine-birds.db' || fs.existsSync(here[n]))).map(([n, from]) => ({ from, to: here[n] }));
+  if (!items.length) throw new BackupError('copy_unreadable', name);
+  if (settings && !onlyAnswers) {
     if (!c.config) throw new BackupError('config_missing', name);
     items.push(...settingsOf(c.config));
   }
-  await install(items, { expected: c.info.detections, what: { name, settings, made: c.made } });
-  health.acceptCount(c.info.detections);
+  await install(items, { expected: onlyAnswers ? undefined : c.info.detections, what: { name, settings, onlyAnswers, made: c.made } });
+  if (!onlyAnswers) health.acceptCount(c.info.detections);
   fs.rmSync(WORK, { recursive: true, force: true });
   return c;
 }

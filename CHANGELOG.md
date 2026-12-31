@@ -2,6 +2,22 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.160.0] — 2026-12-31
+
+### Added
+- **An update that fails puts the previous version back by itself**, with its modules, and says so. It used to stop with the new files in place.
+- **Both databases are copied on the station before each update.** The copy is offered with the others in Settings, Backup. Without enough room, or while a backup runs, the update waits and says why.
+- **A rescue page when the database no longer opens.** The site used to stop for good, with nothing to read. It now tells what happened (damaged, gone, disk full), offers to go back to a copy, and sends an alert. The recording goes on, and the sounds are analysed afterwards.
+- When only the file of your listens is damaged, going back to a copy leaves the detections alone (`node scripts/restore.js run NAME --only-answers`).
+
+### Changed
+- An update started from the site is protected this way from the next one on: the one that brings 1.160.0 is still run by the former script.
+
+### Fixed
+- When the database was gone, the engine created an empty one in its place and went on. It now waits for the real one.
+- After a full disk, the recording that was analysed again could lose a detection, taken for a repetition of itself.
+- Going back to the previous version did not put its Python modules back.
+
 ## [1.159.0] — 2026-12-31
 
 ### Added

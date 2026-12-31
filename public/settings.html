@@ -20,6 +20,7 @@
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
+  <script src="js/bird-restore.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
@@ -27,7 +28,7 @@
     .set .note { display: block; margin: var(--s2) 0; } .set p.link, .set a.link { display: inline-flex; align-items: center; gap: .35rem; overflow-wrap: anywhere; } .set .note .link { display: inline; } .dt .ck { min-height: 0; padding: .3rem 0; }
     /* Ten tabs: two rows where they fit, one row to slide on a phone, whose end fades to say that there is more. */
     @media (min-width: 601px) { .set-tabs { flex-wrap: wrap; row-gap: 0; } }
-    .set-grow { flex: 1; min-width: 0; } .set-ok { color: var(--accent-ink); font-size: var(--t2); } .set-more { margin-top: var(--s2); } .mono { font-family: monospace; }
+    .set-ok { color: var(--accent-ink); font-size: var(--t2); } .set-more { margin-top: var(--s2); } .mono { font-family: monospace; }
     .info-scope { margin-bottom: .6rem; color: var(--text-muted); font-size: var(--t1); } .set-wait { display: flex; justify-content: center; padding: 2rem; } .dt-links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .4rem 0; }
     .info-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 1rem; background: var(--overlay-scrim); }
     .info-modal { position: relative; box-sizing: border-box; width: min(480px, 100%); max-height: 80vh; overflow-y: auto; padding: var(--s5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); box-shadow: 0 8px 32px rgba(0,0,0,.25); } .info-modal > .btn { position: absolute; top: .6rem; right: .6rem; } .info-modal .card-title { padding-right: 2.5rem; }
@@ -94,46 +95,20 @@
     /* Keeps the Save button at hand while filling in the form. */
     .bkp-state.is-dirty { position:sticky; top:.5rem; z-index:10; box-shadow:0 4px 16px rgba(0,0,0,.35); }
     .bkp-state-main { display:flex; align-items:flex-start; gap:.75rem; flex:1 1 320px; min-width:0; }
-    .bkp-state-title { font-weight:600; }
-    .bkp-muted, .bkp-hint { font-size:var(--t1); color:var(--text-muted); overflow-wrap:anywhere; }
-    .bkp-hint { margin:.3rem 0 0; }
-    .bkp p.bkp-hint { margin:.2rem 0 .8rem; }
-    .bkp-err { font-size:var(--t1); color:var(--danger-ink); overflow-wrap:anywhere; }
-    .bkp-warn { color:var(--warning-ink); }
     .bkp-dot { flex:none; width:.7rem; height:.7rem; margin-top:.35rem; border-radius:50%; background:var(--text-faint); }
     .bkp-dot.is-success { background:var(--accent); }
     .bkp-dot.is-partial, .bkp-dot.is-stopped { background:var(--warning,#c8a84b); }
     .bkp-dot.is-failed { background:var(--danger); }
     .bkp-dot.is-running { background:var(--accent); animation:bkp-pulse 1.5s ease-in-out infinite; }
     @keyframes bkp-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-    .bkp-field { display:grid; grid-template-columns:minmax(120px,38%) minmax(0,1fr); gap:.6rem; align-items:start; padding:.4rem 0; }
-    .bkp-field > label { font-size:var(--t2); font-weight:500; color:var(--text-main); padding-top:.5rem; }
         .bkp-field .in[type=time], .bkp-field .in[type=number] { width:9rem; }
     .bkp-field .bkp-bad { border-color:var(--danger); }
-    .bkp-check { display:flex; gap:.6rem; padding:.4rem 0; cursor:pointer; }
-    .bkp-check input { flex:none; width:18px; height:18px; margin-top:.1rem; accent-color:var(--accent); }
-    .bkp-check-text { flex:1; min-width:0; font-size:var(--t2); }
     .bkp-size { flex:none; font-size:var(--t2); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
     .bkp-check .bkp-size-note { color:var(--text-main); }
     .bkp-total { margin-top:.5rem; padding-top:.5rem; border-top:1px solid var(--border); }
     .bkp-total > div { display:flex; justify-content:space-between; gap:1rem; padding:.3rem 0; font-weight:600; }
     .bkp-total small { display:block; font-size:var(--t1); font-weight:400; color:var(--text-muted); }
     .bkp-summary { margin:.4rem 0 0; padding:.6rem .8rem; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t2); }
-    .bkp-check small { display:block; font-size:var(--t1); color:var(--text-muted); }
-    .bkp-test { margin-top:.8rem; padding:.7rem .9rem; border-radius:var(--radius); border:1px solid var(--border); font-size:var(--t2); }
-    .bkp-test.is-ok { border-color:var(--accent); }
-    .bkp-test.is-ko { border-color:var(--danger); }
-    .bkp-test ul { display:flex; flex-wrap:wrap; gap:.2rem 1rem; margin:0; padding:0; list-style:none; color:var(--text-muted); font-size:var(--t1); }
-    .bkp-test p { margin:.5rem 0 0; }
-    .bkp-test code { font-size:var(--t1); overflow-wrap:anywhere; }
-    .bkp-test .btn { margin-top:.6rem; }
-    .bkp .bkp-ask { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
-    .bkp-ask > .set-grow { flex:1 1 15rem; }
-    .bkp-ask .in { flex:1 1 14rem; min-width:0; }
-    .bkp-kept { padding:.6rem .8rem; margin-bottom:.8rem; border-radius:var(--radius); background:var(--bg-deep); font-size:var(--t2); }
-    .rst-table { width:100%; margin:.5rem 0; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-    .rst-table th, .rst-table td { padding:.3rem .5rem .3rem 0; border-bottom:1px solid var(--border); text-align:left; font-weight:400; vertical-align:top; }
-    .rst-table thead th, .rst-table tbody td { font-weight:600; }
     .bkp-row { display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; gap:.3rem .8rem; padding:.5rem 0; border-top:1px solid var(--border); font-size:var(--t1); }
     .bkp-row:first-of-type { border-top:none; }
     .bkp-row-what { color:var(--text-muted); overflow-wrap:anywhere; }
@@ -771,12 +746,7 @@ const app = createApp({
 
     const fmtDateTimeFull = fmt.fmtDateTime;
 
-    /** { code, detail, field } → a sentence. */
-    function bkpErrText(e) {
-      if (!e || !e.code) return (e && e.detail) || '';
-      const key = 'bkp_err_' + e.code, txt = t(key, { detail: e.field ? t('bkp_f_' + e.field) : (e.detail || '') });
-      return txt === key ? (e.detail || e.code) : txt;
-    }
+    const bkpErrText = e => BIRDASH.backupErrText(t, e);
     async function _bkpPost(path, body) {
       const res = await fetch(API + path, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body || {}) });
       const data = await res.json().catch(() => ({}));
@@ -804,7 +774,7 @@ const app = createApp({
         const [p, h, s] = await Promise.all(['/backup-progress', '/backup-history', '/backup-schedule'].map(u => fetch(API + u).then(r => r.json())));
         bkpProgress.value = p; bkpHistory.value = [...(Array.isArray(h) ? h : [])].reverse(); bkpNext.value = s.nextRun || null;
         await loadBackupHealth();
-        _bkpPoll(p.state === 'running' || rstBusy.value ? 2000 : 30000);
+        _bkpPoll(p.state === 'running' || ['checking', 'restoring'].includes((bkpHealth.value.restore || {}).state) ? 2000 : 30000);
       } catch(e) { /* the server is restarting: the next poll will tell */ }
     }
     let _bkpPollMs = 0;
@@ -844,17 +814,9 @@ const app = createApp({
     // A result describes the values it was run with.
     watch(() => [bkp.destination, JSON.stringify(bkp[bkp.destination])], () => { bkpTest.value = null; bkpError.value = null; });
 
-    // ── Going back to a copy ──
-    const bkpHealth = ref({}), rst = computed(() => bkpHealth.value.restore || { state: 'idle' });
-    const rstBusy = computed(() => ['checking', 'restoring'].includes(rst.value.state));
-    const rstCopies = ref(null), rstListing = ref(false), rstName = ref(''), rstError = ref(null), rstSettings = ref(false), rstSure = ref('');
+    // ── Are the copies any good? (going back to one: bird-restore.js) ──
+    const bkpHealth = ref({});
     const fmtN = n => fmt.fmtNumber(n);
-    const rstStations = computed(() => new Set((rstCopies.value || []).map(c => c.station)).size);
-    /** Date and time in an archive's name: the station's own clock. */
-    function rstDate(name) {
-      const m = String(name || '').match(/-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\.tar/);
-      return m ? fmtDateTimeFull(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}`) : '';
-    }
     async function loadBackupHealth() {
       try {
         const r = await fetch(API + '/backup-health');
@@ -866,33 +828,9 @@ const app = createApp({
       if (!x) return t('bkp_read_none');
       return t(x.ok ? 'bkp_read_ok' : 'bkp_read_bad', { date: fmtDateTimeFull(x.at), n: fmtN(x.detections || 0) });
     });
-    async function loadCopies() {
-      rstListing.value = true; rstError.value = null;
-      try {
-        const r = await fetch(API + '/backup-copies'), d = await r.json();
-        if (!r.ok) throw d;
-        rstCopies.value = d; rstName.value = rst.value.state === 'ready' ? rst.value.name : (d[0] || {}).name || '';
-      } catch(e) { rstError.value = e; }
-      rstListing.value = false;
-    }
-    async function restoreDo(action) {
-      rstError.value = null; rstSure.value = '';
-      try {
-        await _bkpPost('/backup-restore', { action, name: action === 'run' ? rst.value.name : rstName.value, settings: action === 'run' && rstSettings.value });
-        if (action !== 'forget') bkpHealth.value = { ...bkpHealth.value, restore: { ...rst.value, state: action === 'check' ? 'checking' : 'restoring', step: 'connect', percent: 0, action } };
-        setTimeout(loadBackupState, 1200);
-      } catch(e) { rstError.value = e; }
-    }
     async function acceptCount() {
       try { await _bkpPost('/backup-accept-count'); loadBackupHealth(); } catch(e) { bkpError.value = e; }
     }
-    const rstLoss = computed(() => rst.value.now && rst.value.info ? rst.value.now.detections - rst.value.info.detections : 0);
-    const rstRows = computed(() => {
-      const { info: b = {}, now: a } = rst.value, day = d => d ? fmt.fmtDate(d) : '';
-      const one = (id, f) => ({ id, label: t('rst_r_' + id), now: a ? f(a) : '?', copy: f(b) });
-      return [one('detections', x => fmtN(x.detections)), one('period', x => x.first ? day(x.first) + ' – ' + day(x.last) : ''),
-        one('species', x => fmtN(x.species)), one('validations', x => x.validations === undefined ? '?' : fmtN(x.validations))];
-    });
 
     async function runBackup() {
       bkpStarting.value = true; bkpSaved.value = false; bkpError.value = null;
@@ -2131,7 +2069,7 @@ const app = createApp({
       bkp, bkpLoaded, bkpDirty, bkpError, bkpTest, bkpTesting, bkpTestFailure, bkpProgress, bkpRunning,
       bkpHistory, bkpLast, bkpNext, bkpHasMedia, bkpDayName, bkpDestName, bkpParts, bkpErrText,
       backupGroups, backupFields, backupContent, toggleBackupContent, bkpSizeText, bkpSizeNote, bkpTotal, bkpCopies, bkpCopyBytes, bkpNextBytes, bkpNewFilesToo, bkpBackText, bkpFree, bkpMissing, testBackup, saveBackupClick, bkpSaving,
-      bkpHealth, bkpTestText, acceptCount, fmtN, rst, rstBusy, rstCopies, rstListing, rstName, rstError, rstSettings, rstSure, rstStations, rstDate, loadCopies, restoreDo, rstLoss, rstRows, bkpSaved, runBackup, stopBackup,
+      bkpHealth, bkpTestText, acceptCount, fmtN, bkpSaved, runBackup, stopBackup,
       fmtDateTimeFull,
       tabComponents,
       openPower, openWizard,

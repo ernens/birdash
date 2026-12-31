@@ -35,6 +35,7 @@ config/backup-test.json
 config/backup-count.json
 config/restore-status.json
 config/sounds-missing.json
+node_modules.before/
 config/stations.json
 config/station-snapshots.json
 config/station-count.json

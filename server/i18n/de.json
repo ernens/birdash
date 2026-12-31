@@ -67,6 +67,10 @@
       "title": "🔈 Viele Aufnahmen sind nicht auffindbar",
       "body": "{v} Ausschnitte sind nicht mehr an ihrem Platz. Vielleicht ist die Festplatte mit den Aufnahmen nicht angeschlossen. Nichts wird gelöscht: Die Erkennungen finden sie wieder, sobald sie zurück sind."
     },
+    "rescue": {
+      "title": "🛟 Die Datenbank lässt sich nicht mehr öffnen",
+      "body": "Die Station nimmt weiter auf, zählt aber nichts mehr. Öffnen Sie die Website: Eine Seite erklärt das Problem und bietet die Rückkehr zu einer Sicherung an."
+    },
     "test": {
       "title": "Test",
       "body": "Wenn Sie diese Nachricht lesen, funktionieren die Benachrichtigungen."

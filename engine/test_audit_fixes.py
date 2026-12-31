@@ -138,6 +138,13 @@ class ThrottleAndDualConfirm(unittest.TestCase):
         run(e, FakePerch([[(MERLE, .5), (PIE, .1)]]), when=later, primary_dets=dets)
         self.assertEqual(sum(r[3].startswith("perch") for r in rows(e)), 1)
 
+    def test_a_recording_that_comes_back_is_not_a_repetition(self):
+        # Its rows could not be written (disk full): the same moments again.
+        e = make_engine(THROTTLE)
+        self.assertFalse(e._should_throttle("Merle", .8, now=1000, model="m"))
+        self.assertFalse(e._should_throttle("Merle", .8, now=1000, model="m"))
+        self.assertTrue(e._should_throttle("Merle", .8, now=1030, model="m"))
+
     def test_cooldown_follows_recording_time(self):
         e = make_engine(THROTTLE)
         for minutes in (0, 10, 20):   # processed back to back, recorded apart

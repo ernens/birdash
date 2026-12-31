@@ -52,6 +52,7 @@ export const pages = [
   { name: 'system', path: 'system.html', wait: 6000 },
   { name: 'dashboard', path: 'dashboard.html', wait: 6000 },
   { name: 'log', path: 'log.html', wait: 4000, shot: false },                     // raw journal: paths and names
+  { name: 'rescue', path: 'rescue.html', wait: 2000, shot: false },               // of use only when the database does not open
   { name: 'purge', path: 'purge.html', wait: 5000 },
   ...['detection', 'audio', 'notif', 'station', 'services', 'species', 'backup', 'database']
     .map(tab => ({ name: 'settings-' + tab, path: 'settings.html#' + tab, wait: 5000 })),

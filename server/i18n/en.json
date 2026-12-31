@@ -67,6 +67,10 @@
       "title": "🔈 Many sounds cannot be found",
       "body": "{v} clips are no longer in their place. The disk with the sounds may be unplugged. Nothing is erased: the detections will find them as soon as they return."
     },
+    "rescue": {
+      "title": "🛟 The database no longer opens",
+      "body": "The station still records, but counts nothing any more. Open the site: a page explains the problem and lets you go back to a backup."
+    },
     "test": {
       "title": "Test",
       "body": "If you can read this message, notifications work."

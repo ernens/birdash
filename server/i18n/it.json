@@ -67,6 +67,10 @@
       "title": "🔈 Molti suoni non si trovano",
       "body": "{v} estratti non sono più al loro posto. Forse il disco dei suoni è scollegato. Nulla viene cancellato: i rilevamenti li ritroveranno appena tornano."
     },
+    "rescue": {
+      "title": "🛟 Il database non si apre più",
+      "body": "La stazione registra ancora, ma non conta più nulla. Apri il sito: una pagina spiega il problema e permette di tornare a un backup."
+    },
     "test": {
       "title": "Prova",
       "body": "Se leggi questo messaggio, le notifiche funzionano."

@@ -100,7 +100,7 @@ from models import (
     MDataModel, BirdNETv1Model, BirdNETModel, BirdNET3Model, PerchModel,
     get_model, family,
 )
-from db import init_db, write_detection, upsert_quality_events, upsert_quality_agreement, upsert_listening, note_engine_settings
+from db import init_db, open_db, write_detection, upsert_quality_events, upsert_quality_agreement, upsert_listening, note_engine_settings
 from birdweather import upload_to_birdweather
 from clips import extract_clip
 from sounds import check_sounds, note_missing
@@ -298,7 +298,7 @@ class BirdEngine:
 
         # Init database
         db_path = self.config["output"]["local_db"]
-        self.db = init_db(db_path)
+        self.db = open_db(db_path, os.path.dirname(sound_level_path()))
         log.info("Database: %s", db_path)
 
         # Stats
@@ -1337,7 +1337,9 @@ class BirdEngine:
             now = time.time()
         key = (model, com_name)
         last = self._throttle_last.get(key)
-        if last is not None and abs(now - last) < cooldown:
+        # The same moment again: the recording comes back because its rows could
+        # not be written (disk full). It is not a repetition.
+        if last is not None and last != now and abs(now - last) < cooldown:
             self._throttle_dropped += 1
             self._quality_inc("throttle_dropped")
             return True

@@ -34,11 +34,14 @@
     window._birdashFetchWrapped = true;
     const _origFetch = window.fetch.bind(window);
     const onLogin = /\/login\.html(\?|$)/.test(location.pathname);
+    const onRescue = /\/rescue\.html$/.test(location.pathname);
     window.fetch = async function(input, init) {
       const asked = _origFetch(input, init);
       // A long task starts: its icon shows up without waiting for the next look.
       if (init && init.method === 'POST' && TASK_STARTS.test(String(input))) setTimeout(() => _lookAtTasks(), 700);
       const res = await asked;
+      // The database does not open: one page says so and helps (server/lib/rescue.js).
+      if (res.status === 503 && !onRescue && !onLogin && res.headers.get('X-Birdash-Rescue')) location.replace('rescue.html');
       if (res.status === 401 && !onLogin) {
         const url = (typeof input === 'string') ? input : (input && input.url) || '';
         // Don't redirect on auth probe endpoints — they're allowed to return
@@ -1998,9 +2001,9 @@
             body: JSON.stringify({ force: !!force }),
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+          if (!r.ok || d.error) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { code: d.code });
         } catch (e) {
-          updateProgress.value = { state: 'failed', step: 'request', detail: e.message };
+          updateProgress.value = { state: 'failed', step: 'request', detail: e.message, code: e.code };
           updateApplying.value = false;
           return;
         }
@@ -2034,7 +2037,7 @@
       // Can we offer rollback? Only if we know the previous commit.
       const canRollback = computed(() => {
         const p = updateProgress.value;
-        return p && p.previousCommit && (p.state === 'failed' || p.state === 'done');
+        return p && p.previousCommit && !p.returned && (p.state === 'failed' || p.state === 'done');
       });
 
       function reloadAfterUpdate() {
@@ -2043,13 +2046,13 @@
 
       function progressLabel(progress) {
         if (!progress) return t('update_starting');
-        const { state, step, detail, newCommit } = progress;
+        const { state, step, newCommit } = progress;
         if (state === 'done') {
           return newCommit
             ? t('update_done_version', { v: newCommit })
             : t('update_done');
         }
-        if (state === 'failed') return detail || t('update_failed');
+        if (state === 'failed') return t('update_failed');
         if (state === 'restarting') return t('update_restarting');
         const stepMap = {
           'starting':              'update_step_starting',
@@ -2058,6 +2061,8 @@
           'Fetching origin/main':  'update_step_fetching',
           'Updating':              'update_step_downloading',
           'Rolling back to':       'update_step_rollback',
+          'Going back to':         'update_step_rollback',
+          'Saving the databases':  'update_step_saving',
           'Running migrations':    'update_step_migrating',
           'Installing Node dependencies': 'update_step_npm',
           'Syncing Python dependencies':  'update_step_pip',
@@ -2069,6 +2074,14 @@
         const key = stepMap[step] || Object.entries(stepMap).find(([k]) => step && step.startsWith(k))?.[1];
         return key ? t(key) : (step || t('update_starting'));
       }
+
+      /** Why it failed, in the visitor's language when the script gave a code. */
+      function updateWhy(p) {
+        const key = 'update_err_' + p.code, txt = p.code ? t(key) : key;
+        return txt === key ? p.detail || '' : txt;
+      }
+      // Forcing only helps when files of the station differ from those of GitHub.
+      const canForce = computed(() => !updateProgress.value || !updateProgress.value.code || ['dirty', 'diverged'].includes(updateProgress.value.code));
 
       function dismissUpdateProgress() {
         if (_updatePollTimer) { clearInterval(_updatePollTimer); _updatePollTimer = null; }
@@ -2342,7 +2355,7 @@
       const powerKey = () => { if (power.step === 'choose' || power.step === 'back') power.close(); else if (power.step.startsWith('confirm')) power.cancel(); };
       const bugMayClose = computed(() => bugReportForm.sent || !(bugReportForm.title + bugReportForm.description).trim());
       const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
-      return { powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, canForce, updateWhy, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2609,10 +2622,12 @@
           </template>
           <!-- Failure actions -->
           <template v-if="updateProgress && updateProgress.state === 'failed'">
-            <p v-if="updateProgress.detail" class="note note-bad">{{updateProgress.detail}}</p>
+            <p v-if="updateWhy(updateProgress)" class="note note-bad" data-testid="update-why">{{updateWhy(updateProgress)}}</p>
+            <p v-if="updateProgress.returned" class="note note-good" data-testid="update-returned">{{t('update_returned')}}</p>
+            <p v-else-if="updateProgress.returned === false" class="note note-bad">{{t('update_not_returned')}}</p>
             <div class="up-act">
               <button v-if="canRollback" type="button" class="btn btn-danger" @click="rollbackUpdate" data-testid="update-modal-rollback-failed"><bird-icon name="rotate-ccw" :size="14"></bird-icon> {{t('update_rollback')}}</button>
-              <button type="button" class="btn" @click="forceUpdate" data-testid="update-modal-force"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{t('update_force')}}</button>
+              <button v-if="canForce" type="button" class="btn" @click="forceUpdate" data-testid="update-modal-force"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{t('update_force')}}</button>
               <button type="button" class="btn" @click="dismissUpdateProgress" data-testid="update-modal-dismiss">{{t('update_dismiss')}}</button>
             </div>
             <template v-if="updateLog">

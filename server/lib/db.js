@@ -16,9 +16,7 @@ try {
 const EBIRD_API_KEY  = process.env.EBIRD_API_KEY  || '';
 const BW_STATION_ID  = process.env.BW_STATION_ID  || '';
 
-const DB_PATH = process.env.BIRDASH_DB || path.join(
-  process.env.HOME, 'birdash', 'data', 'birds.db'
-);
+const { DB_PATH, BIRDASH_DB_PATH } = require('./db-path');
 const SONGS_DIR = process.env.BIRDASH_SONGS_DIR || path.join(
   process.env.HOME, 'BirdSongs', 'Extracted', 'By_Date'
 );
@@ -275,7 +273,6 @@ _checkpointTimer.unref();
 require('./db-stats').start(dbWrite);
 
 // ── Birdash validation database ──────────────────────────────────────────────
-const BIRDASH_DB_PATH = path.join(process.env.HOME, 'birdash', 'birdash.db');
 
 let birdashDb;
 try {
@@ -324,6 +321,8 @@ try {
   console.log(`[BIRDASH] birdash.db ouvert : ${BIRDASH_DB_PATH}`);
 } catch(e) {
   console.error('[BIRDASH] birdash.db error:', e.message);
+  // Damaged, going on would count every rejected detection again: rescue.js asks.
+  if (/^SQLITE_(CORRUPT|NOTADB)/.test(e.code)) throw Object.assign(e, { file: 'birdash.db' });
   birdashDb = null;
 }
 

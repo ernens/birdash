@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation</title>
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-restore.js"></script>
+</head>
+<body>
+  <!-- When the database does not open, every page comes here (server/lib/rescue.js). -->
+  <main id="app" class="rescue bkp" v-cloak>
+    <div class="rescue-brand">
+      <img src="img/robin-logo.svg" alt="">
+      <h1>BirdStation</h1>
+    </div>
+
+    <div v-if="state === 'loading'" class="spinner"><div></div><div></div><div></div></div>
+
+    <section v-else-if="state === 'well'" class="card" data-testid="rescue-well">
+      <h2 class="card-title">{{t('resc_well')}}</h2>
+      <a class="btn btn-primary" href="overview.html">{{t('resc_open')}}</a>
+    </section>
+
+    <section v-else-if="state === 'away'" class="card" data-testid="rescue-away">
+      <h2 class="card-title"><span class="up-turn"></span> {{t('resc_away')}}</h2>
+      <p class="card-hint">{{t('resc_away_sub')}}</p>
+    </section>
+
+    <template v-else>
+      <section class="card" data-testid="rescue-why">
+        <h2 class="card-title"><bird-icon name="alert-triangle" :size="18"></bird-icon> {{t('resc_' + key)}}</h2>
+        <p>{{t('resc_' + key + '_sub')}}</p>
+        <p v-if="!answers && trouble.kind !== 'full'" class="note note-good">{{t('resc_recording')}}</p>
+        <details><summary>{{t('bkp_details')}}</summary><code class="rescue-detail">{{trouble.detail}}</code></details>
+        <button v-if="trouble.kind !== 'damaged'" type="button" class="btn btn-primary" :disabled="busy" @click="act('retry')" data-testid="rescue-retry">{{t('home_retry')}}</button>
+        <p v-if="error" class="bkp-err" role="alert">{{error}}</p>
+      </section>
+
+      <bird-restore v-if="trouble.kind !== 'full'" :state="restore" :answers-only="answers" list-now @look="look"></bird-restore>
+
+      <section v-if="['damaged', 'missing'].includes(trouble.kind) && !restoring" class="card" data-testid="rescue-empty">
+        <h2 class="card-title">{{t('resc_empty')}}</h2>
+        <p class="card-hint">{{t(answers ? 'resc_empty_answers' : 'resc_empty_sub')}} {{trouble.kind === 'damaged' ? t('resc_empty_aside') : ''}}</p>
+        <button v-if="!sure" type="button" class="btn" @click="sure = true" data-testid="rescue-begin">{{t('resc_empty')}}</button>
+        <div v-else class="bkp-ask"><strong>{{t('resc_empty_sure')}}</strong>
+          <button type="button" class="btn btn-danger" :disabled="busy" @click="act('empty')" data-testid="rescue-begin-sure">{{t('resc_empty_yes')}}</button>
+          <button type="button" class="btn" @click="sure = false">{{t('cancel')}}</button></div>
+      </section>
+    </template>
+  </main>
+  <script>
+    (async () => {
+      const { createApp, ref, computed, onMounted } = Vue;
+      try { await BIRDASH.ready; } catch { /* the keys are shown */ }
+      const API = BIRD_CONFIG.apiUrl;
+      const app = createApp({
+        setup() {
+          const { t } = BIRDASH.useI18n();
+          const state = ref('loading'), trouble = ref({}), restore = ref(null), busy = ref(false), error = ref(''), sure = ref(false);
+          const answers = computed(() => trouble.value.file === 'birdash.db');
+          const key = computed(() => answers.value && trouble.value.kind === 'damaged' ? 'answers' : trouble.value.kind);
+          const restoring = computed(() => !!restore.value && ['checking', 'restoring'].includes(restore.value.state));
+          let timer = null;
+          async function look() {
+            clearTimeout(timer);
+            try {
+              const r = await fetch(API + '/rescue');
+              if (r.status === 502 || r.status === 504) throw 0;
+              if (r.ok) {
+                trouble.value = await r.json();
+                if (!trouble.value.kind) { state.value = 'well'; return; }     // the site itself answers again
+                const h = await fetch(API + '/backup-health');
+                if (h.ok) restore.value = (await h.json()).restore;
+                busy.value = false; state.value = 'trouble';
+              }
+            } catch { if (state.value !== 'loading') state.value = 'away'; }  // it is starting again
+            timer = setTimeout(look, restoring.value || state.value !== 'trouble' ? 2000 : 15000);
+          }
+          async function act(action) {
+            busy.value = true; error.value = ''; sure.value = false;
+            try {
+              const r = await fetch(API + '/rescue', { method: 'POST', headers: BIRDASH.authHeaders(), body: JSON.stringify({ action }) });
+              const d = await r.json().catch(() => ({}));
+              if (!r.ok) throw d;
+              state.value = 'away'; setTimeout(look, 3000);
+            } catch (e) { busy.value = false; error.value = BIRDASH.backupErrText(t, e); }
+          }
+          onMounted(look);
+          return { t, state, trouble, restore, restoring, answers, key, busy, error, sure, look, act };
+        },
+      });
+      BIRDASH.registerComponents(app);
+      app.mount('#app');
+    })();
+  </script>
+</body>
+</html>

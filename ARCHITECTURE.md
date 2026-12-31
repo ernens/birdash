@@ -132,7 +132,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `compare.js` | Compare two species | `/api/compare`, `/api/compare/pairs` |
 | `comparison.js` | Seasons page | `/api/seasons/report` |
 | `data.js` | Favourites, notes, rare today, read-only SQL | `/api/favorites`, `/api/notes`, `/api/rare-today`, `/api/query` |
-| `database.js` | State and check of the databases | `/api/database`, `/api/database/check` |
+| `database.js` | State and check of the databases | `/api/database`, `/api/database/check`, `/api/rescue` |
 | `detection-profiles.js` | Permissive, balanced, strict and your own | `/api/detection-profiles` |
 | `detections-list.js` | Detections page, CSV file | `/api/detections/groups`, `/api/export/*` |
 | `detections.js` | Listens, what waits to be checked, health | `/api/validations`, `/api/bulk-validate`, `/api/flagged-detections`, `/api/health` |
@@ -177,7 +177,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 
 | | |
 |---|---|
-| **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
+| **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `db-path` (where the databases are), `rescue` (what the site does when one no longer opens), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `zip` (an archive in memory), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
 | **To check** | `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `set-aside` (night songs of a day bird that one detector alone names), `curiosities` (mimics, night travellers and singers), `purge` (trash), `clip-files` (clips shared by several detections) |
@@ -303,12 +303,18 @@ JOIN vdb.weather_hourly w ON w.date = d.Date AND w.hour = CAST(SUBSTR(d.Time, 1,
 
 ### Backup
 
-`server/lib/backup/`: `config.js` (settings, credentials encrypted with AES-256-GCM, key outside the project folder), `schedule.js` (checked every 30 s; a slot missed is caught up for 12 hours), `engine.js` (the run, in its own process: `scripts/backup-run.js`), `targets.js` (folder, USB disk or NFS; SMB, SFTP, WebDAV, S3 and Google Drive through rclone), `sizes.js`, `archive.js` (reading a copy back), `health.js`, `restore.js`.
+`server/lib/backup/`: `config.js` (settings, credentials encrypted with AES-256-GCM, key outside the project folder), `schedule.js` (checked every 30 s; a slot missed is caught up for 12 hours), `engine.js` (the run, in its own process: `scripts/backup-run.js`), `targets.js` (folder, USB disk or NFS; SMB, SFTP, WebDAV, S3 and Google Drive through rclone), `sizes.js`, `archive.js` (reading a copy back), `health.js`, `restore.js`, `snapshot.js` (a copy on the station before each update), `service-env.js` (the folders of the service, for a script run by hand).
 
 - **Reading back**: once every 30 days the copy just sent is brought back, opened, checked and counted (`config/backup-test.json`). A copy that cannot be read back makes the backup a failure.
 - **Far fewer detections** than in the last normal copy (`config/backup-count.json`; under 90 %, and more than 100 fewer): the copy is sent, an alert leaves and no older copy is deleted until someone answers « This is normal ».
 - **Cut by a power failure**: written in the history as `lost`, told, and a scheduled backup starts again once.
-- **Going back** (`scripts/restore.js`, from the page or by hand when the site no longer opens): `check` brings the copy back and compares; `run` stops everything that opens the databases (the recording goes on), makes sure no process still holds them, moves them to `before-restore-<date>/` beside, puts the copy in place, starts again and waits for the site to answer with the right number of detections. If it does not, the former state returns. `undo` does the same with what was moved aside. Only the last one is kept. The settings are restored on demand, never those of the system (fstab, Caddy, systemd, cron).
+- **Going back** (`scripts/restore.js`, from the page or by hand when the site no longer opens): `check` brings the copy back and compares; `run` stops everything that opens the databases (the recording goes on), makes sure no process still holds them, moves them to `before-restore-<date>/` beside, puts the copy in place, starts again and waits for the site to answer with the right number of detections. If it does not, the former state returns. `undo` does the same with what was moved aside. Only the last one is kept. The copy made before an update is offered with the others. `--only-answers` puts back `birdash.db` alone. The settings are restored on demand, never those of the system (fstab, Caddy, systemd, cron).
+
+### When the database no longer opens
+
+`server/server.js` looks before it loads the rest (`server/lib/rescue.js`). A database that is damaged, gone from a station that already lived, unreadable, or without room to be opened does not stop the site: it answers 503 to everything (header `X-Birdash-Rescue: 1`), pages go to `rescue.html`, and an alert leaves, one a day at most. From there: try again, go back to a copy, or begin with an empty database once confirmed (the damaged file stays beside, `.damaged-<date>`). The sign-in holds as anywhere else.
+
+The engine does not create a database in the place of the one that is gone (`open_db`, `engine/db.py`): it waits, the recordings wait on the disk, and they are analysed once it is back.
 
 ### Photos
 
@@ -414,7 +420,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | **Species** | Species page (`species.html`), Life list (`lifelist.html`), Seldom heard (`rarities.html`), Curiosities (`curiosities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
 | **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`) |
 | **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Settings (`settings.html`), Purge (`purge.html`) |
-| **Apart** | Sign-in (`login.html`) |
+| **Apart** | Sign-in (`login.html`), Rescue (`rescue.html`, when the database no longer opens) |
 
 `index.html` leads to the home page, `gallery.html` to the recordings, `recent.html` to the calendar.
 
@@ -431,6 +437,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | `bird-listening.js` | the listening journal, on the Quality page |
 | `bird-day-table.js` | Today: the weather of each hour (`<day-weather>`), and the species hour by hour in a window (`<day-table>`) |
 | `bird-other.js` | « Another bird »: the window that names what a song really is |
+| `bird-restore.js` | going back to a copy, in Settings and on the rescue page |
 | `bird-reference.js` | a reference recording under a clip, songs and calls on the page of a species |
 | `bird-review-sheet.js`, `bird-species-check.js` | sheet of To check, listening in place |
 | `bird-trial.js` | model on trial |
@@ -513,11 +520,14 @@ A station of a few years holds more than a million detections, and `better-sqlit
 
 The banner compares the version of the station with `main` on GitHub. **Install** runs `scripts/update.sh`:
 
-1. fetch and move forward (`--force` when the history differs);
-2. `npm install` and `pip install` if their lists changed; a failure stops everything;
-3. `scripts/migrations/`, in order;
-4. restart, then wait for `/api/health`;
-5. on failure, the page offers **Roll back**: `scripts/rollback.sh <commit>`.
+1. refuse while a backup or a restore runs;
+2. fetch, then copy both databases on the station (`scripts/snapshot.js`, in `before-update/` beside the backup key; one copy kept). Without room for it, refuse;
+3. move forward (`--force` when the history differs);
+4. `npm install` and `pip install` if their lists changed;
+5. `scripts/migrations/`, in order;
+6. restart, then wait for `/api/health` and for the engine.
+
+If 4 or 6 fails, or the script stops where nobody expected it, the former version returns by itself with its modules, and the page says so. The databases are left as they are: a version only adds to them. **Roll back** (`scripts/rollback.sh <commit>`) remains for a version that starts and does not please. What both scripts share is in `scripts/update-lib.sh`. An update is run by the script of the version already installed. A power cut in the middle of one is not covered.
 
 Log in `config/update.log`.
 

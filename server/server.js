@@ -5,6 +5,10 @@
  * Port 7474 — proxifié par Caddy sous /birds/api/
  */
 
+// A database that does not open: a small server says so and helps (lib/rescue.js).
+const _trouble = require('./lib/rescue').look();
+if (_trouble) { require('./lib/rescue').serve(_trouble, process.env.BIRDASH_PORT || 7474); return; }
+
 const http = require('http');
 const fs   = require('fs');
 

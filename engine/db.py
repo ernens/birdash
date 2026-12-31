@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import sqlite3
+import time
 
 log = logging.getLogger("birdengine")
 
@@ -38,6 +39,37 @@ def resolve_db_path():
         if os.path.exists(p):
             return p
     return os.path.expanduser("~/birdash/data/birds.db")
+
+
+# Written by a station at work, never by an installation (see server/lib/rescue.js).
+LIVED = ("db-stats.json", "backup-count.json")
+
+
+def open_db(db_path, config_dir, wait_s=30, sleep=time.sleep):
+    """init_db for the engine at work: waits rather than making things worse.
+
+    Without its database, a station that had one (a disk not there?) must not
+    get an empty one: it would hide the loss, then be saved over the good
+    copies. A damaged one is left as it is until somebody goes back to a copy
+    in the dashboard. Meanwhile the recordings wait in their folder.
+    """
+    said = None
+    while True:
+        lived = any(os.path.exists(os.path.join(config_dir, f)) for f in LIVED)
+        try:
+            gone = lived and (not os.path.exists(db_path) or os.path.getsize(db_path) == 0)
+            why = "is not there" if gone else None
+            if not gone:
+                return init_db(db_path)
+        except sqlite3.DatabaseError as e:
+            # Locked, full…: as before, systemd starts the engine again.
+            if isinstance(e, sqlite3.OperationalError):
+                raise
+            why = str(e)
+        if why != said:
+            log.error("Database %s %s: the engine waits. See the dashboard.", db_path, why)
+            said = why
+        sleep(wait_s)
 
 
 def init_db(db_path):

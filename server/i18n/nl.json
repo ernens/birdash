@@ -67,6 +67,10 @@
       "title": "🔈 Veel geluiden zijn niet te vinden",
       "body": "{v} fragmenten staan niet meer op hun plaats. Misschien is de schijf met de geluiden losgekoppeld. Er wordt niets gewist: de detecties vinden ze terug zodra ze er weer zijn."
     },
+    "rescue": {
+      "title": "🛟 De database gaat niet meer open",
+      "body": "Het station neemt nog op, maar telt niets meer. Open de site: een pagina legt het probleem uit en laat u teruggaan naar een back-up."
+    },
     "test": {
       "title": "Test",
       "body": "Als u dit bericht leest, werken de meldingen."
