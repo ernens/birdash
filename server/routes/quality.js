@@ -117,6 +117,7 @@ function marks(db, conf, since) {
 }
 
 /** The changes of settings the engine noted. */
+const method = require('../lib/method');
 const journal = db => modelsLib.journal(hasTable(db, 'engine_settings') ? db.prepare('SELECT At, Kind, Changed, Settings FROM engine_settings').all() : []);
 
 /** Between the two models at work, since they work together. */
@@ -218,6 +219,14 @@ function handle(req, res, pathname, ctx) {
       if (!out) { out = act === 'marks' ? marks(db, conf, since) : oneSpecies(db, qs.get('sci'), conf, since); resultCache.set(key, out, TTL); }
       send(200, out);
     })().catch(e => { console.error('[quality]', e.message); send(500, { error: 'quality failed' }); });
+    return true;
+  }
+  // What the station hears with and decides with, and each change (lib/method.js).
+  if (pathname === '/api/method') {
+    try {
+      if (!ctx.birdashDb) return send(503, { error: 'birdash.db not available' }), true;
+      send(200, { station: require('../lib/identity').station(ctx.birdashDb), ...method.history(ctx.birdashDb, journal(ctx.db)) });
+    } catch (e) { console.error('[method]', e.message); send(500, { error: 'method failed' }); }
     return true;
   }
   if (pathname !== '/api/quality') return false;

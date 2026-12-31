@@ -284,6 +284,8 @@ _cleanup.start({ db, dbWrite, birdashDb, parseBirdnetConf, SONGS_DIR });
 _backupRoutes.start();
 // MQTT publisher: opt-in (MQTT_ENABLED=1), publishes detections to a broker
 _mqttPublisher.start(db, parseBirdnetConf);
+// How the detections are made: version, models, microphone, filters, dated.
+require('./lib/method').start(birdashDb, parseBirdnetConf);
 // Prometheus metrics: lazily refreshed on each scrape of /metrics
 _metrics.init({ db, execCmd, parseBirdnetConf });
 // Auth: cookie sessions, opt-in (AUTH_MODE in birdnet.conf). Init is

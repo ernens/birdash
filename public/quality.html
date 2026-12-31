@@ -16,6 +16,7 @@
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
   <script src="js/bird-listening.js"></script>
+  <script src="js/bird-method.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
   <script src="js/bird-weather-chip.js"></script>
@@ -265,6 +266,9 @@
       </div>
       </div>
 
+      <!-- How the station listens, and each change -->
+      <method-journal></method-journal>
+
       <details class="card ql-method">
         <summary>{{t('cmp_methodology')}}</summary>
         <ul><li>{{t('ql_m_draw', {n: data.reliability.target})}}</li><li>{{t('ql_m_weight')}}</li><li>{{t('ql_m_ci')}}</li><li>{{t('ql_m_limits')}}</li></ul>
@@ -413,6 +417,7 @@ const app = createApp({
 });
 app.component('i18n-parts', I18nParts);
 app.component('listening-journal', BIRDASH._ListeningJournal);
+app.component('method-journal', BIRDASH._MethodJournal);
 BIRDASH.ready.then(() => BIRDASH.registerComponents(app).mount('#app'));
 </script>
 </body>

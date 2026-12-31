@@ -103,6 +103,13 @@
       </div>
     </div>
 
+    <details v-if="f.view === 'trash' && stats && stats.deleted.length" class="card pg-gone" data-testid="purge-deleted">
+      <summary class="card-title">{{t('pg_gone_title')}}</summary>
+      <div v-for="d in stats.deleted" :key="d.at" class="pg-batch" data-testid="purge-deleted-row"><div>
+        <div class="pg-name">{{fmtAt(Date.parse(d.at) / 1000)}}{{t('ph_season_sep')}}{{t(one(d.n) ? 'pg_det_one' : 'pg_det', {n: fmtN(d.n)})}}</div>
+        <div class="pg-note">{{d.species.map(x => nameOf(x) + ' (' + fmtN(x.n) + ')').join(', ')}}{{d.speciesCount > 5 ? ' ' + t('pg_and_more', {n: fmtN(d.speciesCount - 5)}) : ''}} · {{d.first === d.last ? fmtDate(d.first) : t('pg_between', {a: fmtDate(d.first), b: fmtDate(d.last)})}} · {{d.why === 'retention' ? t('pg_gone_auto') : d.who ? t('ans_who', {who: d.who}) : t('pg_gone_hand')}}</div></div></div>
+    </details>
+
     <!-- What the filter holds -->
     <div v-if="failed" class="note note-bad" role="alert" data-testid="purge-failed">{{failed}}</div>
     <div v-else-if="empty" class="card hint-empty" data-testid="purge-none">{{t('pg_start')}}</div>

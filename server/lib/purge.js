@@ -19,6 +19,7 @@ const path = require('path');
 const fsp = require('fs').promises;
 const { NAME_RE, clipInUse } = require('./clip-files');
 const { isRandom } = require('./listens');
+const deletions = require('./deletions');
 
 const RETENTION_DAYS = () => { const n = parseInt(process.env.BIRDASH_TRASH_RETENTION_DAYS || '90', 10); return n > 0 ? n : 0; };
 const SCAN_CAP = 50000;     // files looked for on disk, one by one
@@ -244,10 +245,11 @@ async function restore(ctx, ids, { tick = () => true, step = () => {} } = {}) {
   return out;
 }
 
-/** Deletes trashed rows (ids) and their files for good. */
-async function destroy(ctx, ids, { tick = () => true } = {}) {
+/** Deletes trashed rows (ids) and their files for good, and writes that it did (deletions.js). */
+async function destroy(ctx, ids, { tick = () => true, why = 'hand', who = '' } = {}) {
   const { dbWrite: db, SONGS_DIR } = ctx;
-  const read = db.prepare('SELECT id, File_Name, Date, Time, Sci_Name, Model FROM detections_trashed WHERE id = ?');
+  const read = db.prepare('SELECT id, File_Name, Date, Time, Sci_Name, Com_Name, Model FROM detections_trashed WHERE id = ?');
+  const gone = { n: 0, files: 0, first: null, last: null, species: new Map() };
   const drop = db.prepare('DELETE FROM detections_trashed WHERE id = ?');
   const out = { done: 0, files: 0, failed: [], stopped: false };
   let i = 0;
@@ -259,12 +261,17 @@ async function destroy(ctx, ids, { tick = () => true } = {}) {
         if (p && !inTrash(db, r.File_Name, id)) for (const e of EXTS) {
           try { await fsp.unlink(p.trash + e); out.files++; } catch (err) { if (err.code !== 'ENOENT') throw err; }
         }
-        drop.run(id); out.done++;
+        drop.run(id); out.done++; gone.n++;
+        if (!gone.first || r.Date < gone.first) gone.first = r.Date;
+        if (!gone.last || r.Date > gone.last) gone.last = r.Date;
+        const s = gone.species.get(r.Sci_Name) || { com: r.Com_Name, n: 0 }; s.n++; gone.species.set(r.Sci_Name, s);
       } catch (e) { out.failed.push({ key: keyOf(r), why: e.message }); }
     }
     if (++i % 100 === 0) await breathe();
     if (tick(i) === false) { out.stopped = i < ids.length; break; }
   }
+  gone.files = out.files;
+  deletions.note(ctx.birdashDb, gone, why, who);
   await prune(SONGS_DIR);
   return out;
 }
@@ -287,7 +294,7 @@ async function expire(ctx) {
   const days = RETENTION_DAYS();
   if (!days) return { done: 0, files: 0 };
   const ids = ctx.dbWrite.prepare('SELECT id FROM detections_trashed WHERE trashed_at < ?').pluck().all(Math.floor(Date.now() / 1000) - days * 86400);
-  return destroy(ctx, ids);
+  return destroy(ctx, ids, { why: 'retention' });
 }
 
 module.exports = { RETENTION_DAYS, SCAN_CAP, trashRoot, pathsOf, keyOf, readFilter, sqlOf, isProtected, list, all, bytesOf, summary, trash, restore, destroy, prune, expire, NO_NAME, PROTECTED };

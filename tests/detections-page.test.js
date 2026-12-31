@@ -65,7 +65,7 @@ function call(pathname, body, ctx) {
 test('CSV export: every filtered detection, with model and file, quoted names', async () => {
   const r = await call('/api/export/detections', { conf: 0.7 }, { db: stationDb() });
   const lines = r.body.replace(/\n$/, '').split('\n');
-  assert.equal(lines[0], '\ufeffDate,Time,Species,Scientific_Name,Confidence,Model,Audio_File');
+  assert.equal(lines[0], '\ufeffDate,Time,Species,Scientific_Name,Confidence,Model,Audio_File,Id');
   assert.equal(lines.length, 9);
   assert.ok(lines.some(l => l.includes('"Pie, ""bavarde"""')));
 });

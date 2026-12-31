@@ -3,7 +3,8 @@
  * Purge page: the only way out for a detection (server/lib/purge.js).
  *
  *   GET  /api/purge/stats     the quick choices with their numbers, the batches
- *                             in the trash, the days whose totals wait
+ *                             in the trash, the days whose totals wait, what
+ *                             was deleted for good (lib/deletions.js)
  *   GET  /api/purge/species   every species, for the search
  *   GET  /api/purge/list      one page of a filter
  *   GET  /api/purge/summary   what a filter would move: species, days, size, and
@@ -26,6 +27,8 @@ const { refreshDaysLater, pendingDays } = require('./detections');
 const { displayConfidence } = require('../lib/config');
 const { openStream } = require('../lib/event-stream');
 const tasks = require('../lib/tasks');
+const deletions = require('../lib/deletions');
+const { whoIs, mayName } = require('../lib/auth');
 
 const FILTER_KEYS = ['view', 'status', 'sci', 'from', 'to', 'min', 'max', 'det', 'nosound', 'batch'];
 let _job = null;   // { stop }
@@ -67,7 +70,7 @@ function handle(req, res, pathname, ctx) {
 
   if (req.method === 'GET') {
     const qs = new URL(req.url, 'http://x').searchParams;
-    if (what === 'stats') { try { send(200, { ...stats(db), pending: pendingDays(), busy: !!_job }); } catch (e) { fail(e); } return true; }
+    if (what === 'stats') { try { send(200, { ...stats(db), deleted: deletions.list(ctx.birdashDb).map(d => (mayName(req) ? d : { ...d, who: '' })), pending: pendingDays(), busy: !!_job }); } catch (e) { fail(e); } return true; }
     if (what === 'species') {
       try {
         let out = resultCache.get('purge:species');
@@ -141,7 +144,7 @@ function handle(req, res, pathname, ctx) {
       task = tasks.begin(what, { total: items.length });
       say({ progress: 0, total: items.length });
       const opts = {
-        force: body.force === true,
+        force: body.force === true, who: whoIs(req),
         tick: n => { task.progress(n); const now = Date.now(); if (now - told > 120 || n === items.length) { told = now; say({ progress: n, total: items.length }); } return !job.stop; },
         // The numbers of the rejected rows are read again: a restored one has a
         // new number, and a freed number may serve again.

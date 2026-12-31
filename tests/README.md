@@ -13,6 +13,7 @@ cd engine && venv/bin/python -m unittest   # the engine
 - `update.test.js`: an update and its failures, in a made-up repository; nothing of the machine is restarted.
 - `rescue.test.js`: a station whose database is damaged, gone or without room. `helpers/live-station.js` starts it, for this file and for `restore.test.js`.
 - `answers.test.js`: the history of the answers, a step back, what the routes refuse. A test that answers needs a detection: `addDetections` (`helpers/station.js`).
+- `traceability.test.js`: the name of a detection, the method, the deletions; and that no test opens the databases of the account it runs under.
 - `migrations.test.js`, `migrations-sandbox.sh`: migrations on made-up machines.
 - `server.test.js`, `security-codeql.test.js`, `safe-config.test.js`, `audit-fixes.test.js`: the server and its guards.
 - `helpers/`, `fixtures/`: what they share.

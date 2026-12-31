@@ -116,6 +116,7 @@ function handle(req, res, pathname, ctx) {
   if (req.method === 'POST' && pathname === '/api/export/detections') {
     readJsonBody(req).then(f => {
       const { where, params } = buildWhere(f, defaultConf());
+      const { station, detectionId } = require('../lib/identity'), own = station(ctx.birdashDb);
       const stmt = db.prepare(`
         SELECT Date, Time, Com_Name, Sci_Name, Confidence, Model, File_Name
         FROM active_detections WHERE ${where} ORDER BY Date DESC, Time DESC
@@ -125,11 +126,11 @@ function handle(req, res, pathname, ctx) {
         'Content-Disposition': `attachment; filename="birdash-detections-${f.from || 'all'}-${f.to || 'all'}.csv"`,
       });
       // \ufeff: Excel opens UTF-8 (accents) correctly with a BOM.
-      res.write('\ufeffDate,Time,Species,Scientific_Name,Confidence,Model,Audio_File\n');
+      res.write('\ufeffDate,Time,Species,Scientific_Name,Confidence,Model,Audio_File,Id\n');
       let buf = '';
       for (const r of stmt.iterate(...params)) {
         buf += [r.Date, r.Time, csvCell(r.Com_Name), csvCell(r.Sci_Name), (Math.round(r.Confidence * 1000) / 10).toFixed(1),
-          csvCell(r.Model), csvCell(r.File_Name)].join(',') + '\n';
+          csvCell(r.Model), csvCell(r.File_Name), csvCell(detectionId(own, r))].join(',') + '\n';
         if (buf.length > 65536) { res.write(buf); buf = ''; }
       }
       res.end(buf);

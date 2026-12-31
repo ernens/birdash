@@ -264,6 +264,11 @@ const effectiveMode = () => (_cachedConfig.username && _cachedConfig.passwordHas
 /** May this request read what the station has recorded? */
 const mayRead = req => effectiveMode() !== 'protected' || !!req.user;
 
+/** Who acts, for the histories: the name of the session, nothing where the station asks for no sign-in. */
+const whoIs = req => (req.user === '__bearer__' ? 'token' : req.user && req.user !== '__internal__' ? String(req.user).slice(0, 80) : '');
+/** May this request read the name of an account? Not a visitor of a station open for reading. */
+const mayName = req => effectiveMode() === 'off' || !!req.user;
+
 function gate(req, res, pathname) {
   // Always read, so req.user is available downstream
   const raw = sessionCookie(req);
@@ -349,6 +354,7 @@ module.exports = {
   endSessions,
   internalHeaders,
   effectiveMode,
+  whoIs, mayName,
   mayRead,
   hashPassword,
   verifyPassword,

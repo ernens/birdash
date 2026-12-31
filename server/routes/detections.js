@@ -21,7 +21,7 @@ const setAside = require('../lib/set-aside');
 const answers = require('../lib/answers');
 const { confParam } = require('../lib/config');
 const safeConfig = require('../lib/safe-config');
-const { mayRead, effectiveMode } = require('../lib/auth');
+const { mayRead, whoIs, mayName } = require('../lib/auth');
 const { isBird } = require('../lib/bird-names');
 const { UNKNOWN } = require('../lib/other-birds');
 
@@ -60,8 +60,6 @@ function known(db, dbWrite) {
   const live = q(db, 'detections'), trash = q(dbWrite || db, 'detections_trashed');
   return d => !!d && [live, trash].some(x => x && x.get(String(d.date), String(d.time), String(d.sci_name)));
 }
-/** Who answers: the name of the session, nothing when the station asks for none. */
-const whoIs = req => (req.user === '__bearer__' ? 'token' : req.user && req.user !== '__internal__' ? String(req.user).slice(0, 80) : '');
 /** From the clips a page played, a function of a row: was its song heard? null when the page does not say. */
 function playedOf(db, dets, files) {
   if (!Array.isArray(files)) return null;
@@ -213,9 +211,8 @@ function handle(req, res, pathname, ctx) {
         const time = db.prepare('SELECT Time FROM detections WHERE Date = ? AND Sci_Name = ? AND File_Name = ? LIMIT 1').pluck().get(d.date, d.sci_name, q.get('file'));
         if (time && time !== d.time) list = answers.history(birdashDb, { ...d, time });
       }
-      const named = effectiveMode() === 'off' || !!req.user;
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ answers: named ? list : list.map(a => ({ ...a, who: '' })) }));
+      res.end(JSON.stringify({ answers: mayName(req) ? list : list.map(a => ({ ...a, who: '' })) }));
     } catch (e) {
       console.error('[answers]', e.message);
       res.writeHead(500, { 'Content-Type': 'application/json' });

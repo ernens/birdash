@@ -148,7 +148,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `power.js` | Restart or switch off the Pi | `/api/power` |
 | `purge.js` | Purge and trash | `/api/purge/*` |
 | `listening.js` | hours really listened to, covered by rain or wind, or missed | `/api/listening`, `/api/listening/period` |
-| `quality.js` | Quality page, how far each species can be believed | `/api/quality`, `/api/quality/species`, `/api/quality/marks`, `/api/quality/random-sample` |
+| `quality.js` | Quality page, how far each species can be believed | `/api/quality`, `/api/quality/species`, `/api/quality/marks`, `/api/quality/random-sample`, `/api/method` |
 | `share.js` | Share page: what is ready to hand over, the folder to download, what was sent | `/api/share`, `/api/share/file`, `/api/share/sent` |
 | `curiosities.js` | Curiosities page: mimics, night travellers and singers; the songs set aside | `/api/curiosities`, `/api/set-aside` |
 | `range-filter.js` | Species expected here this week | `/api/range-filter/preview` |
@@ -177,9 +177,10 @@ In `server/lib/`. The first lines of each file say why it is made so.
 
 | | |
 |---|---|
-| **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `db-path` (where the databases are), `rescue` (what the site does when one no longer opens), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
+| **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `db-path` (where the databases are; a test never gets those of the account it runs under), `identity` (the name of a station and of a detection), `rescue` (what the site does when one no longer opens), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `zip` (an archive in memory), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
+| **Method** | `method` (how the station listens, each change dated), `deletions` (what left for good) |
 | **To check** | `answers` (answers given, taken back, and their history), `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `set-aside` (night songs of a day bird that one detector alone names), `curiosities` (mimics, night travellers and singers), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here: the only rule behind the word « rare »), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
@@ -396,6 +397,12 @@ CREATE TABLE validations (
 
 `answers`: what was said, one row added per detection and answer, never changed (`server/lib/answers.js`, the only file that writes `validations`). When (`at`, UTC), who (`who`: the account, empty when the station asks for no sign-in), what stood before (`was_*`), on which page, how many songs in the same click, whether the clip had been played, and `undone` for a step back. The page `before` marks the answers given before 1.161.0, or by an older version put back: nothing more is known of them. « Undo » gives back what stood before, with its date. An answer about a detection that does not exist is refused. A visitor who is not signed in never gets `who`.
 
+`method_log`: one row when something that decides what the station hears or keeps has changed: version, SHA-256 of the models in service, microphone, volume, cut-offs, cleaning, length of the recordings, filters, species lists, position (`server/lib/method.js`; looked at every ten minutes). What the engine decides with is dated in `engine_settings` of `birds.db`. The Quality page shows both; the position is only said to have changed.
+
+`deletions`: one row per emptying of the trash, by hand or at the end of the retention: how many, of which species and days, when, by whom (`server/lib/deletions.js`).
+
+`station`: the identifier of the station, twelve characters drawn at random, also in `config/station.json`. **A detection is named** `<station>/<date>T<time>/<model>/<species>` (`server/lib/identity.js`), the column `Id` of the CSV file. Computed, not stored: these four values already designate one row, and no code may rewrite them (`tests/traceability.test.js`). The time is the clock of the station; one hour a year, when winter time begins, is therefore ambiguous.
+
 `set_aside`: the night songs given to the other detectors (`date`, `time`, `sci_name`, `model`), the best score they gave (`heard`) and which of them (`by`). Kept whatever the answer, so that a clip is listened to once.
 
 `weather_hourly`: one row per hour (`date`, `hour`), with temperature, humidity, wind, rain, clouds, pressure and the WMO code.
@@ -437,6 +444,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | `bird-icons.js` | drawings, `<bird-icon name="…">` |
 | `bird-spectro-modal.js`, `bird-mini-spectro.js` | enlarged spectrogram, small ones. `<sound-trace>` (`bird-vue-core.js`, computed by `soundTrace` in `bird-shared.js`) draws the strength of the sound under a picture |
 | `bird-listening.js` | the listening journal, on the Quality page |
+| `bird-method.js` | how the station listens and each change, on the Quality page; the settings in words (`BIRDASH.settingTexts`), also for Models |
 | `bird-day-table.js` | Today: the weather of each hour (`<day-weather>`), and the species hour by hour in a window (`<day-table>`) |
 | `bird-other.js` | « Another bird »: the window that names what a song really is |
 | `bird-restore.js` | going back to a copy, in Settings and on the rescue page |
@@ -556,6 +564,7 @@ Log in `config/update.log`.
 | `config/backup-test.json`, `config/backup-count.json`, `config/restore-status.json` | last copy read back, detections in the last normal copy, going back to a copy |
 | `config/sounds-missing.json` | many clips missing at once; absent otherwise |
 | `config/alert-state.json`, `config/digest.json`, `config/update-state.json`, `config/station-count.json` | where things stand |
+| `config/station.json` | identifier of the station, drawn once |
 | `public/js/birdash-local.js` | optional, `config/birdash-local.example.js` as a model |
 
 ### detection_rules.json

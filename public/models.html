@@ -15,6 +15,7 @@
   <script src="js/bird-queries.js"></script>
   <script src="js/bird-icons.js"></script>
   <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-method.js"></script>
   <script src="js/bird-spectro-modal.js"></script>
   <script src="js/bird-reference.js"></script>
   <script src="js/bird-weather-chip.js"></script>
@@ -218,9 +219,6 @@ const { useI18n, useTheme, useNav, useSpeciesNames, photoUrl, fmtDate, shortMode
 const REJECTED = 3;  // rejected at least that often, never confirmed: as on the Quality page
 const SHORT = 14;    // days counted alike under which the figures still move a lot
 const ROWS = window.matchMedia('(max-width: 760px)').matches ? 8 : 15;
-const SECONDS = ['merge_gap', 'pause', 'overlap'], SHARES = ['birdnet_confidence', 'perch_confidence', 'perch_min_margin', 'perch_standalone', 'birdnet_echo', 'birdnet3_confidence', 'birdnet3_sf_thresh', 'birdnet3_echo', 'birdnet3_standalone', 'pause_bypass'];
-// Changes told without values: what they mean is in the sentence.
-const PLAIN = ['perch_names', 'pause_shared', 'perch_range', 'rules'];
 
 const app = createApp({
   setup() {
@@ -345,15 +343,7 @@ const app = createApp({
       const w = d.from === d.to ? fmtDate(d.from) : fmtDate(d.from) + ' – ' + fmtDate(d.to);
       return d.days ? [w, ...DETS.filter(k => detectors[k]).map(k => `${detectorName(k)} ${fmtN(Math.round(perDay(d[k], d)))}`)].join(' · ') : `${w} · ${t('ph_legend_na')}`;
     }
-    function value(k, v) {
-      if (v === null || v === undefined) return t('mo_v_none');
-      if (k === 'primary' || k === 'secondary') return shortModel(v) === 'BirdNET' ? detectorName('birdnet') : shortModel(v);
-      if (SHARES.includes(k)) return Number(v * 100).toLocaleString(lang.value, { maximumFractionDigits: 1 }) + BIRDASH_UTILS.percentSign(lang.value);
-      if (SECONDS.includes(k)) return fmtS(v) + NB + 's';
-      return typeof v === 'number' ? v.toLocaleString(lang.value) : String(v);
-    }
-    const label = k => { const s = t('mo_k_' + k); return s === 'mo_k_' + k ? k : s; };
-    const changeText = c => (PLAIN.includes(c.key) || !('from' in c) ? label(c.key) : t('mo_change', { name: label(c.key), from: value(c.key, c.from), to: value(c.key, c.to) }));
+    const { change: changeText } = BIRDASH.settingTexts(t, lang);
     const { kindName: kindOf } = detectorTexts(t);
     const events = computed(() => [
       ...data.value.changes.map(c => ({ id: 'd' + c.date, day: c.date, at: c.date, when: fmtDate(c.date), text: t('mo_change_det', { from: kindOf(c.from), to: kindOf(c.to) }) })),

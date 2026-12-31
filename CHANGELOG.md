@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.162.0] — 2026-12-31
+
+### Added
+- **Quality: « How the station listens ».** Version, files of the models, microphone, volume, cut-offs, filters: what holds now, and each change with its date, beside the settings the engine already noted. It tells whether two periods can be compared.
+- **Every detection has a name**, readable and always the same: station, date and time, model, species. It is the new last column, `Id`, of the CSV file of the page Detections. Those of the past have one too.
+- **Purge, Trash: what was deleted for good** is remembered: how many detections, of which species and days, when, by whom or because their time was over.
+
+### Fixed
+- The automatic tests, run on a station, could open its own databases. They no longer can.
+
 ## [1.161.0] — 2026-12-31
 
 ### Added

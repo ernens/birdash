@@ -321,6 +321,8 @@ try {
   // What was answered, and by whom: one row added per answer (answers.js). Added in 1.161.0.
   const answers = require('./answers');
   birdashDb.exec(answers.SCHEMA);
+  birdashDb.exec(require('./method').SCHEMA);
+  birdashDb.exec(require('./deletions').SCHEMA);
   try { const n = answers.catchUp(birdashDb); if (n) console.log(`[answers] ${n} answers from before entered in the history`); } catch (e) { console.error('[answers] history not brought up to date:', e.message); }
   console.log(`[BIRDASH] birdash.db ouvert : ${BIRDASH_DB_PATH}`);
 } catch(e) {

@@ -39,6 +39,7 @@ node_modules.before/
 config/stations.json
 config/station-snapshots.json
 config/station-count.json
+config/station.json
 config/weekly-reports.json
 photo-cache/_species-info-cache.json
 

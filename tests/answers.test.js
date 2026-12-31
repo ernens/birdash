@@ -81,8 +81,8 @@ test('the routes: known detections only, what stands is told, the sound played, 
 
 test('a visitor who only reads never gets the name of the account', () => {
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  assert.match(read('server/routes/detections.js'), /named = effectiveMode\(\) === 'off' \|\| !!req\.user;/);
-  assert.match(read('server/routes/data.js'), /\\banswers\\b\/i\.test\(sql\) && effectiveMode\(\) !== 'off' && !req\.user/);
+  assert.match(read('server/routes/detections.js'), /answers: mayName\(req\) \? list :/);
+  assert.match(read('server/routes/data.js'), /\\b\(answers\|deletions\)\\b\/i\.test\(sql\) && !mayName\(req\)/);
   // Every page takes back through judge(), and shows what stands then.
   for (const f of ['today.html', 'dashboard.html', 'overview.html', 'js/bird-species-check.js']) assert.match(read('public/' + f), /said\.now\.status/, f);
   for (const f of ['analyses.html', 'models.html', 'comparison.html', 'biodiversity.html']) assert.match(read('public/' + f), /const \{ now \} = await save\(s, x, 'unreviewed'\)/, f);
