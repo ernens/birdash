@@ -589,6 +589,7 @@
     'gallery':          'page_title_gallery',
     'liveboard':        'page_title_liveboard',
     'log':              'page_title_log',
+    'lifelist':         'nav_lifelist',
     'login':            'page_title_login',
     'migrations':       'page_title_migrations',
     'models':           'page_title_models',
@@ -598,6 +599,8 @@
     'quality':          'page_title_quality',
     'rarities':         'page_title_rarities',
     'recent':           'page_title_recent',
+    'recorders':        'nav_recorders',
+    'report':           'nav_report',
     'recordings':       'page_title_recordings',
     'review':           'page_title_review',
     'share':            'nav_share',
@@ -661,6 +664,8 @@
     liveboard:    'nav_liveboard',
     dashboard_kiosk: 'nav_dashboard_kiosk',
     network:      'nav_network',
+    report:       'nav_report',
+    recorders:    'nav_recorders',
   };
 
   function useNav(pageId) {
@@ -2436,10 +2441,10 @@
           <bird-icon name="eye" :size="11"></bird-icon>{{t('auth_anonymous')}}
         </span>
         <button v-if="authStatus.authenticated" class="hdr-bug-btn" @click="logout" :title="t('auth_logout')" data-testid="header-logout">
-          <bird-icon name="log-out" :size="16"></bird-icon>
+          <bird-icon name="log-out" :size="18"></bird-icon>
         </button>
         <button v-else class="hdr-bug-btn" @click="gotoLogin" :title="t('auth_sign_in')" data-testid="header-login">
-          <bird-icon name="log-in" :size="16"></bird-icon>
+          <bird-icon name="log-in" :size="18"></bird-icon>
         </button>
       </div>
       <!-- Long tasks: only there while one runs, and a few seconds after its end -->
@@ -2464,18 +2469,18 @@
          target="_blank" rel="noopener noreferrer"
          :title="t('header_birdweather_open') + ' (#' + birdweatherStationId + ')'"
          data-testid="header-birdweather">
-        <bird-icon name="radio" :size="16"></bird-icon>
+        <bird-icon name="radio" :size="18"></bird-icon>
       </a>
       <!-- Bug report button -->
       <button v-if="bugReportEnabled" class="hdr-bug-btn" @click="openBugReport" :title="t('bug_report_title')" data-testid="header-bug-report">
-        <bird-icon name="bug" :size="16"></bird-icon>
+        <bird-icon name="bug" :size="18"></bird-icon>
       </button>
       <!-- Power button — opens the same shell-level power modal -->
       <button class="hdr-power-btn" @click="power.open()" :title="t('power_title')" data-testid="header-power">
-        <bird-icon name="power" :size="16"></bird-icon>
+        <bird-icon name="power" :size="18"></bird-icon>
       </button>
       <!-- A passage that begins: most of the year, nothing -->
-      <a v-if="migr.fresh.value.length && page !== 'migrations'" class="bell-btn hdr-migr" href="migrations.html" :title="migrTitle" :aria-label="migrTitle" data-testid="header-migrations"><bird-icon name="flock" :size="19"></bird-icon><span class="bell-badge">{{migr.fresh.value.length}}</span></a>
+      <a v-if="migr.fresh.value.length && page !== 'migrations'" class="bell-btn hdr-migr" href="migrations.html" :title="migrTitle" :aria-label="migrTitle" data-testid="header-migrations"><bird-icon name="flock" :size="18"></bird-icon><span class="bell-badge">{{migr.fresh.value.length}}</span></a>
       <!-- Notification bell (unified, 3 severities) -->
       <div class="hdr-bell" v-click-outside="()=>bellOpen=false">
         <button type="button" class="bell-btn" @click="toggleBell" :aria-expanded="bellOpen" aria-controls="bell-panel" :aria-label="bellTitle" :title="bellTitle" data-testid="header-notifications">

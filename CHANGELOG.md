@@ -2,6 +2,12 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.166.1] — 2027-01-01
+
+### Fixed
+- Menu: the pages Listening report and Recorders were shown as "report" and "recorders" in every language. Their names existed, the menu did not ask for them. The tab of the browser now names them too, as well as the life list, in the language chosen. A test refuses a page of the menu without a name.
+- Header: the colour under the pointer has the same size on every icon (BirdWeather, problem report, power, migrations, bell), and the icons too.
+
 ## [1.166.0] — 2027-01-01
 
 Nine corrections, found by looking at every page with the data of a station, on a computer and on a phone.

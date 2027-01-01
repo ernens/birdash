@@ -63,3 +63,20 @@ test('Supervision writes its figures as the other pages', () => {
   assert.doesNotMatch(s, /Dashboard API|toFixed\(1\) \+ 's'/);
   assert.equal((s.match(/WHERE Date=\? AND Confidence >= \?/g) || []).length, 2, 'today and yesterday count from the threshold shown');
 });
+
+test('every page of the menu has a name in every language, never its bare id', () => {
+  const core = read('js/bird-vue-core.js'), menu = read('js/bird-config.js');
+  const block = n => Object.fromEntries([...core.match(new RegExp(`const ${n} = \\{([\\s\\S]*?)\\n  \\};`))[1].matchAll(/'?([\w-]+)'?:\s*'(\w+)'/g)].map(m => [m[1], m[2]]));
+  const names = block('NAV_KEYS'), titles = block('_PAGE_TITLE_KEYS');
+  const items = [...menu.matchAll(/\{ id: '([\w-]+)',[^}]*file: '([\w-]+)\.html'/g)];
+  assert.ok(items.length > 20);
+  for (const l of require('./helpers/langs')) {
+    const d = JSON.parse(read(`i18n/${l}.json`));
+    for (const [, id, file] of items) { assert.ok(d[names[id]], `menu, ${l}: ${id}`); assert.ok(d[titles[file]], `tab, ${l}: ${file}`); }
+  }
+});
+
+test('the icons of the header share one square', () => {
+  assert.match(css, /\.hdr-bug-btn, \.hdr-power-btn, \.bell-btn \{[^}]*width: 32px; height: 32px; padding: 0/);
+  for (const c of ['hdr-bug-btn', 'hdr-power-btn', 'bell-btn']) assert.doesNotMatch(css, new RegExp(`(^|\\})\\s*\\.${c} \\{[^}]*(padding|width|height):`), c);
+});
