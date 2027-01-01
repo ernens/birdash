@@ -15,6 +15,7 @@ been split into focused sibling modules:
   birdweather.py — soundscape + detections upload
   clips.py       — MP3 extraction + matching plasma spectrogram PNG
   trial.py       — a model that listens beside the others and writes no detection
+  places.py      — the sounds of a recorder left elsewhere, in databases of their own
   watcher.py     — WavHandler (rotates one-behind to avoid races)
 
 Tests still import from `engine` so the symbols are re-exported below.
@@ -105,6 +106,7 @@ from birdweather import upload_to_birdweather
 from clips import extract_clip
 from sounds import check_sounds, note_missing
 from stability import enqueue_for_check
+from places import Places
 from trial import Trial
 from watcher import WavHandler
 
@@ -207,6 +209,7 @@ def status_path(base_dir):
 
 class BirdEngine:
     trial = None        # a model on trial (trial.py), once the engine is built
+    places = None       # the sounds of recorders left elsewhere (places.py)
 
     def __init__(self, config_path="config.toml"):
         self.config = load_config(config_path)
@@ -308,6 +311,7 @@ class BirdEngine:
         self._db_lock = threading.Lock()
         self._sounds_away = False       # many clips not found at the last look
         self._analysis_lock = threading.Lock()  # one recording at a time (see process_file)
+        self._second_lock = threading.Lock()    # the same for the second model (places.py uses it too)
         self._post_threads = []  # Track post-processing threads for clean shutdown
         self._post_lock = threading.Lock()  # Guards _post_threads (primary + secondary workers both append)
 
@@ -364,6 +368,7 @@ class BirdEngine:
         # ── A model on trial ──────────────────────────────────────────────
         self.trial = Trial(self)
         self.trial.apply(birdnet_settings)
+        self.places = Places(self)
 
         # What the dashboard shows as the real state (see _write_status).
         self._started = time.time()
@@ -435,6 +440,7 @@ class BirdEngine:
             "primary": self._model_status(self.primary_model),
             "secondary": self._model_status(sec) if sec else None,
             "trial": self.trial.status() if self.trial else None,
+            "places": self.places.status() if self.places else None,
             "dual_confirm": self._dual_confirm_active(),
             "privacy": yam and self.privacy_filter_enabled,
             "dog": yam and self.dog_filter_enabled,
@@ -901,11 +907,12 @@ class BirdEngine:
                 continue
             try:
                 t0 = time.time()
-                dets = self._analyze_with_model(
-                    model, file_path, file_date, week,
-                    model.name,
-                    raw_sig=raw_sig, raw_sr=raw_sr, source=source,
-                    primary_dets=primary_dets, birdnet_rows=birdnet_rows)
+                with self._second_lock:
+                    dets = self._analyze_with_model(
+                        model, file_path, file_date, week,
+                        model.name,
+                        raw_sig=raw_sig, raw_sr=raw_sr, source=source,
+                        primary_dets=primary_dets, birdnet_rows=birdnet_rows)
                 elapsed = time.time() - t0
                 self._seconds[model.name] = round(elapsed, 1)
                 log.info("[%s] %s: %d detections in %.1fs",
@@ -1717,6 +1724,8 @@ class BirdEngine:
             self._start_secondary()
             log.info("Secondary model worker started")
         self._note_settings()
+        if self.places:
+            self.places.start()
 
         # Start the watcher BEFORE the initial scan. The old order (scan
         # then start) had a fatal race: any WAV created during the scan
@@ -1828,6 +1837,8 @@ class BirdEngine:
                 self._secondary_thread.join(timeout=120)
             if self.trial:
                 self.trial.stop()
+            if self.places:
+                self.places.stop()
             # Wait for post-processing threads (both primary and secondary
             # model post-processing append to this list now). Each thread
             # loops over detections → ffmpeg + spectrogram, so 30 s total is

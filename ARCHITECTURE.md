@@ -91,6 +91,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `sounds.py` | clips the database names but the disk does not have |
 | `yamnet_filter.py` | voices and dogs |
 | `trial.py` | model on trial |
+| `places.py` | the sounds of a recorder left elsewhere |
 | `locate.py`, `stability.py` | where the call is, weak detections heard again |
 | `others.py` | what else each model hears in a song |
 | `second_ear.py` | whether another model hears the same bird in a clip |
@@ -145,6 +146,7 @@ The engine watches `birdnet.conf` and applies a change within seconds. A model t
 | `models-compare.js` | Models page | `/api/models/compare` |
 | `notifications.js` | Addresses, trial message, latest messages, weekly summary, MQTT test | `/api/apprise`, `/api/notifications/history`, `/api/digest/*`, `/api/mqtt/test` |
 | `photos.js` | Photos, videos, names and facts about a species | `/api/photo*`, `/api/species-info`, `/api/species-names`, `/api/species-videos` |
+| `places.js` | Recorders page; the report and the answers of a place | `/api/places`, `/api/places/readers` |
 | `power.js` | Restart or switch off the Pi | `/api/power` |
 | `purge.js` | Purge and trash | `/api/purge/*` |
 | `listening.js` | hours really listened to, covered by rain or wind, or missed | `/api/listening`, `/api/listening/period` |
@@ -181,6 +183,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Database** | `db` (opens the databases, makes tables and indexes), `db-pragmas` (settings of SQLite for this Pi), `db-stats` (statistics of SQLite, once a night), `db-check` (check, in its own process), `db-path` (where the databases are; a test never gets those of the account it runs under), `identity` (the name of a station and of a detection), `rescue` (what the site does when one no longer opens), `active-view` (the view without rejected detections), `aggregates` (the `*_stats` tables), `new-rows` (detections since the last call), `result-cache` (answers kept) |
 | **Settings** | `config` (reads and writes `birdnet.conf`, checks values), `safe-config` (one writer at a time, whole files only), `local-config` (the station's copies of shipped files), `secrets` (masks keys and passwords) |
 | **Pages** | `home` (home page), `day-sound` (clearest recording of the day), `clip-clarity` (how far a clip rises above its noise), `listening` (the hours really listened to), `share` (observations to hand over), `report` (the species of a period in three ranks, when and how the station listened), `zip` (an archive in memory, or written as it goes), `science-export` (detections and method, sounds for Raven and Audacity), `today` (one day, song by song), `trends` (statistics), `phenology` (weeks of a species), `seasons` (one season against the others), `species-list` (days when the list of possible species changed), `biodiversity` (diversity), `groups` (groups of species), `compare` (two species at the same moment, against chance), `quality` (share of right detections), `listens` (what the answers given by hand are worth, species by species), `models-compare` (what each detector brings), `trial` (model on trial), `trial-blind` (songs of both sides drawn at random, and what the answers say), `detectors` (which detectors this station has), `weather-effects` (weather, compared like with like), `migration` (migration calendar, read), `migration-data` (migration calendar, made), `live-engine` (recordings followed one by one) |
+| **Recorders** | `places` (a place, its cards, its own databases), `recordings` (what a file says of itself: hour, recorder, length), `card-readers` (the cards plugged into the Pi) |
 | **Method** | `method` (how the station listens, each change dated), `deletions` (what left for good) |
 | **To check** | `answers` (answers given, taken back, and their history), `flagging` (the rules), `review-queue` (what is asked, counted once for all), `call-location` (where the call is, on request), `locate-ahead` (the same, at night), `other-birds` (what else a song could be, and what people heard instead), `bird-names` (finding a bird by its name), `set-aside` (night songs of a day bird that one detector alone names), `curiosities` (mimics, night travellers and singers), `purge` (trash), `clip-files` (clips shared by several detections) |
 | **Rarity and names** | `ebird-frequency` (eBird of the region), `local-rarity` (rare here: the only rule behind the word « rare »), `taxonomy-synonyms` (names that differ), `family-names` (families in each language) |
@@ -252,6 +255,29 @@ The place is written as `SHARE_EXACT` says, for the page Share and the archives 
 « To listen to first » offers up to three clear clips, on different days, of each species reported. One yes moves it up. These answers say that a species is there; they do not measure the detectors.
 
 The paper keeps the light theme whatever that of the page, and is printed by the browser: no PDF is made by the station. Page numbers come from `@page`, which not every browser draws. The place follows `SHARE_EXACT`. The place name, the author and the remark stay in the browser.
+
+Detections sent by another device (`Source`) are told with their dates: another microphone, perhaps another spot.
+
+### Recorders left elsewhere
+
+`recorders.html`, `server/lib/places.js`, `engine/places.py`. The card of an AudioMoth, of a Song Meter, or of any recorder whose WAV files have the date in their name, analysed here. Mixed with those of the station, these birds would make each of its pages wrong: a place has its own folder, `~/BirdSongs/Places/<id>/`.
+
+| | Written by | Holds |
+|---|---|---|
+| `place.db` | server | the place, the cards and their files, `validations` and `answers` |
+| `birds.db` | engine | `detections`, `listening_hours`, `engine_settings`, as for the station, and `card_files`: how far each file is |
+| `By_Date/` | engine | the clips |
+| `cards/` | server | copies of the files sent from a computer, each deleted once analysed |
+
+**Before anything is analysed**, the headers are read: 2 KB at the beginning of each file and 4 KB at its end, sent by the browser without the sound, or read on the card. `server/lib/recordings.js` takes the hour from the comment of an AudioMoth, from the GUANO or `wamd` chunk of a Song Meter, or from the name. A recorder that does not tell its offset from universal time is asked about. Files triggered by sound are refused: their silences were cut out, so their hours are wrong. A file already analysed in this place, same second and same recorder, is left out. The page then shows the recorder, the dates, the length, the time it will take and what deserves a look, and somebody decides.
+
+**The analysis** runs in a thread of the engine, with the models already in memory, one part of about 45 s at a time, and only when the station has nothing left to do (`_analysis_lock`, `_second_lock`, the queue of the second model, the model on trial). On a Pi 5, both models go about five times faster than the sound. Same detectors, thresholds and cleaning of the sound as the station, so that the same recording gives the same answer on both sides; the species expected are those of the place, and the station's lists of species do not apply. A part in which YAMNet hears a voice is always dropped. Nothing goes to BirdWeather nor to the notifications. How far a file is and the hours it adds are written in one transaction: a power cut costs a part, and counts none twice.
+
+**A card in a reader of the Pi** is mounted read-only by systemd (`/media/birdash/<uuid>`), read where it is, and given back at the end. `card-readers.js` offers only FAT, exFAT and NTFS cards, never a disk the station runs on.
+
+**The same pages for a place.** `contextOf` in `places.js` makes the context a route receives, with the databases, the clips and the position of the place. `/api/places/<id>/report`, `/bulk-validate`, `/answers`, `/detections/others` and `/audio/denoise` are the routes of the station given that context. In the pages, `atPlace(id)` turns the sounds and the answers to it. Only the listening report uses it so far. Nothing of `/api/places` is for a visitor who is not signed in: where a recorder hangs is nobody else's business.
+
+The backup copies the two databases of each place with those of the station, and the clips with the recordings.
 
 ### Counting the stations
 
@@ -352,6 +378,7 @@ The engine does not create a database in the place of the one that is gone (`ope
 |---|---|
 | `data/birds.db`, or the one of BirdNET-Pi | detections and everything counted from them |
 | `birdash.db` | what a person did or what came from outside: listens, weather |
+| `~/BirdSongs/Places/<id>/` | the detections and the answers of a place where a recorder was left (see « Recorders left elsewhere ») |
 | `config/taxonomy.db` | orders and families, from the eBird list |
 
 SQLite in WAL mode, 30 s of patience when another program writes. The server keeps one connection that reads and one that writes.
@@ -442,8 +469,8 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | **Live** | Wall screen (`liveboard.html`), Wall screen, mosaic (`dashboard-kiosk.html`), Live spectrogram (`spectrogram.html`) |
 | **History** | Calendar (`calendar.html`), Timeline (`timeline.html`), Detections (`detections.html`), To check (`review.html`), Share (`share.html`) |
 | **Species** | Species page (`species.html`), Life list (`lifelist.html`), Seldom heard (`rarities.html`), Curiosities (`curiosities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
-| **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`), Report (`report.html`) |
-| **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Settings (`settings.html`), Purge (`purge.html`) |
+| **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`), Listening report (`report.html`) |
+| **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Recorders (`recorders.html`), Settings (`settings.html`), Purge (`purge.html`) |
 | **Apart** | Sign-in (`login.html`), Rescue (`rescue.html`, when the database no longer opens) |
 
 `index.html` leads to the home page, `gallery.html` to the recordings, `recent.html` to the calendar.
@@ -461,7 +488,8 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | `bird-listening.js` | the listening journal, on the Quality page |
 | `bird-method.js` | how the station listens and each change, on the Quality page; the settings in words (`BIRDASH.settingTexts`), also for Models |
 | `bird-day-table.js` | Today: the weather of each hour (`<day-weather>`), and the species hour by hour in a window (`<day-table>`) |
-| `bird-hear.js` | a sound, then an answer: the rows of the pages Share and Report |
+| `bird-hear.js` | a sound, then an answer: the rows of the pages Share and Listening report |
+| `bird-recorders.js` | the files of a card: their ends read in the browser, then sent; lengths and rhythms in words |
 | `bird-other.js` | « Another bird »: the window that names what a song really is |
 | `bird-restore.js` | going back to a copy, in Settings and on the rescue page |
 | `bird-reference.js` | a reference recording under a clip, songs and calls on the page of a species |

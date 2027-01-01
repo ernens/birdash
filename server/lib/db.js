@@ -283,16 +283,7 @@ try {
   fs.mkdirSync(path.dirname(BIRDASH_DB_PATH), { recursive: true });
   birdashDb = new Database(BIRDASH_DB_PATH);
   dbPragmas.applyWritePragmas(birdashDb);
-  birdashDb.exec(`CREATE TABLE IF NOT EXISTS validations (
-    date       TEXT,
-    time       TEXT,
-    sci_name   TEXT,
-    status     TEXT DEFAULT 'unreviewed',
-    notes      TEXT DEFAULT '',
-    updated_at TEXT,
-    heard      TEXT,
-    PRIMARY KEY(date, time, sci_name)
-  )`);
+  birdashDb.exec(require('./answers').VALIDATIONS);
   // The species heard instead, when the one proposed is rejected (other-birds.js). Added in 1.144.0.
   if (!birdashDb.pragma('table_info(validations)').some(c => c.name === 'heard')) birdashDb.exec('ALTER TABLE validations ADD COLUMN heard TEXT');
   // Observations handed over to a site of naturalists, as their owner says (share.html).

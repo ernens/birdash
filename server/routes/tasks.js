@@ -27,6 +27,8 @@ tasks.watch('display', () => {
   return s && { state: { running: 'running', done: 'ok', reboot: 'ok' }[s.state] || 'failed', startedAt: s.startedAt, at: s.endedAt || s.startedAt };
 });
 
+tasks.watch('places', () => require('../lib/places').task());
+
 function handle(req, res, pathname) {
   if (req.method !== 'GET' || pathname !== '/api/tasks') return false;
   res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

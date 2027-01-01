@@ -13,6 +13,7 @@ if (testing) {
 }
 
 module.exports = {
+  HOME,
   DB_PATH: (!testing && process.env.BIRDASH_DB) || path.join(HOME, 'birdash', 'data', 'birds.db'),
   BIRDASH_DB_PATH: path.join(HOME, 'birdash', 'birdash.db'),
 };

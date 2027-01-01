@@ -10,7 +10,7 @@
  *   reported   the detectors name it, nobody confirmed it
  *   left       named, and not kept, for one reason: `refused` (three songs
  *              listened to one by one, all rejected), `season` (never heard but
- *              out of its season here), `brief` (a day or two)
+ *              out of its season here), `brief` (a day or two; not in less than a week)
  * « Out of season » is the rule of the page Share (migration.js, oddWeek): a
  * species that is not in the calendar of the migrations is never said to be.
  */
@@ -125,7 +125,7 @@ function build(db, { from, to, conf, span, since, ...place }) {
   // Recognised by ear under another name: the detectors may never have proposed it.
   for (const s of said.yes.keys()) of(s, '');
 
-  const confirmed = [], reported = [], left = [], brief = days >= 28 ? BRIEF : 1;
+  const confirmed = [], reported = [], left = [], brief = days >= 28 ? BRIEF : days >= 7 ? 1 : 0;      // in a few days, one day is no passage
   for (const x of species.values()) {
     const yes = said.yes.get(x.sci), no = (said.no.get(x.sci) || new Set()).size, m = measured.get(x.sci);
     const row = { ...x, refused: no, ...(m && m.n ? { heard: { ok: m.ok, n: m.n, lo: m.lo, hi: m.hi } } : {}) };
@@ -143,10 +143,14 @@ function build(db, { from, to, conf, span, since, ...place }) {
   const when = [...measured.values()].filter(m => m.n);
   const out = (t, w) => db.prepare(`SELECT COUNT(*) FROM temp.${t} a CROSS JOIN detections d ON d.rowid = a.id WHERE d.Date BETWEEN ? AND ? AND d.Confidence >= ?${w || ''}`).pluck().get(from, to, conf);
   const aside = out('aside_rows');
+  // Detections another device sent: another microphone, perhaps another spot.
+  const from2 = db.prepare("SELECT 1 FROM pragma_table_info('detections') WHERE name = 'Source'").get()
+    ? db.prepare("SELECT Source AS name, COUNT(*) AS n, MIN(Date) AS 'from', MAX(Date) AS 'to' FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? AND Source <> '' GROUP BY Source ORDER BY MIN(Date)").all(from, to, conf) : [];
   return {
     from, to, days, conf, by, brief, recorded: recorded.size, gaps: gaps(from, to, recorded), season: Object.keys(moves).length > 0,
     effort: { since: span.since, ...effort(db, cols, span, recorded) },
     detectors: [...kinds.values()].sort((a, b) => (a.from < b.from ? -1 : 1)), sums: { ...sums, aside, rejected: out('rejected_rows') - aside },
+    devices: from2,
     listens: when.length ? { n: when.reduce((a, m) => a + m.n, 0), from: when.map(m => m.from).sort()[0], to: when.map(m => m.to).sort().pop() } : null,
     // Confirmed before the station noted whether the sound had been played.
     unheard: said.unheard,

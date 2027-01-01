@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>BirdStation — Recorders</title>
+  <meta property="og:title" content="BirdStation — Recorders">
+  <meta property="og:description" content="Bird detection dashboard">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/birds/img/robin-logo.svg">
+  <link rel="stylesheet" href="css/bird-styles.css">
+  <link rel="stylesheet" href="css/bird-pages.css">
+  <script src="js/vue.global.prod.min.js"></script>
+  <script src="js/birdash-local.js" onerror=""></script>
+  <script src="js/bird-config.js"></script>
+  <script src="js/bird-shared.js"></script>
+  <script src="js/bird-icons.js"></script>
+  <script src="js/bird-vue-core.js"></script>
+  <script src="js/bird-recorders.js"></script>
+  <script src="js/bird-setup-wizard.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <birdash-shell page="recorders" :title="t('nav_recorders')">
+    <div class="fld-top">
+      <h2 class="page-title">{{t('nav_recorders')}}</h2>
+      <button v-if="data && !form.open" type="button" class="btn btn-primary" @click="edit(null)" data-testid="recorders-new"><bird-icon name="plus" :size="15"></bird-icon> {{t('fld_new')}}</button>
+    </div>
+    <p class="lead">{{t('fld_lead')}}</p>
+
+    <load-failed v-if="failed" data-testid="recorders-failed" @retry="load"></load-failed>
+    <div v-else-if="!data" class="spinner"><div></div><div></div><div></div></div>
+    <template v-else>
+      <p v-if="!data.engine.running || !data.engine.ready" class="note note-warn" role="status" data-testid="recorders-engine">{{t('fld_engine')}}</p>
+      <div v-if="error" class="note note-bad" role="alert" data-testid="recorders-error">{{error}}</div>
+
+      <!-- A place: its name and where it is -->
+      <form v-if="form.open" class="card" @submit.prevent="save" data-testid="recorders-form">
+        <div class="card-title">{{form.id ? t('set_security_change') : t('fld_new')}}</div>
+        <div class="fld-fields">
+          <label class="field fld-wide"><b>{{t('fld_name')}}</b><input ref="nameBox" type="text" class="in" maxlength="80" v-model="form.name" required data-testid="recorders-name"></label>
+          <label class="field"><b>{{t('set_latitude')}}</b><input type="number" step="any" min="-90" max="90" class="in" v-model="form.lat" required :disabled="form.fixed" @change="follow" data-testid="recorders-lat"></label>
+          <label class="field"><b>{{t('set_longitude')}}</b><input type="number" step="any" min="-180" max="180" class="in" v-model="form.lon" required :disabled="form.fixed" @change="follow" data-testid="recorders-lon"></label>
+        </div>
+        <p class="card-hint">{{t(form.fixed ? 'fld_fixed' : 'fld_where')}}</p>
+        <template v-if="!form.fixed">
+          <button v-if="!form.map" type="button" class="btn btn-sm" @click="openMap" data-testid="recorders-map"><bird-icon name="map-pin" :size="14"></bird-icon> {{t('fld_map')}}</button>
+          <div v-show="form.map" ref="mapBox" class="fld-map" role="group" :aria-label="t('fld_map')"></div>
+          <p v-if="form.map" class="card-hint">{{t(form.offline ? 'fld_map_off' : 'fld_map_hint')}}</p>
+        </template>
+        <div class="fld-foot"><button type="submit" class="btn btn-primary" :disabled="busy" data-testid="recorders-save">{{t('set_save')}}</button><button type="button" class="btn" @click="closeForm" data-testid="recorders-cancel">{{t('cancel')}}</button></div>
+      </form>
+
+      <p v-if="!data.places.length && !form.open" class="note" data-testid="recorders-none">{{t('fld_none')}}</p>
+
+      <section v-for="p in data.places" :key="p.id" class="card" data-testid="recorders-place" :data-id="p.id">
+        <div class="card-head">
+          <div><div class="card-title">{{p.name}}</div><div class="card-hint">{{fmtCoord(p.lat)}}, {{fmtCoord(p.lon)}}</div></div>
+          <div class="fld-acts">
+            <button type="button" class="btn btn-sm" @click="edit(p)" :disabled="busy" data-testid="recorders-edit"><bird-icon name="pencil" :size="13"></bird-icon> {{t('set_security_change')}}</button>
+            <button type="button" class="btn btn-sm" @click="gone = p" :disabled="busy || p.cards.some(working)" data-testid="recorders-delete"><bird-icon name="trash-2" :size="13"></bird-icon> {{t('gallery_delete')}}</button>
+          </div>
+        </div>
+        <template v-if="p.found">
+          <p class="fld-found" data-testid="recorders-found">{{t('fld_found', {sp: fmtN(p.found.species), n: fmtN(p.found.n), h: span(p.found.hours * 3600), when: days(p.found.first, p.found.last)})}}</p>
+          <p v-if="p.found.dropped * 60 >= 1" class="card-hint">{{t('fld_dropped', {h: span(p.found.dropped * 3600)})}}</p>
+          <p><a class="btn btn-sm" :href="'report.html?place=' + p.id" data-testid="recorders-report"><bird-icon name="file-text" :size="14"></bird-icon> {{t('rp_title')}}</a></p>
+        </template>
+        <p v-else class="card-hint">{{t('fld_empty')}}</p>
+
+        <!-- The cards: looked at, at work, done -->
+        <article v-for="c in p.cards" :key="c.id" class="fld-card" data-testid="recorders-card" :data-state="c.over ? 'over' : c.state">
+          <p v-if="c.state === 'reading'" class="ob-wait" role="status"><span class="spinner"></span> {{t('fld_reading', {n: fmtN(c.read)})}}</p>
+          <p v-else-if="reads.card === c.id" class="ob-wait" role="status"><span class="spinner"></span> {{t('fld_reading_of', {n: fmtN(reads.n), total: fmtN(reads.total)})}}</p>
+
+          <template v-else-if="c.state === 'draft'">
+            <div class="sub-title">{{t('fld_check')}}</div>
+            <p v-if="!c.good" class="note note-warn" data-testid="recorders-nothing">{{t('fld_nothing')}}</p>
+            <dl class="fld-facts">
+              <template v-if="c.good">
+                <dt>{{t('fld_c_device')}}</dt><dd><div v-for="d in c.devices" :key="d.name">{{d.name || t('fld_no_name')}}, {{fmtN(d.rate / 1000)}} kHz, {{rhythm(d)}}</div></dd>
+                <dt>{{t('fld_c_dates')}}</dt><dd data-testid="recorders-dates">{{t('fld_from_to', {from: stamp(c.from), to: stamp(c.to)})}}</dd>
+                <dt>{{t('fld_c_sound')}}</dt><dd>{{t('fld_sound_v', {h: span(c.seconds), n: fmtN(c.good), size: fmtSize(c.bytes)})}}</dd>
+                <dt>{{t('fld_c_work')}}</dt><dd>{{c.lasts === null ? t('fld_work_unknown') : t('fld_work', {d: span(c.lasts)})}}</dd>
+              </template>
+              <template v-if="left(c).length"><dt>{{t('fld_c_left')}}</dt><dd><div v-for="x in left(c)" :key="x.why" data-testid="recorders-left" :data-why="x.why">{{t('fld_s_' + x.why, {n: fmtN(x.n)})}}</div></dd></template>
+            </dl>
+            <div v-if="c.asks" class="fld-clock" role="radiogroup" :aria-label="t('fld_clock')">
+              <p>{{t('fld_clock')}}</p>
+              <label v-for="k in ['utc', 'station']" :key="k" class="ck"><input type="radio" :name="'clock-' + c.id" :checked="c.clock === k" :disabled="busy" @change="act(p, c, {clock: k})" :data-testid="'recorders-clock-' + k"> {{t('fld_clock_' + k)}}</label>
+            </div>
+            <ul v-if="c.alerts.length" class="fld-alerts"><li v-for="a in c.alerts" :key="a.code + (a.device || '')" data-testid="recorders-alert" :data-code="a.code"><bird-icon name="alert-triangle" :size="14"></bird-icon> {{alertText(a)}}</li></ul>
+            <p v-if="c.good && !c.room.ok" class="note note-bad" role="alert" data-testid="recorders-room">{{t('fld_room', {need: fmtSize(c.room.need), free: fmtSize(c.room.free)})}}</p>
+            <div class="fld-foot">
+              <button v-if="c.good" type="button" class="btn btn-primary" :disabled="busy || !c.room.ok" @click="go(p, c)" data-testid="recorders-go"><bird-icon name="play" :size="14"></bird-icon> {{t(c.reader ? 'fld_go' : 'fld_go_send')}}</button>
+              <button type="button" class="btn" :disabled="busy" @click="drop(p, c)" data-testid="recorders-drop">{{t('cancel')}}</button>
+            </div>
+          </template>
+
+          <template v-else-if="c.over">
+            <p><b>{{c.good ? t('fld_over', {when: days(c.from, c.to), h: span(c.done.seconds)}) : t('fld_stopped')}}</b> <span class="card-hint">{{c.devices.map(d => d.name || t('fld_no_name')).join(', ')}}</span></p>
+            <p v-if="c.done.errors" class="card-hint" data-testid="recorders-errors">{{t('fld_errors', {n: fmtN(c.done.errors)})}}</p>
+          </template>
+
+          <template v-else>
+            <div class="sub-title">{{days(c.from, c.to)}} <span class="sub-title-n">{{c.devices.map(d => d.name || t('fld_no_name')).join(', ')}}</span></div>
+            <template v-if="!c.reader && c.sent.files < c.good">
+              <div class="fld-line"><span>{{t('fld_sent', {n: fmtN(c.sent.files), total: fmtN(c.good)})}}</span><span>{{fmtSize(c.sent.bytes)}} / {{fmtSize(c.bytes)}}</span></div>
+              <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(c.sent.bytes / c.bytes * 100)" :aria-label="t('fld_sent', {n: fmtN(c.sent.files), total: fmtN(c.good)})" :style="{'--p': c.sent.bytes / c.bytes}"><i></i></div>
+              <p v-if="sending === c.id" class="card-hint">{{t('fld_keep_open')}}</p>
+              <template v-else>
+                <p class="note note-warn" data-testid="recorders-missing">{{t('fld_missing', {n: fmtN(c.good - c.sent.files)})}}</p>
+                <span class="fld-foot"><label class="btn btn-sm" v-for="k in PICKS" :key="k"><input type="file" class="fld-file" multiple accept=".wav,audio/wav" v-bind="k === 'folder' ? {webkitdirectory: ''} : {}" :disabled="!!sending" @change="again(p, c, $event)" :data-testid="'recorders-again-' + k">{{t('fld_pick_' + k)}}</label></span>
+              </template>
+            </template>
+            <div class="fld-line"><span>{{t('fld_done', {a: span(c.done.seconds), b: span(c.seconds)})}}</span><span v-if="c.lasts !== null && c.state === 'go'">{{t('fld_left', {d: span(c.lasts)})}}</span></div>
+            <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round(part(c) * 100)" :aria-label="t('fld_c_work')" :style="{'--p': part(c)}" data-testid="recorders-progress"><i></i></div>
+            <p class="card-hint" role="status" data-testid="recorders-now">{{nowText(c)}}</p>
+            <div class="fld-foot">
+              <button type="button" class="btn btn-sm" :disabled="busy" @click="act(p, c, {state: c.state === 'go' ? 'pause' : 'go'})" data-testid="recorders-pause"><bird-icon :name="c.state === 'go' ? 'pause' : 'play'" :size="13"></bird-icon> {{t(c.state === 'go' ? 'td_pause' : 'log_resume')}}</button>
+              <button v-if="c.state === 'pause'" type="button" class="btn btn-sm" :disabled="busy" @click="drop(p, c)" data-testid="recorders-drop">{{t('fld_drop')}}</button>
+            </div>
+          </template>
+        </article>
+
+        <!-- Giving it sounds -->
+        <div v-if="adding === p.id" class="fld-add" data-testid="recorders-add-panel">
+          <div><div class="sub-title">{{t('fld_from_pc')}}</div><p class="card-hint">{{t('fld_from_pc_sub')}}</p>
+            <span class="fld-foot"><label class="btn" v-for="k in PICKS" :key="k"><input type="file" class="fld-file" multiple accept=".wav,audio/wav" v-bind="k === 'folder' ? {webkitdirectory: ''} : {}" :disabled="busy || !!sending" @change="pick(p, $event)" :data-testid="'recorders-pick-' + k"><bird-icon :name="k === 'folder' ? 'folder' : 'music'" :size="14"></bird-icon> {{t('fld_pick_' + k)}}</label></span>
+          </div>
+          <div><div class="sub-title">{{t('fld_from_pi')}}</div><p class="card-hint">{{t('fld_from_pi_sub')}}</p>
+            <div v-for="r in plugged || []" :key="r.uuid" class="fld-line"><span>{{r.label || t('fld_card')}} <small>{{fmtSize(r.bytes)}}</small></span><button type="button" class="btn btn-sm" :disabled="busy" @click="read(p, r)" data-testid="recorders-read">{{t('fld_read')}}</button></div>
+            <p v-if="plugged && !plugged.length" class="card-hint" data-testid="recorders-no-reader">{{t('fld_no_reader')}}</p>
+            <button type="button" class="btn btn-sm" @click="lookForCards" :disabled="busy" data-testid="recorders-look"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('au_mic_refresh')}}</button>
+          </div>
+          <p class="card-hint fld-wide">{{t('fld_voices')}}</p>
+        </div>
+        <button v-else-if="!p.cards.some(c => c.state === 'draft' || c.state === 'reading')" type="button" class="btn" :disabled="busy || !!sending" @click="add(p)" data-testid="recorders-add"><bird-icon name="plus" :size="14"></bird-icon> {{t('fld_add')}}</button>
+      </section>
+    </template>
+
+    <div v-if="gone" class="win-back" @click.self="busy || (gone = null)">
+      <div class="win" v-dialog="() => busy || (gone = null)" role="dialog" aria-modal="true" aria-labelledby="fld-gone" data-testid="recorders-delete-window">
+        <div class="win-head"><div id="fld-gone" class="card-title">{{t('fld_gone', {name: gone.name})}}</div></div>
+        <div class="win-body"><p>{{gone.found ? t('fld_gone_sub', {n: fmtN(gone.found.n), h: span(gone.found.hours * 3600)}) : t('fld_gone_empty')}}</p></div>
+        <div class="win-foot"><button type="button" class="btn win-end" :disabled="busy" @click="gone = null">{{t('cancel')}}</button><button type="button" class="btn btn-no" :disabled="busy" @click="remove" data-testid="recorders-delete-sure"><bird-icon name="trash-2" :size="14"></bird-icon> {{t('fld_gone_sure')}}</button></div>
+      </div>
+    </div>
+  </birdash-shell>
+</div>
+
+<style>
+  .app-main .note + .card { margin-top: var(--s3); } .fld-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); } .fld-acts, .fld-foot { display: flex; flex-wrap: wrap; gap: var(--s2); } .fld-foot { margin-top: var(--s3); }
+  .fld-fields, .fld-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s3) var(--s4); margin: var(--s3) 0; } .fld-wide { grid-column: 1 / -1; } .fld-add > div { min-width: 0; }
+  .fld-map { height: 22rem; max-height: 60vh; margin: var(--s3) 0; border: 1px solid var(--control); border-radius: var(--radius); isolation: isolate; }
+  .fld-found { margin: 0 0 var(--s2); } .fld-card { margin: var(--s4) 0; padding-top: var(--s3); border-top: 1px solid var(--border); font-size: var(--t2); } .fld-card p { margin: var(--s2) 0; }
+  .fld-facts { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: .4rem var(--s4); margin: var(--s3) 0; } .fld-facts dt { color: var(--text-muted); } .fld-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .fld-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); margin: var(--s2) 0; font-variant-numeric: tabular-nums; }
+  .fld-alerts { margin: var(--s3) 0; padding: 0; list-style: none; } .fld-alerts li { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .35rem; color: var(--warning-ink); } .fld-alerts svg { flex: none; margin-top: .2rem; }
+  .fld-file { position: absolute; width: 1px; height: 1px; opacity: 0; } label.btn:has(:focus-visible) { outline: 2px solid var(--accent-ink); outline-offset: 2px; } label.btn:has(:disabled) { opacity: .5; pointer-events: none; }
+  @media (max-width: 480px) { .fld-facts { grid-template-columns: 1fr; } .fld-facts dd { margin-bottom: .4rem; } }
+</style>
+
+<script>
+const { createApp, ref, reactive, nextTick, onMounted, onUnmounted } = Vue;
+const { ask, post, isWav, describe, send } = BIRDASH.recorderFiles;
+
+const app = createApp({
+  setup() {
+    const { t, lang } = BIRDASH.useI18n();
+    BIRDASH.useTheme();
+    BIRDASH.useNav('recorders');
+    const { fmtN, fmtDate } = BIRDASH, fmtSize = window.BirdFmt.fmtSize, span = s => BIRDASH.lengthText(t, s), rhythm = d => BIRDASH.rhythm(t, d);
+    const fmtCoord = v => v.toLocaleString(lang.value, { minimumFractionDigits: 4, maximumFractionDigits: 5 });
+    const stamp = s => (s ? fmtDate(s.slice(0, 10)) + ' ' + s.slice(11, 16) : '');
+    const days = (a, b) => (a.slice(0, 10) === b.slice(0, 10) ? fmtDate(a.slice(0, 10)) : t('fld_from_to', { from: fmtDate(a.slice(0, 10)), to: fmtDate(b.slice(0, 10)) }));
+    const PICKS = ['folder', 'files'];
+    const data = ref(null), failed = ref(false), busy = ref(false), error = ref(''), adding = ref(''), plugged = ref(null), sending = ref(''), gone = ref(null), reads = reactive({ card: '', n: 0, total: 0 });
+    // The files chosen on this computer, as long as the page is open.
+    const chosen = new Map();
+    let timer = 0, stopped = false;
+
+    const working = c => !c.over && (c.state === 'go' || c.state === 'reading');
+    async function load(quiet) {
+      clearTimeout(timer);
+      try { data.value = await ask(''); failed.value = false; } catch (e) { console.error('[recorders]', e); if (!quiet || !data.value) failed.value = true; }
+      const live = data.value && data.value.places.some(p => p.cards.some(working));
+      if (!stopped) timer = setTimeout(() => (document.hidden ? load.later() : load(true)), live ? 4000 : 30000);
+    }
+    load.later = () => { clearTimeout(timer); timer = setTimeout(() => load(true), 5000); };
+
+    const WHY = ['name', 'position', 'position_used', 'running', 'room', 'card_gone', 'card_closed', 'too_many', 'nothing'];
+    const say = e => { console.error('[recorders]', e); error.value = t(WHY.includes(e.message) ? 'fld_e_' + e.message : 'fld_e_other'); };
+    /** One thing at a time; what it changed is read again. */
+    async function run(fn) { if (busy.value) return; busy.value = true; error.value = ''; try { await fn(); } catch (e) { say(e); } finally { busy.value = false; await load(true); } }
+
+    // ── A place ───────────────────────────────────────────────────────────
+    const form = reactive({ open: false, id: '', name: '', lat: '', lon: '', fixed: false, map: false, offline: false }), nameBox = ref(null), mapBox = ref(null);
+    let map = null, mark = null;
+    function closeForm() { if (map) { map.remove(); map = mark = null; } form.open = false; }
+    async function edit(p) {
+      closeForm(); error.value = '';
+      Object.assign(form, { open: true, id: p ? p.id : '', name: p ? p.name : '', lat: p ? p.lat : '', lon: p ? p.lon : '', fixed: !!p && p.fixed, map: false, offline: false });
+      await nextTick(); if (nameBox.value) { nameBox.value.focus(); nameBox.value.scrollIntoView({ block: 'center' }); }
+    }
+    const at = () => { const a = parseFloat(form.lat), o = parseFloat(form.lon); return Math.abs(a) <= 90 && Math.abs(o) <= 180 ? [a, o] : null; };
+    function set(p) { const w = p.wrap(); form.lat = +w.lat.toFixed(5); form.lon = +w.lng.toFixed(5); mark.setLatLng(w); }
+    function follow() { if (map && at()) { mark.setLatLng(at()); map.panTo(at()); } }
+    async function openMap() {
+      form.map = true;
+      try { await BIRDASH_UTILS.loadLeaflet(); } catch { form.offline = true; return; }
+      await nextTick();
+      if (!form.open || map) return;
+      let around = at();
+      if (!around) { const c = await BIRDASH.sharedJson('/settings').catch(() => null), a = c && parseFloat(c.LATITUDE), o = c && parseFloat(c.LONGITUDE); around = a || o ? [a, o] : null; }
+      map = L.map(mapBox.value).setView(around || [48, 8], around ? 12 : 4);
+      let seen = false;
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).on('tileload', () => { seen = true; form.offline = false; }).on('tileerror', () => { if (!seen) form.offline = true; }).addTo(map);
+      mark = L.marker(around || [48, 8], { draggable: true, alt: t('fld_name') }).addTo(map);
+      mark.on('dragend', () => set(mark.getLatLng())); map.on('click', e => set(e.latlng));
+    }
+    const save = () => run(async () => {
+      const was = form.id, r = await post(was ? '/' + was : '', { name: form.name, lat: form.lat, lon: form.lon });
+      closeForm(); if (!was) { adding.value = r.id; lookForCards(); }
+    });
+    const remove = () => run(async () => { const p = gone.value; try { await ask('/' + p.id, { method: 'DELETE' }); } finally { gone.value = null; } });
+
+    // ── A card ────────────────────────────────────────────────────────────
+    function add(p) { adding.value = p.id; lookForCards(); }
+    async function lookForCards() { try { plugged.value = (await ask('/readers')).readers; } catch (e) { plugged.value = []; } }
+    const read = (p, r) => run(async () => { await post(`/${p.id}/cards`, { reader: r.uuid }); adding.value = ''; });
+    const filesOf = e => { const l = [...e.target.files].filter(isWav); e.target.value = ''; return l; };
+    function pick(p, e) {
+      const files = filesOf(e);
+      if (!files.length) { error.value = t('fld_e_no_wav'); return; }
+      run(async () => {
+        const { card } = await post(`/${p.id}/cards`, {});
+        chosen.set(card, files); Object.assign(reads, { card, n: 0, total: files.length }); adding.value = '';
+        await load(true);
+        try { await describe(p.id, card, files, n => { reads.n = n; }); } catch (x) { await ask(`/${p.id}/cards/${card}`, { method: 'DELETE' }).catch(() => {}); throw x; } finally { reads.card = ''; }
+      });
+    }
+    const act = (p, c, what) => run(async () => { await post(`/${p.id}/cards/${c.id}`, what); if (what.state === 'go' && chosen.has(c.id)) sendAll(p, c); });
+    const go = (p, c) => act(p, c, { state: 'go' });
+    const drop = (p, c) => run(async () => { chosen.delete(c.id); await ask(`/${p.id}/cards/${c.id}`, { method: 'DELETE' }); });
+    function again(p, c, e) { const files = filesOf(e); if (!files.length) { error.value = t('fld_e_no_wav'); return; } chosen.set(c.id, files); sendAll(p, c); }
+    async function sendAll(p, c) {
+      if (sending.value) return;
+      sending.value = c.id;
+      try { if (await send(p.id, c.id, chosen.get(c.id), { stopped: () => stopped || !chosen.has(c.id) }) && chosen.has(c.id)) error.value = t('fld_e_others'); } catch (e) { say(e); } finally { sending.value = ''; load(true); }
+    }
+    // Leaving would cut what is being sent: the browser asks first.
+    const guard = e => { if (sending.value) { e.preventDefault(); e.returnValue = ''; } };
+
+    // ── Words ─────────────────────────────────────────────────────────────
+    const left = c => Object.entries(c.left).filter(([why]) => why !== 'dropped').map(([why, n]) => ({ why, n }));
+    const part = c => (c.seconds ? Math.min(1, c.done.seconds / c.seconds) : 0);
+    const alertText = a => t('fld_a_' + a.code, { n: fmtN(a.n || 0), d: a.after ? fmtDate(a.after) : '', device: a.device || t('fld_no_name'), v: a.volts ? fmtN(a.volts, 1) : '?', khz: fmtN((a.rate || 0) / 1000), km: fmtN(a.km || 0) });
+    const nowText = c => (c.state === 'pause' ? t('log_paused') : t('fld_w_' + ((c.now && c.now.waiting) || (c.now ? 'on' : 'soon'))));
+
+    onMounted(() => { load(); window.addEventListener('beforeunload', guard); });
+    onUnmounted(() => { stopped = true; clearTimeout(timer); window.removeEventListener('beforeunload', guard); closeForm(); });
+    return { t, fmtN, fmtDate, fmtSize, fmtCoord, span, rhythm, stamp, days, PICKS, data, failed, load, busy, error, adding, plugged, sending, gone, reads, working, form, nameBox, mapBox, edit, closeForm, follow, openMap, save, remove, add, lookForCards, read, pick, act, go, drop, again, left, part, alertText, nowText };
+  },
+});
+BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });
+</script>
+</body>
+</html>

@@ -27,7 +27,7 @@ function writeJson(f, data) {
 }
 
 // The same files as the copy takes: see the exclusions in engine.js.
-const COUNT = `nice -n 19 find "$1" -name StreamData -prune -o -type f ! -name '*.tmp' ! -name '*.part' -printf '%s %T@ %f\\n' |
+const COUNT = `nice -n 19 find "$1" \\( -name StreamData -o -path '*/Places/*/cards' \\) -prune -o -type f ! -name '*.tmp' ! -name '*.part' -printf '%s %T@ %f\\n' |
   awk -v since="$2" '{ k = ($0 ~ /\\.png$/) ? "images" : "audio"; n[k]++; b[k] += $1; if ($2 >= since) r[k] += $1 }
     END { for (k in n) printf "%s %d %.0f %.0f\\n", k, n[k], b[k], r[k] }'`;
 

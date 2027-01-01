@@ -66,8 +66,9 @@ function weather(db, from, to) {
 /** 'rain', 'wind', 'both' or '' */
 const cover = w => (w && w.p >= RAIN ? (w.w >= WIND ? 'both' : 'rain') : w && w.w >= WIND ? 'wind' : '');
 
-/** What the hours of a period were. span: { since, now } as 'YYYY-MM-DD HH'; now is the hour under way, left out. */
-function period(db, from, to, { since, now, length }) {
+/** What the hours of a period were. span: { since, now } as 'YYYY-MM-DD HH'; now is the hour under way, left out.
+ * least: seconds that make an hour listened to; a recorder left elsewhere may be told to record a minute in ten. */
+function period(db, from, to, { since, now, length, least = OFF }) {
   const hours = read(db, from, to, length), sky = weather(db, from, to), heard = heardIn(db, from, to), days = [];
   // Recordings are analysed and written with a delay: the hour just ended may not be there yet.
   const fresh = before(now), secondsOf = k => (hours.get(k) || { s: 0 }).s;
@@ -76,8 +77,8 @@ function period(db, from, to, { since, now, length }) {
     let line = '';
     for (let h = 0; h < 24; h++) {
       const k = keyOf(d, h), s = secondsOf(k);
-      const c = !since || k < since || k >= now || skipped(d, h) || (k === fresh && s < OFF) ? 'none'
-        : s >= OFF ? cover(sky.get(k)) || 'on' : heard.has(k) ? 'unknown' : 'off';
+      const c = !since || k < since || k >= now || skipped(d, h) || (k === fresh && s < least) ? 'none'
+        : s >= least ? cover(sky.get(k)) || 'on' : heard.has(k) ? 'unknown' : 'off';
       line += CODES[c];
       if (c === 'on' || c === 'rain' || c === 'wind' || c === 'both') sum.listened += s;
     }
@@ -89,7 +90,8 @@ function period(db, from, to, { since, now, length }) {
     sum.possible += n;
     days.push({ date: d, h: line, off, n });
   }
-  sum.listened = Math.round(sum.listened / 360) / 10;
+  const unit = least === OFF ? 10 : 100;       // a recorder told to record a minute in ten: finer
+  sum.listened = Math.round(sum.listened / 3600 * unit) / unit;
   sum.disturbed = sum.rain + sum.wind + sum.both;
   return { days, sum, hours };
 }

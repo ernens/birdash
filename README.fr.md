@@ -59,7 +59,9 @@ Les **statistiques** comptent par jour réellement enregistré, pour qu'une pann
 
 <img src="screenshots/fr/migrations.webp" width="100%" alt="Migrations : l'oiseau qui passe, ceux attendus bientôt et ceux qui passent l'hiver ici">
 
-**Rapport** dit ce que la station peut dire d'une année, d'une saison ou d'un mois à quelqu'un qui n'y était pas : les espèces confirmées à l'oreille, à part de celles seulement signalées, les heures d'écoute, la méthode et les limites. Il s'imprime, ou s'enregistre en PDF.
+**Rapport d'écoute** dit ce que la station peut dire d'une année, d'une saison ou d'un mois à quelqu'un qui n'y était pas : les espèces confirmées à l'oreille, à part de celles seulement signalées, les heures d'écoute, la méthode et les limites. Il s'imprime, ou s'enregistre en PDF.
+
+**Enregistreurs** accueille la carte d'un AudioMoth, d'un Song Meter ou de tout appareil dont les fichiers portent la date dans leur nom. La station vérifie ce qu'elle contient, l'analyse derrière son propre travail, et garde à part les oiseaux de ce lieu, avec leur rapport.
 
 ### Qualité et modèles
 
@@ -97,7 +99,7 @@ Vingt thèmes, sombres et clairs, plus un qui suit votre appareil. [Comment ils 
 | **Réglages, notifications**<br><img src="screenshots/en/settings-notif.webp" width="100%" alt="Réglages, notifications"> | **Réglages, station**<br><img src="screenshots/en/settings-station.webp" width="100%" alt="Réglages, station"> |
 | **Réglages, services**<br><img src="screenshots/en/settings-services.webp" width="100%" alt="Réglages, services"> | **Réglages, espèces**<br><img src="screenshots/en/settings-species.webp" width="100%" alt="Réglages, espèces"> |
 | **Réglages, sauvegarde**<br><img src="screenshots/en/settings-backup.webp" width="100%" alt="Réglages, sauvegarde"> | **Réglages, base de données**<br><img src="screenshots/en/settings-database.webp" width="100%" alt="Réglages, base de données"> |
-| **Rapport**<br><img src="screenshots/en/report.webp" width="100%" alt="Rapport"> | |
+| **Rapport d'écoute**<br><img src="screenshots/en/report.webp" width="100%" alt="Rapport d'écoute"> | **Enregistreurs**<br><img src="screenshots/en/recorders.webp" width="100%" alt="Enregistreurs"> |
 
 </details>
 

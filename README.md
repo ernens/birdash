@@ -59,7 +59,9 @@ Each species has its page: photos, size, status, best recordings, hours, months,
 
 <img src="screenshots/en/migrations.webp" width="100%" alt="Migrations: the bird passing now, those expected soon and those here for the winter">
 
-**Report** says what the station can say of a year, a season or a month to somebody who was not there: the species confirmed by ear, apart from those only reported, the hours of listening, the method and the limits. It prints, or saves as a PDF.
+**Listening report** says what the station can say of a year, a season or a month to somebody who was not there: the species confirmed by ear, apart from those only reported, the hours of listening, the method and the limits. It prints, or saves as a PDF.
+
+**Recorders** takes in the card of an AudioMoth, a Song Meter or any recorder whose files have the date in their name. The station checks what it holds, analyses it behind its own work, and keeps the birds of that place apart, with a report of their own.
 
 ### Quality and models
 
@@ -97,7 +99,7 @@ Twenty themes, dark and light, plus one that follows your device. [How they are 
 | **Settings, notifications**<br><img src="screenshots/en/settings-notif.webp" width="100%" alt="Settings, notifications"> | **Settings, station**<br><img src="screenshots/en/settings-station.webp" width="100%" alt="Settings, station"> |
 | **Settings, services**<br><img src="screenshots/en/settings-services.webp" width="100%" alt="Settings, services"> | **Settings, species**<br><img src="screenshots/en/settings-species.webp" width="100%" alt="Settings, species"> |
 | **Settings, backup**<br><img src="screenshots/en/settings-backup.webp" width="100%" alt="Settings, backup"> | **Settings, database**<br><img src="screenshots/en/settings-database.webp" width="100%" alt="Settings, database"> |
-| **Report**<br><img src="screenshots/en/report.webp" width="100%" alt="Report"> | |
+| **Listening report**<br><img src="screenshots/en/report.webp" width="100%" alt="Listening report"> | **Recorders**<br><img src="screenshots/en/recorders.webp" width="100%" alt="Recorders"> |
 
 </details>
 

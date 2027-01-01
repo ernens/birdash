@@ -210,11 +210,36 @@
 
   // ── Audio ────────────────────────────────────────────────────────────────
 
+  // What the page speaks of: the station, or a place where a recorder was left
+  // (report.html?place=…). Its sounds and its answers have addresses of their own.
+  let _place = '';
+  const atPlace = id => { if (id !== undefined) _place = /^[0-9a-f]{12}$/.test(id || '') ? id : ''; return _place; };
+  const apiHere = path => `${BIRD_CONFIG.apiUrl}${_place ? '/places/' + _place : ''}${path}`;
+
   function buildAudioUrl(fileName) {
     if (!fileName) return null;
     const m = fileName.match(/^(.+?)-\d+-(\d{4}-\d{2}-\d{2})-/);
     if (!m) return null;
+    if (_place) return apiHere('/sound?file=' + encodeURIComponent(fileName));
     return `${BIRD_CONFIG.audioUrl}/By_Date/${encodeURIComponent(m[2])}/${encodeURIComponent(m[1])}/${encodeURIComponent(fileName)}`;
+  }
+
+  // ── Maps ─────────────────────────────────────────────────────────────────
+  let _leaflet = null;
+  /** Leaflet, fetched from the station when a page first draws a map. */
+  function loadLeaflet() {
+    return _leaflet || (_leaflet = new Promise((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'vendor/leaflet/leaflet.css';
+      const script = document.createElement('script');
+      script.src = 'vendor/leaflet/leaflet.js';
+      script.onload = resolve;
+      script.onerror = () => { _leaflet = null; reject(new Error('leaflet.js not loaded')); };
+      // Leaflet reads the path of its pictures from the style sheet.
+      link.onload = link.onerror = () => document.head.appendChild(script);
+      document.head.appendChild(link);
+    }));
   }
 
   // ── Species links ────────────────────────────────────────────────────────
@@ -1520,7 +1545,7 @@
 
   /** What the station knows of a clip: { known, offset, chunk, call, ask, stability }. */
   async function fetchClipInfo(fileName) {
-    if (!fileName) return null;
+    if (!fileName || _place) return null;
     try {
       const r = await fetch(BIRD_CONFIG.apiUrl + '/detections/clip?file=' + encodeURIComponent(fileName));
       return r.ok ? await r.json() : null;
@@ -1636,6 +1661,9 @@
     getUrlParam: getUrlParam,
     navigateTo: navigateTo,
     buildAudioUrl: buildAudioUrl,
+    atPlace: atPlace,
+    apiHere: apiHere,
+    loadLeaflet: loadLeaflet,
     percentSign, monthInText, buildSpeciesLinks: buildSpeciesLinks,
     fetchSpeciesImage: fetchSpeciesImage,
     photoUrl: photoUrl,

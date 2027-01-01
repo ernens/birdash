@@ -40,6 +40,7 @@ const _qualityRoutes = require('./routes/quality');
 const _listeningRoutes = require('./routes/listening');
 const _shareRoutes = require('./routes/share');
 const _reportRoutes = require('./routes/report');
+const _placesRoutes = require('./routes/places');
 const _curiositiesRoutes = require('./routes/curiosities');
 const _trialRoutes = require('./routes/trial');
 const _modelsCompareRoutes = require('./routes/models-compare');
@@ -155,7 +156,8 @@ function rateLimit(req) {
     _rateBuckets.set(ip, bucket);
   }
   bucket.count++;
-  const isWrite = req.method !== 'GET' && !req.url.startsWith('/api/query');
+  // PUT: the files of a recorder, a thousand in a row (routes/places.js).
+  const isWrite = !['GET', 'PUT'].includes(req.method) && !req.url.startsWith('/api/query');
   if (isWrite) bucket.writes++;
   return bucket.count > RATE_MAX || bucket.writes > RATE_MAX_WRITE;
 }
@@ -309,6 +311,9 @@ const _routeCtx = {
 // At night, the place of the call in the clips that wait to be checked.
 require('./lib/locate-ahead').start(_routeCtx, async () => (await require('./routes/detections').toReview(_routeCtx, '2000-01-01', require('./lib/local-date').localDateStr())).open);
 
+// The cards of recorders left elsewhere: those that end, those put back.
+require('./lib/places').start();
+
 // The night songs of a day bird that one detector alone names.
 require('./lib/set-aside').start(_routeCtx);
 
@@ -410,6 +415,7 @@ function answer(req, res) {
   if (_listeningRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_shareRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_reportRoutes.handle(req, res, pathname, _routeCtx)) return;
+  if (_placesRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_curiositiesRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_trialRoutes.handle(req, res, pathname, _routeCtx)) return;
   if (_modelsCompareRoutes.handle(req, res, pathname, _routeCtx)) return;
@@ -462,6 +468,9 @@ const server = http.createServer((req, res) => {
 // always Caddy that closes an idle connection, never in the middle of a request.
 server.keepAliveTimeout = 125 * 1000;
 server.headersTimeout = 126 * 1000;
+// A file of several gigabytes from the card of a recorder takes longer than the
+// five minutes Node gives a request. Caddy stands in front, and nobody else gets here.
+server.requestTimeout = 0;
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`[BIRDASH] API démarrée sur http://127.0.0.1:${PORT}`);
@@ -502,6 +511,7 @@ function gracefulShutdown() {
   _weatherPrefetch.stop();
   _photoPrefetch.stop();
   _mqttPublisher.stop();
+  require('./lib/places').stop();
   closeAllDbs();
   process.exit(0);
 }

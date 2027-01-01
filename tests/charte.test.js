@@ -12,7 +12,7 @@ const PUB = path.join(__dirname, '..', 'public'), read = f => fs.readFileSync(pa
 const css = read('css/bird-styles.css'), core = read('js/bird-vue-core.js');
 
 const CHARTED = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity', 'comparison', 'phenology', 'migrations', 'weather',
-  'compare', 'analyses', 'quality', 'models', 'review', 'share', 'report', 'purge', 'dashboard', 'spectrogram', 'system', 'log', 'settings'];
+  'compare', 'analyses', 'quality', 'models', 'review', 'share', 'report', 'recorders', 'purge', 'dashboard', 'spectrogram', 'system', 'log', 'settings'];
 // The tabs of Settings are files of their own, and two pieces are written in its script.
 const SETTINGS = () => fs.readdirSync(path.join(PUB, 'settings')).map(f => read('settings/' + f)).join('\n') + [...read('settings.html').matchAll(/template: `([\s\S]*?)`/g)].map(m => m[1]).join('\n');
 
@@ -55,7 +55,7 @@ for (const p of CHARTED) test(`${p}: shared buttons, fields, sizes and corners`,
   assert.ok(/class="page-title[" ]/.test(body), 'the page starts with its title');
   for (const m of body.matchAll(/kpi-value (accent|amber|blue|red|green|muted|danger)"/g)) assert.fail(`a figure takes its colour from .kpi-tone--*, not from ${m[1]}`);
   for (const tag of tags(without(body, '<span class="seg', '</span>'), 'button')) assert.match(cls(tag), BUTTON, tag);
-  for (const tag of tags(body, 'select', 'textarea', 'input')) if (!/type="(checkbox|radio)"/.test(tag)) assert.match(cls(tag), /(^|\s)(in|range)(\s|$)/, tag);
+  for (const tag of tags(body, 'select', 'textarea', 'input')) if (!/type="(checkbox|radio|file)"/.test(tag)) assert.match(cls(tag), /(^|\s)(in|range)(\s|$)/, tag);   // a file is chosen with a label.btn
   assert.ok(!/style="[^"]*(font-size|border-radius|#[0-9a-f]{3,6})/i.test(body.replace(/<div class="skeleton[^>]*>/g, '').replace(/freq_expected[\s\S]{0,10}/, '').replace(/<div v-if="band[\s\S]*?<\/div>/, '')), 'no size, corner or colour written in the page');
 });
 

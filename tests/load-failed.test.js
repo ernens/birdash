@@ -12,7 +12,7 @@ const LANGS = ['fr', 'en', 'de', 'nl', 'es', 'it'];
 
 test('every page with data has the common failure note, and none its own', () => {
   const pages = ['overview', 'today', 'detections', 'favorites', 'lifelist', 'rarities', 'recordings', 'species', 'calendar', 'timeline', 'stats', 'biodiversity',
-    'comparison', 'phenology', 'migrations', 'weather', 'compare', 'analyses', 'quality', 'models', 'review', 'share', 'report', 'curiosities'];
+    'comparison', 'phenology', 'migrations', 'weather', 'compare', 'analyses', 'quality', 'models', 'review', 'share', 'report', 'recorders', 'curiosities'];
   for (const p of pages) {
     const html = read(`public/${p}.html`), tags = html.match(/<load-failed [^>]*>/g) || [];
     assert.ok(tags.length, p);

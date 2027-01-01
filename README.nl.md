@@ -59,7 +59,9 @@ De **statistieken** tellen per werkelijk opgenomen dag, zodat een storing niet o
 
 <img src="screenshots/nl/migrations.webp" width="100%" alt="Vogeltrek: de vogel die nu voorbijtrekt, de binnenkort verwachte en de wintergasten">
 
-**Rapport** zegt wat het station over een jaar, een seizoen of een maand kan zeggen aan iemand die er niet bij was: de op gehoor bevestigde soorten, apart van de alleen gemelde, de luisteruren, de methode en de grenzen. Het is af te drukken of als pdf te bewaren.
+**Luisterrapport** zegt wat het station over een jaar, een seizoen of een maand kan zeggen aan iemand die er niet bij was: de op gehoor bevestigde soorten, apart van de alleen gemelde, de luisteruren, de methode en de grenzen. Het is af te drukken of als pdf te bewaren.
+
+**Recorders** neemt de kaart op van een AudioMoth, een Song Meter of elk toestel waarvan de bestanden de datum in hun naam dragen. Het station kijkt wat erop staat, analyseert het na zijn eigen werk, en houdt de vogels van die plek apart, met een eigen rapport.
 
 ### Kwaliteit en modellen
 
@@ -97,7 +99,7 @@ Twintig thema's, donker en licht, plus een dat uw toestel volgt. [Hoe ze gemaakt
 | **Instellingen, meldingen**<br><img src="screenshots/en/settings-notif.webp" width="100%" alt="Instellingen, meldingen"> | **Instellingen, station**<br><img src="screenshots/en/settings-station.webp" width="100%" alt="Instellingen, station"> |
 | **Instellingen, diensten**<br><img src="screenshots/en/settings-services.webp" width="100%" alt="Instellingen, diensten"> | **Instellingen, soorten**<br><img src="screenshots/en/settings-species.webp" width="100%" alt="Instellingen, soorten"> |
 | **Instellingen, back-up**<br><img src="screenshots/en/settings-backup.webp" width="100%" alt="Instellingen, back-up"> | **Instellingen, database**<br><img src="screenshots/en/settings-database.webp" width="100%" alt="Instellingen, database"> |
-| **Rapport**<br><img src="screenshots/en/report.webp" width="100%" alt="Rapport"> | |
+| **Luisterrapport**<br><img src="screenshots/en/report.webp" width="100%" alt="Luisterrapport"> | **Recorders**<br><img src="screenshots/en/recorders.webp" width="100%" alt="Recorders"> |
 
 </details>
 

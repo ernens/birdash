@@ -2,6 +2,24 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.165.0] — 2027-01-01
+
+### Added
+- **Recorders**, a new page of the menu Station: the card of an AudioMoth, of a Song Meter, or of any recorder whose WAV files have the date in their name, analysed by the station.
+  - Each place has its own detections, clips, answers and report. Nothing is added to the birds of the station.
+  - The files come from your computer, or from a reader plugged into the Pi, which is read without writing on it.
+  - Before anything starts, the page shows the recorder, the dates, the hours of sound, the time the analysis will take, and what deserves a look: days without sound, an empty battery, a recorder that noted itself elsewhere, files already analysed.
+  - The analysis runs behind the station, whose own microphone always goes first. It can be paused, and goes on after a power cut. So does the sending of the files.
+  - A recording in which somebody speaks is never analysed nor kept. Nothing is sent outside.
+- **Listening report: a choice of place**, as soon as a recorder gave something. Its species can be confirmed by ear there, like those of the station.
+
+### Changed
+- The page Report is now called **Listening report**, in the menu as on paper.
+- Listening report: on a period of ten days or less, each day has its date under the bars. On less than a week, a species heard on one day only is no longer left out for that.
+
+### Fixed
+- **Listening report: detections that came from another device are told**, with their dates. They were counted like those of the station without a word.
+
 ## [1.164.0] — 2026-12-31
 
 ### Added

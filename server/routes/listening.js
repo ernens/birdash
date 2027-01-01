@@ -29,7 +29,7 @@ const before = (m, n) => { const [y, k] = m.split('-').map(Number); return new D
 /** Where the count starts, the hour under way, the length of a recording. */
 async function span(ctx) {
   const conf = ctx.parseBirdnetConf ? await ctx.parseBirdnetConf().catch(() => ({})) : {};
-  return { since: lib.sinceOf(ctx.db), now: `${localDateStr()} ${localTimeStr().slice(0, 2)}`, length: parseInt(conf.RECORDING_LENGTH, 10) || 45 };
+  return { since: lib.sinceOf(ctx.db), now: `${localDateStr()} ${localTimeStr().slice(0, 2)}`, length: parseInt(conf.RECORDING_LENGTH, 10) || 45, ...(ctx.place ? { least: 1 } : {}) };
 }
 
 /** One day, for the Today page; null when it was not counted. */

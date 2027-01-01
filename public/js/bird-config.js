@@ -92,6 +92,7 @@ const BIRD_CONFIG = {
       { id: 'system',       icon: 'monitor', file: 'system.html'      },
       { id: 'log',          icon: 'scroll-text', file: 'log.html'      },
       { id: 'dashboard',    icon: 'zap', file: 'dashboard.html'   },
+      { id: 'recorders',    icon: 'mic', file: 'recorders.html'   },
       { id: 'settings',     icon: 'settings', file: 'settings.html'    },
       { id: 'purge',        icon: 'trash-2', file: 'purge.html'       },
     ]},

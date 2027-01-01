@@ -78,7 +78,7 @@
       async function loadProposals(s, my) {
         proposals.value = []; state.value = 'wait';
         try {
-          const r = await fetch(API + '/detections/others', { method: 'POST', headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() }, body: JSON.stringify({ file: s.file || '-' }) });
+          const r = await fetch(U.apiHere('/detections/others'), { method: 'POST', headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() }, body: JSON.stringify({ file: s.file || '-' }) });
           const d = await r.json();
           if (my !== turn) return;
           proposals.value = d.proposals || [];

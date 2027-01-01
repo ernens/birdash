@@ -59,7 +59,7 @@ function run(q) {
 async function propose(ctx, file, conf) {
   const d = calls.detectionOf(ctx.db, file), clip = clipPath(ctx.SONGS_DIR, file), offset = d && calls.offsetOf(file, d.Time);
   if (!d || !clip || offset === null || !fs.existsSync(clip)) return { error: 'not found' };
-  if (_kept.has(file)) return _kept.get(file);
+  if (_kept.has(clip)) return _kept.get(clip);
   const st = await engineStatus.read(), models = [], why = [];
   for (const name of new Set([d.Model, ...[st.primary, st.secondary, st.trial].map(m => m && m.name)].filter(Boolean))) {
     const w = await calls.obstacle(name);
@@ -77,7 +77,7 @@ async function propose(ctx, file, conf) {
     const r = await mine;
     if (!r.models.length) return { error: 'failed' };
     const out = { proposals: merge(r.models), models: r.models.map(m => m.name) };
-    _kept.set(file, out);
+    _kept.set(clip, out);
     if (_kept.size > KEEP) _kept.delete(_kept.keys().next().value);
     return out;
   } catch (e) { console.warn('[others]', e.message); return { error: 'failed' }; }

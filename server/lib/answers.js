@@ -16,6 +16,9 @@
  *   undone    for a step back: the id of the answer taken back
  *   page      'before': given before 1.161.0, or by a version without history
  */
+const VALIDATIONS = `CREATE TABLE IF NOT EXISTS validations (
+  date TEXT, time TEXT, sci_name TEXT, status TEXT DEFAULT 'unreviewed', notes TEXT DEFAULT '', updated_at TEXT, heard TEXT,
+  PRIMARY KEY(date, time, sci_name))`;
 const SCHEMA = `CREATE TABLE IF NOT EXISTS answers (
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL DEFAULT '',
   date TEXT NOT NULL, time TEXT NOT NULL, sci_name TEXT NOT NULL,
@@ -129,4 +132,4 @@ function history(db, d) {
       page: r.page === BEFORE ? '' : r.page, songs: r.songs, played: r.played === null ? null : !!r.played, undo: !!r.undone || (!r.status && !!r.was) }));
 }
 
-module.exports = { SCHEMA, catchUp, give, undo, history, standing, songOf };
+module.exports = { VALIDATIONS, SCHEMA, catchUp, give, undo, history, standing, songOf };

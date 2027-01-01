@@ -70,7 +70,7 @@ def make_engine(conf=None):
     e._listening_acc = {}
     e._agreement_acc = defaultdict(int)
     e._db_lock = threading.Lock()
-    e._analysis_lock = threading.Lock()
+    e._analysis_lock, e._second_lock = threading.Lock(), threading.Lock()
     e._shutdown_event, e.shutdown = threading.Event(), False
     e.names = {}
     e._dog_quiet, e._yamnet, e._filter_error = deque(maxlen=8), None, None

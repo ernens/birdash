@@ -23,6 +23,7 @@
   <script src="js/bird-other.js"></script>
   <script src="js/bird-hear.js"></script>
   <script src="js/bird-method.js"></script>
+  <script src="js/bird-recorders.js"></script>
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-season.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
@@ -33,6 +34,7 @@
     <div class="rp-tools">
       <h2 class="page-title">{{t('nav_report')}}</h2>
       <p class="lead">{{t('rp_sub')}}</p>
+      <label v-if="places.length" class="rp-where">{{t('rp_place')}} <select class="in" :value="place" @change="goTo($event.target.value)" data-testid="report-where"><option value="">{{t('rp_station')}}</option><option v-for="p in places" :key="p.id" :value="p.id">{{p.name}}</option></select></label>
       <div class="rp-bar">
         <span class="seg" role="group" :aria-label="t('period')"><button v-for="k in KINDS" :key="k" type="button" :aria-pressed="kind === k" @click="setKind(k)" :data-testid="'report-kind-' + k">{{t('rp_' + k)}}</button></span>
         <div v-if="kind !== 'dates'" class="lj-nav">
@@ -50,7 +52,7 @@
         <summary class="card-title">{{t('rp_yours')}}</summary>
         <p class="card-hint">{{t('rp_yours_sub')}}</p>
         <div class="rp-fields">
-          <label><span>{{t('rp_place')}}</span><input type="text" class="in" maxlength="120" v-model="yours.place" data-testid="report-place"></label>
+          <label v-if="!place"><span>{{t('rp_place')}}</span><input type="text" class="in" maxlength="120" v-model="yours.place" data-testid="report-place"></label>
           <label><span>{{t('rp_author')}}</span><input type="text" class="in" maxlength="120" v-model="yours.author" data-testid="report-author"></label>
           <label class="rp-wide"><span>{{t('rp_remark')}}</span><textarea class="in" rows="3" maxlength="1500" v-model="yours.remark" data-testid="report-remark"></textarea></label>
         </div>
@@ -82,24 +84,24 @@
       <article class="rp-paper" data-theme="paper" :class="{'is-old': loading}" :aria-busy="loading" data-testid="report-paper" :data-from="data.from" :data-to="data.to">
         <header>
           <h1>{{t('rp_title')}} <span>{{periodName}}</span></h1>
-          <p v-if="yours.place || yours.author" class="rp-who" data-testid="report-who">{{[yours.place, yours.author].filter(Boolean).join(', ')}}</p>
-          <p class="rp-meta">{{t('rp_meta', {from: day(data.from), to: day(data.to)})}} <template v-if="data.place">{{t(data.place.accuracy > 100 ? 'rp_at_km' : 'rp_at', {lat: data.place.lat, lon: data.place.lon})}}</template> {{t('rp_made', {id: data.station || '-', date: day(today), v: data.version})}}</p>
+          <p v-if="who" class="rp-who" data-testid="report-who">{{who}}</p>
+          <p class="rp-meta">{{data.name ? t('rp_meta_place', {from: day(data.from), to: day(data.to)}) : t('rp_meta', {from: day(data.from), to: day(data.to)})}} <template v-if="data.place">{{t(data.place.accuracy > 100 ? 'rp_at_km' : 'rp_at', {lat: data.place.lat, lon: data.place.lon})}}</template> {{t(data.name ? 'rp_made_place' : 'rp_made', {id: data.station || '-', date: day(today), v: data.version})}}</p>
         </header>
         <p class="rp-lead" data-testid="report-sum">{{t(['rp_sum_0', 'rp_sum_1'][data.confirmed.length] || 'rp_sum_n', {n: fmtN(data.confirmed.length)})}} {{t('rp_sum_rest', {r: fmtN(data.reported.length), l: fmtN(data.left.length)})}}</p>
         <dl class="rp-kpis">
           <div><dd data-testid="report-n-confirmed">{{fmtN(data.confirmed.length)}}</dd><dt>{{t('rp_k_yes')}}</dt></div>
           <div><dd data-testid="report-n-reported">{{fmtN(data.reported.length)}}</dd><dt>{{t('rp_k_rep')}}</dt></div>
-          <div><dd>{{data.effort.sum.listened ? fmtN(Math.round(data.effort.sum.listened)) : '?'}}</dd><dt>{{t('rp_k_hours')}}</dt></div>
+          <div><dd>{{data.effort.sum.listened ? fmtN(data.effort.sum.listened < 10 ? data.effort.sum.listened : Math.round(data.effort.sum.listened)) : '?'}}</dd><dt>{{t('rp_k_hours')}}</dt></div>
           <div><dd>{{fmtN(data.recorded)}}</dd><dt>{{t('rp_k_days', {n: fmtN(data.days)})}}</dt></div>
         </dl>
         <p v-if="data.sums.n">{{t('rp_part', {p: share(data.sums.confirmed / data.sums.n), n: fmtN(data.sums.n)})}}</p>
         <template v-if="yours.remark.trim()"><h2>{{t('rp_remark')}}</h2><p class="rp-remark" data-testid="report-said">{{yours.remark.trim()}}</p></template>
 
-        <h2>{{t('rp_h_when')}}</h2>
-        <div class="rp-hours" role="img" :aria-label="t('rp_h_when')" data-testid="report-effort">
-          <div v-for="(c, i) in effort" :key="i" class="rp-col" :title="c.tip"><div class="rp-stack" :style="{height: c.all + '%'}"><i class="is-unknown" :style="{height: c.unknown + '%'}"></i><i class="is-bad" :style="{height: c.bad + '%'}"></i><i class="is-on" :style="{height: c.on + '%'}"></i></div><span>{{c.label}}</span><b v-if="data.by === 'month'">{{c.n}}</b></div>
+        <h2>{{t(data.name ? 'rp_h_when_place' : 'rp_h_when')}}</h2>
+        <div class="rp-hours" :class="{'is-told': data.name}" role="img" :aria-label="t(data.name ? 'rp_h_when_place' : 'rp_h_when')" data-testid="report-effort">
+          <div v-for="(c, i) in effort" :key="i" class="rp-col" :title="c.tip"><div class="rp-stack" :style="{height: c.all + '%'}"><i class="is-unknown" :style="{height: c.unknown + '%'}"></i><i class="is-bad" :style="{height: c.bad + '%'}"></i><i class="is-on" :style="{height: c.on + '%'}"></i></div><span>{{c.label}}</span><b v-if="data.by === 'month' || (data.name && effort.length <= 14)">{{c.n}}</b></div>
         </div>
-        <p class="rp-legend"><span v-for="k in ['on', 'bad', 'unknown', 'total']" :key="k"><i :class="'is-' + k"></i>{{t('rp_l_' + k)}}</span></p>
+        <p class="rp-legend"><span v-for="k in data.name ? ['on'] : ['on', 'bad', 'unknown', 'total']" :key="k"><i :class="'is-' + k"></i>{{t('rp_l_' + k)}}</span></p>
         <ul v-if="notes.length"><li v-for="n in notes" :key="n">{{n}}</li></ul>
 
         <h2>{{t('rp_h_yes')}}</h2>
@@ -132,15 +134,16 @@
         <h2>{{t('rp_h_left')}}</h2>
         <p v-if="!data.left.length">{{t('rp_left_none')}}</p>
         <div v-for="g in left" :key="g.why" data-testid="report-left" :data-why="g.why"><h3>{{t(g.why === 'brief' && data.brief === 1 ? 'rp_left_brief_1' : 'rp_left_' + g.why)}} ({{fmtN(g.list.length)}})</h3><p>{{g.list.map(x => spName(x.com, x.sci)).join(', ')}}</p></div>
-        <p class="rp-small">{{t(data.season ? 'rp_season_from' : 'rp_season_none')}}</p>
+        <p class="rp-small">{{t(data.season ? 'rp_season_from' : data.far ? 'rp_season_far' : 'rp_season_none')}}</p>
 
         <h2>{{t('rp_h_how')}}</h2>
         <dl class="rp-how">
+          <template v-if="data.recorders"><dt>{{t('rp_m_rec')}}</dt><dd data-testid="report-recorders"><div v-for="r in data.recorders" :key="r.name">{{recorder(r)}}</div>{{t('rp_m_place')}}</dd></template>
           <dt>{{t('rp_m_det')}}</dt><dd><div v-for="d in data.detectors" :key="d.det">{{t('rp_m_span', {name: detectorName(d.det), from: day(d.from), to: day(d.to)})}}</div></dd>
           <dt>{{t('rp_m_kept')}}</dt><dd>{{t('rp_m_from', {th: share(data.conf)})}}</dd>
           <dt>{{t('rp_m_out')}}</dt><dd>{{t('rp_m_out_v', {r: fmtN(data.sums.rejected), a: fmtN(data.sums.aside)})}}</dd>
           <template v-if="settings.length"><dt>{{t('rp_m_now')}}</dt><dd>{{settings.join(', ')}}</dd></template>
-          <dt>{{t('rp_m_changes')}}</dt><dd><div v-if="!data.method.list.length">{{t('rp_m_same')}}</div><div v-for="(x, i) in data.method.list" :key="i">{{day(x.at.slice(0, 10))}}{{t('ph_season_sep')}}{{x.begins ? t('me_begins') : x.changes.map(change).join(' ')}}</div></dd>
+          <template v-if="!data.name"><dt>{{t('rp_m_changes')}}</dt><dd><div v-if="!data.method.list.length">{{t('rp_m_same')}}</div><div v-for="(x, i) in data.method.list" :key="i">{{day(x.at.slice(0, 10))}}{{t('ph_season_sep')}}{{x.begins ? t('me_begins') : x.changes.map(change).join(' ')}}</div></dd></template>
         </dl>
 
         <h2>{{t('rp_h_limits')}}</h2>
@@ -148,13 +151,14 @@
 
         <h2>{{t('rp_h_refs')}}</h2>
         <ul class="rp-refs"><li v-for="r in refs" :key="r">{{r}}</li></ul>
-        <p>{{t('rp_data')}}</p>
+        <p v-if="!data.name">{{t('rp_data')}}</p>
       </article>
     </template>
   </birdash-shell>
 </div>
 
 <style>
+  .rp-where { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: var(--s3); font-size: var(--t2); } .rp-where select { width: auto; min-width: 14rem; max-width: 100%; }
   .rp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin: var(--s4) 0 var(--s3); } .rp-print { margin-left: auto; }
   .rp-dates { display: flex; flex-wrap: wrap; gap: var(--s3); } .rp-dates label { display: flex; align-items: center; gap: .4rem; font-size: var(--t2); }
   details.card > summary { cursor: pointer; } .rp-hear { margin-top: var(--s3); } .rp-yours .card-hint { margin: var(--s2) 0 var(--s3); } .rp-more { margin-top: var(--s3); }
@@ -173,6 +177,7 @@
   .rp-hours { display: flex; align-items: flex-end; gap: 3px; margin: var(--s3) 0 var(--s2); break-inside: avoid; }
   .rp-col { flex: 1; min-width: 0; height: 10rem; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: var(--t1); color: var(--text-muted); } .rp-col > span, .rp-col > b { height: 1.3rem; overflow: visible; white-space: nowrap; } .rp-col > b { color: var(--text-main); }
   .rp-stack { display: flex; flex-direction: column; justify-content: flex-end; flex: none; max-height: calc(100% - 2.6rem); border: 1px dashed var(--control); border-bottom-style: solid; }
+  .is-told .rp-stack { border: 0; border-bottom: 1px solid var(--control); min-height: 1px; }
   .rp-stack i, .rp-legend i { display: block; } .rp-legend { display: flex; flex-wrap: wrap; gap: .2rem var(--s4); } .rp-legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; vertical-align: -.1rem; }
   .rp-paper .is-on { background: var(--accent-ink); } .rp-paper .is-bad { background: color-mix(in srgb, var(--accent-ink) 42%, var(--bg-card)); } .rp-paper .is-total { border: 1px dashed var(--control); }
   .rp-paper .is-unknown { background: repeating-linear-gradient(45deg, var(--control) 0 1px, var(--bg-card2) 1px 5px); }
@@ -218,7 +223,8 @@ const app = createApp({
 
     // ── The period: a year, a season of three months, a month, or two dates ──
     // Early in January, the year that has just ended is the one to report on.
-    const kind = ref('year'), start = ref(+today.slice(5, 7) < 2 ? +today.slice(0, 4) - 1 + '-01-01' : today.slice(0, 4) + '-01-01'), dates = reactive({ from: '', to: '' });
+    const LATEST = +today.slice(5, 7) < 2 ? +today.slice(0, 4) - 1 + '-01-01' : today.slice(0, 4) + '-01-01';
+    const kind = ref('year'), start = ref(LATEST), dates = reactive({ from: '', to: '' });
     const SEASONS = { 3: 'spring', 6: 'summer', 9: 'autumn', 12: 'winter' }, SPAN = { year: 12, season: 3, month: 1 };
     const ym = () => start.value.split('-').map(Number);
     const from = computed(() => (kind.value === 'dates' ? dates.from : start.value));
@@ -248,10 +254,24 @@ const app = createApp({
     }
     function writeAddress() {
       const u = new URL(location.href), [y, m] = ym();
+      if (place.value) u.searchParams.set('place', place.value); else u.searchParams.delete('place');
       for (const k of ['year', 'season', 'month', 'from', 'to']) u.searchParams.delete(k);
       if (kind.value === 'year') u.searchParams.set('year', y); else if (kind.value === 'season') u.searchParams.set('season', `${SEASONS[m]}-${y}`); else if (kind.value === 'month') u.searchParams.set('month', start.value.slice(0, 7)); else { u.searchParams.set('from', dates.from); u.searchParams.set('to', dates.to); }
       history.replaceState(null, '', u);
     }
+
+    // ── The station, or a place where a recorder was left ─────────────────
+    const places = ref([]), place = ref(''), { atPlace, apiHere } = BIRDASH_UTILS;
+    async function readPlaces() {
+      try { const r = await fetch(`${BIRD_CONFIG.apiUrl}/places`); if (r.ok) places.value = (await r.json()).places.filter(p => p.found); } catch { /* the station is there without them */ }
+      const asked = new URL(location.href).searchParams;
+      place.value = atPlace(places.value.some(p => p.id === asked.get('place')) ? asked.get('place') : '');
+      if (place.value && !['year', 'season', 'month', 'from'].some(k => asked.has(k))) whole();
+    }
+    /** All the days a recorder was there; a year at most. */
+    function whole() { const f = places.value.find(p => p.id === place.value).found, d = new Date(f.last + 'T12:00:00'); d.setFullYear(d.getFullYear() - 1); d.setDate(d.getDate() + 1); const least = localDateStr(d); kind.value = 'dates'; dates.from = f.first > least ? f.first : least; dates.to = f.last; }
+    function goTo(id) { stop(); place.value = atPlace(id); data.value = null; if (id) whole(); else { kind.value = 'year'; start.value = LATEST; } load(); }
+    const recorder = r => t('rp_m_rec_v', { name: r.name || t('fld_no_name'), khz: fmtN(r.rate / 1000), rhythm: BIRDASH.rhythm(t, r), from: day(r.from), to: day(r.to) });
 
     // ── The data ──────────────────────────────────────────────────────────
     const data = ref(null), failed = ref(false), loading = ref(false);
@@ -259,8 +279,8 @@ const app = createApp({
     async function load(quiet) {
       const my = ++turn; failed.value = false; if (quiet !== true) { loading.value = true; writeAddress(); error.value = ''; stop(); }
       try {
-        const r = await fetch(`${BIRD_CONFIG.apiUrl}/report?from=${from.value}&to=${to.value}`);
-        if (!r.ok && r.status !== 400) throw new Error('HTTP ' + r.status);
+        const r = await fetch(apiHere(`/report?from=${from.value}&to=${to.value}`));
+        if (!r.ok && ![400, 404].includes(r.status)) throw new Error('HTTP ' + r.status);
         const d = r.ok ? await r.json() : { ...(data.value ? { first: data.value.first } : {}) };
         if (my !== turn) return;
         data.value = d; done.clear();
@@ -286,13 +306,15 @@ const app = createApp({
     // ── The figures ───────────────────────────────────────────────────────
     const effort = computed(() => {
       const l = data.value.effort.list, by = data.value.by, tall = by === 'month' ? 744 : by === 'week' ? 168 : 24;
+      // A recorder is told to rest most of the time: its columns are compared with the fullest one.
+      const full = data.value.name ? Math.max(...l.map(c => c.listened)) || 1 : 0;
       return l.map((c, i) => {
         const of = v => (c.hours ? Math.min(100, v / c.hours * 100) : 0), bad = c.listened ? Math.min(c.disturbed, c.listened) : 0;
-        const label = by === 'month' ? loc(c.from, { month: 'short' }) : by === 'week' ? (i % 2 ? '' : loc(c.from, { day: 'numeric', month: 'numeric' })) : i % 5 ? '' : loc(c.from, { day: 'numeric' });
-        return { label, all: c.hours / tall * 100, on: of(c.listened - bad), bad: of(bad), unknown: of(c.unknown), n: c.listened ? fmtN(Math.round(c.listened)) : c.unknown ? '?' : '0', tip: `${fmtDate(c.from)}${c.to > c.from ? ' – ' + fmtDate(c.to) : ''} : ${t('rp_l_on')} ${fmtN(Math.round(c.listened))}` };
+        const label = by === 'month' ? loc(c.from, { month: 'short' }) : by === 'week' ? (i % 2 ? '' : loc(c.from, { day: 'numeric', month: 'numeric' })) : i % (l.length > 10 ? 5 : 1) ? '' : loc(c.from, { day: 'numeric' });
+        return { label, all: full ? c.listened / full * 100 : c.hours / tall * 100, on: full ? 100 : of(c.listened - bad), bad: of(bad), unknown: of(c.unknown), n: c.listened ? fmtN(full && c.listened < 10 ? c.listened : Math.round(c.listened)) : c.unknown ? '?' : '0', tip: `${fmtDate(c.from)}${c.to > c.from ? ' – ' + fmtDate(c.to) : ''} : ${t('rp_l_on')} ${fmtN(Math.round(c.listened))}` };
       });
     });
-    const heads = computed(() => { const l = data.value.effort.list, by = data.value.by; return l.map((c, i) => (by === 'month' ? loc(c.from, { month: 'narrow' }) : by === 'week' ? (i % 4 ? '' : loc(c.from, { day: 'numeric', month: 'numeric' })) : i % 10 ? '' : loc(c.from, { day: 'numeric' }))); });
+    const heads = computed(() => { const l = data.value.effort.list, by = data.value.by; return l.map((c, i) => (by === 'month' ? loc(c.from, { month: 'narrow' }) : by === 'week' ? (i % 4 ? '' : loc(c.from, { day: 'numeric', month: 'numeric' })) : i % (l.length > 10 ? 10 : 1) ? '' : loc(c.from, { day: 'numeric' }))); });
     /** Share of the days with detections of each column, made visible from the first one on; -1 when there was none. */
     const strip = x => data.value.effort.list.map((c, i) => (!c.days ? -1 : x.cols[i] ? Math.round(18 + 82 * (x.cols[i] / c.days) ** 0.7) : 0));
     const right = m => { if (!m) return t('rp_not_measured'); const r = t('rl_heard', { ok: fmtN(m.ok), n: fmtN(m.n) }); return m.n < 5 ? t('rp_few', { r }) : `${r} (${t('ql_range', { lo: share(m.lo / 100), hi: share(m.hi / 100) })})`; };
@@ -300,6 +322,7 @@ const app = createApp({
       const d = data.value, since = d.effort.since && d.effort.since.slice(0, 10), out = [];
       if (since && since > d.from) out.push(t('rp_n_since', { d: day(since) }));
       for (const g of d.gaps) out.push(t('rp_n_gap', { from: day(g.from), to: day(g.to) }));
+      if (!d.name) for (const x of d.devices || []) out.push(t('rp_device', { n: fmtN(x.n), from: day(x.from), to: day(x.to), name: x.name }));
       for (const x of d.detectors.slice(1)) if (x.from > d.detectors[0].from) out.push(t('rp_n_det', { name: detectorName(x.det), d: day(x.from) }));
       return out;
     });
@@ -312,17 +335,20 @@ const app = createApp({
       'Wood C. M., Kahl S. (2024). Guidelines for appropriate use of BirdNET scores and other detector outputs. Journal of Ornithology 165, 777-782.', 'BirdStation. github.com/ernens/birdash']);
 
     // ── What the reader adds; it stays in this browser ────────────────────
-    const KEPT = 'birdash_report', yours = reactive({ place: '', author: '', remark: '' });
-    try { const k = JSON.parse(localStorage.getItem(KEPT) || '{}'); for (const f of Object.keys(yours)) if (typeof k[f] === 'string') yours[f] = k[f]; } catch { /* nothing kept */ }
-    watch(yours, () => { try { localStorage.setItem(KEPT, JSON.stringify(yours)); } catch { /* not kept */ } });
+    // Apart for each place: a remark about one says nothing of another.
+    const KEPT = 'birdash_report', yours = reactive({ place: '', author: '', remark: '' }), keptAs = () => KEPT + (place.value ? '_' + place.value : '');
+    function recall() { let k = {}; try { k = JSON.parse(localStorage.getItem(keptAs()) || '{}'); } catch { /* nothing kept */ } for (const f of Object.keys(yours)) yours[f] = typeof k[f] === 'string' ? k[f] : f === 'author' ? yours.author : ''; }
+    recall(); watch(place, recall, { flush: 'sync' });
+    watch(yours, () => { try { localStorage.setItem(keptAs(), JSON.stringify(yours)); } catch { /* not kept */ } });
+    const who = computed(() => [data.value.name || yours.place, yours.author].filter(Boolean).join(', '));
     // The title of the page is the name the browser gives to the file.
     function print() { const was = document.title; document.title = `${t('rp_title')} ${periodName.value}`; window.addEventListener('afterprint', () => { document.title = was; }, { once: true }); window.print(); }
 
-    onMounted(() => { readAddress(); load(); window.addEventListener('birdash:review-changed', again); });
+    onMounted(async () => { readAddress(); await readPlaces(); load(); window.addEventListener('birdash:review-changed', again); });
     onUnmounted(() => { window.removeEventListener('birdash:review-changed', again); clearTimeout(later); });
 
     return { t, photoUrl: BIRDASH_UTILS.photoUrl, spName, fmtN, share, detectorName, day, today, KINDS, kind, setKind, from, to, setDates, can, go, periodName, data, failed, loading, load, FEW, opened, all, error, toHear, shown, keyOf, heard, playing, play, look, another, when, answered, undone,
-      effort, heads, strip, right, listened, notes, left, settings, change, refs, yours, print };
+      effort, heads, strip, right, listened, notes, left, settings, change, refs, yours, print, places, place, goTo, recorder, who };
   },
 });
 BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });

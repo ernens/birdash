@@ -76,7 +76,16 @@ const places = () => [
   ['birds.db', DB_PATH],
   ['birdash.db', BIRDASH_DB_PATH],
   ['engine-birds.db', path.join(HOME, 'birdengine', 'birds.db')],
+  ...recorderPlaces(),
 ];
+/** Databases of the places where a recorder was left (server/lib/places.js), two each. */
+const PLACE_DB = /^place-([0-9a-f]{12})-(place|birds)\.db$/, PLACES = path.join(HOME, 'BirdSongs', 'Places');
+const placeDb = name => { const m = PLACE_DB.exec(name); return m && path.join(PLACES, m[1], m[2] + '.db'); };
+function recorderPlaces() {
+  let ids = [];
+  try { ids = fs.readdirSync(PLACES).filter(d => /^[0-9a-f]{12}$/.test(d)).sort(); } catch { /* none */ }
+  return ids.flatMap(id => ['place', 'birds'].map(k => `place-${id}-${k}.db`)).map(n => [n, placeDb(n)]);
+}
 
 function databases() {
   const main = places()[0][1];
@@ -334,7 +343,8 @@ async function backup({ scheduled = false } = {}) {
           const until = scheduled ? audioDeadline(cfg, startedAt) : null;
           const ac = new AbortController();
           const timer = until && setTimeout(() => ac.abort(), Math.max(0, until - Date.now()));
-          const exclude = ['StreamData/**', '*.tmp', '*.part', ...(part === 'audio' ? ['*.png'] : [])];
+          // Places: their databases go with the others, and the copies of a card are there to be analysed, then deleted.
+          const exclude = ['StreamData/**', 'Places/*/cards/**', 'Places/*/*.db*', '*.tmp', '*.part', ...(part === 'audio' ? ['*.png'] : [])];
           let r;
           try {
             r = await target.copyTree(src, 'data/BirdSongs', { exclude, include: part === 'images' ? '*.png' : null, signal: ac.signal,
@@ -372,4 +382,4 @@ async function backup({ scheduled = false } = {}) {
 /** Adds an entry to the history from outside a run. */
 function addHistory(entry) { writeJson(HISTORY_PATH, [...readHistory(), entry].slice(-HISTORY_MAX)); }
 
-module.exports = { backup, runningPid, readHistory, addHistory, places, databases, copyDatabases, stampOf, station, lock, unlock: () => fs.rmSync(LOCK_PATH, { force: true }), writeJson, log, LOG_PATH };
+module.exports = { placeDb, backup, runningPid, readHistory, addHistory, places, databases, copyDatabases, stampOf, station, lock, unlock: () => fs.rmSync(LOCK_PATH, { force: true }), writeJson, log, LOG_PATH };

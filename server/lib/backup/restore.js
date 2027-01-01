@@ -314,6 +314,8 @@ async function restore(name, { settings = false, onlyAnswers = false } = {}) {
   const c = checked(name) || await check(name);
   _status = { ..._status, state: 'restoring', name, info: c.info };
   const here = Object.fromEntries(engine.places());
+  // Those of a place this station no longer has, or never had: they come back with their copy.
+  for (const n of Object.keys(c.files)) if (!here[n] && engine.placeDb(n)) here[n] = engine.placeDb(n);
   const items = Object.entries(c.files).filter(([n]) => here[n] && (!onlyAnswers || n === 'birdash.db') && (n !== 'engine-birds.db' || fs.existsSync(here[n]))).map(([n, from]) => ({ from, to: here[n] }));
   if (!items.length) throw new BackupError('copy_unreadable', name);
   if (settings && !onlyAnswers) {
@@ -329,7 +331,7 @@ async function restore(name, { settings = false, onlyAnswers = false } = {}) {
 async function undo() {
   const u = readJson(UNDO), files = u ? u.files.filter(f => f.had && fs.existsSync(f.aside)) : [];
   if (!files.length) throw new BackupError('nothing_to_undo');
-  const main = files.find(f => path.basename(f.to) === path.basename(engine.places()[0][1]));
+  const main = files.find(f => f.to === engine.places()[0][1]);
   let expected; try { expected = main && describe({ 'birds.db': main.aside }).detections; } catch { /* it was damaged: whatever it holds */ }
   await install(files.map(f => ({ from: f.aside, to: f.to, move: owned(f.to) })), { expected, what: { undone: u.what } });
   if (expected) health.acceptCount(expected);

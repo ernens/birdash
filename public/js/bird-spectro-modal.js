@@ -304,7 +304,7 @@
       }
       async function loadWeather() {
         weather.value = null;
-        if (!modal.date || !modal.time) return;
+        if (!modal.date || !modal.time || U.atPlace()) return;      // the weather kept is that of the station
         try {
           const res = await fetch(`/birds/api/weather/at?date=${encodeURIComponent(modal.date)}&time=${encodeURIComponent(modal.time)}`);
           if (res.ok) weather.value = await res.json();
@@ -318,7 +318,7 @@
         said.value = [];
         if (!date || !time || !sci || marks) return;    // a draw is judged without knowing what was said before
         try {
-          const r = await fetch('/birds/api/answers?' + new URLSearchParams({ date, time, sci, file }));
+          const r = await fetch(U.apiHere('/answers?') + new URLSearchParams({ date, time, sci, file }));
           if (r.ok && modal.open && modal.fileName === file) said.value = (await r.json()).answers;
         } catch { /* the line just won't show */ }
       }
@@ -352,7 +352,7 @@
             // The DB row points at a clip removed from disk: say so, and let
             // the server drop the dangling reference.
             audioMissing.value = true;
-            if (modal.audioUrl) return;   // in the trash: nothing to clear
+            if (modal.audioUrl || U.atPlace()) return;   // in the trash, or elsewhere: nothing to clear
             fetch('/birds/api/recordings/clear-orphan', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', ...BIRDASH.authHeaders() },
@@ -411,7 +411,7 @@
           } else if (cleanMode.value === 'advanced') {
             if (advFor !== s) {
               processing.value = true;
-              const r = await fetch(`/birds/api/audio/denoise?file=${encodeURIComponent(modal.fileName)}&strength=${s}`);
+              const r = await fetch(U.apiHere(`/audio/denoise?file=${encodeURIComponent(modal.fileName)}&strength=${s}`));
               if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
               const ctx = newAudioContext({ sampleRate: sr });
               const buf = await ctx.decodeAudioData(await r.arrayBuffer());

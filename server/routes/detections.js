@@ -10,7 +10,7 @@ const { localDateStr } = require('../lib/local-date');
 const PROJECT_ROOT = path.join(__dirname, '..', '..');
 const VERSION = require('../../package.json').version;   // of the code that runs
 const aggregates = require('../lib/aggregates');
-const { refreshRejected } = require('../lib/db');
+const { refreshRejected: stationRefresh } = require('../lib/db');
 const { toEbird } = require('../lib/taxonomy-synonyms');
 const { familyNames } = require('../lib/family-names');
 const { clearQueryCache } = require('./data');
@@ -105,7 +105,8 @@ async function toReview(ctx, dateFrom, dateTo = dateFrom, conf = confParam()) {
 }
 
 function handle(req, res, pathname, ctx) {
-  const { requireAuth, db, dbWrite, birdashDb, taxonomyDb, readJsonFile } = ctx;
+  // A place (routes/places.js) brings its own databases, and has no daily totals.
+  const { requireAuth, db, dbWrite, birdashDb, taxonomyDb, readJsonFile, refreshRejected = stationRefresh } = ctx;
 
   // ── Route : GET /api/taxonomy ─────────────────────────────────────────────
   // Returns taxonomy for all detected species (joined with detections)
@@ -524,7 +525,7 @@ function handle(req, res, pathname, ctx) {
         // Daily totals of every day touched, after the answer and one day
         // at a time (about 0.6 s a day on a Pi 5: a group spread over a
         // season would otherwise hold the server for minutes).
-        refreshDaysLater(dets.map(d => d.date), dbWrite);
+        if (!ctx.place) refreshDaysLater(dets.map(d => d.date), dbWrite);
       } catch (e) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: e.message }));

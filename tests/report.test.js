@@ -55,6 +55,7 @@ test('three ranks: a yes about one song confirms, a batch does not, a bird named
   assert.deepEqual(r.left.map(x => [x.sci, x.why]), [['Ardea cinerea', 'refused'], ['Butorides virescens', 'brief']]);
   assert.deepEqual(r.sums, { n: 38, confirmed: 10, aside: 0, rejected: 4 }); assert.equal(r.listens, null);
   assert.equal(build(db, { from: '2026-05-01', to: '2026-05-10' }).brief, 1, 'in ten days, two days are not a passage');
+  const short = build(db, { from: '2026-05-01', to: '2026-05-02' }); assert.ok(names(short.reported).includes('Butorides virescens'), 'nor one day out of two');
 });
 
 test('to listen to first: clear clips of other days, never one already answered; two detectors first', () => {
@@ -108,7 +109,7 @@ test('the route: the year by default, a year at most, the place as the setting l
 
 test('the page: a paper of its own colours, nothing kept by the station, one component for the answers', () => {
   const h = read('public', 'report.html'), en = JSON.parse(read('public', 'i18n', 'en.json'));
-  assert.match(h, /class="rp-paper" data-theme="paper"/); assert.match(h, /@media print/); assert.match(h, /localStorage\.setItem\(KEPT/); assert.doesNotMatch(h, /method: 'POST'/);
+  assert.match(h, /class="rp-paper" data-theme="paper"/); assert.match(h, /@media print/); assert.match(h, /localStorage\.setItem\(keptAs/); assert.doesNotMatch(h, /method: 'POST'/);
   assert.match(h, /<hear-answers /); assert.match(h, /settings/); assert.equal((h.match(/rp_sum_rest/g) || []).length, 1);
   const used = new Set([...h.matchAll(/'(rp_[a-z_0-9]+)'/g)].map(m => m[1])), dynamic = ['rp_year', 'rp_season', 'rp_month', 'rp_dates', 'rp_l_on', 'rp_l_bad', 'rp_l_unknown', 'rp_l_total', 'rp_left_brief', 'rp_left_season', 'rp_left_refused'];
   assert.deepEqual(Object.keys(en).filter(k => k.startsWith('rp_') && !used.has(k) && !dynamic.includes(k)), [], 'no text left unused');

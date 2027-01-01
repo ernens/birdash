@@ -745,7 +745,7 @@
     const from = onward && _pressed, name = from && from.dataset.testid;
     const same = () => [...document.querySelectorAll(`button[data-testid="${name}"]`)].filter(b => b.offsetParent);
     const at = name ? same().indexOf(from) : -1;
-    const r = await fetch(`${BIRD_CONFIG.apiUrl}/bulk-validate`, { method: 'POST', headers: U.authHeaders(),
+    const r = await fetch(U.apiHere('/bulk-validate'), { method: 'POST', headers: U.authHeaders(),
       body: JSON.stringify({ detections: dets.map(d => ({ date: d.date, time: d.time, sci_name: d.sci_name })), status, page: pageName(), played: [...clipsPlayed].slice(-1000), ...(notes ? { notes } : {}), ...(heard ? { heard } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
@@ -845,8 +845,8 @@
    * tab. The end is announced to whoever saw the task run, on any page.
    * A request that starts one (TASK_STARTS) is followed by a look at once.
    */
-  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', second_ear: 'curiosities.html#aside', display: 'settings.html#external-display', migrations: 'migrations.html' };
-  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', second_ear: 'headphones', display: 'monitor', totals: 'bar-chart-3', migrations: 'flock' };
+  const TASK_PAGE = { backup: 'settings.html#backup', update: '#update', trash: 'purge.html', restore: 'purge.html', delete: 'purge.html', sounds: 'settings.html#services', images: 'settings.html#services', dbcheck: 'settings.html#database', models: 'settings.html#detection', calls: 'review.html?view=sheet', second_ear: 'curiosities.html#aside', display: 'settings.html#external-display', migrations: 'migrations.html', places: 'recorders.html' };
+  const TASK_ICON = { backup: 'save', update: 'download', trash: 'trash-2', restore: 'archive-restore', delete: 'trash-2', sounds: 'audio-lines', images: 'image', photos: 'image', dbcheck: 'database', models: 'download', calls: 'audio-lines', second_ear: 'headphones', display: 'monitor', totals: 'bar-chart-3', migrations: 'flock', places: 'mic' };
   const TASKS_SEEN = 'shell:tasks';
 
   function useTasks(t, showToast) {
