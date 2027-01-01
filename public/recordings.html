@@ -36,12 +36,13 @@
       <bird-icon name="sliders-horizontal" :size="14"></bird-icon>
       <span>{{t('rr_filters')}}</span>
       <span class="rc-filters-sum">{{fp.label.value}}<template v-if="fs.selectedSpecies.value.length"> · {{fs.selectedSpecies.value.length}}</template></span>
-      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="14"></bird-icon>
+      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="14" class="off-phone"></bird-icon>
     </button>
 
     <div class="rc-layout" :class="{ 'filters-open': filtersOpen }">
 
       <!-- ── Filtres ─────────────────────────────────────────────── -->
+      <phone-sheet :open="filtersOpen" :title="t('det_filters')" @close="filtersOpen=false">
       <div class="filter-panel">
         <div>
           <span class="fp-label">{{t('period')}}</span>
@@ -72,6 +73,7 @@
         </div>
         <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
       </div>
+      </phone-sheet>
 
       <!-- ── Cartes ──────────────────────────────────────────────── -->
       <div class="rc-main">

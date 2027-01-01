@@ -333,6 +333,11 @@
     @media(max-width:640px){ .hide-sm{display:none;} }
     .filter-panel { position:sticky; top:1rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:.85rem; display:flex; flex-direction:column; gap:.85rem; min-width:0; overflow:hidden; box-sizing:border-box; }
     .filter-panel > * { min-width:0; max-width:100%; }
+    /* A phone, where the panel stays in the page: the period and the threshold, one line each. */
+    @media (max-width:768px) {
+      .det-layout > .filter-panel { padding:0; border:0; border-radius:0; background:none; box-shadow:none; gap:.5rem; } .det-layout > .filter-panel .bf-period { margin:0; }
+      .det-layout > .filter-panel > div:has(> .bf-period) > .fp-label { display:none; } .det-layout > .filter-panel > div:has(> .bf-confidence) { display:flex; align-items:center; gap:.6rem; } .det-layout > .filter-panel > div:has(> .bf-confidence) > .fp-label, .det-layout > .filter-panel .bf-confidence { margin:0; }
+    }
     .fp-label { font-size:.8rem; color:var(--text-muted); margin-bottom:.35rem; display:block; }
     /* Phase 1 detections : groupes thématiques (Taxonomie / Statut / Temps & confiance).
        Le sous-titre est volontairement très sobre — typographie discrète qui structure

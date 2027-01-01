@@ -112,7 +112,7 @@ test('every page answers through BIRDASH.judge, so that the menu and the bell co
 
 test('bell: the number is what waits to be checked, the news only light the dot', () => {
   const core = read('js/bird-vue-core.js');
-  assert.match(core, /class="bell-badge"[^>]*>\{\{reviewCount > 99/);
+  assert.match(core, /class="bell-badge bell-count"[^>]*>\{\{reviewCount > 99/);
   assert.match(core, /v-if="bellUnseen > 0" class="bell-dot"/);
   assert.doesNotMatch(core, /bell_review_pending/);
 });

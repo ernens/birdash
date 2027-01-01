@@ -120,8 +120,8 @@ test('the start date is a day, or nothing', () => {
 
 test('the pages: a draw is answered one song at a time, and every text exists', () => {
   const rv = read('public/review.html'), core = read('public/js/bird-vue-core.js');
-  assert.match(rv, /<div v-if="!calibrationMode" class="rv-row rv-selbar"/);
-  assert.match(rv, /<input v-if="!calibrationMode" type="checkbox" class="rv-sel"/);
+  assert.match(rv, /<div v-if="!calibrationMode && [^"]*" class="rv-row rv-selbar"/);
+  assert.match(rv, /<input v-if="!calibrationMode && [^"]*" type="checkbox" class="rv-sel"/);
   assert.match(rv, /k === 'x' && d && !calibrationMode/);
   for (const l of require('./helpers/langs')) {
     const d = JSON.parse(read(`public/i18n/${l}.json`));

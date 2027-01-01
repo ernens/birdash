@@ -93,7 +93,7 @@
               @update:conf-edit-val="v => fc.confEditVal.value = v">
             </filter-confidence>
           </div>
-          <button type="button" class="btn" @click="loadAll" data-testid="stats-refresh"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
+          <button type="button" class="btn off-phone" @click="loadAll" data-testid="stats-refresh"><bird-icon name="refresh-cw" :size="13"></bird-icon> {{t('refresh')}}</button>
           <reset-filters :on="changed" @reset="resetFilters" data-testid="stats-reset"></reset-filters>
         </div>
 
@@ -115,7 +115,9 @@
             </template>
           </div>
 
-          <div v-if="settled && P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
+          <!-- On a phone, one line to open: the figures and the curves come first. -->
+          <phone-fold v-if="settled && remarks" :title="remarks === 1 ? t('st_remark_one') : t('st_remarks', {n: remarks})">
+          <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
             <bird-icon name="info" :size="15"></bird-icon>
             <div>
               <template v-if="P.notes.changes.length">
@@ -126,10 +128,11 @@
             </div>
           </div>
 
-          <div v-if="settled && ear && ear.sum" class="note" data-testid="st-listening">
+          <div v-if="ear && ear.sum" class="note" data-testid="st-listening">
             <bird-icon name="headphones" :size="15"></bird-icon>
             <div>{{earText}} <a class="link" href="quality.html">{{t('lj_title')}}</a></div>
           </div>
+          </phone-fold>
 
           <!-- Activity over the period, with model phases and outages -->
           <div class="card">
@@ -465,6 +468,7 @@ const app = createApp({
         sum.unknown && t('lj_period_unknown', { n: fmtN(sum.unknown) }), since.slice(0, 10) > asked && t('lj_since', { date: fmtDate(from) }),
         partial.length && t('lj_partial', { list: partial.map(p => fmtDate(p.date)).join(', ') })].filter(Boolean).join(' ');
     });
+    const remarks = computed(() => (P.value && P.value.notes.changes.length ? 1 : 0) + (P.value ? P.value.notes.outages.length : 0) + (ear.value && ear.value.sum ? 1 : 0));
     let _loadEpoch = 0;
     async function loadAll() {
       const epoch = ++_loadEpoch;
@@ -675,7 +679,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, spName, ear, settled, earText,
+      lang, t, spName, ear, settled, earText, remarks,
       // Stats
       fp, fc, changed, resetFilters, loadAll, busy, failed, P, H, L,
       mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,

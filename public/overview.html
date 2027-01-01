@@ -92,7 +92,7 @@
             <template v-if="d.day.species"><b>{{nSpecies(d.day.species)}}</b>{{level('species')}} <b>{{nMoments(d.day.moments)}}</b>{{level('moments')}}</template>
             <template v-else>{{t('home_none_yet') + (d.day.usual && d.day.usual.species ? ' ' + t('home_none_usual', {u: nSpecies(d.day.usual.species)}) : '')}}</template>
           </p>
-          <a class="btn hm-day" href="today.html" data-testid="overview-today"><bird-icon name="calendar-days" :size="15"></bird-icon>{{t('home_day_link')}}</a>
+          <a class="btn hm-day off-phone" href="today.html" data-testid="overview-today"><bird-icon name="calendar-days" :size="15"></bird-icon>{{t('home_day_link')}}</a>
         </div>
         <div class="hm-sky no-bar" data-testid="overview-sky">
           <a v-if="weather" class="chip" href="weather.html"><bird-icon name="thermometer" :size="14"></bird-icon>{{weather.temp}}<template v-if="weather.rain">, {{weather.rain}}</template></a>

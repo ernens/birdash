@@ -28,12 +28,18 @@
 <div id="app" v-cloak>
   <birdash-shell page="favorites" :title="t('nav_favorites')">
 
-    <h2 class="page-title">{{t('nav_favorites')}}</h2>
-    <p class="lead">{{t('fv_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
+    <div class="fv-top">
+      <h2 class="page-title">{{t('nav_favorites')}}</h2>
+      <template v-if="phone">
+        <button v-if="list.length" type="button" class="btn btn-icon" @click="toggleSearch" :aria-expanded="searchOpen" :title="t('search')" :aria-label="t('search')" data-testid="fv-search-btn"><bird-icon name="search" :size="18"></bird-icon></button>
+        <button type="button" class="btn" @click="toggleAdd" :aria-expanded="addOpen" :aria-label="t('fv_add_btn')" data-testid="fv-add-btn"><bird-icon name="plus" :size="16"></bird-icon> {{t('fv_add_s')}}</button>
+      </template>
+    </div>
+    <p class="lead off-phone">{{t('fv_intro')}} <span class="conf-note">{{confNote}}</span><bird-help term="confidence"></bird-help></p>
 
     <load-failed v-if="failed" @retry="load"></load-failed>
     <template v-else>
-    <div class="kpi-grid">
+    <div class="kpi-grid kpi-row">
       <div class="kpi-card" data-testid="fv-kpi-total">
         <div class="kpi-value">{{loading ? '—' : fmtN(list.length)}}</div>
         <div class="kpi-label">{{t('fav_total')}}</div>
@@ -55,7 +61,8 @@
     <!-- The « favourite heard for the first time today » alert -->
     <p v-if="!loading" class="lead fv-notify" data-testid="fv-notify" :data-on="notifyOn">
       <bird-icon name="bell" :size="14"></bird-icon>
-      <template v-if="notifyOn">{{t('fv_notify_on')}} <a href="settings.html#notif">{{t('fv_notify_settings')}}</a></template>
+      <template v-if="phone"><span class="fv-notify-t">{{t(notifyOn ? 'fv_notify_on_s' : 'fv_notify_off_s')}}</span> <a href="settings.html#notif">{{t(notifyOn ? 'fv_notify_settings' : 'fv_notify_link_s')}}</a></template>
+      <template v-else-if="notifyOn">{{t('fv_notify_on')}} <a href="settings.html#notif">{{t('fv_notify_settings')}}</a></template>
       <template v-else>{{t('fv_notify_off')}} <a href="settings.html#notif">{{t('fv_notify_link')}}</a></template>
     </p>
 
@@ -66,13 +73,13 @@
       <button type="button" class="btn btn-sm" @click="syncNow" :disabled="syncing">{{syncing ? t('fav_sync_progress') : t('fav_sync_btn')}}</button>
     </div>
 
-    <div class="card fv-toolbar">
-      <label class="in-icon fv-search">
+    <div v-if="!phone || searchOpen || addOpen || changed" class="card fv-toolbar">
+      <label v-if="!phone || searchOpen || q" class="in-icon fv-search">
         <bird-icon name="search" :size="16"></bird-icon>
-        <input class="in" type="search" v-model="q" :placeholder="t('search') + '…'" data-testid="fv-search">
+        <input class="in" type="search" v-model="q" ref="searchInput" :placeholder="t('search') + '…'" data-testid="fv-search">
       </label>
       <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
-      <button type="button" class="btn" @click="toggleAdd" :aria-expanded="addOpen" data-testid="fv-add-btn">
+      <button v-if="!phone" type="button" class="btn" @click="toggleAdd" :aria-expanded="addOpen" data-testid="fv-add-btn">
         <bird-icon name="plus" :size="14"></bird-icon> {{t('fv_add_btn')}}
       </button>
       <div v-if="addOpen" class="fv-add" data-testid="fv-add">
@@ -160,6 +167,11 @@
 
 <style>
   .fv-notify { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .fv-top { display: flex; align-items: center; gap: var(--s2); } .fv-top .page-title { flex: 1; }
+  @media (max-width: 768px) {
+    .fv-top { margin-bottom: var(--s3); } .fv-top .page-title { margin: 0; }
+    .fv-notify { max-width: none; flex-wrap: nowrap; min-height: 48px; box-sizing: border-box; margin: 0 0 var(--s3); padding: .3rem .2rem .3rem .9rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text-main); font-size: var(--t2); line-height: 1.35; } .fv-notify-t { flex: 1; } .fv-notify a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .7rem; font-weight: 600; }
+  }
   .fv-line { align-items: center; flex-wrap: wrap; margin-bottom: var(--s3); } .fv-line > span { flex: 1; min-width: 180px; }
   .fv-undo { position: sticky; top: var(--s2); z-index: 5; }
   .fv-toolbar { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; padding: var(--s3); }
@@ -294,6 +306,9 @@ const app = createApp({
     // ── Adding a favourite: among the species heard at the threshold ─────
     const addOpen = ref(false), addQ = ref(''), addLoading = ref(false), adding = ref(''), addInput = ref(null);
     const heard = ref([]);
+    // On a phone the two fields come when asked for.
+    const searchOpen = ref(false), searchInput = ref(null);
+    function toggleSearch() { searchOpen.value = !searchOpen.value; if (searchOpen.value) nextTick(() => searchInput.value && searchInput.value.focus()); else q.value = ''; }
     async function toggleAdd() {
       addOpen.value = !addOpen.value;
       if (!addOpen.value) return;
@@ -376,7 +391,7 @@ const app = createApp({
 
     return { changed, resetFilters, t, spName, fmtN, fmtDate, photoUrl, confNote, loading, failed, load, list, groups, GROUPS, only, shownCount, todayTotal, notifyOn, season,
              q, stateLabel, neverLabel, playing, togglePlay, openSpectro, addOpen, addQ, addLoading, adding, addInput, addMatches,
-             toggleAdd, addFav, pending, removeFav, undoRemove, syncMissing, syncing, syncNow, speciesHref };
+             phone: BIRDASH.phone, searchOpen, searchInput, toggleSearch, toggleAdd, addFav, pending, removeFav, undoRemove, syncMissing, syncing, syncNow, speciesHref };
   }
 });
 BIRDASH.ready.then(() => { BIRDASH.registerComponents(app); app.mount('#app'); });

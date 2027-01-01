@@ -2,6 +2,20 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.167.0] — 2027-01-01
+
+The phone. Nothing changes on a computer.
+
+### Changed
+- Header: one line (the name, the search, the bell) instead of three. With the bar of the bottom, it takes 13 % of the screen instead of 23 %.
+- One menu instead of two. It shows every page at once, with nothing to unfold, then the theme, the language, BirdWeather, the problem report, the power, and signing in or out.
+- Bar of the bottom: "To check", with the number of songs that wait, takes the place of "Trends", which is in the menu.
+- To check: the song comes first, with its four answers under it and a large button to listen. The choices are behind "Filters", the boxes behind "Select".
+- Filters open in a window that comes from the bottom, the same one on To check, Detections, Seldom heard and Recordings.
+- Statistics: the period on one line, the six figures, then the notes about the period on one line to open.
+- Favourites: the four figures on one line, the alert on one line; the search and the addition beside the title.
+- Without "Refresh" on Statistics nor "The whole day in detail" on the home page: changing the period, and "Today" in the bar, do the same.
+
 ## [1.166.1] — 2027-01-01
 
 ### Fixed

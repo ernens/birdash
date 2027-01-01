@@ -79,11 +79,24 @@
       .rv-card { padding:.55rem .6rem; gap:.35rem .55rem; }
       .rv-card--draw .rv-actions { flex-wrap:wrap; }
       .rv-actions .btn { flex:1 1 40%; padding:0 .4rem; }
-      .rv-tools { flex-direction:column; }
       .rv-groups { grid-template-columns:1fr; }
       .rv-keys-btn { display:none; }
       .rv-undo { bottom:4.8rem; width:calc(100% - 1.2rem); justify-content:space-between; }
-      .rv-toolbar { position:static; }
+    }
+    .rv-top { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+    /* A phone: the song and its four answers, without anything before them. */
+    @media (max-width:768px) {
+      .rv-toolbar { position:static; padding:0; margin:0; border:0; background:none; gap:1rem; } .rv-row .bf-period { width:100%; }
+      .rv-top .page-title { margin:0 auto 0 0; } .rv-top { margin-bottom:.7rem; }
+      .rv-phone { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.7rem; } .rv-phone .btn { flex:1 1 9rem; justify-content:center; } .rv-phone small { color:var(--text-muted); font-size:var(--t1); } .rv-phone [aria-pressed=true] { border-color:var(--accent-ink); color:var(--accent-ink); }
+      .rv-toolbar .in { flex:1 1 9rem; } .rv-toolbar .seg { width:100%; } .rv-toolbar .seg button { flex:1 1 auto; justify-content:center; padding:0 .3rem; }
+      .rv-toolbar .ck { min-height:40px; width:100%; }
+      .rv-card, .rv-card--draw { grid-template-columns:auto minmax(0,1fr); align-items:start; gap:.7rem .75rem; padding:.75rem; } .rv-card:has(> .rv-sel) { grid-template-columns:auto auto minmax(0,1fr); } .rv-sel { align-self:center; width:22px; height:22px; }
+      .rv-card .bird-ph { width:84px; height:63px; }
+      .rv-tools { grid-column:1 / -1; flex-direction:row; gap:.5rem; } .rv-tools .btn { flex:1 1 0; justify-content:center; }
+      .rv-actions { padding-top:.7rem; border-top:1px solid var(--border); gap:.5rem; }
+      .rv > .note-warn { flex-wrap:wrap; } .rv > .note-warn > :nth-child(2) { flex:1 1 75%; } .rv > .note-warn a { margin:0 0 0 1.7rem; }
+      .rv-after { font-size:var(--t2); color:var(--text-muted); } .rv-after p { margin:.5rem 0 0; }
     }
   </style>
 </head>
@@ -91,7 +104,12 @@
 <div id="app" v-cloak>
   <birdash-shell page="review" :title="t('nav_review')">
   <div class="rv">
-    <h2 class="page-title">{{t('nav_review')}}</h2>
+    <div class="rv-top">
+      <h2 class="page-title">{{t('nav_review')}}</h2>
+      <span v-if="phone && (counts.unreviewed || !counts.doubtful)" class="tag" data-testid="review-unreviewed-phone">{{t('rv_open_n', {n: fmtN(counts.unreviewed)})}}</span>
+      <span v-if="phone && counts.doubtful" class="tag tag-warn">{{t('rv_doubtful_n', {n: fmtN(counts.doubtful)})}}</span>
+      <span v-if="phone && session.done" class="tag tag-good">{{t('rv_done_n', {n: fmtN(session.done)})}}</span>
+    </div>
 
     <div v-if="calibrationMode" class="note note-warn">
       <bird-icon name="target" :size="16"></bird-icon>
@@ -100,11 +118,19 @@
       <a href="review.html" class="link">{{t('rv_calib_exit')}}</a>
     </div>
 
+    <!-- ── On a phone: the song first, the choices behind a button ── -->
+    <div v-if="phone && !calibrationMode" class="rv-phone">
+      <button type="button" class="btn" @click="filtersOpen=true" aria-haspopup="dialog" data-testid="review-filters"><bird-icon name="sliders-horizontal" :size="16"></bird-icon> {{t('det_filters')}} <small>{{fp.label.value}}</small></button>
+      <button v-if="view==='list' && (visible.length || selecting)" type="button" class="btn" :aria-pressed="selecting" @click="setSelecting(!selecting)" data-testid="review-selecting"><bird-icon name="check-circle" :size="16"></bird-icon> {{t(selecting ? 'rv_select_end' : 'rv_select')}}</button>
+      <a v-if="session.rejected" href="purge.html?status=rejected" class="btn"><bird-icon name="trash-2" :size="16"></bird-icon> {{t('review_manage_in_purge')}} ({{session.rejected}})</a>
+    </div>
+
     <!-- ── Toolbar ─────────────────────────────────────────────── -->
+    <phone-sheet v-if="!phone || !calibrationMode" :open="filtersOpen" :title="t('det_filters')" :done="seeText" @close="filtersOpen=false">
     <div class="rv-toolbar" data-testid="review-toolbar">
       <div class="rv-row">
         <filter-period v-if="!calibrationMode" :f="fp"></filter-period>
-        <div class="rv-counts" data-testid="review-counts">
+        <div v-if="!phone" class="rv-counts" data-testid="review-counts">
           <span v-if="counts.unreviewed || !counts.doubtful" class="tag" data-testid="review-unreviewed">{{t('rv_open_n', {n: fmtN(counts.unreviewed)})}}</span>
           <span v-if="counts.doubtful" class="tag tag-warn">{{t('rv_doubtful_n', {n: fmtN(counts.doubtful)})}}</span>
           <span v-if="session.done" class="tag tag-good">{{t('rv_done_n', {n: fmtN(session.done)})}}</span>
@@ -140,7 +166,7 @@
       </div>
       <div v-if="showKeys" class="rv-keys" data-testid="review-keys">{{t(view === 'sheet' ? 'sh_keys_help' : 'rv_keys_help')}}</div>
       <div class="rv-row rv-aside" v-if="!calibrationMode && source !== 'unjudged' && (belowCount || showBelow || quiet.length || aside.length)">
-        <span v-if="aside.length" class="rv-quiet" data-testid="review-aside">{{t('cu_review_aside', {list: aside.map(a => spName(a.com, a.sci) + ' (' + fmtN(a.n) + ')').join(', ')})}} <a class="link" href="curiosities.html#aside">{{t('cu_see')}}</a></span>
+        <span v-if="aside.length && !phone" class="rv-quiet" data-testid="review-aside">{{t('cu_review_aside', {list: aside.map(a => spName(a.com, a.sci) + ' (' + fmtN(a.n) + ')').join(', ')})}} <a class="link" href="curiosities.html#aside">{{t('cu_see')}}</a></span>
         <label v-if="belowCount || showBelow" class="ck" :title="t('rv_low_tip')"><input type="checkbox" v-model="showBelow" data-testid="review-below"> {{t('rv_low', {n: fmtN(belowCount), p: fmtPct(threshold)})}}</label>
         <span v-if="quiet.length" class="rv-quiet" data-testid="review-quiet">{{t('rv_quiet_list')}}
           <span v-for="q in quiet" :key="q.rule + q.sci_name" class="tag">{{t('rv_quiet_item_' + q.rule, {sp: spName(q.com_name, q.sci_name)})}} <button type="button" class="link" @click="setQuiet(q, q.rule, false)" data-testid="review-quiet-undo">{{t('rv_quiet_again')}}</button></span>
@@ -157,6 +183,7 @@
         </button>
       </div>
     </div>
+    </phone-sheet>
 
     <div v-if="speciesFilter && view !== 'sheet'" class="note" data-testid="review-species-filter-banner" :data-species="speciesFilter">
       <bird-icon name="filter" :size="15"></bird-icon>
@@ -216,7 +243,7 @@
 
     <!-- ── List ────────────────────────────────────────────────── -->
     <template v-else>
-      <div v-if="!calibrationMode" class="rv-row rv-selbar" data-testid="review-selbar">
+      <div v-if="!calibrationMode && (!phone || selecting)" class="rv-row rv-selbar" data-testid="review-selbar">
         <label class="ck"><input type="checkbox" :checked="pageAllSelected" :indeterminate.prop="pageSomeSelected" @change="togglePage" data-testid="review-select-all"> {{t('rv_select_page')}}</label>
         <button v-if="total > visible.length" type="button" class="btn" @click="selectFilter(null)" data-testid="review-select-filter">{{t('rv_select_filter', {n: fmtN(total)})}}</button>
         <select class="in" data-testid="review-confidence-filter" @change="selectFilter(Number($event.target.value) || null, $event)" :aria-label="t('review_conf_select')">
@@ -247,7 +274,7 @@
              class="rv-card" :class="[det.validation, {'rv-card--draw': calibrationMode, focused: i===focusIdx, done: det._done, pending: det._pending, selected: selected.has(detKey(det))}]"
              data-testid="review-row" :data-sci="det.sci_name" :data-date="det.date" :data-time="det.time" :data-validation="det.validation"
              @click.capture="focusRow(i, false)" @keyup.tab="focusRow(i, false)">
-          <input v-if="!calibrationMode" type="checkbox" class="rv-sel" data-testid="review-select-row" :checked="selected.has(detKey(det))" @change="toggleSelect(det)" @click.stop :aria-label="spName(det.com_name, det.sci_name)">
+          <input v-if="!calibrationMode && (!phone || selecting)" type="checkbox" class="rv-sel" data-testid="review-select-row" :checked="selected.has(detKey(det))" @change="toggleSelect(det)" @click.stop :aria-label="spName(det.com_name, det.sci_name)">
           <div class="bird-ph"><bird-img :src="photoUrl(det.sci_name, 160)" alt="" blur-fill></bird-img></div>
           <div class="rv-main">
             <div class="rv-name">
@@ -269,11 +296,11 @@
             </div>
           </div>
           <div class="rv-tools">
-            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="playAudio(det)" :aria-label="playingDet===detKey(det) ? t('stop') : t('play')" :title="playingDet===detKey(det) ? t('stop') : t('play')" data-testid="review-row-play">
-              <bird-icon :name="playingDet===detKey(det) ? 'square' : 'play'" :size="16"></bird-icon>
+            <button v-if="det.file_name" type="button" class="btn" :class="phone ? 'btn-primary' : 'btn-icon'" @click.stop="playAudio(det)" :aria-label="playingDet===detKey(det) ? t('stop') : t('play')" :title="playingDet===detKey(det) ? t('stop') : t('play')" data-testid="review-row-play">
+              <bird-icon :name="playingDet===detKey(det) ? 'square' : 'play'" :size="16"></bird-icon><span v-if="phone">{{t(playingDet===detKey(det) ? 'stop' : 'play')}}</span>
             </button>
-            <button v-if="det.file_name" type="button" class="btn btn-icon" @click.stop="openSpectro(det)" :aria-label="t('spectro_open')" :title="t('spectro_open')" data-testid="review-row-spectro">
-              <bird-icon name="audio-lines" :size="16"></bird-icon>
+            <button v-if="det.file_name" type="button" class="btn" :class="{'btn-icon': !phone}" @click.stop="openSpectro(det)" :aria-label="t('spectro_open')" :title="t('spectro_open')" data-testid="review-row-spectro">
+              <bird-icon name="audio-lines" :size="16"></bird-icon><span v-if="phone">{{t('rv_see_sound')}}</span>
             </button>
           </div>
           <div class="rv-actions">
@@ -283,6 +310,12 @@
             <button type="button" class="btn btn-no" data-testid="review-action-reject" @click.stop="validate(det,'rejected')" :disabled="det.validation==='rejected' || det._pending" :title="t('review_reject') + ' (R)'"><bird-icon name="x" :size="15"></bird-icon><span class="rv-act-label"> {{t('review_reject')}}</span></button>
           </div>
         </div>
+      </div>
+
+      <!-- On a phone, what stands beside the list comes after it. -->
+      <div v-if="phone && !calibrationMode && (aside.length || belowCount && !showBelow)" class="rv-after">
+        <p v-if="aside.length" data-testid="review-aside">{{t('cu_review_aside', {list: aside.map(a => spName(a.com, a.sci) + ' (' + fmtN(a.n) + ')').join(', ')})}} <a class="link" href="curiosities.html#aside">{{t('cu_see')}}</a></p>
+        <p v-if="belowCount && !showBelow">{{t('rv_low_also', {n: fmtN(belowCount), p: fmtPct(threshold)})}} <button type="button" class="link" @click="showBelow=true" data-testid="review-below-phone">{{t('rv_low_show')}}</button></p>
       </div>
 
       <div v-if="total > pageSize" class="rv-pager" data-testid="review-pager">
@@ -323,7 +356,7 @@
 
 <script>
 const { createApp, ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } = Vue;
-const { useI18n, useTheme, useNav, useFilterPeriod, useSpeciesNames, registerComponents, fmtDate, shortModel } = BIRDASH;
+const { useI18n, useTheme, useNav, useFilterPeriod, useSpeciesNames, registerComponents, fmtDate, shortModel, phone } = BIRDASH;
 const { photoUrl } = BIRDASH_UTILS;
 const API = BIRD_CONFIG.apiUrl;
 const PAGE = 50, SHEETS = [24, 50, 100, 200];      // songs in the list, on a sheet
@@ -571,6 +604,10 @@ const app = createApp({
     const pick = d => ({ date: d.date, time: d.time, times: d.times, sci_name: d.sci_name, com_name: d.com_name, confidence: d.confidence, validation: d.validation });
     function toggleSelect(d) { const k = detKey(d); selected.has(k) ? selected.delete(k) : selected.set(k, pick(d)); }
     function clearSelection() { selected.clear(); }
+    // On a phone: the filters in their window, the boxes only while one selects.
+    const filtersOpen = ref(false), selecting = ref(false);
+    function setSelecting(on) { selecting.value = on; if (!on) clearSelection(); }
+    const seeText = computed(() => view.value !== 'list' || loading.value ? '' : total.value === 1 ? t('rv_see_one') : total.value ? t('rv_see_n', { n: fmtN(total.value) }) : '');
     const pageAllSelected = computed(() => visible.value.length > 0 && visible.value.every(d => selected.has(detKey(d))));
     const pageSomeSelected = computed(() => !pageAllSelected.value && visible.value.some(d => selected.has(detKey(d))));
     function togglePage() {
@@ -803,7 +840,7 @@ const app = createApp({
       SHEETS, sheetSize, setSheetSize, items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
-      selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
+      phone, filtersOpen, selecting, setSelecting, seeText, selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
       bulkBusy, validate, other, stateOther, ask, askBulk, groupAction, runAsk, undo, runUndo,
       playingDet, playAudio, openSpectro, focusIdx, focusRow,
     };

@@ -2230,8 +2230,13 @@
       }
 
       const drawerOpen = ref(false);
-      function toggleDrawer() { drawerOpen.value = !drawerOpen.value; }
-      function drawerNavClick(si) { navSectionClick(si); }
+      function toggleDrawer() { drawerOpen.value = !drawerOpen.value; langOpen.value = false; }
+      // The page behind stays where it is while the menu is open.
+      watch(drawerOpen, on => document.documentElement.classList.toggle('menu-open', on));
+      const phoneBar = [
+        { id: 'overview', icon: 'home', label: 'nav_overview' }, { id: 'today', icon: 'calendar-days', label: 'nav_today' },
+        { id: 'review', icon: 'check-circle', label: 'nav_review' }, { id: 'species', icon: 'bird', label: 'nav_species' },
+      ];
 
       // ── Power management (restart-service / reboot / shutdown) ─────
       // Lives at the shell level so the power icon in the header can
@@ -2378,7 +2383,7 @@
       const powerKey = () => { if (power.step === 'choose' || power.step === 'back') power.close(); else if (power.step.startsWith('confirm')) power.cancel(); };
       const bugMayClose = computed(() => bugReportForm.sent || !(bugReportForm.title + bugReportForm.description).trim());
       const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
-      return { asked: _asked, powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, canForce, updateWhy, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { asked: _asked, powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, phoneBar, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, canForce, updateWhy, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2432,7 +2437,7 @@
         </div>
       </div>
       <!-- Auth indicator: visitor pill + login button OR username + logout (only when AUTH_MODE != off) -->
-      <div v-if="authStatus.mode !== 'off'" class="hdr-auth" style="display:flex;align-items:center;gap:.4rem;">
+      <div v-if="authStatus.mode !== 'off'" class="hdr-auth">
         <span v-if="authStatus.authenticated" :title="t('auth_logged_in_as', {user: authStatus.user})"
               style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .5rem;border-radius:10px;background:var(--viz-wash, rgba(52,211,153,.1));border:1px solid var(--viz-edge, rgba(52,211,153,.3));color:var(--accent-ink);font-size:.7rem;">
           <bird-icon name="user-check" :size="11"></bird-icon>{{authStatus.user}}
@@ -2485,7 +2490,7 @@
       <div class="hdr-bell" v-click-outside="()=>bellOpen=false">
         <button type="button" class="bell-btn" @click="toggleBell" :aria-expanded="bellOpen" aria-controls="bell-panel" :aria-label="bellTitle" :title="bellTitle" data-testid="header-notifications">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span v-if="reviewCount > 0" class="bell-badge" data-testid="bell-review-count">{{reviewCount > 99 ? '99+' : reviewCount}}</span>
+          <span v-if="reviewCount > 0" class="bell-badge bell-count" data-testid="bell-review-count">{{reviewCount > 99 ? '99+' : reviewCount}}</span>
           <span v-if="bellUnseen > 0" class="bell-dot" :class="'sev-' + bellSeverity" data-testid="bell-unseen"></span>
         </button>
         <div class="bell-panel" id="bell-panel" v-show="bellOpen" data-testid="header-notifications-panel">
@@ -2803,36 +2808,39 @@
     <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('cu_see')}}</a><button v-if="x.undo" type="button" class="link toast-link" @click="undoToast(x)" data-testid="toast-undo">{{t('ll_undo')}}</button></div>
   </div>
   <nav class="mobile-bottom-nav" :aria-label="t('nav_label_phone')" data-testid="mobile-nav">
-    <a href="overview.html" class="mob-nav-item" :class="{active: currentPage==='overview'}" data-testid="mobile-nav-overview"><span class="mob-nav-icon"><bird-icon name="home" :size="20" ></bird-icon></span>{{t('nav_overview')}}</a>
-    <a href="today.html" class="mob-nav-item" :class="{active: currentPage==='today'}" data-testid="mobile-nav-today"><span class="mob-nav-icon"><bird-icon name="calendar-days" :size="20" ></bird-icon></span>{{t('nav_today')}}</a>
-    <a href="species.html" class="mob-nav-item" :class="{active: currentPage==='species'}" data-testid="mobile-nav-species"><span class="mob-nav-icon"><bird-icon name="bird" :size="20" ></bird-icon></span>{{t('nav_species')}}</a>
-    <a href="stats.html" class="mob-nav-item" :class="{active: currentPage==='stats'}" data-testid="mobile-nav-stats"><span class="mob-nav-icon"><bird-icon name="trending-up" :size="20"></bird-icon></span>{{t('nav_trends')}}</a>
-    <button class="mob-nav-item" :class="{active: drawerOpen}" @click="toggleDrawer" data-testid="mobile-nav-more"><span class="mob-nav-icon"><bird-icon name="menu" :size="20" ></bird-icon></span>{{t('nav_more')}}</button>
+    <a v-for="b in phoneBar" :key="b.id" :href="b.id + '.html'" class="mob-nav-item" :class="{active: !drawerOpen && currentPage === b.id}" :aria-current="currentPage === b.id ? 'page' : null" :data-testid="'mobile-nav-' + b.id"><span class="mob-nav-icon"><bird-icon :name="b.icon" :size="20"></bird-icon></span><span class="mob-nav-name">{{t(b.label)}}</span><span v-if="b.id === 'review' && reviewCount > 0" class="mob-nav-n" data-testid="mobile-nav-count">{{reviewCount > 99 ? '99+' : reviewCount}}</span></a>
+    <button type="button" class="mob-nav-item" :class="{active: drawerOpen || !phoneBar.some(b => b.id === currentPage)}" @click="toggleDrawer" :aria-expanded="drawerOpen" data-testid="mobile-nav-more"><span class="mob-nav-icon"><bird-icon name="menu" :size="20"></bird-icon></span><span class="mob-nav-name">{{t('nav_menu')}}</span></button>
   </nav>
   <transition name="drawer">
-    <div v-if="drawerOpen" class="mob-drawer-overlay" @click.self="drawerOpen=false">
-      <nav class="mob-drawer" v-dialog="() => { drawerOpen = false }" :aria-label="t('nav_label')">
-        <div class="mob-drawer-header">
-          <span class="mob-drawer-brand">{{brandName}}<button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="drawer-version">v{{appVersion}}</button></span>
-          <button type="button" class="btn btn-icon btn-quiet" @click="drawerOpen=false" :title="t('close')" :aria-label="t('close')"><bird-icon name="x" :size="18"></bird-icon></button>
-        </div>
-        <div v-for="(sec, si) in navSections" :key="si" class="mob-drawer-section">
-          <button class="mob-drawer-sec-btn"
-                  :data-testid="'nav-drawer-section-' + sec.sectionId"
-                  @click="drawerNavClick(si)">
-            <span><bird-icon :name="sec.icon" :size="16" ></bird-icon> {{sec.section}}</span>
-            <svg :class="{rotated: openSection===si}" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
-          </button>
-          <div v-if="openSection===si" class="mob-drawer-pages">
-            <a v-for="p in sec.items" :key="p.id" :href="p.file"
-               class="mob-drawer-link" :class="{active: p.active}"
-               :data-testid="'nav-drawer-' + p.id">
-              <span><bird-icon :name="p.icon" :size="16" ></bird-icon> {{p.label}}</span>
-              <span v-if="p.id==='review' && reviewCount > 0" class="nav-badge">{{reviewCount}}</span>
-            </a>
+    <div v-if="drawerOpen" class="mob-drawer" v-dialog="() => { drawerOpen = false }" role="dialog" :aria-label="t('nav_menu')" data-testid="phone-menu">
+      <div class="mob-drawer-header">
+        <span class="mob-drawer-title">{{t('nav_menu')}}</span>
+        <button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="drawer-version">v{{appVersion}}</button>
+        <span v-if="authStatus.mode !== 'off'" class="tag" data-testid="menu-who"><bird-icon :name="authStatus.authenticated ? 'user-check' : 'eye'" :size="12"></bird-icon> {{authStatus.authenticated ? authStatus.user : t('auth_anonymous')}}</span>
+        <button type="button" class="btn btn-icon btn-quiet" @click="drawerOpen=false" :title="t('close')" :aria-label="t('close')" data-testid="phone-menu-close"><bird-icon name="x" :size="20"></bird-icon></button>
+      </div>
+      <!-- Every page at once: nothing to unfold. Home and Today are in the bar. -->
+      <nav class="mob-drawer-list" :aria-label="t('nav_label')">
+        <section v-for="sec in navSections.filter(s => s.sectionId !== 'home')" :key="sec.sectionId">
+          <h2 class="mob-drawer-sec">{{sec.section}}</h2>
+          <div class="mob-drawer-pages">
+            <a v-for="p in sec.items" :key="p.id" :href="p.file" class="mob-drawer-link" :class="{active: p.active}" :aria-current="p.active ? 'page' : null" :data-testid="'nav-drawer-' + p.id"><bird-icon :name="p.icon" :size="17"></bird-icon><span>{{p.label}}</span><span v-if="p.id === 'review' && reviewCount > 0" class="nav-badge">{{reviewCount}}</span></a>
           </div>
-        </div>
+        </section>
       </nav>
+      <!-- What the header holds on a computer -->
+      <div class="mob-tools">
+        <button v-if="authStatus.mode !== 'off'" type="button" class="mob-tool" @click="authStatus.authenticated ? logout() : gotoLogin()" data-testid="menu-auth"><bird-icon :name="authStatus.authenticated ? 'log-out' : 'log-in'" :size="20"></bird-icon>{{t(authStatus.authenticated ? 'auth_logout' : 'auth_sign_in')}}</button>
+        <button type="button" class="mob-tool" @click="drawerOpen=false; themeOpen=true" aria-haspopup="dialog" :aria-label="t('th_open', {name: currentTheme.label})" data-testid="menu-theme"><span class="theme-dot" :data-t="theme"></span>{{t('menu_theme')}}</button>
+        <button type="button" class="mob-tool" @click="langOpen=!langOpen" :aria-expanded="langOpen" data-testid="menu-lang"><bird-icon name="globe" :size="20"></bird-icon>{{currentLang.label}}</button>
+        <a v-if="birdweatherStationId" class="mob-tool" :href="'https://app.birdweather.com/stations/' + birdweatherStationId" target="_blank" rel="noopener noreferrer" :aria-label="t('header_birdweather_open')" data-testid="menu-birdweather"><bird-icon name="radio" :size="20"></bird-icon>BirdWeather</a>
+        <button v-if="bugReportEnabled" type="button" class="mob-tool" @click="drawerOpen=false; openBugReport()" :aria-label="t('bug_report_title')" data-testid="menu-bug"><bird-icon name="bug" :size="20"></bird-icon>{{t('menu_problem')}}</button>
+        <button type="button" class="mob-tool" @click="drawerOpen=false; power.open()" :aria-label="t('power_title')" data-testid="menu-power"><bird-icon name="power" :size="20"></bird-icon>{{t('menu_power')}}</button>
+      </div>
+      <div v-if="langOpen" class="mob-langs" role="group" :aria-label="currentLang.label" data-testid="menu-langs">
+        <button v-for="l in langs" :key="l.code" type="button" class="chip" :aria-pressed="lang === l.code" @click="setLang(l.code); langOpen=false" data-testid="menu-lang-option" :data-lang="l.code">{{l.label}}</button>
+        <p v-if="langDraft" class="hdr-lang-draft">{{t('lang_draft')}} <a href="https://github.com/ernens/birdash/issues/new" target="_blank" rel="noopener">{{t('lang_draft_tell')}}</a></p>
+      </div>
     </div>
   </transition>
 
@@ -3174,6 +3182,34 @@
     template: `<button v-if="on" type="button" class="btn" @click="$emit('reset')" data-testid="filter-reset">{{t('reset_filter')}}</button>`,
   };
 
+  // ── On a phone (the width where the bar of the bottom is) ───────────────
+  const _phoneMq = window.matchMedia ? window.matchMedia('(max-width: 768px)') : { matches: false };
+  const phone = ref(_phoneMq.matches);
+  if (_phoneMq.addEventListener) _phoneMq.addEventListener('change', e => { phone.value = e.matches; });
+
+  // <phone-sheet :open :title :done @close>: the filters of a page. On a
+  // computer, its content where it stands; on a phone, a window that comes from
+  // the bottom when « open », closed by its button, the cross, Escape or a tap
+  // beside. What is chosen applies at once.
+  const PhoneSheet = {
+    props: { open: { type: Boolean, default: false }, title: { type: String, default: '' }, done: { type: String, default: '' } },
+    emits: ['close'],
+    setup() { return { t: useI18n().t, phone }; },
+    template: `<slot v-if="!phone"></slot>
+<teleport v-else-if="open" to="body"><div class="sheet-back" @click.self="$emit('close')"><section class="sheet" v-dialog="() => $emit('close')" role="dialog" aria-modal="true" :aria-label="title" data-testid="phone-sheet">
+  <div class="sheet-head"><div class="card-title">{{title}}</div><button type="button" class="btn btn-icon btn-quiet" @click="$emit('close')" :title="t('close')" :aria-label="t('close')" data-testid="phone-sheet-close"><bird-icon name="x" :size="20"></bird-icon></button></div>
+  <div class="sheet-body"><slot></slot></div>
+  <div class="sheet-foot"><button type="button" class="btn btn-primary" @click="$emit('close')" data-testid="phone-sheet-done">{{done || t('sheet_done')}}</button></div>
+</section></div></teleport>`,
+  };
+
+  // <phone-fold :title>: long notes. In full on a computer; on a phone, one line to open.
+  const PhoneFold = {
+    props: { title: { type: String, default: '' } },
+    setup() { return { t: useI18n().t, phone }; },
+    template: `<slot v-if="!phone"></slot><details v-else class="fold" data-testid="phone-fold"><summary><bird-icon name="alert-circle" :size="17"></bird-icon><span class="fold-t">{{title}}</span><bird-icon name="chevron-down" :size="16" class="fold-sign"></bird-icon></summary><slot></slot></details>`,
+  };
+
   const FilterConfidence = {
     props: {
       // locked: show the station threshold (set in Settings) instead of a
@@ -3328,6 +3364,8 @@
     });
     app.component('load-failed', LoadFailed);
     app.component('reset-filters', ResetFilters);
+    app.component('phone-sheet', PhoneSheet);
+    app.component('phone-fold', PhoneFold);
     app.component('sound-trace', SoundTrace);
     app.directive('swipe', vSwipe);
     app.component('birdash-shell', PibirdShell);
@@ -3401,6 +3439,7 @@
     useFilterPeriod, useChoices, keepInAddress, useFilterConfidence, useFilterSpecies, buildWhereClause,
     // Vue components
     PibirdShell, BirdIcon, registerComponents, MODEL_LABELS, vSwipe,
+    phone,   // true at the width where the bar of the bottom is
     // (_spectroModal is also exported below alongside open/closeSpectroModal —
     // keep that grouping, drop the duplicate here.)
     // Wrapper with reactive lang injection (calls BIRDASH_UTILS under the hood)

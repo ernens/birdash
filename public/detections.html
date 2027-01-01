@@ -34,12 +34,13 @@
     <button type="button" class="btn det-filters-toggle" @click="filtersOpen = !filtersOpen" :aria-expanded="filtersOpen ? 'true' : 'false'" data-testid="filters-toggle">
       <bird-icon name="sliders-horizontal" :size="16"></bird-icon>
       {{t('det_filters')}}<span v-if="activeChips.length" class="det-filters-count">{{activeChips.length}}</span>
-      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="16" class="det-filters-caret"></bird-icon>
+      <bird-icon :name="filtersOpen ? 'chevron-up' : 'chevron-down'" :size="16" class="det-filters-caret off-phone"></bird-icon>
     </button>
 
     <div class="det-layout" :class="{'filters-open': filtersOpen}">
 
       <!-- Panneau filtres : Taxonomie / Statut / Temps & confiance, mode Unique, Réinitialiser. -->
+      <phone-sheet :open="filtersOpen" :title="t('det_filters')" @close="filtersOpen=false">
       <div class="filter-panel">
         <!-- ── TAXONOMIE ── -->
         <div class="fp-group">
@@ -151,6 +152,7 @@
           <reset-filters :on="changed" @reset="resetFilters"></reset-filters>
         </div>
       </div>
+      </phone-sheet>
 
       <!-- Contenu -->
       <div class="det-main">
