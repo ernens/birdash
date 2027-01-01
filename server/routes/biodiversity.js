@@ -22,27 +22,22 @@ const { taxonomyOf } = require('./groups');
 const { familyNames } = require('../lib/family-names');
 const resultCache = require('../lib/result-cache');
 const { only, signature } = require('../lib/detectors');
+const dayRows = require('../lib/day-rows');
 const { localDateStr } = require('../lib/local-date');
+const { displayConfidence } = require('../lib/config');
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const LANG = /^[a-z]{2}$/;
-const ROWS_TTL = 30 * 60 * 1000, TTL = 5 * 60 * 1000;
+const TTL = 5 * 60 * 1000;
 
-const HOURS_SQL = `
-  SELECT Date as d, Sci_Name as s, COUNT(DISTINCT SUBSTR(Time, 1, 2)) as h,
-         COUNT(DISTINCT CASE WHEN ${only('birdnet')} THEN SUBSTR(Time, 1, 2) END) as hb
-  FROM active_detections WHERE Confidence >= ? AND Date %OP% ? GROUP BY Date, Sci_Name`;
+const HOURS = { kind: 'biodiversity', row: ([d, s, h, hb]) => ({ d, s, h, hb }), sql: `
+  SELECT Date, Sci_Name, COUNT(DISTINCT SUBSTR(Time, 1, 2)),
+         COUNT(DISTINCT CASE WHEN ${only('birdnet')} THEN SUBSTR(Time, 1, 2) END)
+  FROM active_detections WHERE Confidence >= ? AND Date BETWEEN ? AND ? GROUP BY Date, Sci_Name` };
 
-/** Hours heard per day and species; the days before today are read once. */
-function hours(db, conf, today) {
-  const key = `biodiversity-hours:${conf}:${today}`;
-  let past = resultCache.get(key);
-  if (!past) {
-    past = db.prepare(HOURS_SQL.replace('%OP%', '<')).all(conf, today);
-    resultCache.set(key, past, ROWS_TTL);
-  }
-  return past.concat(db.prepare(HOURS_SQL.replace('%OP%', '=')).all(conf, today));
-}
+/** Hours heard per day and species; the days before today are kept one by one (lib/day-rows.js). */
+const hours = (db, conf, today) => dayRows.past(db, HOURS, conf, today).concat(dayRows.now(db, HOURS, conf, today));
+const warm = db => dayRows.warm(db, HOURS, displayConfidence(), localDateStr());
 
 function build(ctx, qs) {
   const { db, taxonomyDb } = ctx;
@@ -92,4 +87,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle };
+module.exports = { handle, warm };

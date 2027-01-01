@@ -496,6 +496,15 @@ server.listen(PORT, '127.0.0.1', () => {
     }
     console.log('[BIRDASH] cache prewarm fired');
   }, 5000);
+  // What takes one to three seconds to read, ahead of need and in small steps;
+  // then four times a day, for the days read long ago and the pairs of the day.
+  const warm = async () => {
+    for (const r of [_trendsRoutes, _biodiversityRoutes, _weatherEffectsRoutes, { warm: _compareRoutes.pairs }, _migrationRoutes]) {
+      try { await r.warm(db); } catch (e) { console.warn('[BIRDASH] prewarm:', e.message); }
+    }
+  };
+  setTimeout(warm, 20 * 1000).unref();
+  setInterval(warm, 6 * 60 * 60 * 1000).unref();
 });
 
 // ── Graceful shutdown ────────────────────────────────────────────────────────

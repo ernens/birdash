@@ -85,7 +85,7 @@ test('songs nobody judged: counted once, then the species of the answer alone', 
 });
 
 test('a few days alone, a month in one read', () => {
-  const { spans } = require('../server/lib/review-days');
+  const { spans } = require('../server/lib/day-rows');
   assert.deepEqual(spans(['2026-03-01', '2026-03-09']), [['2026-03-01', '2026-03-01'], ['2026-03-09', '2026-03-09']]);
   assert.deepEqual(spans(['2026-03-31', '2026-04-01', '2026-04-02', '2026-04-03', '2026-04-04', '2026-04-20']), [['2026-03-31', '2026-03-31'], ['2026-04-01', '2026-04-20']]);
 });

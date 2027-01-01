@@ -92,7 +92,7 @@ function compare(req, res, ctx) {
 // The whole history is read month by month, giving the other requests their
 // turn between two months; the result only feeds suggestions and is kept for
 // the day, whatever is validated meanwhile.
-let _pairs = null, _pairsRun = null;
+const _pairs = new WeakMap();        // db -> { at, list, run }
 async function computePairs(db) {
   const range = db.prepare('SELECT MIN(Date) as a, MAX(Date) as b FROM detections').get();
   if (!range.a) return [];
@@ -116,14 +116,15 @@ async function computePairs(db) {
   return (await cmp.stationPairs(times, counter.pairs, recordedDays(db)))
     .map(p => ({ ...p, comA: names.get(p.a), comB: names.get(p.b) }));
 }
+/** The list of yesterday is given at once while that of today is made: it only suggests. */
 function pairs(db) {
-  if (_pairs && Date.now() - _pairs.at < PAIRS_TTL) return Promise.resolve(_pairs.list);
-  if (!_pairsRun) {
-    _pairsRun = computePairs(db)
-      .then(list => { _pairs = { at: Date.now(), list }; return list; })
-      .finally(() => { _pairsRun = null; });
+  let p = _pairs.get(db);
+  if (!p) _pairs.set(db, p = { at: 0, list: null, run: null });
+  if (!p.run && Date.now() - p.at >= PAIRS_TTL) {
+    p.run = computePairs(db).then(list => { p.at = Date.now(); p.list = list; return list; }).finally(() => { p.run = null; });
+    p.run.catch(e => { if (p.list) console.error('[compare] pairs:', e.message); });
   }
-  return _pairsRun;
+  return p.list ? Promise.resolve(p.list) : p.run;
 }
 
 function handle(req, res, pathname, ctx) {
@@ -141,4 +142,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, _reset() { _pairs = null; } };
+module.exports = { handle, pairs };

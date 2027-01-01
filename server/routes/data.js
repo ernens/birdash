@@ -9,13 +9,14 @@ const fs = require('fs');
 // Use centralized result cache (cleared on mutations via clearAll())
 const resultCache = require('../lib/result-cache');
 const reviewDays = require('../lib/review-days');
+const dayRows = require('../lib/day-rows');
 const { mayName } = require('../lib/auth');
 const QUERY_CACHE_TTL = 2 * 60 * 1000;
 const MAX_QUERY_ROWS = 10000;
 
 // Exported so detections.js can invalidate after DELETE / edit. dets: the songs
 // it is about ([{ date, sci_name }], none for a favourite); nothing when it can be anywhere.
-function clearQueryCache(dets) { resultCache.clearAll(); reviewDays.forget(dets); }
+function clearQueryCache(dets) { resultCache.clearAll(); reviewDays.forget(dets); dayRows.forget(dets); }
 
 const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
 

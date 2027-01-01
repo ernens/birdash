@@ -12,32 +12,23 @@
  */
 const resultCache = require('../lib/result-cache');
 const trends = require('../lib/trends');
+const dayRows = require('../lib/day-rows');
 const { localDateStr } = require('../lib/local-date');
 const { listChanges } = require('../lib/species-list');
+const { displayConfidence } = require('../lib/config');
 
-const ROWS_TTL = 30 * 60 * 1000;
 const LONG_TTL = 5 * 60 * 1000;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-const ROWS_SQL = `
-  SELECT Date as d, Sci_Name as s, Com_Name as c, Model as m,
-         COUNT(*) as n, SUM(Confidence) as sc, MAX(Confidence) as mx
+const ROWS = { kind: 'trends', row: ([d, s, c, m, n, sc, mx]) => ({ d, s, c, m, n, sc, mx }), sql: `
+  SELECT Date, Sci_Name, Com_Name, Model, COUNT(*), SUM(Confidence), MAX(Confidence)
   FROM active_detections
-  WHERE Confidence >= ? AND Date %OP% ?
-  GROUP BY Date, Sci_Name, Com_Name, Model`;
+  WHERE Confidence >= ? AND Date BETWEEN ? AND ?
+  GROUP BY Date, Sci_Name, Com_Name, Model` };
 
-function rows(db, conf, today) {
-  // The days before today do not change between two validations (which
-  // clear the cache), so they are read once; today is read each time.
-  const key = `trends-rows:${conf}:${today}`;
-  let past = resultCache.get(key);
-  if (!past) {
-    past = db.prepare(ROWS_SQL.replace('%OP%', '<')).all(conf, today);
-    resultCache.set(key, past, ROWS_TTL);
-  }
-  const now = db.prepare(ROWS_SQL.replace('%OP%', '=')).all(conf, today);
-  return past.concat(now);
-}
+/** The days before today are kept one by one (lib/day-rows.js); today is read each time. */
+const rows = (db, conf, today) => dayRows.past(db, ROWS, conf, today).concat(dayRows.now(db, ROWS, conf, today));
+const warm = db => dayRows.warm(db, ROWS, displayConfidence(), localDateStr());
 
 /** The station's index, with the days its species list changed (for arrivals). */
 function indexed(db, conf, today) {
@@ -115,4 +106,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, rows, indexed };
+module.exports = { handle, rows, indexed, warm };

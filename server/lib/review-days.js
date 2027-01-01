@@ -14,10 +14,10 @@
  */
 const { flagDetections } = require('./flagging');
 const reviewQueue = require('./review-queue');
+const { spans } = require('./day-rows');
 const { localDateOffset } = require('./local-date');
 
 const LIVE_MS = 60 * 1000, PAST_MS = 30 * 60 * 1000, COUNT_MS = 5 * 60 * 1000;
-const FEW = 4;               // days of a month read one by one; above, in one read
 
 const MOST = 4;              // databases: the station, and the places looked at last
 
@@ -34,14 +34,6 @@ function store(db, kind, key) {
 }
 
 const fresh = (e, day, live) => !!e && Date.now() - e.at < (day >= live ? LIVE_MS : PAST_MS);
-
-/** [from, to] spans to read for the days that are missing: a whole month, or a few days alone. */
-function spans(days) {
-  const months = new Map(), out = [];
-  for (const d of days) { const k = d.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(d); }
-  for (const l of months.values()) if (l.length > FEW) out.push([l[0], l[l.length - 1]]); else for (const d of l) out.push([d, d]);
-  return out;
-}
 
 const breathe = () => new Promise(r => setImmediate(r));
 const byDay = (list, of) => { const m = new Map(); for (const x of list) { const d = of(x); if (!m.has(d)) m.set(d, []); m.get(d).push(x); } return m; };
@@ -103,4 +95,4 @@ function forget(dets) {
   }
 }
 
-module.exports = { read, unjudgedCounts, forget, spans };
+module.exports = { read, unjudgedCounts, forget };

@@ -18,18 +18,25 @@ const KNOWN = 3;            // days heard here, ever, for a species to be announ
 const BEFORE = 10, AFTER = 7;   // days around the start of a passage in which it is news
 const day = d => Date.parse(d + 'T12:00:00Z') / 864e5;
 
-/** The next days, for the wind: [{ date, dir, wind, rain }]; empty when it cannot be read. */
-let _wind = { at: 0, days: [] };
-async function windAhead(lat, lon) {
-  if (Date.now() - _wind.at < 3 * 3600 * 1000) return _wind.days;
-  _wind.at = Date.now();
-  try {
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=wind_speed_10m_max,wind_direction_10m_dominant,precipitation_sum&forecast_days=5&timezone=auto`, { signal: AbortSignal.timeout(8000) });
-    const d = (await r.json()).daily;
-    _wind.days = d.time.map((date, i) => ({ date, dir: d.wind_direction_10m_dominant[i], wind: d.wind_speed_10m_max[i], rain: d.precipitation_sum[i] }));
-  } catch { _wind.days = []; }
-  return _wind.days;
+/**
+ * The next days, for the wind: [{ date, dir, wind, rain }]; empty as long as it
+ * is not known. Nobody waits for the forecast: it is asked on the side, and the
+ * next answer has it. One that cannot be read leaves the last one.
+ */
+const WIND_MS = 3 * 3600 * 1000, AGAIN_MS = 30 * 60 * 1000;
+let _wind = { at: 0, until: 0, days: [] }, _asking = null;
+function askWind(lat, lon, get = fetch) {
+  if (_asking || Date.now() < _wind.until) return _asking || Promise.resolve();
+  return _asking = (async () => {
+    try {
+      const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=wind_speed_10m_max,wind_direction_10m_dominant,precipitation_sum&forecast_days=5&timezone=auto`, { signal: AbortSignal.timeout(8000) });
+      const d = (await r.json()).daily;
+      _wind = { at: Date.now(), until: Date.now() + WIND_MS, days: d.time.map((date, i) => ({ date, dir: d.wind_direction_10m_dominant[i], wind: d.wind_speed_10m_max[i], rain: d.precipitation_sum[i] })) };
+    } catch { _wind.until = Date.now() + AGAIN_MS; } finally { _asking = null; }
+  })();
 }
+/** What is known of the wind from this day on. */
+const windAhead = today => _wind.days.filter(d => d.date >= today);
 
 /** sci → sorted days heard at the station's threshold or above, rejected detections left out. */
 function heardDays(db, conf = displayConfidence()) {
@@ -99,9 +106,10 @@ function handle(req, res, pathname, ctx) {
         const place = store.placeOf(await ctx.parseBirdnetConf());
         return send(200, { state: !place ? 'no_place' : store.making() ? 'making' : 'waiting' });
       }
-      const today = localDateStr(), key = `migrations:${today}:${data.at}:${displayConfidence()}`;
+      askWind(data.lat, data.lon);
+      const today = localDateStr(), key = `migrations:${today}:${data.at}:${displayConfidence()}:${_wind.at}`;
       let v = resultCache.get(key);
-      if (!v) { v = view(data, heardDays(ctx.db), today, await windAhead(data.lat, data.lon)); resultCache.set(key, v, 10 * 60 * 1000); }
+      if (!v) { v = view(data, heardDays(ctx.db), today, windAhead(today)); resultCache.set(key, v, 10 * 60 * 1000); }
       if (news) return send(200, { events: newsOf(v).map(({ sci, com, id, kind, season, towards, from, to, inDays, good, first }) => ({ sci, com, id, kind, season, towards, from, to, inDays, good, first })) });
       send(200, { state: 'ready', made: data.at.slice(0, 10), radius: data.radius, from: data.from, to: data.to, reports: data.reports, model: data.model, ...v });
     } catch (e) { console.error('[migrations]', e.message); send(500, { error: 'failed' }); }
@@ -109,4 +117,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle, view, newsOf, heardDays, start: store.start, stop: store.stop };
+module.exports = { handle, view, newsOf, heardDays, askWind, windAhead, warm() { const d = store.current(); return d ? askWind(d.lat, d.lon) : null; }, start: store.start, stop: store.stop };

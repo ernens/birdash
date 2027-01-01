@@ -11,35 +11,27 @@
  *                                      species with detections and ratio
  *
  * One hour counts when the station recorded that day and its weather is
- * known. The days before today are read once (cleared with every change of
- * the detections); today up to the current hour is read each time.
+ * known. The days before today are kept one by one (lib/day-rows.js); today up
+ * to the current hour is read each time.
  */
 const resultCache = require('../lib/result-cache');
 const effects = require('../lib/weather-effects');
+const dayRows = require('../lib/day-rows');
 const { localDateStr } = require('../lib/local-date');
+const { displayConfidence } = require('../lib/config');
 
-const PAST_TTL = 6 * 60 * 60 * 1000;
 const IDX_TTL = 10 * 60 * 1000;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
-function readRows(db, conf, today, hourNow, past) {
-  const dayCond = past ? 'w.date < ?' : 'w.date = ? AND w.hour <= ?';
-  const dayArgs = past ? [today] : [today, hourNow];
-  const hours = db.prepare(`
-    SELECT w.date, w.hour, w.temp_c as t, w.precip_mm as p, w.wind_kmh as k, w.weather_code as c
-    FROM vdb.weather_hourly w
-    WHERE ${dayCond} AND w.date IN (SELECT DISTINCT Date FROM detections WHERE Date ${past ? '<' : '='} ?)
-    ORDER BY w.date, w.hour`).all(...dayArgs, today);
-  const dets = db.prepare(`
-    SELECT w.date, w.hour, d.Sci_Name as s, d.Com_Name as cn, COUNT(*) as n, SUM(d.Confidence) as sc
-    FROM vdb.weather_hourly w
-    CROSS JOIN active_detections d
-      ON d.Date = w.date
-     AND d.Time >= printf('%02d:00:00', w.hour) AND d.Time < printf('%02d:00:00', w.hour + 1)
-    WHERE ${dayCond} AND d.Confidence >= ?
-    GROUP BY w.date, w.hour, d.Sci_Name, d.Com_Name`).all(...dayArgs, conf);
-  return { hours, dets };
-}
+const HOURS_SQL = `
+  SELECT w.date, w.hour, w.temp_c as t, w.precip_mm as p, w.wind_kmh as k, w.weather_code as c
+  FROM vdb.weather_hourly w
+  WHERE (w.date < ? OR (w.date = ? AND w.hour <= ?)) AND w.date IN (SELECT DISTINCT Date FROM detections WHERE Date <= ?)
+  ORDER BY w.date, w.hour`;
+const DETS = { kind: 'weather', row: ([d, h, s, cn, n, sc]) => ({ d, h, s, cn, n, sc }), sql: `
+  SELECT Date, CAST(SUBSTR(Time,1,2) AS INT) AS h, Sci_Name, Com_Name, COUNT(*), SUM(Confidence)
+  FROM active_detections WHERE Confidence >= ? AND Date BETWEEN ? AND ?
+  GROUP BY Date, h, Sci_Name, Com_Name` };
 
 function getIndex(db, conf) {
   const today = localDateStr();
@@ -47,17 +39,14 @@ function getIndex(db, conf) {
   const key = `wx-idx:${conf}:${today}:${hourNow}`;
   const hit = resultCache.get(key);
   if (hit) return hit;
-  const pastKey = `wx-past:${conf}:${today}`;
-  let past = resultCache.get(pastKey);
-  if (!past) { past = readRows(db, conf, today, hourNow, true); resultCache.set(pastKey, past, PAST_TTL); }
-  const now = readRows(db, conf, today, hourNow, false);
-  // index() writes into the hour objects: give it copies.
-  const idx = effects.index([...past.hours, ...now.hours].map(h => ({ ...h })), past.dets.concat(now.dets));
+  const dets = dayRows.past(db, DETS, conf, today).concat(dayRows.now(db, DETS, conf, today));
+  const idx = effects.index(db.prepare(HOURS_SQL).all(today, today, hourNow, today), dets);
   idx.from = idx.hours.length ? idx.hours[0].date : null;
   idx.to = idx.hours.length ? idx.hours[idx.hours.length - 1].date : null;
   resultCache.set(key, idx, IDX_TTL);
   return idx;
 }
+const warm = db => db.prepare('SELECT 1 FROM vdb.weather_hourly LIMIT 1').get() && dayRows.warm(db, DETS, displayConfidence(), localDateStr());
 
 function num(qs, k) {
   const v = qs.get(k);
@@ -106,4 +95,4 @@ function handle(req, res, pathname, ctx) {
   return true;
 }
 
-module.exports = { handle };
+module.exports = { handle, warm };

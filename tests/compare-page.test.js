@@ -123,7 +123,6 @@ test('GET /api/compare: low confidences count for being together, not in the fig
 });
 
 test('GET /api/compare/pairs: the pairs of this station', async () => {
-  require('../server/routes/compare')._reset();
   const { body } = await call(station(), '/api/compare/pairs');
   assert.deepEqual(body.pairs.map(p => [p.a, p.b]), [['Phylloscopus collybita', 'Phylloscopus trochilus']]);
   assert.equal(body.pairs[0].comB, 'Pouillot fitis');

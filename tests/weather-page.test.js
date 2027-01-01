@@ -20,7 +20,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
  *  a robin all year that sings less in the rain, a teal that likes frost. */
 function data() {
   const hours = [], dets = [];
-  const add = (date, hour, s, n) => dets.push({ date, hour, s, cn: s, n, sc: n * 0.8 });
+  const add = (date, hour, s, n) => dets.push({ d: date, h: hour, s, cn: s, n, sc: n * 0.8 });
   for (const m of ['01', '06']) {
     for (let day = 1; day <= 30; day++) {
       const date = `2025-${m}-${String(day).padStart(2, '0')}`;

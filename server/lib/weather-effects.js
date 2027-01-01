@@ -15,7 +15,7 @@
  *
  * Inputs (built by the route):
  *   hours: [{ date, hour, t, p, k, c }]        weather of the recorded hours
- *   dets:  [{ date, hour, s, cn, n, sc }]      per hour and species: count, sum of confidence
+ *   dets:  [{ d, h, s, cn, n, sc }]            per day, hour and species: count, sum of confidence
  */
 
 const CONDITIONS = [
@@ -35,31 +35,34 @@ const TEMP_BIN = 5, TEMP_MIN_HOURS = 50, HEAT_SPECIES = 30, HEAT_MIN_EXPECTED = 
 const r2 = x => Math.round(x * 100) / 100;
 
 /** Index the hours and the detections once; every measure reads this. */
-function index(hours, dets) {
-  const hIdx = new Map();
+function index(read, dets) {
+  const hours = read.map(({ date, hour, t, p, k, c }) => ({ date, hour, t, p, k, c, s: 0, det: 0 }));
+  const hIdx = new Map();      // date -> index of each of its 24 hours, or nothing
   const strata = new Map();
   hours.forEach((h, i) => {
-    hIdx.set(h.date + '|' + h.hour, i);
+    let day = hIdx.get(h.date);
+    if (!day) hIdx.set(h.date, day = []);
+    day[h.hour] = i;
     const key = h.date.slice(0, 7) + '|' + h.hour;
     if (!strata.has(key)) strata.set(key, strata.size);
     h.s = strata.get(key);
-    h.det = 0;
   });
   const S = strata.size;
   const stratumHours = new Float64Array(S);
   for (const h of hours) stratumHours[h.s]++;
 
-  const species = new Map(); // sci -> { sci, com, comDate, hours: [hourIndex], n: Map(hourIndex -> n), sc }
+  // sci -> { sci, com, comDate, hours: [hourIndex], n, sc: detections and sum of confidence of each of these hours }
+  const species = new Map();
   for (const d of dets) {
-    const i = hIdx.get(d.date + '|' + d.hour);
+    const i = (hIdx.get(d.d) || [])[d.h];
     if (i === undefined) continue;
     hours[i].det += d.n;
     let sp = species.get(d.s);
-    if (!sp) { sp = { sci: d.s, com: d.cn, comDate: d.date, hours: [], n: new Map(), sc: new Map() }; species.set(d.s, sp); }
-    if (d.date >= sp.comDate && d.cn) { sp.com = d.cn; sp.comDate = d.date; }
-    if (!sp.n.has(i)) sp.hours.push(i);
-    sp.n.set(i, (sp.n.get(i) || 0) + d.n);
-    sp.sc.set(i, (sp.sc.get(i) || 0) + d.sc);
+    if (!sp) { sp = { sci: d.s, com: d.cn, comDate: d.d, hours: [], n: [], sc: [] }; species.set(d.s, sp); }
+    if (d.d >= sp.comDate && d.cn) { sp.com = d.cn; sp.comDate = d.d; }
+    // The detections come hour after hour: two names in one hour follow each other.
+    const last = sp.hours.length - 1, at = last < 0 || sp.hours[last] < i ? -1 : sp.hours[last] === i ? last : sp.hours.indexOf(i);
+    if (at < 0) { sp.hours.push(i); sp.n.push(d.n); sp.sc.push(d.sc); } else { sp.n[at] += d.n; sp.sc[at] += d.sc; }
   }
   // Presence and detections per stratum.
   const stratumDet = new Float64Array(S);
@@ -71,27 +74,27 @@ function index(hours, dets) {
   return { hours, species, S, stratumHours, stratumDet };
 }
 
-/** Hours of a condition per stratum. */
+/** Hours of a condition: which (`is`), how many per stratum (`c`, of those in `in`), and in all. */
 function condCounts(idx, test) {
-  const c = new Float64Array(idx.S);
+  const c = new Float64Array(idx.S), is = new Uint8Array(idx.hours.length);
   let n = 0;
-  idx.hours.forEach(h => { if (test(h)) { c[h.s]++; n++; } });
-  return { c, n };
+  idx.hours.forEach((h, i) => { if (test(h)) { is[i] = 1; c[h.s]++; n++; } });
+  return { c, n, is, in: [...c.keys()].filter(s => c[s]) };
 }
 
 /** Station: detections in the condition's hours against the usual. */
-function stationEffect(idx, test, cc) {
+function stationEffect(idx, cc) {
   let o = 0, e = 0;
-  for (const h of idx.hours) if (test(h)) o += h.det;
-  for (let s = 0; s < idx.S; s++) if (cc.c[s]) e += cc.c[s] * idx.stratumDet[s] / idx.stratumHours[s];
+  idx.hours.forEach((h, i) => { if (cc.is[i]) o += h.det; });
+  for (const s of cc.in) e += cc.c[s] * idx.stratumDet[s] / idx.stratumHours[s];
   return { observed: Math.round(o), expected: Math.round(e), ratio: e > 0 ? r2(o / e) : null };
 }
 
 /** A species: hours heard in the condition against the usual. */
-function speciesEffect(idx, sp, test, cc) {
+function speciesEffect(idx, sp, cc) {
   let o = 0, e = 0;
-  for (const i of sp.hours) if (test(idx.hours[i])) o++;
-  for (let s = 0; s < idx.S; s++) if (cc.c[s] && sp.perStratum[s]) e += cc.c[s] * sp.perStratum[s] / idx.stratumHours[s];
+  for (const i of sp.hours) o += cc.is[i];
+  for (const s of cc.in) if (sp.perStratum[s]) e += cc.c[s] * sp.perStratum[s] / idx.stratumHours[s];
   return { o, e };
 }
 
@@ -100,10 +103,10 @@ function conditions(idx) {
   for (const cond of CONDITIONS) {
     const cc = condCounts(idx, cond.test);
     if (cc.n < MIN_HOURS) { out.push({ key: cond.key, hours: cc.n, station: null, more: [], less: [] }); continue; }
-    const station = stationEffect(idx, cond.test, cc);
+    const station = stationEffect(idx, cc);
     const items = [];
     for (const sp of idx.species.values()) {
-      const { o, e } = speciesEffect(idx, sp, cond.test, cc);
+      const { o, e } = speciesEffect(idx, sp, cc);
       if (e < MIN_EXPECTED) continue;
       items.push({ sci: sp.sci, com: sp.com, heard: o, expected: Math.round(e * 10) / 10, ratio: r2(o / e) });
     }
@@ -128,13 +131,13 @@ function temperature(idx) {
     const test = h => h.t != null && h.t >= b && h.t < b + TEMP_BIN;
     const cc = condCounts(idx, test);
     if (cc.n < TEMP_MIN_HOURS) continue;
-    bins.push({ lo: b, hi: b + TEMP_BIN, hours: cc.n, test, cc, station: stationEffect(idx, test, cc).ratio });
+    bins.push({ lo: b, hi: b + TEMP_BIN, hours: cc.n, cc, station: stationEffect(idx, cc).ratio });
   }
   const top = [...idx.species.values()].sort((a, b) => b.hours.length - a.hours.length).slice(0, HEAT_SPECIES);
   const species = top.map(sp => ({
     sci: sp.sci, com: sp.com, hours: sp.hours.length,
     cells: bins.map(b => {
-      const { o, e } = speciesEffect(idx, sp, b.test, b.cc);
+      const { o, e } = speciesEffect(idx, sp, b.cc);
       return e < HEAT_MIN_EXPECTED ? null : { heard: o, expected: Math.round(e * 10) / 10, ratio: r2(o / e) };
     }),
   }));
@@ -157,12 +160,11 @@ function search(idx, f, limit = 20) {
   let detections = 0;
   const rows = [];
   for (const sp of idx.species.values()) {
-    let n = 0, sc = 0, o = 0;
-    for (const i of sp.hours) if (test(idx.hours[i])) { n += sp.n.get(i); sc += sp.sc.get(i); o++; }
+    let n = 0, sc = 0;
+    sp.hours.forEach((i, j) => { if (cc.is[i]) { n += sp.n[j]; sc += sp.sc[j]; } });
     if (!n) continue;
     detections += n;
-    let e = 0;
-    for (let s = 0; s < idx.S; s++) if (cc.c[s] && sp.perStratum[s]) e += cc.c[s] * sp.perStratum[s] / idx.stratumHours[s];
+    const { o, e } = speciesEffect(idx, sp, cc);
     rows.push({ sci_name: sp.sci, com_name: sp.com, detections: n, avg_conf: Math.round(sc / n * 1000) / 10,
       heard: o, expected: Math.round(e * 10) / 10, ratio: e >= 5 ? r2(o / e) : null });
   }

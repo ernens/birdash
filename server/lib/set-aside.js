@@ -147,17 +147,18 @@ async function pass(ctx, { most = MOST, run = ask } = {}) {
     if (!rows.length) return none;
     keep(ctx.birdashDb, rows);
     const days = [...new Set(rows.filter(r => r.heard < SURE).map(r => r.date))];
-    changed(ctx, days);
+    changed(ctx, rows.filter(r => r.heard < SURE).map(r => ({ date: r.date, sci_name: r.sci })));
     console.log(`[set-aside] ${rows.length} checked, ${rows.filter(r => r.heard < SURE).length} set aside, ${_left} left`);
     return { checked: rows.length, days };
   } finally { _busy = false; if (task) task.end(); }
 }
 
 /** The view, the answers kept in memory and the daily totals follow. */
-function changed(ctx, days) {
-  if (!days.length) return;
+function changed(ctx, dets) {
+  if (!dets.length) return;
+  const days = [...new Set(dets.map(d => d.date))];
   ctx.refreshRejected();
-  require('../routes/data').clearQueryCache();
+  require('../routes/data').clearQueryCache(dets);
   require('../routes/detections').refreshDaysLater(days, ctx.dbWrite);
 }
 
@@ -166,7 +167,7 @@ function turn(ctx, sci, on) {
   const { listed, off } = choice();
   if (!listed.includes(sci)) return false;
   ctx.writeJsonFileAtomic(CHOICE, { off: [...new Set(off.filter(s => s !== sci).concat(on ? [] : [sci]))].sort() });
-  changed(ctx, ctx.birdashDb.prepare('SELECT DISTINCT date FROM set_aside WHERE sci_name = ? AND heard < ?').pluck().all(sci, SURE));
+  changed(ctx, ctx.birdashDb.prepare('SELECT DISTINCT date, sci_name FROM set_aside WHERE sci_name = ? AND heard < ?').all(sci, SURE));
   return true;
 }
 

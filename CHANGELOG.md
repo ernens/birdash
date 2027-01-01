@@ -2,6 +2,15 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.168.1] — 2027-01-01
+
+Speed again, with the same figures. The times are those of a Raspberry Pi 5 with 490 000 detections.
+
+### Changed
+- **Weather, compared like with like: 0.2 s instead of 1.5 to 2 s** on opening. **Two species compared, the pairs of the station: at once** instead of 2 to 3 s. **Migrations, in the header and on the home page:** the forecast of the wind, asked on the internet, is no longer waited for (up to 2.7 s).
+- Statistics: 0.1 s instead of 1 s on the first opening and after each answer. Biodiversity, Seasons, Quality and the species page start from the same reading.
+- The figures of a day that is over are read once and kept in memory (about 20 MB). They are read in small steps in the minute after the start, and an answer makes its own day only to be read again.
+
 ## [1.168.0] — 2027-01-01
 
 Comfort and speed. The times are those of a Raspberry Pi 5 with 490 000 detections.
