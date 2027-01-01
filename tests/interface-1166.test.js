@@ -80,3 +80,23 @@ test('the icons of the header share one square', () => {
   assert.match(css, /\.hdr-bug-btn, \.hdr-power-btn, \.bell-btn \{[^}]*width: 32px; height: 32px; padding: 0/);
   for (const c of ['hdr-bug-btn', 'hdr-power-btn', 'bell-btn']) assert.doesNotMatch(css, new RegExp(`(^|\\})\\s*\\.${c} \\{[^}]*(padding|width|height):`), c);
 });
+
+test('an icon of the header is red only when something is wrong, and all light up alike', () => {
+  const rest = css.match(/\.hdr-bug-btn, \.hdr-power-btn, \.bell-btn \{([^}]*)\}/)[1];
+  assert.doesNotMatch(rest, /--danger|--warning|red/);
+  assert.match(css, /\.hdr-bug-btn:hover, \.hdr-power-btn:hover, \.bell-btn:hover \{/);
+  for (const c of ['hdr-bug-btn', 'hdr-power-btn', 'bell-btn']) assert.doesNotMatch(css, new RegExp(`(^|\\})\\s*(\\[data-theme[^{,]*)?\\.${c}:hover \\{`), `${c}: a hover of its own`);
+});
+
+test('the name of the station leads to the home page, and is one stop of the keyboard', () => {
+  const core = read('js/bird-vue-core.js');
+  assert.match(core, /<a href="overview\.html" class="brand-name"[^>]*data-testid="header-home">\{\{brandName\}\}<\/a>/);
+  assert.match(core, /<a href="overview\.html" class="brand-home" tabindex="-1" aria-hidden="true">/, 'the picture says nothing more');
+});
+
+test('nothing left to check: what else there is to listen to, and only what there is', () => {
+  const r = read('review.html');
+  assert.match(r, /v-else-if="over"[^>]*data-testid="review-over"/);
+  assert.match(r, /js\/bird-species-check\.js/, 'the species to confirm are counted by the shared tool');
+  for (const l of require('./helpers/langs')) { const d = JSON.parse(read(`i18n/${l}.json`)); for (const k of ['rv_more', 'rv_more_period', 'rv_more_all', 'rv_more_low', 'rv_more_species', 'rv_more_aside', 'rv_page_done', 'rv_go_on', 'fold_detectors']) assert.ok(d[k], `${l}: ${k}`); }
+});

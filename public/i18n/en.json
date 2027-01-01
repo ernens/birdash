@@ -3627,5 +3627,14 @@
   "fv_notify_on_s": "You are told at the first song of the day",
   "fv_notify_link_s": "Turn on",
   "rv_see_sound": "See the sound",
-  "fv_add_s": "Add"
+  "fv_add_s": "Add",
+  "fold_detectors": "The models have changed: part of the differences does not come from the birds.",
+  "rv_more": "What next?",
+  "rv_more_period": "Songs to check over {p}",
+  "rv_more_all": "Songs to check since the beginning",
+  "rv_more_low": "Songs under {p}",
+  "rv_more_species": "Species to confirm for the first time",
+  "rv_more_aside": "Night songs set aside",
+  "rv_page_done": "This page is done.",
+  "rv_go_on": "Go on"
 }

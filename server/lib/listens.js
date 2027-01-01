@@ -93,9 +93,11 @@ function references(db, conf, since) {
 }
 const NOTHING = { ok: 0, n: 0, unsure: 0, level: 'none' };
 
-/** The clips that can still be drawn, from a day on. Params: day, conf. */
+/** The clips that can still be drawn, from a day on. Params: day, conf.
+ *  CAST: the columns are declared DATE and TIME. Compared as they are, SQLite reads every
+ *  answer for every clip (2 s for a common species, 12 s for all of them). */
 const FREE = `FROM detections d WHERE d.Date >= ? AND d.Confidence >= ? AND COALESCE(d.File_Name, '') != '' AND d.Audio_Purged_At IS NULL AND ${NOT_ASIDE}
-  AND NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name)`;
+  AND NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = CAST(d.Date AS TEXT) AND v.time = CAST(d.Time AS TEXT) AND v.sci_name = d.Sci_Name)`;
 
 const shuffle = (list, rnd = Math.random) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 

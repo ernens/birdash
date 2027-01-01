@@ -3627,5 +3627,14 @@
   "fv_notify_on_s": "Avviso attivo al primo canto del giorno",
   "fv_notify_link_s": "Attiva",
   "rv_see_sound": "Vedi il suono",
-  "fv_add_s": "Aggiungi"
+  "fv_add_s": "Aggiungi",
+  "fold_detectors": "I modelli sono cambiati: una parte delle differenze non viene dagli uccelli.",
+  "rv_more": "E adesso?",
+  "rv_more_period": "Canti da verificare su {p}",
+  "rv_more_all": "Canti da verificare dall'inizio",
+  "rv_more_low": "Canti sotto il {p}",
+  "rv_more_species": "Specie da confermare per la prima volta",
+  "rv_more_aside": "Canti notturni messi da parte",
+  "rv_page_done": "Questa pagina è finita.",
+  "rv_go_on": "Continua"
 }

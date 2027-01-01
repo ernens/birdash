@@ -1266,9 +1266,10 @@
     const period = ref(byDefault), dateFrom = ref(''), dateTo = ref('');
     const changed = () => { if (opts.onChange) opts.onChange(); };
 
+    const startOf = key => (key === 'all' ? '1900-01-01' : U.daysAgo(DAYS[key]));
     function choose(key) {
       period.value = key;
-      dateFrom.value = key === 'all' ? '1900-01-01' : U.daysAgo(DAYS[key]);
+      dateFrom.value = startOf(key);
       dateTo.value = U.localDateStr();
     }
     function custom(from, to) { period.value = 'custom'; dateFrom.value = from; dateTo.value = to; }
@@ -1302,7 +1303,7 @@
 
     choose(byDefault);
     if (opts.read !== false) readQuery(new URLSearchParams(location.search));
-    return { period, dateFrom, dateTo, quickButtons, label, isDefault, since, setPeriod, setCustomRange, choose, reset: () => choose(byDefault), readQuery, writeQuery };
+    return { period, dateFrom, dateTo, quickButtons, label, isDefault, since, startOf, setPeriod, setCustomRange, choose, reset: () => choose(byDefault), readQuery, writeQuery };
   }
 
   /**
@@ -2399,9 +2400,9 @@
   <a href="#birdash-main" class="skip-link">{{t('header_skip_to_content')}}</a>
   <header class="app-header" role="banner">
     <div class="header-brand">
-      <img src="img/robin-logo.svg" class="brand-logo" :alt="brandName">
+      <a href="overview.html" class="brand-home" tabindex="-1" aria-hidden="true"><img src="img/robin-logo.svg" class="brand-logo" alt=""></a>
       <div class="brand-text">
-        <span class="brand-name">{{brandName}}</span>
+        <a href="overview.html" class="brand-name" :title="t('nav_overview')" data-testid="header-home">{{brandName}}</a>
         <span class="brand-sub">{{t('header_subtitle')}} · {{siteName}}<span v-if="siteCoords"> · {{siteCoords}}</span><span v-if="siteElev != null"> · {{t('header_alt')}} {{siteElev}} m</span><button v-if="appVersion" type="button" class="brand-version" @click="openNotes" :title="t('rn_open')" :aria-label="'v' + appVersion + ', ' + t('rn_open')" data-testid="header-version">v{{appVersion}}</button></span>
       </div>
     </div>
@@ -3203,11 +3204,12 @@
 </section></div></teleport>`,
   };
 
-  // <phone-fold :title>: long notes. In full on a computer; on a phone, one line to open.
-  const PhoneFold = {
+  // <fold-note :title>: what a page must say at length, on one line to open. Without a
+  // title: the detectors have changed, said with the same words on every page.
+  const FoldNote = {
     props: { title: { type: String, default: '' } },
-    setup() { return { t: useI18n().t, phone }; },
-    template: `<slot v-if="!phone"></slot><details v-else class="fold" data-testid="phone-fold"><summary><bird-icon name="alert-circle" :size="17"></bird-icon><span class="fold-t">{{title}}</span><bird-icon name="chevron-down" :size="16" class="fold-sign"></bird-icon></summary><slot></slot></details>`,
+    setup() { return { t: useI18n().t }; },
+    template: `<details class="fold" data-testid="fold-note"><summary><bird-icon name="alert-circle" :size="17"></bird-icon><span class="fold-t">{{title || t('fold_detectors')}}</span><bird-icon name="chevron-down" :size="16" class="fold-sign"></bird-icon></summary><slot></slot></details>`,
   };
 
   const FilterConfidence = {
@@ -3365,7 +3367,7 @@
     app.component('load-failed', LoadFailed);
     app.component('reset-filters', ResetFilters);
     app.component('phone-sheet', PhoneSheet);
-    app.component('phone-fold', PhoneFold);
+    app.component('fold-note', FoldNote);
     app.component('sound-trace', SoundTrace);
     app.directive('swipe', vSwipe);
     app.component('birdash-shell', PibirdShell);

@@ -28,7 +28,7 @@ const { dayOf } = require('./listening');
 const { NOT_ASIDE } = require('../lib/set-aside');
 
 const ROWS = `SELECT d.Sci_Name as s, d.Com_Name as c, d.Time as t, d.Model as m, d.Confidence as k, d.File_Name as f, d.Audio_Purged_At as gone, v.status as st, v.heard as h
-  FROM detections d LEFT JOIN vdb.validations v ON v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name
+  FROM detections d LEFT JOIN vdb.validations v ON v.date = CAST(d.Date AS TEXT) AND v.time = CAST(d.Time AS TEXT) AND v.sci_name = d.Sci_Name
   WHERE d.Date = ? AND d.Confidence >= ? AND ${NOT_ASIDE}`;
 
 /** Last day a species was heard before this one, and the recorded days since. */

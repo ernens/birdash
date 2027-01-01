@@ -15,7 +15,7 @@ const { toEbird } = require('../lib/taxonomy-synonyms');
 const { familyNames } = require('../lib/family-names');
 const { clearQueryCache } = require('./data');
 const resultCache = require('../lib/result-cache');
-const { flagDetections } = require('../lib/flagging');
+const reviewDays = require('../lib/review-days');
 const reviewQueue = require('../lib/review-queue');
 const setAside = require('../lib/set-aside');
 const answers = require('../lib/answers');
@@ -85,23 +85,12 @@ const QUIET_PATH = path.join(PROJECT_ROOT, 'config', 'review-quiet.json');
 async function toReview(ctx, dateFrom, dateTo = dateFrom, conf = confParam()) {
   const rules = ctx.readJsonFile(DETECTION_RULES_PATH) || {};
   if (!rules.auto_flag || !rules.rules) return { open: [], below: [] };
-  // Kept a minute, cleared by any validation through clearQueryCache.
+  // Kept day by day (lib/review-days.js); an answer clears its day, through clearQueryCache.
   const mtime = p => { try { return fs.statSync(p).mtimeMs; } catch { return 0; } };
   const calendar = require('../lib/migration-data').current();
-  const range = `${dateFrom}:${dateTo}:${mtime(DETECTION_RULES_PATH)}:${calendar ? calendar.at : ''}`, key = `review:${range}:${conf}:${mtime(QUIET_PATH)}`;
-  let out = resultCache.get(key);
-  if (!out) {
-    // What the rules flag does not depend on the threshold: read once.
-    let all = resultCache.get('flagged:' + range);
-    if (!all) {
-      const c = await ctx.parseBirdnetConf();
-      all = flagDetections(ctx.db, rules, { dateFrom, dateTo, lat: parseFloat(c.LATITUDE || c.LAT), lon: parseFloat(c.LONGITUDE || c.LON), calendar });
-      resultCache.set('flagged:' + range, all, 60 * 1000);
-    }
-    out = await reviewQueue.songs(ctx.db, all, { conf, quiet: ctx.readJsonFile(QUIET_PATH) });
-    resultCache.set(key, out, 60 * 1000);
-  }
-  return out;
+  const c = await ctx.parseBirdnetConf(), lat = parseFloat(c.LATITUDE || c.LAT), lon = parseFloat(c.LONGITUDE || c.LON);
+  return reviewDays.read(ctx.db, { dateFrom, dateTo, rules, lat, lon, calendar, conf, quiet: ctx.readJsonFile(QUIET_PATH),
+    rulesKey: `${mtime(DETECTION_RULES_PATH)}:${calendar ? calendar.at : ''}:${lat}:${lon}`, songsKey: `:${conf}:${mtime(QUIET_PATH)}` });
 }
 
 function handle(req, res, pathname, ctx) {
@@ -253,7 +242,7 @@ function handle(req, res, pathname, ctx) {
         // Validation changes what active_detections returns, and cached
         // query results still hold the old data.
         refreshRejected();
-        clearQueryCache();
+        clearQueryCache(row);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true }));
         // The day's totals and the species' lifetime figures follow.
@@ -389,7 +378,7 @@ function handle(req, res, pathname, ctx) {
         const open = qs.get('all') === '1' ? [...queue.open, ...queue.below].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)) : queue.open;
 
         const waiting = async () => {
-          if (unjudged) return reviewQueue.unjudged(db, { dateFrom, dateTo, conf, status });
+          if (unjudged) return reviewDays.unjudgedCounts(db, { dateFrom, dateTo, conf, status });
           const by = new Map();
           for (const d of open) {
             if ((status !== 'open' && d.validation !== status) || (reason && !d.reason_codes.includes(reason))) continue;
@@ -519,7 +508,7 @@ function handle(req, res, pathname, ctx) {
         const now = undo ? answers.undo(birdashDb, dets, how)
           : answers.give(birdashDb, dets, { ...how, status, heard: heard || null, notes: typeof notes === 'string' ? notes : '', played: playedOf(db, dets, played) });
         refreshRejected();
-        clearQueryCache();
+        clearQueryCache(dets);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, count: dets.length, now: now.length === 1 || now.every(x => x.status === now[0].status && x.heard === now[0].heard) ? now[0] : null }));
         // Daily totals of every day touched, after the answer and one day

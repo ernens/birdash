@@ -3627,5 +3627,14 @@
   "fv_notify_on_s": "Prévenu au premier chant de la journée",
   "fv_notify_link_s": "Activer",
   "rv_see_sound": "Voir le son",
-  "fv_add_s": "Ajouter"
+  "fv_add_s": "Ajouter",
+  "fold_detectors": "Les modèles ont changé : une partie des écarts ne vient pas des oiseaux.",
+  "rv_more": "Et ensuite ?",
+  "rv_more_period": "Chants à vérifier sur {p}",
+  "rv_more_all": "Chants à vérifier depuis le début",
+  "rv_more_low": "Chants sous {p}",
+  "rv_more_species": "Espèces à confirmer une première fois",
+  "rv_more_aside": "Chants de nuit mis de côté",
+  "rv_page_done": "Cette page est finie.",
+  "rv_go_on": "Continuer"
 }

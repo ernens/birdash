@@ -3627,5 +3627,14 @@
   "fv_notify_on_s": "Melding bij de eerste zang van de dag",
   "fv_notify_link_s": "Aanzetten",
   "rv_see_sound": "Geluid bekijken",
-  "fv_add_s": "Toevoegen"
+  "fv_add_s": "Toevoegen",
+  "fold_detectors": "De modellen zijn veranderd: een deel van de verschillen komt niet van de vogels.",
+  "rv_more": "En nu?",
+  "rv_more_period": "Zangen te controleren over {p}",
+  "rv_more_all": "Zangen te controleren sinds het begin",
+  "rv_more_low": "Zangen onder {p}",
+  "rv_more_species": "Soorten om een eerste keer te bevestigen",
+  "rv_more_aside": "Opzijgezette nachtzangen",
+  "rv_page_done": "Deze pagina is klaar.",
+  "rv_go_on": "Verder"
 }

@@ -94,7 +94,7 @@
       <div class="card" data-testid="bio-headline">
         <div class="bi-big">{{t(one(data.days) ? 'bd_head_one' : 'bd_head', {n: fmtN(data.species.length), d: fmtN(data.days)})}}</div>
         <div v-if="data.diversity.effective" class="bi-sub" data-testid="bio-effective"><i18n-parts :text="t('bd_eff')" :v="fmtN(Math.round(data.diversity.effective))"></i18n-parts></div>
-        <div v-if="mixed" class="note note-warn" data-testid="bio-mixed">{{t('bd_mixed')}}</div>
+        <fold-note v-if="mixed"><div class="note" data-testid="bio-mixed">{{t('bd_mixed')}}</div></fold-note>
         <div v-if="sorted" class="bi-tiles">
           <button v-for="k in KINDS" :key="k" type="button" class="kpi-card kpi-card--filter" :class="{'is-active': kind===k}" :aria-pressed="kind === k" @click="kind = kind === k ? '' : k; allNames = false" :aria-expanded="kind === k" data-testid="bio-kind" :data-kind="k"><div class="kpi-value">{{fmtN(of(k).length)}}</div><div class="kpi-label">{{t('bd_k_' + k)}}<small>{{t('bd_k_' + k + '_sub')}}</small></div></button>
         </div>

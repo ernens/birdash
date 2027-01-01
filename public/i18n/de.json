@@ -3627,5 +3627,14 @@
   "fv_notify_on_s": "Benachrichtigung beim ersten Gesang des Tages",
   "fv_notify_link_s": "Einschalten",
   "rv_see_sound": "Klang ansehen",
-  "fv_add_s": "Hinzufügen"
+  "fv_add_s": "Hinzufügen",
+  "fold_detectors": "Die Modelle haben gewechselt: ein Teil der Unterschiede kommt nicht von den Vögeln.",
+  "rv_more": "Und jetzt?",
+  "rv_more_period": "Gesänge zu prüfen über {p}",
+  "rv_more_all": "Gesänge zu prüfen seit dem Beginn",
+  "rv_more_low": "Gesänge unter {p}",
+  "rv_more_species": "Arten, erstmals zu bestätigen",
+  "rv_more_aside": "Beiseitegelegte Nachtgesänge",
+  "rv_page_done": "Diese Seite ist fertig.",
+  "rv_go_on": "Weiter"
 }

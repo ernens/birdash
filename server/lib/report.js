@@ -79,18 +79,35 @@ function gaps(from, to, recorded) {
   return out.filter(x => x.days >= GAP);
 }
 
-/** The clearest clips of a species nobody confirmed: other days, in its season, not answered yet. */
-function clips(db, { from, to, conf, wanted, odd }) {
-  const met = new Set(db.prepare('SELECT date, time, sci_name as s FROM vdb.validations WHERE date BETWEEN ? AND ?').all(from, to).map(a => `${a.date}|${a.time}|${a.s}`)), out = new Map(), day = new Map();
-  for (const r of db.prepare(`SELECT Date as date, Time as time, Sci_Name as sci, Confidence as conf, File_Name as file FROM active_detections
-      WHERE Date BETWEEN ? AND ? AND Confidence >= ? AND File_Name <> '' AND Audio_Purged_At IS NULL`).iterate(from, to, conf)) {
-    if (!wanted.has(r.sci)) continue;
-    const k = r.sci + '|' + r.date, b = day.get(k);
-    if ((b && b.conf >= r.conf) || met.has(`${r.date}|${r.time}|${r.sci}`) || odd(r.sci, r.date, r.time)) continue;
-    day.set(k, r);
+/**
+ * One read of the period (four before 1.168.0, 2 s of a year on a Pi 5). →
+ *   days     'day|sci' -> { d, s, c, n, hours, k }: one species, one day
+ *   both     sci -> hours in which two kinds of detectors named it
+ *   best     sci -> [clips], the clearest of each day: with its sound, in its season, not answered yet
+ *   sources  the other devices: { name, n, from, to }
+ */
+function scan(db, { from, to, conf, odd }) {
+  const met = new Set(db.prepare('SELECT date, time, sci_name as s FROM vdb.validations WHERE date BETWEEN ? AND ?').all(from, to).map(a => `${a.date}|${a.time}|${a.s}`));
+  const named = !!db.prepare("SELECT 1 FROM pragma_table_info('detections') WHERE name = 'Source'").get(), kind = new Map();
+  const days = new Map(), hour = new Map(), both = new Map(), top = new Map(), sources = new Map();
+  for (const [date, time, sci, com, k, file, model, gone, source] of db.prepare(`SELECT Date, Time, Sci_Name, Com_Name, Confidence, File_Name, Model, Audio_Purged_At, ${named ? 'Source' : "''"}
+      FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?`).raw().iterate(from, to, conf)) {
+    const key = date + '|' + sci, hh = String(time).slice(0, 2);
+    let x = days.get(key);
+    if (!x) days.set(key, x = { d: date, s: sci, c: com, n: 0, hours: new Set(), k: 0 });
+    x.n++; x.hours.add(hh); if (k > x.k) x.k = k; if (com > x.c) x.c = com;
+    // Two detectors that agree within the hour: a clue, not a proof.
+    if (!kind.has(model)) kind.set(model, family(model));
+    const hk = key + hh, f = kind.get(model), was = hour.get(hk);
+    if (was === undefined) hour.set(hk, f); else if (was && was !== f) { hour.set(hk, null); both.set(sci, (both.get(sci) || 0) + 1); }
+    if (source) { const o = sources.get(source) || { name: source, n: 0, from: date, to: date }; o.n++; if (date < o.from) o.from = date; if (date > o.to) o.to = date; sources.set(source, o); }
+    const b = top.get(key);
+    if (!file || gone !== null || (b && b.conf >= k) || met.has(`${date}|${time}|${sci}`) || odd(sci, date, time)) continue;
+    top.set(key, { sci, date, time, conf: k, file });
   }
-  for (const r of [...day.values()].sort((a, b) => b.conf - a.conf)) { const l = out.get(r.sci) || []; if (l.length < CLIPS) out.set(r.sci, [...l, { date: r.date, time: r.time, conf: r.conf, file: r.file }]); }
-  return out;
+  const best = new Map();
+  for (const c of [...top.values()].sort((a, b) => b.conf - a.conf)) { if (!best.has(c.sci)) best.set(c.sci, []); best.get(c.sci).push({ date: c.date, time: c.time, conf: c.conf, file: c.file }); }
+  return { days, both, best, sources: [...sources.values()].sort((a, b) => (a.from < b.from ? -1 : 1)) };
 }
 
 /**
@@ -105,23 +122,16 @@ function build(db, { from, to, conf, span, since, ...place }) {
 
   const species = new Map();
   const of = (sci, com) => { if (!species.has(sci)) species.set(sci, { sci, com, n: 0, days: 0, hours: 0, best: 0, both: 0, odd: 0, cols: Array(cols.length).fill(0) }); return species.get(sci); };
-  for (const r of db.prepare(`SELECT Date as d, Sci_Name as s, MAX(Com_Name) as c, COUNT(*) as n, COUNT(DISTINCT SUBSTR(Time, 1, 2)) as h, MAX(Confidence) as k
-      FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? GROUP BY Date, Sci_Name`).iterate(from, to, conf)) {
+  const seen = scan(db, { from, to, conf, odd });
+  for (const r of [...seen.days.values()].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))) {
     const x = of(r.s, r.c);
-    x.n += r.n; x.days++; x.hours += r.h; x.best = Math.max(x.best, r.k); x.cols[at.get(r.d)]++;
+    x.n += r.n; x.days++; x.hours += r.hours.size; x.best = Math.max(x.best, r.k); x.cols[at.get(r.d)]++;
     if (moves[r.s] && oddWeek(moves[r.s], weekOf(r.d))) x.odd++;
   }
-  // Two detectors that agree within the hour: a clue, not a proof.
+  for (const [s, n] of seen.both) species.get(s).both = n;
   const detectors = db.prepare('SELECT Model as model, MIN(Date) as a, MAX(Date) as b FROM detections WHERE Date BETWEEN ? AND ? GROUP BY Model').all(from, to);
   const kinds = new Map();
   for (const d of detectors) { const k = family(d.model), x = kinds.get(k); kinds.set(k, { det: k, from: x && x.from < d.a ? x.from : d.a, to: x && x.to > d.b ? x.to : d.b }); }
-  if (kinds.size > 1) {
-    const hour = new Map();
-    for (const r of db.prepare('SELECT DISTINCT Sci_Name as s, Date || SUBSTR(Time, 1, 2) as h, Model as m FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ?').iterate(from, to, conf)) {
-      const k = r.s + r.h, f = family(r.m), was = hour.get(k);
-      if (was === undefined) hour.set(k, f); else if (was && was !== f) { hour.set(k, null); species.get(r.s).both++; }
-    }
-  }
   // Recognised by ear under another name: the detectors may never have proposed it.
   for (const s of said.yes.keys()) of(s, '');
 
@@ -136,21 +146,19 @@ function build(db, { from, to, conf, span, since, ...place }) {
   const most = (a, b) => b.days - a.days || b.hours - a.hours || (a.sci < b.sci ? -1 : 1);
   for (const l of [confirmed, reported, left]) l.sort(most);
 
-  const wanted = new Map([...reported, ...left.filter(x => x.why === 'brief')].map(x => [x.sci, x])), sound = clips(db, { from, to, conf, wanted, odd });
+  const wanted = new Map([...reported, ...left.filter(x => x.why === 'brief')].map(x => [x.sci, x])), sound = new Map([...seen.best].map(([k, l]) => [k, l.slice(0, CLIPS)]));
   const sums = { n: 0, confirmed: 0 };
   for (const x of species.values()) sums.n += x.n;
   for (const x of confirmed) sums.confirmed += x.n;
   const when = [...measured.values()].filter(m => m.n);
   const out = (t, w) => db.prepare(`SELECT COUNT(*) FROM temp.${t} a CROSS JOIN detections d ON d.rowid = a.id WHERE d.Date BETWEEN ? AND ? AND d.Confidence >= ?${w || ''}`).pluck().get(from, to, conf);
   const aside = out('aside_rows');
-  // Detections another device sent: another microphone, perhaps another spot.
-  const from2 = db.prepare("SELECT 1 FROM pragma_table_info('detections') WHERE name = 'Source'").get()
-    ? db.prepare("SELECT Source AS name, COUNT(*) AS n, MIN(Date) AS 'from', MAX(Date) AS 'to' FROM active_detections WHERE Date BETWEEN ? AND ? AND Confidence >= ? AND Source <> '' GROUP BY Source ORDER BY MIN(Date)").all(from, to, conf) : [];
   return {
     from, to, days, conf, by, brief, recorded: recorded.size, gaps: gaps(from, to, recorded), season: Object.keys(moves).length > 0,
     effort: { since: span.since, ...effort(db, cols, span, recorded) },
     detectors: [...kinds.values()].sort((a, b) => (a.from < b.from ? -1 : 1)), sums: { ...sums, aside, rejected: out('rejected_rows') - aside },
-    devices: from2,
+    // Detections another device sent: another microphone, perhaps another spot.
+    devices: seen.sources,
     listens: when.length ? { n: when.reduce((a, m) => a + m.n, 0), from: when.map(m => m.from).sort()[0], to: when.map(m => m.to).sort().pop() } : null,
     // Confirmed before the station noted whether the sound had been played.
     unheard: said.unheard,

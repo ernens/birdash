@@ -45,8 +45,9 @@ test('one width decides, in the script and in the style', () => {
   assert.deepEqual(off.sort(), ['detections.html caret', 'favorites.html lead', 'overview.html overview-today', 'rarities.html caret', 'recordings.html caret', 'stats.html stats-refresh']);
 });
 
-test('the notes of Statistics: counted, in one line to open', () => {
+test('long notes: one line to open, the same words when the detectors changed', () => {
   const h = read('stats.html');
-  assert.match(h, /<phone-fold v-if="settled && remarks" :title="remarks === 1 \? t\('st_remark_one'\)/);
+  assert.match(h, /<fold-note v-if="settled && remarks" :title="remarks === 1 \? t\('st_remark_one'\)/);
   assert.match(h, /P\.value\.notes\.changes\.length \? 1 : 0\) \+ \(P\.value \? P\.value\.notes\.outages\.length : 0\)/);
+  for (const [p, id] of [['stats', 'st-trends-warn'], ['biodiversity', 'bio-mixed'], ['comparison', 'season-why'], ['analyses', 'groups-detectors']]) assert.match(read(p + '.html'), new RegExp(`<fold-note[^>]*><div class="note" data-testid="${id}"`), p);
 });

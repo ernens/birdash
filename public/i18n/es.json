@@ -3627,5 +3627,14 @@
   "fv_notify_on_s": "Aviso activado con el primer canto del día",
   "fv_notify_link_s": "Activar",
   "rv_see_sound": "Ver el sonido",
-  "fv_add_s": "Añadir"
+  "fv_add_s": "Añadir",
+  "fold_detectors": "Los modelos han cambiado: una parte de las diferencias no viene de las aves.",
+  "rv_more": "¿Y ahora?",
+  "rv_more_period": "Cantos por revisar en {p}",
+  "rv_more_all": "Cantos por revisar desde el principio",
+  "rv_more_low": "Cantos por debajo del {p}",
+  "rv_more_species": "Especies por confirmar por primera vez",
+  "rv_more_aside": "Cantos nocturnos apartados",
+  "rv_page_done": "Esta página está terminada.",
+  "rv_go_on": "Continuar"
 }

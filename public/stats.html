@@ -115,8 +115,8 @@
             </template>
           </div>
 
-          <!-- On a phone, one line to open: the figures and the curves come first. -->
-          <phone-fold v-if="settled && remarks" :title="remarks === 1 ? t('st_remark_one') : t('st_remarks', {n: remarks})">
+          <!-- One line to open: the figures and the curves come first. -->
+          <fold-note v-if="settled && remarks" :title="remarks === 1 ? t('st_remark_one') : t('st_remarks', {n: remarks})">
           <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
             <bird-icon name="info" :size="15"></bird-icon>
             <div>
@@ -132,7 +132,7 @@
             <bird-icon name="headphones" :size="15"></bird-icon>
             <div>{{earText}} <a class="link" href="quality.html">{{t('lj_title')}}</a></div>
           </div>
-          </phone-fold>
+          </fold-note>
 
           <!-- Activity over the period, with model phases and outages -->
           <div class="card">
@@ -180,10 +180,9 @@
             <template v-if="trendMode==='year'">
               <template v-if="L.trends.enough">
                 <div class="card-hint">{{t('st_trends_hint', {from: fmtDate(L.trends.from1), e1: L.trends.effort1, e0: L.trends.effort0})}}</div>
-                <div v-if="L.trends.crossesModelChange" class="note note-warn" data-testid="st-trends-warn">
-                  <bird-icon name="alert-triangle" :size="15"></bird-icon>
+                <fold-note v-if="L.trends.crossesModelChange"><div class="note" data-testid="st-trends-warn">
                   <span>{{t('st_trends_warn', {changes: changesText(L.trends.changes)})}}<template v-if="L.season.comparable">{{' ' + t('st_trends_warn_season')}}</template></span>
-                </div>
+                </div></fold-note>
               </template>
               <div v-else class="st-empty">{{t('st_trends_not_enough')}}</div>
             </template>

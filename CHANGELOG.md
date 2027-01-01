@@ -2,6 +2,25 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.168.0] — 2027-01-01
+
+Comfort and speed. The times are those of a Raspberry Pi 5 with 490 000 detections.
+
+### Added
+- The name and the logo of the header lead to the home page.
+- To check, when everything is done: the page says so with the same words in its three views, and proposes what else there is to listen to, with its number: a longer period, the songs under the threshold, the species to confirm for the first time. A page that is done while others remain is no longer said to be empty: it has a button to go on.
+
+### Changed
+- **After each answer on the whole history, 0.1 s instead of 3.4 s.** The songs to check are kept day by day: an answer makes its days to be read again, not all of them. The first reading of the whole history takes as long as before, but no longer holds up the other pages.
+- **Species page: how far the species can be believed, 0.1 s instead of 2 s.** Drawing songs at random was slowed in the same way (up to 12 s, now 0.04 s).
+- Listening report of a year: 1.2 s instead of 2.4 s, with the same content.
+- "The models have changed": one line to open, with the same words, on Statistics, Biodiversity, Seasons and Analyses. So are the notes about the period on Statistics.
+- Header: the BirdWeather and problem icons are no longer red, which should announce a problem. Every icon has the same colour under the pointer.
+- Home page, "What's new": with one to three birds, they take the whole width.
+
+### Fixed
+- To check, on the smallest phones: a long reason no longer widens the page in German and Dutch.
+
 ## [1.167.0] — 2027-01-01
 
 The phone. Nothing changes on a computer.

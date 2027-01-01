@@ -23,6 +23,7 @@
   <script src="js/bird-other.js"></script>
   <script src="js/bird-review-sheet.js"></script>
   <script src="js/bird-weather-chip.js"></script>
+  <script src="js/bird-species-check.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
     .rv-row > .in { width: auto; max-width: 100%; } .rv-keys { font-size: var(--t2); color: var(--text-muted); } .rv > .note { margin-bottom: var(--s3); } .rv > .note :is(a, .btn) { margin-left: auto; }
@@ -52,7 +53,7 @@
     .rv-meta { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; font-size:var(--t1); color:var(--text-muted); }
     .rv-meta .model-tag { font-size:var(--t1); }
     .rv-reasons { display:flex; flex-wrap:wrap; gap:.3rem; }
-    .rv-reasons { align-items:center; } .rv-hush, .rv-quiet { font-size:var(--t1); } .rv-quiet { color:var(--text-muted); } .rv-quiet .tag { margin-left:.35rem; } .rv-aside { gap:.4rem 1.2rem; }
+    .rv-reasons { align-items:center; } .rv-reasons .tag { max-width:100%; box-sizing:border-box; white-space:normal; } .rv-hush, .rv-quiet { font-size:var(--t1); } .rv-quiet { color:var(--text-muted); } .rv-quiet .tag { margin-left:.35rem; } .rv-aside { gap:.4rem 1.2rem; }
     .rv-tools { display:flex; gap:.3rem; }
     .rv-actions { display:flex; gap:.3rem; }
     .rv-pager { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem; padding:1rem 0; font-size:var(--t2); }
@@ -83,6 +84,8 @@
       .rv-keys-btn { display:none; }
       .rv-undo { bottom:4.8rem; width:calc(100% - 1.2rem); justify-content:space-between; }
     }
+    .rv-over { max-width:520px; margin:1.2rem auto; padding:1.6rem 1.2rem 1.2rem; text-align:center; } .rv-over-sign { color:var(--accent-ink); } .rv-over h3 { margin:.5rem 0 0; font:600 var(--t5)/1.3 var(--font-display); } .rv-over p { margin:1.1rem 0 .4rem; color:var(--text-muted); font-size:var(--t2); }
+    .rv-over-row { display:flex; align-items:center; gap:.7rem; width:100%; min-height:48px; box-sizing:border-box; margin-top:.5rem; padding:.4rem .8rem; border:1px solid var(--control); border-radius:var(--radius); background:none; color:var(--text-main); font:inherit; text-align:left; text-decoration:none; cursor:pointer; } .rv-over-row:hover { opacity:1; border-color:var(--accent-ink); background:var(--bg-hover); } .rv-over-row:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; } .rv-over-row > span:nth-child(2) { flex:1; }
     .rv-top { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
     /* A phone: the song and its four answers, without anything before them. */
     @media (max-width:768px) {
@@ -194,6 +197,18 @@
     <load-failed v-if="loadError" data-testid="review-failed" @retry="reload()"></load-failed>
     <div v-else-if="loading && !items.length && !groups.length && !queue.length" class="hint-empty"><div class="spinner"></div></div>
 
+    <!-- ── All done: what else there is to listen to ───────────── -->
+    <div v-else-if="over" class="card rv-over" data-testid="review-over">
+      <bird-icon name="check-circle" :size="38" class="rv-over-sign"></bird-icon>
+      <h3>{{t('sh_done')}}</h3>
+      <template v-if="more.length">
+        <p>{{t('rv_more')}}</p>
+        <component v-for="m in more" :key="m.key" :is="m.href ? 'a' : 'button'" :type="m.href ? null : 'button'" :href="m.href" class="rv-over-row" @click="m.go && m.go()" data-testid="review-more" :data-key="m.key">
+          <bird-icon :name="m.icon" :size="18"></bird-icon><span>{{m.text}}</span><b class="tag">{{fmtN(m.n)}}</b><bird-icon name="chevron-right" :size="16"></bird-icon>
+        </component>
+      </template>
+    </div>
+
     <!-- ── Groups ──────────────────────────────────────────────── -->
     <div v-else-if="view==='groups'" class="rv-groups" data-testid="review-groups">
       <div v-if="!groups.length" class="hint-empty">{{t('review_none')}}</div>
@@ -266,6 +281,7 @@
         <a v-if="calibrationMode && calibAll.length" class="btn btn-primary" href="quality.html" data-testid="review-calib-over">{{t('rv_calib_result')}}</a>
         <template v-else-if="calibrationMode"></template>
         <span v-else-if="speciesFilter">{{t('review_none_for_species', {species: speciesLabel})}}</span>
+        <template v-else-if="hasNext">{{t('rv_page_done')}} <button type="button" class="btn btn-primary" @click="goPage(1)" data-testid="review-go-on">{{t('rv_go_on')}}</button></template>
         <span v-else>{{t('review_none')}}</span>
       </div>
 
@@ -435,6 +451,36 @@ const app = createApp({
     // starts that much earlier.
     const leftList = computed(() => items.value.filter(d => d._done && (d.validation === 'confirmed' || d.validation === 'rejected')).length);
     const hasNext = computed(() => offset.value + items.value.length < total.value);
+    // Nothing left to ask with the usual choices: the page says so, and what else waits.
+    const over = computed(() => !loading.value && !loadError.value && !calibrationMode && !reason.value && source.value === 'flagged' && status.value === usualStatus() && (view.value === 'sheet' ? !queue.value.length && !items.value.length
+      : !speciesFilter.value && (view.value === 'groups' ? !groups.value.length : !visible.value.length && total.value <= leftList.value)));
+    const LONGER = ['30d', '90d', 'all'], more = ref([]);
+    watch([over, belowCount, () => fp.dateFrom.value], async () => {
+      if (!over.value) { more.value = []; return; }
+      const from = fp.dateFrom.value, out = [], add = x => { if (x.n > 0) out.push(x); };
+      add({ key: 'below', icon: 'headphones', n: showBelow.value ? 0 : belowCount.value, text: t('rv_more_low', { p: fmtPct(threshold) }), go: () => { showBelow.value = true; } });
+      if (phone.value) add({ key: 'aside', icon: 'moon', n: aside.value.reduce((n, a) => n + a.n, 0), text: t('rv_more_aside'), href: 'curiosities.html#aside' });
+      more.value = [...out];
+      const still = () => over.value && fp.dateFrom.value === from;
+      const count = async key => {          // a longer period, the first that has something
+        const q = new URLSearchParams({ dateFrom: fp.startOf(key), dateTo: BIRDASH.localDateStr(), limit: 1 });
+        return ((await (await fetch(`${API}/flagged-detections?${q}`)).json()) || {}).unreviewed || 0;
+      };
+      try {
+        for (const key of LONGER) {
+          if (fp.startOf(key) >= from) continue;
+          const n = await count(key);
+          if (!still()) return;
+          if (n) { out.unshift({ key: 'period', icon: 'calendar', n, text: t(key === 'all' ? 'rv_more_all' : 'rv_more_period', { p: t('quick_' + key) }), go: () => fp.setPeriod(key) }); break; }
+        }
+        more.value = [...out];
+        const [sp, yes] = await Promise.all([Math.abs(threshold - 0.7) < 0.001 ? BIRDASH.birdQuery('SELECT sci_name AS s, count_07 AS n FROM species_stats WHERE count_07 > 0')
+          : BIRDASH.birdQuery('SELECT Sci_Name AS s, COUNT(*) AS n FROM active_detections WHERE Confidence >= ? GROUP BY Sci_Name', [threshold]), BIRDASH.confirmedBySpecies()]);
+        if (!still()) return;
+        add({ key: 'species', icon: 'bird', n: sp.filter(x => BIRDASH.speciesStatus(x.n, yes.get(x.s) || 0) === 'check').length, text: t('rv_more_species'), href: 'lifelist.html?f=check' });
+        more.value = [...out];
+      } catch (e) { console.warn('review more:', e.message); }
+    });
     const rangeText = computed(() => total.value ? t('rv_range', { a: fmtN(offset.value + 1), b: fmtN(offset.value + items.value.length), n: fmtN(total.value) }) : '');
 
     // ── Loading ─────────────────────────────────────────────────
@@ -552,7 +598,7 @@ const app = createApp({
       resetAndReload();
     }
     function setReason(c) { reason.value = c; resetAndReload(); }
-    const usualStatus = () => (view.value === 'sheet' ? 'unreviewed' : 'open');
+    function usualStatus() { return view.value === 'sheet' ? 'unreviewed' : 'open'; }
     const changed = computed(() => !fp.isDefault.value || !!speciesFilter.value && view.value !== 'sheet' || !!reason.value || status.value !== usualStatus() || sort.value !== 'recent' || showBelow.value || source.value !== 'flagged');
     // The view is no filter: it stays. One reading at the end, not one per choice.
     function resetFilters() {
@@ -840,7 +886,7 @@ const app = createApp({
       SHEETS, sheetSize, setSheetSize, items, visible, total, offset, pageSize, pageNo, pageCount, hasNext, rangeText, summary, groups, below, counts, reasonList,
       loading, loadError, session, showBelow, belowCount, threshold, quiet, aside, setQuiet, isHour,
       setView, setReason, clearSpeciesFilter, seeGroup, goPage,
-      phone, filtersOpen, selecting, setSelecting, seeText, selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
+      over, more, phone, filtersOpen, selecting, setSelecting, seeText, selected, toggleSelect, clearSelection, pageAllSelected, pageSomeSelected, togglePage, selectFilter,
       bulkBusy, validate, other, stateOther, ask, askBulk, groupAction, runAsk, undo, runUndo,
       playingDet, playAudio, openSpectro, focusIdx, focusRow,
     };

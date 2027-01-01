@@ -165,7 +165,7 @@
 
     <!-- Overview -->
     <template v-else-if="!inGroup && over">
-      <div v-if="over.pairs && !over.sameDetectors" class="note" data-testid="groups-detectors"><bird-icon name="info" :size="15"></bird-icon><span>{{t('gp_detectors_note')}}</span></div>
+      <fold-note v-if="over.pairs && !over.sameDetectors"><div class="note" data-testid="groups-detectors"><span>{{t('gp_detectors_note')}}</span></div></fold-note>
       <div class="gp-grid">
         <a v-for="g in over.groups" :key="g.key" class="card kpi-card kpi-card--link gp-g" :href="hrefOf(g.key)" @click.exact.prevent="open(g.key)" data-testid="groups-card" :data-key="g.key">
           <div class="gp-photos"><div v-for="s in g.top" :key="s.sci" class="gp-ph"><bird-img :src="photoUrl(s.sci, 320)" :alt="spName(s.com, s.sci)" blur-fill></bird-img></div></div>

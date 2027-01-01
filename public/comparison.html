@@ -77,7 +77,7 @@
           <div class="sn-big">{{t(data.running ? 'sn_head_run' : 'sn_head', {n: fmtN(data.me.species), p: dec(data.me.perDay)})}}</div>
           <div class="sn-sub">{{t(data.running ? 'sn_when_run' : 'sn_when', {from: fmtDate(data.me.from), to: fmtDate(data.me.to), d: fmtN(data.me.days), n: fmtN(data.me.possible)})}}</div>
           <div v-if="!data.why.length" class="sn-sub" data-testid="season-compared">{{t('sn_cmp', {p: dec(data.before.perDay), name: nameOf(data.before.key), n: fmtN(data.before.species)})}}</div>
-          <div v-else-if="data.why[0] !== 'none'" class="note note-warn" data-testid="season-why" :data-why="data.why.join(' ')">{{t('sn_not_cmp', {name: nameOf(data.before.key)})}} {{data.why.map(w => whyText(w, data.me, data.before)).join(' ')}}</div>
+          <fold-note v-else-if="data.why[0] !== 'none'" :title="data.why.includes('detectors') ? '' : t('sn_not_cmp', {name: nameOf(data.before.key)})"><div class="note" data-testid="season-why" :data-why="data.why.join(' ')">{{t('sn_not_cmp', {name: nameOf(data.before.key)})}} {{data.why.map(w => whyText(w, data.me, data.before)).join(' ')}}</div></fold-note>
         </template>
         <div v-else class="sn-big">{{t('no_data')}}</div>
       </div>

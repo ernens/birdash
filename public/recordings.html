@@ -233,7 +233,7 @@ c AS (
   WHERE v.status = 'confirmed' AND ${fd}),
 r AS (
   SELECT c.*,
-    EXISTS (SELECT 1 FROM validations v WHERE v.date = c.Date AND v.time = c.Time AND v.sci_name = c.Sci_Name AND v.status = 'confirmed') AS ok,
+    EXISTS (SELECT 1 FROM validations v WHERE v.date = CAST(c.Date AS TEXT) AND v.time = CAST(c.Time AS TEXT) AND v.sci_name = c.Sci_Name AND v.status = 'confirmed') AS ok,
     EXISTS (SELECT 1 FROM active_detections o WHERE o.Date = c.Date AND o.Sci_Name = c.Sci_Name
             AND ${familySql('o.Model')} <> ${familySql('c.Model')}
             AND o.Time BETWEEN time(c.Time, '-3 seconds') AND time(c.Time, '+3 seconds') AND o.Confidence >= ?) AS agree

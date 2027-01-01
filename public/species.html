@@ -881,7 +881,12 @@ const app = createApp({
           byYear.get(r.y)[r.m - 1] = r.n;
         }
         if (newSince.value === null) {
-          const [p] = await birdQuery("SELECT (SELECT MIN(Date) FROM detections WHERE Model LIKE 'perch%') AS perch, (SELECT MIN(Date) FROM detections WHERE Model LIKE 'birdnet%v3.%') AS birdnet3");
+          // Long to read, and the same for every species: once per visit.
+          const KEY = 'species:detectorsSince';
+          let p = null;
+          try { p = JSON.parse(sessionStorage.getItem(KEY)); } catch { /* read again */ }
+          if (!p) [p] = await birdQuery("SELECT (SELECT MIN(Date) FROM detections WHERE Model LIKE 'perch%') AS perch, (SELECT MIN(Date) FROM detections WHERE Model LIKE 'birdnet%v3.%') AS birdnet3");
+          try { sessionStorage.setItem(KEY, JSON.stringify(p || {})); } catch { /* private window */ }
           newSince.value = ['birdnet3', 'perch'].filter(det => p && p[det]).map(det => ({ det, d: p[det] })).sort((a, b) => (a.d < b.d ? -1 : 1));
         }
         if (epoch !== _loadEpoch) return;

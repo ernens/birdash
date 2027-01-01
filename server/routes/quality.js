@@ -248,7 +248,7 @@ function randomSample(qs, { db }, since) {
   if (start(since).waiting) return { flagged: [], sample: [], total: 0, returned: 0, n: 0, from_date: since, dateFrom: since, dateTo: localDateStr(), mode: 'calibration', ...start(since) };
   const cols = 'd.Date, d.Time, d.Sci_Name, d.Com_Name, d.Confidence, d.Model, d.File_Name';
   const free = `d.Date >= ? AND COALESCE(d.File_Name, '') != '' AND d.Audio_Purged_At IS NULL
-    AND NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = d.Date AND v.time = d.Time AND v.sci_name = d.Sci_Name)`;
+    AND NOT EXISTS (SELECT 1 FROM vdb.validations v WHERE v.date = CAST(d.Date AS TEXT) AND v.time = CAST(d.Time AS TEXT) AND v.sci_name = d.Sci_Name)`;
   let rows;
   const bySpecies = qs.get('by') === 'species';
   if (bySpecies) {

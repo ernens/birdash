@@ -151,7 +151,7 @@ function handle(req, res, pathname, ctx) {
         step: () => { if (ctx.refreshRejected) ctx.refreshRejected(); },
       };
       const out = await (what === 'trash' ? lib.trash(ctx, items, opts) : what === 'restore' ? lib.restore(ctx, items, opts) : lib.destroy(ctx, items, opts));
-      resultCache.clearAll();
+      require('./data').clearQueryCache();
       if (out.days) refreshDaysLater([...out.days], dbWrite);
       const { days, failed, ...rest } = out;
       task.end(job.stop ? 'stopped' : failed.length ? 'partial' : 'ok');

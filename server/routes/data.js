@@ -8,12 +8,14 @@ const fs = require('fs');
 
 // Use centralized result cache (cleared on mutations via clearAll())
 const resultCache = require('../lib/result-cache');
+const reviewDays = require('../lib/review-days');
 const { mayName } = require('../lib/auth');
 const QUERY_CACHE_TTL = 2 * 60 * 1000;
 const MAX_QUERY_ROWS = 10000;
 
-// Exported so detections.js can invalidate after DELETE / edit
-function clearQueryCache() { resultCache.clearAll(); }
+// Exported so detections.js can invalidate after DELETE / edit. dets: the songs
+// it is about ([{ date, sci_name }], none for a favourite); nothing when it can be anywhere.
+function clearQueryCache(dets) { resultCache.clearAll(); reviewDays.forget(dets); }
 
 const { rarityContext, checkLocalRarity } = require('../lib/local-rarity');
 
@@ -165,7 +167,7 @@ function handle(req, res, pathname, ctx) {
         } else {
           dbWrite.prepare('INSERT OR REPLACE INTO favorites (com_name, sci_name) VALUES (?, ?)').run(com_name, sci_name || '');
         }
-        clearQueryCache(); // clears resultCache too
+        clearQueryCache([]); // clears resultCache too
         const rows = db.prepare('SELECT com_name, sci_name, added_at FROM favorites ORDER BY added_at DESC').all();
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, favorites: rows }));
@@ -273,7 +275,7 @@ function handle(req, res, pathname, ctx) {
         if (r.changes > 0) {
           // Clear cached "best" / recordings query results so the row
           // disappears from the UI on next refresh.
-          resultCache.clearAll();
+          clearQueryCache();
           console.log(`[orphan-audio] cleared ${r.changes} ref(s) to missing ${logSafe(fileName)}`);
         }
         res.writeHead(200, JSON_CT);
