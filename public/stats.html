@@ -26,6 +26,7 @@
   <script src="js/bird-weather-chip.js"></script>
   <script src="js/bird-setup-wizard.js"></script>
   <style>
+    .st-early > :not(.kpi-grid, .load-failed) { visibility: hidden; }
     .st-busy { opacity: .6; transition: opacity .2s; }
     .st-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
     .st-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: var(--t1); color: var(--text-muted); margin-top: .5rem; }
@@ -96,25 +97,9 @@
           <reset-filters :on="changed" @reset="resetFilters" data-testid="stats-reset"></reset-filters>
         </div>
 
-        <div :class="{'st-busy': busy}">
+        <div :class="{'st-busy': busy, 'st-early': !settled}">
           <load-failed v-if="failed" data-testid="stats-failed" @retry="loadAll()"></load-failed>
           <template v-if="!failed || P">
-
-          <div v-if="P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
-            <bird-icon name="info" :size="15"></bird-icon>
-            <div>
-              <template v-if="P.notes.changes.length">
-                <div>{{t('st_note_models')}}</div>
-                <div class="st-note-changes">{{changesText(P.notes.changes)}}</div>
-              </template>
-              <div v-for="o in P.notes.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div>
-            </div>
-          </div>
-
-          <div v-if="ear && ear.sum" class="note" data-testid="st-listening">
-            <bird-icon name="headphones" :size="15"></bird-icon>
-            <div>{{earText}} <a class="link" href="quality.html">{{t('lj_title')}}</a></div>
-          </div>
 
           <div class="kpi-grid kpi-grid-6">
             <template v-if="!P">
@@ -128,6 +113,22 @@
               <div class="kpi-card" data-testid="st-kpi-rich"><div class="kpi-value">{{fmtDec(P.kpis.rich)}}</div><div class="kpi-label">{{t('st_kpi_rich')}}</div></div>
               <div class="kpi-card" data-testid="st-kpi-days" :title="t('st_kpi_days_hint')"><div class="kpi-value">{{fmtN(P.kpis.days)}}</div><div class="kpi-label">{{t(one(P.kpis.days) ? 'st_kpi_day_one' : 'sys_days_recorded')}}</div></div>
             </template>
+          </div>
+
+          <div v-if="settled && P && (P.notes.changes.length || P.notes.outages.length)" class="note" data-testid="st-period-note">
+            <bird-icon name="info" :size="15"></bird-icon>
+            <div>
+              <template v-if="P.notes.changes.length">
+                <div>{{t('st_note_models')}}</div>
+                <div class="st-note-changes">{{changesText(P.notes.changes)}}</div>
+              </template>
+              <div v-for="o in P.notes.outages" :key="o.from">{{t('st_note_outage', {from: fmtDate(o.from), to: fmtDate(o.to), n: o.days})}}</div>
+            </div>
+          </div>
+
+          <div v-if="settled && ear && ear.sum" class="note" data-testid="st-listening">
+            <bird-icon name="headphones" :size="15"></bird-icon>
+            <div>{{earText}} <a class="link" href="quality.html">{{t('lj_title')}}</a></div>
           </div>
 
           <!-- Activity over the period, with model phases and outages -->
@@ -389,7 +390,7 @@ const app = createApp({
     const chartColor = i => { const l = BIRD_CONFIG.chartColors, k = i % l.length; return tone((k + 1) % 10, l[k]); };
     const speciesHref = s => BIRDASH.speciesHref(s.com, s.sci);
     const goSpecies = s => navigateTo('species.html', { species: s.com });
-    const monthLabel = ym => { if (!ym) return ''; const [y, m] = ym.split('-'); return t('months_short')[+m - 1] + ' ' + y; };
+    const monthLabel = ym => { if (!ym) return ''; const [y, m] = ym.split('-'); return BIRDASH_UTILS.monthInText(t('months_short')[+m - 1], lang.value) + ' ' + y; };
 
     const topCount = computed(() => P.value ? P.value.species.slice(0, 15) : []);
     const topConf = computed(() => P.value ? P.value.species.filter(s => s.n >= 10).sort((a, b) => b.avg - a.avg).slice(0, 15) : []);
@@ -450,13 +451,14 @@ const app = createApp({
     function bucketLabel(b, res) {
       const ms = t('months_short');
       if (res === 'hourly') return b.key + ' h';
-      if (res === 'monthly') { const [y, m] = b.key.split('-'); return ms[+m - 1] + ' ' + y.slice(2); }
+      if (res === 'monthly') { const [y, m] = b.key.split('-'); return BIRDASH_UTILS.monthInText(ms[+m - 1], lang.value) + ' ' + y.slice(2); }
       const [, m, d] = b.key.split('-');
-      return (+d) + ' ' + ms[+m - 1];
+      return BIRDASH_UTILS.dayMonth(+d, +m - 1, ms, lang.value);
     }
 
     // The hours listened over the period; without them the page stands as it is.
-    const ear = ref(null);
+    // The notes come with the figures, and push nothing down once it is shown.
+    const ear = ref(null), settled = ref(false);
     const earText = computed(() => {
       const { sum, partial, since, from, asked } = ear.value;
       return [t(sum.weather ? 'lj_period' : 'lj_period_dry', { a: fmtN(Math.round(sum.listened)), b: fmtN(sum.possible), c: fmtN(sum.disturbed) }),
@@ -476,7 +478,7 @@ const app = createApp({
         if (epoch !== _loadEpoch) return;
         data.value = json;
         fetch(`${BIRD_CONFIG.apiUrl}/listening/period?${new URLSearchParams({ from: fp.dateFrom.value, to: fp.dateTo.value })}`)
-          .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { if (epoch === _loadEpoch) ear.value = d; });
+          .then(r => (r.ok ? r.json() : null)).catch(() => null).then(d => { if (epoch === _loadEpoch) { ear.value = d; settled.value = true; } });
         if (!monthYear.value || !json.long.months.some(m => m.ym.startsWith(monthYear.value))) {
           monthYear.value = json.long.months.length ? json.long.months[json.long.months.length - 1].ym.slice(0, 4) : null;
         }
@@ -673,7 +675,7 @@ const app = createApp({
     });
 
     return {
-      lang, t, spName, ear, earText,
+      lang, t, spName, ear, settled, earText,
       // Stats
       fp, fc, changed, resetFilters, loadAll, busy, failed, P, H, L,
       mainMetric, yoyMetric, monthYear, trendMode, trendSet, kindsText, changesText, monthYears, timeResLabel, mainHint, mainBands,

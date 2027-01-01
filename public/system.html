@@ -89,8 +89,8 @@
         </div>
       </div>
 
-      <h2 class="page-section">{{t('sup_sec_station')}}</h2>
-      <div class="grid-3 sys-layer">
+      <h2 class="page-section" :class="{waits: status.level === 'wait'}">{{t('sup_sec_station')}}</h2>
+      <div class="grid-3 sys-layer" :class="{waits: status.level === 'wait'}">
 
         <div class="card">
           <div class="card-head">
@@ -168,19 +168,19 @@
               <span class="sys-value">{{fresh.date ? fresh.datetime + ' · ' + freshnessLabel(fresh.date, fresh.time, t) : '—'}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">{{t('sup_today')}}</span>
+              <span class="sys-label">{{t('sup_today')}} <span class="sup-faint">≥ {{shown}}</span></span>
               <span class="sys-value sup-accent">{{(fresh.today || 0).toLocaleString(lang)}}</span>
             </div>
             <div class="sys-row">
-              <span class="sys-label">{{t('sup_yesterday')}}</span>
+              <span class="sys-label">{{t('sup_yesterday')}} <span class="sup-faint">≥ {{shown}}</span></span>
               <span class="sys-value">{{(fresh.yesterday || 0).toLocaleString(lang)}}</span>
             </div>
           </template>
         </div>
       </div>
 
-      <h2 class="page-section">{{t('sup_sec_machine')}}</h2>
-      <div class="card sys-layer">
+      <h2 class="page-section" :class="{waits: status.level === 'wait'}">{{t('sup_sec_machine')}}</h2>
+      <div class="card sys-layer" :class="{waits: status.level === 'wait'}">
         <div v-if="health.loading" class="spinner"><div></div><div></div><div></div></div>
         <div v-else-if="health.error" class="note note-bad" role="alert" :title="health.error">{{t('lf_short')}}</div>
         <div v-else class="sup-tiles" data-testid="sup-machine">
@@ -220,8 +220,8 @@
         </div>
       </div>
 
-      <h2 class="page-section">{{t('sup_sec_net')}}</h2>
-      <div class="grid-2 sys-layer">
+      <h2 class="page-section" :class="{waits: status.level === 'wait'}">{{t('sup_sec_net')}}</h2>
+      <div class="grid-2 sys-layer" :class="{waits: status.level === 'wait'}">
         <div class="card">
           <div class="card-title">{{t('sys_network_title')}}</div>
           <div v-if="network.loading" class="spinner"><div></div><div></div><div></div></div>
@@ -279,7 +279,7 @@
         </div>
       </div>
 
-      <h2 class="page-section">{{t('sys_hardware_title')}}</h2>
+      <h2 class="page-section" :class="{waits: status.level === 'wait'}">{{t('sys_hardware_title')}}</h2>
       <div class="card">
         <div v-if="hw.loading" class="spinner"><div></div><div></div><div></div></div>
         <div v-else-if="hw.error" class="note note-bad" role="alert" :title="hw.error">{{t('lf_short')}}</div>
@@ -678,7 +678,7 @@ const app = createApp({
       const labels = {
         'birdengine': t('svc_engine'),
         'birdengine-recording': t('svc_recording'),
-        'birdash': 'Dashboard API',
+        'birdash': t('srv_pages'),
         'caddy': t('svc_web'),
         'ttyd': t('svc_terminal'),
         'birdash-tft': t('svc_tft'),
@@ -813,7 +813,7 @@ const app = createApp({
           temp: d.temperature || 0,
           fan: d.fan || null,
           uptime: d.uptime || 0,
-          loadAvg: Array.isArray(d.loadAvg) ? d.loadAvg.map(v => v.toFixed(2)).join(', ') : ''
+          loadAvg: Array.isArray(d.loadAvg) ? d.loadAvg.map(v => num2(v)).join(' · ') : ''
         };
       } catch(e) { health.value = { ...health.value, loading:false, error:e.message }; }
     }
@@ -918,6 +918,7 @@ const app = createApp({
       confirmAction.value = { service: name };
     }
 
+    const num2 = v => Number(v).toLocaleString(lang.value, { maximumFractionDigits: 2 }), secs = v => Number(v).toLocaleString(lang.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '\u00a0s';
     async function loadAnalysis() {
       try {
         const res = await fetch(`${BIRD_CONFIG.apiUrl}/analysis-status`);
@@ -928,13 +929,13 @@ const app = createApp({
           loading: false, error: null,
           modelLabel: MODEL_LABELS[rawModel] || rawModel.replace(/_/g, ' '),
           secondaryLabel: secModel ? (MODEL_LABELS[secModel] || secModel.replace(/_/g, ' ')) : null,
-          secondaryInference: d.secondaryInferenceTime ? d.secondaryInferenceTime.toFixed(1) + 's' : null,
+          secondaryInference: d.secondaryInferenceTime ? secs(d.secondaryInferenceTime) : null,
           backlog: d.backlog || 0,
           lag: d.lagSecs || d.lag || 0,
-          inferenceSpeed: d.inferenceTime != null ? d.inferenceTime.toFixed(1) + 's' : '\u2014',
-          confidenceThreshold: d.confidence != null ? d.confidence : '\u2014',
-          sensitivity: d.sensitivity || '\u2014',
-          sfThresh: d.sfThresh || '\u2014'
+          inferenceSpeed: d.inferenceTime != null ? secs(d.inferenceTime) : '\u2014',
+          confidenceThreshold: d.confidence != null ? BIRDASH.fmtPct(d.confidence) : '\u2014',
+          sensitivity: d.sensitivity ? num2(d.sensitivity) : '\u2014',
+          sfThresh: d.sfThresh ? num2(d.sfThresh) : '\u2014'
         };
       } catch(e) { analysis.value = { ...analysis.value, loading:false, error:e.message }; }
     }
@@ -1014,8 +1015,8 @@ const app = createApp({
     async function loadFresh() {
       try {
         const [last]  = await birdQuery(`SELECT Date,Time,Com_Name,Sci_Name FROM active_detections WHERE Date >= DATE('now','localtime','-7 days') ORDER BY Date DESC,Time DESC LIMIT 1`);
-        const [today] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=?`, [localDateStr()]);
-        const [yest]  = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=?`, [daysAgo(1)]);
+        const [today] = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Confidence >= ?`, [localDateStr(), BIRD_CONFIG.defaultConfidence]);
+        const [yest]  = await birdQuery(`SELECT COUNT(*) as n FROM active_detections WHERE Date=? AND Confidence >= ?`, [daysAgo(1), BIRD_CONFIG.defaultConfidence]);
         const diffMin = last ? Math.floor((Date.now()-new Date(`${last.Date}T${last.Time}`).getTime())/60000) : null;
         const icon    = diffMin===null?'\u26AB':diffMin<30?'\u{1F7E2}':diffMin<120?'\u{1F7E1}':'\u{1F534}';
         fresh.value   = { loading:false, error:null, icon,
@@ -1359,7 +1360,7 @@ const app = createApp({
     function openUrl(url) { window.open(url, '_blank', 'noopener,noreferrer'); }
 
     return {
-      lang, t, spName,
+      lang, t, spName, shown: BIRDASH.fmtPct(BIRD_CONFIG.defaultConfidence || 0.7),
       tabs, activeTab, tabLoaded, switchTab,
       api, health, services, svcModal, svcModalState, svcDetail, confirmAction, analysis, audio, backup, network, hw, fresh,
       loadHealth, loadServices, openSvcModal, closeSvcModal, svcAction, svcError, svcActionInProgress, svcActionDone, confirmStop, svcLabel, svcDotClass,

@@ -218,7 +218,7 @@ const app = createApp({
     const fmtN = BIRDASH.fmtN, share = v => BIRDASH.fmtPct(v), FEW = 6;
     const today = localDateStr(), KINDS = ['year', 'season', 'month', 'dates'];
     const pad = n => String(n).padStart(2, '0'), civil = (y, m, d) => localDateStr(new Date(y, m, d, 12));   // m from 0
-    const loc = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang.value, { timeZone: 'UTC', ...o });
+    const loc = (d, o) => BIRDASH_UTILS.dateWords(new Date(d + 'T12:00:00Z'), lang.value, { timeZone: 'UTC', ...o });
     const day = d => loc(d, { day: 'numeric', month: 'long', year: 'numeric' }), capital = s => s.charAt(0).toLocaleUpperCase(lang.value) + s.slice(1);
 
     // ── The period: a year, a season of three months, a month, or two dates ──

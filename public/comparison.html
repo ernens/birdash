@@ -189,7 +189,7 @@ const app = createApp({
     const one = n => (lang.value === 'fr' ? n <= 1 : n === 1);
     const link = s => BIRDASH.speciesLink('phenology.html', s.com, s.sci);
     // « 31 mai », « May 31 »: a day of the year in the language of the page.
-    const md = d => new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long' }).replace(/^1 /, lang.value === 'fr' ? '1er ' : '1 ');
+    const md = d => BIRDASH_UTILS.dateWords(new Date(d + 'T12:00:00'), lang.value, { day: 'numeric', month: 'long' });
     const nameOf = k => { const [s, y] = k.split('-'); return t('ssn_' + s) + ' ' + (s === 'winter' ? `${y}\u2013${+y + 1}` : y); };
     const yearOf = y => (y.season === 'winter' ? `${y.year}\u2013${String(y.year + 1).slice(2)}` : String(y.year));
     const { kindName } = detectorTexts(t);

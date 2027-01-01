@@ -122,7 +122,7 @@
         </div>
 
         <!-- Legend -->
-        <div class="cal-legend">
+        <div class="cal-legend" :class="{waits: loading && firstLoad}">
           <span><span class="cal-legend-swatch" style="--heat:.3"></span> {{t('cal_few')}}</span>
           <span><span class="cal-legend-swatch" style="--heat:.65"></span> {{t('cal_moderate')}}</span>
           <span><span class="cal-legend-swatch" style="--heat:1"></span> {{t('cal_many')}}</span>
@@ -137,7 +137,7 @@
 
       <!-- Day panel: compact — long date, key figures, signals, top 3.
            Do not turn it into a mini "today" page. -->
-      <aside class="cal-side">
+      <aside class="cal-side" :class="{waits: loading && firstLoad}">
         <div v-if="selectedDate && selectedDayData" class="cal-day-panel" data-testid="cal-panel">
           <div class="cal-panel-header">
             <div class="cal-panel-txt">
@@ -350,7 +350,7 @@
   .cal-day-panel { margin-top:1rem; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); }
   .cal-panel-header { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:.9rem 1.1rem; border-bottom:1px solid var(--border); }
   .cal-panel-txt { min-width:0; } .cal-panel-date { margin:0; } .cal-panel-date::first-letter { text-transform:uppercase; }
-  .cal-wait { text-align:center; padding:3rem; }
+  .cal-wait { box-sizing:border-box; min-height:calc(5 * 8rem + 20px); text-align:center; padding:3rem; }
   .cal-panel-stats { font-size:var(--t3); color:var(--text-muted); margin-top:.35rem; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
   .cal-panel-facts { display:flex; flex-direction:column; gap:.3rem; margin-top:.5rem; font-size:var(--t2); color:var(--text-muted); }
   .cal-panel-facts > span { display:flex; align-items:center; gap:.4rem; }
@@ -534,7 +534,7 @@ const app = createApp({
       return cached.length ? 'loaded' : 'empty';
     });
     const formattedSelectedDate = computed(() => selectedDate.value
-      ? new Date(selectedDate.value + 'T00:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+      ? BIRDASH_UTILS.dateWords(new Date(selectedDate.value + 'T00:00:00'), lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
       : '');
 
     function wxTitle(w) {
@@ -625,7 +625,7 @@ const app = createApp({
       return '';
     }
     function cellAria(cell) {
-      const d = new Date(cell.date + 'T00:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long' });
+      const d = BIRDASH_UTILS.dateWords(new Date(cell.date + 'T00:00:00'), lang.value, { weekday: 'long', day: 'numeric', month: 'long' });
       return cell.det ? `${d}, ${cell.sp} ${t('species')}, ${fmtN(cell.det)} ${t('detections')}` : d;
     }
 

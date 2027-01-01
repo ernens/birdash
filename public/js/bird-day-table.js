@@ -46,8 +46,9 @@
   const DayWeather = {
     components: { 'day-sky': Sky },
     props: { day: { type: Object, required: true } },
-    setup(p) { const hours = useHours(() => p.day); return { hours, any: computed(() => hours.value.some(x => x.sky)) }; },
-    template: `<div v-if="any" class="dt-weather" data-testid="day-weather"><day-sky v-for="x in hours" :key="x.h" :x="x"></day-sky></div>`,
+    // The row is there before the weather, which comes after the bars.
+    setup(p) { const hours = useHours(() => p.day); return { hours }; },
+    template: `<div class="dt-weather" data-testid="day-weather"><day-sky v-for="x in hours" :key="x.h" :x="x"></day-sky></div>`,
   };
 
   // Steps of the colour: fixed, so that two days can be compared.

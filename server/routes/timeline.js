@@ -215,12 +215,17 @@ function buildTimeline(db, dateStr, opts) {
   for (const sp of species.values()) {
     if (!sp.tags.size) continue;
     const tags = TAG_ORDER.filter(t => sp.tags.has(t));
-    const type = tags[0];
+    // The first bird of the daylight is one a day: in January, when nearly every
+    // bird is a first of the year, its own hour comes before that.
+    const type = tags[0] === 'firstyear' && sp.tags.has('firstday') ? 'firstday' : tags[0];
     let row = sp.best;
     if (type in FIRST_KINDS) row = (FIRST_KINDS[type] && sp.anchor[FIRST_KINDS[type]]) || sp.first;
+    // A tag that speaks of an hour stays only where that hour is: a bunting first
+    // heard at 01:34 was said to sing at dawn, for having sung again at 08:20.
+    const held = tags.filter(k => k === type || !(k in sp.anchor) || sp.anchor[k].time === row.time);
     const ev = {
       id: `evt_${dateStr.replace(/-/g, '')}_${row.time.replace(/:/g, '')}_${sp.sci.replace(/ /g, '-')}`,
-      type, tags, priority: PRIORITY[type],
+      type, tags: held, priority: PRIORITY[type],
       time: row.time.slice(0, 5), timeFull: row.time, timeDecimal: decimal(row.time),
       commonName: sp.com, sciName: sp.sci, confidence: row.conf, audioFile: row.file,
       photoUrl: `/birds/api/photo?sci=${encodeURIComponent(sp.sci)}`,

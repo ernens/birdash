@@ -376,12 +376,12 @@
       }
 
       // Escape asks the same question as the cross.
-      function tryClose() {
+      async function tryClose() {
         if (state.applying) return;
         if (state.results) { closeWizard(true); return; }
         // Confirm if the user has filled anything but not applied
         const hasInput = typeof state.choices.location.latitude === 'number';
-        if (hasInput && !confirm(t('setup_confirm_close'))) return;
+        if (hasInput && !await BIRDASH.ask(t('setup_confirm_close'), { go: t('close') })) return;
         closeWizard();
       }
 

@@ -34,7 +34,7 @@ test('each hour: weather, light, forecast, not listened to', () => {
   assert.deepEqual([h[10].ahead, h[11].ahead, /dt_forecast/.test(h[12].said), /dt_forecast/.test(h[9].said)], [false, true, true, false]);
   assert.deepEqual([h[7].light, h[8].light, h[12].light, h[16].light, h[17].light], ['night', 'rise', 'day', 'set', 'night']);
   assert.equal(h.filter(x => x.deaf).map(x => x.h).join(), '4,5');
-  assert.equal(load({})['day-weather'].setup({ day: DAY }).any.value, false, 'no weather, no empty row');
+  assert.doesNotMatch(JS, /v-if="any"/, 'the row keeps its place while the weather is on its way');
   assert.ok(load({})['day-weather'].setup({ day: { ...DAY, date: '2026-12-01', listening: null, sunrise: null } }).hours.value.every(x => !x.ahead && !x.deaf && x.light === 'day'));
 });
 
@@ -51,7 +51,7 @@ test('the table: orders, totals of songs and of species, steps of the colour', (
 
 test('the page: one table, over every state of the day; its texts and icons exist', () => {
   const page = pub('today.html');
-  assert.match(page, /<\/template>\n\s*<day-table v-if="table && data"[^>]*@pick="pickHour"/, 'outside the recorded day: the arrows can cross a day without data');
+  assert.match(page, /<\/div>\n\s*<day-table v-if="table && data"[^>]*@pick="pickHour"/, 'outside the recorded day: the arrows can cross a day without data');
   assert.ok(page.indexOf('bird-weather-chip.js') < page.indexOf('bird-day-table.js'));
   const icons = pub('js/bird-icons.js');
   for (const i of ['sunrise', 'sunset', 'moon', 'cloud', 'cloud-rain', 'snowflake', 'maximize-2', 'sparkles', 'gem', 'chevron-left']) assert.ok(icons.includes(`'${i}':`), i);

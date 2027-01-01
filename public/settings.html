@@ -364,7 +364,7 @@ const app = createApp({
     const models = ref([]);
     const languages = ref([]);
     const services = ref([]);
-    const svcFailed = ref(false);
+    const svcFailed = ref(false), svcRead = ref(false);
     const loading = ref(true);
 
     // ── Tab navigation ──────────────────────────────────────────
@@ -842,7 +842,7 @@ const app = createApp({
       bkpStarting.value = false;
     }
     async function stopBackup() {
-      if (!confirm(t('bkp_stop_confirm'))) return;
+      if (!await BIRDASH.ask(t('bkp_stop_confirm'), { go: t('ask_stop') })) return;
       try { await _bkpPost('/backup-stop'); setTimeout(loadBackupState, 1000); } catch(e) { bkpError.value = e; }
     }
 
@@ -972,8 +972,8 @@ const app = createApp({
         const data = await fetch(API + '/services').then(r => r.json());
         if (epoch !== _svcLoadEpoch) return;
         services.value = data.services || [];
-        svcFailed.value = !data.services;
-      } catch(e) { if (epoch === _svcLoadEpoch) svcFailed.value = true; }
+        svcFailed.value = !data.services; svcRead.value = true;
+      } catch(e) { if (epoch === _svcLoadEpoch) svcFailed.value = svcRead.value = true; }
     }
 
 
@@ -1032,7 +1032,7 @@ const app = createApp({
       if (_changed('include') && !_saved.include.trim() && includeList.value.trim()) {
         const names = speciesRows.value.include.map(x => x.name || x.sci);
         const list = names.slice(0, 5).join(', ') + (names.length > 5 ? '…' : '');
-        if (!confirm(t('sp_only_confirm', { list }))) return;
+        if (!await BIRDASH.ask(t('sp_only_confirm', { list }))) return;
       }
       saving.value = true;
       saveMsg.value = '';
@@ -1143,8 +1143,8 @@ const app = createApp({
       saveMsg.value = ''; saveErr.value = false;
     }
 
-    function resetDefaults() {
-      if (!confirm(t('set_defaults_confirm'))) return;
+    async function resetDefaults() {
+      if (!await BIRDASH.ask(t('set_defaults_confirm'), { go: t('ask_reset') })) return;
       // In the form only, like any other change: the save bar does the rest.
       // Left alone: the models, the voice and dog filters, what pages show.
       if (detectionProfiles.value.balance) applyDetectionProfile('balance');
@@ -1240,13 +1240,13 @@ const app = createApp({
     async function cleanupAccepted() {
       if (!cleanupChanged() || conf.AUDIO_CLEANUP === 'keep') return true;
       const d = await previewCleanup();
-      return !d.count || confirm(_cleanupQuestion('sto_confirm', d));
+      return !d.count || BIRDASH.ask(_cleanupQuestion('sto_confirm', d), { danger: true });
     }
     async function cleanNow() {
       Object.assign(storage, { msg: '', err: false });
       try {
         const d = await previewCleanup();
-        if (!d.count || !confirm(_cleanupQuestion('sto_confirm_now', d))) return;
+        if (!d.count || !await BIRDASH.ask(_cleanupQuestion('sto_confirm_now', d), { go: t('ask_erase'), danger: true })) return;
         await _postJson(API + '/storage/clean', { confirm: true });
         storage.running = true;
         while (storage.running) { await _wait(3000); await loadStorage(); }
@@ -1267,7 +1267,7 @@ const app = createApp({
     });
     async function deleteImages() {
       storage.imgMsg = '';
-      if (!confirm([t('sto_img_ask', { n: num(imagesLeft.value), size: fmt.fmtSize(storage.media.images.bytes) }), t('sto_img_ask_end')].join('\n\n'))) return;
+      if (!await BIRDASH.ask([t('sto_img_ask', { n: num(imagesLeft.value), size: fmt.fmtSize(storage.media.images.bytes) }), t('sto_img_ask_end')].join('\n\n'), { go: t('ask_erase'), danger: true })) return;
       try { await _postJson(API + '/storage/images', { confirm: true }); await loadStorage(); }
       catch (e) { storage.imgMsg = t('srv_error', { error: e.message }); }
     }
@@ -1355,7 +1355,7 @@ const app = createApp({
     watch(activeTab, tab => { if (tab !== 'terminal') term.full = false; });
     window.addEventListener('resize', fitTermFrame);
     async function closeTerminal() {
-      if (!confirm(t('term_close_confirm'))) return;
+      if (!await BIRDASH.ask(t('term_close_confirm'), { go: t('close') })) return;
       Object.assign(term, { closing: true, msg: '', err: false });
       try {
         await _postJson(API + '/terminal/close', {});
@@ -1820,7 +1820,7 @@ const app = createApp({
       const known = detectionProfiles.value[id];
       detectionProfileErr.value = !id ? t('det_profile_bad') : known && known.builtin ? t('det_profile_taken') : '';
       if (detectionProfileErr.value) return;
-      if (known && !confirm(t('det_profile_replace', { name: known.label }))) return;
+      if (known && !await BIRDASH.ask(t('det_profile_replace', { name: known.label }), { go: t('ask_replace') })) return;
       // The values of the other modes come from the balanced profile, or from
       // the profile being replaced.
       const mode = detectModelMode();
@@ -1842,7 +1842,7 @@ const app = createApp({
 
     async function deleteDetectionProfile(id) {
       const p = detectionProfiles.value[id];
-      if (!confirm(t('det_profile_delete_ok', { name: p.label }))) return;
+      if (!await BIRDASH.ask(t('det_profile_delete_ok', { name: p.label }), { go: t('gallery_delete'), danger: true })) return;
       try {
         const r = await fetch(API + '/detection-profiles/' + encodeURIComponent(id), { method: 'DELETE', headers: authHeaders() });
         const d = await r.json();
@@ -2005,7 +2005,7 @@ const app = createApp({
       if (activeTab.value === 'external-display' && tftInstalling.value) _tftPoll = setTimeout(() => loadTftStatus().then(_followInstall), 2000);
     }
     async function runTftInstall() {
-      if (!confirm(t('tft_install_confirm'))) return;
+      if (!await BIRDASH.ask(t('tft_install_confirm'), { go: t('ask_install') })) return;
       Object.assign(tftUi, { busy: 'install', msg: '', err: false, cmds: [] });
       try {
         const r = await fetch(API + '/tft-display/install', { method: 'POST', headers: authHeaders() });
@@ -2041,7 +2041,7 @@ const app = createApp({
     // ── Provide context to lazy-loaded tab components ──────────────
     const settingsCtx = {
       t, lang, safeHtml, conf, models, languages,
-      stationServices, svcFailed, toggleServiceLog, zram, zramState, configureZram, fmtSize: fmt.fmtSize,
+      stationServices, svcFailed, svcRead, toggleServiceLog, zram, zramState, configureZram, fmtSize: fmt.fmtSize,
       storage, cleanupText, cleanupReady, cleanNow, imagesLeft, imagesText, deleteImages, stopImages,
       tabs, activeTab, switchTab,
       audioConf, soundPreview, soundPreviewOld, runSoundPreview,
@@ -2177,7 +2177,7 @@ const app = createApp({
     }, { immediate: true });
     const countText = computed(() => {
       if (!count.value) return '';
-      const { months, last } = count.value, m = months && months[0], day = (d, o) => new Date(d).toLocaleDateString(lang.value, o);
+      const { months, last } = count.value, m = months && months[0], day = (d, o) => BIRDASH_UTILS.dateWords(new Date(d), lang.value, o);
       const said = !months ? t('sc_unknown') : !m ? t('sc_none')
         : t(m.stations === 1 ? 'sc_n_one' : 'sc_n', { m: day(m.month + '-15', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()), n: m.stations.toLocaleString(lang.value) }) + '. ' + t('sc_min');
       return said + (last ? ' ' + t('sc_last', { d: day(last, { day: 'numeric', month: 'long', year: 'numeric' }) }) : '');

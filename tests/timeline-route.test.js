@@ -58,7 +58,15 @@ test('first kinds use the first detection: nocturnal at night, first diurnal aft
   assert.equal(owl.timeFull, '03:10:00');
   const robin = r.events.find(e => e.commonName === 'Rougegorge familier');
   assert.ok(robin.tags.includes('firstday'));
-  assert.equal(robin.timeFull, '08:40:00');
+  assert.equal(robin.timeFull, '08:45:12', 'after sunrise (08:43), not its song of 08:40');
+  for (const e of r.events.filter(x => x.tags && x.tags.includes('dawn_chorus'))) assert.ok(e.timeFull >= '08:43', e.commonName + ' at dawn, ' + e.timeFull);
+});
+
+test('a tag that speaks of an hour stays only where that hour is', () => {
+  const db = stationDb();
+  db.prepare("INSERT INTO detections VALUES (?, '01:34:00', 'Passer montanus', 'Moineau friquet', .94, 'a.mp3'), (?, '09:00:00', 'Passer montanus', 'Moineau friquet', .8, 'b.mp3')").run(DAY, DAY);
+  const e = buildTimeline(db, DAY, opts).events.find(x => x.commonName === 'Moineau friquet');
+  assert.deepEqual([e.timeFull, e.tags], ['01:34:00', ['firstyear']], 'heard again at dawn: no dawn chorus at 01:34');
 });
 
 test('rarity follows the home page rule: eBird rare AND heard on < 10 days of the year', () => {

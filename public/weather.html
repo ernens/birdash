@@ -114,6 +114,7 @@
 
     <h2 class="page-title">{{t('nav_weather')}}</h2>
     <!-- Today -->
+    <div class="kpi-strip" v-if="loading && !now"><div class="skeleton skeleton-kpi" v-for="i in 4" :key="i"></div></div>
     <div class="kpi-strip" v-if="now" data-testid="wx-today">
       <div class="kpi-card">
         <div class="kpi-value">{{fmtTemp(now.temp)}}</div>
@@ -149,7 +150,7 @@
     </div>
 
     <!-- 30 days -->
-    <div class="card">
+    <div class="card" :class="{waits: loading && !now}">
       <div class="card-title" :title="t('activity_tooltip')">{{t('weather_activity')}}</div>
       <div class="chart-wrap chart-wrap-tall wx-rel">
         <canvas ref="canvasWeather" v-show="!loading && !error"></canvas>
@@ -159,7 +160,7 @@
     </div>
 
     <!-- Station effect, like with like -->
-    <div class="card" data-testid="wx-effects">
+    <div class="card" :class="{waits: loading && !now}" data-testid="wx-effects">
       <div class="card-title">{{t('wx_effect_title')}}</div>
       <div class="card-hint">{{t('wx_effect_hint', {n: fmtNum(eff ? eff.hours : 0), from: eff && eff.from ? fmtDate(eff.from) : '…'})}}</div>
       <load-failed v-if="effFailed && !eff" @retry="loadEffects"></load-failed>
@@ -176,7 +177,7 @@
     </div>
 
     <!-- Species more or less heard than usual -->
-    <div class="card" v-if="eff" data-testid="wx-species">
+    <div class="card" :class="{waits: loading && !now}" v-if="eff" data-testid="wx-species">
       <div class="card-title">{{t('wx_species_title')}}</div>
       <div class="card-hint">{{t('wx_species_hint')}}</div>
       <div class="wx-lb-grid">
@@ -448,7 +449,7 @@ const app = createApp({
 
         const end = ti >= 0 ? ti + 1 : dates.length;
         const cd = dates.slice(0, end);
-        const labels = cd.map(d => +d.slice(8, 10) + ' ' + (t('months_short') || [])[+d.slice(5, 7) - 1]);
+        const labels = cd.map(d => BIRDASH_UTILS.dayMonth(+d.slice(8, 10), +d.slice(5, 7) - 1, t('months_short'), lang.value));
         const detData = cd.map(d => detMap[d] || 0);
         const tempData = cd.map((_, i) => (tMax[i] != null && tMin[i] != null ? r1(fromApi.temp((tMax[i] + tMin[i]) / 2)) : null));
         const precipData = cd.map((_, i) => precip[i] || 0);

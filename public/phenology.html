@@ -415,18 +415,18 @@ BIRDASH.ready.then(() => {
       const fmtN = n => (n == null ? '–' : Number(n).toLocaleString(lang.value));
       const fmtDec = n => Number(n).toLocaleString(lang.value, { maximumFractionDigits: 1 });
       const ms = () => t('months_short');
-      const shortDate = d => (d ? `${+d.slice(8, 10)} ${ms()[+d.slice(5, 7) - 1]}` : '–');
-      const mmdd = s => (s ? `${+s.slice(3, 5)} ${ms()[+s.slice(0, 2) - 1]}` : '–');
+      const dm = (day, month) => BIRDASH_UTILS.dayMonth(day, month - 1, ms(), lang.value);
+      const shortDate = d => (d ? dm(+d.slice(8, 10), +d.slice(5, 7)) : '–');
+      const mmdd = s => (s ? dm(+s.slice(3, 5), +s.slice(0, 2)) : '–');
       // In sentences: the month in full (lower case in French: « du 15 octobre au 25 mars »).
       const longMd = s => {
         if (!s) return '–';
-        const m = t('months_long')[+s.slice(0, 2) - 1];
-        return `${+s.slice(3, 5)} ${BIRDASH_UTILS.monthInText(m, lang.value)}`;
+        return BIRDASH_UTILS.dayMonth(+s.slice(3, 5), +s.slice(0, 2) - 1, t('months_long'), lang.value);
       };
       function rangeLabel(from, to) {
         if (!from) return '';
-        const m = ms(), [, m1, d1] = from.split('-').map(Number), [, m2, d2] = to.split('-').map(Number);
-        return m1 === m2 ? `${d1}–${d2} ${m[m1 - 1]}` : `${d1} ${m[m1 - 1]} – ${d2} ${m[m2 - 1]}`;
+        const [, m1, d1] = from.split('-').map(Number), [, m2, d2] = to.split('-').map(Number);
+        return m1 === m2 ? `${BIRDASH_UTILS.dayNo(d1, lang.value)}–${dm(d2, m2)}` : `${dm(d1, m1)} – ${dm(d2, m2)}`;
       }
       // A week in a plain (non-leap) year, for the typical year and the peak.
       function weekGeneric(w) {

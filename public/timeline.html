@@ -891,7 +891,7 @@ const app = createApp({
       return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     }
     function formatDate(d) {
-      return new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      return BIRDASH_UTILS.dateWords(new Date(d + 'T12:00:00'), lang.value, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     }
     const dayTitle = computed(() => { const s = formatDate(selectedDate.value); return s.charAt(0).toUpperCase() + s.slice(1); });
 

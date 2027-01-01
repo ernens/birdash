@@ -158,7 +158,7 @@ const app = createApp({
       const now = new Date();
       nowTick.value = now.getTime();
       clock.value = now.toLocaleTimeString(lang.value, { hour: '2-digit', minute: '2-digit' });
-      dateStr.value = now.toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      dateStr.value = BIRDASH_UTILS.dateWords(now, lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       if (localDateStr(now) !== openedOn) location.reload();
     }
     updateClock();

@@ -3604,5 +3604,11 @@
   "fld_e_no_wav": "Geen WAV-bestand in deze keuze.",
   "fld_e_others": "Dit zijn niet alle ontbrekende bestanden. Is het dezelfde kaart?",
   "fld_e_other": "Dat lukte niet. Probeer opnieuw; als het zo blijft, zegt het logboek van het station waarom.",
-  "fld_h": "{n} u"
+  "fld_h": "{n} u",
+  "ask_go": "Doorgaan",
+  "ask_stop": "Stoppen",
+  "ask_erase": "Wissen",
+  "ask_replace": "Vervangen",
+  "ask_install": "Installeren",
+  "ask_reset": "Resetten"
 }

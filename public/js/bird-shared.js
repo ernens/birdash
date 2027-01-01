@@ -248,6 +248,15 @@
   const percentSign = lang => (lang === 'en' || lang === 'it' || lang === 'nl' ? '%' : '\u00a0%');
   /** The name of a month inside a sentence: a capital in English and German only. */
   const monthInText = (name, lang) => (lang === 'en' || lang === 'de' ? name : name.toLowerCase());
+  // A date with its month in letters. French says « 1er janvier », which the
+  // browser does not know. Every page writes such dates with these two.
+  const dayNo = (n, lang) => (+n === 1 && lang === 'fr' ? '1er' : String(+n));
+  const dateWords = (d, lang, opts) => {
+    const s = d.toLocaleDateString(lang, opts);
+    return lang === 'fr' ? s.replace(/(^|\D)1 (?=\p{L})/u, (_, before) => before + '1er ') : s;
+  };
+  /** The same from a day, a month (0 to 11) and the names of the months: « 1er janv », "1 Jan". */
+  const dayMonth = (day, month, names, lang) => dayNo(day, lang) + '\u00a0' + monthInText(names[month], lang);
 
   /**
    * buildSpeciesLinks — external reference links for a species.
@@ -1664,7 +1673,7 @@
     atPlace: atPlace,
     apiHere: apiHere,
     loadLeaflet: loadLeaflet,
-    percentSign, monthInText, buildSpeciesLinks: buildSpeciesLinks,
+    percentSign, monthInText, dayNo, dateWords, dayMonth, buildSpeciesLinks: buildSpeciesLinks,
     fetchSpeciesImage: fetchSpeciesImage,
     photoUrl: photoUrl,
     chartDefaults: chartDefaults,

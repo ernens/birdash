@@ -79,7 +79,8 @@ test('species-info cache on disk keeps the older copies a newer one does not rep
   c.set('v4|Passer domesticus|fr', { json: '{}', ts: 1 });
   c.set('v5|Passer domesticus|fr', { json: '{}', ts: 2 });
   c.set('v4|Turdus merula|fr', { json: '{}', ts: 1 });
-  assert.deepEqual(speciesInfoEntries().map(([k]) => k).sort(), ['v4|Turdus merula|fr', 'v5|Passer domesticus|fr']);
+  c.set('v5|Parus major|fr', { json: '{}', ts: 1 }); c.set('v6|Parus major|fr', { json: '{}', ts: 2 });
+  assert.deepEqual(speciesInfoEntries().map(([k]) => k).sort(), ['v4|Turdus merula|fr', 'v5|Passer domesticus|fr', 'v6|Parus major|fr']);
   c.clear();
 });
 

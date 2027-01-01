@@ -427,7 +427,7 @@
       onBeforeUnmount(() => { turn++; stopSound(); clearTimeout(askLater); eyes.forEach(o => o.disconnect()); if (ro) ro.disconnect(); if (ctx) ctx.close().catch(() => {}); window.removeEventListener('keydown', onKey); });
 
       const pct = v => BIRDASH.fmtPct(v);
-      const dm = computed(() => new Intl.DateTimeFormat(lang.value, { day: 'numeric', month: 'short' })), short = d => dm.value.format(new Date(d + 'T12:00:00'));
+      const short = d => window.BIRDASH_UTILS.dateWords(new Date(d + 'T12:00:00'), lang.value, { day: 'numeric', month: 'short' });
       return { other,  t, spName, num, khz, keyOf, API, fmtDate, short, pct, kept, set, own, band, change, reset, setCrop, save, more, LOW, HIGH, SPANS, colList, cols, root, wide, shown, rest, allSpecies, songs, clips, ready, stateOf, frames,
         letGo, cur, at, one, rowEnd, touch, look, close, playing, pos, startSound, listen, large, marks, mark, marked, others, unseen, toSee, coming, busy, judge,
         gains: U.SPECTRO_FILTER_STEPS.gain, highs: U.SPECTRO_FILTER_STEPS.highpass };

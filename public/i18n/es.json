@@ -3604,5 +3604,11 @@
   "fld_e_no_wav": "Ningún archivo WAV en esta selección.",
   "fld_e_others": "Estos archivos no son todos los que faltan. ¿Es la misma tarjeta?",
   "fld_e_other": "No ha funcionado. Vuelva a intentarlo; si continúa, el registro de la estación dice por qué.",
-  "fld_h": "{n} h"
+  "fld_h": "{n} h",
+  "ask_go": "Continuar",
+  "ask_stop": "Detener",
+  "ask_erase": "Borrar",
+  "ask_replace": "Reemplazar",
+  "ask_install": "Instalar",
+  "ask_reset": "Restablecer"
 }

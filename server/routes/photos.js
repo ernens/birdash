@@ -179,9 +179,9 @@ function getBanned(db, sciName) {
 // Carousel photos (species page) are stored as <key>_<i>.jpg for every
 // index, 0 included: index 0 no longer borrows the small main photo used
 // for thumbnails, so the carousel always shows the image its credit line
-// refers to. Version bump of the URL (v=2) so browsers and the service
-// worker do not keep the old, low-resolution copies.
-const CAROUSEL_URL_V = 2;
+// refers to. Version bump of the URL (v=2, so browsers and the service
+// worker do not keep the old, low-resolution copies; v=3, other photos).
+const CAROUSEL_URL_V = 3;
 function carouselUrl(sciName, index) {
   return `/birds/api/photo-idx?sci=${encodeURIComponent(sciName)}&idx=${index}&v=${CAROUSEL_URL_V}`;
 }
@@ -315,7 +315,7 @@ async function serveJpeg(req, res, file, extraHeaders = {}) {
 }
 
 // ── species-info result cache — persisted to disk, survives restarts ──────
-const _speciesInfoCache = new Map(); // key: "v5|sciName|lang" → { json, ts }
+const _speciesInfoCache = new Map(); // key: "v6|sciName|lang" → { json, ts }
 const INFO_LANGS = require('../lib/texts').LANGS;   // those of the site
 const _refreshing = new Map();         // key → promise of the fetch in progress
 const SPECIES_INFO_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days (photos rarely change)
@@ -330,10 +330,11 @@ try {
 } catch(e) { /* no cache file yet */ }
 
 // What is written to disk. Expired entries are kept: they are served while
-// a fresh copy is fetched. Entries made before 1.118.0 (v4) go once a v5 one
-// exists for them.
+// a fresh copy is fetched. Older ones (v5 before 1.166.0, v4 before 1.118.0) go
+// once a newer one exists for them.
 function speciesInfoEntries() {
-  return [..._speciesInfoCache.entries()].filter(([k]) => k.startsWith('v5|') || (k.startsWith('v4|') && !_speciesInfoCache.has('v5' + k.slice(2))));
+  const has = (v, k) => _speciesInfoCache.has(v + k.slice(2));
+  return [..._speciesInfoCache.entries()].filter(([k]) => k.startsWith('v6|') || (k.startsWith('v5|') && !has('v6', k)) || (k.startsWith('v4|') && !has('v6', k) && !has('v5', k)));
 }
 
 // Persist cache to disk periodically (every 5 min)
@@ -696,7 +697,8 @@ function handle(req, res, pathname, ctx) {
         // v3: carousel photos large + own file for index 0 + source URL (orig)
         // v4: length, wingspan and weight with their Wikidata unit
         // v5: weight of the adult alone, summary in the language asked for
-        const infoCacheKey = `v5|${sciName}|${infoLang}`;
+        // v6: the photos chosen for the species, no longer its oddest observations
+        const infoCacheKey = `v6|${sciName}|${infoLang}`;
         const _banned = getBanned(db, sciName);
         const sendInfo = (jsonStr) => {
           let out = jsonStr;
@@ -720,10 +722,11 @@ function handle(req, res, pathname, ctx) {
         }
         if (infoCached) respond(infoCached.json);
         else {
-          // A copy made before 1.118.0: same photos, without the weight, nor
-          // the text when it may be in another language than the one asked for.
-          const old = _speciesInfoCache.get(`v4|${sciName}|${infoLang}`);
-          if (old) { try { const o = JSON.parse(old.json); o.weight = ''; if (infoLang !== 'fr') o.summaryFr = ''; known = o; respond(JSON.stringify(o)); } catch {} }
+          // A copy made before 1.166.0: its first photo, the only sure one. One
+          // made before 1.118.0 goes without the weight, nor the text when it may
+          // be in another language than the one asked for.
+          const v5 = _speciesInfoCache.get(`v5|${sciName}|${infoLang}`), old = v5 || _speciesInfoCache.get(`v4|${sciName}|${infoLang}`);
+          if (old) { try { const o = JSON.parse(old.json); o.photos = (o.photos || []).slice(0, 1); if (!v5) { o.weight = ''; if (infoLang !== 'fr') o.summaryFr = ''; } known = o; respond(JSON.stringify(o)); } catch {} }
         }
         if (_refreshing.has(infoCacheKey)) { if (!answered) await _refreshing.get(infoCacheKey).catch(() => {}); const c = _speciesInfoCache.get(infoCacheKey); if (c) respond(c.json); if (answered) return; }
         let doneRefresh;
@@ -731,7 +734,7 @@ function handle(req, res, pathname, ctx) {
         try {
         // Also check other lang variant — reuse photos/taxonomy, just fetch missing summary
         const altLang = infoLang === 'en' ? 'fr' : 'en';
-        const altCached = _speciesInfoCache.get(`v5|${sciName}|${altLang}`);
+        const altCached = _speciesInfoCache.get(`v6|${sciName}|${altLang}`);
 
         // Without the text in the language asked for, or when Wikidata did not
         // answer (429), the copy lasts an hour, not a week.
@@ -772,11 +775,12 @@ function handle(req, res, pathname, ctx) {
         }
 
         // ── Fetch from external APIs (sequential, reliable) ──────────────
-        // 1. iNaturalist — taxon info + observation photos
+        // 1. iNaturalist — taxon info + the photos of the species
         const inatData = await fetchJson(
           `https://api.inaturalist.org/v1/taxa?q=${tn}&rank=species&per_page=5`
         );
         const taxon = inatData?.results?.find(t => t.name.toLowerCase() === sciName.toLowerCase());
+        let noPhotos = !inatData;   // it did not answer: what was known stays
 
         if (taxon) {
           const dp = taxon.default_photo;
@@ -792,19 +796,16 @@ function handle(req, res, pathname, ctx) {
             if (ord) result.order = ord.name;
           }
 
-          const obsData = await fetchJson(
-            `https://api.inaturalist.org/v1/observations?taxon_id=${taxon.id}&quality_grade=research&photos=true&per_page=10&order=desc&order_by=votes`
-          );
-          if (obsData?.results) {
-            for (const obs of obsData.results) {
-              if (result.photos.length >= 10) break;
-              for (const p of (obs.photos || [])) {
-                if (result.photos.length >= 10) break;
-                const url = inatLarge(p.url);
-                if (url && !result.photos.some(x => x.url === url)) {
-                  result.photos.push({ url, attr: p.attribution || '', src: 'iNaturalist' });
-                }
-              }
+          // The photos chosen for the page of the species. Until 1.165.0 they were
+          // those of its most voted observations, the oddest ones: a blackbird
+          // perched on a dinosaur, another eaten by otters, a sign, a grave.
+          const full = (await fetchJson(`https://api.inaturalist.org/v1/taxa/${taxon.id}`))?.results?.[0];
+          if (!full) noPhotos = true;
+          for (const { photo: p } of full?.taxon_photos || []) {
+            if (result.photos.length >= 10) break;
+            const url = inatLarge(p && (p.medium_url || p.url));
+            if (url && !result.photos.some(x => photoId(x.url) === photoId(url))) {
+              result.photos.push({ url, attr: p.attribution || '', src: 'iNaturalist' });
             }
           }
 
@@ -823,7 +824,8 @@ function handle(req, res, pathname, ctx) {
         if (wiki) {
           result.summary = wiki.extract || '';
           // 960 px Wikimedia thumbnail (the "original" can be a multi-MB file)
-          if (wiki.thumbnail?.source && result.photos.length < 10) {
+          // (often one of those above: of use only when they are few)
+          if (wiki.thumbnail?.source && result.photos.length < 4) {
             result.photos.push({ url: wikiSized(wiki.thumbnail.source, 960), attr: 'Wikipedia / Wikimedia Commons', src: 'Wikipedia' });
           }
         }
@@ -862,6 +864,11 @@ function handle(req, res, pathname, ctx) {
         // Refused this time: keep the measures already known.
         if (partial && known) for (const k of ['wingspan', 'size', 'weight', 'conservation']) result[k] = result[k] || known[k] || '';
 
+        if (noPhotos) {
+          partial = true;
+          if ((known?.photos || []).length > result.photos.length) result.photos = known.photos.map(p => ({ url: p.orig || p.url, attr: p.attr, src: p.src }));
+        }
+
         // Deduplicate photos by URL
         const seen = new Set();
         result.photos = result.photos.filter(p => {
@@ -894,16 +901,23 @@ function handle(req, res, pathname, ctx) {
 
         // Fire-and-forget: download uncached photos in background
         Promise.all(photosToCache.map(p => cacheExternalPhoto(sciName, p.url, p.idx).catch(() => null)))
-          .then(() => {
-            // Update cache with local URLs once all photos are downloaded
+          .then(got => {
+            // Update cache with local URLs once all photos are downloaded. One that
+            // did not come keeps its own address: here it would show the main photo
+            // under the name of another author.
             const updated = photosToCache.map((p, i) => ({
-              url: carouselUrl(sciName, i),
+              url: got[i] || p.url,
               attr: p.attr, src: p.src, orig: p.url
             }));
             const updatedResult = JSON.parse(jsonStr);
             updatedResult.photos = updated;
             _speciesInfoCache.set(infoCacheKey, { json: JSON.stringify(updatedResult), ts: stamp() });
             saveSpeciesInfoSoon();
+            // Fewer photos than before: the files nobody asks for any more go.
+            if (!partial && updated.length) for (let i = updated.length; i < 10; i++) {
+              const f = carouselPaths(sciName, i);
+              for (const x of [f.jpg, f.meta, f.jpg.replace(/\.jpg$/, '.w160.jpg'), f.jpg.replace(/\.jpg$/, '.w320.jpg')]) fsp.unlink(x).catch(() => {});
+            }
           }).catch(() => {});
         respond(jsonStr);
         } finally { _refreshing.delete(infoCacheKey); doneRefresh(); }

@@ -119,7 +119,8 @@
       </div>
     </div>
 
-    <template v-else>
+    <!-- Shown with the usual day, which lengthens its first lines. -->
+    <div v-else :class="{waits: !known}">
       <div class="td-line" data-testid="today-line" :data-level="usual ? usual.speciesLevel : ''">
         <b>{{t(one(data.species.length) ? 'home_species_one' : 'bd_n_species', {n: fmtN(data.species.length)})}}</b>{{level('species')}} <b>{{songs(data.moments)}}</b>{{level('moments')}} <bird-help term="songs"></bird-help>
         <span class="td-key td-th">{{t('td_threshold', {p: fmtP(data.conf)})}} <bird-help term="display_threshold"></bird-help> <a href="settings.html#detection" class="bf-conf-link">{{t('display_threshold_change')}}</a></span>
@@ -254,7 +255,7 @@
           </template>
         </div>
       </div>
-    </template>
+    </div>
     <day-table v-if="table && data" :day="data" :title="title" @close="table = false" @pick="pickHour" @shift="n => goDay(shift(n))"></day-table>
 </birdash-shell>
 </div>
@@ -292,7 +293,7 @@ const app = createApp({
 
     const title = computed(() => {
       if (!data.value) return t('nav_today');
-      const d = new Date(data.value.date + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const d = BIRDASH_UTILS.dateWords(new Date(data.value.date + 'T12:00:00'), lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       return data.value.date === data.value.today ? t('today_label') + ' · ' + d : d.charAt(0).toUpperCase() + d.slice(1);
     });
     // To check: songs, as on the review page; the other tiles count species.
@@ -318,7 +319,7 @@ const app = createApp({
     const inHour = computed(() => moments.value.map((m, i) => [m, i]).filter(([m]) => hour.value === null || +m.time.slice(0, 2) === hour.value));
 
     // ── Hour by hour ─────────────────────────────────────────────
-    const usual = ref(null);
+    const usual = ref(null), known = ref(false);
     // The hours really listened to, and those the weather covered.
     const heardLine = computed(() => {
       const l = data.value.listening, day = !l.off && !l.unknown ? t('lj_day_full') : [t('lj_day', { a: fmtN(l.possible - l.off), b: fmtN(l.possible + l.unknown) }), ...l.gaps.map(g => t('lj_day_gap', { a: g.from, b: g.to }))].join(' ');
@@ -328,7 +329,9 @@ const app = createApp({
     async function readUsual(date) {
       if (usualOf !== date) usual.value = null; else if (Date.now() - usualAt < USUAL_FOR) return;
       usualOf = date; usualAt = Date.now();
+      setTimeout(() => { known.value = true; }, 800);   // it does not keep the day waiting
       try { const d = await api('today/usual?date=' + encodeURIComponent(date)); if (usualOf === date) usual.value = d.usual; } catch (e) { /* the day reads without it */ }
+      known.value = true;
     }
     const songs = n => t(one(n) ? 'td_moment' : 'td_moments', { n: fmtN(n) });
     // "at this hour" only while the day is under way
@@ -634,7 +637,7 @@ const app = createApp({
     watch([lang, data], () => { if (data.value) document.title = document.title.split(' — ')[0] + ' — ' + (data.value.date === data.value.today ? t('today_label') : fmtDate(data.value.date)); }, { flush: 'post' });
 
     return { other, spName,
-      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, load, title, filter, sort, search, list, count, changed, resetFilters, setFilter, sel, rowEnd, cur, hour, hours, night, usual, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
+      table, pickHour, t, FILTERS, SORTS, SHOWN, data, failed, load, title, filter, sort, search, list, count, changed, resetFilters, setFilter, sel, rowEnd, cur, hour, hours, night, usual, known, heardLine, setHour, inHour, songs, level, left, checked, asking, start, layout, hear, playsNow, now, at, moments, allMoments, summary, link, player,
       nameOf, fmtN, fmtP, fmtDate, fmtTime, one, hz, photoUrl, shortModel, toggleFavorite, isFavorite, goDay, shift, choose, open, clipOf,
       spectroCanvas, spectro, isPlaying, audioProgress, audioDuration, togglePlay, seekFromProgressBar, filters, setAudio, filterSteps: SPECTRO_FILTER_STEPS,
       clean, cleaning, strength, applyClean, toggleClean, band, bandOn, toggleBand, openDetail, busy, saveError, validate, wait,

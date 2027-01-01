@@ -995,7 +995,7 @@
   "tl_tag_migration": "Migration",
   "tl_tag_out_of_season": "Außer Saison",
   "tl_tag_rare": "Selten",
-  "tl_tag_firstyear": "Erstnachweis",
+  "tl_tag_firstyear": "Erste im Jahr",
   "tl_tag_firstday": "Erste tagsüber",
   "tl_tag_best": "Beste Konfidenz",
   "tl_tag_species_return": "Rückkehr",
@@ -3604,5 +3604,11 @@
   "fld_e_no_wav": "Keine WAV-Datei in dieser Auswahl.",
   "fld_e_others": "Das sind nicht alle fehlenden Dateien. Ist es dieselbe Karte?",
   "fld_e_other": "Das hat nicht geklappt. Versuchen Sie es erneut; wenn es so bleibt, nennt das Protokoll der Station den Grund.",
-  "fld_h": "{n} h"
+  "fld_h": "{n} h",
+  "ask_go": "Fortfahren",
+  "ask_stop": "Stoppen",
+  "ask_erase": "Löschen",
+  "ask_replace": "Ersetzen",
+  "ask_install": "Installieren",
+  "ask_reset": "Zurücksetzen"
 }

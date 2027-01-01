@@ -16,6 +16,7 @@ cd engine && venv/bin/python -m unittest   # the engine
 - `answers.test.js`: the history of the answers, a step back, what the routes refuse. A test that answers needs a detection: `addDetections` (`helpers/station.js`).
 - `traceability.test.js`: the name of a detection, the method, the deletions; and that no test opens the databases of the account it runs under.
 - `science-export.test.js`: the archives of the page Detections, read back; the one setting of the place.
+- `interface-1166.test.js`: what the look at every page found in January 2027: class names that collide, questions in the window of the browser, dates in words, pages that move while they are read.
 - `places.test.js`: recorders left elsewhere: what a card says of itself, a place from its creation to its report, nothing mixed with the station. The analysis: `engine/test_places.py`.
 - `report.test.js`: the ranks of the species, the hours, the seasons, the gaps; the page.
 - `migrations.test.js`, `migrations-sandbox.sh`: migrations on made-up machines.

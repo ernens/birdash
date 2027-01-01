@@ -2,6 +2,21 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.166.0] — 2027-01-01
+
+Nine corrections, found by looking at every page with the data of a station, on a computer and on a phone.
+
+### Fixed
+- Models: the result of a model on trial could not be read since 1.145.0. Its card had been cut to one line by the style of the trace of the sound, which used the same class name. The two names are now apart, and a test refuses such short names.
+- Species page: the other photos of a species were those of its most voted observations on iNaturalist, often the oddest ones (a statue, a sign, a predator). They are now the photos chosen there for the page of the species. The old ones are replaced the next time each species is opened; the main photo and the choices made on the station stay.
+- Timeline: "Dawn chorus" could appear beside a song of the night, for a bird heard again at dawn. A tag that speaks of an hour is shown only at that hour. The first bird after sunrise keeps its own moment in January, when nearly every bird is also a first of the year.
+- Life list, on a phone: the menu of the order no longer runs out of its card.
+- Dates in words: "1er janvier" in French, months written the French way (juin, juil, août), one way of writing them on every page.
+- System: figures written as in the language chosen; the detections of today and yesterday count from the threshold shown, as on the other pages, and say so.
+- Live processing: the buttons Confirm, Another bird and Reject are aligned.
+- Statistics, Weather, Seldom heard, System, Today, Life list, Calendar and Settings (Services): the page no longer moves while it is being read. On Statistics, the figures now come before the notes about them.
+- Settings and setup assistant: the eleven questions asked before something that cannot be taken back appear in the window of the station, no longer in that of the browser. Cancel is chosen first; Escape means no.
+
 ## [1.165.0] — 2027-01-01
 
 ### Added

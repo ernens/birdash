@@ -135,7 +135,7 @@ const app = createApp({
     const nameOf = s => spName(s.com, s.sci);
     const fmtN = BIRDASH.fmtN;
     const speciesUrl = s => BIRDASH.speciesHref(s.com, s.sci);
-    const dayMonth = (x, year) => new Date(x + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
+    const dayMonth = (x, year) => BIRDASH_UTILS.dateWords(new Date(x + 'T12:00:00'), lang.value, { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
     const heardOf = e => (e.last === d.value.date ? t('mg_heard_today') : t('mg_heard_last', { d: dayMonth(e.last, e.last.slice(0, 4) !== d.value.date.slice(0, 4)) }));
 
     const mine = l => l.filter(e => e.days >= KNOWN);
@@ -153,7 +153,7 @@ const app = createApp({
     const shown = computed(() => (open.value || q.value ? lines.value : lines.value.slice(0, FIRST)));
     watch(all, () => { open.value = false; });
     const anyOdd = computed(() => shown.value.some(s => s.heard.includes(2)));
-    const months = computed(() => Array.from({ length: 12 }, (_, i) => ({ k: i, t: new Date(2025, i, 15).toLocaleDateString(lang.value, { month: 'short' }).replace('.', '').slice(0, 4) })));
+    const months = computed(() => Array.from({ length: 12 }, (_, i) => ({ k: i, t: BIRDASH_UTILS.monthInText(t('months_short')[i], lang.value) })));
     const steps = (l, colour) => 'linear-gradient(90deg,' + l.map((v, i) => `${colour(v)} ${(i / 48 * 100).toFixed(2)}% ${((i + 1) / 48 * 100).toFixed(2)}%`).join(',') + ')';
     const curveBg = s => steps(s.curve, v => (v < 6 ? 'transparent' : `color-mix(in srgb, var(--accent) ${Math.round(8 + v * .8)}%, transparent)`));
     const heardBg = s => steps(s.heard, v => ['transparent', 'var(--warning)', 'var(--danger)'][v]);

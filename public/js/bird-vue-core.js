@@ -426,10 +426,10 @@
     if (isNaN(d)) return '\u2014';
     const lang = _activeLang();
     if (opts.style === 'long') {
-      return d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      return U.dateWords(d, lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     }
     if (opts.style === 'medium') {
-      return d.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+      return U.dateWords(d, lang, { day: 'numeric', month: 'long', year: 'numeric' });
     }
     const y   = d.getFullYear();
     const mm  = String(d.getMonth() + 1).padStart(2, '0');
@@ -836,6 +836,18 @@
     }
     function undoToast(x) { _toasts.value = _toasts.value.filter(y => y.id !== x.id); x.undo(); }
     return { toasts: _toasts, showToast: show, undoToast };
+  }
+
+  // ── A question before what cannot be taken back ───────────────────────────
+  // `if (!await BIRDASH.ask(text, { go: t('ask_erase'), danger: true })) return;`
+  // The window of the station, never that of the browser: grey, in another
+  // language, and it stops the whole page. Escape, Cancel or a click outside: no.
+  const _asked = ref(null);
+  function ask(text, { go = '', danger = false } = {}) {
+    if (_asked.value) _asked.value.answer(false);
+    return new Promise(resolve => {
+      _asked.value = { lines: String(text).split(/\n+/), go, danger, answer: yes => { _asked.value = null; resolve(yes); } };
+    });
   }
 
   // ── useTasks ────────────────────────────────────────────────────────────
@@ -1533,7 +1545,7 @@
         notes.selected = version;
         notes.error = false;
         const meta = notes.versions.find(v => v.version === version) || {};
-        notes.date = meta.date ? new Date(meta.date + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        notes.date = meta.date ? U.dateWords(new Date(meta.date + 'T12:00:00'), lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '';
         try {
           if (!_notesHtml.has(version)) {
             notes.loading = true;
@@ -1608,7 +1620,7 @@
         // Check for date in query
         const parsedDate = _parseDate(q);
         if (parsedDate) {
-          const dateLabel = new Date(parsedDate+'T12:00:00').toLocaleDateString(_lang.value, {weekday:'long',day:'numeric',month:'long'});
+          const dateLabel = U.dateWords(new Date(parsedDate+'T12:00:00'), _lang.value, {weekday:'long',day:'numeric',month:'long'});
           results.push({ type:'date', date: parsedDate, displayName: '📆 ' + dateLabel, comName: '' });
         }
 
@@ -2361,7 +2373,7 @@
       const powerKey = () => { if (power.step === 'choose' || power.step === 'back') power.close(); else if (power.step.startsWith('confirm')) power.cancel(); };
       const bugMayClose = computed(() => bugReportForm.sent || !(bugReportForm.title + bugReportForm.description).trim());
       const migr = useMigrations(), migrTitle = computed(() => migr.fresh.value.slice(0, 3).map(e => migr.say(e, spName(e.com, e.sci))).join('\n'));
-      return { powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, canForce, updateWhy, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
+      return { asked: _asked, powerKey, bugMayClose, migr, migrTitle, undoToast, bellTitle, reviewText, task, openTask, lang, t, setLang, langs, theme, navItems, navSections, openSection, hoverSection, navSectionClick, navGo, showModel, siteName, siteElev, siteCoords, langOpen, themeOpen, currentLang, langDraft, currentTheme, modelName, currentPage, reviewCount, searchQuery, searchOpen, searchExpanded, searchHighlight, searchResults, onSearchInput, selectSearchResult, onSearchKeydown, closeSearch, toggleMobileSearch, bellOpen, bellCritical, bellWarning, bellBirds, bellUnseen, bellUnseenCritical, bellUnseenWarning, bellUnseenBirds, bellSeverity, toggleBell, bellItemClick, toasts, brandName, refreshReviewCount, drawerOpen, toggleDrawer, drawerNavClick, updateInfo, updateModalOpen, openUpdateModal, closeUpdateModal, showUpdateBanner, deferUpdate, skipUpdate, applyUpdate, forceUpdate, rollbackUpdate, canRollback, canForce, updateWhy, updateApplying, updateProgress, updateLog, updateShowLog, updateGroupedChanges, reloadAfterUpdate, dismissUpdateProgress, appVersion, notes, openNotes, closeNotes, selectNotes, progressLabel, bugReportOpen, bugReportForm, bugReportEnabled, openBugReport, closeBugReport, loadBugPreview, submitBugReport, power, authStatus, logout, gotoLogin, birdweatherStationId, sudoStatus, sudoModalOpen, sudoPassword, sudoSubmitting, sudoError, sudoSuccess, showSudoBanner, openSudoModal, closeSudoModal, submitSudoConfig };
     },
     directives: {
       'click-outside': {
@@ -2776,6 +2788,12 @@
       </div>
     </div>
   </div>
+  <div v-if="asked" class="win-back ask-back" @click.self="asked.answer(false)">
+    <div class="win win-sm" v-dialog="() => asked && asked.answer(false)" role="alertdialog" aria-modal="true" aria-labelledby="ask-text" data-testid="ask-window">
+      <div class="win-body" id="ask-text"><p v-for="(line, i) in asked.lines" :key="i">{{line}}</p></div>
+      <div class="win-foot"><button type="button" class="btn win-end" data-first @click="asked.answer(false)" data-testid="ask-no">{{t('cancel')}}</button><button type="button" class="btn" :class="asked.danger ? 'btn-no' : 'btn-primary'" @click="asked.answer(true)" data-testid="ask-yes">{{asked.go || t('ask_go')}}</button></div>
+    </div>
+  </div>
   <div v-if="toasts.length" class="toasts">
     <div v-for="x in toasts" :key="x.id" role="status" data-testid="toast" class="toast" :class="'toast-' + x.type">{{x.msg}} <a v-if="x.href" :href="x.href" @click="openTask($event, x.href)" class="toast-link">{{t('cu_see')}}</a><button v-if="x.undo" type="button" class="link toast-link" @click="undoToast(x)" data-testid="toast-undo">{{t('ll_undo')}}</button></div>
   </div>
@@ -2886,7 +2904,7 @@
       if (!m) return hm;
       if (U.localDateStr(m) === U.localDateStr(new Date(now.value))) return hm;
       if (U.localDateStr(m) === U.localDateStr(new Date(now.value - 86400000))) return t('yesterday') + ' ' + hm;
-      return m.toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }) + ' ' + hm;
+      return U.dateWords(m, lang.value, { day: 'numeric', month: 'short' }) + ' ' + hm;
     });
     const fresh = computed(() => { const age = at.value ? now.value - at.value.getTime() : Infinity; return age >= -60000 && age <= 120000; });
     return { when, fresh };
@@ -3274,7 +3292,7 @@
       onUnmounted(() => { if (ro) ro.disconnect(); cancelAnimationFrame(queued); });
       return { t, canvas, on: TRACE_ON, band: computed(() => traceBand(t, lang.value, p.sound)) };
     },
-    template: `<div v-if="on && sound" class="tr" :title="t('trace_tip') + ' (' + band + ')'" data-testid="sound-trace"><canvas ref="canvas" role="img" :aria-label="t('trace_name') + ', ' + band"></canvas><slot></slot></div>`,
+    template: `<div v-if="on && sound" class="sound-trace" :title="t('trace_tip') + ' (' + band + ')'" data-testid="sound-trace"><canvas ref="canvas" role="img" :aria-label="t('trace_name') + ', ' + band"></canvas><slot></slot></div>`,
   };
 
   // For the banner of the pages without a header (wall screens).
@@ -3393,7 +3411,7 @@
     // and "HH:MM[:SS]" strings just like the originals in bird-shared.js.
     fmtDate,
     fmtTime,
-    fmtN, fmtPct, confClass, speciesLink, speciesHref,
+    ask, fmtN, fmtPct, confClass, speciesLink, speciesHref,
     localDateStr:     U.localDateStr,
     daysAgo:          U.daysAgo,
     freshnessLabel:   U.freshnessLabel,

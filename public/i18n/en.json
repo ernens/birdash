@@ -3604,5 +3604,11 @@
   "fld_e_no_wav": "No WAV file in this choice.",
   "fld_e_others": "These files are not all those that are missing. Is it the same card?",
   "fld_e_other": "That did not work. Try again; if it goes on, the log of the station says why.",
-  "fld_h": "{n} h"
+  "fld_h": "{n} h",
+  "ask_go": "Continue",
+  "ask_stop": "Stop",
+  "ask_erase": "Erase",
+  "ask_replace": "Replace",
+  "ask_install": "Install",
+  "ask_reset": "Reset"
 }

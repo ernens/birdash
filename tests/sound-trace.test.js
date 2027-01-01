@@ -52,7 +52,7 @@ test('drawn for the part shown, never outside', () => {
 
 test('black on white: one choice, by CSS, for every large picture', () => {
   const css = pub('css/bird-styles.css'), line = css.split('\n').find(l => l.startsWith('[data-spectro-negative]') && l.includes('invert(1)'));
-  for (const c of ['.sm-canvas', '.rf-plot canvas', '.ob-plot canvas', '.bl-view canvas', '.tr canvas']) assert.ok(line.includes(c), c);
+  for (const c of ['.sm-canvas', '.rf-plot canvas', '.ob-plot canvas', '.bl-view canvas', '.sound-trace canvas']) assert.ok(line.includes(c), c);
   assert.match(pub('js/bird-vue-core.js'), /toggleAttribute\('data-spectro-negative', on\)/);
   assert.match(pub('js/bird-spectro-modal.js'), /setNegative\(!negative\)/);
 });

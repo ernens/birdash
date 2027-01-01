@@ -988,7 +988,7 @@ const app = createApp({
       await nextTick();
       if (!data30d.value || !canvas30d.value) return;
       const base = chartDefaults();
-      const labels = data30d.value.map(d => new Date(d.date + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'short' }));
+      const labels = data30d.value.map(d => BIRDASH_UTILS.dateWords(new Date(d.date + 'T12:00:00'), lang.value, { day: 'numeric', month: 'short' }));
       mount30d(canvas30d, () => ({
         type: 'bar',
         data: { labels, datasets: [{ label: t('detections'), data: data30d.value.map(d => d.n), backgroundColor: tone(6, '#22d3ee', .55), borderColor: tone(6, '#22d3ee'), borderWidth: 1, borderRadius: 3 }] },
@@ -1080,7 +1080,7 @@ const app = createApp({
       try { return await fetch(url).then(r => r.ok ? r.blob() : null); } catch { return null; }
     }
     function _buildShareMessage() {
-      const first = sp.value.first ? new Date(sp.value.first + 'T12:00:00').toLocaleDateString(lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+      const first = sp.value.first ? BIRDASH_UTILS.dateWords(new Date(sp.value.first + 'T12:00:00'), lang.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
       let out = t('share_msg_template')
         .replace('{name}', spName(sp.value.name, sp.value.sci))
         .replace('{sci}', sp.value.sci || '—')

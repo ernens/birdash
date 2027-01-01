@@ -39,7 +39,7 @@
       <div class="kpi-card" data-testid="ll-kpi-all">
         <div class="kpi-value">{{loading ? '—' : fmtN(live.length)}}</div>
         <div class="kpi-label">{{t('ll_total')}}</div>
-        <div v-if="!loading" class="ll-kpi-sub">{{t('ll_confirmed_n', { n: fmtN(counts.confirmed) })}}</div>
+        <div class="ll-kpi-sub">{{loading ? '\u00a0' : t('ll_confirmed_n', { n: fmtN(counts.confirmed) })}}</div>
       </div>
       <button type="button" class="kpi-card kpi-card--filter kpi-tone--accent" :class="{ 'is-active': filter === 'new' }" :aria-pressed="filter === 'new'" @click="setFilter('new')" data-testid="ll-kpi-new">
         <div class="kpi-value">{{loading ? '—' : fmtN(counts.new)}}</div>
@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <div v-if="!loading && live.length > 1" class="card">
+    <div v-if="loading || live.length > 1" class="card">
       <div class="card-title">{{t('ll_curve')}}</div>
       <div class="ll-curve"><canvas ref="canvasCurve"></canvas></div>
     </div>
@@ -141,7 +141,7 @@
   .ll-kpi-sub { font-size: var(--t1); color: var(--text-muted); }
   .ll-kpi-date { font-size: var(--t5); line-height: 1.75; white-space: nowrap; }
   .ll-curve { position: relative; height: 220px; }
-  .ll-toolbar { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; padding: var(--s3); border-bottom: 1px solid var(--border); } .ll-toolbar > select { width: auto; }
+  .ll-toolbar { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; padding: var(--s3); border-bottom: 1px solid var(--border); } .ll-toolbar > select { width: auto; max-width: 100%; }
   .ll-search { flex: 1; min-width: 160px; }
   .ll-chips { padding: var(--s3); border-bottom: 1px solid var(--border); }
   .ll-hint { font-size: var(--t2); color: var(--text-muted); margin: 0; padding: var(--s2) var(--s3); border-bottom: 1px solid var(--border); }
@@ -298,7 +298,7 @@ const app = Vue.createApp({
       }
       const today = U.localDateStr();
       all.push({ x: ts(today), y: nAll, d: today }); sure.push({ x: ts(today), y: nSure, d: today });
-      const fmtMonth = v => new Date(v).toLocaleDateString(lang.value, { month: 'short', year: 'numeric' });
+      const fmtMonth = v => { const d = new Date(v); return BIRDASH_UTILS.monthInText(t('months_short')[d.getMonth()], lang.value) + ' ' + d.getFullYear(); };
       const tick12 = { font: { size: 12 } };
       mountChart(canvasCurve, () => ({
         type: 'line',

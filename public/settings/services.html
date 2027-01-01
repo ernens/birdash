@@ -21,7 +21,7 @@
               <button v-else type="button" class="link" @click="switchTab('terminal')">{{t('srv_terminal_open')}}</button>
             </div>
 
-            <div v-if="zram.loaded" class="srv-memory" data-testid="settings-services-memory">
+            <div v-if="zram.loaded && svcRead" class="srv-memory" data-testid="settings-services-memory">
               <p><strong>{{t('srv_memory')}}</strong> {{t('srv_memory_' + zramState)}}</p>
               <p v-if="zramState === 'advised'" class="bkp-hint">{{t('srv_memory_d')}}</p>
               <div v-if="zramState === 'advised'" class="nt-actions">
@@ -36,7 +36,7 @@
           </div>
 
           <!-- ═══ Storage ═══ -->
-          <div class="card" data-testid="settings-storage">
+          <div class="card" :class="{waits: !svcRead}" data-testid="settings-storage">
             <div class="card-title"><bird-icon name="save" :size="14"></bird-icon> {{t('sto_title')}}</div>
 
             <p v-if="storage.loaded && !storage.disk" class="note note-bad" role="alert">{{t('sto_missing')}}</p>

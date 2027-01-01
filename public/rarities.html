@@ -124,7 +124,7 @@
         </div>
 
         <!-- Rare species -->
-        <div class="card" style="padding:0;overflow:hidden;">
+        <div class="card" :class="{waits: loading}" style="padding:0;overflow:hidden;">
           <div class="rr-toolbar">
             <span class="card-title">{{t('rr_table_title', { n: fMaxDet })}} <span v-if="shown.length" class="tag">{{shown.length}}</span></span>
             <button v-if="tableFilter" type="button" class="btn btn-sm" @click="setTableFilter(tableFilter)" :title="t('det_chip_aria_remove')" :aria-label="KPIS.find(k => k.f === tableFilter).label() + ' : ' + t('det_chip_aria_remove')">

@@ -442,7 +442,7 @@ const app = createApp({
     });
     const displayTotal = computed(() => total.value);
     function fmtDay(d) {
-      const s = new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const s = BIRDASH_UTILS.dateWords(new Date(d + 'T12:00:00'), lang.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       return s.charAt(0).toUpperCase() + s.slice(1);
     }
 

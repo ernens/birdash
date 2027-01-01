@@ -238,7 +238,7 @@ const app = createApp({
     // ── The day ──────────────────────────────────────────────────
     const d = ref(null), failed = ref(false), live = ref([]), weather = ref(null), all = ref(false), tick = ref(0);
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-    const title = computed(() => cap(new Date(d.value.date + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long', day: 'numeric', month: 'long' })));
+    const title = computed(() => cap(BIRDASH_UTILS.dateWords(new Date(d.value.date + 'T12:00:00'), lang.value, { weekday: 'long', day: 'numeric', month: 'long' })));
     const level = k => {
       const u = d.value.day.usual;
       return u ? t('home_comma') + t('home_l_' + u[k + 'Level'] + (k === 'moments' ? '2' : ''), { u: fmtN(u[k]) }) + '.' : '.';
