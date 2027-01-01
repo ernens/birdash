@@ -199,6 +199,8 @@ Telle qu'installée, toute personne sur votre réseau peut regarder la station *
 1. Dans **Réglages → Station → Sécurité & accès**, créez un nom et un mot de passe, puis choisissez **Lecture publique** (tous regardent, vous seul modifiez) ou **Protégé** (connexion pour tout).
 2. Mettez une connexion chiffrée devant. Un tunnel le fait sans ouvrir votre box : [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), [Tailscale](https://tailscale.com/kb/1223/funnel). Dirigez-le vers `http://localhost:80`.
 
+En mode ouvert, la station ne répond qu'à son adresse IP et aux noms d'un réseau local. Si vous l'y ouvrez sous un nom à vous, écrivez ce nom dans la même carte, **Autres noms de la station**.
+
 En **Lecture publique**, tout le monde peut écouter les enregistrements. Pensez aux voix qu'ils peuvent contenir : le filtre des voix, dans Réglages → Détection, écarte ces enregistrements.
 
 ## Vie privée

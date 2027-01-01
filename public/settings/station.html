@@ -193,7 +193,14 @@
                 <span><strong>{{t('set_security_mode_' + opt.replace('-', '_'))}}</strong><small>{{t('set_security_mode_' + opt.replace('-', '_') + '_desc')}}</small></span>
               </label>
             </div>
-            <a class="link" href="https://github.com/ernens/birdash#expose-on-the-internet" target="_blank" rel="noopener">
+            <template v-if="conf.AUTH_MODE === 'off'">
+              <div class="bkp-field">
+                <label for="st-names">{{t('set_names')}}</label>
+                <input id="st-names" type="text" v-model.trim="conf.STATION_NAMES" class="in" autocapitalize="none" spellcheck="false" placeholder="birds.example.org" aria-describedby="st-names-how" data-testid="settings-station-names">
+              </div>
+              <p id="st-names-how" class="bkp-hint">{{t('set_names_how')}}</p>
+            </template>
+            <a class="link" href="https://github.com/ernens/birdash#see-your-station-from-outside" target="_blank" rel="noopener">
               <bird-icon name="external-link" :size="13"></bird-icon> {{t('set_security_expose_help')}}
             </a>
 

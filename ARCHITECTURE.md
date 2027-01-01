@@ -190,7 +190,7 @@ In `server/lib/`. The first lines of each file say why it is made so.
 | **Messages** | `notify` (the only way out), `notification-watcher` (birds), `alerts` (problems of the station), `texts` (what the server writes to people, from `server/i18n/`), `weekly-digest` (Monday), `mqtt-publisher` (MQTT), `metrics` (Prometheus) |
 | **Station** | `microphone` (which one, how loud), `mic-level` (live level), `engine-status` (what the engine really runs), `birdnet-v3` (download of V3), `cleanup` (room for the recordings), `clip-size` (room a month of clips takes, short or long), `spectro-images` (old pictures of spectrograms), `tasks` (tasks in progress), `diagnostics` (what a bug report says), `changelog` (versions), `markdown` (text to page) |
 | **Outside** | `station-count` (a download a month that counts the station, if it agreed), `weather-watcher` (weather, hour by hour), `weather-prefetch` (weather, day by day), `photo-prefetch` (photos ahead of time), `photo-hosts` (sites photos may come from), `reference-sounds` (songs and calls of Xeno-canto, looked up through GBIF) |
-| **Safety** | `auth` (sign-in), `log-safe` (values fit for a log line), `private-tmp` (temporary files nobody can prepare), `event-stream` (live streams through Caddy), `local-date` (the date here, not in Greenwich) |
+| **Safety** | `auth` (sign-in), `station-names` (the names an open station answers to), `log-safe` (values fit for a log line), `private-tmp` (temporary files nobody can prepare), `event-stream` (live streams through Caddy), `local-date` (the date here, not in Greenwich) |
 
 ### Sign-in
 
@@ -198,11 +198,13 @@ In `server/lib/`. The first lines of each file say why it is made so.
 
 | Mode | Behaviour |
 |---|---|
-| `off` (default) | no sign-in: whoever reaches the station can change it |
+| `off` (default) | no sign-in: whoever reaches the station can change it, under a name it knows (below) |
 | `public-read` | reading is open, except logs, notification addresses, backup, network and microphones (`SENSITIVE_GET`); writing needs a session |
 | `protected` | everything needs a session |
 
 The session is a signed cookie (HMAC-SHA256, `HttpOnly`, `SameSite=Lax`, `Secure` over https, 7 days). Changing `AUTH_SECRET` closes them all, and a new password changes it. Password hashed with bcrypt, five tries a minute. `BIRDASH_API_TOKEN` gives scripts a Bearer token. Secrets never leave in an answer: `server/lib/secrets.js` masks them.
+
+**Names, in the `off` mode** (`server/lib/station-names.js`): an address, a name without a dot or of a home network (`.local`, `.lan`…), the name of the Pi in the domain of its network, or those of `STATION_NAMES` and `BIRDASH_CORS_ORIGINS`. Any other `Host` gets 403 `UNKNOWN_NAME`, and the page goes to `rescue.html`, which says what to do. Without this, a site whose name is made to lead to the Pi (DNS rebinding) would pass for the station in the browser of its owner. With a sign-in the session does this work.
 
 Caddy serves the recordings from the disk, `By_Date/` and `Trial/` only, after asking `/api/auth/audio`. What cannot sign in still get an answer in every mode: `/api/health` (« ok », no more, for Caddy's certificates and for `update.sh`), and the server's own requests, marked with a word drawn at each start (`internalHeaders()`).
 
@@ -471,7 +473,7 @@ Every detection except those rejected by hand and those set aside. A temporary v
 | **Species** | Species page (`species.html`), Life list (`lifelist.html`), Seldom heard (`rarities.html`), Curiosities (`curiosities.html`), Recordings (`recordings.html`), Favourites (`favorites.html`) |
 | **Indicators** | Statistics (`stats.html`), Biodiversity (`biodiversity.html`), Seasons (`comparison.html`), Phenology (`phenology.html`), Migrations (`migrations.html`), Weather and birds (`weather.html`), Compare two species (`compare.html`), Group analysis (`analyses.html`), Quality (`quality.html`), Models (`models.html`), Listening report (`report.html`) |
 | **Station** | Monitoring (`system.html`), Live log (`log.html`), Live processing (`dashboard.html`), Recorders (`recorders.html`), Settings (`settings.html`), Purge (`purge.html`) |
-| **Apart** | Sign-in (`login.html`), Rescue (`rescue.html`, when the database no longer opens) |
+| **Apart** | Sign-in (`login.html`), Rescue (`rescue.html`, when the database no longer opens, or under a name the station does not know) |
 
 `index.html` leads to the home page, `gallery.html` to the recordings, `recent.html` to the calendar.
 

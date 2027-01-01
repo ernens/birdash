@@ -42,6 +42,8 @@
       const res = await asked;
       // The database does not open: one page says so and helps (server/lib/rescue.js).
       if (res.status === 503 && !onRescue && !onLogin && res.headers.get('X-Birdash-Rescue')) location.replace('rescue.html');
+      // Open without a sign-in, it does not answer to just any name (server/lib/station-names.js).
+      if (res.status === 403 && !onRescue && res.headers.get('X-Birdash-Unknown-Name')) location.replace('rescue.html');
       if (res.status === 401 && !onLogin) {
         const url = (typeof input === 'string') ? input : (input && input.url) || '';
         // Don't redirect on auth probe endpoints — they're allowed to return

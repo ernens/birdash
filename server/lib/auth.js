@@ -31,6 +31,7 @@
 
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const stationNames = require('./station-names');
 
 const COOKIE_NAME = 'birdash_session';
 const DEFAULT_SESSION_HOURS = 168; // 7 days
@@ -97,6 +98,7 @@ async function refreshConfig() {
       username:     conf.AUTH_USERNAME || '',
       passwordHash: conf.AUTH_PASSWORD_HASH || '',
       secret:       conf.AUTH_SECRET || '',
+      stationNames: conf.STATION_NAMES || '',
       sessionHours: parseInt(conf.AUTH_SESSION_HOURS || String(DEFAULT_SESSION_HOURS), 10) || DEFAULT_SESSION_HOURS,
     };
     _cachedReady = true;
@@ -307,7 +309,14 @@ function gate(req, res, pathname) {
     gate._warnedNoCreds = false;  // re-arm warning if creds are removed later
   }
 
-  if (mode === 'off') return true;
+  if (mode === 'off') {
+    // No session to tell a page of the station from that of a site whose name was
+    // made to lead here (station-names.js).
+    if (req.user || stationNames.known(req.headers.host, _cachedConfig.stationNames)) return true;
+    res.writeHead(403, { 'Content-Type': 'application/json', 'X-Birdash-Unknown-Name': '1' });
+    res.end(JSON.stringify({ error: 'The station does not answer to this name', code: 'UNKNOWN_NAME' }));
+    return false;
+  }
   if (ALWAYS_PUBLIC.has(pathname)) return true;
   if (!pathname.startsWith('/api/')) return true;
 

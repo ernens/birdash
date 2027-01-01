@@ -3636,5 +3636,10 @@
   "rv_more_species": "Arten, erstmals zu bestätigen",
   "rv_more_aside": "Beiseitegelegte Nachtgesänge",
   "rv_page_done": "Diese Seite ist fertig.",
-  "rv_go_on": "Weiter"
+  "rv_go_on": "Weiter",
+  "set_names": "Weitere Namen der Station",
+  "set_names_how": "Optional. Ohne Passwort antwortet die Station nur auf ihre IP-Adresse und auf ihre Namen im lokalen Netzwerk, etwa bird.local. Wenn Sie sie unter einem anderen Namen öffnen, tragen Sie ihn hier ein. Mehrere Namen trennen Sie durch Kommas.",
+  "resc_name": "Die Station antwortet nicht auf diesen Namen",
+  "resc_name_sub": "Sie kennt „{name}“ nicht. Da sie sich ohne Passwort öffnet, lehnt sie unbekannte Namen ab: Sonst könnte sich eine bösartige Website gegenüber Ihrem Browser als die Station ausgeben.",
+  "resc_name_how": "Wenn dieser Name Ihnen gehört, öffnen Sie die Station über ihre IP-Adresse oder ihren Namen im lokalen Netzwerk und tragen Sie ihn unter Einstellungen, Reiter Station, „Weitere Namen der Station“ ein."
 }

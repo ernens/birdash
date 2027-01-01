@@ -199,6 +199,8 @@ So wie sie installiert ist, kann jeder in Ihrem Heimnetz die Station ansehen **u
 1. Legen Sie unter **Einstellungen → Station → Sicherheit & Zugriff** einen Namen und ein Passwort an und wählen Sie dann **Öffentliches Lesen** (alle sehen, nur Sie ändern) oder **Geschützt** (Anmeldung für alles).
 2. Setzen Sie eine verschlüsselte Verbindung davor. Ein Tunnel erledigt das, ohne Ihren Router zu öffnen: [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), [Tailscale](https://tailscale.com/kb/1223/funnel). Richten Sie ihn auf `http://localhost:80`.
 
+Im offenen Zustand antwortet die Station nur auf ihre IP-Adresse und auf die Namen eines Heimnetzes. Wenn Sie sie dort unter einem eigenen Namen öffnen, tragen Sie ihn in derselben Karte ein, **Weitere Namen der Station**.
+
 Beim **Öffentlichen Lesen** kann jeder die Aufnahmen hören. Denken Sie an die Stimmen, die sie enthalten können: Der Stimmenfilter unter Einstellungen → Erkennung verwirft solche Aufnahmen.
 
 ## Datenschutz

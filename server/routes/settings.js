@@ -84,7 +84,7 @@ function handle(req, res, pathname, ctx) {
               rejected.push(key);
               continue;
             }
-            validated[key] = val;
+            validated[key] = key === 'STATION_NAMES' ? require('../lib/station-names').list(val).join(', ') : val;
           }
           if (errors.length > 0 && Object.keys(validated).length === 0) {
             res.writeHead(400, { 'Content-Type': 'application/json' });
@@ -107,8 +107,8 @@ function handle(req, res, pathname, ctx) {
             reloadEbirdFreq({ force: true }).catch(e => console.warn('[settings] eBird refresh:', e.message));
           }
           // Refresh auth lib's in-memory cache when any AUTH_* changed
-          if (Object.keys(validated).some(k => k.startsWith('AUTH_'))) {
-            require('../lib/auth').refreshConfig().catch(e => console.warn('[settings] auth refresh:', e.message));
+          if (Object.keys(validated).some(k => k.startsWith('AUTH_') || k === 'STATION_NAMES')) {
+            await require('../lib/auth').refreshConfig().catch(e => console.warn('[settings] auth refresh:', e.message));
           }
           // Restart the recording service when chunk length actually changes
           // — arecord reads it at process start, so the new value only takes

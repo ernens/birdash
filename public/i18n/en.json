@@ -3636,5 +3636,10 @@
   "rv_more_species": "Species to confirm for the first time",
   "rv_more_aside": "Night songs set aside",
   "rv_page_done": "This page is done.",
-  "rv_go_on": "Go on"
+  "rv_go_on": "Go on",
+  "set_names": "Other names of the station",
+  "set_names_how": "Optional. Without a password, the station only answers to its IP address and to its local network names, such as bird.local. If you open it under another name, write it here. Several names: separate them with commas.",
+  "resc_name": "The station does not answer to this name",
+  "resc_name_sub": "It does not know “{name}”. As it opens without a password, it refuses unknown names: otherwise a malicious site could pass itself off as the station to your browser.",
+  "resc_name_how": "If this name is yours, open the station by its IP address or its local network name, then add it in Settings, Station tab, “Other names of the station”."
 }

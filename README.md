@@ -200,6 +200,8 @@ As installed, anyone on your home network can look at the station **and change i
 1. In **Settings → Station → Security & access**, create a name and a password, then choose **Public read-only** (all can look, you alone can change) or **Protected** (sign-in for everything).
 2. Put an encrypted connection in front. A tunnel does it without opening your router: [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), [Tailscale](https://tailscale.com/kb/1223/funnel). Point it to `http://localhost:80`.
 
+In the open state, the station answers only to its IP address and to the names of a home network. If you open it there under a name of your own, write this name in the same card, **Other names of the station**.
+
 In **Public read-only**, the recordings can be heard by all. Think of the voices they may hold: the voice filter in Settings → Detection drops these recordings.
 
 ## Privacy

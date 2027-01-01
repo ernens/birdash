@@ -199,6 +199,8 @@ Zoals geïnstalleerd kan iedereen op uw thuisnetwerk het station bekijken **en w
 1. Maak in **Instellingen → Station → Beveiliging & toegang** een naam en een wachtwoord, en kies daarna **Publiek alleen-lezen** (iedereen kijkt, alleen u wijzigt) of **Beveiligd** (aanmelden voor alles).
 2. Zet er een versleutelde verbinding voor. Een tunnel doet dat zonder uw router open te zetten: [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), [Tailscale](https://tailscale.com/kb/1223/funnel). Richt hem op `http://localhost:80`.
 
+In de open toestand antwoordt het station alleen op zijn IP-adres en op de namen van een thuisnetwerk. Opent u het daar onder een eigen naam, vul die dan in op dezelfde kaart, **Andere namen van het station**.
+
 Bij **Publiek alleen-lezen** kan iedereen de opnames horen. Denk aan de stemmen die erin kunnen zitten: het stemfilter in Instellingen → Detectie laat zulke opnames weg.
 
 ## Privacy

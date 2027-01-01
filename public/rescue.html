@@ -17,7 +17,8 @@
   <script src="js/bird-restore.js"></script>
 </head>
 <body>
-  <!-- When the database does not open, every page comes here (server/lib/rescue.js). -->
+  <!-- When the database does not open, every page comes here (server/lib/rescue.js);
+       and when the station does not know the name it was called by (server/lib/station-names.js). -->
   <main id="app" class="rescue bkp" v-cloak>
     <div class="rescue-brand">
       <img src="img/robin-logo.svg" alt="">
@@ -34,6 +35,12 @@
     <section v-else-if="state === 'away'" class="card" data-testid="rescue-away">
       <h2 class="card-title"><span class="up-turn"></span> {{t('resc_away')}}</h2>
       <p class="card-hint">{{t('resc_away_sub')}}</p>
+    </section>
+
+    <section v-else-if="state === 'name'" class="card" data-testid="rescue-name">
+      <h2 class="card-title"><bird-icon name="alert-triangle" :size="18"></bird-icon> {{t('resc_name')}}</h2>
+      <p>{{t('resc_name_sub', { name })}}</p>
+      <p>{{t('resc_name_how')}}</p>
     </section>
 
     <template v-else>
@@ -76,6 +83,7 @@
             try {
               const r = await fetch(API + '/rescue');
               if (r.status === 502 || r.status === 504) throw 0;
+              if (r.headers.get('X-Birdash-Unknown-Name')) state.value = 'name';
               if (r.ok) {
                 trouble.value = await r.json();
                 if (!trouble.value.kind) { state.value = 'well'; return; }     // the site itself answers again
@@ -96,7 +104,7 @@
             } catch (e) { busy.value = false; error.value = BIRDASH.backupErrText(t, e); }
           }
           onMounted(look);
-          return { t, state, trouble, restore, restoring, answers, key, busy, error, sure, look, act };
+          return { t, state, name: location.hostname, trouble, restore, restoring, answers, key, busy, error, sure, look, act };
         },
       });
       BIRDASH.registerComponents(app);

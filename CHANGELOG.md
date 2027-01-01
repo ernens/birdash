@@ -2,6 +2,17 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.168.2] — 2027-01-01
+
+### Security
+- **A station open without a password no longer answers to just any name.** A malicious site could make its own name lead to the address of the Pi; the browser of the owner then took its orders for those of the station (DNS rebinding), and a firewall does not stop that. Such a station now answers to its IP address, to names of a home network (`bird.local`, `bird.lan`, `bird`…) and to those you add. Stations with a sign-in were not concerned, and do not change.
+
+### Added
+- Settings, Station: "Other names of the station". **Only if you open an unprotected station under a name of your own, such as `birds.example.org`:** it will say that it does not know this name. Open it once by its IP address and add the name there.
+
+### Fixed
+- Settings, Station: the link about opening the station to the internet leads to its chapter again.
+
 ## [1.168.1] — 2027-01-01
 
 Speed again, with the same figures. The times are those of a Raspberry Pi 5 with 490 000 detections.

@@ -282,6 +282,7 @@ const SETTINGS_VALIDATORS = {
   RAW_SPECTROGRAM: v => v == 0 || v == 1,
   DATA_MODEL_VERSION: v => v == 1 || v == 2,
   AUTH_MODE:           v => ['off', 'protected', 'public-read'].includes(v),
+  STATION_NAMES:       v => require('./station-names').valid(v),
   AUTH_USERNAME:       v => typeof v === 'string' && v.length >= 1 && v.length <= 64 && /^[A-Za-z0-9_.\-]+$/.test(v),
   // AUTH_PASSWORD_HASH and AUTH_SECRET are deliberately absent: they change
   // only through /api/auth/set-password, which asks for the current password.

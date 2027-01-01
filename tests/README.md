@@ -16,6 +16,7 @@ cd engine && venv/bin/python -m unittest   # the engine
 - `answers.test.js`: the history of the answers, a step back, what the routes refuse. A test that answers needs a detection: `addDetections` (`helpers/station.js`).
 - `traceability.test.js`: the name of a detection, the method, the deletions; and that no test opens the databases of the account it runs under.
 - `science-export.test.js`: the archives of the page Detections, read back; the one setting of the place.
+- `station-names.test.js`: an open station answers to its address, its names of a home network and those of its owner, and to no other, for reading as for writing; signed in, the name does not matter.
 - `day-rows.test.js`: the daily figures kept in memory are those of a whole read, whoever wrote or deleted in the meantime; nobody waits for the forecast nor for the pairs of the day.
 - `review-days.test.js`: the songs to check kept day by day give the list of one whole read; an answer reads its day again and no other; no reading of every answer for every clip.
 - `phone.test.js`: one header line, one menu that holds every page, the filters in one window, nothing of it on a computer.
