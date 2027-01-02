@@ -24,7 +24,7 @@ const MOST = 10;
 
 /** The bare name in a Host header or a typed address: no protocol, port, path or last dot. */
 function bare(s) {
-  const h = String(s || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '');
+  const h = String(s || '').trim().slice(0, 300).toLowerCase().replace(/^[a-z]+:\/\//, '').split(/[/?#]/, 1)[0];
   const v6 = h.match(/^\[([^\]]+)\]/);
   return v6 ? v6[1] : net.isIP(h) ? h : h.replace(/:\d*$/, '').replace(/\.$/, '');
 }
