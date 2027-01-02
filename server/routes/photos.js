@@ -700,19 +700,24 @@ function handle(req, res, pathname, ctx) {
         // v6: the photos chosen for the species, no longer its oddest observations
         const infoCacheKey = `v6|${sciName}|${infoLang}`;
         const _banned = getBanned(db, sciName);
-        const sendInfo = (jsonStr) => {
+        // fresh=1: wait for what is being fetched (the page asks again with it
+        // when an answer said `more`).
+        const wait = new URL(req.url, 'http://localhost').searchParams.get('fresh') === '1';
+        const sendInfo = (jsonStr, more) => {
           let out = jsonStr;
-          if (_banned.length) {
-            try { const o = JSON.parse(jsonStr); o.photos = (o.photos || []).filter(p => !_banned.includes(photoId(p.orig))); out = JSON.stringify(o); } catch {}
+          if (_banned.length || more) {
+            try { const o = JSON.parse(jsonStr); o.photos = (o.photos || []).filter(p => !_banned.includes(photoId(p.orig))); if (more) o.more = true; out = JSON.stringify(o); } catch {}
           }
           res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
           res.end(out);
         };
         // Answer once: a stale copy goes out at once and the fresh one is
         // fetched behind it (iNaturalist, Wikipedia and Wikidata take 3 to
-        // 5 s), ready for the next visit.
+        // 5 s). The answer says so (`more`), and the page asks again: until 1.169.0
+        // it showed a single photo up to the next visit.
         let answered = false;
         const respond = (json) => { if (!answered) { answered = true; sendInfo(json); } };
+        const meanwhile = (json) => { if (!answered && !wait) { answered = true; sendInfo(json, true); } };
         const infoCached = _speciesInfoCache.get(infoCacheKey);
         let known = null;
         try { known = infoCached ? JSON.parse(infoCached.json) : null; } catch {}
@@ -720,13 +725,13 @@ function handle(req, res, pathname, ctx) {
           respond(infoCached.json);
           return;
         }
-        if (infoCached) respond(infoCached.json);
+        if (infoCached) meanwhile(infoCached.json);
         else {
           // A copy made before 1.166.0: its first photo, the only sure one. One
           // made before 1.118.0 goes without the weight, nor the text when it may
           // be in another language than the one asked for.
           const v5 = _speciesInfoCache.get(`v5|${sciName}|${infoLang}`), old = v5 || _speciesInfoCache.get(`v4|${sciName}|${infoLang}`);
-          if (old) { try { const o = JSON.parse(old.json); o.photos = (o.photos || []).slice(0, 1); if (!v5) { o.weight = ''; if (infoLang !== 'fr') o.summaryFr = ''; } known = o; respond(JSON.stringify(o)); } catch {} }
+          if (old) { try { const o = JSON.parse(old.json); o.photos = (o.photos || []).slice(0, 1); if (!v5) { o.weight = ''; if (infoLang !== 'fr') o.summaryFr = ''; } known = o; meanwhile(JSON.stringify(o)); } catch {} }
         }
         if (_refreshing.has(infoCacheKey)) { if (!answered) await _refreshing.get(infoCacheKey).catch(() => {}); const c = _speciesInfoCache.get(infoCacheKey); if (c) respond(c.json); if (answered) return; }
         let doneRefresh;
@@ -1014,4 +1019,18 @@ function handle(req, res, pathname, ctx) {
   return false;
 }
 
-module.exports = { handle, wikidataMeasure, fetchJson, speciesInfoEntries, _speciesInfoCache, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached, photoId, inatSize, wikiSized, photoSmallOf };
+/** Fetch the sheet of a species without a page: done when it is there, or when it cannot be. */
+function refreshInfo(db, sci, lang) {
+  return new Promise(done => handle({ method: 'GET', url: `/api/species-info?fresh=1&sci=${encodeURIComponent(sci)}&lang=${lang}`, headers: {} },
+    { headersSent: false, writeHead() {}, end: done }, '/api/species-info', { db }));
+}
+/** The sheets missing or a week old: [{ sci, lang }], in the languages already read for each species, else in `lang`. */
+function infoDue(species, lang, now = Date.now()) {
+  const langs = new Map();
+  for (const k of _speciesInfoCache.keys()) { const [, s, l] = k.split('|'); if (!langs.has(s)) langs.set(s, new Set()); langs.get(s).add(l); }
+  const own = INFO_LANGS.includes(lang) ? lang : 'en';
+  return species.flatMap(sci => [...(langs.get(sci) || [own])].map(l => ({ sci, lang: l })))
+    .filter(x => { const c = _speciesInfoCache.get(`v6|${x.sci}|${x.lang}`); return !c || now - c.ts >= SPECIES_INFO_TTL; });
+}
+
+module.exports = { handle, refreshInfo, infoDue, wikidataMeasure, fetchJson, speciesInfoEntries, _speciesInfoCache, photoCacheKey, PHOTO_CACHE_DIR, ensurePhotoCached, photoId, inatSize, wikiSized, photoSmallOf };

@@ -10,12 +10,15 @@
  * - Then every TICK_MS: species detected since yesterday.
  * - Sequential, with a pause between downloads, capped per run, so the
  *   Pi and the external APIs are never hammered.
+ * - The photos and the text of the species page too, one species every half
+ *   minute: nobody waits for them on opening it (infoTick).
  * Species already on disk, or marked "no photo" in the last 7 days, are
  * skipped without any network call.
  */
 const fs = require('fs');
 const path = require('path');
-const { ensurePhotoCached, PHOTO_CACHE_DIR } = require('../routes/photos');
+const { ensurePhotoCached, refreshInfo, infoDue, PHOTO_CACHE_DIR } = require('../routes/photos');
+const { displayConfidence, parseBirdnetConf } = require('./config');
 const tasks = require('./tasks');
 
 // One-time cleanup of photo-cache orphans left by an April 2026 version
@@ -99,6 +102,26 @@ async function run(full = false) {
   return stats;
 }
 
+// ── The sheets of the species page ──────────────────────────────────────────
+const INFO_FIRST_MS = 3 * 60 * 1000, INFO_MS = 30 * 1000, INFO_LIST_MS = 6 * 60 * 60 * 1000;
+let _infoTimer = null, _infoBusy = false, _infoList = null;
+const _infoTried = new Map();           // one that fails is tried again hours later, not in a loop
+async function infoTick(db = _db, now = Date.now()) {
+  if (_infoBusy || !db) return null;
+  _infoBusy = true;
+  try {
+    if (!_infoList || now - _infoList.at > INFO_LIST_MS) {
+      const lang = String((await parseBirdnetConf()).DATABASE_LANG || 'en').slice(0, 2);
+      _infoList = { at: now, lang, species: db.prepare('SELECT Sci_Name FROM detections WHERE Confidence >= ? GROUP BY Sci_Name ORDER BY MAX(Date) DESC').pluck().all(displayConfidence()) };
+    }
+    const next = infoDue(_infoList.species, _infoList.lang, now).find(x => !(now - _infoTried.get(x.sci + x.lang) < INFO_LIST_MS));
+    if (!next) return null;
+    _infoTried.set(next.sci + next.lang, now);
+    await refreshInfo(db, next.sci, next.lang);
+    return next;
+  } catch (e) { console.error('[photo-prefetch] sheet:', e.message); return null; } finally { _infoBusy = false; }
+}
+
 function start(db) {
   if (_timer) return;
   _db = db;
@@ -110,11 +133,13 @@ function start(db) {
     const s = await run(_upgradePending);
     if (_upgradePending && s && !s.skipped && !s.upgraded && !s.fetched && !s.errors) _upgradePending = false;
   }, TICK_MS);
+  _infoTimer = setTimeout(() => { _infoTimer = setInterval(infoTick, INFO_MS); }, INFO_FIRST_MS);
 }
 
 function stop() {
   if (_firstTimer) { clearTimeout(_firstTimer); _firstTimer = null; }
   if (_timer) { clearInterval(_timer); _timer = null; }
+  if (_infoTimer) { clearTimeout(_infoTimer); clearInterval(_infoTimer); _infoTimer = null; }
 }
 
-module.exports = { start, stop, run, cleanupOrphansOnce, ORPHAN_RE };
+module.exports = { start, stop, run, infoTick, cleanupOrphansOnce, ORPHAN_RE };

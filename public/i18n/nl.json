@@ -3641,5 +3641,6 @@
   "set_names_how": "Optioneel. Zonder wachtwoord antwoordt het station alleen op zijn IP-adres en op zijn namen in het lokale netwerk, zoals bird.local. Opent u het onder een andere naam, vul die dan hier in. Meerdere namen scheidt u met komma's.",
   "resc_name": "Het station antwoordt niet op deze naam",
   "resc_name_sub": "Het kent “{name}” niet. Omdat het zonder wachtwoord opengaat, weigert het onbekende namen: anders zou een kwaadaardige website zich tegenover uw browser als het station kunnen voordoen.",
-  "resc_name_how": "Is deze naam van u, open het station dan via zijn IP-adres of zijn naam in het lokale netwerk en voeg de naam toe in Instellingen, tabblad Station, “Andere namen van het station”."
+  "resc_name_how": "Is deze naam van u, open het station dan via zijn IP-adres of zijn naam in het lokale netwerk en voeg de naam toe in Instellingen, tabblad Station, “Andere namen van het station”.",
+  "sp_photo_open": "Foto groot bekijken"
 }

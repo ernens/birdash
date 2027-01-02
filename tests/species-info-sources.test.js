@@ -40,7 +40,7 @@ https.get = (url, opts, cb) => {
   return new EventEmitter();
 };
 const { handle, _speciesInfoCache } = require('../server/routes/photos');
-const ask = (lang, sci = 'Pica pica') => new Promise(done => handle({ method: 'GET', url: '/api/species-info?sci=' + encodeURIComponent(sci) + '&lang=' + lang, headers: {} },
+const ask = (lang, sci = 'Pica pica', more = '') => new Promise(done => handle({ method: 'GET', url: '/api/species-info?sci=' + encodeURIComponent(sci) + '&lang=' + lang + more, headers: {} },
   { writeHead() {}, end: s => done(JSON.parse(s)) }, '/api/species-info', { db: null }));
 const copy = lang => _speciesInfoCache.get('v6|Pica pica|' + lang);
 const hours = lang => Math.round((Date.now() - copy(lang).ts) / 3600000);
@@ -75,7 +75,41 @@ test('species-info: the photos are those chosen for the species, never its most 
   _speciesInfoCache.set('v5|Sitta europaea|en', { ts: Date.now(), json: JSON.stringify({ photos: [{ url: 'a', orig: photo(1, 'large') }, { url: 'dinosaur' }], weight: '24 g', summaryFr: '' }) });
   const first = await ask('en', 'Sitta europaea');
   assert.deepEqual([first.photos.length, first.weight], [1, '24 g'], 'a copy made before: its first photo only, while the others are fetched');
+  assert.equal(first.more, true, 'the answer says that others are coming');
   await later(); const d = await ask('en', 'Sitta europaea');
+  assert.equal(d.more, undefined);
   assert.deepEqual(d.photos.map(p => [p.orig, p.attr]), [1, 2, 3].map(i => [photo(i, 'large'), 'by ' + i]), 'the default one is not repeated');
   assert.ok(asked.includes('/v1/taxa/7') && !asked.some(p => /observations/.test(p)));
+});
+
+test('species-info: asked again at once, the page gets the photos without another visit', async () => {
+  const old = { photos: [{ url: 'a', orig: photo(1, 'large') }], weight: '24 g', summaryFr: '' };
+  _speciesInfoCache.delete('v6|Sitta europaea|en'); _speciesInfoCache.delete('v6|Sitta europaea|fr');
+  _speciesInfoCache.set('v5|Sitta europaea|en', { ts: Date.now(), json: JSON.stringify(old) });
+  chosen = [1, 2, 3]; asked = [];
+  const [first, fresh] = await Promise.all([ask('en', 'Sitta europaea'), ask('en', 'Sitta europaea', '&fresh=1')]);
+  assert.deepEqual([first.photos.length, first.more, fresh.photos.length, fresh.more], [1, true, 3, undefined]);
+  assert.equal(asked.filter(p => p === '/v1/taxa/7').length, 1, 'iNaturalist is asked once for both');
+  // The sources refuse: what is known, and no promise.
+  _speciesInfoCache.get('v6|Sitta europaea|en').ts = 0;
+  const again = await ask('en', 'Sitta europaea', '&fresh=1');
+  assert.ok(again.photos.length >= 1 && !again.more);
+});
+
+test('the sheets are fetched ahead: one at a time, the most recent species first, a failure not in a loop', async () => {
+  const { infoDue, refreshInfo } = require('../server/routes/photos'), prefetch = require('../server/lib/photo-prefetch'), week = 7 * 24 * 3600e3;
+  _speciesInfoCache.clear();
+  _speciesInfoCache.set('v5|Pica pica|de', { ts: Date.now(), json: '{}' }); _speciesInfoCache.set('v5|Pica pica|fr', { ts: Date.now(), json: '{}' });
+  _speciesInfoCache.set('v6|Parus major|fr', { ts: Date.now(), json: '{}' });
+  const key = l => l.map(x => x.sci + ' ' + x.lang);
+  assert.deepEqual(key(infoDue(['Strix aluco', 'Pica pica', 'Parus major'], 'nl')), ['Strix aluco nl', 'Pica pica de', 'Pica pica fr'], 'the languages already read, else that of the station');
+  assert.deepEqual(key(infoDue(['Parus major'], 'nl', Date.now() + week)), ['Parus major fr'], 'a week later');
+  await refreshInfo(null, 'Pica pica', 'de');
+  assert.ok(_speciesInfoCache.has('v6|Pica pica|de'));
+  const Database = require('better-sqlite3'), db = new Database(':memory:');
+  db.exec("CREATE TABLE detections (Date TEXT, Sci_Name TEXT, Confidence REAL); INSERT INTO detections VALUES ('2026-01-01','Picus viridis',.9),('2026-05-01','Sitta europaea',.9),('2026-06-01','Apus apus',.1)");
+  _speciesInfoCache.clear();
+  const t0 = Date.now(), done = [];
+  for (let i = 0; i < 4; i++) { const x = await prefetch.infoTick(db, t0 + i * 30000); done.push(x && x.sci); _speciesInfoCache.clear(); }
+  assert.deepEqual(done, ['Sitta europaea', 'Picus viridis', null, null], 'never below the threshold, never twice in a row');
 });

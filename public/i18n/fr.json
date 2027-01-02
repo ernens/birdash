@@ -3641,5 +3641,6 @@
   "set_names_how": "Facultatif. Sans mot de passe, la station ne répond qu'à son adresse IP et à ses noms de réseau local, comme bird.local. Si vous l'ouvrez sous un autre nom, écrivez-le ici. Plusieurs noms : séparez-les par des virgules.",
   "resc_name": "La station ne répond pas sous ce nom",
   "resc_name_sub": "Elle ne connaît pas « {name} ». Comme elle s'ouvre sans mot de passe, elle refuse les noms inconnus : un site malveillant pourrait sinon se faire passer pour elle auprès de votre navigateur.",
-  "resc_name_how": "Si ce nom est bien le vôtre, ouvrez la station par son adresse IP ou son nom de réseau local, puis ajoutez-le dans Réglages, onglet Station, « Autres noms de la station »."
+  "resc_name_how": "Si ce nom est bien le vôtre, ouvrez la station par son adresse IP ou son nom de réseau local, puis ajoutez-le dans Réglages, onglet Station, « Autres noms de la station ».",
+  "sp_photo_open": "Voir la photo en grand"
 }

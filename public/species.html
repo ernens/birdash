@@ -146,6 +146,7 @@
             <bird-img v-if="photos.length" :src="photos[photoIdx].url" :alt="spName(sp.name, sp.sci)" class="sp-carousel-img" blur-fill></bird-img>
             <div v-else-if="photosLoading" class="sp-carousel-placeholder"><div class="spinner"></div></div>
             <div v-else class="sp-carousel-placeholder"><bird-icon name="bird" :size="32"></bird-icon></div>
+            <button v-if="photos.length" type="button" class="sp-zoom" @click="openPhoto(photoIdx)" :aria-label="t('sp_photo_open')" :title="t('sp_photo_open')" data-testid="species-photo-open"></button>
             <button v-if="photos.length>1" type="button" class="btn btn-photo sp-arrow-l" @click="prevPhoto" :aria-label="t('sp_photo_prev')"><bird-icon name="chevron-left" :size="20"></bird-icon></button>
             <button v-if="photos.length>1" type="button" class="btn btn-photo sp-arrow-r" @click="nextPhoto" :aria-label="t('sp_photo_next')"><bird-icon name="chevron-right" :size="20"></bird-icon></button>
             <div v-if="photos.length>1" class="tag tag-photo sp-photo-counter">{{photoIdx+1}} / {{photos.length}}</div>
@@ -158,13 +159,14 @@
             <button type="button" class="btn btn-sm btn-danger" @click.stop="banCurrentPhoto" :disabled="photoBusy" :title="t('photo_ban_tip')"><bird-icon name="eye-off" :size="13"></bird-icon> {{t('photo_ban')}}</button>
             <span v-if="photoMsg">{{photoMsg}}</span>
           </div>
-          <div v-if="photos.length>1 || videos.length" class="sp-thumbs">
+          <div v-if="photos.length>1 || videos.length || photosMore" class="sp-thumbs">
             <div v-for="(row, r) in thumbs.rows" :key="r" class="sp-thumb-row" :style="{'--h': thumbs.h + 'px'}">
               <template v-for="i in row" :key="i">
-                <button v-if="i < photos.length" type="button" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-pressed="i===photoIdx" :aria-label="t('sp_photo_n', {n: i+1})">
+                <button v-if="i < photos.length" type="button" class="sp-thumb" :class="{active:i===photoIdx}" @click="openPhoto(i)" :aria-current="i===photoIdx" :aria-label="t('sp_photo_n', {n: i+1})">
                   <bird-img v-if="thumbs.whole" :src="small(photos[i].url, 320)" alt="" blur-fill></bird-img>
                   <img v-else :src="small(photos[i].url, 160)" alt="" loading="lazy">
                 </button>
+                <span v-else-if="i < thumbs.photos" class="skeleton sp-thumb-wait" aria-hidden="true"></span>
                 <button v-else type="button" class="sp-thumb sp-video-thumb" @click="videoModalOpen = true" :title="t('sp_videos')" :aria-label="t('sp_videos')">
                   <bird-icon name="play" :size="20"></bird-icon>
                   <span>{{Math.min(videos.length, 4)}}</span>
@@ -371,6 +373,23 @@
       </div>
     </div>
 
+    <!-- ── The photos, as large as the window ─────────────────── -->
+    <div v-if="photoOpen && photos.length" class="sp-over sp-view" v-dialog="closePhoto" role="dialog" aria-modal="true" :aria-label="spName(sp.name, sp.sci)" v-swipe="{ left: nextPhoto, right: prevPhoto }" data-testid="species-photo-view">
+      <div class="sp-view-hd">
+        <strong>{{spName(sp.name, sp.sci)}}</strong> <span v-if="photos.length>1" aria-live="polite">{{photoIdx+1}} / {{photos.length}}</span>
+        <button type="button" class="btn btn-photo" @click="closePhoto" :aria-label="t('close')"><bird-icon name="x" :size="20"></bird-icon></button>
+      </div>
+      <div class="sp-view-main" @click.self="closePhoto">
+        <bird-img :src="photos[photoIdx].url" :alt="t('sp_photo_n', {n: photoIdx+1})"></bird-img>
+        <button v-if="photos.length>1" type="button" class="btn btn-photo sp-arrow-l" @click="prevPhoto" :aria-label="t('sp_photo_prev')"><bird-icon name="chevron-left" :size="24"></bird-icon></button>
+        <button v-if="photos.length>1" type="button" class="btn btn-photo sp-arrow-r" @click="nextPhoto" :aria-label="t('sp_photo_next')"><bird-icon name="chevron-right" :size="24"></bird-icon></button>
+      </div>
+      <div v-if="photos[photoIdx].attr" class="sp-view-attr">{{photos[photoIdx].attr}}</div>
+      <div v-if="photos.length>1" class="sp-view-thumbs">
+        <button v-for="(p, i) in photos" :key="p.url" type="button" class="sp-thumb" :class="{active:i===photoIdx}" @click="photoIdx=i" :aria-current="i===photoIdx" :aria-label="t('sp_photo_n', {n: i+1})"><img :src="small(p.url, 160)" alt=""></button>
+      </div>
+    </div>
+
     <!-- ── Share ──────────────────────────────────────────────── -->
     <div v-if="shareModalOpen" class="sp-over" @click.self="closeShareModal">
       <div class="sp-win sp-win--share" v-dialog="closeShareModal" role="dialog" aria-modal="true" :aria-label="t('share')">
@@ -432,6 +451,7 @@
   .sp-carousel-img { width: 100%; height: 100%; display: block; } .sp-carousel-img img { object-fit: contain; }
   .sp-carousel-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
   .sp-carousel-main .btn-photo { position: absolute; top: 50%; translate: 0 -50%; z-index: 2; } .sp-arrow-l { left: var(--s2); } .sp-arrow-r { right: var(--s2); }
+  .sp-zoom { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; border-radius: var(--radius-lg); background: none; cursor: zoom-in; } .sp-zoom:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: -3px; }
   .sp-photo-counter { bottom: var(--s2); left: var(--s2); } .sp-photo-attr { bottom: var(--s2); right: var(--s2); max-width: 60%; font-weight: 400; } .sp-photo-attr span { overflow: hidden; text-overflow: ellipsis; }
   .sp-photo-tools { display: flex; gap: var(--s2); flex-wrap: wrap; align-items: center; } .sp-photo-tools > span { font-size: var(--t1); color: var(--text-muted); }
   /* Thumbnails share the width of the photo above, videos included: full rows, never a bar (thumbRows). */
@@ -439,6 +459,7 @@
   .sp-thumb { position: relative; width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); cursor: pointer; }
   .sp-thumb.active::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--accent-ink); border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--bg-card); }
   .sp-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; border-radius: 0; } .sp-thumb .img-wrap { width: 100%; height: 100%; } .sp-thumb .img-wrap img:not(.img-fill) { object-fit: contain; }
+  .sp-thumb-wait { height: 100%; border-radius: var(--radius); }
   .sp-thumb:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
   .sp-video-thumb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 2px solid var(--control); background: var(--bg-card2); color: var(--accent-ink); font: 600 var(--t1)/1 var(--font-body); } .sp-video-thumb:hover { border-color: var(--accent-ink); }
 
@@ -463,6 +484,14 @@
   .sp-over { position: fixed; inset: 0; z-index: 9100; display: flex; align-items: center; justify-content: center; padding: 2vh 2vw; background: rgba(0,0,0,.7); }
   .sp-win { display: flex; flex-direction: column; width: 100%; max-width: 1100px; max-height: 96vh; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 8px 32px rgba(0,0,0,.5); } .sp-win--share { max-width: 540px; }
   .sp-win-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); } .sp-win-hd .card-title { margin: 0; } .sp-win-hd small { font: 400 var(--t1)/1.4 var(--font-body); color: var(--text-muted); }
+  /* The photos as large as the window: whole, never larger than their file. */
+  .sp-view { flex-direction: column; align-items: stretch; gap: var(--s2); padding: var(--s3); background: rgba(0,0,0,.93); color: #fff; }
+  .sp-view-hd { display: flex; align-items: center; gap: var(--s3); } .sp-view-hd strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sp-view-hd > span { flex: none; font-size: var(--t2); } .sp-view-hd .btn { flex: none; margin-left: auto; }
+  .sp-view-main { position: relative; flex: 1 1 0; min-height: 0; } .sp-view-main .img-wrap { display: grid; place-items: center; width: 100%; height: 100%; background: none; pointer-events: none; } .sp-view-main .img-wrap img { width: auto; height: auto; max-width: 100%; max-height: 100%; min-height: 0; border-radius: var(--radius); pointer-events: auto; }
+  .sp-view-main .btn-photo { position: absolute; top: 50%; translate: 0 -50%; width: 44px; min-height: 44px; }
+  .sp-view-attr { text-align: center; font-size: var(--t1); overflow-wrap: anywhere; }
+  .sp-view-thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1); } .sp-view-thumbs .sp-thumb { flex: none; width: 56px; height: 44px; } .sp-view-thumbs .sp-thumb.active::after { border-color: #fff; box-shadow: none; }
+  @media (max-height: 480px) { .sp-view-thumbs { display: none; } }
   .sp-win-bd { padding: var(--s4); overflow-y: auto; }
   .sp-videos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
   .sp-video-card { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -543,6 +572,8 @@ const app = createApp({
 
     // ── Photos, videos, Wikipedia ──────────────────────────────────
     const photos = ref([]), photoIdx = ref(0), photosLoading = ref(false);
+    const photosMore = ref(false);        // others are on their way
+    const photoOpen = ref(false);
     const videos = ref([]), videoModalOpen = ref(false);
     const wikiSummary = ref(''), conservationRaw = ref('');
     const speciesInfo = reactive({ order: '', family: '', familyCom: '', size: '', wingspan: '', weight: '' });
@@ -561,12 +592,22 @@ const app = createApp({
       if (el && window.ResizeObserver) { carSize = new window.ResizeObserver(() => { if (el.clientWidth) carWidth.value = el.clientWidth; }); carSize.observe(el); }
     });
     const thumbs = computed(() => {
-      const n = videos.value.length || photos.value.length > 1 ? photos.value.length + (videos.value.length ? 1 : 0) : 0;
-      return BIRDASH.thumbRows(n, carWidth.value, { gap: THUMB_GAP, min: THUMB_MIN, max: THUMB_MAX });
+      // The place of those still to come is kept: nearly every species has ten.
+      const k = photosMore.value && photos.value.length < 2 ? 10 : photos.value.length;
+      const n = videos.value.length || k > 1 ? k + (videos.value.length ? 1 : 0) : 0;
+      return { ...BIRDASH.thumbRows(n, carWidth.value, { gap: THUMB_GAP, min: THUMB_MIN, max: THUMB_MAX }), photos: k };
     });
-    const small = (url, w) => (url.includes('/api/photo') ? url + (url.includes('?') ? '&' : '?') + 'w=' + w : url);
+    // Not yet on the station: the small copy of iNaturalist, not ten large ones.
+    const small = (url, w) => (url.includes('/api/photo') ? url + (url.includes('?') ? '&' : '?') + 'w=' + w : url.replace(/^(https:\/\/[^/]*inaturalist[^?]*\/)large(\.\w+)/, '$1small$2'));
     function prevPhoto() { photoIdx.value = (photoIdx.value - 1 + photos.value.length) % photos.value.length; }
     function nextPhoto() { photoIdx.value = (photoIdx.value + 1) % photos.value.length; }
+    function openPhoto(i) { photoIdx.value = i; photoOpen.value = true; }
+    function closePhoto() { photoOpen.value = false; }
+    // Opened large: the two neighbours are ready before they are asked for.
+    watch([photoOpen, photoIdx], () => {
+      const n = photos.value.length;
+      if (photoOpen.value && n > 1) for (const d of [1, n - 1]) new Image().src = photos.value[(photoIdx.value + d) % n].url;
+    });
 
     // ── Personal notes (DB-backed) ─────────────────────────────────
     const personalNote = ref('');
@@ -730,7 +771,7 @@ const app = createApp({
       const epoch = ++_loadEpoch;
       mode.value = 'loading'; unknown.value = '';
       stopAudio();
-      photos.value = []; photoIdx.value = 0; photosLoading.value = true;
+      photos.value = []; photoIdx.value = 0; photosLoading.value = photosMore.value = true; photoOpen.value = false;
       videos.value = []; videoModalOpen.value = false;
       wikiSummary.value = ''; conservationRaw.value = '';
       Object.assign(speciesInfo, { order: '', family: '', familyCom: '', size: '', wingspan: '', weight: '' });
@@ -810,7 +851,34 @@ const app = createApp({
         ...(x.batch ? [[t('rl_c_batch'), fmtN(x.batch), t('rl_batch_tip', { b: 5 })]] : []),
       ];
     });
+    /** The rest of the sheet, once fetched: what is on the screen stays there. */
+    async function loadMore(sciName, epoch) {
+      try {
+        const res = await fetch(BIRD_CONFIG.apiUrl + '/species-info?fresh=1&sci=' + encodeURIComponent(sciName) + '&lang=' + lang.value);
+        const data = res.ok ? await res.json() : null;
+        if (epoch !== _loadEpoch || !data) return;
+        if (data.photos?.length) {
+          const before = photos.value, here = before[photoIdx.value]?.orig;
+          photos.value = data.photos.map(p => before.find(b => b.orig && b.orig === p.orig) || p);
+          photoIdx.value = Math.max(0, photos.value.findIndex(p => p.orig === here));
+        }
+        setInfo(data);
+      } catch (e) { console.warn('[species-info]', e); } finally { if (epoch === _loadEpoch) photosMore.value = false; }
+    }
+    function setInfo(data) {
+      // summaryFr is the localized extract (FR/DE/NL, legacy name); summary is English.
+      wikiSummary.value = lang.value === 'en' ? (data.summary || data.summaryFr || '') : (data.summaryFr || data.summary || '');
+      conservationRaw.value = data.conservation || '';
+      // Keep the eBird order rather than "Aves" from iNaturalist's iconic taxon.
+      if (data.order && data.order !== 'Aves' && data.order !== 'Animalia') speciesInfo.order = data.order;
+      if (data.family && !speciesInfo.family) speciesInfo.family = data.family;
+      if (data.familyCom) speciesInfo.familyCom = data.familyCom;
+      speciesInfo.size = data.size || '';
+      speciesInfo.wingspan = data.wingspan || '';
+      speciesInfo.weight = data.weight || '';
+    }
     async function loadSpeciesInfo(sciName, epoch) {
+      let more = false;
       const cachedUrl = BIRD_CONFIG.apiUrl + '/photo?sci=' + encodeURIComponent(sciName);
       try {
         const res = await fetch(BIRD_CONFIG.apiUrl + '/species-info?sci=' + encodeURIComponent(sciName) + '&lang=' + lang.value);
@@ -819,21 +887,14 @@ const app = createApp({
         const data = await res.json();
         if (epoch !== _loadEpoch) return;
         photos.value = data.photos?.length ? data.photos : [{ url: cachedUrl, attr: '', src: 'cache' }];
-        // summaryFr is the localized extract (FR/DE/NL, legacy name); summary is English.
-        wikiSummary.value = lang.value === 'en' ? (data.summary || data.summaryFr || '') : (data.summaryFr || data.summary || '');
-        conservationRaw.value = data.conservation || '';
-        // Keep the eBird order rather than "Aves" from iNaturalist's iconic taxon.
-        if (data.order && data.order !== 'Aves' && data.order !== 'Animalia') speciesInfo.order = data.order;
-        if (data.family && !speciesInfo.family) speciesInfo.family = data.family;
-        if (data.familyCom) speciesInfo.familyCom = data.familyCom;
-        speciesInfo.size = data.size || '';
-        speciesInfo.wingspan = data.wingspan || '';
-        speciesInfo.weight = data.weight || '';
+        setInfo(data);
+        more = !!data.more;
+        if (more) loadMore(sciName, epoch);
       } catch (e) {
         console.warn('[species-info]', e);
         if (epoch === _loadEpoch) photos.value = [{ url: cachedUrl, attr: '', src: 'cache' }];
       } finally {
-        if (epoch === _loadEpoch) photosLoading.value = false;
+        if (epoch === _loadEpoch) { photosLoading.value = false; if (!more) photosMore.value = false; }
       }
     }
     async function loadVideos(sciName, epoch) {
@@ -1029,6 +1090,7 @@ const app = createApp({
     function _onKeydown(e) {
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (photoOpen.value && photos.value.length > 1 && /^Arrow(Left|Right)$/.test(e.code)) { e.preventDefault(); (e.code === 'ArrowLeft' ? prevPhoto : nextPhoto)(); return; }
       if (BIRDASH_UTILS.windowOpen()) return;
       if (e.code === 'ArrowLeft' && hasPrevSpecies.value) { e.preventDefault(); prevSpecies(); }
       else if (e.code === 'ArrowRight' && hasNextSpecies.value) { e.preventDefault(); nextSpecies(); }
@@ -1222,7 +1284,7 @@ const app = createApp({
       lang, t, spName, mode, unknown, begin, sortedSpecies, pickerVal, onPickerChange, hasPrevSpecies, hasNextSpecies, prevSpecies, nextSpecies,
       backHref, goBack, sp, thPct, feed, best, extLinks, speciesInfo, conservation, conservationTone, wikiSummary,
       fmtN, fmtDec, fmtPct, fmtMeasure, fmtDate, fmtTime, confClass, detKey, modelKey, shortModel, monthsShort,
-      photos, photoIdx, photosLoading, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
+      photos, photoIdx, photosLoading, photosMore, photoOpen, openPhoto, closePhoto, carEl, thumbs, small, prevPhoto, nextPhoto, videos, videoModalOpen, fmtVideoDur, cleanVideoTitle,
       isFav, onToggleFav, useCurrentPhoto, banCurrentPhoto, photoBusy, photoMsg,
       ear, trust, trustClues, personalNote, savePersonalNote, noteSaving, noteError, detNoteMap, editingDetNote, detNoteText, toggleDetNote, saveDetNote, deleteDetNote,
       weatherProfile, wpIcon, wpLabel,

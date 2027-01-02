@@ -2,6 +2,16 @@
 
 All notable changes to BirdStation are documented here.
 
+## [1.169.0] — 2027-01-02
+
+### Added
+- Species page: a click on a photo, the large one or a thumbnail, opens the photos as large as the window, whole, with their author. Arrows, keyboard, swipe and thumbnails go from one to the next; Escape or a click beside the photo closes.
+
+### Fixed
+- **Species page: the thumbnails are there from the first visit.** Since 1.166.0, which replaced the odd photos, a species not yet opened showed a single photo; the others were fetched at that moment but shown at the next visit only. The page now waits for them, their place is kept, and they appear without reloading.
+- The photos and texts of the species are also fetched ahead, one species every half minute, so that most are ready before they are opened. Weekly renewal no longer waits for a visit either.
+- A very long address no longer meets a slow pattern in the check of the names of the station (code analysis, without effect in practice).
+
 ## [1.168.2] — 2027-01-01
 
 ### Security

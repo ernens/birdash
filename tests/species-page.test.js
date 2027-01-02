@@ -93,3 +93,15 @@ test('a site that never answers does not keep a species waiting', async () => {
   assert.equal(await fetchJson(base + '/half', {}, 150), null, 'an answer cut half way');
   srv.closeAllConnections(); srv.close();
 });
+
+test('the photos: nothing to reload, and as large as the window on a click', () => {
+  const p = require('fs').readFileSync(require('path').join(__dirname, '..', 'public/species.html'), 'utf8');
+  assert.match(p, /if \(more\) loadMore\(sciName, epoch\);/);
+  assert.match(p, /species-info\?fresh=1&sci=/);
+  assert.match(p, /data-testid="species-photo-open"/);
+  assert.match(p, /class="sp-thumb" :class="\{active:i===photoIdx\}" @click="openPhoto\(i\)"/, 'a thumbnail opens it too');
+  const view = p.slice(p.indexOf('v-if="photoOpen && photos.length"'), p.indexOf('── Share ──'));
+  assert.match(view, /v-dialog="closePhoto" role="dialog" aria-modal="true"/);
+  assert.match(view, /class="sp-view-attr">\{\{photos\[photoIdx\]\.attr\}\}/, 'always with its author');
+  for (const l of require('./helpers/langs')) assert.ok(JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'public/i18n', l + '.json'), 'utf8')).sp_photo_open, l);
+});
